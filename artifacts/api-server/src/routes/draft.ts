@@ -47,18 +47,22 @@ function labelToUiCase(label: RecommendationLabel): string {
 }
 
 /**
- * Post-process recommendations to enforce roster caps and strategic rules.
- *
- * The raw lookup table uses round_by_round_rates which has selection bias —
- * e.g., QB in round 3 shows 20.5% because elite WR-first teams happen to take
- * QB in R3, not because taking QB in R3 causes that rate.
- *
- * Rules applied here:
- * 1. Hard cap: already at max → AVOID
- * 2. Soft cap: well-stocked → downgrade label
- * 3. Early QB suppression: round < 6, QB count = 0 → CAUTION
- *    (data is biased; real insight is to wait for rounds 6-10)
- * 4. Urgent QB bump: round >= 12, QB count = 0 → BEST override
+ * Derive a label from a delta vs baseline using consistent thresholds.
+ * The lookup table uses "winner takes all" labeling (only the top position is BEST,
+ * everything else is AVOID). This function re-derives labels correctly from the delta.
+ */
+function labelFromDelta(delta: number): RecommendationLabel {
+  if (delta >= 1.5) return "BEST";
+  if (delta >= 0)   return "NEUTRAL";
+  if (delta >= -2)  return "CAUTION";
+  return "AVOID";
+}
+
+/**
+ * Post-process recommendations to:
+ * 1. Normalize labels from delta_vs_baseline (fixes winner-takes-all lookup bias)
+ * 2. Apply hard/soft roster caps
+ * 3. Apply QB timing strategy rules
  */
 function postProcessRecommendations(
   recs: PositionRecommendation[],
@@ -69,46 +73,42 @@ function postProcessRecommendations(
     const pos = rec.position as Position;
     const count = combo[pos];
 
-    // Hard cap
+    // Step 1: Re-normalize label from delta (fixes the "all AVOID" problem from lookup data)
+    let label: RecommendationLabel = labelFromDelta(rec.delta_vs_baseline ?? 0);
+
+    // Step 2: Hard cap — already at max, always AVOID
     if (count >= POSITION_HARD_CAPS[pos]) {
       return { ...rec, label: "AVOID" as RecommendationLabel };
     }
 
-    // Soft cap: downgrade label
+    // Step 3: Soft cap — downgrade normalized label by one tier
     if (count >= POSITION_SOFT_CAPS[pos]) {
       const downgrade: Record<RecommendationLabel, RecommendationLabel> = {
-        BEST: "NEUTRAL",
-        NEUTRAL: "CAUTION",
-        CAUTION: "AVOID",
-        AVOID: "AVOID",
+        BEST: "NEUTRAL", NEUTRAL: "CAUTION", CAUTION: "AVOID", AVOID: "AVOID",
       };
-      return { ...rec, label: downgrade[rec.label] };
+      label = downgrade[label];
     }
 
-    // Early QB suppression: the R3 QB rate is selection-biased upward.
-    // Real advice is wait for rounds 6-10. Cap QB at CAUTION before round 6.
+    // Step 4: Early QB suppression (rounds 1-5, no QB yet)
+    // QB round 3 shows 20.5% AR due to selection bias — elite WR-first teams happened to
+    // take QB there. Strategic advice is always to wait for rounds 6-10.
     if (pos === "QB" && combo.QB === 0 && round < 6) {
-      const cap: RecommendationLabel = round <= 3 ? "AVOID" : "CAUTION";
-      if (rec.label === "BEST" || rec.label === "NEUTRAL") {
-        return { ...rec, label: cap };
-      }
+      label = round <= 3 ? "AVOID" : "CAUTION";
     }
 
-    // Prime QB window (rounds 6-10, 0 QBs): don't let data noise label QB as AVOID.
-    // Upgrade AVOID → CAUTION so it shows as a consideration, not a write-off.
+    // Step 5: Prime QB window (rounds 6-10, 0 QBs) — ensure QB is at least CAUTION
     if (pos === "QB" && combo.QB === 0 && round >= 6 && round <= 10) {
-      if (rec.label === "AVOID") return { ...rec, label: "CAUTION" as RecommendationLabel };
+      if (label === "AVOID") label = "CAUTION";
     }
 
-    // Urgent QB: no QB yet and running very late
+    // Step 6: Urgent QB (round 12+, still no QB) — bump to BEST
     if (pos === "QB" && combo.QB === 0 && round >= 12) {
-      if (rec.label !== "BEST") return { ...rec, label: "BEST" as RecommendationLabel };
+      label = "BEST";
     }
 
-    return rec;
+    return { ...rec, label };
   });
 
-  // Re-sort so AVOID sinks to bottom (preserve relative order otherwise)
   const labelOrder: Record<RecommendationLabel, number> = { BEST: 0, NEUTRAL: 1, CAUTION: 2, AVOID: 3 };
   return processed.sort((a, b) => labelOrder[a.label] - labelOrder[b.label]);
 }
@@ -195,93 +195,97 @@ function buildReason(pos: Position, combo: PositionCounts, currentRound: number,
 }
 
 /**
- * Generate contextual key insights based on current roster state and round.
- * Uses real v2.0 full-field data rates — not the old bbmRealData.json values.
+ * Generate contextual key insights based on current roster state, round, and
+ * the actual recommended position. Insights lead with context supporting the
+ * recommendation and address the most critical roster gap.
  */
 function buildInsights(
   combo: PositionCounts,
   advanceRate: number,
   round: number,
-  totalRounds: number
+  totalRounds: number,
+  recommendedPos: Position = "WR"
 ): string[] {
   const insights: string[] = [];
   const total = combo.QB + combo.RB + combo.WR + combo.TE;
   const remaining = totalRounds - round + 1;
 
-  // Real rates from the v2.0 677K-team dataset
+  // Real rates from the v2.0 677K-team full-field dataset
   const wrR1  = getPositionRoundRate("WR", 1).toFixed(1);   // 17.6%
   const rbR1  = getPositionRoundRate("RB", 1).toFixed(1);   // 16.4%
   const teR1  = getPositionRoundRate("TE", 1).toFixed(1);   // 11.0%
   const qbR1  = getPositionRoundRate("QB", 1).toFixed(1);   // 6.3%
-  // QB window: rounds 6-10 — find the best round
   const qbR9  = getPositionRoundRate("QB", 9).toFixed(1);   // ~19.8%
   const baseline = TRUE_BASELINES.playoffs; // 16.67%
 
-  // ── Round 1 (empty roster) ────────────────────────────────────────────────
+  // ── Round 1 (empty roster): always show the core opening data ────────────
   if (round === 1 && total === 0) {
     insights.push(
-      `BBM IV: WR round 1 = ${wrR1}% advance, RB = ${rbR1}%, TE = ${teR1}% — WR-first is historically the best opening`
+      `BBM IV: WR round 1 = ${wrR1}% advance, RB = ${rbR1}%, TE = ${teR1}% — WR-first is the strongest opening`
     );
     insights.push(
-      `Avoid QB round 1 (only ${qbR1}%) — target mid-round QBs in rounds 6-10 (up to ${qbR9}%)`
+      `Avoid QB round 1 (only ${qbR1}%) — target rounds 6-10 where QB peaks at ${qbR9}%`
     );
     return insights;
   }
 
-  // ── Rounds 2-4: early draft ───────────────────────────────────────────────
-  if (round <= 4) {
-    if (combo.WR >= combo.RB) {
-      insights.push(`WR-heavy start is on track — BBM IV's highest-advance builds are WR-dominant`);
-    } else {
-      insights.push(`RB-heavy start — consider pivoting to WR soon (WR R1 = ${wrR1}% vs RB R1 = ${rbR1}%)`);
-    }
-    if (combo.QB === 0) {
-      insights.push(`Avoid early QBs (R1: ${qbR1}%) — target rounds 6-10 where QB peaks at ${qbR9}%`);
-    }
-    return insights.slice(0, 3);
-  }
-
-  // ── QB timing insights (only when relevant) ───────────────────────────────
-  if (combo.QB === 0 && round >= 5 && round <= 9) {
-    insights.push(
-      `No QB yet — rounds 6-10 is the prime QB window (peaks ${qbR9}% in round 9). Time to act`
-    );
-  } else if (combo.QB === 0 && round >= 10 && round <= 14) {
-    insights.push(`⚠ No QB — take one now, the optimal window (rounds 6-10) has passed`);
-  } else if (combo.QB === 1 && round >= 6 && round <= 14) {
-    const nextQBWindow = Math.max(round, 6);
-    insights.push(
-      `1 QB — consider a 2nd before round ${Math.min(nextQBWindow + 3, 14)} before QBs are gone`
-    );
-  } else if (combo.QB >= 2) {
-    insights.push(`${combo.QB}-QB build — strong depth matches highest-advance BBM IV compositions`);
-  }
-
-  // ── WR% advice (only early-mid draft, not irrelevant late) ────────────────
+  // ── Roster gap detection (most pressing needs first) ─────────────────────
+  const needsFirstRB = combo.RB === 0 && round >= 2;
+  const needsFirstQB = combo.QB === 0;
   const wrPct = total > 0 ? combo.WR / total : 0;
-  if (wrPct < 0.35 && remaining > 5 && total >= 4 && round <= 12) {
-    insights.push(`WR% is below 35% — BBM IV top advance builds are WR-dominant`);
+
+  // ── Lead with an insight supporting the recommendation ───────────────────
+  if (recommendedPos === "RB" && needsFirstRB) {
+    insights.push(`No RBs yet — RBs anchor lineup consistency. Top BBM IV builds carry 4-6 RBs for the long season`);
+  } else if (recommendedPos === "RB" && combo.RB <= 2) {
+    insights.push(`${combo.RB} RB — floor depth building. 4+ RBs hedge injury risk through a 20-round season`);
+  } else if (recommendedPos === "WR" && combo.WR <= 3) {
+    insights.push(`WR-first / WR-heavy is the highest-advance strategy in BBM IV — keep stacking`);
+  } else if (recommendedPos === "WR" && combo.WR > 3) {
+    insights.push(`${combo.WR} WRs — strong receiving corps. WR-dominant builds lead BBM IV advance rates`);
+  } else if (recommendedPos === "QB" && needsFirstQB) {
+    const urgency = round >= 10 ? "⚠ Running out of rounds — " : "";
+    insights.push(`${urgency}QB window is rounds 6-10 (peaks ${qbR9}%). Target a starter before the run begins`);
+  } else if (recommendedPos === "QB" && combo.QB === 1) {
+    insights.push(`1 QB — a 2nd QB adds weekly upside. 2-QB builds match the top advance-rate compositions`);
+  } else if (recommendedPos === "TE" && combo.TE === 0) {
+    insights.push(`Securing your first TE now — mid-rounds (3-8) yield ${getPositionRoundRate("TE", 5).toFixed(1)}% vs only ${teR1}% in round 1`);
   }
 
-  // ── Heavy RB warning ─────────────────────────────────────────────────────
-  if (combo.RB >= 6 && combo.WR < 5) {
-    insights.push(`${combo.RB} RBs / ${combo.WR} WRs — WR volume outperforms heavy RB investment in BBM IV`);
+  // ── Second insight: most critical roster gap not already covered ──────────
+  if (insights.length < 2) {
+    if (needsFirstQB && round >= 5 && recommendedPos !== "QB") {
+      if (round <= 9) {
+        insights.push(`No QB — rounds 6-10 is the prime window (peaks ${qbR9}%). Don't miss it`);
+      } else if (round <= 14) {
+        insights.push(`⚠ No QB yet — the optimal rounds 6-10 window has passed. Take one now`);
+      }
+    } else if (needsFirstRB && recommendedPos !== "RB" && round <= 6) {
+      insights.push(`No RBs yet — anchor your lineup with a RB before the value dries up`);
+    } else if (combo.RB >= 6 && combo.WR < 5) {
+      insights.push(`${combo.RB} RBs / ${combo.WR} WRs — pivot to WR. Volume outperforms RB-heavy builds in BBM IV`);
+    } else if (combo.TE >= 3) {
+      insights.push(`${combo.TE} TEs is diminishing returns — shift picks to WR and QB for upside`);
+    } else if (wrPct < 0.30 && remaining > 5 && total >= 4 && round <= 12) {
+      insights.push(`WR% is below 30% — BBM IV's top advance compositions are WR-dominant`);
+    } else if (combo.QB >= 2) {
+      insights.push(`${combo.QB}-QB build — solid depth. Focus remaining picks on WR and RB floor`);
+    } else if (needsFirstQB && round < 5) {
+      insights.push(`Avoid QB round 1 (${qbR1}%) — wait for rounds 6-10 where QB peaks at ${qbR9}%`);
+    }
   }
 
-  // ── TE surplus ────────────────────────────────────────────────────────────
-  if (combo.TE >= 3) {
-    insights.push(`${combo.TE} TEs is diminishing returns — late TEs rarely outscore WRs in best ball`);
-  }
-
-  // ── Advance rate context (use 16.67% baseline, not 25%) ──────────────────
-  if (advanceRate >= baseline + 1.5 && total >= 4) {
-    insights.push(
-      `${advanceRate.toFixed(1)}% advance rate — above the ${baseline.toFixed(1)}% field baseline. Strong composition`
-    );
-  } else if (advanceRate < baseline - 1.5 && total >= 6) {
-    insights.push(
-      `${advanceRate.toFixed(1)}% is below the ${baseline.toFixed(1)}% baseline — pivot to higher-upside positions`
-    );
+  // ── Third insight: advance rate context ──────────────────────────────────
+  if (insights.length < 3 && total >= 4) {
+    if (advanceRate >= baseline + 1.5) {
+      insights.push(
+        `${advanceRate.toFixed(1)}% advance rate — above the ${baseline.toFixed(1)}% field baseline. Solid composition`
+      );
+    } else if (advanceRate < baseline - 1.5 && total >= 6) {
+      insights.push(
+        `${advanceRate.toFixed(1)}% is below the ${baseline.toFixed(1)}% baseline — higher-upside positions available`
+      );
+    }
   }
 
   return insights.slice(0, 3);
@@ -305,7 +309,7 @@ router.post("/advance-rates", (req, res) => {
   const playoffRate = bestRec?.projected_advance_rate ?? TRUE_BASELINES.playoffs;
   const recommendedPosition = getBestPosition(result.recommendations, combo, currentRound);
 
-  const insights = buildInsights(combo, playoffRate, currentRound, totalRounds);
+  const insights = buildInsights(combo, playoffRate, currentRound, totalRounds, recommendedPosition);
 
   const positionLabels: Record<Position, string> = {
     QB: "Quarterback",
