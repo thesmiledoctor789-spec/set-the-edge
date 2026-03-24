@@ -35,7 +35,13 @@ export function PositionOptionsTab() {
 
   if (!data?.options) return null;
 
-  const sortedOptions = [...data.options].sort((a: PositionOption, b: PositionOption) => b.advanceRateIfTaken - a.advanceRateIfTaken);
+  const labelPriority: Record<string, number> = { Best: 0, Good: 1, Neutral: 2, Caution: 3, Avoid: 4 };
+  const sortedOptions = [...data.options].sort((a: PositionOption, b: PositionOption) => {
+    const pa = labelPriority[a.label] ?? 5;
+    const pb = labelPriority[b.label] ?? 5;
+    if (pa !== pb) return pa - pb;
+    return b.delta - a.delta;
+  });
 
   return (
     <div className="glass-panel rounded-2xl p-5 h-full flex flex-col">
