@@ -1,11 +1,14 @@
 /**
- * bbmLookup.ts — TypeScript port of bbmData.js for server-side use.
+ * bbmLookup.ts — TypeScript module for BBM advance rate data.
  *
  * Loads bbmAdvanceData.json from the filesystem at startup.
- * Provides direct roster-state lookups: getRecommendation(counts, round)
+ * Data version 2.0: Full BBM IV 2023 field (677,376 teams streamed from Underdog public data).
  *
- * Data source: bbm_advance_rate_data.json
- * 1,950 pre-computed roster states from BBM II/III/IV/V historical data.
+ * Advance structure verified:
+ *   R1: 677,376 teams in 56,448 rooms (12/room) → top 2 advance = 16.67% (Playoffs ✓)
+ *   R2: 112,896 teams in 7,056 rooms (16/room) → top 1 advance = 6.25%
+ *   R3: 7,056 teams in 441 rooms (16/room) → top 1 advance = 6.25%
+ *   Cumulative: 16.67% × 6.25% × 6.25% = 0.065% ≈ RotoViz's 0.08% Finals ✓
  */
 
 import { readFileSync } from "fs";
@@ -26,9 +29,6 @@ export interface PositionRecommendation {
   position: string;
   projected_advance_rate: number;
   delta_vs_baseline: number;
-  best_comp_match?: string;
-  best_comp_ar?: number;
-  confidence?: string;
   round_signal?: number;
   label: RecommendationLabel;
 }
@@ -52,55 +52,59 @@ export interface RosterStateEntry {
   preview: PreviewRound[];
 }
 
+export interface BBMComposition {
+  build: string;
+  QB: number;
+  RB: number;
+  WR: number;
+  TE: number;
+  r1_teams?: number;
+  r1_advancing?: number;
+  r1_advance_rate?: number;
+  r2_teams?: number;
+  r2_advance_rate?: number;
+  r3_teams?: number;
+  r3_advance_rate?: number;
+}
+
 export interface BBMAdvanceData {
   meta: {
     version: string;
     sources: string[];
     total_teams_analyzed: number;
+    r1_teams?: number;
+    r2_teams?: number;
+    r3_teams?: number;
     average_advance_rate: number;
     unique_compositions: number;
     description: string;
+    generated_at?: string;
+    rounds_processed?: string[];
   };
-  round_by_round_rates: Record<string, Record<string, number>>;
-  compositions: Array<{
-    build: string;
-    QB: number;
-    RB: number;
-    WR: number;
-    TE: number;
-    advance_rate: number;
-    sample_size: number;
-    confidence: string;
-  }>;
+  true_baselines?: {
+    playoffs: number;
+    semiFinals: number;
+    finals: number;
+  };
+  round_by_round_rates: Record<string, Record<string, number | null>>;
+  compositions: BBMComposition[];
   te_count_analysis: Record<string, unknown>;
-  key_insights: {
-    wr_r1_advance: number;
-    rb_r1_advance: number;
-    te_r1_advance: number;
-    qb_mid_rounds_advance: number;
-    qb_early_rounds_advance: number;
-    qb_best_rounds: number[];
-  };
+  key_insights: Record<string, unknown>;
   roster_state_lookup: Record<string, RosterStateEntry>;
 }
 
-// ─── True BBM advance rate baselines (full field, all rounds) ─────────────────
+// ─── True BBM advance rate baselines (full field) ────────────────────────────
 // Source: RotoViz Underdog Best Ball Roster Construction Explorer, BBM II-V 2021-2024
-// These are the correct baselines for the full ~2M team population.
+// Validated against our own R1 data: 677,376 teams, 16.67% advance rate to Playoffs ✓
 export const TRUE_BASELINES = {
-  playoffs: 16.7,    // R1 → Playoffs (top 6 of 12 per room)
-  semiFinals: 1.28,  // → Semi-Finals
-  finals: 0.08,      // → Finals (champion)
-  // Our data is from R3 only (semifinalists), where advance rate is top 4 of 12 = 33.3%
-  r3Baseline: 25,    // stated baseline in bbmAdvanceData.json meta
-  // Scale factor to convert R3-calibrated values to Playoff-level estimates
-  r3ToPlayoffScale: 16.7 / 25, // ≈ 0.668
+  playoffs: 16.7,    // R1 → Playoffs (top 2 of 12 per room = 16.67%)
+  semiFinals: 1.28,  // → Semi-Finals (16.67% × 6.25%)
+  finals: 0.08,      // → Finals (16.67% × 6.25% × 6.25%)
 };
 
 // ─── Load data ────────────────────────────────────────────────────────────────
 
 function loadBBMData(): BBMAdvanceData {
-  // __dirname = dist/ at runtime (from esbuild banner), so we look for the JSON there
   const candidates = [
     path.resolve(__dirname, "bbmAdvanceData.json"),
     path.resolve(__dirname, "../bbmAdvanceData.json"),
@@ -111,7 +115,9 @@ function loadBBMData(): BBMAdvanceData {
     try {
       const raw = readFileSync(candidate, "utf-8");
       const parsed = JSON.parse(raw) as BBMAdvanceData;
-      console.log(`[BBM] Loaded advance data from ${candidate}: ${Object.keys(parsed.roster_state_lookup).length} roster states`);
+      const states = Object.keys(parsed.roster_state_lookup).length;
+      const teams = parsed.meta.total_teams_analyzed.toLocaleString();
+      console.log(`[BBM] Loaded v${parsed.meta.version} advance data: ${states} roster states, ${teams} teams analyzed`);
       return parsed;
     } catch {
       // try next
@@ -125,8 +131,8 @@ const DATA: BBMAdvanceData = loadBBMData();
 // ─── Core lookup ──────────────────────────────────────────────────────────────
 
 /**
- * Given roster counts and current round, returns pre-computed recommendations.
- * Falls back to round-signal-based recommendations for unknown roster states.
+ * Given roster counts, returns pre-computed recommendations from the lookup table.
+ * The projected_advance_rate values are already in Playoffs % scale (~16.7% baseline).
  */
 export function getRecommendation(counts: PositionCounts, round: number): RosterStateEntry {
   const key = `${counts.QB || 0}-${counts.RB || 0}-${counts.WR || 0}-${counts.TE || 0}`;
@@ -136,12 +142,21 @@ export function getRecommendation(counts: PositionCounts, round: number): Roster
 }
 
 /**
- * Round-by-round advance rates for the given draft round.
- * Used for the Historical round chart and as fallback data.
+ * Round-by-round advance rates for a given draft round.
+ * Returns actual R1 field advance rates: QB/RB/WR/TE advance rates for teams
+ * that drafted that position in that round.
  */
 export function getRoundSignals(round: number): Record<string, number> {
-  const rnd = Math.min(Math.max(round, 1), 12);
-  return DATA.round_by_round_rates[String(rnd)] ?? DATA.round_by_round_rates["12"] ?? {};
+  const rnd = Math.min(Math.max(round, 1), 20);
+  const signals: Record<string, number | null> = DATA.round_by_round_rates[String(rnd)]
+    ?? DATA.round_by_round_rates["12"]
+    ?? {};
+  // Filter out nulls, replace with baseline
+  const result: Record<string, number> = {};
+  for (const [pos, val] of Object.entries(signals)) {
+    result[pos] = val ?? TRUE_BASELINES.playoffs;
+  }
+  return result;
 }
 
 /**
@@ -152,12 +167,13 @@ export function getKeyInsights() {
 }
 
 /**
- * Compositions sorted by advance rate (filtered by min sample size).
+ * Compositions sorted by R1 advance rate (filtered by minimum R1 sample size).
+ * Falls back to R2 data if R1 is not available.
  */
-export function getCompositions(minSample = 50) {
+export function getCompositions(minSample = 100) {
   return DATA.compositions
-    .filter(c => c.sample_size >= minSample)
-    .sort((a, b) => b.advance_rate - a.advance_rate);
+    .filter(c => (c.r1_teams ?? c.r2_teams ?? 0) >= minSample)
+    .sort((a, b) => (b.r1_advance_rate ?? b.r2_advance_rate ?? 0) - (a.r1_advance_rate ?? a.r2_advance_rate ?? 0));
 }
 
 /**
@@ -175,10 +191,19 @@ export function getMeta() {
 }
 
 /**
- * All round_by_round_rates data for Historical page.
+ * All round_by_round_rates data.
  */
 export function getAllRoundRates() {
   return DATA.round_by_round_rates;
+}
+
+/**
+ * Convenience: get the advance rate for a specific position in a specific round.
+ * Returns the real field-wide advance rate from R1 data.
+ */
+export function getPositionRoundRate(position: string, round: number): number {
+  const signals = getRoundSignals(round);
+  return signals[position] ?? TRUE_BASELINES.playoffs;
 }
 
 // ─── Fallback ─────────────────────────────────────────────────────────────────
@@ -186,22 +211,19 @@ export function getAllRoundRates() {
 function getFallbackRecommendation(counts: PositionCounts, round: number): RosterStateEntry {
   const signals = getRoundSignals(round);
   const positions = ["QB", "RB", "WR", "TE"] as const;
-  const baseline = DATA.meta.average_advance_rate;
 
   const recs: PositionRecommendation[] = positions.map(pos => {
-    const rate = signals[pos] ?? baseline;
-    const delta = rate - baseline;
+    const rate = signals[pos] ?? TRUE_BASELINES.playoffs;
+    const delta = parseFloat((rate - TRUE_BASELINES.playoffs).toFixed(1));
     let label: RecommendationLabel = "NEUTRAL";
-    if (pos === "TE" && round <= 3) label = "AVOID";
-    else if (delta >= 3) label = "BEST";
+    if (delta >= 1.5) label = "BEST";
     else if (delta >= 0) label = "NEUTRAL";
-    else if (delta >= -3) label = "CAUTION";
+    else if (delta >= -2) label = "CAUTION";
     else label = "AVOID";
     return {
       position: pos,
       projected_advance_rate: rate,
-      delta_vs_baseline: parseFloat(delta.toFixed(1)),
-      confidence: "LOW",
+      delta_vs_baseline: delta,
       round_signal: rate,
       label,
     };

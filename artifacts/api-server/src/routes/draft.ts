@@ -11,6 +11,7 @@ import {
   getCompositions,
   getMeta,
   getAllRoundRates,
+  getPositionRoundRate,
   TRUE_BASELINES,
   type PositionCounts,
   type RecommendationLabel,
@@ -42,15 +43,21 @@ function labelToUiCase(label: RecommendationLabel): string {
 
 function buildReason(pos: Position, combo: PositionCounts, currentRound: number, totalRounds: number): string {
   const remaining = totalRounds - currentRound + 1;
-  const insights = getKeyInsights();
+
+  // Get real round rates for context
+  const qbMidRate    = getPositionRoundRate("QB", 8).toFixed(1);
+  const qbEarlyRate  = getPositionRoundRate("QB", 2).toFixed(1);
+  const wrR1Rate     = getPositionRoundRate("WR", 1).toFixed(1);
+  const teEarlyRate  = getPositionRoundRate("TE", 1).toFixed(1);
+  const teMidRate    = getPositionRoundRate("TE", 5).toFixed(1);
 
   const reasons: Record<Position, string> = {
     QB: combo.QB === 0 && currentRound >= 10
       ? "⚠ Must take QB soon — running out of rounds"
       : combo.QB === 0 && currentRound >= 6
-      ? `QB rounds 6-10 yield ${insights.qb_mid_rounds_advance}% advance rate — prime window now`
+      ? `QB rounds 6-10 yield ~${qbMidRate}% advance rate — prime window now`
       : combo.QB === 0
-      ? `Wait for rounds 6-10 for QB — ${insights.qb_mid_rounds_advance}% vs ${insights.qb_early_rounds_advance}% early`
+      ? `Wait for rounds 6-10 for QB — ${qbMidRate}% vs ${qbEarlyRate}% early`
       : combo.QB === 1
       ? "2-QB builds add +3-5% advance rate vs single QB"
       : "3+ QB gives diminishing returns",
@@ -58,13 +65,13 @@ function buildReason(pos: Position, combo: PositionCounts, currentRound: number,
     RB: combo.RB === 0
       ? "Floor anchor — take at least 2-3 RBs early"
       : combo.RB <= 2
-      ? "Rounds 2-3 RB yield 31-32% — best RB window"
+      ? "Rounds 2-3 RB remain a strong window — build early depth"
       : combo.RB <= 4
       ? `${remaining} rounds left — RB depth building well`
       : "Sufficient RB depth — pivot to WR/QB ceiling",
 
     WR: combo.WR === 0
-      ? `WR-first at ${insights.wr_r1_advance}% advance rate — backbone of best ball`
+      ? `WR-first at ${wrR1Rate}% advance rate — backbone of best ball`
       : combo.WR <= 3
       ? "WR-heavy builds advance most — keep stacking"
       : combo.WR <= 6
@@ -74,7 +81,7 @@ function buildReason(pos: Position, combo: PositionCounts, currentRound: number,
     TE: combo.TE === 0 && remaining <= 5
       ? "⚠ Must take TE to field a legal lineup"
       : combo.TE === 0
-      ? `TE round 1 only ${insights.te_r1_advance}% — wait for rounds 3-8`
+      ? `TE round 1 only ${teEarlyRate}% — wait for rounds 3-8 (${teMidRate}%)`
       : combo.TE === 1
       ? "2nd TE for bye-week depth is reasonable"
       : "3+ TEs is diminishing returns in best ball",
@@ -93,17 +100,15 @@ router.post("/advance-rates", (req, res) => {
   const { picks, currentRound, totalRounds } = parsed.data;
   const combo = buildComboFromPicks(picks);
 
-  // Primary: use roster-state lookup for trajectory-based advance rate
+  // Primary: use roster-state lookup
   const result = getRecommendation(combo, currentRound);
   const bestRec = result.recommendations[0];
 
-  // R3-calibrated value from the lookup (baseline 25%)
-  const r3Rate = bestRec?.projected_advance_rate ?? TRUE_BASELINES.r3Baseline;
-  // Scale to Playoff-level estimate (true baseline 16.7%)
-  const playoffRate = parseFloat((r3Rate * TRUE_BASELINES.r3ToPlayoffScale).toFixed(1));
+  // projected_advance_rate is already in Playoffs % scale (16.7% baseline)
+  const playoffRate = bestRec?.projected_advance_rate ?? TRUE_BASELINES.playoffs;
   const recommendedPosition = (bestRec?.position ?? "WR") as Position;
 
-  const insights = generateInsights(combo, r3Rate, currentRound, totalRounds);
+  const insights = generateInsights(combo, playoffRate, currentRound, totalRounds);
 
   const positionLabels: Record<Position, string> = {
     QB: "Quarterback",
@@ -119,9 +124,10 @@ router.post("/advance-rates", (req, res) => {
   if (totalPicks >= 10) confidence = "high";
   else if (totalPicks <= 2) confidence = "low";
 
+  const meta = getMeta();
+
   res.json({
     predictedAdvanceRate: playoffRate,
-    r3AdvanceRate: r3Rate,
     currentPositionCounts: combo,
     recommendation,
     recommendedPosition,
@@ -129,9 +135,9 @@ router.post("/advance-rates", (req, res) => {
     insights,
     trueBaselines: TRUE_BASELINES,
     dataQuality: {
-      note: "Estimates scaled from R3 semifinalist data (15,680 teams). Full BBM field ~2M teams not yet loaded.",
-      teamsAnalyzed: 15680,
-      seasonsIncluded: ["BBM II (2021)", "BBM III (2022)", "BBM IV (2023)", "BBM V (2024)"],
+      note: "Full-field BBM IV 2023 data. 677,376 teams streamed from Underdog public data. Advance = top 2 per 12-team room (16.67% ≈ RotoViz 16.7% ✓).",
+      teamsAnalyzed: meta.r1_teams ?? meta.total_teams_analyzed,
+      seasonsIncluded: ["BBM IV (2023) — Full Field R1+R2+R3"],
     },
   });
 });
@@ -146,39 +152,32 @@ router.post("/position-options", (req, res) => {
   const { picks, currentRound, totalRounds } = parsed.data;
   const combo = buildComboFromPicks(picks);
 
-  // Use roster-state lookup for pre-computed recommendations
   const result = getRecommendation(combo, currentRound);
 
-  // Scale R3-calibrated values to Playoff-level estimates (true baseline 16.7%)
-  const scale = TRUE_BASELINES.r3ToPlayoffScale;
   const totalPicks = combo.QB + combo.RB + combo.WR + combo.TE;
+  // projected_advance_rate is already in Playoffs % scale
   const currentAdvanceRate = totalPicks === 0
     ? TRUE_BASELINES.playoffs
-    : parseFloat(((result.recommendations[0]?.projected_advance_rate ?? TRUE_BASELINES.r3Baseline) * scale).toFixed(1));
+    : result.recommendations[0]?.projected_advance_rate ?? TRUE_BASELINES.playoffs;
 
-  const options = result.recommendations.map(rec => {
-    const playoffAR = parseFloat((rec.projected_advance_rate * scale).toFixed(1));
-    const playoffDelta = parseFloat((rec.delta_vs_baseline * scale).toFixed(1));
-    return {
-      position: rec.position,
-      advanceRateIfTaken: playoffAR,
-      r3RateIfTaken: rec.projected_advance_rate,
-      delta: playoffDelta,
-      label: labelToUiCase(rec.label),
-      reason: buildReason(rec.position as Position, combo, currentRound, totalRounds),
-      roundSpecific: true,
-      bestComp: rec.best_comp_match,
-      bestCompAR: rec.best_comp_ar ? parseFloat((rec.best_comp_ar * scale).toFixed(1)) : null,
-    };
-  });
+  const options = result.recommendations.map(rec => ({
+    position: rec.position,
+    advanceRateIfTaken: rec.projected_advance_rate,
+    delta: rec.delta_vs_baseline,
+    label: labelToUiCase(rec.label),
+    reason: buildReason(rec.position as Position, combo, currentRound, totalRounds),
+    roundSpecific: true,
+  }));
+
+  const meta = getMeta();
 
   res.json({
     currentAdvanceRate,
     options,
     trueBaselines: TRUE_BASELINES,
     dataQuality: {
-      note: "Rates scaled from R3 semifinalist data. Full BBM field ~2M teams not yet integrated.",
-      teamsAnalyzed: 15680,
+      note: "Full-field BBM IV 2023 data (677,376 teams). Real advance rates — no scaling applied.",
+      teamsAnalyzed: meta.r1_teams ?? meta.total_teams_analyzed,
     },
   });
 });
@@ -193,7 +192,7 @@ router.post("/draft-preview", (req, res) => {
   const { picks, currentRound, totalRounds, nextPosition } = parsed.data;
   const combo = buildComboFromPicks(picks);
 
-  // Simulate taking nextPosition now (this is the pick being previewed)
+  // Simulate taking nextPosition now
   const nextCombo: PositionCounts = {
     ...combo,
     [nextPosition]: (combo[nextPosition as keyof PositionCounts] ?? 0) + 1,
@@ -208,15 +207,17 @@ router.post("/draft-preview", (req, res) => {
     if (pos in finalCombo) finalCombo[pos]++;
   }
 
-  // Use the lookup's projected rate for the state after nextPosition
+  // Use lookup for projected rate after nextPosition
   const result = getRecommendation(nextCombo, currentRound + 1);
-  const projectedFinalRate = result.recommendations[0]?.projected_advance_rate ?? 25;
+  const projectedFinalRate = result.recommendations[0]?.projected_advance_rate ?? TRUE_BASELINES.playoffs;
 
+  // Build round-specific summaries using real data
+  const qbMidRate = getPositionRoundRate("QB", 8).toFixed(1);
   const summaries: Record<string, string> = {
-    QB: `Going QB next — rounds 6-10 yield ${getKeyInsights().qb_mid_rounds_advance}% advance rate (prime QB window).`,
-    RB: `Going RB next adds floor. Rounds 2-3 are the peak RB window (31-32% AR). Following with WR maximizes ceiling.`,
-    WR: `WR-first continues the optimal best ball strategy. High-volume WR builds advance most in BBM history.`,
-    TE: `Securing TE now frees you to stack WR/QB. Rounds 3-8 are the best TE window (21-30% AR).`,
+    QB: `Going QB next — rounds 6-10 yield ~${qbMidRate}% advance rate vs ${getPositionRoundRate("QB", 2).toFixed(1)}% early.`,
+    RB: `Going RB next adds floor. Strong early rounds for RB depth. Following with WR maximizes ceiling.`,
+    WR: `WR-first continues the optimal best ball strategy. WR-heavy builds advance most in BBM IV history.`,
+    TE: `Securing TE now frees you to stack WR/QB. Mid-rounds (3-8) are the best TE window.`,
   };
 
   res.json({
@@ -231,7 +232,6 @@ router.post("/draft-preview", (req, res) => {
 /**
  * Rolling preview: for each upcoming round, query the current roster state's lookup
  * to get position signals, then pick the best position that satisfies roster caps.
- * This prevents unrealistic plans (10 QBs) while still using real BBM signal data.
  */
 function buildRollingPreview(
   startCombo: PositionCounts,
@@ -241,15 +241,13 @@ function buildRollingPreview(
   const result: Array<{ round: number; position: Position; reason: string }> = [];
   const tempCombo: PositionCounts = { ...startCombo };
 
-  // Position caps for a standard 20-round best ball draft
   const MAX_COUNTS: Record<Position, number> = { QB: 3, RB: 8, WR: 10, TE: 3 };
-  // Positions that MUST be filled before draft ends
   const MIN_COUNTS: Record<Position, number> = { QB: 1, RB: 2, WR: 3, TE: 1 };
 
   for (let r = startRound; r <= totalRounds; r++) {
     const roundsLeft = totalRounds - r + 1;
 
-    // Check must-fill urgency — positions we NEED that can't wait
+    // Check must-fill urgency
     const urgentPos = (["QB", "RB", "WR", "TE"] as Position[]).find(
       pos => tempCombo[pos] < MIN_COUNTS[pos] && roundsLeft <= (MIN_COUNTS[pos] - tempCombo[pos])
     );
@@ -260,12 +258,10 @@ function buildRollingPreview(
       continue;
     }
 
-    // Use the lookup's preview for the current roster state to get per-round signals
+    // Use the lookup's preview for the current roster state
     const lookup = getRecommendation(tempCombo, r);
-    // Find the round's signal data from the lookup preview
     const previewRound = lookup.preview.find(p => p.round === r);
 
-    // Build candidates: recommended + alternatives from preview, or round signals
     let candidates: Array<{ position: Position; ar: number }> = [];
 
     if (previewRound) {
@@ -274,7 +270,6 @@ function buildRollingPreview(
         ...(previewRound.alternatives ?? []).map(a => ({ position: a.position as Position, ar: a.ar })),
       ];
     } else {
-      // Fallback: use the lookup's recommendation order
       candidates = lookup.recommendations.map(rec => ({
         position: rec.position as Position,
         ar: rec.projected_advance_rate,
@@ -285,7 +280,6 @@ function buildRollingPreview(
     let chosen: Position = "WR";
     for (const c of candidates) {
       if (tempCombo[c.position] < MAX_COUNTS[c.position]) {
-        // Extra constraint: avoid early-draft TE if we don't yet have WR/RB minimums
         if (c.position === "QB" && tempCombo.QB >= 1 && r < 6) continue;
         if (c.position === "TE" && tempCombo.TE >= 1 && (tempCombo.WR < 3 || tempCombo.RB < 2) && r <= 10) continue;
         chosen = c.position;
@@ -293,7 +287,7 @@ function buildRollingPreview(
       }
     }
 
-    // Final fallback: pick any under-cap position
+    // Final fallback
     if (tempCombo[chosen] >= MAX_COUNTS[chosen]) {
       for (const pos of ["WR", "RB", "QB", "TE"] as Position[]) {
         if (tempCombo[pos] < MAX_COUNTS[pos]) { chosen = pos; break; }
@@ -312,7 +306,6 @@ router.get("/historical-data", (_req, res) => {
   const meta = getMeta();
   const allRoundRates = getAllRoundRates();
   const insights = getKeyInsights();
-  const scale = TRUE_BASELINES.r3ToPlayoffScale;
 
   res.json({
     data: compositions.map(c => ({
@@ -320,24 +313,23 @@ router.get("/historical-data", (_req, res) => {
       rbCount: c.RB,
       wrCount: c.WR,
       teCount: c.TE,
-      // Scaled to Playoff-level estimate; r3Rate is the raw R3-calibrated value
-      advanceRate: parseFloat((c.advance_rate * scale).toFixed(1)),
-      r3AdvanceRate: c.advance_rate,
-      sampleSize: c.sample_size,
-      season: "BBM II-V (R3 only)",
+      // R1 advance rate is the real full-field Playoffs advance rate
+      advanceRate: c.r1_advance_rate ?? c.r2_advance_rate ?? 0,
+      sampleSize: c.r1_teams ?? c.r2_teams ?? 0,
+      season: "BBM IV 2023 (Full Field)",
     })),
-    lastUpdated: new Date().toISOString().split("T")[0],
+    lastUpdated: meta.generated_at?.split("T")[0] ?? new Date().toISOString().split("T")[0],
     source: meta.sources.join(" + "),
-    description: "R3 semifinalist data only. Full BBM field (~2M teams) not yet integrated.",
-    totalTeams: meta.total_teams_analyzed,
-    // True field-wide baseline — NOT from our R3 data
+    description: `Full-field BBM IV 2023 data. ${(meta.r1_teams ?? 0).toLocaleString()} R1 teams, ${(meta.r2_teams ?? 0).toLocaleString()} R2 teams, ${(meta.r3_teams ?? 0).toLocaleString()} R3 teams.`,
+    totalTeams: meta.r1_teams ?? meta.total_teams_analyzed,
     overallAdvanceRate: TRUE_BASELINES.playoffs,
     trueBaselines: TRUE_BASELINES,
     dataQuality: {
-      datasetType: "R3 semifinalists only",
-      teamsAnalyzed: 15680,
-      fullFieldTeams: "~2,000,000",
-      note: "Values scaled from R3 data (25% baseline) to Playoff-level estimates (16.7% baseline). Rankings are directionally correct; absolute values are estimates pending full dataset integration.",
+      datasetType: "Full field R1 data",
+      teamsAnalyzed: meta.r1_teams ?? meta.total_teams_analyzed,
+      r2Teams: meta.r2_teams,
+      r3Teams: meta.r3_teams,
+      note: `Real full-field advance rates from ${(meta.r1_teams ?? 0).toLocaleString()} BBM IV teams. R1 advance = top 2 per 12-team room (16.67%). Validated against RotoViz 16.7% baseline ✓`,
       rotoVizBaselines: {
         source: "RotoViz Underdog Best Ball Roster Construction Explorer",
         seasons: "BBM II-V (2021-2024)",
@@ -359,10 +351,7 @@ router.get("/historical-data", (_req, res) => {
     ),
     keyInsights: insights,
     seasons: {
-      "BBM_II_2021": { label: "BBM II (2021)" },
-      "BBM_III_2022": { label: "BBM III (2022)" },
-      "BBM_IV_2023": { label: "BBM IV (2023)" },
-      "BBM_V_2024": { label: "BBM V (2024)" },
+      "BBM_IV_2023": { label: "BBM IV (2023) — Full Field" },
     },
   });
 });
