@@ -17,6 +17,14 @@ import {
   type PositionRecommendation,
   type RecommendationLabel,
 } from "../lib/bbmLookup.js";
+import {
+  loadAndMergeSeasons,
+  preloadAllSeasons,
+  ALL_SEASON_KEYS,
+} from "../lib/seasonLoader.js";
+
+// Pre-load season files at startup
+preloadAllSeasons();
 
 const router: IRouter = Router();
 
@@ -525,58 +533,102 @@ function buildRollingPreview(
   return result;
 }
 
-router.get("/historical-data", (_req, res) => {
-  const compositions = getCompositions(100);
-  const meta = getMeta();
-  const allRoundRates = getAllRoundRates();
-  const insights = getKeyInsights();
+router.get("/historical-data", (req, res) => {
+  // Parse ?seasons= param (comma-separated keys, e.g. "BBM2,BBM3,BBM4,BBM5")
+  // Default: all seasons
+  const rawSeasons = req.query.seasons as string | undefined;
+  const requestedKeys = rawSeasons
+    ? rawSeasons.split(",").map(s => s.trim().toUpperCase()).filter(k => ALL_SEASON_KEYS.includes(k as typeof ALL_SEASON_KEYS[number]))
+    : [...ALL_SEASON_KEYS];
 
-  res.json({
-    data: compositions.map(c => ({
-      qbCount: c.QB,
-      rbCount: c.RB,
-      wrCount: c.WR,
-      teCount: c.TE,
-      advanceRate: c.r1_advance_rate ?? c.r2_advance_rate ?? 0,
-      sampleSize: c.r1_teams ?? c.r2_teams ?? 0,
-      season: "BBM IV 2023 (Full Field)",
-    })),
-    lastUpdated: meta.generated_at?.split("T")[0] ?? new Date().toISOString().split("T")[0],
-    source: meta.sources.join(" + "),
-    description: `Full-field BBM IV 2023 data. ${(meta.r1_teams ?? 0).toLocaleString()} R1 teams, ${(meta.r2_teams ?? 0).toLocaleString()} R2 teams, ${(meta.r3_teams ?? 0).toLocaleString()} R3 teams.`,
-    totalTeams: meta.r1_teams ?? meta.total_teams_analyzed,
-    overallAdvanceRate: TRUE_BASELINES.playoffs,
-    trueBaselines: TRUE_BASELINES,
-    dataQuality: {
-      datasetType: "Full field R1 data",
-      teamsAnalyzed: meta.r1_teams ?? meta.total_teams_analyzed,
-      r2Teams: meta.r2_teams,
-      r3Teams: meta.r3_teams,
-      note: `Real full-field advance rates from ${(meta.r1_teams ?? 0).toLocaleString()} BBM IV teams. R1 advance = top 2 per 12-team room (16.67%). Validated against RotoViz 16.7% baseline ✓`,
-      rotoVizBaselines: {
-        source: "RotoViz Underdog Best Ball Roster Construction Explorer",
-        seasons: "BBM II-V (2021-2024)",
-        playoffs: 16.7,
-        semiFinals: 1.28,
-        finals: 0.08,
-      },
-    },
-    roundPositionRates: Object.fromEntries(
-      Object.entries(allRoundRates).map(([round, rates]) => [
-        round,
-        Object.fromEntries(
-          Object.entries(rates).map(([pos, rate]) => [
-            pos,
-            { teams: 0, advancing: 0, advanceRate: rate }
+  const activeKeys = requestedKeys.length > 0 ? requestedKeys : [...ALL_SEASON_KEYS];
+
+  try {
+    const { seasons, combined } = loadAndMergeSeasons(activeKeys);
+
+    // Also pull BBM IV full-field data for the existing recommendation engine
+    const meta = getMeta();
+    const insights = getKeyInsights();
+
+    // Build per-season summary for the UI
+    const seasonSummaries: Record<string, { label: string; year: number; totalTeams: number; advanceRate: number }> = {};
+    for (const s of seasons) {
+      seasonSummaries[s.key] = {
+        label: s.label,
+        year: s.year,
+        totalTeams: s.totalTeams,
+        advanceRate: s.advanceRate,
+      };
+    }
+
+    res.json({
+      // Main composition data (merged from requested seasons)
+      data: combined.compositions.sort((a, b) => b.advanceRate - a.advanceRate),
+      totalTeams: combined.totalTeams,
+      overallAdvanceRate: TRUE_BASELINES.playoffs,
+      trueBaselines: TRUE_BASELINES,
+
+      // Available and active seasons
+      availableSeasons: ALL_SEASON_KEYS.map(k => ({
+        key: k,
+        label: { BBM2: "BBM II (2021)", BBM3: "BBM III (2022)", BBM4: "BBM IV (2023)", BBM5: "BBM V (2024)" }[k] ?? k,
+        year: { BBM2: 2021, BBM3: 2022, BBM4: 2023, BBM5: 2024 }[k] ?? 0,
+      })),
+      activeSeasons: activeKeys,
+      seasonSummaries,
+
+      // Round rates (merged across active seasons)
+      roundPositionRates: Object.fromEntries(
+        Object.entries(combined.roundPositionRates)
+          .filter(([r]) => parseInt(r) >= 1 && parseInt(r) <= 18)
+          .map(([round, rates]) => [
+            round,
+            Object.fromEntries(
+              Object.entries(rates).map(([pos, rate]) => [
+                pos,
+                { advanceRate: rate }
+              ])
+            )
           ])
-        )
-      ])
-    ),
-    keyInsights: insights,
-    seasons: {
-      "BBM_IV_2023": { label: "BBM IV (2023) — Full Field" },
-    },
-  });
+      ),
+
+      // Per-season round rates for comparison view
+      perSeasonRoundRates: Object.fromEntries(
+        seasons.map(s => [
+          s.key,
+          Object.fromEntries(
+            Object.entries(s.roundPositionRates)
+              .filter(([r]) => parseInt(r) >= 1 && parseInt(r) <= 18)
+              .map(([round, rates]) => [
+                round,
+                Object.fromEntries(
+                  Object.entries(rates).map(([pos, rate]) => [pos, { advanceRate: rate }])
+                )
+              ])
+          )
+        ])
+      ),
+
+      lastUpdated: meta.generated_at?.split("T")[0] ?? new Date().toISOString().split("T")[0],
+      keyInsights: insights,
+
+      dataQuality: {
+        datasetType: "Full field R1 data — multi-season",
+        teamsAnalyzed: combined.totalTeams,
+        note: `Real full-field advance rates across ${activeKeys.join(", ")}. R1 advance = top 2 per 12-team room (16.67%). Validated against RotoViz 16.7% baseline ✓`,
+        rotoVizBaselines: {
+          source: "RotoViz Underdog Best Ball Roster Construction Explorer",
+          seasons: "BBM II-V (2021-2024)",
+          playoffs: 16.7,
+          semiFinals: 1.28,
+          finals: 0.08,
+        },
+      },
+    });
+  } catch (err) {
+    console.error("[historical-data] Error loading season data:", err);
+    res.status(500).json({ error: "Failed to load historical data", details: String(err) });
+  }
 });
 
 export default router;

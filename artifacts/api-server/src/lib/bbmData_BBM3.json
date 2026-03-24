@@ -1,0 +1,1251 @@
+{
+  "meta": {
+    "version": "1.0",
+    "season": "BBM3",
+    "label": "BBM III (2022)",
+    "year": 2022,
+    "total_teams": 451235,
+    "advancing_teams": 75205,
+    "advance_rate": 16.67,
+    "unique_builds": 112,
+    "processing_time_sec": 39,
+    "generated_at": "2026-03-24T21:03:45.169Z"
+  },
+  "true_baselines": {
+    "playoffs": 16.7,
+    "semiFinals": 1.28,
+    "finals": 0.08
+  },
+  "round_by_round_rates": {
+    "1": {
+      "QB": 7.64,
+      "RB": 13.66,
+      "WR": 19.46,
+      "TE": 25.55
+    },
+    "2": {
+      "QB": 15.75,
+      "RB": 13.86,
+      "WR": 18.76,
+      "TE": 21.9
+    },
+    "3": {
+      "QB": 25.41,
+      "RB": 17.56,
+      "WR": 15.91,
+      "TE": 10.16
+    },
+    "4": {
+      "QB": 17.66,
+      "RB": 16.58,
+      "WR": 16.93,
+      "TE": 12.49
+    },
+    "5": {
+      "QB": 22.18,
+      "RB": 16.01,
+      "WR": 15.74,
+      "TE": 12.95
+    },
+    "6": {
+      "QB": 17.86,
+      "RB": 18.13,
+      "WR": 15.96,
+      "TE": 12.26
+    },
+    "7": {
+      "QB": 9.96,
+      "RB": 22.51,
+      "WR": 16.19,
+      "TE": 15.27
+    },
+    "8": {
+      "QB": 9.53,
+      "RB": 19.81,
+      "WR": 15.84,
+      "TE": 19.77
+    },
+    "9": {
+      "QB": 12.21,
+      "RB": 17.79,
+      "WR": 17.06,
+      "TE": 17.56
+    },
+    "10": {
+      "QB": 15.76,
+      "RB": 17.24,
+      "WR": 16.76,
+      "TE": 16.04
+    },
+    "11": {
+      "QB": 22.14,
+      "RB": 15.38,
+      "WR": 16.2,
+      "TE": 15.61
+    },
+    "12": {
+      "QB": 21.81,
+      "RB": 15.55,
+      "WR": 16.11,
+      "TE": 15.98
+    },
+    "13": {
+      "QB": 16.51,
+      "RB": 17.25,
+      "WR": 16.36,
+      "TE": 16.63
+    },
+    "14": {
+      "QB": 15.19,
+      "RB": 17.41,
+      "WR": 16.49,
+      "TE": 16.99
+    },
+    "15": {
+      "QB": 15.61,
+      "RB": 16.61,
+      "WR": 16.29,
+      "TE": 17.97
+    },
+    "16": {
+      "QB": 15.76,
+      "RB": 16.42,
+      "WR": 16.62,
+      "TE": 17.83
+    },
+    "17": {
+      "QB": 15.82,
+      "RB": 16.57,
+      "WR": 17.01,
+      "TE": 16.87
+    },
+    "18": {
+      "QB": 16.01,
+      "RB": 16.78,
+      "WR": 17.12,
+      "TE": 15.98
+    }
+  },
+  "compositions": [
+    {
+      "build": "2-6-8-2",
+      "qbCount": 2,
+      "rbCount": 6,
+      "wrCount": 8,
+      "teCount": 2,
+      "sampleSize": 66627,
+      "advancing": 12128,
+      "advanceRate": 18.2
+    },
+    {
+      "build": "2-5-8-3",
+      "qbCount": 2,
+      "rbCount": 5,
+      "wrCount": 8,
+      "teCount": 3,
+      "sampleSize": 57265,
+      "advancing": 10232,
+      "advanceRate": 17.87
+    },
+    {
+      "build": "2-5-9-2",
+      "qbCount": 2,
+      "rbCount": 5,
+      "wrCount": 9,
+      "teCount": 2,
+      "sampleSize": 53628,
+      "advancing": 8958,
+      "advanceRate": 16.7
+    },
+    {
+      "build": "3-5-8-2",
+      "qbCount": 3,
+      "rbCount": 5,
+      "wrCount": 8,
+      "teCount": 2,
+      "sampleSize": 39244,
+      "advancing": 6206,
+      "advanceRate": 15.81
+    },
+    {
+      "build": "3-5-7-3",
+      "qbCount": 3,
+      "rbCount": 5,
+      "wrCount": 7,
+      "teCount": 3,
+      "sampleSize": 38645,
+      "advancing": 6526,
+      "advanceRate": 16.89
+    },
+    {
+      "build": "2-6-7-3",
+      "qbCount": 2,
+      "rbCount": 6,
+      "wrCount": 7,
+      "teCount": 3,
+      "sampleSize": 34670,
+      "advancing": 6428,
+      "advanceRate": 18.54
+    },
+    {
+      "build": "3-6-7-2",
+      "qbCount": 3,
+      "rbCount": 6,
+      "wrCount": 7,
+      "teCount": 2,
+      "sampleSize": 28173,
+      "advancing": 4557,
+      "advanceRate": 16.18
+    },
+    {
+      "build": "2-7-7-2",
+      "qbCount": 2,
+      "rbCount": 7,
+      "wrCount": 7,
+      "teCount": 2,
+      "sampleSize": 21927,
+      "advancing": 3662,
+      "advanceRate": 16.7
+    },
+    {
+      "build": "3-6-6-3",
+      "qbCount": 3,
+      "rbCount": 6,
+      "wrCount": 6,
+      "teCount": 3,
+      "sampleSize": 18601,
+      "advancing": 2998,
+      "advanceRate": 16.12
+    },
+    {
+      "build": "3-4-8-3",
+      "qbCount": 3,
+      "rbCount": 4,
+      "wrCount": 8,
+      "teCount": 3,
+      "sampleSize": 11129,
+      "advancing": 1722,
+      "advanceRate": 15.47
+    },
+    {
+      "build": "2-4-9-3",
+      "qbCount": 2,
+      "rbCount": 4,
+      "wrCount": 9,
+      "teCount": 3,
+      "sampleSize": 10997,
+      "advancing": 1686,
+      "advanceRate": 15.33
+    },
+    {
+      "build": "2-4-10-2",
+      "qbCount": 2,
+      "rbCount": 4,
+      "wrCount": 10,
+      "teCount": 2,
+      "sampleSize": 9276,
+      "advancing": 1313,
+      "advanceRate": 14.15
+    },
+    {
+      "build": "3-4-9-2",
+      "qbCount": 3,
+      "rbCount": 4,
+      "wrCount": 9,
+      "teCount": 2,
+      "sampleSize": 8588,
+      "advancing": 1274,
+      "advanceRate": 14.83
+    },
+    {
+      "build": "3-7-6-2",
+      "qbCount": 3,
+      "rbCount": 7,
+      "wrCount": 6,
+      "teCount": 2,
+      "sampleSize": 5890,
+      "advancing": 846,
+      "advanceRate": 14.36
+    },
+    {
+      "build": "2-7-6-3",
+      "qbCount": 2,
+      "rbCount": 7,
+      "wrCount": 6,
+      "teCount": 3,
+      "sampleSize": 5324,
+      "advancing": 870,
+      "advanceRate": 16.34
+    },
+    {
+      "build": "2-8-6-2",
+      "qbCount": 2,
+      "rbCount": 8,
+      "wrCount": 6,
+      "teCount": 2,
+      "sampleSize": 2997,
+      "advancing": 454,
+      "advanceRate": 15.15
+    },
+    {
+      "build": "2-5-7-4",
+      "qbCount": 2,
+      "rbCount": 5,
+      "wrCount": 7,
+      "teCount": 4,
+      "sampleSize": 2791,
+      "advancing": 488,
+      "advanceRate": 17.48
+    },
+    {
+      "build": "4-5-7-2",
+      "qbCount": 4,
+      "rbCount": 5,
+      "wrCount": 7,
+      "teCount": 2,
+      "sampleSize": 2699,
+      "advancing": 412,
+      "advanceRate": 15.26
+    },
+    {
+      "build": "4-5-6-3",
+      "qbCount": 4,
+      "rbCount": 5,
+      "wrCount": 6,
+      "teCount": 3,
+      "sampleSize": 2169,
+      "advancing": 338,
+      "advanceRate": 15.58
+    },
+    {
+      "build": "3-5-6-4",
+      "qbCount": 3,
+      "rbCount": 5,
+      "wrCount": 6,
+      "teCount": 4,
+      "sampleSize": 1912,
+      "advancing": 301,
+      "advanceRate": 15.74
+    },
+    {
+      "build": "4-6-6-2",
+      "qbCount": 4,
+      "rbCount": 6,
+      "wrCount": 6,
+      "teCount": 2,
+      "sampleSize": 1592,
+      "advancing": 221,
+      "advanceRate": 13.88
+    },
+    {
+      "build": "3-7-5-3",
+      "qbCount": 3,
+      "rbCount": 7,
+      "wrCount": 5,
+      "teCount": 3,
+      "sampleSize": 1404,
+      "advancing": 192,
+      "advanceRate": 13.68
+    },
+    {
+      "build": "2-4-8-4",
+      "qbCount": 2,
+      "rbCount": 4,
+      "wrCount": 8,
+      "teCount": 4,
+      "sampleSize": 1266,
+      "advancing": 213,
+      "advanceRate": 16.82
+    },
+    {
+      "build": "4-4-7-3",
+      "qbCount": 4,
+      "rbCount": 4,
+      "wrCount": 7,
+      "teCount": 3,
+      "sampleSize": 1232,
+      "advancing": 169,
+      "advanceRate": 13.72
+    },
+    {
+      "build": "2-6-6-4",
+      "qbCount": 2,
+      "rbCount": 6,
+      "wrCount": 6,
+      "teCount": 4,
+      "sampleSize": 1190,
+      "advancing": 195,
+      "advanceRate": 16.39
+    },
+    {
+      "build": "3-4-7-4",
+      "qbCount": 3,
+      "rbCount": 4,
+      "wrCount": 7,
+      "teCount": 4,
+      "sampleSize": 1169,
+      "advancing": 184,
+      "advanceRate": 15.74
+    },
+    {
+      "build": "4-4-8-2",
+      "qbCount": 4,
+      "rbCount": 4,
+      "wrCount": 8,
+      "teCount": 2,
+      "sampleSize": 1141,
+      "advancing": 163,
+      "advanceRate": 14.29
+    },
+    {
+      "build": "2-6-9-1",
+      "qbCount": 2,
+      "rbCount": 6,
+      "wrCount": 9,
+      "teCount": 1,
+      "sampleSize": 1049,
+      "advancing": 166,
+      "advanceRate": 15.82
+    },
+    {
+      "build": "3-6-8-1",
+      "qbCount": 3,
+      "rbCount": 6,
+      "wrCount": 8,
+      "teCount": 1,
+      "sampleSize": 860,
+      "advancing": 117,
+      "advanceRate": 13.6
+    },
+    {
+      "build": "2-7-8-1",
+      "qbCount": 2,
+      "rbCount": 7,
+      "wrCount": 8,
+      "teCount": 1,
+      "sampleSize": 831,
+      "advancing": 118,
+      "advanceRate": 14.2
+    },
+    {
+      "build": "2-5-10-1",
+      "qbCount": 2,
+      "rbCount": 5,
+      "wrCount": 10,
+      "teCount": 1,
+      "sampleSize": 739,
+      "advancing": 101,
+      "advanceRate": 13.67
+    },
+    {
+      "build": "4-6-5-3",
+      "qbCount": 4,
+      "rbCount": 6,
+      "wrCount": 5,
+      "teCount": 3,
+      "sampleSize": 734,
+      "advancing": 82,
+      "advanceRate": 11.17
+    },
+    {
+      "build": "3-5-9-1",
+      "qbCount": 3,
+      "rbCount": 5,
+      "wrCount": 9,
+      "teCount": 1,
+      "sampleSize": 733,
+      "advancing": 108,
+      "advanceRate": 14.73
+    },
+    {
+      "build": "3-3-9-3",
+      "qbCount": 3,
+      "rbCount": 3,
+      "wrCount": 9,
+      "teCount": 3,
+      "sampleSize": 635,
+      "advancing": 72,
+      "advanceRate": 11.34
+    },
+    {
+      "build": "3-6-5-4",
+      "qbCount": 3,
+      "rbCount": 6,
+      "wrCount": 5,
+      "teCount": 4,
+      "sampleSize": 567,
+      "advancing": 85,
+      "advanceRate": 14.99
+    },
+    {
+      "build": "3-8-5-2",
+      "qbCount": 3,
+      "rbCount": 8,
+      "wrCount": 5,
+      "teCount": 2,
+      "sampleSize": 560,
+      "advancing": 73,
+      "advanceRate": 13.04
+    },
+    {
+      "build": "2-3-10-3",
+      "qbCount": 2,
+      "rbCount": 3,
+      "wrCount": 10,
+      "teCount": 3,
+      "sampleSize": 534,
+      "advancing": 68,
+      "advanceRate": 12.73
+    },
+    {
+      "build": "3-7-7-1",
+      "qbCount": 3,
+      "rbCount": 7,
+      "wrCount": 7,
+      "teCount": 1,
+      "sampleSize": 497,
+      "advancing": 68,
+      "advanceRate": 13.68
+    },
+    {
+      "build": "3-3-10-2",
+      "qbCount": 3,
+      "rbCount": 3,
+      "wrCount": 10,
+      "teCount": 2,
+      "sampleSize": 491,
+      "advancing": 64,
+      "advanceRate": 13.03
+    },
+    {
+      "build": "2-8-5-3",
+      "qbCount": 2,
+      "rbCount": 8,
+      "wrCount": 5,
+      "teCount": 3,
+      "sampleSize": 440,
+      "advancing": 65,
+      "advanceRate": 14.77
+    },
+    {
+      "build": "1-6-9-2",
+      "qbCount": 1,
+      "rbCount": 6,
+      "wrCount": 9,
+      "teCount": 2,
+      "sampleSize": 431,
+      "advancing": 60,
+      "advanceRate": 13.92
+    },
+    {
+      "build": "1-5-10-2",
+      "qbCount": 1,
+      "rbCount": 5,
+      "wrCount": 10,
+      "teCount": 2,
+      "sampleSize": 423,
+      "advancing": 60,
+      "advanceRate": 14.18
+    },
+    {
+      "build": "4-5-5-4",
+      "qbCount": 4,
+      "rbCount": 5,
+      "wrCount": 5,
+      "teCount": 4,
+      "sampleSize": 405,
+      "advancing": 47,
+      "advanceRate": 11.6
+    },
+    {
+      "build": "2-3-11-2",
+      "qbCount": 2,
+      "rbCount": 3,
+      "wrCount": 11,
+      "teCount": 2,
+      "sampleSize": 399,
+      "advancing": 39,
+      "advanceRate": 9.77
+    },
+    {
+      "build": "4-7-5-2",
+      "qbCount": 4,
+      "rbCount": 7,
+      "wrCount": 5,
+      "teCount": 2,
+      "sampleSize": 387,
+      "advancing": 38,
+      "advanceRate": 9.82
+    },
+    {
+      "build": "4-4-6-4",
+      "qbCount": 4,
+      "rbCount": 4,
+      "wrCount": 6,
+      "teCount": 4,
+      "sampleSize": 385,
+      "advancing": 54,
+      "advanceRate": 14.03
+    },
+    {
+      "build": "1-6-8-3",
+      "qbCount": 1,
+      "rbCount": 6,
+      "wrCount": 8,
+      "teCount": 3,
+      "sampleSize": 382,
+      "advancing": 75,
+      "advanceRate": 19.63
+    },
+    {
+      "build": "2-8-7-1",
+      "qbCount": 2,
+      "rbCount": 8,
+      "wrCount": 7,
+      "teCount": 1,
+      "sampleSize": 373,
+      "advancing": 52,
+      "advanceRate": 13.94
+    },
+    {
+      "build": "1-7-8-2",
+      "qbCount": 1,
+      "rbCount": 7,
+      "wrCount": 8,
+      "teCount": 2,
+      "sampleSize": 361,
+      "advancing": 62,
+      "advanceRate": 17.17
+    },
+    {
+      "build": "2-9-5-2",
+      "qbCount": 2,
+      "rbCount": 9,
+      "wrCount": 5,
+      "teCount": 2,
+      "sampleSize": 345,
+      "advancing": 41,
+      "advanceRate": 11.88
+    },
+    {
+      "build": "1-5-9-3",
+      "qbCount": 1,
+      "rbCount": 5,
+      "wrCount": 9,
+      "teCount": 3,
+      "sampleSize": 340,
+      "advancing": 51,
+      "advanceRate": 15
+    },
+    {
+      "build": "3-4-10-1",
+      "qbCount": 3,
+      "rbCount": 4,
+      "wrCount": 10,
+      "teCount": 1,
+      "sampleSize": 323,
+      "advancing": 42,
+      "advanceRate": 13
+    },
+    {
+      "build": "4-6-7-1",
+      "qbCount": 4,
+      "rbCount": 6,
+      "wrCount": 7,
+      "teCount": 1,
+      "sampleSize": 317,
+      "advancing": 37,
+      "advanceRate": 11.67
+    },
+    {
+      "build": "4-5-8-1",
+      "qbCount": 4,
+      "rbCount": 5,
+      "wrCount": 8,
+      "teCount": 1,
+      "sampleSize": 301,
+      "advancing": 29,
+      "advanceRate": 9.63
+    },
+    {
+      "build": "3-3-8-4",
+      "qbCount": 3,
+      "rbCount": 3,
+      "wrCount": 8,
+      "teCount": 4,
+      "sampleSize": 227,
+      "advancing": 32,
+      "advanceRate": 14.1
+    },
+    {
+      "build": "2-7-5-4",
+      "qbCount": 2,
+      "rbCount": 7,
+      "wrCount": 5,
+      "teCount": 4,
+      "sampleSize": 222,
+      "advancing": 29,
+      "advanceRate": 13.06
+    },
+    {
+      "build": "1-6-10-1",
+      "qbCount": 1,
+      "rbCount": 6,
+      "wrCount": 10,
+      "teCount": 1,
+      "sampleSize": 221,
+      "advancing": 15,
+      "advanceRate": 6.79
+    },
+    {
+      "build": "4-3-8-3",
+      "qbCount": 4,
+      "rbCount": 3,
+      "wrCount": 8,
+      "teCount": 3,
+      "sampleSize": 201,
+      "advancing": 24,
+      "advanceRate": 11.94
+    },
+    {
+      "build": "1-7-7-3",
+      "qbCount": 1,
+      "rbCount": 7,
+      "wrCount": 7,
+      "teCount": 3,
+      "sampleSize": 195,
+      "advancing": 40,
+      "advanceRate": 20.51
+    },
+    {
+      "build": "3-8-6-1",
+      "qbCount": 3,
+      "rbCount": 8,
+      "wrCount": 6,
+      "teCount": 1,
+      "sampleSize": 191,
+      "advancing": 25,
+      "advanceRate": 13.09
+    },
+    {
+      "build": "1-4-10-3",
+      "qbCount": 1,
+      "rbCount": 4,
+      "wrCount": 10,
+      "teCount": 3,
+      "sampleSize": 190,
+      "advancing": 27,
+      "advanceRate": 14.21
+    },
+    {
+      "build": "4-7-6-1",
+      "qbCount": 4,
+      "rbCount": 7,
+      "wrCount": 6,
+      "teCount": 1,
+      "sampleSize": 186,
+      "advancing": 27,
+      "advanceRate": 14.52
+    },
+    {
+      "build": "1-8-7-2",
+      "qbCount": 1,
+      "rbCount": 8,
+      "wrCount": 7,
+      "teCount": 2,
+      "sampleSize": 179,
+      "advancing": 25,
+      "advanceRate": 13.97
+    },
+    {
+      "build": "1-7-9-1",
+      "qbCount": 1,
+      "rbCount": 7,
+      "wrCount": 9,
+      "teCount": 1,
+      "sampleSize": 172,
+      "advancing": 15,
+      "advanceRate": 8.72
+    },
+    {
+      "build": "4-3-9-2",
+      "qbCount": 4,
+      "rbCount": 3,
+      "wrCount": 9,
+      "teCount": 2,
+      "sampleSize": 163,
+      "advancing": 15,
+      "advanceRate": 9.2
+    },
+    {
+      "build": "4-6-4-4",
+      "qbCount": 4,
+      "rbCount": 6,
+      "wrCount": 4,
+      "teCount": 4,
+      "sampleSize": 141,
+      "advancing": 11,
+      "advanceRate": 7.8
+    },
+    {
+      "build": "4-3-7-4",
+      "qbCount": 4,
+      "rbCount": 3,
+      "wrCount": 7,
+      "teCount": 4,
+      "sampleSize": 138,
+      "advancing": 11,
+      "advanceRate": 7.97
+    },
+    {
+      "build": "2-9-6-1",
+      "qbCount": 2,
+      "rbCount": 9,
+      "wrCount": 6,
+      "teCount": 1,
+      "sampleSize": 136,
+      "advancing": 18,
+      "advanceRate": 13.24
+    },
+    {
+      "build": "4-4-9-1",
+      "qbCount": 4,
+      "rbCount": 4,
+      "wrCount": 9,
+      "teCount": 1,
+      "sampleSize": 130,
+      "advancing": 5,
+      "advanceRate": 3.85
+    },
+    {
+      "build": "2-3-9-4",
+      "qbCount": 2,
+      "rbCount": 3,
+      "wrCount": 9,
+      "teCount": 4,
+      "sampleSize": 122,
+      "advancing": 12,
+      "advanceRate": 9.84
+    },
+    {
+      "build": "4-7-4-3",
+      "qbCount": 4,
+      "rbCount": 7,
+      "wrCount": 4,
+      "teCount": 3,
+      "sampleSize": 112,
+      "advancing": 13,
+      "advanceRate": 11.61
+    },
+    {
+      "build": "1-6-7-4",
+      "qbCount": 1,
+      "rbCount": 6,
+      "wrCount": 7,
+      "teCount": 4,
+      "sampleSize": 107,
+      "advancing": 19,
+      "advanceRate": 17.76
+    },
+    {
+      "build": "1-8-8-1",
+      "qbCount": 1,
+      "rbCount": 8,
+      "wrCount": 8,
+      "teCount": 1,
+      "sampleSize": 107,
+      "advancing": 8,
+      "advanceRate": 7.48
+    },
+    {
+      "build": "2-4-11-1",
+      "qbCount": 2,
+      "rbCount": 4,
+      "wrCount": 11,
+      "teCount": 1,
+      "sampleSize": 106,
+      "advancing": 7,
+      "advanceRate": 6.6
+    },
+    {
+      "build": "3-8-4-3",
+      "qbCount": 3,
+      "rbCount": 8,
+      "wrCount": 4,
+      "teCount": 3,
+      "sampleSize": 95,
+      "advancing": 8,
+      "advanceRate": 8.42
+    },
+    {
+      "build": "1-5-8-4",
+      "qbCount": 1,
+      "rbCount": 5,
+      "wrCount": 8,
+      "teCount": 4,
+      "sampleSize": 85,
+      "advancing": 7,
+      "advanceRate": 8.24
+    },
+    {
+      "build": "4-8-5-1",
+      "qbCount": 4,
+      "rbCount": 8,
+      "wrCount": 5,
+      "teCount": 1,
+      "sampleSize": 80,
+      "advancing": 5,
+      "advanceRate": 6.25
+    },
+    {
+      "build": "4-8-4-2",
+      "qbCount": 4,
+      "rbCount": 8,
+      "wrCount": 4,
+      "teCount": 2,
+      "sampleSize": 77,
+      "advancing": 10,
+      "advanceRate": 12.99
+    },
+    {
+      "build": "5-4-6-3",
+      "qbCount": 5,
+      "rbCount": 4,
+      "wrCount": 6,
+      "teCount": 3,
+      "sampleSize": 76,
+      "advancing": 6,
+      "advanceRate": 7.89
+    },
+    {
+      "build": "3-7-4-4",
+      "qbCount": 3,
+      "rbCount": 7,
+      "wrCount": 4,
+      "teCount": 4,
+      "sampleSize": 74,
+      "advancing": 10,
+      "advanceRate": 13.51
+    },
+    {
+      "build": "3-9-4-2",
+      "qbCount": 3,
+      "rbCount": 9,
+      "wrCount": 4,
+      "teCount": 2,
+      "sampleSize": 71,
+      "advancing": 5,
+      "advanceRate": 7.04
+    },
+    {
+      "build": "1-8-6-3",
+      "qbCount": 1,
+      "rbCount": 8,
+      "wrCount": 6,
+      "teCount": 3,
+      "sampleSize": 71,
+      "advancing": 11,
+      "advanceRate": 15.49
+    },
+    {
+      "build": "5-5-6-2",
+      "qbCount": 5,
+      "rbCount": 5,
+      "wrCount": 6,
+      "teCount": 2,
+      "sampleSize": 69,
+      "advancing": 8,
+      "advanceRate": 11.59
+    },
+    {
+      "build": "3-9-5-1",
+      "qbCount": 3,
+      "rbCount": 9,
+      "wrCount": 5,
+      "teCount": 1,
+      "sampleSize": 69,
+      "advancing": 6,
+      "advanceRate": 8.7
+    },
+    {
+      "build": "1-9-6-2",
+      "qbCount": 1,
+      "rbCount": 9,
+      "wrCount": 6,
+      "teCount": 2,
+      "sampleSize": 67,
+      "advancing": 6,
+      "advanceRate": 8.96
+    },
+    {
+      "build": "2-5-6-5",
+      "qbCount": 2,
+      "rbCount": 5,
+      "wrCount": 6,
+      "teCount": 5,
+      "sampleSize": 65,
+      "advancing": 7,
+      "advanceRate": 10.77
+    },
+    {
+      "build": "5-5-5-3",
+      "qbCount": 5,
+      "rbCount": 5,
+      "wrCount": 5,
+      "teCount": 3,
+      "sampleSize": 62,
+      "advancing": 5,
+      "advanceRate": 8.06
+    },
+    {
+      "build": "3-4-6-5",
+      "qbCount": 3,
+      "rbCount": 4,
+      "wrCount": 6,
+      "teCount": 5,
+      "sampleSize": 62,
+      "advancing": 11,
+      "advanceRate": 17.74
+    },
+    {
+      "build": "1-9-7-1",
+      "qbCount": 1,
+      "rbCount": 9,
+      "wrCount": 7,
+      "teCount": 1,
+      "sampleSize": 61,
+      "advancing": 2,
+      "advanceRate": 3.28
+    },
+    {
+      "build": "4-3-10-1",
+      "qbCount": 4,
+      "rbCount": 3,
+      "wrCount": 10,
+      "teCount": 1,
+      "sampleSize": 59,
+      "advancing": 4,
+      "advanceRate": 6.78
+    },
+    {
+      "build": "1-3-10-4",
+      "qbCount": 1,
+      "rbCount": 3,
+      "wrCount": 10,
+      "teCount": 4,
+      "sampleSize": 58,
+      "advancing": 5,
+      "advanceRate": 8.62
+    },
+    {
+      "build": "2-4-7-5",
+      "qbCount": 2,
+      "rbCount": 4,
+      "wrCount": 7,
+      "teCount": 5,
+      "sampleSize": 57,
+      "advancing": 10,
+      "advanceRate": 17.54
+    },
+    {
+      "build": "5-4-7-2",
+      "qbCount": 5,
+      "rbCount": 4,
+      "wrCount": 7,
+      "teCount": 2,
+      "sampleSize": 55,
+      "advancing": 3,
+      "advanceRate": 5.45
+    },
+    {
+      "build": "1-7-6-4",
+      "qbCount": 1,
+      "rbCount": 7,
+      "wrCount": 6,
+      "teCount": 4,
+      "sampleSize": 53,
+      "advancing": 6,
+      "advanceRate": 11.32
+    },
+    {
+      "build": "3-2-10-3",
+      "qbCount": 3,
+      "rbCount": 2,
+      "wrCount": 10,
+      "teCount": 3,
+      "sampleSize": 51,
+      "advancing": 5,
+      "advanceRate": 9.8
+    },
+    {
+      "build": "3-5-5-5",
+      "qbCount": 3,
+      "rbCount": 5,
+      "wrCount": 5,
+      "teCount": 5,
+      "sampleSize": 47,
+      "advancing": 5,
+      "advanceRate": 10.64
+    },
+    {
+      "build": "1-4-9-4",
+      "qbCount": 1,
+      "rbCount": 4,
+      "wrCount": 9,
+      "teCount": 4,
+      "sampleSize": 46,
+      "advancing": 5,
+      "advanceRate": 10.87
+    },
+    {
+      "build": "1-4-11-2",
+      "qbCount": 1,
+      "rbCount": 4,
+      "wrCount": 11,
+      "teCount": 2,
+      "sampleSize": 43,
+      "advancing": 6,
+      "advanceRate": 13.95
+    },
+    {
+      "build": "2-9-4-3",
+      "qbCount": 2,
+      "rbCount": 9,
+      "wrCount": 4,
+      "teCount": 3,
+      "sampleSize": 42,
+      "advancing": 5,
+      "advanceRate": 11.9
+    },
+    {
+      "build": "4-9-4-1",
+      "qbCount": 4,
+      "rbCount": 9,
+      "wrCount": 4,
+      "teCount": 1,
+      "sampleSize": 35,
+      "advancing": 3,
+      "advanceRate": 8.57
+    },
+    {
+      "build": "4-2-10-2",
+      "qbCount": 4,
+      "rbCount": 2,
+      "wrCount": 10,
+      "teCount": 2,
+      "sampleSize": 35,
+      "advancing": 2,
+      "advanceRate": 5.71
+    },
+    {
+      "build": "4-7-3-4",
+      "qbCount": 4,
+      "rbCount": 7,
+      "wrCount": 3,
+      "teCount": 4,
+      "sampleSize": 34,
+      "advancing": 0,
+      "advanceRate": 0
+    },
+    {
+      "build": "4-8-3-3",
+      "qbCount": 4,
+      "rbCount": 8,
+      "wrCount": 3,
+      "teCount": 3,
+      "sampleSize": 32,
+      "advancing": 0,
+      "advanceRate": 0
+    },
+    {
+      "build": "4-2-9-3",
+      "qbCount": 4,
+      "rbCount": 2,
+      "wrCount": 9,
+      "teCount": 3,
+      "sampleSize": 32,
+      "advancing": 1,
+      "advanceRate": 3.13
+    },
+    {
+      "build": "5-4-5-4",
+      "qbCount": 5,
+      "rbCount": 4,
+      "wrCount": 5,
+      "teCount": 4,
+      "sampleSize": 32,
+      "advancing": 4,
+      "advanceRate": 12.5
+    },
+    {
+      "build": "4-2-8-4",
+      "qbCount": 4,
+      "rbCount": 2,
+      "wrCount": 8,
+      "teCount": 4,
+      "sampleSize": 27,
+      "advancing": 1,
+      "advanceRate": 3.7
+    },
+    {
+      "build": "2-2-10-4",
+      "qbCount": 2,
+      "rbCount": 2,
+      "wrCount": 10,
+      "teCount": 4,
+      "sampleSize": 27,
+      "advancing": 4,
+      "advanceRate": 14.81
+    },
+    {
+      "build": "1-9-5-3",
+      "qbCount": 1,
+      "rbCount": 9,
+      "wrCount": 5,
+      "teCount": 3,
+      "sampleSize": 26,
+      "advancing": 1,
+      "advanceRate": 3.85
+    },
+    {
+      "build": "3-3-7-5",
+      "qbCount": 3,
+      "rbCount": 3,
+      "wrCount": 7,
+      "teCount": 5,
+      "sampleSize": 25,
+      "advancing": 2,
+      "advanceRate": 8
+    },
+    {
+      "build": "4-9-3-2",
+      "qbCount": 4,
+      "rbCount": 9,
+      "wrCount": 3,
+      "teCount": 2,
+      "sampleSize": 24,
+      "advancing": 1,
+      "advanceRate": 4.17
+    },
+    {
+      "build": "2-8-4-4",
+      "qbCount": 2,
+      "rbCount": 8,
+      "wrCount": 4,
+      "teCount": 4,
+      "sampleSize": 21,
+      "advancing": 1,
+      "advanceRate": 4.76
+    },
+    {
+      "build": "3-8-3-4",
+      "qbCount": 3,
+      "rbCount": 8,
+      "wrCount": 3,
+      "teCount": 4,
+      "sampleSize": 20,
+      "advancing": 3,
+      "advanceRate": 15
+    }
+  ]
+}

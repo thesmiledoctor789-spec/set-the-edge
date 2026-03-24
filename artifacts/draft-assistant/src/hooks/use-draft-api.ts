@@ -52,10 +52,20 @@ export function useReactiveDraftPreview(nextPosition: DraftPreviewRequestNextPos
 }
 
 // This is a standard GET endpoint, we can use the generated query or standard useQuery
-export function useHistoricalDataRates() {
+export function useHistoricalDataRates(seasons?: string[]) {
+  // Build query string if seasons are specified
+  const seasonsParam = seasons && seasons.length > 0 && seasons.length < 4
+    ? `?seasons=${seasons.join(",")}`
+    : "";
+  const url = `/api/draft/historical-data${seasonsParam}`;
+
   return useQuery({
-    queryKey: ['historical-data'],
-    queryFn: () => getHistoricalData(),
+    queryKey: ['historical-data', seasonsParam],
+    queryFn: async ({ signal }) => {
+      const res = await fetch(url, { signal });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      return res.json();
+    },
     staleTime: 1000 * 60 * 60, // 1 hour
   });
 }

@@ -1,8 +1,9 @@
+import { useState } from "react";
 import { Navbar } from "@/components/layout/Navbar";
 import { useHistoricalDataRates } from "@/hooks/use-draft-api";
 import { formatPercentage } from "@/lib/utils";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Database, CheckCircle, TrendingUp, Target, Info, Trophy, Medal, Star } from "lucide-react";
+import { Database, CheckCircle, TrendingUp, Target, Trophy, Medal, Star } from "lucide-react";
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Cell, Legend } from 'recharts';
 
 const POSITIONS = ["QB", "RB", "WR", "TE"] as const;
@@ -13,12 +14,35 @@ const POSITION_COLORS: Record<string, string> = {
   TE: "#ef4444",
 };
 
+const ALL_SEASONS = [
+  { key: "BBM2", label: "BBM II", year: 2021, shortLabel: "2021" },
+  { key: "BBM3", label: "BBM III", year: 2022, shortLabel: "2022" },
+  { key: "BBM4", label: "BBM IV", year: 2023, shortLabel: "2023" },
+  { key: "BBM5", label: "BBM V", year: 2024, shortLabel: "2024" },
+] as const;
+
 export function Historical() {
-  const { data, isLoading, isError } = useHistoricalDataRates();
+  const [selectedSeasons, setSelectedSeasons] = useState<string[]>(["BBM2", "BBM3", "BBM4", "BBM5"]);
+
+  const toggleSeason = (key: string) => {
+    setSelectedSeasons(prev => {
+      if (prev.includes(key)) {
+        // Don't allow deselecting all
+        if (prev.length === 1) return prev;
+        return prev.filter(s => s !== key);
+      }
+      return [...prev, key].sort();
+    });
+  };
+
+  const { data, isLoading, isError } = useHistoricalDataRates(
+    selectedSeasons.length === 4 ? undefined : selectedSeasons
+  );
 
   const roundRateChartData = data?.roundPositionRates
     ? Object.entries(data.roundPositionRates)
-        .filter(([r]) => parseInt(r) <= 12)
+        .filter(([r]) => parseInt(r) >= 1 && parseInt(r) <= 12)
+        .sort(([a], [b]) => parseInt(a) - parseInt(b))
         .map(([round, rates]) => ({
           round: `Rd ${round}`,
           QB: (rates as Record<string, { advanceRate: number | null }>).QB?.advanceRate ?? null,
@@ -33,10 +57,10 @@ export function Historical() {
     : [];
 
   const baselines = data?.trueBaselines;
-  const dq = data?.dataQuality as { teamsAnalyzed?: number; r2Teams?: number; r3Teams?: number } | undefined;
-  const r1Teams = dq?.teamsAnalyzed ?? data?.totalTeams;
-  const r2Teams = dq?.r2Teams;
-  const r3Teams = dq?.r3Teams;
+  const totalTeams = data?.totalTeams;
+  const seasonSummaries = data?.seasonSummaries as Record<string, { label: string; year: number; totalTeams: number; advanceRate: number }> | undefined;
+
+  const isAllSelected = selectedSeasons.length === 4;
 
   return (
     <div className="min-h-screen bg-background flex flex-col">
@@ -49,22 +73,62 @@ export function Historical() {
             Historical Best Ball Data
           </h1>
           <p className="text-muted-foreground mt-2 max-w-2xl">
-            Underdog Best Ball Mania advance rate data powering live draft recommendations.
+            Underdog Best Ball Mania advance rate data across all seasons — BBM II (2021) through BBM V (2024).
           </p>
         </div>
 
-        {/* Data quality banner — full field confirmed */}
+        {/* Season Filter Chips */}
+        <div className="mb-6">
+          <p className="text-xs text-muted-foreground uppercase tracking-wider font-semibold mb-3">Filter by Season</p>
+          <div className="flex flex-wrap gap-2 items-center">
+            <button
+              onClick={() => setSelectedSeasons(["BBM2", "BBM3", "BBM4", "BBM5"])}
+              className={`px-4 py-2 rounded-full text-sm font-semibold border transition-all duration-150 ${
+                isAllSelected
+                  ? "bg-primary text-primary-foreground border-primary shadow-sm"
+                  : "bg-secondary/50 text-muted-foreground border-border hover:border-primary/50 hover:text-foreground"
+              }`}
+            >
+              All Seasons
+            </button>
+            <div className="w-px h-6 bg-border mx-1" />
+            {ALL_SEASONS.map(s => {
+              const active = selectedSeasons.includes(s.key);
+              return (
+                <button
+                  key={s.key}
+                  onClick={() => toggleSeason(s.key)}
+                  className={`px-4 py-2 rounded-full text-sm font-semibold border transition-all duration-150 ${
+                    active
+                      ? "bg-primary/20 text-primary border-primary/60 shadow-sm"
+                      : "bg-secondary/50 text-muted-foreground border-border hover:border-primary/40 hover:text-foreground"
+                  }`}
+                >
+                  {s.label}
+                  <span className="ml-1.5 text-xs opacity-70">{s.shortLabel}</span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        {/* Data quality banner */}
         <div className="mb-6 flex items-start gap-3 bg-green-500/10 border border-green-500/30 rounded-xl px-4 py-4 max-w-4xl">
           <CheckCircle className="w-5 h-5 text-green-400 shrink-0 mt-0.5" />
           <div className="text-sm">
-            <p className="font-semibold text-green-300 mb-1">Full-Field Data — BBM IV 2023</p>
+            <p className="font-semibold text-green-300 mb-1">
+              Full-Field Data — {selectedSeasons.map(k => ({ BBM2: "BBM II", BBM3: "BBM III", BBM4: "BBM IV", BBM5: "BBM V" }[k])).join(" + ")}
+            </p>
             <p className="text-muted-foreground">
-              Loaded <strong className="text-foreground">{r1Teams?.toLocaleString() ?? "677,376"} R1 teams</strong> streamed
-              directly from Underdog's public data. R1 advance rate:{" "}
-              <strong className="text-foreground">16.67%</strong> (top 2 per 12-team room) —
-              validates exactly against{" "}
-              <strong className="text-foreground">RotoViz's 16.7% Playoffs baseline ✓</strong>.
-              All advance rates shown are real, unscaled field-wide rates.
+              {isLoading ? "Loading..." : (
+                <>
+                  <strong className="text-foreground">{totalTeams?.toLocaleString() ?? "—"} R1 teams</strong> streamed
+                  from Underdog's public data. Advance rate:{" "}
+                  <strong className="text-foreground">16.67%</strong> (top 2 per 12-team room) —
+                  validates against{" "}
+                  <strong className="text-foreground">RotoViz's 16.7% Playoffs baseline ✓</strong>.
+                </>
+              )}
             </p>
           </div>
         </div>
@@ -82,7 +146,7 @@ export function Historical() {
           </div>
         ) : (
           <div className="space-y-8">
-            {/* True baseline advance rates — three tiers */}
+            {/* True baseline advance rates */}
             <div>
               <h2 className="text-sm font-semibold text-muted-foreground uppercase tracking-wider mb-3">
                 True BBM Advance Rate Baselines — Full Field
@@ -105,27 +169,42 @@ export function Historical() {
               </div>
               <p className="text-xs text-muted-foreground mt-2 max-w-2xl">
                 Source: RotoViz Underdog Best Ball Roster Construction Explorer — BBM II–V (2021–2024).
-                Validated: our R1 data shows 16.67% ≈ 16.7% ✓
+                All four seasons validate at 16.67% ≈ 16.7% ✓
               </p>
             </div>
 
-            {/* Source summary */}
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-              {[
-                { label: "R1 Teams (Full Field)", value: r1Teams?.toLocaleString() ?? "677,376", sub: "BBM IV 2023 initial round" },
-                { label: "R2 Playoff Teams", value: r2Teams?.toLocaleString() ?? "112,896", sub: "16.67% advanced from R1" },
-                { label: "R3 Semifinalists", value: r3Teams?.toLocaleString() ?? "7,056", sub: "6.25% advanced from R2" },
-                { label: "Roster Compositions", value: data.data.length, sub: "unique builds tracked" },
-              ].map(stat => (
-                <div key={stat.label} className="glass-panel rounded-2xl p-4">
-                  <p className="text-xs text-muted-foreground uppercase tracking-wider mb-1">{stat.label}</p>
-                  <p className="text-2xl font-display font-bold text-foreground">{stat.value}</p>
-                  <p className="text-xs text-muted-foreground mt-0.5">{stat.sub}</p>
-                </div>
-              ))}
+            {/* Per-season team counts */}
+            <div>
+              <h2 className="text-sm font-semibold text-muted-foreground uppercase tracking-wider mb-3">
+                Season Coverage
+              </h2>
+              <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+                {selectedSeasons.map(key => {
+                  const summary = seasonSummaries?.[key];
+                  const seasonMeta = ALL_SEASONS.find(s => s.key === key);
+                  return (
+                    <div key={key} className="glass-panel rounded-2xl p-4 border border-primary/10">
+                      <p className="text-xs text-muted-foreground uppercase tracking-wider mb-1">{seasonMeta?.label} ({seasonMeta?.year})</p>
+                      <p className="text-2xl font-display font-bold text-foreground">
+                        {summary?.totalTeams?.toLocaleString() ?? "—"}
+                      </p>
+                      <p className="text-xs text-muted-foreground mt-0.5">R1 teams · 16.67% advance</p>
+                    </div>
+                  );
+                })}
+                {selectedSeasons.length > 1 && (
+                  <div className="glass-panel rounded-2xl p-4 border border-primary/20 bg-primary/5">
+                    <p className="text-xs text-muted-foreground uppercase tracking-wider mb-1">Combined Total</p>
+                    <p className="text-2xl font-display font-bold text-primary">
+                      {totalTeams?.toLocaleString() ?? "—"}
+                    </p>
+                    <p className="text-xs text-muted-foreground mt-0.5">across {selectedSeasons.length} seasons</p>
+                  </div>
+                )}
+              </div>
             </div>
 
-            {/* Round-by-Round advance rates — real R1 data */}
+            {/* Round-by-Round advance rates */}
             {roundRateChartData.length > 0 && (
               <Card className="glass-panel">
                 <CardHeader>
@@ -133,8 +212,8 @@ export function Historical() {
                     <Target className="w-5 h-5 text-accent" /> Round-by-Round Position Advance Rates
                   </CardTitle>
                   <CardDescription>
-                    Real R1 full-field advance rates by position and draft round — from {r1Teams?.toLocaleString() ?? "677,376"} teams.
-                    Shows what % of teams drafting a position in each round advanced to the Playoffs.
+                    {isAllSelected ? "Combined BBM II–V" : selectedSeasons.map(k => ({ BBM2: "BBM II", BBM3: "BBM III", BBM4: "BBM IV", BBM5: "BBM V" }[k])).join(" + ")} — what % of teams drafting a position in each round advanced to Playoffs.
+                    {selectedSeasons.length > 1 && " (weighted average across selected seasons)"}
                   </CardDescription>
                 </CardHeader>
                 <CardContent className="h-[320px]">
@@ -168,8 +247,7 @@ export function Historical() {
                     <TrendingUp className="w-5 h-5 text-accent" /> Top Builds — Real Playoff Advance Rates
                   </CardTitle>
                   <CardDescription>
-                    Actual R1 full-field advance rates from {r1Teams?.toLocaleString() ?? "677,376"} BBM IV teams. No scaling applied.
-                    Baseline = 16.7%.
+                    Top 10 builds from {totalTeams?.toLocaleString() ?? "—"} teams across {selectedSeasons.length === 4 ? "all four seasons" : `${selectedSeasons.length} selected season${selectedSeasons.length > 1 ? "s" : ""}`}. Baseline = 16.7%.
                   </CardDescription>
                 </CardHeader>
                 <CardContent className="h-[300px]">
@@ -195,7 +273,7 @@ export function Historical() {
                         cursor={{ fill: 'hsl(var(--secondary))' }}
                         contentStyle={{ backgroundColor: 'hsl(var(--card))', borderColor: 'hsl(var(--border))', borderRadius: '8px' }}
                         formatter={(value: number, _: string, props: { payload?: { sample?: number } }) => [
-                          `${value.toFixed(1)}% Playoff AR (${props.payload?.sample?.toLocaleString()} R1 teams)`,
+                          `${value.toFixed(1)}% Playoff AR (${props.payload?.sample?.toLocaleString()} teams)`,
                           'Advance Rate'
                         ]}
                       />
@@ -211,38 +289,46 @@ export function Historical() {
 
               <Card className="glass-panel">
                 <CardHeader>
-                  <CardTitle className="flex items-center gap-2">
-                    <Info className="w-4 h-4 text-primary" /> Key BBM IV Patterns
+                  <CardTitle className="flex items-center gap-2 text-sm">
+                    Season Sample Sizes
                   </CardTitle>
-                  <CardDescription>From real R1 full-field data (677K teams)</CardDescription>
+                  <CardDescription>Teams analyzed per season (16.67% advance rate each)</CardDescription>
                 </CardHeader>
                 <CardContent className="space-y-3 text-sm">
-                  {[
-                    { label: "WR Round 1", value: "17.6%", note: "Top round-1 position for Playoffs AR" },
-                    { label: "QB Round 1", value: "6.3%", note: "Worst early position — wait for R6-10" },
-                    { label: "QB Round 8", value: "~16%", note: "Prime QB window — near baseline" },
-                    { label: "TE Round 1", value: "11%", note: "Below baseline — avoid R1 TE" },
-                    { label: "Best build (R1)", value: "2-6-7-3", note: "18.4% AR — WR-heavy, 2QB" },
-                    { label: "Verified baseline", value: "16.67%", note: "Our R1 data vs RotoViz 16.7% ✓" },
-                  ].map(item => (
-                    <div key={item.label} className="bg-secondary/50 rounded-lg px-3 py-2 flex items-center justify-between gap-2">
-                      <div className="min-w-0">
-                        <p className="font-mono text-xs font-semibold text-foreground truncate">{item.label}</p>
-                        <p className="text-xs text-muted-foreground">{item.note}</p>
+                  {ALL_SEASONS.map(s => {
+                    const summary = data?.seasonSummaries?.[s.key] as { totalTeams?: number } | undefined;
+                    const isActive = selectedSeasons.includes(s.key);
+                    return (
+                      <div
+                        key={s.key}
+                        className={`rounded-lg px-3 py-2 flex items-center justify-between gap-2 transition-all duration-150 cursor-pointer ${
+                          isActive ? "bg-primary/10 border border-primary/20" : "bg-secondary/30 border border-border/50 opacity-50"
+                        }`}
+                        onClick={() => toggleSeason(s.key)}
+                      >
+                        <div className="min-w-0">
+                          <p className="font-semibold text-foreground text-xs">{s.label} ({s.year})</p>
+                          <p className="text-xs text-muted-foreground">16.67% advance rate</p>
+                        </div>
+                        <span className="font-bold text-sm text-primary shrink-0">
+                          {summary?.totalTeams?.toLocaleString() ?? "—"}
+                        </span>
                       </div>
-                      <span className="font-bold text-sm text-primary shrink-0">{item.value}</span>
-                    </div>
-                  ))}
+                    );
+                  })}
                 </CardContent>
               </Card>
             </div>
 
+            {/* Full composition table */}
             <Card className="glass-panel border-0 overflow-hidden">
               <CardHeader className="pb-0">
-                <CardTitle>All Roster Compositions — Real Playoff Advance Rates ({data.data.length} builds)</CardTitle>
+                <CardTitle>
+                  All Roster Compositions — Real Playoff Advance Rates ({data.data.length} builds)
+                </CardTitle>
                 <CardDescription>
-                  Real R1 full-field advance rates from BBM IV 2023. Format: QB-RB-WR-TE | Min 100 R1 teams.
-                  Baseline = 16.7%. Sorted by advance rate.
+                  Weighted advance rates from {totalTeams?.toLocaleString()} total teams across {selectedSeasons.length === 4 ? "BBM II–V" : selectedSeasons.join(", ")}.
+                  Format: QB-RB-WR-TE | Min 100 teams. Baseline = 16.7%.
                 </CardDescription>
               </CardHeader>
               <div className="overflow-x-auto mt-4">
@@ -251,7 +337,7 @@ export function Historical() {
                     <tr>
                       <th className="px-6 py-4 font-semibold">Build (Q-R-W-T)</th>
                       <th className="px-6 py-4 font-semibold">Playoff AR</th>
-                      <th className="px-6 py-4 font-semibold text-right">R1 Teams</th>
+                      <th className="px-6 py-4 font-semibold text-right">Teams</th>
                     </tr>
                   </thead>
                   <tbody>

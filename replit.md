@@ -46,10 +46,18 @@ A live draft assistant web app for Underdog Fantasy Best Ball drafts. Designed t
 - **Position Recommendation**: Suggests which position to take next with confidence level and insights
 - **Position Options**: Shows round-specific advance rate for each position using real BBM IV+V data (not composition matching)
 - **Draft Preview**: Simulates ideal rest-of-draft for any given next-pick position choice
-- **Historical Data**: Browse underlying Underdog Best Ball advance rate data (BBM IV + V combined)
+- **Historical Data**: Browse all four BBM seasons with per-season filter chips (BBM II–V, 2021–2024)
 
 ### Data Sources (Real BBM Full-Field Data)
-- **BBM IV 2023 Full Field**: 677,376 R1 teams + 112,896 R2 teams + 7,056 R3 teams streamed from Underdog's public GCS
+- **All four BBM seasons** — full field, streamed from Underdog's public GCS bucket:
+  - BBM II (2021): 155,375 R1 teams
+  - BBM III (2022): 451,235 R1 teams
+  - BBM IV (2023): 677,376 R1 teams + 112,896 R2 + 7,056 R3
+  - BBM V (2024): 672,672 R1 teams
+  - **Combined: 1,956,658 teams** — all validate at 16.67% advance rate ✓
+- **Season files**: `artifacts/api-server/src/lib/bbmData_BBM{2,3,4,5}.json` — loaded on demand by `seasonLoader.ts`
+- **Multi-season API**: `GET /api/draft/historical-data?seasons=BBM2,BBM3,BBM4,BBM5` — weighted average merge
+- **Processing script**: `scripts/process-bbm-seasons.mjs` — targeted column parser (3 strings/row vs N) with R2 cross-reference for BBM III + V
 - **Primary lookup**: `artifacts/api-server/src/lib/bbmAdvanceData.json` (v2.0, ~8.5MB, loaded at runtime via `fs.readFileSync`)
   — 3,000 pre-computed roster states keyed as `"QB-RB-WR-TE"` (e.g. `"1-2-3-0"`)
   — Each entry: `recommendations[]` (4 positions with `projected_advance_rate` already in Playoffs % scale, `delta_vs_baseline`, `label`) + `preview[]`
