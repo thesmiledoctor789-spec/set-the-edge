@@ -1,15 +1,16 @@
 openapi: 3.1.0
 info:
-  # Do not change the title, if the title changes, the import paths will be broken
   title: Api
   version: 0.1.0
-  description: API specification
+  description: Underdog Fantasy Draft Assistant API
 servers:
   - url: /api
     description: Base API path
 tags:
   - name: health
     description: Health operations
+  - name: draft
+    description: Draft assistant operations
 paths:
   /healthz:
     get:
@@ -24,6 +25,81 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+
+  /draft/advance-rates:
+    post:
+      operationId: calculateAdvanceRates
+      tags: [draft]
+      summary: Calculate advance rates for current team composition
+      description: Given the current team roster, returns predicted advance rates and position recommendations
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DraftStateRequest"
+      responses:
+        "200":
+          description: Advance rate predictions
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdvanceRateResponse"
+
+  /draft/position-options:
+    post:
+      operationId: getPositionOptions
+      tags: [draft]
+      summary: Get advance rates for all possible next-pick positions
+      description: Returns advance rate predictions for each position the user could take next
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DraftStateRequest"
+      responses:
+        "200":
+          description: Position options with advance rates
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PositionOptionsResponse"
+
+  /draft/draft-preview:
+    post:
+      operationId: getDraftPreview
+      tags: [draft]
+      summary: Get ideal rest-of-draft preview for a given next position
+      description: Returns the recommended rest-of-draft picks if user takes a specific position next
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DraftPreviewRequest"
+      responses:
+        "200":
+          description: Draft preview
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DraftPreviewResponse"
+
+  /draft/historical-data:
+    get:
+      operationId: getHistoricalData
+      tags: [draft]
+      summary: Get historical advance rate data
+      description: Returns the underlying historical best ball advance rate data used for calculations
+      responses:
+        "200":
+          description: Historical data
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HistoricalDataResponse"
+
 components:
   schemas:
     HealthStatus:
@@ -34,3 +110,246 @@ components:
       required:
         - status
 
+    DraftPick:
+      type: object
+      properties:
+        round:
+          type: integer
+          description: Round number (1-indexed)
+        pick:
+          type: integer
+          description: Pick number within the round
+        position:
+          type: string
+          enum: [QB, RB, WR, TE, K]
+          description: Position of the picked player
+        playerName:
+          type: string
+          description: Name of the player picked
+        adp:
+          type: number
+          description: Average draft position of the player
+      required:
+        - round
+        - pick
+        - position
+        - playerName
+
+    DraftStateRequest:
+      type: object
+      properties:
+        picks:
+          type: array
+          items:
+            $ref: "#/components/schemas/DraftPick"
+          description: List of picks made so far
+        currentRound:
+          type: integer
+          description: Current round number
+        totalRounds:
+          type: integer
+          description: Total rounds in the draft (usually 20 for Underdog)
+        draftPosition:
+          type: integer
+          description: User's draft position (1-12)
+        totalTeams:
+          type: integer
+          description: Total teams in the draft (usually 12)
+      required:
+        - picks
+        - currentRound
+        - totalRounds
+        - draftPosition
+        - totalTeams
+
+    PositionCount:
+      type: object
+      properties:
+        QB:
+          type: integer
+        RB:
+          type: integer
+        WR:
+          type: integer
+        TE:
+          type: integer
+      required:
+        - QB
+        - RB
+        - WR
+        - TE
+
+    AdvanceRateResponse:
+      type: object
+      properties:
+        predictedAdvanceRate:
+          type: number
+          description: Predicted advance rate as a percentage (0-100)
+        currentPositionCounts:
+          $ref: "#/components/schemas/PositionCount"
+        recommendation:
+          type: string
+          description: Plain-English recommendation for what position to pick next
+        recommendedPosition:
+          type: string
+          enum: [QB, RB, WR, TE]
+          description: The recommended position to take next
+        confidence:
+          type: string
+          enum: [high, medium, low]
+          description: Confidence level of the recommendation
+        insights:
+          type: array
+          items:
+            type: string
+          description: List of insight strings explaining the recommendation
+      required:
+        - predictedAdvanceRate
+        - currentPositionCounts
+        - recommendation
+        - recommendedPosition
+        - confidence
+        - insights
+
+    PositionOption:
+      type: object
+      properties:
+        position:
+          type: string
+          enum: [QB, RB, WR, TE]
+        advanceRateIfTaken:
+          type: number
+          description: Predicted advance rate if this position is taken next
+        delta:
+          type: number
+          description: Change in advance rate vs current rate
+        label:
+          type: string
+          description: Human-readable label (e.g. "Best", "Good", "Neutral", "Avoid")
+        reason:
+          type: string
+          description: Short explanation for this position's impact
+      required:
+        - position
+        - advanceRateIfTaken
+        - delta
+        - label
+        - reason
+
+    PositionOptionsResponse:
+      type: object
+      properties:
+        currentAdvanceRate:
+          type: number
+        options:
+          type: array
+          items:
+            $ref: "#/components/schemas/PositionOption"
+      required:
+        - currentAdvanceRate
+        - options
+
+    DraftPreviewRequest:
+      type: object
+      properties:
+        picks:
+          type: array
+          items:
+            $ref: "#/components/schemas/DraftPick"
+        currentRound:
+          type: integer
+        totalRounds:
+          type: integer
+        draftPosition:
+          type: integer
+        totalTeams:
+          type: integer
+        nextPosition:
+          type: string
+          enum: [QB, RB, WR, TE]
+          description: The position the user plans to take next
+      required:
+        - picks
+        - currentRound
+        - totalRounds
+        - draftPosition
+        - totalTeams
+        - nextPosition
+
+    IdealPickSuggestion:
+      type: object
+      properties:
+        round:
+          type: integer
+        position:
+          type: string
+          enum: [QB, RB, WR, TE]
+        reason:
+          type: string
+      required:
+        - round
+        - position
+        - reason
+
+    DraftPreviewResponse:
+      type: object
+      properties:
+        nextPosition:
+          type: string
+        projectedFinalAdvanceRate:
+          type: number
+          description: Projected advance rate if following ideal draft path
+        idealRestOfDraft:
+          type: array
+          items:
+            $ref: "#/components/schemas/IdealPickSuggestion"
+        finalPositionCounts:
+          $ref: "#/components/schemas/PositionCount"
+        summary:
+          type: string
+          description: Summary of this draft path
+      required:
+        - nextPosition
+        - projectedFinalAdvanceRate
+        - idealRestOfDraft
+        - finalPositionCounts
+        - summary
+
+    HistoricalRateEntry:
+      type: object
+      properties:
+        qbCount:
+          type: integer
+        rbCount:
+          type: integer
+        wrCount:
+          type: integer
+        teCount:
+          type: integer
+        advanceRate:
+          type: number
+        sampleSize:
+          type: integer
+        season:
+          type: string
+      required:
+        - qbCount
+        - rbCount
+        - wrCount
+        - teCount
+        - advanceRate
+        - sampleSize
+        - season
+
+    HistoricalDataResponse:
+      type: object
+      properties:
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/HistoricalRateEntry"
+        lastUpdated:
+          type: string
+      required:
+        - data
+        - lastUpdated

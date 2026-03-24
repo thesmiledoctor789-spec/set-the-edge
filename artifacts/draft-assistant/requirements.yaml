@@ -1,0 +1,11 @@
+packages:
+  "framer-motion": "For smooth layout animations and micro-interactions in the overlay"
+  "recharts": "For visualizing advance rate deltas and historical data charts"
+  "lucide-react": "For beautiful consistent iconography"
+  "clsx": "For conditional class name merging"
+  "tailwind-merge": "For safely merging tailwind classes"
+
+notes:
+  - Using generated Orval React Query hooks from @workspace/api-client-react
+  - Wrapping POST mutation APIs in custom useQuery hooks to make them reactively update as local draft state changes
+  - Assuming standard Underdog Best Ball settings (12 teams, ~16.7% base advance rate) for color coding thresholds

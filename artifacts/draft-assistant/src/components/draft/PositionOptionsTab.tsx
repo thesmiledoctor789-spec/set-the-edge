@@ -1,0 +1,75 @@
+import { useReactivePositionOptions } from "@/hooks/use-draft-api";
+import { formatPercentage, getPositionColorClass } from "@/lib/utils";
+import { ArrowUpRight, ArrowDownRight, Minus } from "lucide-react";
+
+export function PositionOptionsTab() {
+  const { data, isLoading } = useReactivePositionOptions();
+
+  if (isLoading) {
+    return (
+      <div className="glass-panel rounded-2xl p-5 h-full animate-pulse">
+        <div className="h-6 w-40 bg-secondary rounded mb-6"></div>
+        <div className="space-y-4">
+          {[1,2,3,4].map(i => <div key={i} className="h-16 bg-secondary/50 rounded-xl"></div>)}
+        </div>
+      </div>
+    );
+  }
+
+  if (!data?.options) return null;
+
+  // Sort options by advanceRateIfTaken descending
+  const sortedOptions = [...data.options].sort((a, b) => b.advanceRateIfTaken - a.advanceRateIfTaken);
+
+  return (
+    <div className="glass-panel rounded-2xl p-5 h-full flex flex-col">
+      <div className="flex items-center justify-between mb-5">
+        <h3 className="text-lg font-display font-semibold">Position Impact</h3>
+        <span className="text-xs font-medium text-muted-foreground">Current: {formatPercentage(data.currentAdvanceRate)}</span>
+      </div>
+
+      <div className="space-y-3 flex-1">
+        {sortedOptions.map((opt) => {
+          const isPositive = opt.delta > 0;
+          const isNeutral = opt.delta === 0;
+          const isNegative = opt.delta < 0;
+          
+          let labelColor = "bg-secondary text-secondary-foreground border-border";
+          if (opt.label === "Best") labelColor = "bg-success/10 text-success border-success/30";
+          if (opt.label === "Good") labelColor = "bg-primary/10 text-primary border-primary/30";
+          if (opt.label === "Avoid") labelColor = "bg-destructive/10 text-destructive border-destructive/30";
+
+          return (
+            <div key={opt.position} className="bg-background rounded-xl p-3 border border-border flex items-center gap-3 transition-colors hover:border-primary/50">
+              <div className={`w-12 h-12 rounded-lg flex items-center justify-center font-display font-bold text-lg shrink-0 shadow-inner ${getPositionColorClass(opt.position, true)}`}>
+                {opt.position}
+              </div>
+              
+              <div className="flex-1 min-w-0">
+                <div className="flex items-center gap-2 mb-0.5">
+                  <span className={`text-xs font-bold px-2 py-0.5 rounded border uppercase tracking-wider ${labelColor}`}>
+                    {opt.label}
+                  </span>
+                  <span className="text-sm font-semibold truncate">{formatPercentage(opt.advanceRateIfTaken)} AR</span>
+                </div>
+                <p className="text-xs text-muted-foreground truncate">{opt.reason}</p>
+              </div>
+
+              <div className={`flex flex-col items-end shrink-0 pl-2 border-l border-border/50 ${
+                isPositive ? 'text-success' : isNegative ? 'text-destructive' : 'text-muted-foreground'
+              }`}>
+                <div className="flex items-center font-bold text-sm">
+                  {isPositive && <ArrowUpRight className="w-3 h-3 mr-0.5" />}
+                  {isNegative && <ArrowDownRight className="w-3 h-3 mr-0.5" />}
+                  {isNeutral && <Minus className="w-3 h-3 mr-0.5" />}
+                  {isPositive ? '+' : ''}{formatPercentage(opt.delta)}
+                </div>
+                <span className="text-[10px] uppercase font-semibold opacity-70">Delta</span>
+              </div>
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+}

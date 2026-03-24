@@ -21,7 +21,8 @@ pnpm workspace monorepo using TypeScript. Each package manages its own dependenc
 ```text
 artifacts-monorepo/
 ├── artifacts/              # Deployable applications
-│   └── api-server/         # Express API server
+│   ├── api-server/         # Express API server
+│   └── draft-assistant/    # Underdog Draft Assistant React+Vite frontend
 ├── lib/                    # Shared libraries
 │   ├── api-spec/           # OpenAPI spec + Orval codegen config
 │   ├── api-client-react/   # Generated React Query hooks
@@ -34,6 +35,30 @@ artifacts-monorepo/
 ├── tsconfig.json           # Root TS project references
 └── package.json            # Root package with hoisted devDeps
 ```
+
+## Application: Underdog Fantasy Draft Assistant
+
+A live draft assistant web app for Underdog Fantasy Best Ball drafts. Designed to be run side-by-side with the Underdog draft room (split screen or second monitor).
+
+### Features
+- **Draft Setup**: Configure draft position, total teams, total rounds
+- **Live Advance Rate**: Shows predicted advance rate based on Underdog historical best ball data (2022-2024 seasons)
+- **Position Recommendation**: Suggests which position to take next with confidence level and insights
+- **Position Options**: Shows advance rate impact for each possible position pick (QB/RB/WR/TE)
+- **Draft Preview**: Simulates ideal rest-of-draft for any given next-pick position choice
+- **Historical Data**: Browse underlying Underdog Best Ball advance rate data
+
+### Advance Rate Algorithm
+The advance rate prediction uses `artifacts/api-server/src/lib/draftData.ts`:
+- Historical data (2022-2024) with ~50 position combination entries per season
+- Weighted nearest-neighbor matching on (QB, RB, WR, TE) counts
+- Recommendation logic based on round progression and position deficits
+
+### API Routes (all under `/api/draft/`)
+- `POST /advance-rates` — current team → advance rate + recommendation
+- `POST /position-options` — current team → all 4 position impacts
+- `POST /draft-preview` — current team + next position → ideal rest of draft
+- `GET /historical-data` — raw historical data table
 
 ## TypeScript & Composite Projects
 
@@ -57,22 +82,23 @@ Express 5 API server. Routes live in `src/routes/` and use `@workspace/api-zod` 
 - Entry: `src/index.ts` — reads `PORT`, starts Express
 - App setup: `src/app.ts` — mounts CORS, JSON/urlencoded parsing, routes at `/api`
 - Routes: `src/routes/index.ts` mounts sub-routers; `src/routes/health.ts` exposes `GET /health` (full path: `/api/health`)
+- `src/routes/draft.ts` — all draft assistant endpoints
+- `src/lib/draftData.ts` — historical advance rate data + calculation algorithms
 - Depends on: `@workspace/db`, `@workspace/api-zod`
-- `pnpm --filter @workspace/api-server run dev` — run the dev server
-- `pnpm --filter @workspace/api-server run build` — production esbuild bundle (`dist/index.cjs`)
-- Build bundles an allowlist of deps (express, cors, pg, drizzle-orm, zod, etc.) and externalizes the rest
+
+### `artifacts/draft-assistant` (`@workspace/draft-assistant`)
+
+React + Vite frontend for the draft assistant.
+
+- `src/context/DraftContext.tsx` — global draft state management
+- `src/hooks/use-draft-api.ts` — API call hooks
+- `src/components/draft/` — all draft UI components
+- `src/pages/Assistant.tsx` — main draft page
+- `src/pages/Historical.tsx` — historical data page
 
 ### `lib/db` (`@workspace/db`)
 
-Database layer using Drizzle ORM with PostgreSQL. Exports a Drizzle client instance and schema models.
-
-- `src/index.ts` — creates a `Pool` + Drizzle instance, exports schema
-- `src/schema/index.ts` — barrel re-export of all models
-- `src/schema/<modelname>.ts` — table definitions with `drizzle-zod` insert schemas (no models definitions exist right now)
-- `drizzle.config.ts` — Drizzle Kit config (requires `DATABASE_URL`, automatically provided by Replit)
-- Exports: `.` (pool, db, schema), `./schema` (schema only)
-
-Production migrations are handled by Replit when publishing. In development, we just use `pnpm --filter @workspace/db run push`, and we fallback to `pnpm --filter @workspace/db run push-force`.
+Database layer using Drizzle ORM with PostgreSQL. Currently no schema tables (draft state is computed, not persisted).
 
 ### `lib/api-spec` (`@workspace/api-spec`)
 
@@ -85,12 +111,13 @@ Run codegen: `pnpm --filter @workspace/api-spec run codegen`
 
 ### `lib/api-zod` (`@workspace/api-zod`)
 
-Generated Zod schemas from the OpenAPI spec (e.g. `HealthCheckResponse`). Used by `api-server` for response validation.
+Generated Zod schemas from the OpenAPI spec. Used by `api-server` for response validation.
 
 ### `lib/api-client-react` (`@workspace/api-client-react`)
 
-Generated React Query hooks and fetch client from the OpenAPI spec (e.g. `useHealthCheck`, `healthCheck`).
+Generated React Query hooks and fetch client from the OpenAPI spec.
+- Exports `.` (index) and `./schemas` (raw schema types from `generated/api.schemas.ts`)
 
 ### `scripts` (`@workspace/scripts`)
 
-Utility scripts package. Each script is a `.ts` file in `src/` with a corresponding npm script in `package.json`. Run scripts via `pnpm --filter @workspace/scripts run <script>`. Scripts can import any workspace package (e.g., `@workspace/db`) by adding it as a dependency in `scripts/package.json`.
+Utility scripts package. Each script is a `.ts` file in `src/` with a corresponding npm script in `package.json`.
