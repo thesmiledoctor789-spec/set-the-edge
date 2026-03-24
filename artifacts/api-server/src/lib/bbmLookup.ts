@@ -84,6 +84,19 @@ export interface BBMAdvanceData {
   roster_state_lookup: Record<string, RosterStateEntry>;
 }
 
+// ─── True BBM advance rate baselines (full field, all rounds) ─────────────────
+// Source: RotoViz Underdog Best Ball Roster Construction Explorer, BBM II-V 2021-2024
+// These are the correct baselines for the full ~2M team population.
+export const TRUE_BASELINES = {
+  playoffs: 16.7,    // R1 → Playoffs (top 6 of 12 per room)
+  semiFinals: 1.28,  // → Semi-Finals
+  finals: 0.08,      // → Finals (champion)
+  // Our data is from R3 only (semifinalists), where advance rate is top 4 of 12 = 33.3%
+  r3Baseline: 25,    // stated baseline in bbmAdvanceData.json meta
+  // Scale factor to convert R3-calibrated values to Playoff-level estimates
+  r3ToPlayoffScale: 16.7 / 25, // ≈ 0.668
+};
+
 // ─── Load data ────────────────────────────────────────────────────────────────
 
 function loadBBMData(): BBMAdvanceData {

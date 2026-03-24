@@ -11,6 +11,7 @@ import {
   getCompositions,
   getMeta,
   getAllRoundRates,
+  TRUE_BASELINES,
   type PositionCounts,
   type RecommendationLabel,
 } from "../lib/bbmLookup.js";
@@ -96,11 +97,13 @@ router.post("/advance-rates", (req, res) => {
   const result = getRecommendation(combo, currentRound);
   const bestRec = result.recommendations[0];
 
-  // The predicted advance rate = best projected_advance_rate from lookup
-  const advanceRate = bestRec?.projected_advance_rate ?? 25;
+  // R3-calibrated value from the lookup (baseline 25%)
+  const r3Rate = bestRec?.projected_advance_rate ?? TRUE_BASELINES.r3Baseline;
+  // Scale to Playoff-level estimate (true baseline 16.7%)
+  const playoffRate = parseFloat((r3Rate * TRUE_BASELINES.r3ToPlayoffScale).toFixed(1));
   const recommendedPosition = (bestRec?.position ?? "WR") as Position;
 
-  const insights = generateInsights(combo, advanceRate, currentRound, totalRounds);
+  const insights = generateInsights(combo, r3Rate, currentRound, totalRounds);
 
   const positionLabels: Record<Position, string> = {
     QB: "Quarterback",
@@ -117,12 +120,19 @@ router.post("/advance-rates", (req, res) => {
   else if (totalPicks <= 2) confidence = "low";
 
   res.json({
-    predictedAdvanceRate: advanceRate,
+    predictedAdvanceRate: playoffRate,
+    r3AdvanceRate: r3Rate,
     currentPositionCounts: combo,
     recommendation,
     recommendedPosition,
     confidence,
     insights,
+    trueBaselines: TRUE_BASELINES,
+    dataQuality: {
+      note: "Estimates scaled from R3 semifinalist data (15,680 teams). Full BBM field ~2M teams not yet loaded.",
+      teamsAnalyzed: 15680,
+      seasonsIncluded: ["BBM II (2021)", "BBM III (2022)", "BBM IV (2023)", "BBM V (2024)"],
+    },
   });
 });
 
@@ -139,27 +149,37 @@ router.post("/position-options", (req, res) => {
   // Use roster-state lookup for pre-computed recommendations
   const result = getRecommendation(combo, currentRound);
 
-  // Current advance rate = best option's projected rate as baseline reference
+  // Scale R3-calibrated values to Playoff-level estimates (true baseline 16.7%)
+  const scale = TRUE_BASELINES.r3ToPlayoffScale;
   const totalPicks = combo.QB + combo.RB + combo.WR + combo.TE;
-  const baseline = 25; // always show delta vs 25% baseline
   const currentAdvanceRate = totalPicks === 0
-    ? baseline
-    : (result.recommendations[0]?.projected_advance_rate ?? baseline);
+    ? TRUE_BASELINES.playoffs
+    : parseFloat(((result.recommendations[0]?.projected_advance_rate ?? TRUE_BASELINES.r3Baseline) * scale).toFixed(1));
 
-  const options = result.recommendations.map(rec => ({
-    position: rec.position,
-    advanceRateIfTaken: rec.projected_advance_rate,
-    delta: rec.delta_vs_baseline,
-    label: labelToUiCase(rec.label),
-    reason: buildReason(rec.position as Position, combo, currentRound, totalRounds),
-    roundSpecific: true,
-    bestComp: rec.best_comp_match,
-    bestCompAR: rec.best_comp_ar,
-  }));
+  const options = result.recommendations.map(rec => {
+    const playoffAR = parseFloat((rec.projected_advance_rate * scale).toFixed(1));
+    const playoffDelta = parseFloat((rec.delta_vs_baseline * scale).toFixed(1));
+    return {
+      position: rec.position,
+      advanceRateIfTaken: playoffAR,
+      r3RateIfTaken: rec.projected_advance_rate,
+      delta: playoffDelta,
+      label: labelToUiCase(rec.label),
+      reason: buildReason(rec.position as Position, combo, currentRound, totalRounds),
+      roundSpecific: true,
+      bestComp: rec.best_comp_match,
+      bestCompAR: rec.best_comp_ar ? parseFloat((rec.best_comp_ar * scale).toFixed(1)) : null,
+    };
+  });
 
   res.json({
     currentAdvanceRate,
     options,
+    trueBaselines: TRUE_BASELINES,
+    dataQuality: {
+      note: "Rates scaled from R3 semifinalist data. Full BBM field ~2M teams not yet integrated.",
+      teamsAnalyzed: 15680,
+    },
   });
 });
 
@@ -292,6 +312,7 @@ router.get("/historical-data", (_req, res) => {
   const meta = getMeta();
   const allRoundRates = getAllRoundRates();
   const insights = getKeyInsights();
+  const scale = TRUE_BASELINES.r3ToPlayoffScale;
 
   res.json({
     data: compositions.map(c => ({
@@ -299,15 +320,32 @@ router.get("/historical-data", (_req, res) => {
       rbCount: c.RB,
       wrCount: c.WR,
       teCount: c.TE,
-      advanceRate: c.advance_rate,
+      // Scaled to Playoff-level estimate; r3Rate is the raw R3-calibrated value
+      advanceRate: parseFloat((c.advance_rate * scale).toFixed(1)),
+      r3AdvanceRate: c.advance_rate,
       sampleSize: c.sample_size,
-      season: "BBM II-V",
+      season: "BBM II-V (R3 only)",
     })),
     lastUpdated: new Date().toISOString().split("T")[0],
     source: meta.sources.join(" + "),
-    description: meta.description,
+    description: "R3 semifinalist data only. Full BBM field (~2M teams) not yet integrated.",
     totalTeams: meta.total_teams_analyzed,
-    overallAdvanceRate: meta.average_advance_rate,
+    // True field-wide baseline — NOT from our R3 data
+    overallAdvanceRate: TRUE_BASELINES.playoffs,
+    trueBaselines: TRUE_BASELINES,
+    dataQuality: {
+      datasetType: "R3 semifinalists only",
+      teamsAnalyzed: 15680,
+      fullFieldTeams: "~2,000,000",
+      note: "Values scaled from R3 data (25% baseline) to Playoff-level estimates (16.7% baseline). Rankings are directionally correct; absolute values are estimates pending full dataset integration.",
+      rotoVizBaselines: {
+        source: "RotoViz Underdog Best Ball Roster Construction Explorer",
+        seasons: "BBM II-V (2021-2024)",
+        playoffs: 16.7,
+        semiFinals: 1.28,
+        finals: 0.08,
+      },
+    },
     roundPositionRates: Object.fromEntries(
       Object.entries(allRoundRates).map(([round, rates]) => [
         round,

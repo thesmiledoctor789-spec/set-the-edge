@@ -87,7 +87,7 @@ export function PositionOptionsTab() {
 
       <div className="mt-3 pt-3 border-t border-border/50">
         <p className="text-[10px] text-muted-foreground/60 text-center">
-          Advance rates from 15,680 BBM IV + V teams · Round-specific data
+          Playoff AR estimates · Scaled from R3 data · True baseline 16.7%
         </p>
       </div>
     </div>
