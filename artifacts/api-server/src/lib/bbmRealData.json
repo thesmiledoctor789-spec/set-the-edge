@@ -1,0 +1,904 @@
+{
+  "source": "Best Ball Mania IV 2023 - Real Data",
+  "description": "Computed from R3 semifinals data (7,056 teams, 441 draft rooms). Advance = top 4 of each 12-team room by total roster_points.",
+  "generatedAt": "2026-03-24T17:04:38.289Z",
+  "totalTeams": 7056,
+  "advancingTeams": 1764,
+  "overallAdvanceRate": 25,
+  "firstPickAdvanceRates": {
+    "QB": {
+      "teams": 6,
+      "advancing": 1,
+      "advanceRate": null
+    },
+    "RB": {
+      "teams": 3568,
+      "advancing": 871,
+      "advanceRate": 24.4
+    },
+    "WR": {
+      "teams": 3336,
+      "advancing": 879,
+      "advanceRate": 26.3
+    },
+    "TE": {
+      "teams": 146,
+      "advancing": 13,
+      "advanceRate": 8.9
+    }
+  },
+  "earlyQBAdvanceRates": {
+    "early": {
+      "rounds": "1-5",
+      "teams": 3465,
+      "advanceRate": 22.3
+    },
+    "mid": {
+      "rounds": "6-10",
+      "teams": 2796,
+      "advanceRate": 28.2
+    },
+    "late": {
+      "rounds": "11+",
+      "teams": 795,
+      "advanceRate": 25.5
+    }
+  },
+  "roundPositionRates": {
+    "1": {
+      "QB": {
+        "teams": 6,
+        "advancing": 1,
+        "advanceRate": null
+      },
+      "RB": {
+        "teams": 3568,
+        "advancing": 871,
+        "advanceRate": 24.4
+      },
+      "WR": {
+        "teams": 3336,
+        "advancing": 879,
+        "advanceRate": 26.3
+      },
+      "TE": {
+        "teams": 146,
+        "advancing": 13,
+        "advanceRate": 8.9
+      }
+    },
+    "2": {
+      "QB": {
+        "teams": 794,
+        "advancing": 149,
+        "advanceRate": 18.8
+      },
+      "RB": {
+        "teams": 1329,
+        "advancing": 266,
+        "advanceRate": 20
+      },
+      "WR": {
+        "teams": 4886,
+        "advancing": 1344,
+        "advanceRate": 27.5
+      },
+      "TE": {
+        "teams": 47,
+        "advancing": 5,
+        "advanceRate": 10.6
+      }
+    },
+    "3": {
+      "QB": {
+        "teams": 1708,
+        "advancing": 364,
+        "advanceRate": 21.3
+      },
+      "RB": {
+        "teams": 1914,
+        "advancing": 560,
+        "advanceRate": 29.3
+      },
+      "WR": {
+        "teams": 3151,
+        "advancing": 808,
+        "advanceRate": 25.6
+      },
+      "TE": {
+        "teams": 283,
+        "advancing": 32,
+        "advanceRate": 11.3
+      }
+    },
+    "4": {
+      "QB": {
+        "teams": 493,
+        "advancing": 136,
+        "advanceRate": 27.6
+      },
+      "RB": {
+        "teams": 2117,
+        "advancing": 658,
+        "advanceRate": 31.1
+      },
+      "WR": {
+        "teams": 4265,
+        "advancing": 928,
+        "advanceRate": 21.8
+      },
+      "TE": {
+        "teams": 181,
+        "advancing": 42,
+        "advanceRate": 23.2
+      }
+    },
+    "5": {
+      "QB": {
+        "teams": 574,
+        "advancing": 153,
+        "advanceRate": 26.7
+      },
+      "RB": {
+        "teams": 1633,
+        "advancing": 410,
+        "advanceRate": 25.1
+      },
+      "WR": {
+        "teams": 3887,
+        "advancing": 947,
+        "advanceRate": 24.4
+      },
+      "TE": {
+        "teams": 962,
+        "advancing": 254,
+        "advanceRate": 26.4
+      }
+    },
+    "6": {
+      "QB": {
+        "teams": 208,
+        "advancing": 53,
+        "advanceRate": 25.5
+      },
+      "RB": {
+        "teams": 1457,
+        "advancing": 325,
+        "advanceRate": 22.3
+      },
+      "WR": {
+        "teams": 4592,
+        "advancing": 1183,
+        "advanceRate": 25.8
+      },
+      "TE": {
+        "teams": 799,
+        "advancing": 203,
+        "advanceRate": 25.4
+      }
+    },
+    "7": {
+      "QB": {
+        "teams": 253,
+        "advancing": 74,
+        "advanceRate": 29.2
+      },
+      "RB": {
+        "teams": 2822,
+        "advancing": 714,
+        "advanceRate": 25.3
+      },
+      "WR": {
+        "teams": 3341,
+        "advancing": 830,
+        "advanceRate": 24.8
+      },
+      "TE": {
+        "teams": 640,
+        "advancing": 146,
+        "advanceRate": 22.8
+      }
+    },
+    "8": {
+      "QB": {
+        "teams": 688,
+        "advancing": 178,
+        "advanceRate": 25.9
+      },
+      "RB": {
+        "teams": 3615,
+        "advancing": 934,
+        "advanceRate": 25.8
+      },
+      "WR": {
+        "teams": 2414,
+        "advancing": 553,
+        "advanceRate": 22.9
+      },
+      "TE": {
+        "teams": 339,
+        "advancing": 99,
+        "advanceRate": 29.2
+      }
+    },
+    "9": {
+      "QB": {
+        "teams": 1521,
+        "advancing": 399,
+        "advanceRate": 26.2
+      },
+      "RB": {
+        "teams": 2630,
+        "advancing": 637,
+        "advanceRate": 24.2
+      },
+      "WR": {
+        "teams": 1866,
+        "advancing": 420,
+        "advanceRate": 22.5
+      },
+      "TE": {
+        "teams": 1039,
+        "advancing": 308,
+        "advanceRate": 29.6
+      }
+    },
+    "10": {
+      "QB": {
+        "teams": 1514,
+        "advancing": 419,
+        "advanceRate": 27.7
+      },
+      "RB": {
+        "teams": 2400,
+        "advancing": 541,
+        "advanceRate": 22.5
+      },
+      "WR": {
+        "teams": 2159,
+        "advancing": 511,
+        "advanceRate": 23.7
+      },
+      "TE": {
+        "teams": 983,
+        "advancing": 293,
+        "advanceRate": 29.8
+      }
+    },
+    "11": {
+      "QB": {
+        "teams": 1851,
+        "advancing": 520,
+        "advanceRate": 28.1
+      },
+      "RB": {
+        "teams": 1757,
+        "advancing": 401,
+        "advanceRate": 22.8
+      },
+      "WR": {
+        "teams": 2505,
+        "advancing": 607,
+        "advanceRate": 24.2
+      },
+      "TE": {
+        "teams": 943,
+        "advancing": 236,
+        "advanceRate": 25
+      }
+    },
+    "12": {
+      "QB": {
+        "teams": 1095,
+        "advancing": 318,
+        "advanceRate": 29
+      },
+      "RB": {
+        "teams": 1608,
+        "advancing": 392,
+        "advanceRate": 24.4
+      },
+      "WR": {
+        "teams": 2637,
+        "advancing": 615,
+        "advanceRate": 23.3
+      },
+      "TE": {
+        "teams": 1716,
+        "advancing": 439,
+        "advanceRate": 25.6
+      }
+    },
+    "13": {
+      "QB": {
+        "teams": 1200,
+        "advancing": 319,
+        "advanceRate": 26.6
+      },
+      "RB": {
+        "teams": 1609,
+        "advancing": 380,
+        "advanceRate": 23.6
+      },
+      "WR": {
+        "teams": 2129,
+        "advancing": 533,
+        "advanceRate": 25
+      },
+      "TE": {
+        "teams": 2118,
+        "advancing": 532,
+        "advanceRate": 25.1
+      }
+    },
+    "14": {
+      "QB": {
+        "teams": 1313,
+        "advancing": 331,
+        "advanceRate": 25.2
+      },
+      "RB": {
+        "teams": 1811,
+        "advancing": 413,
+        "advanceRate": 22.8
+      },
+      "WR": {
+        "teams": 2195,
+        "advancing": 578,
+        "advanceRate": 26.3
+      },
+      "TE": {
+        "teams": 1737,
+        "advancing": 442,
+        "advanceRate": 25.4
+      }
+    },
+    "15": {
+      "QB": {
+        "teams": 1095,
+        "advancing": 279,
+        "advanceRate": 25.5
+      },
+      "RB": {
+        "teams": 2000,
+        "advancing": 525,
+        "advanceRate": 26.3
+      },
+      "WR": {
+        "teams": 2630,
+        "advancing": 653,
+        "advanceRate": 24.8
+      },
+      "TE": {
+        "teams": 1331,
+        "advancing": 307,
+        "advanceRate": 23.1
+      }
+    },
+    "16": {
+      "QB": {
+        "teams": 1070,
+        "advancing": 260,
+        "advanceRate": 24.3
+      },
+      "RB": {
+        "teams": 2186,
+        "advancing": 582,
+        "advanceRate": 26.6
+      },
+      "WR": {
+        "teams": 2364,
+        "advancing": 575,
+        "advanceRate": 24.3
+      },
+      "TE": {
+        "teams": 1436,
+        "advancing": 347,
+        "advanceRate": 24.2
+      }
+    },
+    "17": {
+      "QB": {
+        "teams": 1089,
+        "advancing": 240,
+        "advanceRate": 22
+      },
+      "RB": {
+        "teams": 2005,
+        "advancing": 518,
+        "advanceRate": 25.8
+      },
+      "WR": {
+        "teams": 2112,
+        "advancing": 559,
+        "advanceRate": 26.5
+      },
+      "TE": {
+        "teams": 1850,
+        "advancing": 447,
+        "advanceRate": 24.2
+      }
+    },
+    "18": {
+      "QB": {
+        "teams": 905,
+        "advancing": 209,
+        "advanceRate": 23.1
+      },
+      "RB": {
+        "teams": 1844,
+        "advancing": 447,
+        "advanceRate": 24.2
+      },
+      "WR": {
+        "teams": 2444,
+        "advancing": 659,
+        "advanceRate": 27
+      },
+      "TE": {
+        "teams": 1863,
+        "advancing": 449,
+        "advanceRate": 24.1
+      }
+    },
+    "19": {
+      "QB": {
+        "teams": 0,
+        "advancing": 0,
+        "advanceRate": null
+      },
+      "RB": {
+        "teams": 0,
+        "advancing": 0,
+        "advanceRate": null
+      },
+      "WR": {
+        "teams": 0,
+        "advancing": 0,
+        "advanceRate": null
+      },
+      "TE": {
+        "teams": 0,
+        "advancing": 0,
+        "advanceRate": null
+      }
+    },
+    "20": {
+      "QB": {
+        "teams": 0,
+        "advancing": 0,
+        "advanceRate": null
+      },
+      "RB": {
+        "teams": 0,
+        "advancing": 0,
+        "advanceRate": null
+      },
+      "WR": {
+        "teams": 0,
+        "advancing": 0,
+        "advanceRate": null
+      },
+      "TE": {
+        "teams": 0,
+        "advancing": 0,
+        "advanceRate": null
+      }
+    }
+  },
+  "compositionRates": [
+    {
+      "QB": 2,
+      "RB": 5,
+      "WR": 8,
+      "TE": 3,
+      "teams": 1128,
+      "advancing": 260,
+      "advanceRate": 23
+    },
+    {
+      "QB": 3,
+      "RB": 5,
+      "WR": 7,
+      "TE": 3,
+      "teams": 1043,
+      "advancing": 264,
+      "advanceRate": 25.3
+    },
+    {
+      "QB": 2,
+      "RB": 6,
+      "WR": 7,
+      "TE": 3,
+      "teams": 889,
+      "advancing": 206,
+      "advanceRate": 23.2
+    },
+    {
+      "QB": 2,
+      "RB": 6,
+      "WR": 8,
+      "TE": 2,
+      "teams": 779,
+      "advancing": 196,
+      "advanceRate": 25.2
+    },
+    {
+      "QB": 3,
+      "RB": 5,
+      "WR": 8,
+      "TE": 2,
+      "teams": 651,
+      "advancing": 169,
+      "advanceRate": 26
+    },
+    {
+      "QB": 3,
+      "RB": 6,
+      "WR": 7,
+      "TE": 2,
+      "teams": 530,
+      "advancing": 135,
+      "advanceRate": 25.5
+    },
+    {
+      "QB": 2,
+      "RB": 5,
+      "WR": 9,
+      "TE": 2,
+      "teams": 422,
+      "advancing": 98,
+      "advanceRate": 23.2
+    },
+    {
+      "QB": 3,
+      "RB": 6,
+      "WR": 6,
+      "TE": 3,
+      "teams": 289,
+      "advancing": 93,
+      "advanceRate": 32.2
+    },
+    {
+      "QB": 2,
+      "RB": 7,
+      "WR": 7,
+      "TE": 2,
+      "teams": 277,
+      "advancing": 65,
+      "advanceRate": 23.5
+    },
+    {
+      "QB": 3,
+      "RB": 4,
+      "WR": 8,
+      "TE": 3,
+      "teams": 199,
+      "advancing": 60,
+      "advanceRate": 30.2
+    },
+    {
+      "QB": 2,
+      "RB": 4,
+      "WR": 9,
+      "TE": 3,
+      "teams": 119,
+      "advancing": 28,
+      "advanceRate": 23.5
+    },
+    {
+      "QB": 2,
+      "RB": 5,
+      "WR": 7,
+      "TE": 4,
+      "teams": 78,
+      "advancing": 16,
+      "advanceRate": 20.5
+    },
+    {
+      "QB": 3,
+      "RB": 7,
+      "WR": 6,
+      "TE": 2,
+      "teams": 68,
+      "advancing": 26,
+      "advanceRate": 38.2
+    },
+    {
+      "QB": 3,
+      "RB": 4,
+      "WR": 9,
+      "TE": 2,
+      "teams": 65,
+      "advancing": 19,
+      "advanceRate": 29.2
+    },
+    {
+      "QB": 2,
+      "RB": 7,
+      "WR": 6,
+      "TE": 3,
+      "teams": 62,
+      "advancing": 8,
+      "advanceRate": 12.9
+    },
+    {
+      "QB": 3,
+      "RB": 5,
+      "WR": 6,
+      "TE": 4,
+      "teams": 49,
+      "advancing": 14,
+      "advanceRate": 28.6
+    },
+    {
+      "QB": 2,
+      "RB": 4,
+      "WR": 10,
+      "TE": 2,
+      "teams": 40,
+      "advancing": 12,
+      "advanceRate": 30
+    },
+    {
+      "QB": 4,
+      "RB": 5,
+      "WR": 7,
+      "TE": 2,
+      "teams": 38,
+      "advancing": 11,
+      "advanceRate": 28.9
+    },
+    {
+      "QB": 4,
+      "RB": 5,
+      "WR": 6,
+      "TE": 3,
+      "teams": 33,
+      "advancing": 8,
+      "advanceRate": 24.2
+    },
+    {
+      "QB": 2,
+      "RB": 6,
+      "WR": 6,
+      "TE": 4,
+      "teams": 28,
+      "advancing": 6,
+      "advanceRate": 21.4
+    },
+    {
+      "QB": 2,
+      "RB": 4,
+      "WR": 8,
+      "TE": 4,
+      "teams": 28,
+      "advancing": 7,
+      "advanceRate": 25
+    },
+    {
+      "QB": 4,
+      "RB": 6,
+      "WR": 6,
+      "TE": 2,
+      "teams": 25,
+      "advancing": 5,
+      "advanceRate": 20
+    },
+    {
+      "QB": 3,
+      "RB": 4,
+      "WR": 7,
+      "TE": 4,
+      "teams": 24,
+      "advancing": 7,
+      "advanceRate": 29.2
+    },
+    {
+      "QB": 4,
+      "RB": 4,
+      "WR": 7,
+      "TE": 3,
+      "teams": 16,
+      "advancing": 5,
+      "advanceRate": 31.3
+    },
+    {
+      "QB": 2,
+      "RB": 8,
+      "WR": 6,
+      "TE": 2,
+      "teams": 15,
+      "advancing": 5,
+      "advanceRate": 33.3
+    },
+    {
+      "QB": 3,
+      "RB": 7,
+      "WR": 5,
+      "TE": 3,
+      "teams": 13,
+      "advancing": 3,
+      "advanceRate": 23.1
+    },
+    {
+      "QB": 4,
+      "RB": 5,
+      "WR": 5,
+      "TE": 4,
+      "teams": 9,
+      "advancing": 2,
+      "advanceRate": 22.2
+    },
+    {
+      "QB": 4,
+      "RB": 4,
+      "WR": 8,
+      "TE": 2,
+      "teams": 9,
+      "advancing": 3,
+      "advanceRate": 33.3
+    },
+    {
+      "QB": 3,
+      "RB": 6,
+      "WR": 5,
+      "TE": 4,
+      "teams": 8,
+      "advancing": 2,
+      "advanceRate": 25
+    },
+    {
+      "QB": 2,
+      "RB": 6,
+      "WR": 9,
+      "TE": 1,
+      "teams": 7,
+      "advancing": 2,
+      "advanceRate": 28.6
+    },
+    {
+      "QB": 4,
+      "RB": 4,
+      "WR": 6,
+      "TE": 4,
+      "teams": 7,
+      "advancing": 2,
+      "advanceRate": 28.6
+    },
+    {
+      "QB": 1,
+      "RB": 6,
+      "WR": 8,
+      "TE": 3,
+      "teams": 7,
+      "advancing": 0,
+      "advanceRate": 0
+    },
+    {
+      "QB": 4,
+      "RB": 6,
+      "WR": 5,
+      "TE": 3,
+      "teams": 6,
+      "advancing": 2,
+      "advanceRate": 33.3
+    },
+    {
+      "QB": 2,
+      "RB": 9,
+      "WR": 5,
+      "TE": 2,
+      "teams": 5,
+      "advancing": 1,
+      "advanceRate": 20
+    },
+    {
+      "QB": 1,
+      "RB": 7,
+      "WR": 7,
+      "TE": 3,
+      "teams": 5,
+      "advancing": 2,
+      "advanceRate": 40
+    }
+  ],
+  "positionDraftProfile": {
+    "QB": {
+      "avgRound": 10.6,
+      "totalPicks": 17377,
+      "byRound": {
+        "1": 6,
+        "2": 794,
+        "3": 1708,
+        "4": 493,
+        "5": 574,
+        "6": 208,
+        "7": 253,
+        "8": 688,
+        "9": 1521,
+        "10": 1514,
+        "11": 1851,
+        "12": 1095,
+        "13": 1200,
+        "14": 1313,
+        "15": 1095,
+        "16": 1070,
+        "17": 1089,
+        "18": 905
+      }
+    },
+    "RB": {
+      "avgRound": 9.2,
+      "totalPicks": 38305,
+      "byRound": {
+        "1": 3568,
+        "2": 1329,
+        "3": 1914,
+        "4": 2117,
+        "5": 1633,
+        "6": 1457,
+        "7": 2822,
+        "8": 3615,
+        "9": 2630,
+        "10": 2400,
+        "11": 1757,
+        "12": 1608,
+        "13": 1609,
+        "14": 1811,
+        "15": 2000,
+        "16": 2186,
+        "17": 2005,
+        "18": 1844
+      }
+    },
+    "WR": {
+      "avgRound": 8.4,
+      "totalPicks": 52913,
+      "byRound": {
+        "1": 3336,
+        "2": 4886,
+        "3": 3151,
+        "4": 4265,
+        "5": 3887,
+        "6": 4592,
+        "7": 3341,
+        "8": 2414,
+        "9": 1866,
+        "10": 2159,
+        "11": 2505,
+        "12": 2637,
+        "13": 2129,
+        "14": 2195,
+        "15": 2630,
+        "16": 2364,
+        "17": 2112,
+        "18": 2444
+      }
+    },
+    "TE": {
+      "avgRound": 12.4,
+      "totalPicks": 18413,
+      "byRound": {
+        "1": 146,
+        "2": 47,
+        "3": 283,
+        "4": 181,
+        "5": 962,
+        "6": 799,
+        "7": 640,
+        "8": 339,
+        "9": 1039,
+        "10": 983,
+        "11": 943,
+        "12": 1716,
+        "13": 2118,
+        "14": 1737,
+        "15": 1331,
+        "16": 1436,
+        "17": 1850,
+        "18": 1863
+      }
+    }
+  }
+}

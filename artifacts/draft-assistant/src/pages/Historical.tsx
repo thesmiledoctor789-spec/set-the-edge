@@ -2,11 +2,35 @@ import { Navbar } from "@/components/layout/Navbar";
 import { useHistoricalDataRates } from "@/hooks/use-draft-api";
 import { formatPercentage } from "@/lib/utils";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Database, AlertCircle, TrendingUp } from "lucide-react";
-import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Cell } from 'recharts';
+import { Database, AlertCircle, TrendingUp, Target, Info } from "lucide-react";
+import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Cell, Legend } from 'recharts';
+
+const POSITIONS = ["QB", "RB", "WR", "TE"] as const;
+const POSITION_COLORS: Record<string, string> = {
+  QB: "hsl(var(--chart-1))",
+  RB: "hsl(var(--chart-2))",
+  WR: "hsl(var(--chart-3))",
+  TE: "hsl(var(--chart-4))",
+};
 
 export function Historical() {
   const { data, isLoading, isError } = useHistoricalDataRates();
+
+  const roundRateChartData = data?.roundPositionRates
+    ? Object.entries(data.roundPositionRates)
+        .filter(([r]) => parseInt(r) <= 12)
+        .map(([round, rates]) => ({
+          round: `Rd ${round}`,
+          QB: (rates as Record<string, { advanceRate: number | null }>).QB?.advanceRate ?? null,
+          RB: (rates as Record<string, { advanceRate: number | null }>).RB?.advanceRate ?? null,
+          WR: (rates as Record<string, { advanceRate: number | null }>).WR?.advanceRate ?? null,
+          TE: (rates as Record<string, { advanceRate: number | null }>).TE?.advanceRate ?? null,
+        }))
+    : [];
+
+  const sortedCompositions = data?.data
+    ? [...data.data].sort((a, b) => b.advanceRate - a.advanceRate).slice(0, 10)
+    : [];
 
   return (
     <div className="min-h-screen bg-background flex flex-col">
@@ -19,8 +43,18 @@ export function Historical() {
             Historical Best Ball Data
           </h1>
           <p className="text-muted-foreground mt-2 max-w-2xl">
-            Explore advance rates based on team construction logic from past Underdog Fantasy tournaments. This data powers the live assistant recommendations.
+            Real advance rate data from Underdog Best Ball Mania IV (2023) — processed directly from Underdog's public dataset. This powers all live recommendations.
           </p>
+
+          {data?.source && (
+            <div className="mt-4 flex items-start gap-2 bg-primary/5 border border-primary/20 rounded-xl px-4 py-3 max-w-2xl">
+              <Info className="w-4 h-4 text-primary shrink-0 mt-0.5" />
+              <div className="text-sm text-muted-foreground">
+                <span className="font-semibold text-foreground">{data.source}</span>
+                {data.description && <span> — {data.description}</span>}
+              </div>
+            </div>
+          )}
         </div>
 
         {isLoading ? (
@@ -36,44 +70,97 @@ export function Historical() {
           </div>
         ) : (
           <div className="space-y-8">
+            {/* Summary stats */}
+            <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+              {[
+                { label: "Teams Analyzed", value: data.totalTeams?.toLocaleString() ?? "—", sub: "BBM IV semifinalists" },
+                { label: "Avg Advance Rate", value: `${data.overallAdvanceRate ?? 25}%`, sub: "baseline for 12-team rooms" },
+                { label: "Compositions", value: data.data.length, sub: "unique roster builds" },
+                { label: "Data Season", value: "BBM IV 2023", sub: "Underdog public dataset" },
+              ].map(stat => (
+                <div key={stat.label} className="glass-panel rounded-2xl p-4">
+                  <p className="text-xs text-muted-foreground uppercase tracking-wider mb-1">{stat.label}</p>
+                  <p className="text-2xl font-display font-bold text-foreground">{stat.value}</p>
+                  <p className="text-xs text-muted-foreground mt-0.5">{stat.sub}</p>
+                </div>
+              ))}
+            </div>
+
+            {/* Round-by-Round Position Rates */}
+            {roundRateChartData.length > 0 && (
+              <Card className="glass-panel">
+                <CardHeader>
+                  <CardTitle className="flex items-center gap-2">
+                    <Target className="w-5 h-5 text-accent" /> Round-by-Round Advance Rates by Position
+                  </CardTitle>
+                  <CardDescription>
+                    BBM IV semifinalists: % of teams advancing to finals, broken down by position selected in each round.
+                    Taking WR in rounds 1-2 and QB in rounds 6-10 shows the highest advance rates.
+                  </CardDescription>
+                </CardHeader>
+                <CardContent className="h-[320px]">
+                  <ResponsiveContainer width="100%" height="100%">
+                    <BarChart
+                      data={roundRateChartData}
+                      margin={{ top: 10, right: 20, left: -10, bottom: 5 }}
+                    >
+                      <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" vertical={false} />
+                      <XAxis dataKey="round" stroke="hsl(var(--muted-foreground))" fontSize={12} />
+                      <YAxis stroke="hsl(var(--muted-foreground))" fontSize={12} tickFormatter={v => `${v}%`} domain={[0, 40]} />
+                      <Tooltip
+                        cursor={{ fill: 'hsl(var(--secondary))' }}
+                        contentStyle={{ backgroundColor: 'hsl(var(--card))', borderColor: 'hsl(var(--border))', borderRadius: '8px' }}
+                        formatter={(v: number, name: string) => [`${v ?? '—'}%`, name]}
+                      />
+                      <Legend />
+                      {POSITIONS.map(pos => (
+                        <Bar key={pos} dataKey={pos} fill={POSITION_COLORS[pos]} radius={[3, 3, 0, 0]} />
+                      ))}
+                    </BarChart>
+                  </ResponsiveContainer>
+                </CardContent>
+              </Card>
+            )}
+
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
               <Card className="glass-panel col-span-1 lg:col-span-2">
                 <CardHeader>
                   <CardTitle className="flex items-center gap-2">
-                    <TrendingUp className="w-5 h-5 text-accent" /> Top Builds (Advance Rate)
+                    <TrendingUp className="w-5 h-5 text-accent" /> Top Builds by Advance Rate
                   </CardTitle>
-                  <CardDescription>Highest advancing roster constructions from {data.lastUpdated}</CardDescription>
+                  <CardDescription>Highest-advancing QB-RB-WR-TE roster constructions from BBM IV real data</CardDescription>
                 </CardHeader>
                 <CardContent className="h-[300px]">
                   <ResponsiveContainer width="100%" height="100%">
                     <BarChart
-                      data={data.data.slice(0, 10).map(d => ({
+                      data={sortedCompositions.map(d => ({
                         name: `${d.qbCount}-${d.rbCount}-${d.wrCount}-${d.teCount}`,
                         rate: d.advanceRate,
                         sample: d.sampleSize
                       }))}
-                      margin={{ top: 10, right: 10, left: -20, bottom: 20 }}
+                      margin={{ top: 10, right: 10, left: -20, bottom: 30 }}
                     >
                       <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" vertical={false} />
                       <XAxis 
                         dataKey="name" 
                         stroke="hsl(var(--muted-foreground))" 
-                        fontSize={12}
+                        fontSize={11}
                         angle={-45}
                         textAnchor="end"
                       />
-                      <YAxis stroke="hsl(var(--muted-foreground))" fontSize={12} tickFormatter={(val) => `${val}%`} />
+                      <YAxis stroke="hsl(var(--muted-foreground))" fontSize={12} tickFormatter={(val) => `${val}%`} domain={[0, 45]} />
                       <Tooltip 
                         cursor={{ fill: 'hsl(var(--secondary))' }}
                         contentStyle={{ backgroundColor: 'hsl(var(--card))', borderColor: 'hsl(var(--border))', borderRadius: '8px' }}
-                        formatter={(value: number) => [`${value}%`, 'Advance Rate']}
+                        formatter={(value: number, _: string, props: { payload?: { sample?: number } }) => [
+                          `${value}% (${props.payload?.sample?.toLocaleString()} teams)`,
+                          'Advance Rate'
+                        ]}
                       />
                       <Bar dataKey="rate" radius={[4, 4, 0, 0]}>
-                        {
-                          data.data.slice(0, 10).map((entry, index) => (
-                            <Cell key={`cell-${index}`} fill={`hsl(var(--primary) / ${0.5 + (entry.advanceRate/100)})`} />
-                          ))
-                        }
+                        {sortedCompositions.map((entry, index) => (
+                          <Cell key={`cell-${index}`} fill={`hsl(var(--primary) / ${0.4 + (entry.advanceRate / 100)})`} />
+                        ))}
                       </Bar>
                     </BarChart>
                   </ResponsiveContainer>
@@ -82,26 +169,37 @@ export function Historical() {
 
               <Card className="glass-panel">
                 <CardHeader>
-                  <CardTitle>Dataset Info</CardTitle>
+                  <CardTitle>Key BBM IV Findings</CardTitle>
                 </CardHeader>
-                <CardContent className="space-y-4">
-                  <div className="bg-secondary/50 p-4 rounded-xl">
-                    <p className="text-xs text-muted-foreground uppercase tracking-wider mb-1">Last Updated</p>
-                    <p className="font-semibold text-foreground">{data.lastUpdated}</p>
-                  </div>
-                  <div className="bg-secondary/50 p-4 rounded-xl">
-                    <p className="text-xs text-muted-foreground uppercase tracking-wider mb-1">Total Configurations</p>
-                    <p className="font-semibold text-foreground text-2xl">{data.data.length}</p>
-                  </div>
-                  <p className="text-xs text-muted-foreground leading-relaxed">
-                    Build format is listed as QB-RB-WR-TE. The baseline advance rate for a 12-person pod where 2 advance is ~16.7%. Rates significantly higher indicate a structural edge.
-                  </p>
+                <CardContent className="space-y-3 text-sm">
+                  {[
+                    { label: "WR Round 1", value: "26.3%", note: "vs 24.4% RB-first" },
+                    { label: "QB Rounds 6-10", value: "28.2%", note: "vs 22.3% rounds 1-5" },
+                    { label: "TE Round 1", value: "8.9%", note: "strongly avoid" },
+                    { label: "QB3 RB7 WR6 TE2", value: "38.2%", note: "highest composition" },
+                    { label: "RB Round 4", value: "31.1%", note: "best round for RB" },
+                    { label: "WR Round 2", value: "27.5%", note: "elite follow-up" },
+                  ].map(item => (
+                    <div key={item.label} className="bg-secondary/50 rounded-lg px-3 py-2 flex items-center justify-between">
+                      <div>
+                        <p className="font-mono text-xs font-semibold text-foreground">{item.label}</p>
+                        <p className="text-xs text-muted-foreground">{item.note}</p>
+                      </div>
+                      <span className={`font-bold text-lg ${parseFloat(item.value) >= 28 ? 'text-success' : parseFloat(item.value) < 15 ? 'text-destructive' : 'text-primary'}`}>
+                        {item.value}
+                      </span>
+                    </div>
+                  ))}
                 </CardContent>
               </Card>
             </div>
 
             <Card className="glass-panel border-0 overflow-hidden">
-              <div className="overflow-x-auto">
+              <CardHeader className="pb-0">
+                <CardTitle>All Roster Compositions ({data.data.length} total)</CardTitle>
+                <CardDescription>Full composition table from BBM IV — sorted by sample size. Format: QB-RB-WR-TE</CardDescription>
+              </CardHeader>
+              <div className="overflow-x-auto mt-4">
                 <table className="w-full text-sm text-left">
                   <thead className="text-xs text-muted-foreground uppercase bg-secondary/50 border-b border-border">
                     <tr>
@@ -111,21 +209,23 @@ export function Historical() {
                     </tr>
                   </thead>
                   <tbody>
-                    {data.data.map((row, idx) => (
-                      <tr key={idx} className="border-b border-border/50 hover:bg-secondary/20 transition-colors">
-                        <td className="px-6 py-4 font-mono font-medium text-foreground">
-                          {row.qbCount}-{row.rbCount}-{row.wrCount}-{row.teCount}
-                        </td>
-                        <td className="px-6 py-4">
-                          <span className={`font-bold ${row.advanceRate >= 20 ? 'text-success' : row.advanceRate < 15 ? 'text-destructive' : 'text-primary'}`}>
-                            {formatPercentage(row.advanceRate)}
-                          </span>
-                        </td>
-                        <td className="px-6 py-4 text-right text-muted-foreground">
-                          {row.sampleSize.toLocaleString()}
-                        </td>
-                      </tr>
-                    ))}
+                    {[...data.data]
+                      .sort((a, b) => b.sampleSize - a.sampleSize)
+                      .map((row, idx) => (
+                        <tr key={idx} className="border-b border-border/50 hover:bg-secondary/20 transition-colors">
+                          <td className="px-6 py-4 font-mono font-medium text-foreground">
+                            {row.qbCount}-{row.rbCount}-{row.wrCount}-{row.teCount}
+                          </td>
+                          <td className="px-6 py-4">
+                            <span className={`font-bold ${row.advanceRate >= 28 ? 'text-success' : row.advanceRate < 20 ? 'text-destructive' : 'text-primary'}`}>
+                              {formatPercentage(row.advanceRate)}
+                            </span>
+                          </td>
+                          <td className="px-6 py-4 text-right text-muted-foreground">
+                            {row.sampleSize.toLocaleString()}
+                          </td>
+                        </tr>
+                      ))}
                   </tbody>
                 </table>
               </div>

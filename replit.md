@@ -48,11 +48,25 @@ A live draft assistant web app for Underdog Fantasy Best Ball drafts. Designed t
 - **Draft Preview**: Simulates ideal rest-of-draft for any given next-pick position choice
 - **Historical Data**: Browse underlying Underdog Best Ball advance rate data
 
+### Real BBM IV Data
+All advance rate data comes from **real Best Ball Mania IV (2023) data** processed in `scripts/process-bbm-r3.mjs`:
+- **Source**: Underdog's public BBM IV CSV dataset (R3 semifinals file, 42MB, downloaded from Google Cloud Storage)
+- **Sample**: 7,056 real teams across 441 complete 12-team draft rooms
+- **Methodology**: Within each room, top 4 teams by total `roster_points` advance (deterministic, no need for `made_playoffs` column)
+- **Output**: `artifacts/api-server/src/lib/bbmRealData.json` — round-position rates, composition rates, QB timing rates
+- **Key findings**: WR round 1 = 26.3% advance, RB = 24.4%, QB rounds 6-10 = 28.2% (best), rounds 1-5 = 22.3% (worst)
+
 ### Advance Rate Algorithm
 The advance rate prediction uses `artifacts/api-server/src/lib/draftData.ts`:
-- Historical data (2022-2024) with ~50 position combination entries per season
+- Loads real BBM IV data from `bbmRealData.json` (35 composition entries, all real data)
 - Weighted nearest-neighbor matching on (QB, RB, WR, TE) counts
-- Recommendation logic based on round progression and position deficits
+- Recommendation logic uses round-position advance rates from BBM IV
+- QB timing: actively avoids rounds 1-5 (22.3%), targets rounds 6-10 (28.2%)
+
+### Data Processing Note
+- BBM IV R1 file (4.8GB): `made_playoffs` column is all 0 throughout — data was exported before season ended
+- BBM IV R3 file (42MB): all teams in semifinals — advance = top 4 of each 12-team room by `roster_points`
+- Processed with `scripts/process-bbm-r3.mjs` which runs in < 5 seconds on the 42MB file
 
 ### API Routes (all under `/api/draft/`)
 - `POST /advance-rates` — current team → advance rate + recommendation

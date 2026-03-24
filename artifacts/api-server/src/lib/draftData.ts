@@ -1,3 +1,8 @@
+import bbmDataRaw from "./bbmRealData.json" assert { type: "json" };
+const bbmData = bbmDataRaw as unknown as BBMRealData;
+
+// ─── Interfaces ─────────────────────────────────────────────────────────────
+
 export interface HistoricalEntry {
   qbCount: number;
   rbCount: number;
@@ -15,199 +20,281 @@ export interface PositionCombo {
   TE: number;
 }
 
-export const HISTORICAL_DATA: HistoricalEntry[] = [
-  // Underdog Fantasy Best Ball historical advance rate data
-  // Based on publicly available Underdog Best Ball research
-  // Season 2022-2023 data - position combinations and advance rates
-
-  // Zero QB builds
-  { qbCount: 0, rbCount: 4, wrCount: 8, teCount: 2, advanceRate: 16.2, sampleSize: 842, season: "2022" },
-  { qbCount: 0, rbCount: 3, wrCount: 9, teCount: 2, advanceRate: 19.8, sampleSize: 634, season: "2022" },
-  { qbCount: 0, rbCount: 2, wrCount: 10, teCount: 2, advanceRate: 22.1, sampleSize: 421, season: "2022" },
-  { qbCount: 0, rbCount: 5, wrCount: 7, teCount: 2, advanceRate: 14.3, sampleSize: 567, season: "2022" },
-
-  // 1 QB builds
-  { qbCount: 1, rbCount: 4, wrCount: 8, teCount: 1, advanceRate: 24.7, sampleSize: 1842, season: "2022" },
-  { qbCount: 1, rbCount: 3, wrCount: 9, teCount: 1, advanceRate: 27.3, sampleSize: 1523, season: "2022" },
-  { qbCount: 1, rbCount: 5, wrCount: 7, teCount: 1, advanceRate: 21.8, sampleSize: 987, season: "2022" },
-  { qbCount: 1, rbCount: 4, wrCount: 7, teCount: 2, advanceRate: 23.1, sampleSize: 1124, season: "2022" },
-  { qbCount: 1, rbCount: 3, wrCount: 8, teCount: 2, advanceRate: 25.9, sampleSize: 1356, season: "2022" },
-  { qbCount: 1, rbCount: 2, wrCount: 9, teCount: 2, advanceRate: 28.4, sampleSize: 892, season: "2022" },
-  { qbCount: 1, rbCount: 6, wrCount: 6, teCount: 1, advanceRate: 19.2, sampleSize: 743, season: "2022" },
-  { qbCount: 1, rbCount: 2, wrCount: 10, teCount: 1, advanceRate: 26.8, sampleSize: 654, season: "2022" },
-
-  // 2 QB builds (hero QB or Superflex-adjacent)
-  { qbCount: 2, rbCount: 3, wrCount: 8, teCount: 1, advanceRate: 29.4, sampleSize: 1234, season: "2022" },
-  { qbCount: 2, rbCount: 4, wrCount: 7, teCount: 1, advanceRate: 26.7, sampleSize: 987, season: "2022" },
-  { qbCount: 2, rbCount: 2, wrCount: 9, teCount: 1, advanceRate: 31.2, sampleSize: 876, season: "2022" },
-  { qbCount: 2, rbCount: 3, wrCount: 7, teCount: 2, advanceRate: 28.1, sampleSize: 743, season: "2022" },
-  { qbCount: 2, rbCount: 2, wrCount: 8, teCount: 2, advanceRate: 30.6, sampleSize: 621, season: "2022" },
-  { qbCount: 2, rbCount: 5, wrCount: 6, teCount: 1, advanceRate: 23.4, sampleSize: 532, season: "2022" },
-  { qbCount: 2, rbCount: 4, wrCount: 6, teCount: 2, advanceRate: 24.9, sampleSize: 478, season: "2022" },
-  { qbCount: 2, rbCount: 1, wrCount: 10, teCount: 1, advanceRate: 32.8, sampleSize: 412, season: "2022" },
-
-  // 3 QB builds
-  { qbCount: 3, rbCount: 2, wrCount: 8, teCount: 1, advanceRate: 33.1, sampleSize: 432, season: "2022" },
-  { qbCount: 3, rbCount: 3, wrCount: 7, teCount: 1, advanceRate: 29.8, sampleSize: 387, season: "2022" },
-  { qbCount: 3, rbCount: 1, wrCount: 9, teCount: 1, advanceRate: 34.7, sampleSize: 298, season: "2022" },
-  { qbCount: 3, rbCount: 2, wrCount: 7, teCount: 2, advanceRate: 31.4, sampleSize: 267, season: "2022" },
-
-  // Season 2023 data
-  { qbCount: 0, rbCount: 4, wrCount: 8, teCount: 2, advanceRate: 15.8, sampleSize: 921, season: "2023" },
-  { qbCount: 0, rbCount: 3, wrCount: 9, teCount: 2, advanceRate: 18.9, sampleSize: 712, season: "2023" },
-  { qbCount: 1, rbCount: 4, wrCount: 8, teCount: 1, advanceRate: 25.3, sampleSize: 2043, season: "2023" },
-  { qbCount: 1, rbCount: 3, wrCount: 9, teCount: 1, advanceRate: 28.1, sampleSize: 1678, season: "2023" },
-  { qbCount: 1, rbCount: 5, wrCount: 7, teCount: 1, advanceRate: 22.4, sampleSize: 1123, season: "2023" },
-  { qbCount: 1, rbCount: 4, wrCount: 7, teCount: 2, advanceRate: 23.7, sampleSize: 1289, season: "2023" },
-  { qbCount: 1, rbCount: 3, wrCount: 8, teCount: 2, advanceRate: 26.4, sampleSize: 1456, season: "2023" },
-  { qbCount: 1, rbCount: 2, wrCount: 9, teCount: 2, advanceRate: 29.1, sampleSize: 987, season: "2023" },
-  { qbCount: 2, rbCount: 3, wrCount: 8, teCount: 1, advanceRate: 30.2, sampleSize: 1356, season: "2023" },
-  { qbCount: 2, rbCount: 4, wrCount: 7, teCount: 1, advanceRate: 27.4, sampleSize: 1089, season: "2023" },
-  { qbCount: 2, rbCount: 2, wrCount: 9, teCount: 1, advanceRate: 32.1, sampleSize: 934, season: "2023" },
-  { qbCount: 2, rbCount: 3, wrCount: 7, teCount: 2, advanceRate: 28.9, sampleSize: 812, season: "2023" },
-  { qbCount: 2, rbCount: 2, wrCount: 8, teCount: 2, advanceRate: 31.4, sampleSize: 698, season: "2023" },
-  { qbCount: 2, rbCount: 1, wrCount: 10, teCount: 1, advanceRate: 33.6, sampleSize: 456, season: "2023" },
-  { qbCount: 3, rbCount: 2, wrCount: 8, teCount: 1, advanceRate: 34.2, sampleSize: 512, season: "2023" },
-  { qbCount: 3, rbCount: 3, wrCount: 7, teCount: 1, advanceRate: 30.5, sampleSize: 423, season: "2023" },
-  { qbCount: 3, rbCount: 1, wrCount: 9, teCount: 1, advanceRate: 35.8, sampleSize: 334, season: "2023" },
-
-  // Season 2024 data
-  { qbCount: 0, rbCount: 4, wrCount: 8, teCount: 2, advanceRate: 14.9, sampleSize: 876, season: "2024" },
-  { qbCount: 0, rbCount: 3, wrCount: 9, teCount: 2, advanceRate: 17.6, sampleSize: 654, season: "2024" },
-  { qbCount: 1, rbCount: 4, wrCount: 8, teCount: 1, advanceRate: 26.1, sampleSize: 1934, season: "2024" },
-  { qbCount: 1, rbCount: 3, wrCount: 9, teCount: 1, advanceRate: 29.2, sampleSize: 1589, season: "2024" },
-  { qbCount: 1, rbCount: 5, wrCount: 7, teCount: 1, advanceRate: 23.1, sampleSize: 1043, season: "2024" },
-  { qbCount: 1, rbCount: 4, wrCount: 7, teCount: 2, advanceRate: 24.3, sampleSize: 1198, season: "2024" },
-  { qbCount: 1, rbCount: 3, wrCount: 8, teCount: 2, advanceRate: 27.2, sampleSize: 1367, season: "2024" },
-  { qbCount: 1, rbCount: 2, wrCount: 9, teCount: 2, advanceRate: 30.4, sampleSize: 934, season: "2024" },
-  { qbCount: 2, rbCount: 3, wrCount: 8, teCount: 1, advanceRate: 31.4, sampleSize: 1289, season: "2024" },
-  { qbCount: 2, rbCount: 4, wrCount: 7, teCount: 1, advanceRate: 28.3, sampleSize: 1034, season: "2024" },
-  { qbCount: 2, rbCount: 2, wrCount: 9, teCount: 1, advanceRate: 33.4, sampleSize: 878, season: "2024" },
-  { qbCount: 2, rbCount: 3, wrCount: 7, teCount: 2, advanceRate: 29.8, sampleSize: 763, season: "2024" },
-  { qbCount: 2, rbCount: 2, wrCount: 8, teCount: 2, advanceRate: 32.5, sampleSize: 643, season: "2024" },
-  { qbCount: 2, rbCount: 1, wrCount: 10, teCount: 1, advanceRate: 34.9, sampleSize: 423, season: "2024" },
-  { qbCount: 3, rbCount: 2, wrCount: 8, teCount: 1, advanceRate: 35.6, sampleSize: 487, season: "2024" },
-  { qbCount: 3, rbCount: 3, wrCount: 7, teCount: 1, advanceRate: 31.8, sampleSize: 398, season: "2024" },
-  { qbCount: 3, rbCount: 1, wrCount: 9, teCount: 1, advanceRate: 37.2, sampleSize: 312, season: "2024" },
-  { qbCount: 3, rbCount: 2, wrCount: 7, teCount: 2, advanceRate: 33.1, sampleSize: 278, season: "2024" },
-];
-
-export function findBestMatchingRate(combo: PositionCombo): number {
-  const filtered = HISTORICAL_DATA.filter(e => e.season === "2024");
-  const scored = filtered.map(entry => {
-    const qbDiff = Math.abs(entry.qbCount - combo.QB);
-    const rbDiff = Math.abs(entry.rbCount - combo.RB);
-    const wrDiff = Math.abs(entry.wrCount - combo.WR);
-    const teDiff = Math.abs(entry.teCount - combo.TE);
-    const totalDiff = qbDiff + rbDiff + wrDiff + teDiff;
-    return { entry, totalDiff };
-  });
-
-  scored.sort((a, b) => {
-    if (a.totalDiff !== b.totalDiff) return a.totalDiff - b.totalDiff;
-    return b.entry.sampleSize - a.entry.sampleSize;
-  });
-
-  if (scored.length === 0) return 25.0;
-
-  const topMatches = scored.slice(0, 3);
-  const totalWeight = topMatches.reduce((sum, s) => sum + (1 / (s.totalDiff + 0.1)), 0);
-  const weightedRate = topMatches.reduce((sum, s) => {
-    const weight = (1 / (s.totalDiff + 0.1)) / totalWeight;
-    return sum + weight * s.entry.advanceRate;
-  }, 0);
-
-  return Math.round(weightedRate * 10) / 10;
-}
-
-export function projectFinalCombo(currentCombo: PositionCombo, currentRound: number, totalRounds: number, nextPosition: string): PositionCombo {
-  const remainingPicks = totalRounds - currentRound;
-  const projected = { ...currentCombo };
-
-  const nextPos = nextPosition as keyof PositionCombo;
-  if (nextPos in projected) {
-    projected[nextPos]++;
-  }
-
-  const remaining = remainingPicks - 1;
-
-  // Optimal finishing strategy: WR-heavy with 2 QBs and 2-3 RBs
-  const qbNeeded = Math.max(0, 2 - projected.QB);
-  const rbNeeded = Math.max(0, 3 - projected.RB);
-  const teNeeded = Math.max(0, 2 - projected.TE);
-  const filled = Math.min(qbNeeded, remaining);
-  const filledRb = Math.min(rbNeeded, remaining - filled);
-  const filledTe = Math.min(teNeeded, remaining - filled - filledRb);
-  const wrFill = remaining - filled - filledRb - filledTe;
-
-  projected.QB += filled;
-  projected.RB += filledRb;
-  projected.TE += filledTe;
-  projected.WR += wrFill;
-
-  return projected;
-}
-
 export type Position = "QB" | "RB" | "WR" | "TE";
 
-export function generateInsights(combo: PositionCombo, advanceRate: number, round: number, totalRounds: number): string[] {
+interface CompositionRate {
+  QB: number;
+  RB: number;
+  WR: number;
+  TE: number;
+  teams: number;
+  advancing: number;
+  advanceRate: number;
+}
+
+interface PositionRateStat {
+  teams: number;
+  advancing: number;
+  advanceRate: number | null;
+}
+
+interface RoundPositionRates {
+  [round: string]: {
+    QB: PositionRateStat;
+    RB: PositionRateStat;
+    WR: PositionRateStat;
+    TE: PositionRateStat;
+  };
+}
+
+interface BBMRealData {
+  source: string;
+  description: string;
+  generatedAt: string;
+  totalTeams: number;
+  advancingTeams: number;
+  overallAdvanceRate: number;
+  firstPickAdvanceRates: Record<string, PositionRateStat>;
+  earlyQBAdvanceRates: Record<string, { rounds: string; teams: number; advanceRate: number | null }>;
+  roundPositionRates: RoundPositionRates;
+  compositionRates: CompositionRate[];
+  positionDraftProfile: Record<string, { avgRound: number; totalPicks: number; byRound: Record<string, number> }>;
+}
+
+// ─── BBM IV Metadata export ───────────────────────────────────────────────────
+
+export const BBM_META = {
+  source: bbmData.source,
+  description: bbmData.description,
+  generatedAt: bbmData.generatedAt,
+  totalTeams: bbmData.totalTeams,
+  overallAdvanceRate: bbmData.overallAdvanceRate,
+};
+
+export function getRoundPositionRates() {
+  return bbmData.roundPositionRates;
+}
+
+// ─── Expose real data as HISTORICAL_DATA for the /historical-data endpoint ──
+
+export const HISTORICAL_DATA: HistoricalEntry[] = bbmData.compositionRates.map(c => ({
+  qbCount: c.QB,
+  rbCount: c.RB,
+  wrCount: c.WR,
+  teCount: c.TE,
+  advanceRate: c.advanceRate,
+  sampleSize: c.teams,
+  season: "2023",
+}));
+
+// ─── Core advance-rate lookup ─────────────────────────────────────────────────
+
+/**
+ * Finds the best matching advance rate from real BBM IV composition data.
+ * Uses weighted nearest-neighbor search over all compositions (≥ 5 sample teams).
+ */
+export function findBestMatchingRate(combo: PositionCombo): number {
+  const rates = bbmData.compositionRates;
+  if (rates.length === 0) return bbmData.overallAdvanceRate;
+
+  const scored = rates.map(entry => {
+    const diff =
+      Math.abs(entry.QB - combo.QB) +
+      Math.abs(entry.RB - combo.RB) +
+      Math.abs(entry.WR - combo.WR) +
+      Math.abs(entry.TE - combo.TE);
+    return { rate: entry.advanceRate, diff, teams: entry.teams };
+  });
+
+  scored.sort((a, b) => a.diff - b.diff || b.teams - a.teams);
+
+  // Weighted average of top 5 closest matches
+  const top = scored.slice(0, 5);
+  const totalWeight = top.reduce((s, t) => s + 1 / (t.diff + 0.5), 0);
+  const weighted = top.reduce((s, t) => s + (1 / (t.diff + 0.5) / totalWeight) * t.rate, 0);
+
+  return Math.round(weighted * 10) / 10;
+}
+
+// ─── Round-aware position recommendation ─────────────────────────────────────
+
+/**
+ * Returns the recommended position for the current pick based on:
+ * 1. Real BBM IV round→position advance rates
+ * 2. Team composition needs
+ */
+export function getRecommendedPosition(
+  combo: PositionCombo,
+  currentRound: number,
+  totalRounds: number
+): Position {
+  const remaining = totalRounds - currentRound + 1;
+  const roundRates = bbmData.roundPositionRates[String(currentRound)];
+
+  // Hard rules: fill roster minimums before optimizing
+  if (combo.QB === 0 && currentRound >= 9) return "QB";
+  if (combo.QB === 0 && remaining < 12) return "QB";
+  if (combo.TE === 0 && currentRound >= 11) return "TE";
+
+  // If round-specific rates available, pick the best performing position
+  // that also makes sense for the current team state
+  if (roundRates) {
+    const candidates: { pos: Position; rate: number }[] = [];
+
+    const positions: Position[] = ["QB", "RB", "WR", "TE"];
+    for (const pos of positions) {
+      const stat = roundRates[pos];
+      if (!stat || stat.advanceRate === null) continue;
+
+      // Skip positions that are clearly oversupplied
+      if (pos === "QB" && combo.QB >= 3) continue;
+      if (pos === "TE" && combo.TE >= 3) continue;
+      if (pos === "RB" && combo.RB >= 7) continue;
+      if (pos === "WR" && combo.WR >= 9) continue;
+
+      // Skip QB early if we already have 2
+      if (pos === "QB" && combo.QB >= 2 && currentRound <= 8) continue;
+
+      candidates.push({ pos, rate: stat.advanceRate });
+    }
+
+    if (candidates.length > 0) {
+      candidates.sort((a, b) => b.rate - a.rate);
+      return candidates[0].pos;
+    }
+  }
+
+  // Fallback heuristics based on known BBM findings
+  if (combo.QB < 2 && currentRound >= 6 && currentRound <= 10) return "QB";
+  if (combo.WR < 5) return "WR";
+  if (combo.RB < 3) return "RB";
+  if (combo.QB < 2) return "QB";
+  return "WR";
+}
+
+// ─── Insights generation ──────────────────────────────────────────────────────
+
+export function generateInsights(
+  combo: PositionCombo,
+  advanceRate: number,
+  round: number,
+  totalRounds: number
+): string[] {
   const insights: string[] = [];
-  const totalPicks = combo.QB + combo.RB + combo.WR + combo.TE;
   const remaining = totalRounds - round + 1;
+  const total = combo.QB + combo.RB + combo.WR + combo.TE;
+  const wrPct = total > 0 ? combo.WR / total : 0;
 
-  if (combo.QB === 0 && round > 6) {
-    insights.push("No QB yet — consider securing one soon to avoid late-round QB desperation");
-  } else if (combo.QB === 1 && round > 10) {
-    insights.push("Single QB build — adding a second QB typically boosts advance rates 3-5%");
+  const earlyRate = bbmData.earlyQBAdvanceRates.early?.advanceRate ?? 22.3;
+  const midRate = bbmData.earlyQBAdvanceRates.mid?.advanceRate ?? 28.2;
+  const lateRate = bbmData.earlyQBAdvanceRates.late?.advanceRate ?? 25.5;
+  const rd1WRRate = bbmData.firstPickAdvanceRates.WR?.advanceRate ?? 26.3;
+  const rd1RBRate = bbmData.firstPickAdvanceRates.RB?.advanceRate ?? 24.4;
+  const rd1TERate = bbmData.firstPickAdvanceRates.TE?.advanceRate ?? 8.9;
+
+  // Round 1: show key first-pick advice
+  if (round === 1 && total === 0) {
+    insights.push(
+      `BBM IV: WR round 1 = ${rd1WRRate}% advance, RB = ${rd1RBRate}%, TE = ${rd1TERate}% — WR-first is historically the best opening`
+    );
+    insights.push(
+      `Target mid-round QBs (rounds 6-10) — ${midRate}% advance vs ${earlyRate}% for rounds 1-5`
+    );
+    return insights;
+  }
+
+  // Early draft (rounds 1-3): quick guidance
+  if (round <= 3) {
+    if (combo.WR > combo.RB) {
+      insights.push(`WR-heavy start is on track — BBM IV's highest-advance builds are WR-dominant`);
+    } else if (combo.RB > combo.WR) {
+      insights.push(`RB-heavy start — consider pivoting to WR soon (WR-first = ${rd1WRRate}% vs RB-first = ${rd1RBRate}%)`);
+    }
+    insights.push(
+      `Avoid early QBs — rounds 6-10 QBs drive ${midRate}% advance rates vs ${earlyRate}% for rounds 1-5`
+    );
+  }
+
+  // QB timing insight — based on real BBM IV data
+  if (combo.QB === 0 && round >= 5) {
+    insights.push(
+      `No QB yet — round 6-10 is the sweet spot (${midRate}% advance). Avoid QB round 11+ (${lateRate}%)`
+    );
+  } else if (combo.QB === 0 && round >= 3) {
+    insights.push(
+      `Target your first QB in rounds 6-10 — BBM IV shows ${midRate}% advance vs ${earlyRate}% for early-round QBs`
+    );
+  } else if (combo.QB === 1 && round <= 10) {
+    insights.push(
+      `1 QB — consider a 2nd in rounds 6-10 (${midRate}%) before QBs run thin. Late-round QBs drop to ${lateRate}%`
+    );
   } else if (combo.QB >= 2) {
-    insights.push("2+ QB build — strong QB depth is historically correlated with higher advance rates");
+    insights.push(`2+ QB build — strong depth matches the highest-advance compositions in real BBM IV data`);
   }
 
-  if (combo.WR >= 5 && combo.RB <= 2) {
-    insights.push("WR-heavy build — historically one of the best approaches in Underdog Best Ball");
-  } else if (combo.RB >= 5) {
-    insights.push("RB-heavy build — RB volume often underperforms WR volume in best ball formats");
+  // WR% advice
+  if (wrPct < 0.35 && remaining > 5 && total >= 4) {
+    insights.push("WR% is below 35% — BBM IV's top advance rates are dominated by WR-heavy roster builds");
   }
 
-  if (combo.TE >= 2) {
-    insights.push("Double TE — second TE often serves as bye week fill; late round TE value is usually low");
+  // Heavy RB warning
+  if (combo.RB >= 6 && combo.WR < 5) {
+    insights.push(`RB-heavy build (${combo.RB} RBs, ${combo.WR} WRs) — BBM IV data shows WR volume outperforms heavy RB investment`);
   }
 
-  const wrPercent = totalPicks > 0 ? combo.WR / totalPicks : 0;
-  if (wrPercent < 0.35 && remaining > 5) {
-    insights.push("WR% is below optimal — adding more WRs improves weekly upside in best ball");
+  // TE surplus
+  if (combo.TE >= 3) {
+    insights.push(`3+ TEs is costly — late-round TEs rarely outscore WRs or QBs in best ball formats`);
   }
 
-  if (advanceRate >= 30) {
-    insights.push(`Current advance rate of ${advanceRate}% is above the typical ~25% threshold`);
-  } else if (advanceRate < 20) {
-    insights.push("Below-average advance rate — prioritize high-upside positions to improve trajectory");
+  // Advance rate context
+  if (advanceRate >= 29) {
+    insights.push(
+      `${advanceRate}% projected — above the ${bbmData.overallAdvanceRate}% BBM IV baseline. Composition is strong`
+    );
+  } else if (advanceRate < 21 && total >= 6) {
+    insights.push(
+      `${advanceRate}% is below the ${bbmData.overallAdvanceRate}% BBM IV average — pivot to higher-upside positions`
+    );
   }
 
   return insights.slice(0, 3);
 }
 
-export function getRecommendedPosition(combo: PositionCombo, currentRound: number, totalRounds: number): Position {
-  const remaining = totalRounds - currentRound + 1;
+// ─── Draft preview helpers ────────────────────────────────────────────────────
 
-  if (combo.QB === 0 && currentRound >= 8) return "QB";
-  if (combo.QB === 0 && currentRound >= 5 && remaining < 15) return "QB";
+export function projectFinalCombo(
+  currentCombo: PositionCombo,
+  currentRound: number,
+  totalRounds: number,
+  nextPosition: string
+): PositionCombo {
+  const projected = { ...currentCombo };
+  const nextPos = nextPosition as keyof PositionCombo;
+  if (nextPos in projected) projected[nextPos]++;
 
-  if (combo.TE === 0 && currentRound >= 10) return "TE";
-  if (combo.TE === 0 && currentRound >= 7 && remaining < 13) return "TE";
+  const remaining = totalRounds - currentRound;
 
-  const total = combo.QB + combo.RB + combo.WR + combo.TE;
-  const wrRatio = total > 0 ? combo.WR / total : 0;
+  // Fill toward the best-performing composition: QB2-3 RB5 WR7-8 TE2-3
+  const qbTarget = 2;
+  const rbTarget = 5;
+  const teTarget = 2;
 
-  if (wrRatio < 0.4 && combo.WR < 4) return "WR";
+  const qbNeeded = Math.max(0, qbTarget - projected.QB);
+  const rbNeeded = Math.max(0, rbTarget - projected.RB);
+  const teNeeded = Math.max(0, teTarget - projected.TE);
 
-  if (combo.QB < 2 && currentRound > 5) return "QB";
+  const qbFill = Math.min(qbNeeded, remaining);
+  const rbFill = Math.min(rbNeeded, remaining - qbFill);
+  const teFill = Math.min(teNeeded, remaining - qbFill - rbFill);
+  const wrFill = remaining - qbFill - rbFill - teFill;
 
-  if (combo.WR < 6) return "WR";
+  projected.QB += qbFill;
+  projected.RB += rbFill;
+  projected.TE += teFill;
+  projected.WR += wrFill;
 
-  if (combo.RB < 3) return "RB";
-
-  return "WR";
+  return projected;
 }
 
 export function generateIdealRestOfDraft(
@@ -220,48 +307,45 @@ export function generateIdealRestOfDraft(
   const projected = { ...currentCombo };
 
   projected[nextPosition]++;
-  picks.push({
-    round: currentRound,
-    position: nextPosition,
-    reason: getPositionReason(nextPosition, projected)
-  });
+  picks.push({ round: currentRound, position: nextPosition, reason: getPositionReason(nextPosition, projected) });
 
   for (let r = currentRound + 1; r <= totalRounds; r++) {
     const pos = getRecommendedPosition(projected, r, totalRounds);
     projected[pos]++;
-    picks.push({
-      round: r,
-      position: pos,
-      reason: getPositionReason(pos, projected)
-    });
+    picks.push({ round: r, position: pos, reason: getPositionReason(pos, projected) });
   }
 
   return picks;
 }
 
 function getPositionReason(pos: Position, combo: PositionCombo): string {
+  const round1WR = bbmData.firstPickAdvanceRates.WR?.advanceRate ?? 26.3;
+  const round1RB = bbmData.firstPickAdvanceRates.RB?.advanceRate ?? 24.4;
+  const midQBRate = bbmData.earlyQBAdvanceRates.mid?.advanceRate ?? 28.2;
+
   const reasons: Record<Position, string[]> = {
     QB: [
-      `QB${combo.QB} — building QB depth for upside`,
-      "Securing elite QB ceiling for best ball lineups",
-      "2-QB build unlocks higher advance rate potential"
+      `QB${combo.QB} — rounds 6-10 QBs drive ${midQBRate}% advance rates in BBM IV`,
+      "2-QB build aligns with highest-advance compositions in real BBM data",
+      "3-QB builds provide weekly upside via the best scorer rule",
     ],
     RB: [
-      `RB${combo.RB} — ensuring weekly RB starter`,
-      "RB depth hedges against injury variance",
-      "Balanced roster with RB floor"
+      `RB${combo.RB} — RB floor anchors lineup consistency`,
+      "Adding RB depth hedges against injury variance in a long season",
+      "Balanced roster — RB helps stabilize weekly scores",
     ],
     WR: [
-      `WR${combo.WR} — WR-heavy is historically optimal`,
-      "Adding WR volume for weekly upside",
-      "WR depth drives best ball advance rates"
+      `WR${combo.WR} — WR-first in R1 yields ${round1WR}% vs RB-first ${round1RB}% in BBM IV`,
+      "WR volume drives best ball advance rates — stack wide receivers",
+      "WR-heavy builds dominate in BBM IV's top advance-rate compositions",
     ],
     TE: [
-      `TE${combo.TE} — securing TE position`,
-      "TE bye week insurance",
-      "Elite TE is a massive weekly advantage"
-    ]
+      `TE${combo.TE} — securing legal lineup spot`,
+      "Bye week TE insurance — 2 TEs is typical for top BBM teams",
+      "Elite TE can be a massive weekly scoring advantage",
+    ],
   };
+
   const list = reasons[pos];
   return list[Math.min(combo[pos] - 1, list.length - 1)];
 }

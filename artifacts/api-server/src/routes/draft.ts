@@ -6,11 +6,13 @@ import {
 } from "@workspace/api-zod";
 import {
   HISTORICAL_DATA,
+  BBM_META,
   findBestMatchingRate,
   getRecommendedPosition,
   generateInsights,
   generateIdealRestOfDraft,
   projectFinalCombo,
+  getRoundPositionRates,
   type Position,
   type PositionCombo,
 } from "../lib/draftData.js";
@@ -168,7 +170,12 @@ router.post("/draft-preview", (req, res) => {
 router.get("/historical-data", (_req, res) => {
   res.json({
     data: HISTORICAL_DATA,
-    lastUpdated: "2025-01-01",
+    lastUpdated: BBM_META.generatedAt.split("T")[0],
+    source: BBM_META.source,
+    description: BBM_META.description,
+    totalTeams: BBM_META.totalTeams,
+    overallAdvanceRate: BBM_META.overallAdvanceRate,
+    roundPositionRates: getRoundPositionRates(),
   });
 });
 
