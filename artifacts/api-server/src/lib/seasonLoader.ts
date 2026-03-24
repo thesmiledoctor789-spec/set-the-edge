@@ -59,50 +59,57 @@ function getFilePath(filename: string): string {
 }
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
+function normalizeEntry(e: Record<string, unknown>, seasonLabel: string): NormalizedComposition | null {
+  // New format: { qbCount, rbCount, wrCount, teCount, sampleSize, advancing, advanceRate }
+  // Also supports a pre-computed 'build' field to avoid re-deriving
+  const hasNewFields = "qbCount" in e;
+  // Legacy format: { QB, RB, WR, TE, r1_teams, r1_advance_rate }
+  const hasLegacyFields = "QB" in e;
+
+  let qb: number, rb: number, wr: number, te: number;
+  let sampleSize: number, advancing: number, advanceRate: number;
+
+  if (hasNewFields) {
+    qb = Number(e.qbCount ?? 0);
+    rb = Number(e.rbCount ?? 0);
+    wr = Number(e.wrCount ?? 0);
+    te = Number(e.teCount ?? 0);
+    sampleSize  = Number(e.sampleSize ?? 0);
+    advancing   = Number(e.advancing ?? 0);
+    advanceRate = Number(e.advanceRate ?? 0);
+  } else if (hasLegacyFields) {
+    qb = Number(e.QB ?? 0);
+    rb = Number(e.RB ?? 0);
+    wr = Number(e.WR ?? 0);
+    te = Number(e.TE ?? 0);
+    sampleSize  = Number(e.r1_teams ?? e.sampleSize ?? 0);
+    advanceRate = Number(e.r1_advance_rate ?? e.advanceRate ?? 0);
+    advancing   = Number(e.r1_advancing ?? Math.round(sampleSize * advanceRate / 100));
+  } else {
+    return null; // Unknown format — skip
+  }
+
+  if (sampleSize < 100) return null; // Minimum sample filter
+
+  return {
+    build: `${qb}-${rb}-${wr}-${te}`,
+    qbCount: qb, rbCount: rb, wrCount: wr, teCount: te,
+    sampleSize, advancing, advanceRate,
+    season: seasonLabel,
+  };
+}
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
 function normalizeCompositions(raw: any, seasonLabel: string): NormalizedComposition[] {
+  const entries: Record<string, unknown>[] = Array.isArray(raw)
+    ? raw as Record<string, unknown>[]
+    : Object.values(raw) as Record<string, unknown>[];
+
   const comps: NormalizedComposition[] = [];
-
-  // New format: Object map with keys "0", "1", ...
-  if (!Array.isArray(raw) && typeof raw === "object") {
-    for (const entry of Object.values(raw)) {
-      const e = entry as Record<string, unknown>;
-      const qb = Number(e.qbCount ?? 0);
-      const rb = Number(e.rbCount ?? 0);
-      const wr = Number(e.wrCount ?? 0);
-      const te = Number(e.teCount ?? 0);
-      const sampleSize = Number(e.sampleSize ?? 0);
-      const advancing  = Number(e.advancing ?? 0);
-      const advanceRate = Number(e.advanceRate ?? 0);
-      if (sampleSize < 100) continue; // minimum sample
-      comps.push({
-        build: `${qb}-${rb}-${wr}-${te}`,
-        qbCount: qb, rbCount: rb, wrCount: wr, teCount: te,
-        sampleSize, advancing, advanceRate,
-        season: seasonLabel,
-      });
-    }
+  for (const entry of entries) {
+    const normalized = normalizeEntry(entry as Record<string, unknown>, seasonLabel);
+    if (normalized) comps.push(normalized);
   }
-
-  // Legacy format: Array with { QB, RB, WR, TE, r1_teams, r1_advance_rate }
-  if (Array.isArray(raw)) {
-    for (const e of raw) {
-      const qb = Number(e.QB ?? 0);
-      const rb = Number(e.RB ?? 0);
-      const wr = Number(e.WR ?? 0);
-      const te = Number(e.TE ?? 0);
-      const sampleSize = Number(e.r1_teams ?? e.sampleSize ?? 0);
-      const advanceRate = Number(e.r1_advance_rate ?? e.advanceRate ?? 0);
-      const advancing = Math.round(sampleSize * advanceRate / 100);
-      if (sampleSize < 100) continue;
-      comps.push({
-        build: `${qb}-${rb}-${wr}-${te}`,
-        qbCount: qb, rbCount: rb, wrCount: wr, teCount: te,
-        sampleSize, advancing, advanceRate,
-        season: seasonLabel,
-      });
-    }
-  }
-
   return comps;
 }
 
