@@ -47,6 +47,12 @@ interface RoundPositionRates {
   };
 }
 
+interface SeasonStats {
+  teams: number;
+  advancing: number;
+  advanceRate: number;
+}
+
 interface BBMRealData {
   source: string;
   description: string;
@@ -54,14 +60,14 @@ interface BBMRealData {
   totalTeams: number;
   advancingTeams: number;
   overallAdvanceRate: number;
+  seasons: Record<string, SeasonStats>;
   firstPickAdvanceRates: Record<string, PositionRateStat>;
   earlyQBAdvanceRates: Record<string, { rounds: string; teams: number; advanceRate: number | null }>;
   roundPositionRates: RoundPositionRates;
   compositionRates: CompositionRate[];
-  positionDraftProfile: Record<string, { avgRound: number; totalPicks: number; byRound: Record<string, number> }>;
 }
 
-// ─── BBM IV Metadata export ───────────────────────────────────────────────────
+// ─── BBM Metadata export ─────────────────────────────────────────────────────
 
 export const BBM_META = {
   source: bbmData.source,
@@ -69,6 +75,7 @@ export const BBM_META = {
   generatedAt: bbmData.generatedAt,
   totalTeams: bbmData.totalTeams,
   overallAdvanceRate: bbmData.overallAdvanceRate,
+  seasons: bbmData.seasons,
 };
 
 export function getRoundPositionRates() {
@@ -90,12 +97,93 @@ export const HISTORICAL_DATA: HistoricalEntry[] = bbmData.compositionRates.map(c
 // ─── Core advance-rate lookup ─────────────────────────────────────────────────
 
 /**
- * Finds the best matching advance rate from real BBM IV composition data.
- * Uses weighted nearest-neighbor search over all compositions (≥ 5 sample teams).
+ * Returns the round-specific advance rate for a position in a given draft round.
+ * This answers: "Of all teams that took [position] in round [round], what % advanced?"
+ * Returns null when sample size is too small.
+ */
+export function getRoundPositionRate(round: number, position: Position): number | null {
+  const rates = bbmData.roundPositionRates[String(round)];
+  if (!rates) return null;
+  const stat = rates[position] as { teams: number; advanceRate: number | null } | undefined;
+  return stat?.advanceRate ?? null;
+}
+
+/**
+ * For any given draft round and current team state, returns what advance rate
+ * each position would yield if taken now.
+ * 
+ * Priority: round-specific BBM data > composition matching fallback.
+ */
+export function getPositionOptionsForRound(
+  combo: PositionCombo,
+  currentRound: number
+): Record<Position, { rate: number; roundSpecific: boolean }> {
+  const result = {} as Record<Position, { rate: number; roundSpecific: boolean }>;
+  for (const pos of ["QB", "RB", "WR", "TE"] as Position[]) {
+    const roundRate = getRoundPositionRate(currentRound, pos);
+    if (roundRate !== null) {
+      result[pos] = { rate: roundRate, roundSpecific: true };
+    } else {
+      // Fall back to composition matching
+      const projectedCombo = { ...combo, [pos]: combo[pos] + 1 };
+      result[pos] = { rate: findBestMatchingRate(projectedCombo), roundSpecific: false };
+    }
+  }
+  return result;
+}
+
+/**
+ * Computes the "current" predicted advance rate for a team.
+ * 
+ * For early picks (< 6 total), we blend the round-specific rates of past picks
+ * with the baseline. For full rosters, uses composition matching.
+ */
+export function computePredictedAdvanceRate(
+  combo: PositionCombo,
+  picksWithRounds: Array<{ position: string; round: number }>,
+  _currentRound: number
+): number {
+  const totalPicks = combo.QB + combo.RB + combo.WR + combo.TE;
+
+  // No picks yet: return the overall baseline
+  if (totalPicks === 0) return bbmData.overallAdvanceRate;
+
+  // Gather round-specific signals from actual picks made
+  const roundSignals: number[] = [];
+  for (const pick of picksWithRounds) {
+    const pos = pick.position as Position;
+    if (!["QB", "RB", "WR", "TE"].includes(pos)) continue;
+    const rate = getRoundPositionRate(pick.round, pos);
+    if (rate !== null) roundSignals.push(rate);
+  }
+
+  const compositionRate = findBestMatchingRate(combo);
+
+  // Early draft: weight round signals heavily
+  // Late draft: weight composition matching heavily
+  const compositionWeight = Math.min(1, totalPicks / 10);
+  const roundSignalWeight = 1 - compositionWeight;
+
+  if (roundSignals.length === 0) return Math.round(compositionRate * 10) / 10;
+
+  const avgRoundSignal = roundSignals.reduce((a, b) => a + b, 0) / roundSignals.length;
+  const blended = compositionWeight * compositionRate + roundSignalWeight * avgRoundSignal;
+
+  return Math.round(blended * 10) / 10;
+}
+
+/**
+ * Finds the best matching advance rate from composition data.
+ * Uses weighted nearest-neighbor search.
  */
 export function findBestMatchingRate(combo: PositionCombo): number {
   const rates = bbmData.compositionRates;
   if (rates.length === 0) return bbmData.overallAdvanceRate;
+
+  const totalPicks = combo.QB + combo.RB + combo.WR + combo.TE;
+
+  // Too early for composition matching: return baseline
+  if (totalPicks < 5) return bbmData.overallAdvanceRate;
 
   const scored = rates.map(entry => {
     const diff =

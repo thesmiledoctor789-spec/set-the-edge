@@ -109,11 +109,15 @@ export const GetPositionOptionsResponse = zod.object({
       label: zod
         .string()
         .describe(
-          'Human-readable label (e.g. \"Best\", \"Good\", \"Neutral\", \"Avoid\")',
+          'Human-readable label (e.g. "Best", "Good", "Neutral", "Caution", "Avoid")',
         ),
       reason: zod
         .string()
         .describe("Short explanation for this position's impact"),
+      roundSpecific: zod
+        .boolean()
+        .optional()
+        .describe("Whether this rate comes from round-specific BBM data (true) or composition matching (false)"),
     }),
   ),
 });

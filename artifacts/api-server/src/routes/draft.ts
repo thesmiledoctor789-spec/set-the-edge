@@ -8,6 +8,8 @@ import {
   HISTORICAL_DATA,
   BBM_META,
   findBestMatchingRate,
+  computePredictedAdvanceRate,
+  getPositionOptionsForRound,
   getRecommendedPosition,
   generateInsights,
   generateIdealRestOfDraft,
@@ -28,6 +30,12 @@ function buildComboFromPicks(picks: Array<{ position: string }>): PositionCombo 
   return combo;
 }
 
+function buildPicksWithRounds(picks: Array<{ position: string; round?: number }>): Array<{ position: string; round: number }> {
+  return picks
+    .filter(p => typeof p.round === "number")
+    .map(p => ({ position: p.position, round: p.round as number }));
+}
+
 router.post("/advance-rates", (req, res) => {
   const parsed = CalculateAdvanceRatesBody.safeParse(req.body);
   if (!parsed.success) {
@@ -35,9 +43,11 @@ router.post("/advance-rates", (req, res) => {
     return;
   }
 
-  const { picks, currentRound, totalRounds, draftPosition, totalTeams } = parsed.data;
+  const { picks, currentRound, totalRounds } = parsed.data;
   const combo = buildComboFromPicks(picks);
-  const advanceRate = findBestMatchingRate(combo);
+  const picksWithRounds = buildPicksWithRounds(picks as Array<{ position: string; round?: number }>);
+
+  const advanceRate = computePredictedAdvanceRate(combo, picksWithRounds, currentRound);
   const recommendedPosition = getRecommendedPosition(combo, currentRound, totalRounds);
   const insights = generateInsights(combo, advanceRate, currentRound, totalRounds);
 
@@ -50,10 +60,11 @@ router.post("/advance-rates", (req, res) => {
 
   const recommendation = `Take a ${positionLabels[recommendedPosition]} — your team composition suggests this position maximizes advance rate potential.`;
 
+  const totalPicks = combo.QB + combo.RB + combo.WR + combo.TE;
   let confidence: "high" | "medium" | "low" = "medium";
-  if (combo.QB + combo.RB + combo.WR + combo.TE >= 8) {
+  if (totalPicks >= 10) {
     confidence = "high";
-  } else if (currentRound <= 3) {
+  } else if (totalPicks <= 2) {
     confidence = "low";
   }
 
@@ -76,14 +87,18 @@ router.post("/position-options", (req, res) => {
 
   const { picks, currentRound, totalRounds } = parsed.data;
   const combo = buildComboFromPicks(picks);
-  const currentRate = findBestMatchingRate(combo);
+  const picksWithRounds = buildPicksWithRounds(picks as Array<{ position: string; round?: number }>);
 
-  const positions: Position[] = ["QB", "RB", "WR", "TE"];
+  const currentRate = computePredictedAdvanceRate(combo, picksWithRounds, currentRound);
   const recommendedPosition = getRecommendedPosition(combo, currentRound, totalRounds);
 
+  // Key fix: use round-specific BBM rates for each position option
+  const positionRates = getPositionOptionsForRound(combo, currentRound);
+
+  const positions: Position[] = ["QB", "RB", "WR", "TE"];
+
   const options = positions.map((pos) => {
-    const projectedCombo = { ...combo, [pos]: combo[pos] + 1 };
-    const projectedRate = findBestMatchingRate(projectedCombo);
+    const { rate: projectedRate, roundSpecific } = positionRates[pos];
     const delta = Math.round((projectedRate - currentRate) * 10) / 10;
 
     let label: string;
@@ -91,34 +106,15 @@ router.post("/position-options", (req, res) => {
       label = "Best";
     } else if (delta >= 2) {
       label = "Good";
-    } else if (delta >= -1) {
+    } else if (delta >= 0) {
       label = "Neutral";
+    } else if (delta >= -5) {
+      label = "Caution";
     } else {
       label = "Avoid";
     }
 
-    const reasons: Record<Position, string> = {
-      QB: combo.QB === 0
-        ? "Need QB depth to compete"
-        : combo.QB === 1
-        ? "2-QB builds have 3-5% higher advance rates"
-        : "3+ QB is diminishing returns unless elite",
-      RB: combo.RB <= 2
-        ? "Floor anchor — needs at least 2-3 RBs"
-        : combo.RB <= 4
-        ? "Solid RB depth already — upside is limited"
-        : "Too many RBs drags down ceiling",
-      WR: combo.WR <= 3
-        ? "WR is the most valuable position in best ball"
-        : combo.WR <= 6
-        ? "WR-heavy builds outperform historically"
-        : "Strong WR room — can target other needs",
-      TE: combo.TE === 0
-        ? "Need at least 1 TE to field legal lineup"
-        : combo.TE === 1
-        ? "Bye week insurance TE can be valuable"
-        : "3 TEs is generally too many in 20-round drafts",
-    };
+    const reasons = buildReasons(combo, currentRound, totalRounds);
 
     return {
       position: pos,
@@ -126,6 +122,7 @@ router.post("/position-options", (req, res) => {
       delta,
       label,
       reason: reasons[pos],
+      roundSpecific,
     };
   });
 
@@ -137,6 +134,50 @@ router.post("/position-options", (req, res) => {
   });
 });
 
+function buildReasons(
+  combo: PositionCombo,
+  currentRound: number,
+  totalRounds: number
+): Record<Position, string> {
+  const remaining = totalRounds - currentRound + 1;
+
+  return {
+    QB: combo.QB === 0 && currentRound >= 10
+      ? "⚠ Must take QB soon — running out of rounds"
+      : combo.QB === 0 && currentRound >= 7
+      ? "QB rounds 6-10 yield 30.7% advance rate — prime window"
+      : combo.QB === 0
+      ? "Wait for rounds 6-10 to take QB — 30.7% advance rate in that range"
+      : combo.QB === 1
+      ? "2-QB builds show +5% advance rate — worth one more"
+      : "3+ QB gives diminishing returns",
+
+    RB: combo.RB === 0
+      ? "RBs anchor your floor — take at least 2-3"
+      : combo.RB <= 2
+      ? "Round 2-3 RBs show 31-32% advance rate — best RB window"
+      : combo.RB <= 4
+      ? `${remaining} rounds left — RB depth is solid`
+      : "Too many RBs limits WR ceiling; pivot now",
+
+    WR: combo.WR === 0
+      ? "WR is the backbone of best ball — go WR early"
+      : combo.WR <= 3
+      ? "WR-heavy builds outperform — keep stacking receivers"
+      : combo.WR <= 6
+      ? "Good WR room building — continue if value is there"
+      : "Strong WR corps — now fill other spots",
+
+    TE: combo.TE === 0 && remaining <= 5
+      ? "⚠ Need TE to field a legal lineup — take one now"
+      : combo.TE === 0
+      ? "TE round 1 yields only 8.9% advance rate — wait"
+      : combo.TE === 1
+      ? "A 2nd TE for bye-week insurance is reasonable"
+      : "3+ TEs is too many in a 20-round format",
+  };
+}
+
 router.post("/draft-preview", (req, res) => {
   const parsed = GetDraftPreviewBody.safeParse(req.body);
   if (!parsed.success) {
@@ -146,16 +187,17 @@ router.post("/draft-preview", (req, res) => {
 
   const { picks, currentRound, totalRounds, nextPosition } = parsed.data;
   const combo = buildComboFromPicks(picks);
+  const picksWithRounds = buildPicksWithRounds(picks as Array<{ position: string; round?: number }>);
 
   const idealDraft = generateIdealRestOfDraft(combo, currentRound, totalRounds, nextPosition as Position);
   const finalCombo = projectFinalCombo(combo, currentRound, totalRounds, nextPosition);
   const projectedRate = findBestMatchingRate(finalCombo);
 
   const summaries: Record<string, string> = {
-    QB: `Going QB next builds toward a 2-3 QB roster — historically strong in Underdog best ball.`,
-    RB: `Going RB next adds needed floor. Following with WR-heavy picks maximizes upside.`,
-    WR: `WR-first continues the optimal best ball strategy. High-volume WR builds advance most often.`,
-    TE: `Securing TE now lets you pivot fully to WR/QB for the rest of the draft.`,
+    QB: `Going QB next builds toward a 2-3 QB roster — historically strong in Underdog best ball. Rounds 6-10 yield a 30.7% advance rate for QB picks.`,
+    RB: `Going RB next adds needed floor. Rounds 2-3 are the prime RB window (31-32% advance rate). Follow with WR-heavy picks to maximize upside.`,
+    WR: `WR-first continues the optimal best ball strategy. High-volume WR builds advance most often in BBM historical data.`,
+    TE: `Securing TE now lets you pivot fully to WR/QB for the rest of the draft. Rounds 3-9 are the best TE window (21-30% advance rate).`,
   };
 
   res.json({
@@ -176,6 +218,7 @@ router.get("/historical-data", (_req, res) => {
     totalTeams: BBM_META.totalTeams,
     overallAdvanceRate: BBM_META.overallAdvanceRate,
     roundPositionRates: getRoundPositionRates(),
+    seasons: BBM_META.seasons,
   });
 });
 

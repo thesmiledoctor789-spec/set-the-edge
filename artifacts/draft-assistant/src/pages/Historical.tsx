@@ -7,10 +7,10 @@ import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContaine
 
 const POSITIONS = ["QB", "RB", "WR", "TE"] as const;
 const POSITION_COLORS: Record<string, string> = {
-  QB: "hsl(var(--chart-1))",
-  RB: "hsl(var(--chart-2))",
-  WR: "hsl(var(--chart-3))",
-  TE: "hsl(var(--chart-4))",
+  QB: "#4f83e2",
+  RB: "#22c55e",
+  WR: "#f59e0b",
+  TE: "#ef4444",
 };
 
 export function Historical() {
@@ -43,7 +43,7 @@ export function Historical() {
             Historical Best Ball Data
           </h1>
           <p className="text-muted-foreground mt-2 max-w-2xl">
-            Real advance rate data from Underdog Best Ball Mania IV (2023) — processed directly from Underdog's public dataset. This powers all live recommendations.
+            Real advance rate data from Underdog Best Ball Mania IV (2023) and BBM V (2024) — 15,680 teams, 980 draft rooms. This powers all live draft recommendations.
           </p>
 
           {data?.source && (
@@ -73,10 +73,10 @@ export function Historical() {
             {/* Summary stats */}
             <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
               {[
-                { label: "Teams Analyzed", value: data.totalTeams?.toLocaleString() ?? "—", sub: "BBM IV semifinalists" },
+                { label: "Teams Analyzed", value: data.totalTeams?.toLocaleString() ?? "—", sub: "BBM IV + V semifinalists" },
                 { label: "Avg Advance Rate", value: `${data.overallAdvanceRate ?? 25}%`, sub: "baseline for 12-team rooms" },
-                { label: "Compositions", value: data.data.length, sub: "unique roster builds" },
-                { label: "Data Season", value: "BBM IV 2023", sub: "Underdog public dataset" },
+                { label: "Compositions", value: data.data.length, sub: "unique roster builds tracked" },
+                { label: "Seasons", value: "BBM IV + V", sub: "2023 + 2024 combined" },
               ].map(stat => (
                 <div key={stat.label} className="glass-panel rounded-2xl p-4">
                   <p className="text-xs text-muted-foreground uppercase tracking-wider mb-1">{stat.label}</p>
@@ -94,8 +94,8 @@ export function Historical() {
                     <Target className="w-5 h-5 text-accent" /> Round-by-Round Advance Rates by Position
                   </CardTitle>
                   <CardDescription>
-                    BBM IV semifinalists: % of teams advancing to finals, broken down by position selected in each round.
-                    Taking WR in rounds 1-2 and QB in rounds 6-10 shows the highest advance rates.
+                    BBM IV + V combined (15,680 teams): % advancing to next round, by position selected in each draft round.
+                    WR rounds 1-6 and QB rounds 6-10 show the highest advance rates.
                   </CardDescription>
                 </CardHeader>
                 <CardContent className="h-[320px]">
@@ -169,16 +169,16 @@ export function Historical() {
 
               <Card className="glass-panel">
                 <CardHeader>
-                  <CardTitle>Key BBM IV Findings</CardTitle>
+                  <CardTitle>Key BBM IV + V Findings</CardTitle>
                 </CardHeader>
                 <CardContent className="space-y-3 text-sm">
                   {[
-                    { label: "WR Round 1", value: "26.3%", note: "vs 24.4% RB-first" },
-                    { label: "QB Rounds 6-10", value: "28.2%", note: "vs 22.3% rounds 1-5" },
-                    { label: "TE Round 1", value: "8.9%", note: "strongly avoid" },
-                    { label: "QB3 RB7 WR6 TE2", value: "38.2%", note: "highest composition" },
-                    { label: "RB Round 4", value: "31.1%", note: "best round for RB" },
-                    { label: "WR Round 2", value: "27.5%", note: "elite follow-up" },
+                    { label: "WR Round 1", value: "25.4%", note: "vs 24.6% RB-first (10,960 teams)" },
+                    { label: "QB Rounds 6-10", value: "30.7%", note: "vs 20.3% rounds 1-5" },
+                    { label: "TE Round 1", value: "8.9%", note: "strongly avoid early TE" },
+                    { label: "RB Round 2", value: "32.0%", note: "peak round for RB picks" },
+                    { label: "WR Round 6", value: "28.0%", note: "WR stays elite deep" },
+                    { label: "QB3 RB6 WR6 TE3", value: "29.5%", note: "top composition (596 teams)" },
                   ].map(item => (
                     <div key={item.label} className="bg-secondary/50 rounded-lg px-3 py-2 flex items-center justify-between">
                       <div>
@@ -197,7 +197,7 @@ export function Historical() {
             <Card className="glass-panel border-0 overflow-hidden">
               <CardHeader className="pb-0">
                 <CardTitle>All Roster Compositions ({data.data.length} total)</CardTitle>
-                <CardDescription>Full composition table from BBM IV — sorted by sample size. Format: QB-RB-WR-TE</CardDescription>
+                <CardDescription>Full composition table from BBM IV + V (15,680 teams) — sorted by sample size. Format: QB-RB-WR-TE</CardDescription>
               </CardHeader>
               <div className="overflow-x-auto mt-4">
                 <table className="w-full text-sm text-left">

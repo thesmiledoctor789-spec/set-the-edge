@@ -42,31 +42,41 @@ A live draft assistant web app for Underdog Fantasy Best Ball drafts. Designed t
 
 ### Features
 - **Draft Setup**: Configure draft position, total teams, total rounds
-- **Live Advance Rate**: Shows predicted advance rate based on Underdog historical best ball data (2022-2024 seasons)
+- **Live Advance Rate**: Blended advance rate prediction using round-specific BBM data (early rounds) + composition matching (late rounds)
 - **Position Recommendation**: Suggests which position to take next with confidence level and insights
-- **Position Options**: Shows advance rate impact for each possible position pick (QB/RB/WR/TE)
+- **Position Options**: Shows round-specific advance rate for each position using real BBM IV+V data (not composition matching)
 - **Draft Preview**: Simulates ideal rest-of-draft for any given next-pick position choice
-- **Historical Data**: Browse underlying Underdog Best Ball advance rate data
+- **Historical Data**: Browse underlying Underdog Best Ball advance rate data (BBM IV + V combined)
 
-### Real BBM IV Data
-All advance rate data comes from **real Best Ball Mania IV (2023) data** processed in `scripts/process-bbm-r3.mjs`:
-- **Source**: Underdog's public BBM IV CSV dataset (R3 semifinals file, 42MB, downloaded from Google Cloud Storage)
-- **Sample**: 7,056 real teams across 441 complete 12-team draft rooms
-- **Methodology**: Within each room, top 4 teams by total `roster_points` advance (deterministic, no need for `made_playoffs` column)
-- **Output**: `artifacts/api-server/src/lib/bbmRealData.json` — round-position rates, composition rates, QB timing rates
-- **Key findings**: WR round 1 = 26.3% advance, RB = 24.4%, QB rounds 6-10 = 28.2% (best), rounds 1-5 = 22.3% (worst)
+### Data Sources (Real BBM Data)
+- **BBM IV R3 (2023)**: 7,056 teams, 441 draft rooms processed from Underdog's public dataset
+- **BBM V R3 (2024)**: 8,624 teams, 539 draft rooms processed from Underdog's public dataset  
+- **Combined**: 15,680 teams across 980 rooms — top 4 per 12-team room by `roster_points` = advanced
+- **Output**: `artifacts/api-server/src/lib/bbmRealData.json` — round-by-round rates, composition rates, QB timing rates
+- **Script**: `scripts/process-bbm-r3.mjs` — downloads and processes both seasons
 
-### Advance Rate Algorithm
+### Key BBM IV + V Findings (real data)
+- WR Round 1: 25.4% advance rate (10,960 teams)
+- RB Round 1: 24.6% advance rate (4,565 teams)  
+- QB Rounds 6-10: 30.7% advance rate (peak QB window)
+- QB Rounds 1-5: 20.3% advance rate (avoid early QB)
+- TE Round 1: 8.9% advance rate (strongly avoid)
+- RB Round 2: 32.0% advance rate (peak RB window)
+- Best composition: QB3 RB6 WR6 TE3 = 29.5% (596 teams)
+
+### Advance Rate Algorithm (draftData.ts)
 The advance rate prediction uses `artifacts/api-server/src/lib/draftData.ts`:
-- Loads real BBM IV data from `bbmRealData.json` (35 composition entries, all real data)
-- Weighted nearest-neighbor matching on (QB, RB, WR, TE) counts
-- Recommendation logic uses round-position advance rates from BBM IV
-- QB timing: actively avoids rounds 1-5 (22.3%), targets rounds 6-10 (28.2%)
+- Loads combined BBM IV + V data from `bbmRealData.json`
+- **Position options**: Uses round-specific BBM data (`roundPositionRates[round][pos].advanceRate`) directly — fixes the bug where all positions showed the same rate
+- **Current advance rate** (`computePredictedAdvanceRate`): Blends round-specific signals from past picks (weighted heavily early) with composition matching (weighted heavily late)
+- **Composition matching** (`findBestMatchingRate`): Weighted nearest-neighbor on (QB, RB, WR, TE) counts — only used when ≥5 picks made
+- QB timing: avoids rounds 1-5 (20.3%), targets rounds 6-10 (30.7%)
 
 ### Data Processing Note
-- BBM IV R1 file (4.8GB): `made_playoffs` column is all 0 throughout — data was exported before season ended
-- BBM IV R3 file (42MB): all teams in semifinals — advance = top 4 of each 12-team room by `roster_points`
-- Processed with `scripts/process-bbm-r3.mjs` which runs in < 5 seconds on the 42MB file
+- BBM V R3 (52MB) and BBM IV R3 (42MB): all teams are R3 semifinalists
+- advance = top 4 of each 12-team room by `roster_points` (deterministic, no `made_playoffs` dependency)
+- Processed with `scripts/process-bbm-r3.mjs` — handles both seasons in ~5 seconds
+- BBM V R3 uses NFL playoff-week scoring (smaller roster_points numbers) but comparison within each room is fair
 
 ### API Routes (all under `/api/draft/`)
 - `POST /advance-rates` — current team → advance rate + recommendation

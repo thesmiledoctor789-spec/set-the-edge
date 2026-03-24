@@ -2,6 +2,23 @@ import { useReactivePositionOptions } from "@/hooks/use-draft-api";
 import { formatPercentage, getPositionColorClass } from "@/lib/utils";
 import { ArrowUpRight, ArrowDownRight, Minus } from "lucide-react";
 
+type PositionOption = {
+  position: string;
+  advanceRateIfTaken: number;
+  delta: number;
+  label: string;
+  reason: string;
+  roundSpecific?: boolean;
+};
+
+function getLabelColor(label: string): string {
+  if (label === "Best")    return "bg-success/10 text-success border-success/30";
+  if (label === "Good")    return "bg-primary/10 text-primary border-primary/30";
+  if (label === "Caution") return "bg-yellow-500/10 text-yellow-400 border-yellow-500/30";
+  if (label === "Avoid")   return "bg-destructive/10 text-destructive border-destructive/30";
+  return "bg-secondary text-secondary-foreground border-border";
+}
+
 export function PositionOptionsTab() {
   const { data, isLoading } = useReactivePositionOptions();
 
@@ -18,8 +35,7 @@ export function PositionOptionsTab() {
 
   if (!data?.options) return null;
 
-  // Sort options by advanceRateIfTaken descending
-  const sortedOptions = [...data.options].sort((a, b) => b.advanceRateIfTaken - a.advanceRateIfTaken);
+  const sortedOptions = [...data.options].sort((a: PositionOption, b: PositionOption) => b.advanceRateIfTaken - a.advanceRateIfTaken);
 
   return (
     <div className="glass-panel rounded-2xl p-5 h-full flex flex-col">
@@ -29,28 +45,26 @@ export function PositionOptionsTab() {
       </div>
 
       <div className="space-y-3 flex-1">
-        {sortedOptions.map((opt) => {
+        {sortedOptions.map((opt: PositionOption) => {
           const isPositive = opt.delta > 0;
-          const isNeutral = opt.delta === 0;
+          const isNeutral  = opt.delta === 0;
           const isNegative = opt.delta < 0;
-          
-          let labelColor = "bg-secondary text-secondary-foreground border-border";
-          if (opt.label === "Best") labelColor = "bg-success/10 text-success border-success/30";
-          if (opt.label === "Good") labelColor = "bg-primary/10 text-primary border-primary/30";
-          if (opt.label === "Avoid") labelColor = "bg-destructive/10 text-destructive border-destructive/30";
 
           return (
             <div key={opt.position} className="bg-background rounded-xl p-3 border border-border flex items-center gap-3 transition-colors hover:border-primary/50">
               <div className={`w-12 h-12 rounded-lg flex items-center justify-center font-display font-bold text-lg shrink-0 shadow-inner ${getPositionColorClass(opt.position, true)}`}>
                 {opt.position}
               </div>
-              
+
               <div className="flex-1 min-w-0">
-                <div className="flex items-center gap-2 mb-0.5">
-                  <span className={`text-xs font-bold px-2 py-0.5 rounded border uppercase tracking-wider ${labelColor}`}>
+                <div className="flex items-center gap-2 mb-0.5 flex-wrap">
+                  <span className={`text-xs font-bold px-2 py-0.5 rounded border uppercase tracking-wider ${getLabelColor(opt.label)}`}>
                     {opt.label}
                   </span>
-                  <span className="text-sm font-semibold truncate">{formatPercentage(opt.advanceRateIfTaken)} AR</span>
+                  <span className="text-sm font-semibold">{formatPercentage(opt.advanceRateIfTaken)} AR</span>
+                  {opt.roundSpecific === false && (
+                    <span className="text-[10px] text-muted-foreground/60 border border-border rounded px-1.5 py-0.5">est.</span>
+                  )}
                 </div>
                 <p className="text-xs text-muted-foreground truncate">{opt.reason}</p>
               </div>
@@ -61,7 +75,7 @@ export function PositionOptionsTab() {
                 <div className="flex items-center font-bold text-sm">
                   {isPositive && <ArrowUpRight className="w-3 h-3 mr-0.5" />}
                   {isNegative && <ArrowDownRight className="w-3 h-3 mr-0.5" />}
-                  {isNeutral && <Minus className="w-3 h-3 mr-0.5" />}
+                  {isNeutral  && <Minus className="w-3 h-3 mr-0.5" />}
                   {isPositive ? '+' : ''}{formatPercentage(opt.delta)}
                 </div>
                 <span className="text-[10px] uppercase font-semibold opacity-70">Delta</span>
@@ -69,6 +83,12 @@ export function PositionOptionsTab() {
             </div>
           );
         })}
+      </div>
+
+      <div className="mt-3 pt-3 border-t border-border/50">
+        <p className="text-[10px] text-muted-foreground/60 text-center">
+          Advance rates from 15,680 BBM IV + V teams · Round-specific data
+        </p>
       </div>
     </div>
   );
