@@ -54,44 +54,44 @@
 }
 
 :root {
-  /* DARK MODE PROFESSIONAL SPORTS ANALYTICS THEME */
-  --background: 222 47% 7%;      /* Deep Slate/Navy background */
-  --foreground: 210 40% 98%;     /* Crisp white text */
+  /* FLOCK FANTASY DARK THEME */
+  --background: 220 8% 7%;       /* Near-black with slight cool tint */
+  --foreground: 0 0% 96%;        /* Crisp white text */
   
-  --card: 222 47% 11%;           /* Slightly lighter panels */
-  --card-foreground: 210 40% 98%;
-  --card-border: 217 33% 17%;
+  --card: 220 8% 10%;            /* Dark panel surface */
+  --card-foreground: 0 0% 96%;
+  --card-border: 220 8% 17%;
   
-  --border: 217 33% 17%;
-  --input: 217 33% 17%;
-  --ring: 217 91% 60%;
+  --border: 220 8% 17%;
+  --input: 220 8% 17%;
+  --ring: 142 72% 50%;           /* Flock green focus ring */
   
-  --primary: 217 91% 60%;        /* Electric Blue */
-  --primary-foreground: 210 40% 98%;
+  --primary: 142 72% 50%;        /* Flock Green */
+  --primary-foreground: 0 0% 5%;
   
-  --secondary: 217 33% 17%;      /* Dark Gray/Blue */
-  --secondary-foreground: 210 40% 98%;
+  --secondary: 220 8% 14%;
+  --secondary-foreground: 0 0% 96%;
   
-  --muted: 217 33% 17%;
-  --muted-foreground: 215 20% 65%;
+  --muted: 220 8% 14%;
+  --muted-foreground: 220 8% 58%;
   
-  --accent: 270 70% 60%;         /* Purple accent */
-  --accent-foreground: 210 40% 98%;
+  --accent: 142 72% 50%;         /* Flock Green accent */
+  --accent-foreground: 0 0% 5%;
   
-  --success: 142 71% 45%;        /* Neon Green */
-  --success-foreground: 144 100% 11%;
+  --success: 142 72% 50%;        /* Flock Green */
+  --success-foreground: 0 0% 5%;
   
-  --warning: 38 92% 50%;         /* Bright Amber */
+  --warning: 38 92% 50%;         /* Amber */
   --warning-foreground: 48 100% 11%;
   
-  --destructive: 348 100% 61%;   /* Bright Red */
-  --destructive-foreground: 210 40% 98%;
+  --destructive: 0 84% 60%;      /* Red */
+  --destructive-foreground: 0 0% 96%;
 
-  /* Position Colors - easily identifiable */
-  --pos-qb: 330 80% 60%;         /* Pink/Magenta */
-  --pos-rb: 180 70% 50%;         /* Cyan/Teal */
-  --pos-wr: 142 71% 45%;         /* Neon Green */
-  --pos-te: 35 90% 55%;          /* Orange */
+  /* Underdog Fantasy Position Colors */
+  --pos-qb: 265 83% 66%;        /* Purple — #8b5cf6 */
+  --pos-rb: 142 71% 45%;        /* Green — #22c55e */
+  --pos-wr: 213 93% 67%;        /* Blue — #60a5fa */
+  --pos-te: 25 95% 53%;         /* Orange — #f97316 */
 
   --radius: 0.75rem;
 }
@@ -102,10 +102,9 @@
   }
   body {
     @apply font-sans antialiased bg-background text-foreground;
-    /* Subtle background texture/grid could go here */
     background-image: 
-      radial-gradient(circle at 50% 0%, hsl(217 91% 60% / 0.05) 0%, transparent 50%),
-      radial-gradient(circle at 100% 100%, hsl(270 70% 60% / 0.05) 0%, transparent 50%);
+      radial-gradient(circle at 50% 0%, hsl(142 72% 50% / 0.04) 0%, transparent 50%),
+      radial-gradient(circle at 100% 100%, hsl(142 72% 50% / 0.03) 0%, transparent 50%);
     background-attachment: fixed;
   }
 

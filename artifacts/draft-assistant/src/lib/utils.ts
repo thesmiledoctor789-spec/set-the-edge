@@ -24,7 +24,7 @@ export function getPositionColorClass(pos: string, isBg = true): string {
     switch (normalized) {
       case 'QB': return "bg-[hsl(var(--pos-qb))] text-white";
       case 'RB': return "bg-[hsl(var(--pos-rb))] text-white";
-      case 'WR': return "bg-[hsl(var(--pos-wr))] text-[hsl(144_100%_11%)]";
+      case 'WR': return "bg-[hsl(var(--pos-wr))] text-white";
       case 'TE': return "bg-[hsl(var(--pos-te))] text-white";
       default: return "bg-secondary text-secondary-foreground";
     }
