@@ -3,13 +3,16 @@ import { History, Settings2, Trash2 } from "lucide-react";
 import { useDraft } from "@/context/DraftContext";
 import { cn } from "@/lib/utils";
 
-function FlockBirdIcon({ className }: { className?: string }) {
+function FlockLogo({ className }: { className?: string }) {
   return (
-    <svg viewBox="0 0 32 32" fill="currentColor" className={className} xmlns="http://www.w3.org/2000/svg">
-      <circle cx="20" cy="11" r="6.5" />
-      <path d="M26 9.5L32 11L26 12.8V9.5Z" />
-      <circle cx="22" cy="9.5" r="1.2" fill="hsl(220 8% 7%)" />
-      <path d="M14.5 16.5C14.5 16.5 10 17 7 19.5C4.5 21.5 5 25 5 25H26C26 25 27 22.5 25 20C23.3 17.9 20 17 18 16.8L14.5 16.5Z" />
+    <svg viewBox="0 0 36 36" fill="none" className={className} xmlns="http://www.w3.org/2000/svg">
+      <rect width="36" height="36" rx="7" fill="#1c1c1c"/>
+      <rect x="4" y="7" width="3.5" height="22" rx="1" fill="white"/>
+      <rect x="4" y="7" width="13" height="3.5" rx="1" fill="white"/>
+      <rect x="4" y="14.5" width="10" height="3" rx="1" fill="white"/>
+      <rect x="19.5" y="7" width="3.5" height="22" rx="1" fill="white"/>
+      <rect x="19.5" y="7" width="13" height="3.5" rx="1" fill="white"/>
+      <rect x="19.5" y="14.5" width="10" height="3" rx="1" fill="white"/>
     </svg>
   );
 }
@@ -28,9 +31,7 @@ export function Navbar() {
     <nav className="sticky top-0 z-50 w-full border-b border-border/50 bg-background/90 backdrop-blur-xl">
       <div className="flex h-16 items-center px-4 max-w-7xl mx-auto justify-between">
         <div className="flex items-center gap-2.5">
-          <div className="bg-primary/15 p-1.5 rounded-lg border border-primary/25 flex items-center justify-center">
-            <FlockBirdIcon className="h-6 w-6 text-primary" />
-          </div>
+          <FlockLogo className="h-9 w-9 shrink-0" />
           <span className="font-display font-bold text-xl tracking-tight hidden sm:inline-block">
             <span className="text-primary">Flock</span> Draft Assistant
           </span>
