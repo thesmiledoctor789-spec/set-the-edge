@@ -2,7 +2,7 @@ import { motion } from "framer-motion";
 import { useDraft } from "@/context/DraftContext";
 import { useReactiveAdvanceRates } from "@/hooks/use-draft-api";
 import { formatPercentage, getAdvanceRateColorClass, calculateOverallPick } from "@/lib/utils";
-import { TrendingUp, Clock, AlertCircle } from "lucide-react";
+import { TrendingUp, Clock, AlertCircle, Target } from "lucide-react";
 
 export function MetricsHeader() {
   const { state } = useDraft();
@@ -37,14 +37,22 @@ export function MetricsHeader() {
             {formatPercentage(rates?.predictedAdvanceRate)}
           </motion.div>
         )}
+        <p className="text-[10px] text-muted-foreground/50 mt-1 font-medium uppercase tracking-wider">
+          Projected if drafted optimally
+        </p>
       </div>
 
-      <div className="glass-panel rounded-2xl p-5 flex flex-col justify-center">
-        <p className="text-sm font-medium text-muted-foreground mb-1">Current Status</p>
-        <div className="flex items-baseline gap-2">
-          <span className="text-3xl font-display font-bold text-foreground">Round {state.currentRound}</span>
-          <span className="text-sm text-muted-foreground font-medium">Pick {currentPickOverall}</span>
-        </div>
+      <div className="glass-panel rounded-2xl p-5 flex flex-col justify-center gap-1">
+        <p className="text-sm font-medium text-muted-foreground mb-1 flex items-center gap-1.5">
+          <Target className="w-4 h-4" />
+          Current Status
+        </p>
+        <p className="text-3xl font-display font-bold text-foreground leading-tight">
+          Round {state.currentRound}
+        </p>
+        <p className="text-sm text-muted-foreground font-medium">
+          Overall Pick #{currentPickOverall}
+        </p>
       </div>
 
       <div className="glass-panel rounded-2xl p-5 flex flex-col justify-center">

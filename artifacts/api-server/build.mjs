@@ -124,16 +124,17 @@ globalThis.__dirname = __bannerPath.dirname(globalThis.__filename);
 async function copyDataFiles() {
   // Copy large JSON data files to dist/ (not bundled — too large to inline)
   const dataFiles = [
-    "bbmAdvanceData.json",
-    "bbmRealData.json",
-    "bbmData_BBM2.json",
-    "bbmData_BBM3.json",
-    "bbmData_BBM4.json",
-    "bbmData_BBM5.json",
+    { name: "bbmAdvanceData.json", srcDir: "src/lib" },
+    { name: "bbmRealData.json", srcDir: "src/lib" },
+    { name: "bbmData_BBM2.json", srcDir: "src/lib" },
+    { name: "bbmData_BBM3.json", srcDir: "src/lib" },
+    { name: "bbmData_BBM4.json", srcDir: "src/lib" },
+    { name: "bbmData_BBM5.json", srcDir: "src/lib" },
+    { name: "adp2025.json", srcDir: "src/data" },
   ];
 
-  for (const file of dataFiles) {
-    const src = path.resolve(artifactDir, "src/lib", file);
+  for (const { name: file, srcDir } of dataFiles) {
+    const src = path.resolve(artifactDir, srcDir, file);
     const dest = path.resolve(artifactDir, "dist", file);
     try {
       await copyFile(src, dest);

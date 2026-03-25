@@ -1,16 +1,77 @@
-import { useState } from "react";
+import { useState, useRef, useEffect } from "react";
 import { useDraft } from "@/context/DraftContext";
 import { DraftPickPosition } from "@workspace/api-client-react/schemas";
-import { Undo2, Plus, UserCircle } from "lucide-react";
+import { Undo2, Plus, Search, X } from "lucide-react";
 import { getPositionColorClass } from "@/lib/utils";
+import { useAdpData } from "@/hooks/use-draft-api";
+
+type AdpPlayer = { rank: number; name: string; position: string; team: string; adp: number };
+
+function positionToPickPosition(pos: string): DraftPickPosition | null {
+  const map: Record<string, DraftPickPosition> = {
+    QB: DraftPickPosition.QB,
+    RB: DraftPickPosition.RB,
+    WR: DraftPickPosition.WR,
+    TE: DraftPickPosition.TE,
+  };
+  return map[pos] ?? null;
+}
 
 export function AddPickAction() {
   const { addPick, undoLastPick, state } = useDraft();
-  const [playerName, setPlayerName] = useState("");
+  const { data: adpResponse } = useAdpData();
+  const [query, setQuery] = useState("");
+  const [showDropdown, setShowDropdown] = useState(false);
+  const [selectedPlayer, setSelectedPlayer] = useState<AdpPlayer | null>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
+  const dropdownRef = useRef<HTMLDivElement>(null);
+
+  const players: AdpPlayer[] = adpResponse?.players ?? [];
+
+  const filtered = query.length >= 2
+    ? players
+        .filter(p => p.name.toLowerCase().includes(query.toLowerCase()))
+        .slice(0, 8)
+    : [];
+
+  useEffect(() => {
+    function onClickOutside(e: MouseEvent) {
+      if (
+        dropdownRef.current && !dropdownRef.current.contains(e.target as Node) &&
+        inputRef.current && !inputRef.current.contains(e.target as Node)
+      ) {
+        setShowDropdown(false);
+      }
+    }
+    document.addEventListener("mousedown", onClickOutside);
+    return () => document.removeEventListener("mousedown", onClickOutside);
+  }, []);
+
+  const selectPlayer = (player: AdpPlayer) => {
+    setSelectedPlayer(player);
+    setQuery(player.name);
+    setShowDropdown(false);
+  };
+
+  const clearPlayer = () => {
+    setSelectedPlayer(null);
+    setQuery("");
+    inputRef.current?.focus();
+  };
 
   const handlePick = (pos: DraftPickPosition) => {
-    addPick(pos, playerName.trim() || undefined);
-    setPlayerName(""); // reset for speed
+    addPick(pos, selectedPlayer ? selectedPlayer.name : query.trim() || undefined);
+    setQuery("");
+    setSelectedPlayer(null);
+  };
+
+  const handleQuickPick = (player: AdpPlayer) => {
+    const pos = positionToPickPosition(player.position);
+    if (!pos) return;
+    addPick(pos, player.name);
+    setQuery("");
+    setSelectedPlayer(null);
+    setShowDropdown(false);
   };
 
   const isComplete = state.picks.length >= state.totalRounds;
@@ -47,21 +108,72 @@ export function AddPickAction() {
       </div>
 
       <div className="relative mb-4">
-        <UserCircle className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-muted-foreground" />
+        <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
         <input 
-          type="text" 
-          placeholder="Player Name (Optional)" 
-          value={playerName}
-          onChange={(e) => setPlayerName(e.target.value)}
-          className="w-full bg-background border border-border rounded-xl py-3 pl-10 pr-4 text-foreground placeholder:text-muted-foreground/60 focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary transition-all"
-          onKeyDown={(e) => {
-            if (e.key === 'Enter') {
-              // If they hit enter, we need to know position. Since we don't, do nothing or show toast.
-              // Fast workflow: They type name, click position button.
-            }
+          ref={inputRef}
+          type="text"
+          placeholder="Search player name (optional)"
+          value={query}
+          onChange={(e) => {
+            setQuery(e.target.value);
+            setSelectedPlayer(null);
+            setShowDropdown(true);
           }}
+          onFocus={() => query.length >= 2 && setShowDropdown(true)}
+          className="w-full bg-background border border-border rounded-xl py-3 pl-9 pr-9 text-sm text-foreground placeholder:text-muted-foreground/60 focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary transition-all"
         />
+        {query && (
+          <button onClick={clearPlayer} className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground">
+            <X className="w-4 h-4" />
+          </button>
+        )}
+
+        {showDropdown && filtered.length > 0 && (
+          <div 
+            ref={dropdownRef}
+            className="absolute z-50 top-full mt-1 left-0 right-0 bg-card border border-border rounded-xl shadow-2xl overflow-hidden"
+          >
+            {filtered.map(player => {
+              const pos = positionToPickPosition(player.position);
+              return (
+                <div key={player.rank} className="flex items-center justify-between px-3 py-2.5 hover:bg-secondary/50 cursor-pointer transition-colors border-b border-border/30 last:border-0">
+                  <button
+                    className="flex items-center gap-3 flex-1 text-left"
+                    onClick={() => selectPlayer(player)}
+                  >
+                    <span className={`text-xs font-bold w-6 text-center ${getPositionColorClass(player.position, false)}`}>
+                      {player.position}
+                    </span>
+                    <div>
+                      <p className="text-sm font-medium text-foreground">{player.name}</p>
+                      <p className="text-xs text-muted-foreground">{player.team} · ADP {player.adp.toFixed(1)}</p>
+                    </div>
+                  </button>
+                  {pos && (
+                    <button
+                      onClick={() => handleQuickPick(player)}
+                      className={`text-xs px-2.5 py-1 rounded-lg font-bold shrink-0 ml-2 ${getPositionColorClass(player.position, true)}`}
+                    >
+                      + {player.position}
+                    </button>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        )}
       </div>
+
+      {selectedPlayer && (
+        <div className="mb-3 flex items-center gap-2 bg-primary/10 border border-primary/20 rounded-lg px-3 py-2">
+          <span className={`text-xs font-bold ${getPositionColorClass(selectedPlayer.position, false)}`}>
+            {selectedPlayer.position}
+          </span>
+          <span className="text-sm font-medium text-foreground flex-1">{selectedPlayer.name}</span>
+          <span className="text-xs text-muted-foreground">{selectedPlayer.team}</span>
+          <span className="text-xs text-muted-foreground">ADP {selectedPlayer.adp.toFixed(1)}</span>
+        </div>
+      )}
 
       <div className="grid grid-cols-4 gap-2">
         {(Object.values(DraftPickPosition) as DraftPickPosition[]).filter(p => p !== 'K').map((pos) => (
@@ -81,7 +193,7 @@ export function AddPickAction() {
         ))}
       </div>
       <p className="text-[10px] text-center text-muted-foreground mt-3 uppercase tracking-wider font-semibold">
-        Draft clock is 30s. Click position to instantly save.
+        Search player or click position to log pick instantly
       </p>
     </div>
   );

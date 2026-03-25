@@ -51,6 +51,24 @@ export function useReactiveDraftPreview(nextPosition: DraftPreviewRequestNextPos
   });
 }
 
+// ADP data — cached for the session (static 2025 list)
+export function useAdpData() {
+  return useQuery({
+    queryKey: ['adp-data'],
+    queryFn: async () => {
+      const res = await fetch('/api/draft/adp');
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      return res.json() as Promise<{
+        players: Array<{ rank: number; name: string; position: string; team: string; adp: number }>;
+        total: number;
+        source: string;
+        lastUpdated: string;
+      }>;
+    },
+    staleTime: 1000 * 60 * 60 * 24, // 24h — static data
+  });
+}
+
 // This is a standard GET endpoint, we can use the generated query or standard useQuery
 export function useHistoricalDataRates(seasons?: string[]) {
   // Build query string if seasons are specified

@@ -93,10 +93,16 @@ The advance rate prediction uses `artifacts/api-server/src/lib/bbmLookup.ts`:
 - **Data copy**: `build.mjs` copies `bbmAdvanceData.json` to `dist/` at build time (not bundled inline — ~8.5MB)
 
 ### API Routes (all under `/api/draft/`)
-- `POST /advance-rates` — current team → advance rate + recommendation
+- `POST /advance-rates` — current team → advance rate + recommendation (projects best-reachable AR using getCompositions(200))
 - `POST /position-options` — current team → all 4 position impacts
-- `POST /draft-preview` — current team + next position → ideal rest of draft
+- `POST /draft-preview` — current team + next position → ideal rest of draft + strategyWindows
 - `GET /historical-data` — raw historical data table
+- `GET /adp` — 2025 Underdog pre-season ADP for 200 players (from adp2025.json, copied to dist/ at build)
+
+### ADP Data
+Static `artifacts/api-server/src/data/adp2025.json` — 200 players with rank, name, position, team, adp fields.
+Path resolution: tries `dist/adp2025.json` (prod), then `../../src/data/adp2025.json` (dev), then `../src/data/adp2025.json`.
+`build.mjs` copies it to `dist/` alongside the BBM JSON data files.
 
 ## TypeScript & Composite Projects
 
