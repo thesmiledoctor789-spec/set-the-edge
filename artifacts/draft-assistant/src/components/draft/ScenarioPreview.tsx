@@ -2,24 +2,39 @@ import { useState } from "react";
 import { useReactiveDraftPreview } from "@/hooks/use-draft-api";
 import { DraftPreviewRequestNextPosition } from "@workspace/api-client-react/schemas";
 import { formatPercentage, getPositionColorClass } from "@/lib/utils";
-import { Eye, Binary, Map as MapIcon } from "lucide-react";
+import { Eye, Binary, Target } from "lucide-react";
 
 type StrategyWindow = {
   position: string;
   occurrence: number;
-  targetRound: number;
+  idealRound: number;
+  roundStart: number;
+  roundEnd: number;
   label: string;
+  priority: "now" | "soon" | "mid" | "late";
   note: string;
 };
 
-const POSITION_LABELS: Record<string, string> = { QB: "Quarterback", RB: "Running Back", WR: "Wide Receiver", TE: "Tight End" };
+const POSITION_LABELS: Record<string, string> = {
+  QB: "Quarterback",
+  RB: "Running Back",
+  WR: "Wide Receiver",
+  TE: "Tight End",
+};
 
-function roundLabel(round: number): string {
-  if (round <= 3) return "early-round";
-  if (round <= 7) return "mid-round";
-  if (round <= 12) return "late-round";
-  return "end-round";
-}
+const PRIORITY_STYLES: Record<string, string> = {
+  now:  "bg-primary/15 border border-primary/40 text-primary font-bold",
+  soon: "bg-yellow-500/10 border border-yellow-500/30 text-yellow-400 font-semibold",
+  mid:  "bg-blue-500/10 border border-blue-500/30 text-blue-400 font-semibold",
+  late: "bg-secondary border border-border/40 text-muted-foreground",
+};
+
+const PRIORITY_LABELS: Record<string, string> = {
+  now: "NOW",
+  soon: "SOON",
+  mid: "MID",
+  late: "LATE",
+};
 
 function groupWindowsByPosition(windows: StrategyWindow[]): Record<string, StrategyWindow[]> {
   const result: Record<string, StrategyWindow[]> = {};
@@ -30,7 +45,7 @@ function groupWindowsByPosition(windows: StrategyWindow[]): Record<string, Strat
   return result;
 }
 
-const POS_ORDER = ["QB", "WR", "RB", "TE"];
+const POS_ORDER = ["WR", "QB", "RB", "TE"];
 
 export function ScenarioPreview() {
   const [selectedPos, setSelectedPos] = useState<DraftPreviewRequestNextPosition | null>(null);
@@ -38,8 +53,8 @@ export function ScenarioPreview() {
 
   const positions: DraftPreviewRequestNextPosition[] = ["QB", "RB", "WR", "TE"];
 
-  const strategyWindows: StrategyWindow[] = (data as unknown as { strategyWindows?: StrategyWindow[] })?.strategyWindows ?? [];
-  const grouped = groupWindowsByPosition(strategyWindows);
+  const rawWindows = (data as unknown as { strategyWindows?: StrategyWindow[] })?.strategyWindows ?? [];
+  const grouped = groupWindowsByPosition(rawWindows);
   const positionsInPlan = POS_ORDER.filter(p => p in grouped);
 
   return (
@@ -56,9 +71,9 @@ export function ScenarioPreview() {
             key={pos}
             onClick={() => setSelectedPos(pos)}
             className={`flex-1 py-1.5 rounded-lg text-sm font-semibold transition-all ${
-              selectedPos === pos 
-                ? `${getPositionColorClass(pos, true)} shadow-md` 
-                : 'text-muted-foreground hover:bg-secondary hover:text-foreground'
+              selectedPos === pos
+                ? `${getPositionColorClass(pos, true)} shadow-md`
+                : "text-muted-foreground hover:bg-secondary hover:text-foreground"
             }`}
           >
             {pos}
@@ -70,24 +85,27 @@ export function ScenarioPreview() {
         {!selectedPos ? (
           <div className="absolute inset-0 flex flex-col items-center justify-center text-muted-foreground/60">
             <Eye className="w-12 h-12 mb-2 opacity-50" />
-            <p className="text-sm text-center">Select a position above to see your ideal draft strategy from here.</p>
+            <p className="text-sm text-center">
+              Select a position above to preview the optimal strategy from this point.
+            </p>
           </div>
         ) : isLoading ? (
           <div className="space-y-3 mt-2 animate-pulse">
+            <div className="h-14 bg-secondary/50 rounded-xl"></div>
             <div className="h-4 w-3/4 bg-secondary rounded"></div>
             <div className="h-20 bg-secondary/50 rounded-xl"></div>
-            <div className="h-10 bg-secondary/50 rounded-xl"></div>
+            <div className="h-20 bg-secondary/50 rounded-xl"></div>
           </div>
         ) : data ? (
           <div className="space-y-4 fade-in-up">
             <div className="flex items-start justify-between bg-primary/5 border border-primary/20 p-3 rounded-xl">
               <div>
-                <p className="text-xs text-muted-foreground font-semibold uppercase tracking-wider mb-1">Projected Final AR</p>
+                <p className="text-xs text-muted-foreground font-semibold uppercase tracking-wider mb-1">Best Reachable AR</p>
                 <p className="text-2xl font-display font-bold text-primary">{formatPercentage(data.projectedFinalAdvanceRate)}</p>
               </div>
               <div className="text-right">
-                <p className="text-xs text-muted-foreground font-semibold uppercase tracking-wider mb-1">Final Build</p>
-                <div className="flex items-center gap-1 text-xs font-bold text-foreground justify-end">
+                <p className="text-xs text-muted-foreground font-semibold uppercase tracking-wider mb-1">Target Build</p>
+                <div className="flex items-center gap-1 text-xs font-bold text-foreground justify-end flex-wrap">
                   <span className={getPositionColorClass("QB", false)}>{data.finalPositionCounts.QB} QB</span>
                   <span className="text-muted-foreground/40">·</span>
                   <span className={getPositionColorClass("RB", false)}>{data.finalPositionCounts.RB} RB</span>
@@ -103,34 +121,43 @@ export function ScenarioPreview() {
               "{data.summary}"
             </p>
 
-            {strategyWindows.length > 0 ? (
+            {positionsInPlan.length > 0 ? (
               <div className="space-y-3">
                 <h4 className="text-xs font-bold text-muted-foreground uppercase tracking-wider flex items-center gap-1.5">
-                  <MapIcon className="w-3.5 h-3.5" /> Draft Strategy Plan
+                  <Target className="w-3.5 h-3.5" /> Round Targets
                 </h4>
                 <div className="space-y-2">
                   {positionsInPlan.map(pos => {
                     const picks = grouped[pos] ?? [];
                     return (
                       <div key={pos} className="bg-secondary/20 border border-border/50 rounded-xl p-3">
-                        <div className="flex items-center gap-2 mb-2">
+                        <div className="flex items-center gap-2 mb-2.5">
                           <span className={`text-xs font-bold px-2 py-0.5 rounded-full ${getPositionColorClass(pos, true)}`}>
                             {pos}
                           </span>
                           <span className="text-xs text-muted-foreground font-medium">{POSITION_LABELS[pos]}</span>
                         </div>
-                        <div className="space-y-1.5 pl-1">
+                        <div className="space-y-2 pl-1">
                           {picks.map((w, i) => (
-                            <div key={i} className="flex items-start gap-2 text-xs">
-                              <span className="bg-background border border-border/60 px-1.5 py-0.5 rounded text-muted-foreground font-mono font-semibold shrink-0 mt-0.5">
-                                R{w.targetRound}
-                              </span>
-                              <div className="flex-1">
-                                <span className="font-semibold text-foreground capitalize">
-                                  {w.occurrence === 1 ? "1st" : w.occurrence === 2 ? "2nd" : `${w.occurrence}rd`} pick
-                                </span>
-                                <span className="text-muted-foreground"> · {roundLabel(w.targetRound)} value · </span>
-                                <span className="text-muted-foreground/70 italic">{w.note}</span>
+                            <div key={i} className="flex items-start gap-2">
+                              <div className={`text-[10px] px-2 py-0.5 rounded shrink-0 mt-0.5 ${PRIORITY_STYLES[w.priority]}`}>
+                                {w.roundStart === w.roundEnd
+                                  ? `R${w.roundStart}`
+                                  : `R${w.roundStart}–${w.roundEnd}`}
+                              </div>
+                              <div className="flex-1 min-w-0">
+                                <div className="flex items-center gap-1.5 flex-wrap">
+                                  <span className="text-xs font-semibold text-foreground">{w.label}</span>
+                                  <span className={`text-[9px] font-bold uppercase tracking-wider px-1 py-0.5 rounded ${
+                                    w.priority === "now" ? "bg-primary/20 text-primary" :
+                                    w.priority === "soon" ? "bg-yellow-500/20 text-yellow-400" :
+                                    w.priority === "mid"  ? "bg-blue-500/20 text-blue-400" :
+                                    "bg-secondary text-muted-foreground"
+                                  }`}>
+                                    {PRIORITY_LABELS[w.priority]}
+                                  </span>
+                                </div>
+                                <p className="text-[11px] text-muted-foreground/80 mt-0.5 leading-snug">{w.note}</p>
                               </div>
                             </div>
                           ))}
@@ -155,7 +182,9 @@ export function ScenarioPreview() {
                   </div>
                 ))}
                 {data.idealRestOfDraft.length > 8 && (
-                  <p className="text-xs text-muted-foreground text-center pt-1">+{data.idealRestOfDraft.length - 8} more rounds follow this plan</p>
+                  <p className="text-xs text-muted-foreground text-center pt-1">
+                    +{data.idealRestOfDraft.length - 8} more rounds in plan
+                  </p>
                 )}
               </div>
             )}

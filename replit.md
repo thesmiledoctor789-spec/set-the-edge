@@ -43,10 +43,13 @@ A live draft assistant web app for Underdog Fantasy Best Ball drafts. Designed t
 ### Features
 - **Draft Setup**: Configure draft position, total teams, total rounds
 - **Live Advance Rate**: Blended advance rate prediction using round-specific BBM data (early rounds) + composition matching (late rounds)
-- **Position Recommendation**: Suggests which position to take next with confidence level and insights
+- **Position Recommendation**: Suggests which position to take next with BEST/NEUTRAL/CAUTION/AVOID labels; top non-AVOID position always promoted to BEST
 - **Position Options**: Shows round-specific advance rate for each position using real BBM IV+V data (not composition matching)
-- **Draft Preview**: Simulates ideal rest-of-draft for any given next-pick position choice
+- **Draft Preview**: Simulates ideal rest-of-draft; shows best-reachable AR (≥200 sample filter), optimal target build, and round RANGE windows (R3–7 style) with NOW/SOON/MID/LATE priority badges per position need
+- **Draft Summary**: Post-draft screen (when all rounds complete) with trophy header, position count cards, roster display, and Similar Historical Teams table showing BBM II–V compositions with R1/R2/R3 advance rates and similarity descriptions
+- **Similar Teams Endpoint**: `GET /api/draft/similar-teams?build=QB-RB-WR-TE&totalRounds=18` — finds compositions within 4-position distance across all 4 BBM seasons
 - **Historical Data**: Browse all four BBM seasons with per-season filter chips (BBM II–V, 2021–2024)
+- **ADP Autocomplete**: Player search with name, team, and ADP from static 2025 pre-season curated list
 
 ### Data Sources (Real BBM Full-Field Data)
 - **All four BBM seasons** — full field, streamed from Underdog's public GCS bucket:

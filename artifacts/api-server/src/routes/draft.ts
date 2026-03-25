@@ -108,8 +108,6 @@ function postProcessRecommendations(
     }
 
     // Step 3: Soft cap — only downgrade if the delta doesn't strongly justify the pick.
-    // A position at soft cap but with a clearly positive delta (>= 1.0%) should stay as-is;
-    // it still helps, just diminishing returns.
     if (count >= POSITION_SOFT_CAPS[pos]) {
       const delta = rec.delta_vs_baseline ?? 0;
       if (delta < 1.0) {
@@ -121,8 +119,6 @@ function postProcessRecommendations(
     }
 
     // Step 4: Early QB suppression (rounds 1-5, no QB yet)
-    // QB round 3 shows 20.5% AR due to selection bias — elite WR-first teams happened to
-    // take QB there. Strategic advice is always to wait for rounds 6-10.
     if (pos === "QB" && combo.QB === 0 && round < 6) {
       label = round <= 3 ? "AVOID" : "CAUTION";
     }
@@ -137,11 +133,29 @@ function postProcessRecommendations(
       label = "BEST";
     }
 
+    // Step 7: Urgent 2nd QB (round 14+, only 1 QB) — need 2 QBs minimum
+    if (pos === "QB" && combo.QB === 1 && round >= 14) {
+      label = label === "AVOID" ? "CAUTION" : label;
+    }
+
     return { ...rec, label };
   });
 
   const labelOrder: Record<RecommendationLabel, number> = { BEST: 0, NEUTRAL: 1, CAUTION: 2, AVOID: 3 };
-  return processed.sort((a, b) => labelOrder[a.label] - labelOrder[b.label]);
+  const sorted = processed.sort((a, b) => labelOrder[a.label] - labelOrder[b.label]);
+
+  // Final: ensure the clear top pick gets BEST. Without this, WR in round 1
+  // shows as NEUTRAL (delta only ~+1%) even though it's objectively the best choice.
+  const hasBest = sorted.some(r => r.label === "BEST");
+  if (!hasBest) {
+    const topNonAvoid = sorted.find(r => r.label !== "AVOID");
+    if (topNonAvoid) {
+      const idx = sorted.findIndex(r => r.position === topNonAvoid.position);
+      if (idx >= 0) sorted[idx] = { ...sorted[idx], label: "BEST" };
+    }
+  }
+
+  return sorted;
 }
 
 /**
@@ -475,13 +489,25 @@ router.post("/position-options", (req, res) => {
 
 /**
  * Compute strategy windows from a rolling preview.
- * For each position, identify: which round should you target your 1st, 2nd, 3rd pick?
+ * Returns round RANGES (roundStart–roundEnd) for each upcoming position need,
+ * so the user sees "Take your 2nd WR in rounds 3-5" rather than a specific pick.
  */
 function buildStrategyWindows(
   preview: Array<{ round: number; position: Position }>,
-  combo: PositionCounts
-): Array<{ position: Position; occurrence: number; targetRound: number; label: string; note: string }> {
-  const windows: Array<{ position: Position; occurrence: number; targetRound: number; label: string; note: string }> = [];
+  combo: PositionCounts,
+  currentRound = 1
+): Array<{
+  position: Position;
+  occurrence: number;
+  idealRound: number;
+  roundStart: number;
+  roundEnd: number;
+  label: string;
+  priority: "now" | "soon" | "mid" | "late";
+  note: string;
+}> {
+  type StrategyWindow = typeof windows[number];
+  const windows: StrategyWindow[] = [];
   const occurrenceCount: Record<Position, number> = { QB: 0, RB: 0, WR: 0, TE: 0 };
 
   for (const pick of preview) {
@@ -490,23 +516,57 @@ function buildStrategyWindows(
     const occurrence = occurrenceCount[pos];
     const totalSoFar = (combo[pos] ?? 0) + occurrence;
 
-    const ordinal = occurrence === 1 ? "1st" : occurrence === 2 ? "2nd" : `${occurrence}th`;
+    const ordinal = occurrence === 1 ? "1st" : occurrence === 2 ? "2nd" : occurrence === 3 ? "3rd" : `${occurrence}th`;
     const label = `${ordinal} ${pos}`;
 
+    // Flexibility window: [slack_before, slack_after] rounds around the ideal pick
+    // QB timing is data-precise; RB/WR more flexible
+    let slackBefore: number, slackAfter: number;
+    if (pos === "QB") {
+      slackBefore = 1; slackAfter = 3;
+    } else if (pos === "WR") {
+      slackBefore = pick.round <= 5 ? 1 : 2;
+      slackAfter = pick.round <= 5 ? 2 : 4;
+    } else if (pos === "RB") {
+      slackBefore = 2; slackAfter = 4;
+    } else {
+      slackBefore = 2; slackAfter = 3;
+    }
+
+    const roundStart = Math.max(currentRound, pick.round - slackBefore);
+    const roundEnd   = Math.min(18, pick.round + slackAfter);
+
+    const roundsFromNow = pick.round - currentRound;
+    const priority: "now" | "soon" | "mid" | "late" =
+      roundsFromNow <= 1 ? "now"  :
+      roundsFromNow <= 4 ? "soon" :
+      roundsFromNow <= 8 ? "mid"  : "late";
+
+    const qbPeak = getPositionRoundRate("QB", 9).toFixed(1);
+    const tePeak = getPositionRoundRate("TE", 5).toFixed(1);
     let note = "";
     if (pos === "QB") {
       note = totalSoFar === 1
-        ? `Round ${pick.round} is inside the prime QB window (peaks ~${getPositionRoundRate("QB", 9).toFixed(1)}%)`
-        : "2nd QB adds streaming upside for bye weeks";
+        ? `Prime window peaks ~${qbPeak}% AR — don't wait past round 11`
+        : `2nd QB: bye-week upside, streaming flexibility`;
     } else if (pos === "WR") {
-      note = totalSoFar <= 3 ? "Continue WR stack — highest advance rate strategy" : `${totalSoFar} WRs total — strong receiving corps`;
+      note = totalSoFar <= 3
+        ? `WR-heavy builds lead BBM advance rates — keep stacking`
+        : `Depth rounds out your ${totalSoFar}-receiver corps`;
     } else if (pos === "RB") {
-      note = totalSoFar <= 2 ? "Floor anchor — RB depth hedges injury risk" : `${totalSoFar} RBs total — solid backfield depth`;
-    } else if (pos === "TE") {
-      note = totalSoFar === 1 ? `Mid-round TE peaks at ${getPositionRoundRate("TE", 5).toFixed(1)}%` : "Bye-week depth";
+      note = totalSoFar <= 2
+        ? `Floor anchor — hedges injury risk and fills weekly lineups`
+        : `Additional RB depth for bye weeks`;
+    } else {
+      note = totalSoFar === 1
+        ? `Mid-round TE peaks at ${tePeak}% — secure before round 9`
+        : `TE bye-week depth`;
     }
 
-    windows.push({ position: pos, occurrence, targetRound: pick.round, label, note });
+    // Limit: at most 3 occurrences per position in the plan to keep it readable
+    if (occurrenceCount[pos] <= 3) {
+      windows.push({ position: pos, occurrence, idealRound: pick.round, roundStart, roundEnd, label, priority, note });
+    }
   }
 
   return windows;
@@ -535,16 +595,27 @@ router.post("/draft-preview", (req, res) => {
     if (pos in finalCombo) finalCombo[pos]++;
   }
 
-  // Use the FINAL composition's historical advance rate from BBM IV composition data.
-  const allCompsForPreview = getCompositions(0);
-  const matchingFinalComp = allCompsForPreview.find(c =>
-    c.QB === finalCombo.QB && c.RB === finalCombo.RB &&
-    c.WR === finalCombo.WR && c.TE === finalCombo.TE
+  // Use best-reachable AR (≥200 sample, sorted by advance rate) — same as advance-rates endpoint.
+  // Exact matches on specific compositions have noisy samples; best-reachable finds the highest
+  // AR composition the user could still achieve given picks already in the bag.
+  const reliableComps = getCompositions(200).filter(c =>
+    c.QB >= nextCombo.QB &&
+    c.RB >= nextCombo.RB &&
+    c.WR >= nextCombo.WR &&
+    c.TE >= nextCombo.TE &&
+    (c.QB + c.RB + c.WR + c.TE) === totalRounds
   );
-  const projectedFinalRate = matchingFinalComp?.r1_advance_rate ?? TRUE_BASELINES.playoffs;
+  const bestComp = reliableComps[0];
+  const projectedFinalRate = bestComp?.r1_advance_rate ?? TRUE_BASELINES.playoffs;
 
-  // Build strategy windows: when to target each position
-  const strategyWindows = buildStrategyWindows(idealRestOfDraft, nextCombo);
+  // Show the OPTIMAL reachable composition as the target, not the greedy simulation path.
+  // This keeps "Target Build" consistent with the projected advance rate.
+  const targetCombo: PositionCounts = bestComp
+    ? { QB: bestComp.QB, RB: bestComp.RB, WR: bestComp.WR, TE: bestComp.TE }
+    : finalCombo;
+
+  // Build strategy windows: when to target each position (with round ranges)
+  const strategyWindows = buildStrategyWindows(idealRestOfDraft, nextCombo, currentRound);
 
   // Derive the phase-based strategy message
   const qbMidRate = getPositionRoundRate("QB", 9).toFixed(1);
@@ -564,7 +635,7 @@ router.post("/draft-preview", (req, res) => {
     nextPosition,
     projectedFinalAdvanceRate: projectedFinalRate,
     idealRestOfDraft,
-    finalPositionCounts: finalCombo,
+    finalPositionCounts: targetCombo,
     strategyWindows,
     summary: summaries[nextPosition] ?? `Taking ${nextPosition} now sets up your ideal draft path.`,
   });
@@ -585,7 +656,7 @@ function buildRollingPreview(
   const result: Array<{ round: number; position: Position; reason: string }> = [];
   const tempCombo: PositionCounts = { ...startCombo };
 
-  const MIN_COUNTS: Record<Position, number> = { QB: 1, RB: 2, WR: 3, TE: 1 };
+  const MIN_COUNTS: Record<Position, number> = { QB: 2, RB: 2, WR: 3, TE: 1 };
 
   for (let r = startRound; r <= totalRounds; r++) {
     const roundsLeft = totalRounds - r + 1;
@@ -674,6 +745,112 @@ router.get("/adp", (_req, res) => {
     total: adpData.length,
     source: "4for4.com Underdog ADP (2025 pre-season curated)",
     lastUpdated: "2025-03-25",
+  });
+});
+
+/**
+ * GET /api/draft/similar-teams?build=QB-RB-WR-TE&totalRounds=18
+ * Find historical BBM compositions similar to the user's final draft build.
+ * Returns top 20 most similar compositions across all BBM seasons with R1/R2/R3 advance rates.
+ */
+router.get("/similar-teams", (req, res) => {
+  const buildParam = req.query.build as string;
+  const totalRounds = parseInt((req.query.totalRounds as string) ?? "18");
+
+  if (!buildParam) {
+    res.status(400).json({ error: "build required (format: QB-RB-WR-TE, e.g. 2-5-8-3)" });
+    return;
+  }
+
+  const parts = buildParam.split("-").map(Number);
+  if (parts.length !== 4 || parts.some(isNaN)) {
+    res.status(400).json({ error: "Invalid build format. Use QB-RB-WR-TE (e.g. 2-5-8-3)" });
+    return;
+  }
+
+  const [QB, RB, WR, TE] = parts;
+
+  const seasonFiles = [
+    { key: "BBM2", label: "BBM II (2021)", year: 2021, file: "bbmData_BBM2.json" },
+    { key: "BBM3", label: "BBM III (2022)", year: 2022, file: "bbmData_BBM3.json" },
+    { key: "BBM4", label: "BBM IV (2023)", year: 2023, file: "bbmData_BBM4.json" },
+    { key: "BBM5", label: "BBM V (2024)", year: 2024, file: "bbmData_BBM5.json" },
+  ];
+
+  type SimilarTeam = {
+    season: string; label: string; year: number; build: string;
+    QB: number; RB: number; WR: number; TE: number;
+    r1Teams: number; r1AdvanceRate: number;
+    r2AdvanceRate: number | null; r3AdvanceRate: number | null;
+    distance: number; similarities: string[]; isExact: boolean;
+  };
+  const results: SimilarTeam[] = [];
+
+  for (const { key, label, year, file } of seasonFiles) {
+    const candidates = [
+      path.join(__dirname, file),
+      path.join(__dirname, `../../src/lib/${file}`),
+      path.join(__dirname, `../src/lib/${file}`),
+    ];
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    let rawData: any = null;
+    for (const c of candidates) {
+      try { rawData = JSON.parse(readFileSync(c, "utf-8")); break; } catch { /* try next */ }
+    }
+    if (!rawData) continue;
+
+    const comps: Record<string, unknown>[] = rawData.compositions ?? [];
+    for (const c of comps) {
+      const cQB = Number(c.QB ?? c.qbCount ?? 0);
+      const cRB = Number(c.RB ?? c.rbCount ?? 0);
+      const cWR = Number(c.WR ?? c.wrCount ?? 0);
+      const cTE = Number(c.TE ?? c.teCount ?? 0);
+      const total = cQB + cRB + cWR + cTE;
+
+      if (total !== totalRounds) continue;
+
+      const dist = Math.abs(cQB - QB) + Math.abs(cRB - RB) + Math.abs(cWR - WR) + Math.abs(cTE - TE);
+      if (dist > 4) continue;
+
+      const r1Teams = Number(c.r1_teams ?? c.sampleSize ?? 0);
+      if (r1Teams < 30) continue;
+
+      const r1AR = Number(c.r1_advance_rate ?? c.advanceRate ?? 0);
+      const r2AR = c.r2_advance_rate != null ? Number(c.r2_advance_rate) : null;
+      const r3AR = c.r3_advance_rate != null ? Number(c.r3_advance_rate) : null;
+
+      const similarities: string[] = [];
+      if (dist === 0) {
+        similarities.push(`Exact match — same ${QB}-${RB}-${WR}-${TE} build`);
+      } else {
+        if (cQB === QB) similarities.push(`Same QB count (${QB})`);
+        if (cWR === WR) similarities.push(`Same WR count (${WR})`);
+        if (cRB === RB) similarities.push(`Same RB count (${RB})`);
+      }
+      if (cWR >= 7) similarities.push(`WR-heavy (${cWR} receivers)`);
+      if (cQB >= 3) similarities.push(`3+ QB build`);
+      if (dist > 0 && similarities.length === 0) similarities.push(`Close variant (${dist}-position difference)`);
+
+      results.push({
+        season: key, label, year,
+        build: `${cQB}-${cRB}-${cWR}-${cTE}`,
+        QB: cQB, RB: cRB, WR: cWR, TE: cTE,
+        r1Teams, r1AdvanceRate: r1AR, r2AdvanceRate: r2AR, r3AdvanceRate: r3AR,
+        distance: dist, similarities, isExact: dist === 0,
+      });
+    }
+  }
+
+  results.sort((a, b) => {
+    if (a.distance !== b.distance) return a.distance - b.distance;
+    return b.r1Teams - a.r1Teams;
+  });
+
+  res.json({
+    similarTeams: results.slice(0, 20),
+    userBuild: { QB, RB, WR, TE, build: buildParam },
+    totalFound: results.length,
+    trueBaseline: TRUE_BASELINES.playoffs,
   });
 });
 

@@ -7,10 +7,12 @@ import { MyTeamRoster } from "@/components/draft/MyTeamRoster";
 import { RecommendationHighlight } from "@/components/draft/RecommendationHighlight";
 import { PositionOptionsTab } from "@/components/draft/PositionOptionsTab";
 import { ScenarioPreview } from "@/components/draft/ScenarioPreview";
+import { DraftSummary } from "@/components/draft/DraftSummary";
 import { motion } from "framer-motion";
 
 export function Assistant() {
-  const { isStarted } = useDraft();
+  const { isStarted, state } = useDraft();
+  const isComplete = state.picks.length >= state.totalRounds;
 
   return (
     <div className="min-h-screen bg-background flex flex-col selection:bg-primary/30">
@@ -19,8 +21,18 @@ export function Assistant() {
       <main className="flex-1 w-full max-w-7xl mx-auto p-4 sm:p-6 lg:p-8">
         {!isStarted ? (
           <DraftSetup />
+        ) : isComplete ? (
+          <motion.div
+            key="summary"
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.3 }}
+          >
+            <DraftSummary />
+          </motion.div>
         ) : (
           <motion.div 
+            key="draft"
             initial={{ opacity: 0, y: 10 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.3 }}
