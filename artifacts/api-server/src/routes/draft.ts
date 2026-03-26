@@ -28,16 +28,16 @@ import {
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
-// Static ADP data — loaded once at startup
-let adpData: Array<{ rank: number; name: string; position: string; team: string; adp: number }> = [];
+// Player list — loaded once at startup (from Sleeper API snapshot)
+let playerList: Array<{ name: string; position: string; team: string | null }> = [];
 (() => {
   const candidates = [
-    path.join(__dirname, "adp2025.json"),               // prod: dist/
-    path.join(__dirname, "../../src/data/adp2025.json"), // dev: src/routes/ → src/data/
-    path.join(__dirname, "../src/data/adp2025.json"),    // dist/ → api-server/src/data/
+    path.join(__dirname, "players2025.json"),               // prod: dist/
+    path.join(__dirname, "../../src/data/players2025.json"), // dev: src/routes/ → src/data/
+    path.join(__dirname, "../src/data/players2025.json"),    // dist/ → api-server/src/data/
   ];
   for (const p of candidates) {
-    try { adpData = JSON.parse(readFileSync(p, "utf-8")); return; } catch { /* try next */ }
+    try { playerList = JSON.parse(readFileSync(p, "utf-8")); return; } catch { /* try next */ }
   }
 })();
 
@@ -136,6 +136,11 @@ function postProcessRecommendations(
     // Step 7: Urgent 2nd QB (round 14+, only 1 QB) — need 2 QBs minimum
     if (pos === "QB" && combo.QB === 1 && round >= 14) {
       label = label === "AVOID" ? "CAUTION" : label;
+    }
+
+    // Step 8: Late-round TE cap — 2 TEs is plenty in best ball; 3rd TE in rounds 14+ is wasteful
+    if (pos === "TE" && combo.TE >= 2 && round >= 14) {
+      label = "AVOID";
     }
 
     return { ...rec, label };
@@ -741,11 +746,32 @@ function buildRollingPreview(
 
 router.get("/adp", (_req, res) => {
   res.json({
-    players: adpData,
-    total: adpData.length,
-    source: "4for4.com Underdog ADP (2025 pre-season curated)",
-    lastUpdated: "2025-03-25",
+    players: playerList,
+    total: playerList.length,
+    source: "Sleeper NFL player database (2025)",
   });
+});
+
+/**
+ * POST /api/draft/top-compositions
+ * Returns top 3 reachable compositions by advance rate given current picks.
+ */
+router.post("/top-compositions", (req, res) => {
+  const { picks, totalRounds = 18 } = req.body as { picks?: Array<{ position: string }>; totalRounds?: number };
+  const combo = buildComboFromPicks(picks ?? []);
+  const allComps = getCompositions(200);
+  const reachable = allComps.filter(c =>
+    c.QB >= combo.QB && c.RB >= combo.RB &&
+    c.WR >= combo.WR && c.TE >= combo.TE &&
+    (c.QB + c.RB + c.WR + c.TE) === totalRounds
+  );
+  const top3 = reachable.slice(0, 3).map(c => ({
+    QB: c.QB, RB: c.RB, WR: c.WR, TE: c.TE,
+    build: `${c.QB}-${c.RB}-${c.WR}-${c.TE}`,
+    advanceRate: c.r1_advance_rate,
+    teams: c.total_teams,
+  }));
+  res.json({ topCompositions: top3, currentCombo: combo });
 });
 
 /**

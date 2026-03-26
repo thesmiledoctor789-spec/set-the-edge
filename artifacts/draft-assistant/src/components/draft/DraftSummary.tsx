@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { useDraft } from "@/context/DraftContext";
 import { getPositionColorClass } from "@/lib/utils";
-import { Trophy, Undo2, RotateCcw, TrendingUp, Users, ChevronDown, ChevronUp } from "lucide-react";
+import { Trophy, Undo2, RotateCcw } from "lucide-react";
 
 type SimilarTeam = {
   season: string;
@@ -25,6 +25,22 @@ type SimilarTeamsResponse = {
   trueBaseline: number;
 };
 
+type SeasonRow = {
+  key: string;
+  label: string;
+  year: number;
+  team: SimilarTeam | null;
+};
+
+const SEASON_ORDER = ["BBM2", "BBM3", "BBM4", "BBM5"];
+const SEASON_LABELS: Record<string, string> = {
+  BBM2: "BBM II (2021)",
+  BBM3: "BBM III (2022)",
+  BBM4: "BBM IV (2023)",
+  BBM5: "BBM V (2024)",
+};
+const SEASON_YEARS: Record<string, number> = { BBM2: 2021, BBM3: 2022, BBM4: 2023, BBM5: 2024 };
+
 function buildFromPicks(picks: Array<{ position: string }>) {
   const counts = { QB: 0, RB: 0, WR: 0, TE: 0 };
   for (const p of picks) {
@@ -44,7 +60,6 @@ export function DraftSummary() {
   const [similarData, setSimilarData] = useState<SimilarTeamsResponse | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [showAllPicks, setShowAllPicks] = useState(false);
 
   const build = buildFromPicks(state.picks);
   const buildStr = `${build.QB}-${build.RB}-${build.WR}-${build.TE}`;
@@ -57,26 +72,19 @@ export function DraftSummary() {
         if (!r.ok) throw new Error(`HTTP ${r.status}`);
         return r.json() as Promise<SimilarTeamsResponse>;
       })
-      .then(d => {
-        setSimilarData(d);
-        setLoading(false);
-      })
-      .catch(err => {
-        setError(String(err));
-        setLoading(false);
-      });
+      .then(d => { setSimilarData(d); setLoading(false); })
+      .catch(err => { setError(String(err)); setLoading(false); });
   }, [buildStr, state.totalRounds]);
 
-  const picks = state.picks;
-  const earlyPicks = picks.slice(0, 5);
-  const remainingPicks = picks.slice(5);
-
   const baselineAR = similarData?.trueBaseline ?? 16.67;
-  const bestMatchAR = similarData?.similarTeams[0]?.r1AdvanceRate ?? null;
-  const exactMatchTeams = similarData?.similarTeams.filter(t => t.isExact) ?? [];
-  const avgExactAR = exactMatchTeams.length > 0
-    ? exactMatchTeams.reduce((s, t) => s + t.r1AdvanceRate, 0) / exactMatchTeams.length
-    : null;
+
+  // Group by season, pick the best match per season (exact first, then lowest distance)
+  const seasonRows: SeasonRow[] = SEASON_ORDER.map(key => {
+    const teams = similarData?.similarTeams.filter(t => t.season === key) ?? [];
+    const exact = teams.find(t => t.isExact);
+    const best = exact ?? teams.sort((a, b) => a.distance - b.distance)[0] ?? null;
+    return { key, label: SEASON_LABELS[key], year: SEASON_YEARS[key], team: best };
+  });
 
   return (
     <div className="min-h-[calc(100vh-80px)] flex flex-col gap-6">
@@ -109,167 +117,82 @@ export function DraftSummary() {
           </div>
         </div>
 
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-6">
-          {(["QB", "RB", "WR", "TE"] as const).map(pos => (
-            <div key={pos} className={`rounded-xl p-3 border ${getPositionColorClass(pos, true).includes("bg-") ? "" : ""} bg-secondary/30 border-border/50`}>
-              <p className={`text-xs font-bold uppercase tracking-wider mb-1 ${getPositionColorClass(pos, false)}`}>{pos}</p>
-              <p className="text-3xl font-display font-bold text-foreground">{build[pos]}</p>
-              <p className="text-[10px] text-muted-foreground mt-1 uppercase tracking-wider">
-                {pos === "QB" ? "Quarterbacks" : pos === "RB" ? "Running Backs" : pos === "WR" ? "Wide Receivers" : "Tight Ends"}
-              </p>
-            </div>
-          ))}
-        </div>
-
-        <div className="bg-primary/5 border border-primary/20 rounded-xl px-4 py-3 flex items-center justify-between flex-wrap gap-2">
+        <div className="bg-primary/5 border border-primary/20 rounded-xl px-4 py-3 mb-6 flex items-center gap-4">
           <div>
             <p className="text-xs text-muted-foreground font-semibold uppercase tracking-wider">Your Build</p>
-            <p className="text-lg font-display font-bold text-primary">{buildStr}</p>
+            <p className="text-2xl font-display font-bold text-primary">{buildStr}</p>
           </div>
-          {avgExactAR !== null && (
-            <div className="text-right">
-              <p className="text-xs text-muted-foreground font-semibold uppercase tracking-wider">Historical Advance Rate</p>
-              <p className={`text-lg font-display font-bold ${avgExactAR >= baselineAR ? "text-success" : "text-destructive"}`}>
-                {avgExactAR.toFixed(1)}%
-                <span className="text-xs font-normal text-muted-foreground ml-1">(baseline {baselineAR.toFixed(1)}%)</span>
-              </p>
-            </div>
-          )}
+          <div className="flex gap-3 flex-wrap">
+            {(["QB", "RB", "WR", "TE"] as const).map(pos => (
+              <div key={pos} className="text-center">
+                <p className={`text-xs font-bold uppercase tracking-wider ${getPositionColorClass(pos, false)}`}>{pos}</p>
+                <p className="text-xl font-display font-bold text-foreground">{build[pos]}</p>
+              </div>
+            ))}
+          </div>
         </div>
-      </div>
 
-      <div className="glass-panel rounded-2xl p-6">
-        <h3 className="text-base font-display font-semibold mb-4 flex items-center gap-2">
-          <Users className="w-4 h-4 text-muted-foreground" /> Your Roster
-        </h3>
-        <div className="space-y-1.5">
-          {earlyPicks.map((pick, i) => (
-            <div key={i} className="flex items-center gap-3 py-1.5 border-b border-border/30 last:border-0">
-              <span className="text-xs font-mono text-muted-foreground w-5 text-right shrink-0">
-                R{pick.round}
-              </span>
-              <span className={`text-xs font-bold w-6 text-center ${getPositionColorClass(pick.position, false)}`}>
-                {pick.position}
-              </span>
-              <span className="text-sm text-foreground font-medium truncate">
-                {pick.playerName ?? `${pick.position} (unnamed)`}
-              </span>
-            </div>
-          ))}
-          {remainingPicks.length > 0 && (
-            <>
-              {showAllPicks && remainingPicks.map((pick, i) => (
-                <div key={i + 5} className="flex items-center gap-3 py-1.5 border-b border-border/30 last:border-0">
-                  <span className="text-xs font-mono text-muted-foreground w-5 text-right shrink-0">
-                    R{pick.round}
-                  </span>
-                  <span className={`text-xs font-bold w-6 text-center ${getPositionColorClass(pick.position, false)}`}>
-                    {pick.position}
-                  </span>
-                  <span className="text-sm text-foreground font-medium truncate">
-                    {pick.playerName ?? `${pick.position} (unnamed)`}
-                  </span>
-                </div>
-              ))}
-              <button
-                onClick={() => setShowAllPicks(v => !v)}
-                className="flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground transition-colors mt-1"
-              >
-                {showAllPicks ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
-                {showAllPicks ? "Show less" : `Show ${remainingPicks.length} more picks`}
-              </button>
-            </>
-          )}
-        </div>
-      </div>
-
-      <div className="glass-panel rounded-2xl p-6">
-        <h3 className="text-base font-display font-semibold mb-1 flex items-center gap-2">
-          <TrendingUp className="w-4 h-4 text-muted-foreground" /> Similar Historical Teams (BBM II–V)
-        </h3>
-        <p className="text-xs text-muted-foreground mb-4">
-          Compositions from BBM II–V with similar builds to yours — sorted by closeness, then sample size.
-        </p>
+        <h3 className="text-sm font-bold text-muted-foreground uppercase tracking-wider mb-3">How Your Build Stacks Up</h3>
 
         {loading ? (
-          <div className="space-y-2 animate-pulse">
-            {[...Array(5)].map((_, i) => (
-              <div key={i} className="h-12 bg-secondary/50 rounded-xl"></div>
+          <div className="space-y-3 animate-pulse">
+            {[...Array(4)].map((_, i) => (
+              <div key={i} className="h-16 bg-secondary/50 rounded-xl" />
             ))}
           </div>
         ) : error ? (
           <div className="text-sm text-destructive/80 bg-destructive/10 rounded-xl p-4">
-            Could not load similar teams data.
-          </div>
-        ) : similarData && similarData.similarTeams.length > 0 ? (
-          <div className="overflow-x-auto -mx-1">
-            <table className="w-full text-xs min-w-[520px]">
-              <thead>
-                <tr className="border-b border-border/50">
-                  <th className="text-left text-muted-foreground font-semibold py-2 pr-4 uppercase tracking-wider">Season</th>
-                  <th className="text-left text-muted-foreground font-semibold py-2 pr-4 uppercase tracking-wider">Build</th>
-                  <th className="text-right text-muted-foreground font-semibold py-2 pr-4 uppercase tracking-wider">Teams</th>
-                  <th className="text-right text-muted-foreground font-semibold py-2 pr-4 uppercase tracking-wider">R1 AR%</th>
-                  <th className="text-right text-muted-foreground font-semibold py-2 pr-4 uppercase tracking-wider">R2 AR%</th>
-                  <th className="text-right text-muted-foreground font-semibold py-2 uppercase tracking-wider">Similarity</th>
-                </tr>
-              </thead>
-              <tbody>
-                {similarData.similarTeams.map((team, i) => (
-                  <tr
-                    key={i}
-                    className={`border-b border-border/20 last:border-0 hover:bg-secondary/20 transition-colors ${
-                      team.isExact ? "bg-primary/3" : ""
-                    }`}
-                  >
-                    <td className="py-2.5 pr-4">
-                      <div className="flex items-center gap-1.5">
-                        {team.isExact && (
-                          <span className="inline-block w-1.5 h-1.5 rounded-full bg-primary shrink-0" />
-                        )}
-                        <span className="text-foreground/80">{team.label}</span>
-                      </div>
-                    </td>
-                    <td className="py-2.5 pr-4">
-                      <span className={`font-bold font-mono ${team.isExact ? "text-primary" : "text-foreground"}`}>
-                        {team.QB}-{team.RB}-{team.WR}-{team.TE}
-                      </span>
-                    </td>
-                    <td className="py-2.5 pr-4 text-right text-muted-foreground">
-                      {team.r1Teams.toLocaleString()}
-                    </td>
-                    <td className="py-2.5 pr-4 text-right">
-                      <span className={`font-bold ${
-                        team.r1AdvanceRate >= baselineAR + 1 ? "text-success" :
-                        team.r1AdvanceRate >= baselineAR - 1 ? "text-foreground" :
-                        "text-destructive/80"
-                      }`}>
-                        {fmtAR(team.r1AdvanceRate)}
-                      </span>
-                    </td>
-                    <td className="py-2.5 pr-4 text-right text-muted-foreground">
-                      {fmtAR(team.r2AdvanceRate)}
-                    </td>
-                    <td className="py-2.5 text-right">
-                      <div className="flex flex-col items-end gap-0.5">
-                        {team.similarities.map((s, j) => (
-                          <span key={j} className="text-muted-foreground/70 text-[10px]">{s}</span>
-                        ))}
-                      </div>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-            {bestMatchAR !== null && (
-              <p className="text-[10px] text-muted-foreground/60 mt-3 text-right">
-                Baseline {baselineAR.toFixed(1)}% · {similarData.totalFound} compositions found across BBM II–V
-              </p>
-            )}
+            Could not load historical data.
           </div>
         ) : (
-          <div className="text-sm text-muted-foreground text-center py-8">
-            No historical compositions found within 4 positions of your build.
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            {seasonRows.map(row => {
+              const t = row.team;
+              const ar = t?.r1AdvanceRate ?? null;
+              const isAbove = ar != null && ar >= baselineAR;
+              const isExact = t?.isExact ?? false;
+              return (
+                <div
+                  key={row.key}
+                  className={`rounded-xl p-4 border ${isExact ? "border-primary/30 bg-primary/5" : "border-border/40 bg-secondary/20"}`}
+                >
+                  <div className="flex items-start justify-between">
+                    <div>
+                      <p className="text-xs font-bold text-muted-foreground uppercase tracking-wider">{row.label}</p>
+                      {t ? (
+                        <p className={`text-xs mt-0.5 font-mono ${isExact ? "text-primary font-bold" : "text-muted-foreground"}`}>
+                          {t.QB}-{t.RB}-{t.WR}-{t.TE}
+                          {!isExact && <span className="ml-1 text-muted-foreground/50">(±{t.distance})</span>}
+                          {isExact && <span className="ml-1 text-primary/60">exact</span>}
+                        </p>
+                      ) : (
+                        <p className="text-xs mt-0.5 text-muted-foreground/50">No match found</p>
+                      )}
+                    </div>
+                    <div className="text-right">
+                      {ar != null ? (
+                        <>
+                          <p className={`text-2xl font-display font-bold ${isAbove ? "text-success" : "text-destructive/80"}`}>
+                            {fmtAR(ar)}
+                          </p>
+                          <p className="text-[10px] text-muted-foreground">R1 advance rate</p>
+                          {t?.r2AdvanceRate != null && (
+                            <p className="text-[10px] text-muted-foreground mt-0.5">R2: {fmtAR(t.r2AdvanceRate)}</p>
+                          )}
+                        </>
+                      ) : (
+                        <p className="text-lg text-muted-foreground font-display font-bold">—</p>
+                      )}
+                    </div>
+                  </div>
+                  {t && t.r1Teams > 0 && (
+                    <p className="text-[10px] text-muted-foreground/50 mt-2">
+                      {t.r1Teams.toLocaleString()} teams · baseline {baselineAR.toFixed(1)}%
+                    </p>
+                  )}
+                </div>
+              );
+            })}
           </div>
         )}
       </div>

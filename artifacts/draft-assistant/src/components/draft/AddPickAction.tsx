@@ -5,7 +5,7 @@ import { Undo2, Plus, Search, X } from "lucide-react";
 import { getPositionColorClass } from "@/lib/utils";
 import { useAdpData } from "@/hooks/use-draft-api";
 
-type AdpPlayer = { rank: number; name: string; position: string; team: string; adp: number };
+type AdpPlayer = { name: string; position: string; team: string | null };
 
 function positionToPickPosition(pos: string): DraftPickPosition | null {
   const map: Record<string, DraftPickPosition> = {
@@ -136,7 +136,7 @@ export function AddPickAction() {
             {filtered.map(player => {
               const pos = positionToPickPosition(player.position);
               return (
-                <div key={player.rank} className="flex items-center justify-between px-3 py-2.5 hover:bg-secondary/50 cursor-pointer transition-colors border-b border-border/30 last:border-0">
+                <div key={player.name} className="flex items-center justify-between px-3 py-2.5 hover:bg-secondary/50 cursor-pointer transition-colors border-b border-border/30 last:border-0">
                   <button
                     className="flex items-center gap-3 flex-1 text-left"
                     onClick={() => selectPlayer(player)}
@@ -146,7 +146,7 @@ export function AddPickAction() {
                     </span>
                     <div>
                       <p className="text-sm font-medium text-foreground">{player.name}</p>
-                      <p className="text-xs text-muted-foreground">{player.team} · ADP {player.adp.toFixed(1)}</p>
+                      <p className="text-xs text-muted-foreground">{player.team ?? "N/A"}</p>
                     </div>
                   </button>
                   {pos && (
@@ -170,8 +170,7 @@ export function AddPickAction() {
             {selectedPlayer.position}
           </span>
           <span className="text-sm font-medium text-foreground flex-1">{selectedPlayer.name}</span>
-          <span className="text-xs text-muted-foreground">{selectedPlayer.team}</span>
-          <span className="text-xs text-muted-foreground">ADP {selectedPlayer.adp.toFixed(1)}</span>
+          <span className="text-xs text-muted-foreground">{selectedPlayer.team ?? "N/A"}</span>
         </div>
       )}
 

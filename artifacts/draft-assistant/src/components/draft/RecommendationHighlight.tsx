@@ -1,6 +1,6 @@
 import { useReactiveAdvanceRates } from "@/hooks/use-draft-api";
 import { getPositionColorClass } from "@/lib/utils";
-import { Sparkles, Target, AlertTriangle, CheckCircle2 } from "lucide-react";
+import { Target, AlertTriangle } from "lucide-react";
 
 export function RecommendationHighlight() {
   const { data, isLoading, isError } = useReactiveAdvanceRates();
@@ -24,55 +24,29 @@ export function RecommendationHighlight() {
     );
   }
 
-  const { recommendedPosition, recommendation, confidence, insights } = data;
-  
-  const confidenceColor = 
-    confidence === 'high' ? 'text-success bg-success/10 border-success/20' :
-    confidence === 'medium' ? 'text-warning bg-warning/10 border-warning/20' :
-    'text-muted-foreground bg-secondary border-border';
+  const { recommendedPosition, recommendation } = data;
 
   return (
     <div className={`rounded-2xl p-1 bg-gradient-to-b from-${getPositionColorClass(recommendedPosition, false).replace('text-', '')}/50 to-transparent`}>
       <div className="glass-panel rounded-[14px] p-6 h-full relative overflow-hidden">
-        {/* Background glow matching recommended position */}
         <div className={`absolute -right-10 -top-10 w-40 h-40 rounded-full blur-3xl opacity-20 ${getPositionColorClass(recommendedPosition, true)}`}></div>
 
-        <div className="flex items-start justify-between mb-6 relative z-10">
+        <div className="flex items-start justify-between mb-5 relative z-10">
           <div>
-            <div className="flex items-center gap-2 mb-1">
-              <Sparkles className="w-5 h-5 text-accent" />
-              <h2 className="text-sm font-bold text-muted-foreground uppercase tracking-widest">Next Pick Target</h2>
-            </div>
-            <div className="flex items-center gap-3 mt-2">
-              <span className={`text-5xl font-display font-black tracking-tighter ${getPositionColorClass(recommendedPosition, false)}`}>
-                {recommendedPosition}
-              </span>
-              <span className={`text-xs font-semibold px-2.5 py-1 rounded-full border ${confidenceColor} uppercase tracking-wide`}>
-                {confidence} Confidence
-              </span>
-            </div>
+            <h2 className="text-sm font-bold text-muted-foreground uppercase tracking-widest mb-1">Next Pick Target</h2>
+            <span className={`text-5xl font-display font-black tracking-tighter ${getPositionColorClass(recommendedPosition, false)}`}>
+              {recommendedPosition}
+            </span>
           </div>
           <div className={`w-16 h-16 rounded-2xl flex items-center justify-center shadow-lg ${getPositionColorClass(recommendedPosition, true)}`}>
             <Target className="w-8 h-8" />
           </div>
         </div>
 
-        <div className="space-y-4 relative z-10">
+        <div className="relative z-10">
           <p className="text-lg text-foreground font-medium leading-relaxed">
             {recommendation}
           </p>
-
-          <div className="bg-background/50 rounded-xl p-4 border border-border/50">
-            <h4 className="text-xs font-bold text-muted-foreground uppercase tracking-wider mb-3">Key Insights</h4>
-            <ul className="space-y-2">
-              {insights.map((insight, idx) => (
-                <li key={idx} className="flex items-start gap-2 text-sm text-foreground/80">
-                  <CheckCircle2 className="w-4 h-4 text-primary shrink-0 mt-0.5" />
-                  <span>{insight}</span>
-                </li>
-              ))}
-            </ul>
-          </div>
         </div>
       </div>
     </div>

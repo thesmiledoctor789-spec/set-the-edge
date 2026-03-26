@@ -51,7 +51,7 @@ export function useReactiveDraftPreview(nextPosition: DraftPreviewRequestNextPos
   });
 }
 
-// ADP data — cached for the session (static 2025 list)
+// Player list — cached for the session (Sleeper NFL snapshot)
 export function useAdpData() {
   return useQuery({
     queryKey: ['adp-data'],
@@ -59,13 +59,33 @@ export function useAdpData() {
       const res = await fetch('/api/draft/adp');
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       return res.json() as Promise<{
-        players: Array<{ rank: number; name: string; position: string; team: string; adp: number }>;
+        players: Array<{ name: string; position: string; team: string | null }>;
         total: number;
         source: string;
-        lastUpdated: string;
       }>;
     },
-    staleTime: 1000 * 60 * 60 * 24, // 24h — static data
+    staleTime: 1000 * 60 * 60 * 24,
+  });
+}
+
+// Top 3 reachable compositions based on current picks
+export function useTopCompositions() {
+  const { state } = useDraft();
+  return useQuery({
+    queryKey: ['top-compositions', state.picks.length, state.totalRounds],
+    queryFn: async () => {
+      const res = await fetch('/api/draft/top-compositions', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ picks: state.picks, totalRounds: state.totalRounds }),
+      });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      return res.json() as Promise<{
+        topCompositions: Array<{ QB: number; RB: number; WR: number; TE: number; build: string; advanceRate: number; teams: number }>;
+        currentCombo: { QB: number; RB: number; WR: number; TE: number };
+      }>;
+    },
+    staleTime: 0,
   });
 }
 
