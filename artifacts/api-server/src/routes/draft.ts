@@ -925,8 +925,10 @@ router.post("/filter-advance-rate", (req, res) => {
 
   const available = getLoadedSeasonKeys();
   if (available.length === 0) {
+    const rate = TRUE_BASELINES.playoffs;
     res.json({
-      advanceRate: TRUE_BASELINES.playoffs,
+      predictedAdvanceRate: rate,
+      advanceRate: rate,
       populationSize: 0,
       advancingCount: 0,
       seasonsUsed: [],
@@ -939,9 +941,11 @@ router.post("/filter-advance-rate", (req, res) => {
 
   const conditions = picksToConditions(picks);
   const result = applyFilters(conditions, seasons);
+  const rate = result.count > 0 ? result.advanceRate : TRUE_BASELINES.playoffs;
 
   res.json({
-    advanceRate: result.count > 0 ? result.advanceRate : TRUE_BASELINES.playoffs,
+    predictedAdvanceRate: rate,   // matches /advance-rates response shape for drop-in compatibility
+    advanceRate: rate,
     populationSize: result.count,
     advancingCount: result.advancingCount,
     totalTeams: result.totalTeams,
@@ -1080,7 +1084,7 @@ router.post("/filter-top-builds", (req, res) => {
       advancing: 0,
     }));
     res.json({
-      topBuilds: top3,
+      topCompositions: top3,
       currentCombo: buildComboFromPicks(picks),
       populationSize: 0,
       filterDataAvailable: false,
@@ -1105,8 +1109,8 @@ router.post("/filter-top-builds", (req, res) => {
 
   // If no valid builds in filtered set (e.g. very early in draft), fall back to
   // global reachable compositions
-  let topBuilds = validBuilds;
-  if (topBuilds.length === 0) {
+  let topCompositions = validBuilds;
+  if (topCompositions.length === 0) {
     const combo = buildComboFromPicks(picks);
     const allComps = getCompositions(100);
     const reachable = allComps.filter(c =>
@@ -1114,7 +1118,7 @@ router.post("/filter-top-builds", (req, res) => {
       c.WR >= combo.WR && c.TE >= combo.TE &&
       (c.QB + c.RB + c.WR + c.TE) === totalRounds
     );
-    topBuilds = reachable.slice(0, 3).map(c => ({
+    topCompositions = reachable.slice(0, 3).map(c => ({
       QB: c.QB, RB: c.RB, WR: c.WR, TE: c.TE,
       build: `${c.QB}-${c.RB}-${c.WR}-${c.TE}`,
       advanceRate: c.r1_advance_rate ?? 0,
@@ -1124,7 +1128,7 @@ router.post("/filter-top-builds", (req, res) => {
   }
 
   res.json({
-    topBuilds,
+    topCompositions,
     currentCombo: buildComboFromPicks(picks),
     populationSize: result.count,
     totalTeams: result.totalTeams,

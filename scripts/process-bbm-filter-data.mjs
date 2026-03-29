@@ -35,13 +35,14 @@ const POSITIONS = ["QB", "RB", "WR", "TE"];
 const POS_CODE  = { QB: 1, RB: 2, WR: 3, TE: 4 }; // 0 = empty slot
 const MAX_ROUND = 18;
 
-// Output binary format — 18 bytes per team (same layout as filterEngine.ts expects)
-const BYTES_PER_TEAM = 18;
+// Output binary format — 23 bytes per team (same layout as filterEngine.ts expects)
+// Field names use _round suffix to match the external filter condition convention.
+const BYTES_PER_TEAM = 23;
 const FIELDS = [
-  "wr1","wr2","wr3","wr4",
-  "rb1","rb2","rb3","rb4",
-  "qb1","qb2","qb3",
-  "te1","te2",
+  "wr1_round","wr2_round","wr3_round","wr4_round","wr5_round","wr6_round",
+  "rb1_round","rb2_round","rb3_round","rb4_round","rb5_round","rb6_round",
+  "qb1_round","qb2_round","qb3_round",
+  "te1_round","te2_round","te3_round",
   "qb_total","rb_total","wr_total","te_total",
   "adv",
 ];
@@ -263,7 +264,7 @@ function setPick(store, teamIdx, round, posCode) {
   if (store.pickGridFlat[slot] === 0) store.pickGridFlat[slot] = posCode;
 }
 
-// ─── Finalize: pickGrid → 18-byte compact records ──────────────────────────────
+// ─── Finalize: pickGrid → 23-byte compact records ──────────────────────────────
 
 function finalizeStore(store, advancingSet, key, cfg) {
   const n = store.count;
@@ -293,24 +294,35 @@ function finalizeStore(store, advancingSet, key, cfg) {
     }
 
     const offset = teamIdx * BYTES_PER_TEAM;
+    // WR1–WR6 round fields
     buf[offset + 0]  = wr[0] || 0;
     buf[offset + 1]  = wr[1] || 0;
     buf[offset + 2]  = wr[2] || 0;
     buf[offset + 3]  = wr[3] || 0;
-    buf[offset + 4]  = rb[0] || 0;
-    buf[offset + 5]  = rb[1] || 0;
-    buf[offset + 6]  = rb[2] || 0;
-    buf[offset + 7]  = rb[3] || 0;
-    buf[offset + 8]  = qb[0] || 0;
-    buf[offset + 9]  = qb[1] || 0;
-    buf[offset + 10] = qb[2] || 0;
-    buf[offset + 11] = te[0] || 0;
-    buf[offset + 12] = te[1] || 0;
-    buf[offset + 13] = Math.min(qb.length, 63);
-    buf[offset + 14] = Math.min(rb.length, 63);
-    buf[offset + 15] = Math.min(wr.length, 63);
-    buf[offset + 16] = Math.min(te.length, 63);
-    buf[offset + 17] = adv;
+    buf[offset + 4]  = wr[4] || 0;
+    buf[offset + 5]  = wr[5] || 0;
+    // RB1–RB6 round fields
+    buf[offset + 6]  = rb[0] || 0;
+    buf[offset + 7]  = rb[1] || 0;
+    buf[offset + 8]  = rb[2] || 0;
+    buf[offset + 9]  = rb[3] || 0;
+    buf[offset + 10] = rb[4] || 0;
+    buf[offset + 11] = rb[5] || 0;
+    // QB1–QB3 round fields
+    buf[offset + 12] = qb[0] || 0;
+    buf[offset + 13] = qb[1] || 0;
+    buf[offset + 14] = qb[2] || 0;
+    // TE1–TE3 round fields
+    buf[offset + 15] = te[0] || 0;
+    buf[offset + 16] = te[1] || 0;
+    buf[offset + 17] = te[2] || 0;
+    // Total counts per position
+    buf[offset + 18] = Math.min(qb.length, 63);
+    buf[offset + 19] = Math.min(rb.length, 63);
+    buf[offset + 20] = Math.min(wr.length, 63);
+    buf[offset + 21] = Math.min(te.length, 63);
+    // Advancement flag
+    buf[offset + 22] = adv;
 
     if (adv) advancingCount++;
   }

@@ -2,11 +2,11 @@
  * filterEngine.ts — RotoViz-style filter engine for BBM historical data.
  *
  * Loads compact per-team binary datasets produced by process-bbm-filter-data.mjs.
- * Each dataset encodes the round at which each position was drafted (wr1_round,
- * qb1_round, etc.) and whether the team advanced.
+ * Each dataset encodes the round at which each position was drafted using
+ * `*_round` field names (e.g. wr1_round, qb1_round) and whether the team advanced.
  *
  * applyFilters() supports exact and comparison conditions and runs in < 50ms
- * for 677K teams × 4 conditions on typical hardware.
+ * for the full 1.96M team population (all four seasons) with 4 conditions.
  */
 
 import { readFileSync, existsSync } from "fs";
@@ -15,7 +15,7 @@ import path from "path";
 // ─── Types ──────────────────────────────────────────────────────────────────────
 
 export interface FilterCondition {
-  field: string;  // e.g. "wr1", "qb1", "rb2", "te1"
+  field: string;  // e.g. "wr1_round", "qb1_round", "rb2_round", "te1_round"
   op: "eq" | "lte" | "gte" | "lt" | "gt" | "ne";
   value: number;  // round number 1-18, or 0 = not taken
 }
@@ -49,20 +49,21 @@ export interface PickForFilter {
 // ─── Constants ──────────────────────────────────────────────────────────────────
 
 const LOW_SAMPLE_THRESHOLD = 200;
-const BYTES_PER_TEAM = 18;
+const BYTES_PER_TEAM = 23;
 
-// Field layout within the 18-byte record (must match process-bbm-filter-data.mjs)
+// Field layout within the 23-byte per-team record (must match process-bbm-filter-data.mjs)
+// Fields use _round suffix for all pick-round fields.
 const FIELD_IDX: Record<string, number> = {
-  wr1: 0, wr2: 1, wr3: 2, wr4: 3,
-  rb1: 4, rb2: 5, rb3: 6, rb4: 7,
-  qb1: 8, qb2: 9, qb3: 10,
-  te1: 11, te2: 12,
-  qb_total: 13, rb_total: 14, wr_total: 15, te_total: 16,
-  adv: 17,
+  wr1_round: 0, wr2_round: 1, wr3_round: 2, wr4_round: 3, wr5_round: 4, wr6_round: 5,
+  rb1_round: 6, rb2_round: 7, rb3_round: 8, rb4_round: 9, rb5_round: 10, rb6_round: 11,
+  qb1_round: 12, qb2_round: 13, qb3_round: 14,
+  te1_round: 15, te2_round: 16, te3_round: 17,
+  qb_total: 18, rb_total: 19, wr_total: 20, te_total: 21,
+  adv: 22,
 };
 
-// Max occurrence index tracked per position (beyond this, picks aren't stored per-round)
-const MAX_OCC: Record<string, number> = { WR: 4, RB: 4, QB: 3, TE: 2 };
+// Max occurrence index tracked per position (matches full field coverage above)
+const MAX_OCC: Record<string, number> = { WR: 6, RB: 6, QB: 3, TE: 3 };
 
 // ─── Per-season columnar store ───────────────────────────────────────────────────
 
@@ -100,7 +101,7 @@ function loadSeasonFile(seasonKey: string): boolean {
     const fields: string[] = raw.fields;
     const bpt: number = raw.bytesPerTeam ?? BYTES_PER_TEAM;
 
-    // Decompose row-major buffer into columnar Uint8Arrays (faster iteration)
+    // Decompose row-major buffer into columnar Uint8Arrays (faster iteration in filter loop)
     const cols: Record<string, Uint8Array> = {};
     for (let f = 0; f < fields.length; f++) {
       const col = new Uint8Array(n);
@@ -114,7 +115,6 @@ function loadSeasonFile(seasonKey: string): boolean {
     console.log(`[filterEngine] Loaded ${seasonKey}: ${n.toLocaleString()} teams, ${advCount.toLocaleString()} advancing (${ar}%)`);
     return true;
   } catch (err) {
-    // File exists but failed to parse — log and skip
     console.warn(`[filterEngine] Failed to load ${seasonKey}: ${err}`);
     return false;
   }
@@ -143,7 +143,8 @@ function applyOp(val: number, op: string, target: number): boolean {
   switch (op) {
     case "eq":  return val === target;
     case "ne":  return val !== target;
-    case "lte": return val !== 0 && val <= target;  // 0 = "not taken" → never matches lte/lt/gt
+    // lte/lt/gt/gte treat 0 as "not taken" — 0 never matches round-based comparisons
+    case "lte": return val !== 0 && val <= target;
     case "lt":  return val !== 0 && val < target;
     case "gte": return val !== 0 && val >= target;
     case "gt":  return val !== 0 && val > target;
@@ -155,6 +156,7 @@ function applyOp(val: number, op: string, target: number): boolean {
 
 /**
  * Apply filter conditions across one or more seasons.
+ * Conditions use field names with _round suffix (e.g. "wr1_round", "qb2_round").
  * Returns count/advancing/advanceRate of matching teams.
  */
 export function applyFilters(
@@ -173,7 +175,6 @@ export function applyFilters(
     grandTotal += n;
 
     if (conditions.length === 0) {
-      // No conditions: use full season stats
       const advCol = season.cols["adv"];
       let adv = 0;
       for (let i = 0; i < n; i++) if (advCol[i]) adv++;
@@ -182,13 +183,13 @@ export function applyFilters(
       continue;
     }
 
-    // Pre-fetch column arrays for each condition (avoid map lookup in inner loop)
+    // Pre-fetch column arrays for each condition (avoids map lookup in hot inner loop)
     const condCols: Uint8Array[] = [];
     const condOps: string[] = [];
     const condVals: number[] = [];
     for (const cond of conditions) {
       const col = season.cols[cond.field];
-      if (!col) continue;  // unknown field → skip this condition
+      if (!col) continue;  // unknown field — skip this condition
       condCols.push(col);
       condOps.push(cond.op);
       condVals.push(cond.value);
@@ -225,7 +226,7 @@ export function applyFilters(
 
 /**
  * Like applyFilters but also aggregates composition data for the matching population.
- * Used by filter-top-builds.
+ * Used by filter-top-builds to find the best final builds in the filtered population.
  */
 export function applyFiltersWithCompositions(
   conditions: FilterCondition[],
@@ -255,11 +256,11 @@ export function applyFiltersWithCompositions(
     }
     const nc = condCols.length;
 
-    const advCol    = season.cols["adv"]!;
-    const qbTotCol  = season.cols["qb_total"]!;
-    const rbTotCol  = season.cols["rb_total"]!;
-    const wrTotCol  = season.cols["wr_total"]!;
-    const teTotCol  = season.cols["te_total"]!;
+    const advCol   = season.cols["adv"]!;
+    const qbTot    = season.cols["qb_total"]!;
+    const rbTot    = season.cols["rb_total"]!;
+    const wrTot    = season.cols["wr_total"]!;
+    const teTot    = season.cols["te_total"]!;
 
     for (let i = 0; i < n; i++) {
       let match = true;
@@ -272,7 +273,7 @@ export function applyFiltersWithCompositions(
       const isAdv = advCol[i] === 1;
       if (isAdv) totalAdvancing++;
 
-      const compKey = `${qbTotCol[i]}-${rbTotCol[i]}-${wrTotCol[i]}-${teTotCol[i]}`;
+      const compKey = `${qbTot[i]}-${rbTot[i]}-${wrTot[i]}-${teTot[i]}`;
       const entry = compMap.get(compKey);
       if (entry) { entry.teams++; if (isAdv) entry.advancing++; }
       else compMap.set(compKey, { teams: 1, advancing: isAdv ? 1 : 0 });
@@ -281,7 +282,7 @@ export function applyFiltersWithCompositions(
 
   const advanceRate = totalCount > 0 ? totalAdvancing / totalCount * 100 : 0;
 
-  // Build top compositions list, filtered to minimum 200 teams for reliability
+  // Build top compositions list — minimum 200 teams for statistical reliability
   const topCompositions: CompositionResult[] = [];
   for (const [build, { teams, advancing }] of compMap.entries()) {
     if (teams < 200) continue;
@@ -309,9 +310,10 @@ export function applyFiltersWithCompositions(
 
 /**
  * Convert an ordered list of logged picks (with round numbers) into filter conditions.
+ * Field names use the _round suffix: "wr1_round", "qb2_round", etc.
  *
- * Example: [{position:"WR", round:1}, {position:"WR", round:2}, {position:"RB", round:3}]
- *   → [{field:"wr1", op:"eq", value:1}, {field:"wr2", op:"eq", value:2}, {field:"rb1", op:"eq", value:3}]
+ * Example: [{position:"WR",round:1},{position:"WR",round:2},{position:"RB",round:3}]
+ *   → [{field:"wr1_round",op:"eq",value:1},{field:"wr2_round",op:"eq",value:2},{field:"rb1_round",op:"eq",value:3}]
  */
 export function picksToConditions(picks: PickForFilter[]): FilterCondition[] {
   const counts: Record<string, number> = { QB: 0, RB: 0, WR: 0, TE: 0 };
@@ -322,8 +324,8 @@ export function picksToConditions(picks: PickForFilter[]): FilterCondition[] {
     if (!pos || !(pos in counts)) continue;
     counts[pos]++;
     const nth = counts[pos];
-    const fieldKey = `${pos.toLowerCase()}${nth}`;
-    if (nth > (MAX_OCC[pos] ?? 2)) continue;  // beyond tracked occurrence count
+    const fieldKey = `${pos.toLowerCase()}${nth}_round`;
+    if (nth > (MAX_OCC[pos] ?? 3)) continue;  // beyond tracked occurrence range
     if (!(fieldKey in FIELD_IDX)) continue;
     conditions.push({ field: fieldKey, op: "eq", value: pick.round });
   }
@@ -332,8 +334,11 @@ export function picksToConditions(picks: PickForFilter[]): FilterCondition[] {
 }
 
 /**
- * For a given position picked at a given round (hypothetical next pick),
- * determine the field name based on how many of that position are already in picks.
+ * For a hypothetical next pick of the given position at the given round,
+ * return the additional filter condition (based on how many of that position
+ * are already in picks).
+ *
+ * Returns null if the nth occurrence of this position isn't tracked (beyond MAX_OCC).
  */
 export function hypotheticalCondition(
   picks: PickForFilter[],
@@ -343,31 +348,28 @@ export function hypotheticalCondition(
   const pos = position.toUpperCase();
   const count = picks.filter(p => p.position?.toUpperCase() === pos).length;
   const nth = count + 1;
-  const fieldKey = `${pos.toLowerCase()}${nth}`;
-  if (nth > (MAX_OCC[pos] ?? 2) || !(fieldKey in FIELD_IDX)) return null;
+  const fieldKey = `${pos.toLowerCase()}${nth}_round`;
+  if (nth > (MAX_OCC[pos] ?? 3) || !(fieldKey in FIELD_IDX)) return null;
   return { field: fieldKey, op: "eq", value: round };
 }
 
-// ─── Self-test (dry run) ─────────────────────────────────────────────────────────
+// ─── Self-test ───────────────────────────────────────────────────────────────────
 
 export function selfTest(): void {
   const loaded = getLoadedSeasonKeys();
   if (loaded.length === 0) { console.log("[filterEngine:test] No data loaded — skipping."); return; }
 
-  // Test 1: no conditions (should return full population)
   const full = applyFilters([]);
   console.log(`[filterEngine:test] Full population: ${full.count.toLocaleString()} teams, ${full.advanceRate.toFixed(2)}% AR`);
 
-  // Test 2: WR1 in round 1 (very specific)
-  const wr1R1 = applyFilters([{ field: "wr1", op: "eq", value: 1 }]);
-  console.log(`[filterEngine:test] WR1=round1: ${wr1R1.count.toLocaleString()} teams, ${wr1R1.advanceRate.toFixed(2)}% AR`);
+  const wr1R1 = applyFilters([{ field: "wr1_round", op: "eq", value: 1 }]);
+  console.log(`[filterEngine:test] wr1_round=1: ${wr1R1.count.toLocaleString()} teams, ${wr1R1.advanceRate.toFixed(2)}% AR`);
 
-  // Test 3: picks → conditions
   const conds = picksToConditions([
     { position: "WR", round: 1 },
     { position: "WR", round: 2 },
     { position: "RB", round: 3 },
   ]);
   const filtered = applyFilters(conds);
-  console.log(`[filterEngine:test] WR1=1,WR2=2,RB1=3: ${filtered.count.toLocaleString()} teams, ${filtered.advanceRate.toFixed(2)}% AR`);
+  console.log(`[filterEngine:test] WR1=R1,WR2=R2,RB1=R3: ${filtered.count.toLocaleString()} teams, ${filtered.advanceRate.toFixed(2)}% AR`);
 }
