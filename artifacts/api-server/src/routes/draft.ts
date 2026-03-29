@@ -906,9 +906,16 @@ function parseFilterBody(body: unknown): {
   const b = body as Record<string, unknown>;
   const rawPicks = Array.isArray(b.picks) ? b.picks : [];
   const picks: PickForFilter[] = rawPicks
-    .filter((p: unknown) => typeof (p as FilterPickInput).position === "string" && typeof (p as FilterPickInput).round === "number")
-    .map((p: unknown) => ({ position: (p as FilterPickInput).position.toUpperCase(), round: (p as FilterPickInput).round }));
-  const seasons = Array.isArray(b.seasons) ? (b.seasons as string[]).map(s => String(s).toUpperCase()) : undefined;
+    .filter((p: unknown): p is FilterPickInput =>
+      p !== null && typeof p === "object" &&
+      typeof (p as FilterPickInput).position === "string" &&
+      typeof (p as FilterPickInput).round === "number" &&
+      Number.isFinite((p as FilterPickInput).round)
+    )
+    .map((p: FilterPickInput) => ({ position: p.position.toUpperCase(), round: Math.max(1, Math.min(18, Math.round(p.round))) }));
+  const seasons = Array.isArray(b.seasons)
+    ? (b.seasons as unknown[]).filter(s => s !== null && s !== undefined).map(s => String(s).toUpperCase())
+    : undefined;
   const currentRound = typeof b.currentRound === "number" ? b.currentRound : picks.length + 1;
   const totalRounds = typeof b.totalRounds === "number" ? b.totalRounds : 18;
   return { picks, seasons, currentRound, totalRounds };
