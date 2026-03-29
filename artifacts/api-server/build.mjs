@@ -130,6 +130,10 @@ async function copyDataFiles() {
     { name: "bbmData_BBM3.json", srcDir: "src/lib" },
     { name: "bbmData_BBM4.json", srcDir: "src/lib" },
     { name: "bbmData_BBM5.json", srcDir: "src/lib" },
+    { name: "bbmFilterData_BBM2.json", srcDir: "src/lib" },
+    { name: "bbmFilterData_BBM3.json", srcDir: "src/lib" },
+    { name: "bbmFilterData_BBM4.json", srcDir: "src/lib" },
+    { name: "bbmFilterData_BBM5.json", srcDir: "src/lib" },
     { name: "adp2025.json", srcDir: "src/data" },
     { name: "players2025.json", srcDir: "src/data" },
   ];

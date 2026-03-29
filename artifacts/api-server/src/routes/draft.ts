@@ -25,6 +25,15 @@ import {
   preloadAllSeasons,
   ALL_SEASON_KEYS,
 } from "../lib/seasonLoader.js";
+import {
+  initFilterEngine,
+  applyFilters,
+  applyFiltersWithCompositions,
+  picksToConditions,
+  hypotheticalCondition,
+  getLoadedSeasonKeys,
+  type PickForFilter,
+} from "../lib/filterEngine.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
@@ -43,6 +52,7 @@ let playerList: Array<{ name: string; position: string; team: string | null }> =
 
 // Pre-load season files at startup
 preloadAllSeasons();
+initFilterEngine();
 
 const router: IRouter = Router();
 
@@ -877,6 +887,251 @@ router.get("/similar-teams", (req, res) => {
     userBuild: { QB, RB, WR, TE, build: buildParam },
     totalFound: results.length,
     trueBaseline: TRUE_BASELINES.playoffs,
+  });
+});
+
+// ─── Filter-engine endpoints ────────────────────────────────────────────────────
+// These are prefixed with /filter- and use the RotoViz-style per-team
+// round data rather than the composition-lookup approach.
+
+type FilterPickInput = { position: string; round: number };
+
+function parseFilterBody(body: unknown): {
+  picks: PickForFilter[];
+  seasons: string[] | undefined;
+  currentRound: number;
+  totalRounds: number;
+} | null {
+  if (!body || typeof body !== "object") return null;
+  const b = body as Record<string, unknown>;
+  const rawPicks = Array.isArray(b.picks) ? b.picks : [];
+  const picks: PickForFilter[] = rawPicks
+    .filter((p: unknown) => typeof (p as FilterPickInput).position === "string" && typeof (p as FilterPickInput).round === "number")
+    .map((p: unknown) => ({ position: (p as FilterPickInput).position.toUpperCase(), round: (p as FilterPickInput).round }));
+  const seasons = Array.isArray(b.seasons) ? (b.seasons as string[]).map(s => String(s).toUpperCase()) : undefined;
+  const currentRound = typeof b.currentRound === "number" ? b.currentRound : picks.length + 1;
+  const totalRounds = typeof b.totalRounds === "number" ? b.totalRounds : 18;
+  return { picks, seasons, currentRound, totalRounds };
+}
+
+/**
+ * POST /api/draft/filter-advance-rate
+ * Computes advance rate from teams that made the same picks in the same rounds.
+ */
+router.post("/filter-advance-rate", (req, res) => {
+  const parsed = parseFilterBody(req.body);
+  if (!parsed) { res.status(400).json({ error: "Invalid request body" }); return; }
+  const { picks, seasons } = parsed;
+
+  const available = getLoadedSeasonKeys();
+  if (available.length === 0) {
+    res.json({
+      advanceRate: TRUE_BASELINES.playoffs,
+      populationSize: 0,
+      advancingCount: 0,
+      seasonsUsed: [],
+      lowSample: true,
+      filterDataAvailable: false,
+      note: "Filter data not yet generated — run scripts/process-bbm-filter-data.mjs",
+    });
+    return;
+  }
+
+  const conditions = picksToConditions(picks);
+  const result = applyFilters(conditions, seasons);
+
+  res.json({
+    advanceRate: result.count > 0 ? result.advanceRate : TRUE_BASELINES.playoffs,
+    populationSize: result.count,
+    advancingCount: result.advancingCount,
+    totalTeams: result.totalTeams,
+    seasonsUsed: result.seasonsUsed,
+    lowSample: result.lowSample,
+    filterDataAvailable: true,
+    conditionsApplied: conditions.length,
+    baseline: TRUE_BASELINES.playoffs,
+  });
+});
+
+/**
+ * POST /api/draft/filter-position-options
+ * For each of the 4 positions, hypothetically adds a pick at currentRound and
+ * computes the filtered advance rate. Returns per-position labels and rates.
+ */
+router.post("/filter-position-options", (req, res) => {
+  const parsed = parseFilterBody(req.body);
+  if (!parsed) { res.status(400).json({ error: "Invalid request body" }); return; }
+  const { picks, seasons, currentRound } = parsed;
+
+  const available = getLoadedSeasonKeys();
+  const filterDataAvailable = available.length > 0;
+
+  // Fall back to composition-lookup labels when filter data isn't loaded yet
+  if (!filterDataAvailable) {
+    const combo = buildComboFromPicks(picks);
+    const result = getRecommendation(combo, currentRound);
+    const recs = postProcessRecommendations(result.recommendations, combo, currentRound);
+    res.json({
+      options: recs.map(rec => ({
+        position: rec.position,
+        advanceRateIfTaken: rec.projected_advance_rate,
+        delta: rec.delta_vs_baseline,
+        label: labelToUiCase(rec.label),
+        reason: buildReason(rec.position as Position, combo, currentRound, 18),
+        populationSize: 0,
+        roundSpecific: true,
+      })),
+      currentAdvanceRate: TRUE_BASELINES.playoffs,
+      populationSize: 0,
+      filterDataAvailable: false,
+      baseline: TRUE_BASELINES.playoffs,
+    });
+    return;
+  }
+
+  const baseConds = picksToConditions(picks);
+  const POSITIONS_ORDER: Position[] = ["QB", "RB", "WR", "TE"];
+
+  // Compute base advance rate (current picks without any hypothetical next pick)
+  const baseResult = applyFilters(baseConds, seasons);
+  const baseRate = baseResult.count > 0 ? baseResult.advanceRate : TRUE_BASELINES.playoffs;
+
+  // Compute advance rate for each position if taken next
+  const optionRates: Array<{ position: Position; rate: number; count: number }> = [];
+  for (const pos of POSITIONS_ORDER) {
+    const hyp = hypotheticalCondition(picks, pos, currentRound);
+    const conds = hyp ? [...baseConds, hyp] : baseConds;
+    const r = applyFilters(conds, seasons);
+    optionRates.push({ position: pos, rate: r.count > 0 ? r.advanceRate : baseRate, count: r.count });
+  }
+
+  // Assign labels: BEST (highest), NEUTRAL (within 1%), CAUTION (1-3% below), AVOID (>3% below)
+  const maxRate = Math.max(...optionRates.map(o => o.rate));
+
+  // Also apply existing hard-cap / round-based AVOID rules
+  const combo = buildComboFromPicks(picks);
+  const result = getRecommendation(combo, currentRound);
+  const processedRecs = postProcessRecommendations(result.recommendations, combo, currentRound);
+  const avoidSet = new Set(processedRecs.filter(r => r.label === "AVOID").map(r => r.position as string));
+
+  const options = optionRates.map(({ position, rate, count }) => {
+    let label: string;
+    if (avoidSet.has(position)) {
+      label = "Avoid";
+    } else {
+      const diff = maxRate - rate;
+      if (diff <= 0.3) label = "Best";
+      else if (diff <= 1.0) label = "Neutral";
+      else if (diff <= 3.0) label = "Caution";
+      else label = "Avoid";
+    }
+
+    // Highest rate gets "Best" (tie: first in POSITIONS_ORDER wins)
+    if (rate === maxRate && !avoidSet.has(position)) label = "Best";
+
+    return {
+      position,
+      advanceRateIfTaken: rate,
+      delta: parseFloat((rate - TRUE_BASELINES.playoffs).toFixed(2)),
+      label,
+      reason: buildReason(position, combo, currentRound, 18),
+      populationSize: count,
+      roundSpecific: true,
+    };
+  });
+
+  res.json({
+    options,
+    currentAdvanceRate: baseRate,
+    populationSize: baseResult.count,
+    totalTeams: baseResult.totalTeams,
+    seasonsUsed: baseResult.seasonsUsed,
+    lowSample: baseResult.lowSample,
+    filterDataAvailable: true,
+    baseline: TRUE_BASELINES.playoffs,
+  });
+});
+
+/**
+ * POST /api/draft/filter-top-builds
+ * Returns top compositions (by advance rate) from within the filtered population.
+ * Mirrors /top-compositions but uses filter data rather than global composition lookup.
+ */
+router.post("/filter-top-builds", (req, res) => {
+  const parsed = parseFilterBody(req.body);
+  if (!parsed) { res.status(400).json({ error: "Invalid request body" }); return; }
+  const { picks, seasons, totalRounds } = parsed;
+
+  const available = getLoadedSeasonKeys();
+  if (available.length === 0) {
+    // Fallback to composition-lookup top-compositions
+    const combo = buildComboFromPicks(picks);
+    const allComps = getCompositions(200);
+    const reachable = allComps.filter(c =>
+      c.QB >= combo.QB && c.RB >= combo.RB &&
+      c.WR >= combo.WR && c.TE >= combo.TE &&
+      (c.QB + c.RB + c.WR + c.TE) === totalRounds
+    );
+    const top3 = reachable.slice(0, 3).map(c => ({
+      QB: c.QB, RB: c.RB, WR: c.WR, TE: c.TE,
+      build: `${c.QB}-${c.RB}-${c.WR}-${c.TE}`,
+      advanceRate: c.r1_advance_rate ?? 0,
+      teams: c.r1_teams ?? 0,
+      advancing: 0,
+    }));
+    res.json({
+      topBuilds: top3,
+      currentCombo: buildComboFromPicks(picks),
+      populationSize: 0,
+      filterDataAvailable: false,
+    });
+    return;
+  }
+
+  const conditions = picksToConditions(picks);
+  const result = applyFiltersWithCompositions(conditions, seasons);
+
+  // Filter to builds that match totalRounds total picks
+  const validBuilds = result.topCompositions
+    .filter(c => (c.QB + c.RB + c.WR + c.TE) === totalRounds)
+    .slice(0, 3)
+    .map(c => ({
+      QB: c.QB, RB: c.RB, WR: c.WR, TE: c.TE,
+      build: c.build,
+      advanceRate: c.advanceRate,
+      teams: c.teams,
+      advancing: c.advancing,
+    }));
+
+  // If no valid builds in filtered set (e.g. very early in draft), fall back to
+  // global reachable compositions
+  let topBuilds = validBuilds;
+  if (topBuilds.length === 0) {
+    const combo = buildComboFromPicks(picks);
+    const allComps = getCompositions(100);
+    const reachable = allComps.filter(c =>
+      c.QB >= combo.QB && c.RB >= combo.RB &&
+      c.WR >= combo.WR && c.TE >= combo.TE &&
+      (c.QB + c.RB + c.WR + c.TE) === totalRounds
+    );
+    topBuilds = reachable.slice(0, 3).map(c => ({
+      QB: c.QB, RB: c.RB, WR: c.WR, TE: c.TE,
+      build: `${c.QB}-${c.RB}-${c.WR}-${c.TE}`,
+      advanceRate: c.r1_advance_rate ?? 0,
+      teams: c.r1_teams ?? 0,
+      advancing: 0,
+    }));
+  }
+
+  res.json({
+    topBuilds,
+    currentCombo: buildComboFromPicks(picks),
+    populationSize: result.count,
+    totalTeams: result.totalTeams,
+    seasonsUsed: result.seasonsUsed,
+    lowSample: result.lowSample,
+    filterDataAvailable: true,
+    baseline: TRUE_BASELINES.playoffs,
   });
 });
 
