@@ -115,12 +115,19 @@ export type FilterTopBuildsResponse = {
   baseline?: number;
 };
 
+// Stable serialization of picks for use as a React Query cache key.
+// Includes position+round for each pick so undo-and-re-pick at the same
+// pick count produces a different key and triggers a fresh fetch.
+function picksKey(picks: FilterPick[]): string {
+  return picks.map(p => `${p.position}${p.round}`).join(",");
+}
+
 export function useFilterAdvanceRate() {
   const { state, isStarted } = useDraft();
   const picks = picksForFilter(state);
 
   return useQuery<FilterAdvanceRateResponse>({
-    queryKey: ['filter-advance-rate', state.picks.length, state.currentRound],
+    queryKey: ['filter-advance-rate', picksKey(picks), state.currentRound, state.totalRounds],
     queryFn: async () => {
       const res = await fetch('/api/draft/filter-advance-rate', {
         method: 'POST',
@@ -144,7 +151,7 @@ export function useFilterPositionOptions() {
   const picks = picksForFilter(state);
 
   return useQuery<FilterPositionOptionsResponse>({
-    queryKey: ['filter-position-options', state.picks.length, state.currentRound],
+    queryKey: ['filter-position-options', picksKey(picks), state.currentRound, state.totalRounds],
     queryFn: async () => {
       const res = await fetch('/api/draft/filter-position-options', {
         method: 'POST',
@@ -168,7 +175,7 @@ export function useFilterTopBuilds() {
   const picks = picksForFilter(state);
 
   return useQuery<FilterTopBuildsResponse>({
-    queryKey: ['filter-top-builds', state.picks.length, state.totalRounds],
+    queryKey: ['filter-top-builds', picksKey(picks), state.currentRound, state.totalRounds],
     queryFn: async () => {
       const res = await fetch('/api/draft/filter-top-builds', {
         method: 'POST',
