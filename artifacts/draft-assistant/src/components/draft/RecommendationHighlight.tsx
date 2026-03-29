@@ -46,17 +46,9 @@ export function RecommendationHighlight() {
   const { options, populationSize } = data;
 
   // Deterministically select the recommended position: highest advanceRateIfTaken among
-  // non-Avoid options. "Best" label from backend is a hint, but rate is the source of truth.
-  const LABEL_PRIORITY: Record<string, number> = { Best: 0, Neutral: 1, Good: 1, Caution: 2, Avoid: 99 };
-  const eligibleOptions = options
-    .filter(o => o.label !== "Avoid")
-    .sort((a, b) => {
-      const pa = LABEL_PRIORITY[a.label] ?? 5;
-      const pb = LABEL_PRIORITY[b.label] ?? 5;
-      if (pa !== pb) return pa - pb;
-      return b.advanceRateIfTaken - a.advanceRateIfTaken;
-    });
-  const bestOption = eligibleOptions[0] ?? options.sort((a, b) => b.advanceRateIfTaken - a.advanceRateIfTaken)[0];
+  // non-Avoid options. Rate is the source of truth — label is advisory only.
+  const sortedByRate = [...options].sort((a, b) => b.advanceRateIfTaken - a.advanceRateIfTaken);
+  const bestOption = sortedByRate.find(o => o.label !== "Avoid") ?? sortedByRate[0];
 
   const recommendedPosition = bestOption?.position ?? "WR";
   const recommendation = buildRecommendationText(bestOption, populationSize);
