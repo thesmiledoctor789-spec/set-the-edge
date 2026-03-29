@@ -1,15 +1,18 @@
 import { motion } from "framer-motion";
 import { useDraft } from "@/context/DraftContext";
-import { useReactiveAdvanceRates } from "@/hooks/use-draft-api";
+import { useFilterAdvanceRate } from "@/hooks/use-draft-api";
 import { formatPercentage, getAdvanceRateColorClass, calculateOverallPick } from "@/lib/utils";
-import { TrendingUp, Clock, AlertCircle, Target } from "lucide-react";
+import { TrendingUp, Clock, AlertCircle, Target, AlertTriangle } from "lucide-react";
 
 export function MetricsHeader() {
   const { state } = useDraft();
-  const { data: rates, isLoading, isError } = useReactiveAdvanceRates();
+  const { data: rates, isLoading, isError } = useFilterAdvanceRate();
 
   const currentPickOverall = calculateOverallPick(state.currentRound, state.draftPosition, state.totalTeams);
   const picksLeft = state.totalRounds - state.picks.length;
+
+  const isLowSample = rates?.lowSample === true;
+  const populationSize = rates?.populationSize ?? 0;
 
   return (
     <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
@@ -27,19 +30,38 @@ export function MetricsHeader() {
             <AlertCircle className="w-5 h-5" />
             <span className="text-sm">Data unavailable</span>
           </div>
+        ) : isLowSample ? (
+          <div className="flex items-start gap-2 mt-2">
+            <AlertTriangle className="w-5 h-5 text-yellow-400 shrink-0 mt-0.5" />
+            <div>
+              <p className="text-sm font-semibold text-yellow-400">Low sample</p>
+              <p className="text-[10px] text-muted-foreground/70 mt-0.5">
+                Only {populationSize.toLocaleString()} historical teams — showing baseline
+              </p>
+            </div>
+          </div>
         ) : (
-          <motion.div 
-            key={rates?.predictedAdvanceRate}
-            initial={{ scale: 0.9, opacity: 0 }}
-            animate={{ scale: 1, opacity: 1 }}
-            className={`text-5xl font-display font-black tracking-tighter ${getAdvanceRateColorClass(rates?.predictedAdvanceRate || 0).split(' ')[0]}`}
-          >
-            {formatPercentage(rates?.predictedAdvanceRate)}
-          </motion.div>
+          <div>
+            <motion.div 
+              key={rates?.predictedAdvanceRate}
+              initial={{ scale: 0.9, opacity: 0 }}
+              animate={{ scale: 1, opacity: 1 }}
+              className={`text-5xl font-display font-black tracking-tighter ${getAdvanceRateColorClass(rates?.predictedAdvanceRate || 0).split(' ')[0]}`}
+            >
+              {formatPercentage(rates?.predictedAdvanceRate)}
+            </motion.div>
+            {populationSize > 0 && (
+              <p className="text-[10px] text-muted-foreground/60 mt-1 font-medium">
+                {populationSize.toLocaleString()} historical teams
+              </p>
+            )}
+          </div>
         )}
-        <p className="text-[10px] text-muted-foreground/50 mt-1 font-medium uppercase tracking-wider">
-          Projected if drafted optimally
-        </p>
+        {!isLowSample && !isError && !isLoading && (
+          <p className="text-[10px] text-muted-foreground/40 mt-1 font-medium uppercase tracking-wider">
+            BBM II–V filter data
+          </p>
+        )}
       </div>
 
       <div className="glass-panel rounded-2xl p-5 flex flex-col justify-center gap-1">

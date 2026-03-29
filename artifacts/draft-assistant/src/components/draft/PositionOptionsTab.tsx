@@ -1,26 +1,19 @@
-import { useReactivePositionOptions } from "@/hooks/use-draft-api";
+import { useFilterPositionOptions } from "@/hooks/use-draft-api";
 import { formatPercentage, getPositionColorClass } from "@/lib/utils";
 import { ArrowUpRight, ArrowDownRight, Minus } from "lucide-react";
-
-type PositionOption = {
-  position: string;
-  advanceRateIfTaken: number;
-  delta: number;
-  label: string;
-  reason: string;
-  roundSpecific?: boolean;
-};
+import type { FilterPositionOption } from "@/hooks/use-draft-api";
 
 function getLabelColor(label: string): string {
   if (label === "Best")    return "bg-success/10 text-success border-success/30";
   if (label === "Good")    return "bg-primary/10 text-primary border-primary/30";
+  if (label === "Neutral") return "bg-secondary text-secondary-foreground border-border";
   if (label === "Caution") return "bg-yellow-500/10 text-yellow-400 border-yellow-500/30";
   if (label === "Avoid")   return "bg-destructive/10 text-destructive border-destructive/30";
   return "bg-secondary text-secondary-foreground border-border";
 }
 
 export function PositionOptionsTab() {
-  const { data, isLoading } = useReactivePositionOptions();
+  const { data, isLoading } = useFilterPositionOptions();
 
   if (isLoading) {
     return (
@@ -36,12 +29,14 @@ export function PositionOptionsTab() {
   if (!data?.options) return null;
 
   const labelPriority: Record<string, number> = { Best: 0, Good: 1, Neutral: 2, Caution: 3, Avoid: 4 };
-  const sortedOptions = [...data.options].sort((a: PositionOption, b: PositionOption) => {
+  const sortedOptions = [...data.options].sort((a: FilterPositionOption, b: FilterPositionOption) => {
     const pa = labelPriority[a.label] ?? 5;
     const pb = labelPriority[b.label] ?? 5;
     if (pa !== pb) return pa - pb;
     return b.delta - a.delta;
   });
+
+  const populationSize = data.populationSize ?? 0;
 
   return (
     <div className="glass-panel rounded-2xl p-5 h-full flex flex-col">
@@ -51,7 +46,7 @@ export function PositionOptionsTab() {
       </div>
 
       <div className="space-y-3 flex-1">
-        {sortedOptions.map((opt: PositionOption) => {
+        {sortedOptions.map((opt: FilterPositionOption) => {
           const isPositive = opt.delta > 0;
           const isNeutral  = opt.delta === 0;
           const isNegative = opt.delta < 0;
@@ -68,9 +63,6 @@ export function PositionOptionsTab() {
                     {opt.label}
                   </span>
                   <span className="text-sm font-semibold">{formatPercentage(opt.advanceRateIfTaken)} AR</span>
-                  {opt.roundSpecific === false && (
-                    <span className="text-[10px] text-muted-foreground/60 border border-border rounded px-1.5 py-0.5">est.</span>
-                  )}
                 </div>
                 <p className="text-xs text-muted-foreground truncate">{opt.reason}</p>
               </div>
@@ -91,9 +83,14 @@ export function PositionOptionsTab() {
         })}
       </div>
 
-      <div className="mt-3 pt-3 border-t border-border/50">
-        <p className="text-[10px] text-muted-foreground/60 text-center">
-          Playoff AR estimates · Scaled from R3 data · True baseline 16.7%
+      <div className="mt-3 pt-3 border-t border-border/50 flex items-center justify-between gap-2">
+        {populationSize > 0 && (
+          <p className="text-[10px] text-muted-foreground/60">
+            {populationSize.toLocaleString()} teams
+          </p>
+        )}
+        <p className="text-[10px] text-muted-foreground/50 text-right flex-1">
+          Filter-engine · BBM II–V · True baseline 16.7%
         </p>
       </div>
     </div>

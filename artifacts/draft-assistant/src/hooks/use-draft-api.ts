@@ -3,7 +3,6 @@ import {
   calculateAdvanceRates, 
   getPositionOptions, 
   getDraftPreview,
-  getHistoricalData
 } from "@workspace/api-client-react";
 import type { DraftStateRequest, DraftPreviewRequestNextPosition } from "@workspace/api-client-react/schemas";
 import { useDraft } from "../context/DraftContext";
@@ -51,6 +50,143 @@ export function useReactiveDraftPreview(nextPosition: DraftPreviewRequestNextPos
   });
 }
 
+// ─── Filter Engine Hooks ───────────────────────────────────────────────────────
+// These hooks send the actual picks (with round numbers) to the filter-engine
+// endpoints which query historical BBM data directly, rather than using the
+// pre-computed composition lookup table.
+
+type FilterPick = { position: string; round: number };
+
+function picksForFilter(state: DraftStateRequest): FilterPick[] {
+  return (state.picks ?? []).map(p => ({
+    position: p.position as string,
+    round: p.round,
+  }));
+}
+
+export type FilterAdvanceRateResponse = {
+  predictedAdvanceRate: number;
+  advanceRate: number;
+  populationSize: number;
+  advancingCount: number;
+  totalTeams: number;
+  seasonsUsed: string[];
+  lowSample: boolean;
+  filterDataAvailable: boolean;
+  conditionsApplied: number;
+  baseline: number;
+};
+
+export type FilterPositionOption = {
+  position: string;
+  advanceRateIfTaken: number;
+  delta: number;
+  label: string;
+  reason: string;
+  populationSize: number;
+  roundSpecific: boolean;
+};
+
+export type FilterPositionOptionsResponse = {
+  options: FilterPositionOption[];
+  currentAdvanceRate: number;
+  populationSize: number;
+  totalTeams: number;
+  seasonsUsed: string[];
+  lowSample: boolean;
+  filterDataAvailable: boolean;
+  baseline: number;
+};
+
+export type FilterTopBuildsResponse = {
+  topCompositions: Array<{
+    QB: number; RB: number; WR: number; TE: number;
+    build: string;
+    advanceRate: number;
+    teams: number;
+    advancing: number;
+  }>;
+  currentCombo: { QB: number; RB: number; WR: number; TE: number };
+  populationSize: number;
+  totalTeams?: number;
+  seasonsUsed?: string[];
+  lowSample?: boolean;
+  filterDataAvailable: boolean;
+  baseline?: number;
+};
+
+export function useFilterAdvanceRate() {
+  const { state, isStarted } = useDraft();
+  const picks = picksForFilter(state);
+
+  return useQuery<FilterAdvanceRateResponse>({
+    queryKey: ['filter-advance-rate', state.picks.length, state.currentRound],
+    queryFn: async () => {
+      const res = await fetch('/api/draft/filter-advance-rate', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          picks,
+          currentRound: state.currentRound,
+          totalRounds: state.totalRounds,
+        }),
+      });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      return res.json();
+    },
+    enabled: isStarted,
+    staleTime: Infinity,
+  });
+}
+
+export function useFilterPositionOptions() {
+  const { state, isStarted } = useDraft();
+  const picks = picksForFilter(state);
+
+  return useQuery<FilterPositionOptionsResponse>({
+    queryKey: ['filter-position-options', state.picks.length, state.currentRound],
+    queryFn: async () => {
+      const res = await fetch('/api/draft/filter-position-options', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          picks,
+          currentRound: state.currentRound,
+          totalRounds: state.totalRounds,
+        }),
+      });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      return res.json();
+    },
+    enabled: isStarted,
+    staleTime: Infinity,
+  });
+}
+
+export function useFilterTopBuilds() {
+  const { state, isStarted } = useDraft();
+  const picks = picksForFilter(state);
+
+  return useQuery<FilterTopBuildsResponse>({
+    queryKey: ['filter-top-builds', state.picks.length, state.totalRounds],
+    queryFn: async () => {
+      const res = await fetch('/api/draft/filter-top-builds', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          picks,
+          currentRound: state.currentRound,
+          totalRounds: state.totalRounds,
+        }),
+      });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      return res.json();
+    },
+    enabled: isStarted,
+    staleTime: Infinity,
+  });
+}
+
 // Player list — cached for the session (Sleeper NFL snapshot)
 export function useAdpData() {
   return useQuery({
@@ -68,7 +204,7 @@ export function useAdpData() {
   });
 }
 
-// Top 3 reachable compositions based on current picks
+// Top 3 reachable compositions based on current picks (legacy composition-lookup)
 export function useTopCompositions() {
   const { state } = useDraft();
   return useQuery({

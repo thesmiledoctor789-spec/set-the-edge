@@ -1,13 +1,14 @@
-import { useTopCompositions } from "@/hooks/use-draft-api";
+import { useFilterTopBuilds } from "@/hooks/use-draft-api";
 import { getPositionColorClass } from "@/lib/utils";
 import { TrendingUp } from "lucide-react";
 
 const TRUE_BASELINE = 16.67;
 
 export function ScenarioPreview() {
-  const { data, isLoading } = useTopCompositions();
+  const { data, isLoading } = useFilterTopBuilds();
 
   const comps = data?.topCompositions ?? [];
+  const populationSize = data?.populationSize ?? 0;
 
   return (
     <div className="glass-panel rounded-2xl p-5 h-full flex flex-col">
@@ -15,6 +16,11 @@ export function ScenarioPreview() {
         <h3 className="text-lg font-display font-semibold flex items-center gap-2">
           <TrendingUp className="w-5 h-5 text-primary" /> Top Reachable Builds
         </h3>
+        {populationSize > 0 && (
+          <span className="text-[10px] text-muted-foreground/60 font-medium">
+            {populationSize.toLocaleString()} teams
+          </span>
+        )}
       </div>
 
       {isLoading ? (
@@ -57,19 +63,24 @@ export function ScenarioPreview() {
                         </span>
                       ))}
                     </div>
+                    {comp.teams > 0 && (
+                      <p className="text-[10px] text-muted-foreground/50 mt-0.5">
+                        {comp.teams.toLocaleString()} teams
+                      </p>
+                    )}
                   </div>
                 </div>
                 <div className="text-right">
                   <p className={`text-xl font-display font-bold ${isAbove ? "text-success" : "text-foreground"}`}>
                     {comp.advanceRate.toFixed(1)}%
                   </p>
-                  <p className="text-[10px] text-muted-foreground">R1 AR</p>
+                  <p className="text-[10px] text-muted-foreground">Filtered AR</p>
                 </div>
               </div>
             );
           })}
           <p className="text-[10px] text-muted-foreground/50 pt-1 text-right">
-            Baseline {TRUE_BASELINE.toFixed(2)}% · min 200 teams
+            Baseline {TRUE_BASELINE.toFixed(2)}% · min 200 teams · BBM II–V
           </p>
         </div>
       )}

@@ -1,9 +1,28 @@
-import { useReactiveAdvanceRates } from "@/hooks/use-draft-api";
+import { useFilterPositionOptions } from "@/hooks/use-draft-api";
 import { getPositionColorClass } from "@/lib/utils";
 import { Target, AlertTriangle } from "lucide-react";
+import type { FilterPositionOption } from "@/hooks/use-draft-api";
+
+function buildRecommendationText(
+  bestOption: FilterPositionOption | undefined,
+  populationSize: number,
+): string {
+  if (!bestOption) return "Log picks to see recommendations.";
+  const pop = populationSize > 0
+    ? `Based on ${populationSize.toLocaleString()} historical teams`
+    : "Based on historical BBM data";
+  const rate = bestOption.advanceRateIfTaken.toFixed(1);
+  const delta = bestOption.delta;
+  if (delta > 0) {
+    return `${pop} — ${bestOption.position} here advances at ${rate}%, +${delta.toFixed(1)}% above baseline.`;
+  } else if (delta < 0) {
+    return `${pop} — ${bestOption.position} here advances at ${rate}%, ${delta.toFixed(1)}% below baseline.`;
+  }
+  return `${pop} — ${bestOption.position} here advances at ${rate}%, matching the 16.7% baseline.`;
+}
 
 export function RecommendationHighlight() {
-  const { data, isLoading, isError } = useReactiveAdvanceRates();
+  const { data, isLoading, isError } = useFilterPositionOptions();
 
   if (isLoading) {
     return (
@@ -24,7 +43,14 @@ export function RecommendationHighlight() {
     );
   }
 
-  const { recommendedPosition, recommendation } = data;
+  const { options, populationSize } = data;
+
+  // Find the Best position (labelled "Best" by the filter engine, falling back to highest non-Avoid rate)
+  const bestOption = options.find(o => o.label === "Best")
+    ?? options.filter(o => o.label !== "Avoid").sort((a, b) => b.advanceRateIfTaken - a.advanceRateIfTaken)[0];
+
+  const recommendedPosition = bestOption?.position ?? "WR";
+  const recommendation = buildRecommendationText(bestOption, populationSize);
 
   return (
     <div className={`rounded-2xl p-1 bg-gradient-to-b from-${getPositionColorClass(recommendedPosition, false).replace('text-', '')}/50 to-transparent`}>
