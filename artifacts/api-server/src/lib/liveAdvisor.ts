@@ -24,11 +24,12 @@ const POPULATION_FLOOR    = 10_000;  // minimum teams for base AR
 const OPT_FLOOR           = 1_000;   // minimum teams for per-option AR
 const ROUND_SPECIFIC_MAX  = 12;
 
-// Minimum composition requirements — builds must meet all four
-const MIN_QB = 2;
-const MIN_RB = 3;
-const MIN_WR = 5;
-const MIN_TE = 2;
+// Minimum composition requirements — builds must meet all criteria
+const MIN_QB         = 2;
+const MIN_RB         = 3;
+const MIN_WR         = 5;
+const MIN_TE         = 2;
+const MIN_BUILD_TEAMS = 2500;   // builds with fewer historical teams excluded
 
 type Position = "QB" | "RB" | "WR" | "TE";
 const POSITIONS: Position[] = ["QB", "RB", "WR", "TE"];
@@ -78,12 +79,11 @@ export interface LiveAdvisorResponse {
 }
 
 // ─── Labeling ─────────────────────────────────────────────────────────────────
-// Labels are absolute (vs 16.67% baseline), NOT relative to each other.
-// Multiple options can share any label — prevents rabbit-holing into one pick.
+// "Best" is exclusively the highest-AR option. Everything else is rated vs baseline.
 
-function assignLabel(rate: number): PickLabel {
+function assignLabel(rate: number, maxRate: number): PickLabel {
+  if (rate >= maxRate) return "Best";      // only the top option gets Best
   const d = rate - BASELINE;
-  if (d >= 2.0)  return "Best";
   if (d >= 0.5)  return "Above Average";
   if (d >= -0.5) return "Average";
   return "Below Average";
@@ -101,7 +101,8 @@ function countsByPosition(picks: PickForFilter[]): Record<Position, number> {
 }
 
 function meetsMinimums(c: CompositionResult): boolean {
-  return c.QB >= MIN_QB && c.RB >= MIN_RB && c.WR >= MIN_WR && c.TE >= MIN_TE;
+  return c.QB >= MIN_QB && c.RB >= MIN_RB && c.WR >= MIN_WR && c.TE >= MIN_TE
+      && c.teams >= MIN_BUILD_TEAMS;
 }
 
 // ─── Condition builders ───────────────────────────────────────────────────────
@@ -379,12 +380,18 @@ export function computeLiveAdvisor(
       position: pos,
       advanceRate: parseFloat(optRate.toFixed(2)),
       delta: parseFloat((optRate - BASELINE).toFixed(2)),
-      label: assignLabel(optRate),
+      label: "Best",    // placeholder — assigned after all 4 computed
       sampleSize: optCount,
       topBuild: optTopBuild,
       topBuildAdvanceRate: optTopBuildAR,
       compositionNeeded,
     });
+  }
+
+  // Assign labels: exactly one "Best" (highest AR), rest rated vs baseline
+  const maxRate = Math.max(...rawOptions.map(o => o.advanceRate));
+  for (const opt of rawOptions) {
+    opt.label = assignLabel(opt.advanceRate, maxRate);
   }
 
   rawOptions.sort((a, b) => b.advanceRate - a.advanceRate);

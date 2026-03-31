@@ -1,18 +1,18 @@
 import { motion } from "framer-motion";
 import { useDraft } from "@/context/DraftContext";
-import { useFilterAdvanceRate } from "@/hooks/use-draft-api";
+import { useLiveAdvisor } from "@/hooks/use-draft-api";
 import { formatPercentage, getAdvanceRateColorClass, calculateOverallPick } from "@/lib/utils";
-import { TrendingUp, Clock, AlertCircle, Target, AlertTriangle } from "lucide-react";
+import { TrendingUp, Clock, AlertCircle, Target } from "lucide-react";
 
 export function MetricsHeader() {
   const { state } = useDraft();
-  const { data: rates, isLoading, isError } = useFilterAdvanceRate();
+  const { data, isLoading, isError } = useLiveAdvisor();
 
   const currentPickOverall = calculateOverallPick(state.currentRound, state.draftPosition, state.totalTeams);
   const picksLeft = state.totalRounds - state.picks.length;
 
-  const isLowSample = rates?.lowSample === true;
-  const populationSize = rates?.populationSize ?? 0;
+  const advanceRate  = data?.currentAdvanceRate ?? null;
+  const sampleCount  = data?.matchingTeams ?? 0;
 
   return (
     <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
@@ -22,42 +22,33 @@ export function MetricsHeader() {
           <TrendingUp className="w-4 h-4 text-primary" />
           Predicted Advance Rate
         </p>
-        
+
         {isLoading ? (
           <div className="h-12 w-24 bg-muted/50 rounded-lg animate-pulse mt-1"></div>
-        ) : isError ? (
+        ) : isError || advanceRate === null ? (
           <div className="flex items-center gap-2 text-destructive mt-2">
             <AlertCircle className="w-5 h-5" />
             <span className="text-sm">Data unavailable</span>
           </div>
-        ) : isLowSample ? (
-          <div className="flex items-start gap-2 mt-2">
-            <AlertTriangle className="w-5 h-5 text-yellow-400 shrink-0 mt-0.5" />
-            <div>
-              <p className="text-sm font-semibold text-yellow-400">Low sample</p>
-              <p className="text-[10px] text-muted-foreground/70 mt-0.5">
-                Only {populationSize.toLocaleString()} historical teams — showing baseline
-              </p>
-            </div>
-          </div>
         ) : (
           <div>
-            <motion.div 
-              key={rates?.predictedAdvanceRate}
+            <motion.div
+              key={advanceRate}
               initial={{ scale: 0.9, opacity: 0 }}
               animate={{ scale: 1, opacity: 1 }}
-              className={`text-5xl font-display font-black tracking-tighter ${getAdvanceRateColorClass(rates?.predictedAdvanceRate || 0).split(' ')[0]}`}
+              className={`text-5xl font-display font-black tracking-tighter ${getAdvanceRateColorClass(advanceRate).split(' ')[0]}`}
             >
-              {formatPercentage(rates?.predictedAdvanceRate)}
+              {formatPercentage(advanceRate)}
             </motion.div>
-            {populationSize > 0 && (
+            {sampleCount > 0 && (
               <p className="text-[10px] text-muted-foreground/60 mt-1 font-medium">
-                {populationSize.toLocaleString()} historical teams
+                {sampleCount.toLocaleString()} historical teams
               </p>
             )}
           </div>
         )}
-        {!isLowSample && !isError && !isLoading && (
+
+        {!isError && !isLoading && advanceRate !== null && (
           <p className="text-[10px] text-muted-foreground/40 mt-1 font-medium uppercase tracking-wider">
             BBM II–V filter data
           </p>
@@ -87,7 +78,7 @@ export function MetricsHeader() {
           <span className="text-sm text-muted-foreground font-medium">picks left</span>
         </div>
         <div className="w-full h-1.5 bg-secondary rounded-full mt-3 overflow-hidden">
-          <motion.div 
+          <motion.div
             className="h-full bg-primary"
             initial={{ width: 0 }}
             animate={{ width: `${(state.picks.length / state.totalRounds) * 100}%` }}
