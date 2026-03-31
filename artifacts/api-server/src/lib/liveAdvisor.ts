@@ -203,48 +203,41 @@ function getReliableConditions(picks: PickForFilter[], seasons?: string[]): {
            count: full.count, advanceRate: BASELINE, filterMode: "unconstrained" };
 }
 
-// ─── Per-option AR with progressive broadening ────────────────────────────────
-// This is the fix for the "WR never recommended" bug.
-// We try progressively broader conditions until we get ≥ OPT_FLOOR teams,
-// ensuring every option gets a meaningful advance rate even for unusual paths.
+// ─── Per-option AR (mirrors post-pick computeLiveAdvisor logic exactly) ────────
+// By simulating getReliableConditions with the hypothetical pick already made,
+// the option card AR will always match the predicted AR shown after picking.
 
 function getOptionRate(
-  hyp: FilterCondition | null,
-  reliable: FilterCondition[],
-  smart: FilterCondition[],
-  firstOnly: FilterCondition[],
-  fallbackRate: number,
+  pos: Position,
+  picks: PickForFilter[],
+  currentRound: number,
+  totalRounds: number,
   seasons?: string[],
 ): { rate: number; count: number } {
-  const test = (conds: FilterCondition[]) => {
-    const all = hyp ? [...conds, hyp] : conds;
-    return applyFilters(all, seasons);
-  };
+  const newPicks = [...picks, { position: pos, round: currentRound }];
+  const {
+    conditions: hypConds,
+    firstOnlyConditions: hypFirstOnly,
+    smartConditions: hypSmart,
+    count: hypCount,
+    advanceRate: hypRate,
+    filterMode: hypMode,
+  } = getReliableConditions(newPicks, seasons);
 
-  // 1. Reliable (tightest meaningful base) + hyp
-  const r1 = test(reliable);
-  if (r1.count >= OPT_FLOOR) return { rate: r1.advanceRate, count: r1.count };
-
-  // 2. Smart + hyp
-  if (smart.length > 0) {
-    const r2 = test(smart);
-    if (r2.count >= OPT_FLOOR) return { rate: r2.advanceRate, count: r2.count };
+  // Mirror the isGenericFiltering logic from computeLiveAdvisor
+  const isGeneric = hypMode === "unconstrained" && newPicks.length > 0;
+  if (isGeneric) {
+    const hypotheticalCounts = countsByPosition(newPicks);
+    const buildConds =
+      hypFirstOnly.length > 0 ? hypFirstOnly
+      : hypSmart.length > 0  ? hypSmart
+      : hypConds;
+    const compResult = applyFiltersWithCompositions(buildConds, seasons);
+    const build = buildRecommendedBuild(compResult.topCompositions, hypotheticalCounts, totalRounds);
+    if (build) return { rate: build.advanceRate, count: hypCount };
   }
 
-  // 3. First-only + hyp
-  if (firstOnly.length > 0) {
-    const r3 = test(firstOnly);
-    if (r3.count >= OPT_FLOOR) return { rate: r3.advanceRate, count: r3.count };
-  }
-
-  // 4. Just the hypothetical condition alone (broadest informative signal)
-  if (hyp) {
-    const r4 = applyFilters([hyp], seasons);
-    if (r4.count >= OPT_FLOOR) return { rate: r4.advanceRate, count: r4.count };
-  }
-
-  // 5. True fallback — no differentiation available
-  return { rate: fallbackRate, count: 0 };
+  return { rate: hypRate, count: hypCount };
 }
 
 // ─── Best achievable build ────────────────────────────────────────────────────
@@ -358,9 +351,9 @@ export function computeLiveAdvisor(
   for (const pos of POSITIONS) {
     const hyp = hypotheticalCondition(picks, pos, currentRound);
 
-    // Progressive broadening ensures WR/TE get meaningful rates even in unusual drafts
+    // Rate mirrors computeLiveAdvisor logic post-pick — option AR == predicted AR after selecting
     const { rate: optRate, count: optCount } = getOptionRate(
-      hyp, reliableConds, smartConds, firstOnlyConds, reliableRate, seasons,
+      pos, picks, currentRound, totalRounds, seasons,
     );
 
     // Get best achievable build for this hypothetical pick
