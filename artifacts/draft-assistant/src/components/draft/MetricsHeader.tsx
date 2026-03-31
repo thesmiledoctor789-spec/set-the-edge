@@ -37,7 +37,7 @@ export function MetricsHeader() {
               key={advanceRate}
               initial={{ scale: 0.9, opacity: 0 }}
               animate={{ scale: 1, opacity: 1 }}
-              className={`text-4xl font-display font-black tracking-tighter truncate ${getAdvanceRateColorClass(advanceRate).split(' ')[0]}`}
+              className={`text-3xl font-display font-black tracking-tighter ${getAdvanceRateColorClass(advanceRate).split(' ')[0]}`}
             >
               {formatPercentage(advanceRate)}
             </motion.div>

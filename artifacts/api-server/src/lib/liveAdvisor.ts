@@ -377,6 +377,16 @@ export function computeLiveAdvisor(
         optTopBuild   = optBuild.build;
         optTopBuildAR = optBuild.advanceRate;
         compositionNeeded = optBuild.remaining;
+      } else if (recommendedBuild) {
+        // optBuild was null (no qualifying build) — fall back to main recommended build
+        optTopBuild   = recommendedBuild.build;
+        optTopBuildAR = recommendedBuild.advanceRate;
+        compositionNeeded = {
+          QB: Math.max(0, recommendedBuild.targetCounts.QB - hypotheticalCounts.QB),
+          RB: Math.max(0, recommendedBuild.targetCounts.RB - hypotheticalCounts.RB),
+          WR: Math.max(0, recommendedBuild.targetCounts.WR - hypotheticalCounts.WR),
+          TE: Math.max(0, recommendedBuild.targetCounts.TE - hypotheticalCounts.TE),
+        };
       }
     } else if (recommendedBuild) {
       // Fall back to current recommended build

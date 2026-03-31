@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { useDraft } from "@/context/DraftContext";
+import { useLiveAdvisor } from "@/hooks/use-draft-api";
 import { getPositionColorClass } from "@/lib/utils";
 import { Trophy, Undo2, RotateCcw, Tag } from "lucide-react";
 
@@ -80,6 +81,7 @@ function weightedAR(teams: SimilarTeam[]): number | null {
 
 export function DraftSummary() {
   const { state, undoLastPick, resetDraft } = useDraft();
+  const { data: advisorData } = useLiveAdvisor();
   const [similarData, setSimilarData] = useState<SimilarTeamsResponse | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -100,8 +102,8 @@ export function DraftSummary() {
   }, [buildStr, state.totalRounds]);
 
   const baselineAR = similarData?.trueBaseline ?? 16.67;
-  const allWithData = similarData?.similarTeams.filter(t => t.r1Teams > 0) ?? [];
-  const overallAR = weightedAR(allWithData);
+  // Use the live advisor's pick-conditioned AR (reflects when picks were made, not just what)
+  const overallAR = advisorData?.currentAdvanceRate ?? null;
   const isAboveBaseline = overallAR !== null && overallAR >= baselineAR;
   const strategyTags = getStrategyTags(state.picks);
 
@@ -152,18 +154,16 @@ export function DraftSummary() {
           </div>
 
           <div className={`rounded-xl px-4 py-3 border ${isAboveBaseline ? "bg-success/5 border-success/20" : overallAR === null ? "bg-secondary/30 border-border/30" : "bg-destructive/5 border-destructive/20"}`}>
-            <p className="text-xs text-muted-foreground font-semibold uppercase tracking-wider mb-2">Historical Advance Rate</p>
-            {loading ? (
+            <p className="text-xs text-muted-foreground font-semibold uppercase tracking-wider mb-2">Predicted Advance Rate</p>
+            {overallAR === null ? (
               <div className="h-10 w-20 bg-muted/50 rounded animate-pulse" />
-            ) : error || overallAR === null ? (
-              <p className="text-2xl font-display font-bold text-muted-foreground">—</p>
             ) : (
               <>
                 <p className={`text-3xl font-display font-bold ${isAboveBaseline ? "text-success" : "text-destructive/80"}`}>
                   {overallAR.toFixed(1)}%
                 </p>
                 <p className="text-xs text-muted-foreground mt-1">
-                  vs {baselineAR.toFixed(1)}% baseline · {allWithData.length} season{allWithData.length !== 1 ? "s" : ""}
+                  vs {baselineAR.toFixed(1)}% baseline · based on pick timing
                 </p>
               </>
             )}

@@ -56,11 +56,18 @@ export function DraftProvider({ children }: { children: ReactNode }) {
         ? (prev.totalTeams - prev.draftPosition + 1) 
         : prev.draftPosition;
 
+      // Compute ordinal (WR1, WR2, …) from picks already logged
+      const posCount = prev.picks.filter(p => p.position === position).length + 1;
+      const ordinalLabel = `${position}${posCount}`;
+      const displayName = playerName
+        ? `${ordinalLabel} - ${playerName}`
+        : ordinalLabel;
+
       const newPick: DraftPick = {
         round: prev.currentRound,
         pick: pickNum,
         position,
-        playerName: playerName || `Unknown ${position}`,
+        playerName: displayName,
       };
 
       const newPicks = [...prev.picks, newPick];

@@ -138,7 +138,7 @@ function PickOptionCard({ opt, isBest }: { opt: LiveAdvisorNextPickOption; isBes
 
 function BuildTargetPanel({ build }: { build: LiveAdvisorRecommendedBuild }) {
   const positions: Array<{ pos: keyof typeof build.targetCounts; color: string }> = [
-    { pos: "QB", color: "text-red-400" },
+    { pos: "QB", color: "text-violet-400" },
     { pos: "RB", color: "text-green-400" },
     { pos: "WR", color: "text-blue-400" },
     { pos: "TE", color: "text-orange-400" },
