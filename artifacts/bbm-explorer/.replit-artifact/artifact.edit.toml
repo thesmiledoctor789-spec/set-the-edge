@@ -1,0 +1,14 @@
+kind = "web"
+previewPath = "/bbm-explorer/"
+title = "BBM Roster Explorer"
+version = "1.0.0"
+id = "artifacts/bbm-explorer"
+router = "path"
+
+[[services]]
+name = "web"
+paths = [ "/bbm-explorer/" ]
+localPort = 5000
+
+[services.development]
+run = "cd artifacts/bbm-explorer && streamlit run bbm_roster_explorer.py --server.port 5000 --server.headless true --server.enableCORS false --server.enableXsrfProtection false --server.baseUrlPath /bbm-explorer"
