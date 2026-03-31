@@ -302,7 +302,7 @@ export function applyFiltersWithCompositions(
     totalTeams: grandTotal,
     seasonsUsed: seasons,
     lowSample: totalCount < LOW_SAMPLE_THRESHOLD,
-    topCompositions: topCompositions.slice(0, 10),
+    topCompositions: topCompositions.slice(0, 50),
   };
 }
 

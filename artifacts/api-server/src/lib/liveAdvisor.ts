@@ -16,6 +16,7 @@ import {
   hypotheticalCondition,
   type CompositionResult,
 } from "./filterEngine.js";
+import { getCompositions } from "./bbmLookup.js";
 
 // ─── Constants ───────────────────────────────────────────────────────────────
 
@@ -104,6 +105,27 @@ function countsByPosition(picks: PickForFilter[]): Record<Position, number> {
 function meetsMinimums(c: CompositionResult): boolean {
   return c.QB >= MIN_QB && c.RB >= MIN_RB && c.WR >= MIN_WR && c.TE >= MIN_TE
       && c.teams >= MIN_BUILD_TEAMS;
+}
+
+/**
+ * Fallback: build CompositionResult[] from the global BBM composition lookup
+ * for the given pick counts. Used when filter-based topCompositions don't contain
+ * any achievable build (e.g. extreme rosters like 3 early QBs).
+ */
+function getGlobalFallbackCompositions(counts: Record<Position, number>, totalRounds: number): CompositionResult[] {
+  return getCompositions(100)
+    .filter(c =>
+      c.QB >= counts.QB && c.RB >= counts.RB &&
+      c.WR >= counts.WR && c.TE >= counts.TE &&
+      (c.QB + c.RB + c.WR + c.TE) === totalRounds
+    )
+    .map(c => ({
+      QB: c.QB, RB: c.RB, WR: c.WR, TE: c.TE,
+      build: `${c.QB}-${c.RB}-${c.WR}-${c.TE}`,
+      teams:       c.r1_teams ?? 0,
+      advancing:   0,
+      advanceRate: c.r1_advance_rate ?? 0,
+    }));
 }
 
 // ─── Condition builders ───────────────────────────────────────────────────────
@@ -233,7 +255,9 @@ function getOptionRate(
       : hypSmart.length > 0  ? hypSmart
       : hypConds;
     const compResult = applyFiltersWithCompositions(buildConds, seasons);
-    const build = buildRecommendedBuild(compResult.topCompositions, hypotheticalCounts, totalRounds);
+    const build =
+      buildRecommendedBuild(compResult.topCompositions, hypotheticalCounts, totalRounds) ??
+      buildRecommendedBuild(getGlobalFallbackCompositions(hypotheticalCounts, totalRounds), hypotheticalCounts, totalRounds);
     if (build) return { rate: build.advanceRate, count: hypCount };
   }
 
@@ -258,7 +282,21 @@ function buildRecommendedBuild(
   const candidates = (withMin.length > 0 ? withMin : withoutMin)
     .sort((a, b) => b.advanceRate - a.advanceRate);
 
-  const best = candidates[0];
+  // Fallback: relax the totalRounds constraint — find any comp that satisfies current
+  // pick counts and whose total <= totalRounds (achievable given remaining rounds).
+  // This handles extreme rosters (e.g. 3 early QBs) where no standard top-N build
+  // sums to exactly totalRounds but realistic builds still exist.
+  const relaxedIsAchievable = (c: CompositionResult) =>
+    c.QB >= counts.QB && c.RB >= counts.RB &&
+    c.WR >= counts.WR && c.TE >= counts.TE &&
+    (c.QB + c.RB + c.WR + c.TE) <= totalRounds;
+
+  const withMinRelaxed    = topComps.filter(c => relaxedIsAchievable(c) && meetsMinimums(c));
+  const withoutMinRelaxed = topComps.filter(relaxedIsAchievable);
+  const relaxedCandidates = (withMinRelaxed.length > 0 ? withMinRelaxed : withoutMinRelaxed)
+    .sort((a, b) => b.advanceRate - a.advanceRate);
+
+  const best = candidates[0] ?? relaxedCandidates[0];
   if (!best) return null;
 
   const remaining: Record<Position, number> = {
@@ -323,7 +361,11 @@ export function computeLiveAdvisor(
     : reliableConds;
 
   const compResult     = applyFiltersWithCompositions(buildConds, seasons);
-  const recommendedBuild = buildRecommendedBuild(compResult.topCompositions, counts, totalRounds);
+  const recommendedBuild =
+    buildRecommendedBuild(compResult.topCompositions, counts, totalRounds) ??
+    (isGenericFiltering
+      ? buildRecommendedBuild(getGlobalFallbackCompositions(counts, totalRounds), counts, totalRounds)
+      : null);
 
   // When generic filtering, show the build's AR instead of the unconstrained baseline
   const displayAdvanceRate =
