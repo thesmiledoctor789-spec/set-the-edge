@@ -232,6 +232,67 @@ export function useTopCompositions() {
   });
 }
 
+// ─── Live Advisor Hook ────────────────────────────────────────────────────────
+
+export type LiveAdvisorNextPickOption = {
+  position: string;
+  advanceRate: number;
+  delta: number;
+  deltaVsCurrent: number;
+  label: "Best" | "Good" | "Neutral" | "Caution" | "Avoid";
+  sampleSize: number;
+  sampleQuality: "strong" | "moderate" | "low" | "insufficient";
+  topBuild: string;
+  topBuildAdvanceRate: number;
+  compositionNeeded: { QB: number; RB: number; WR: number; TE: number };
+};
+
+export type LiveAdvisorCompositionTarget = {
+  build: string;
+  advanceRate: number;
+  teams: number;
+  currentCounts: { QB: number; RB: number; WR: number; TE: number };
+  targetCounts:  { QB: number; RB: number; WR: number; TE: number };
+  remaining:     { QB: number; RB: number; WR: number; TE: number };
+  guidance: string;
+};
+
+export type LiveAdvisorResponse = {
+  phase: "round-specific" | "composition-guide";
+  filterMode: "exact" | "broadened";
+  sampleQuality: "strong" | "moderate" | "low" | "insufficient";
+  matchingTeams: number;
+  currentAdvanceRate: number;
+  baseline: number;
+  nextPickOptions: LiveAdvisorNextPickOption[];
+  compositionTarget?: LiveAdvisorCompositionTarget;
+  filterDataAvailable: boolean;
+};
+
+export function useLiveAdvisor() {
+  const { state, isStarted } = useDraft();
+  const picks = picksForFilter(state);
+
+  return useQuery<LiveAdvisorResponse>({
+    queryKey: ['live-advisor', picksKey(picks), state.currentRound, state.totalRounds],
+    queryFn: async () => {
+      const res = await fetch('/api/draft/live-advisor', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          picks,
+          currentRound: state.currentRound,
+          totalRounds: state.totalRounds,
+        }),
+      });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      return res.json();
+    },
+    enabled: isStarted,
+    staleTime: Infinity,
+  });
+}
+
 // This is a standard GET endpoint, we can use the generated query or standard useQuery
 export function useHistoricalDataRates(seasons?: string[]) {
   // Build query string if seasons are specified

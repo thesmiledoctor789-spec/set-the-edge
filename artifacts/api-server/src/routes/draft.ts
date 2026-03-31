@@ -1244,4 +1244,41 @@ router.get("/historical-data", (req, res) => {
   }
 });
 
+/**
+ * POST /api/draft/live-advisor
+ * Smart pick-by-pick advisor: tests all 4 positions as the next pick, returns
+ * advance rates + top builds for each option. Auto-broadens filters when sample
+ * is small, and switches to composition-guide mode after round 12.
+ */
+router.post("/live-advisor", async (req, res) => {
+  const parsed = parseFilterBody(req.body);
+  if (!parsed) { res.status(400).json({ error: "Invalid request body" }); return; }
+  const { picks, seasons, currentRound, totalRounds } = parsed;
+
+  const available = getLoadedSeasonKeys();
+  if (available.length === 0) {
+    res.json({
+      phase: "round-specific",
+      filterMode: "exact",
+      sampleQuality: "insufficient",
+      matchingTeams: 0,
+      currentAdvanceRate: TRUE_BASELINES.playoffs,
+      baseline: TRUE_BASELINES.playoffs,
+      nextPickOptions: [],
+      filterDataAvailable: false,
+      note: "Filter data not yet generated — run scripts/process-bbm-filter-data.mjs",
+    });
+    return;
+  }
+
+  try {
+    const { computeLiveAdvisor } = await import("../lib/liveAdvisor.js");
+    const result = computeLiveAdvisor(picks, currentRound, totalRounds, seasons);
+    res.json({ ...result, filterDataAvailable: true });
+  } catch (err) {
+    console.error("[live-advisor] Error:", err);
+    res.status(500).json({ error: "Live advisor computation failed", details: String(err) });
+  }
+});
+
 export default router;
