@@ -17,12 +17,11 @@ import { motion, AnimatePresence } from "framer-motion";
 
 function labelStyle(label: string) {
   switch (label) {
-    case "Best":    return "bg-success/15 text-success border-success/40 ring-1 ring-success/20";
-    case "Good":    return "bg-primary/15 text-primary border-primary/40";
-    case "Neutral": return "bg-secondary text-secondary-foreground border-border";
-    case "Caution": return "bg-yellow-500/10 text-yellow-400 border-yellow-500/30";
-    case "Avoid":   return "bg-destructive/10 text-destructive border-destructive/30";
-    default:        return "bg-secondary text-secondary-foreground border-border";
+    case "Best":          return "bg-success/15 text-success border-success/40 ring-1 ring-success/20";
+    case "Above Average": return "bg-primary/15 text-primary border-primary/40";
+    case "Average":       return "bg-secondary text-secondary-foreground border-border";
+    case "Below Average": return "bg-destructive/10 text-destructive border-destructive/30";
+    default:              return "bg-secondary text-secondary-foreground border-border";
   }
 }
 
@@ -67,8 +66,8 @@ function buildNeededStr(c: { QB: number; RB: number; WR: number; TE: number }) {
 // ─── Pick Option Card ─────────────────────────────────────────────────────────
 
 function PickOptionCard({ opt, isBest }: { opt: LiveAdvisorNextPickOption; isBest: boolean }) {
-  const isPositive = opt.deltaVsCurrent > 0.15;
-  const isNegative = opt.deltaVsCurrent < -0.15;
+  const isPositive = opt.delta > 0.15;
+  const isNegative = opt.delta < -0.15;
 
   return (
     <motion.div
@@ -100,7 +99,7 @@ function PickOptionCard({ opt, isBest }: { opt: LiveAdvisorNextPickOption; isBes
               {isPositive  && <ArrowUpRight   className="w-3 h-3" />}
               {isNegative  && <ArrowDownRight className="w-3 h-3" />}
               {!isPositive && !isNegative && <Minus className="w-3 h-3" />}
-              {isPositive ? "+" : ""}{opt.deltaVsCurrent.toFixed(1)}% vs your path
+              {isPositive ? "+" : ""}{opt.delta.toFixed(1)}% vs avg
             </div>
           </div>
         </div>
@@ -334,10 +333,10 @@ export function LiveAdvisorPanel() {
                       <span className="font-bold text-foreground">{bestOption.advanceRate.toFixed(1)}%</span>
                       {" AR"}
                       {bestOption.delta > 0.1
-                        ? <span className="text-success font-semibold"> (+{bestOption.delta.toFixed(1)}% vs baseline)</span>
+                        ? <span className="text-success font-semibold"> (+{bestOption.delta.toFixed(1)}% vs avg)</span>
                         : bestOption.delta < -0.1
-                          ? <span className="text-destructive font-semibold"> ({bestOption.delta.toFixed(1)}%)</span>
-                          : <span className="text-muted-foreground"> (at baseline)</span>
+                          ? <span className="text-destructive font-semibold"> ({bestOption.delta.toFixed(1)}% vs avg)</span>
+                          : <span className="text-muted-foreground"> (at average)</span>
                       }
                       {bestOption.topBuild !== "—" && (
                         <> → targets <span className="font-bold text-primary">{bestOption.topBuild}</span></>

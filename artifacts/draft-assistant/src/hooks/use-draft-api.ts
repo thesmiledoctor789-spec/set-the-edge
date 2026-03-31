@@ -237,9 +237,8 @@ export function useTopCompositions() {
 export type LiveAdvisorNextPickOption = {
   position: string;
   advanceRate: number;
-  delta: number;
-  deltaVsCurrent: number;
-  label: "Best" | "Good" | "Neutral" | "Caution" | "Avoid";
+  delta: number;       // vs 16.67% baseline
+  label: "Best" | "Above Average" | "Average" | "Below Average";
   sampleSize: number;
   topBuild: string;
   topBuildAdvanceRate: number;
