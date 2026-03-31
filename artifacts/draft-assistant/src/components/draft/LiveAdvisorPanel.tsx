@@ -18,7 +18,7 @@ import { motion, AnimatePresence } from "framer-motion";
 function labelStyle(label: string) {
   switch (label) {
     case "Best":          return "bg-success/15 text-success border-success/40 ring-1 ring-success/20";
-    case "Above Average": return "bg-primary/15 text-primary border-primary/40";
+    case "Above Average": return "bg-success/10 text-success border-success/30";
     case "Average":       return "bg-secondary text-secondary-foreground border-border";
     case "Below Average": return "bg-destructive/10 text-destructive border-destructive/30";
     default:              return "bg-secondary text-secondary-foreground border-border";
@@ -29,7 +29,7 @@ function posColorBg(pos: string) {
   switch (pos) {
     case "WR": return "bg-blue-500/20 text-blue-400 border-blue-500/30";
     case "RB": return "bg-green-500/20 text-green-400 border-green-500/30";
-    case "QB": return "bg-red-500/20 text-red-400 border-red-500/30";
+    case "QB": return "bg-violet-500/20 text-violet-400 border-violet-500/30";
     case "TE": return "bg-orange-500/20 text-orange-400 border-orange-500/30";
     default:   return "bg-secondary text-secondary-foreground border-border";
   }
@@ -39,7 +39,7 @@ function posTextColor(pos: string) {
   switch (pos) {
     case "WR": return "text-blue-400";
     case "RB": return "text-green-400";
-    case "QB": return "text-red-400";
+    case "QB": return "text-violet-400";
     case "TE": return "text-orange-400";
     default:   return "text-foreground";
   }

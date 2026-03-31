@@ -92,7 +92,7 @@ export function AddPickAction() {
   }
 
   return (
-    <div className="glass-panel rounded-2xl p-5 border-primary/20">
+    <div className="glass-panel rounded-2xl p-5 border-primary/20 relative z-10">
       <div className="flex items-center justify-between mb-4">
         <h3 className="text-lg font-display font-semibold flex items-center gap-2">
           <Plus className="w-5 h-5 text-primary" /> Log Your Pick
@@ -131,7 +131,7 @@ export function AddPickAction() {
         {showDropdown && filtered.length > 0 && (
           <div 
             ref={dropdownRef}
-            className="absolute z-50 top-full mt-1 left-0 right-0 bg-card border border-border rounded-xl shadow-2xl overflow-hidden"
+            className="absolute z-[200] top-full mt-1 left-0 right-0 bg-card border border-border rounded-xl shadow-2xl overflow-hidden"
           >
             {filtered.map(player => {
               const pos = positionToPickPosition(player.position);

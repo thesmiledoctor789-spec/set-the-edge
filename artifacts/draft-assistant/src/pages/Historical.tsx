@@ -122,11 +122,9 @@ export function Historical() {
             <p className="text-muted-foreground">
               {isLoading ? "Loading..." : (
                 <>
-                  <strong className="text-foreground">{totalTeams?.toLocaleString() ?? "—"} R1 teams</strong> streamed
-                  from Underdog's public data. Advance rate:{" "}
-                  <strong className="text-foreground">16.67%</strong> (top 2 per 12-team room) —
-                  validates against{" "}
-                  <strong className="text-foreground">RotoViz's 16.7% Playoffs baseline ✓</strong>.
+                  <strong className="text-foreground">{totalTeams?.toLocaleString() ?? "—"} R1 teams</strong> from
+                  Underdog's BBM II–V public data. Advance rate:{" "}
+                  <strong className="text-foreground">16.67%</strong> (top 2 advance per 12-team room) ✓
                 </>
               )}
             </p>
@@ -168,8 +166,8 @@ export function Historical() {
                 ))}
               </div>
               <p className="text-xs text-muted-foreground mt-2 max-w-2xl">
-                Source: RotoViz Underdog Best Ball Roster Construction Explorer — BBM II–V (2021–2024).
-                All four seasons validate at 16.67% ≈ 16.7% ✓
+                Source: Underdog Best Ball Mania public data — BBM II–V (2021–2024).
+                All four seasons confirm 16.67% R1 advance rate ✓
               </p>
             </div>
 

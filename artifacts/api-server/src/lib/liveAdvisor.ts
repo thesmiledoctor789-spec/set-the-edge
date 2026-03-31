@@ -74,6 +74,7 @@ export interface LiveAdvisorResponse {
   matchingTeams: number;
   currentAdvanceRate: number;
   baseline: number;
+  isGenericFiltering: boolean;
   recommendedBuild: RecommendedBuild | null;
   nextPickOptions: NextPickOption[];
 }
@@ -321,9 +322,21 @@ export function computeLiveAdvisor(
     filterMode,
   } = getReliableConditions(picks, seasons);
 
-  // ── 2. Always compute recommended build from reliable population ──
-  const compResult     = applyFiltersWithCompositions(reliableConds, seasons);
+  // ── 2. When unconstrained (sample too small), use first-only/smart for build ──
+  // This ensures the build recommendation is personalised to the draft, not global.
+  const isGenericFiltering = filterMode === "unconstrained" && picks.length > 0;
+  const buildConds = isGenericFiltering
+    ? (firstOnlyConds.length > 0 ? firstOnlyConds : smartConds.length > 0 ? smartConds : reliableConds)
+    : reliableConds;
+
+  const compResult     = applyFiltersWithCompositions(buildConds, seasons);
   const recommendedBuild = buildRecommendedBuild(compResult.topCompositions, counts, totalRounds);
+
+  // When generic filtering, show the build's AR instead of the unconstrained baseline
+  const displayAdvanceRate =
+    isGenericFiltering && recommendedBuild
+      ? recommendedBuild.advanceRate
+      : reliableRate;
 
   // ── 3. Composition-guide phase (rounds 13+) ──
   if (phase === "composition-guide") {
@@ -331,8 +344,9 @@ export function computeLiveAdvisor(
       phase,
       filterMode,
       matchingTeams: reliableCount,
-      currentAdvanceRate: reliableRate,
+      currentAdvanceRate: displayAdvanceRate,
       baseline: BASELINE,
+      isGenericFiltering,
       recommendedBuild,
       nextPickOptions: [],
     };
@@ -400,8 +414,9 @@ export function computeLiveAdvisor(
     phase,
     filterMode,
     matchingTeams: reliableCount,
-    currentAdvanceRate: reliableRate,
+    currentAdvanceRate: displayAdvanceRate,
     baseline: BASELINE,
+    isGenericFiltering,
     recommendedBuild,
     nextPickOptions: rawOptions,
   };

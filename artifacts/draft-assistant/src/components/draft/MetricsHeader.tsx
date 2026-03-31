@@ -11,8 +11,9 @@ export function MetricsHeader() {
   const currentPickOverall = calculateOverallPick(state.currentRound, state.draftPosition, state.totalTeams);
   const picksLeft = state.totalRounds - state.picks.length;
 
-  const advanceRate  = data?.currentAdvanceRate ?? null;
-  const sampleCount  = data?.matchingTeams ?? 0;
+  const advanceRate       = data?.currentAdvanceRate ?? null;
+  const sampleCount       = data?.matchingTeams ?? 0;
+  const isGenericFiltering = data?.isGenericFiltering ?? false;
 
   return (
     <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
@@ -31,20 +32,24 @@ export function MetricsHeader() {
             <span className="text-sm">Data unavailable</span>
           </div>
         ) : (
-          <div>
+          <div className="min-w-0">
             <motion.div
               key={advanceRate}
               initial={{ scale: 0.9, opacity: 0 }}
               animate={{ scale: 1, opacity: 1 }}
-              className={`text-5xl font-display font-black tracking-tighter ${getAdvanceRateColorClass(advanceRate).split(' ')[0]}`}
+              className={`text-4xl font-display font-black tracking-tighter truncate ${getAdvanceRateColorClass(advanceRate).split(' ')[0]}`}
             >
               {formatPercentage(advanceRate)}
             </motion.div>
-            {sampleCount > 0 && (
+            {isGenericFiltering ? (
+              <p className="text-[10px] text-muted-foreground/60 mt-1 font-medium">
+                build-based estimate
+              </p>
+            ) : sampleCount > 0 ? (
               <p className="text-[10px] text-muted-foreground/60 mt-1 font-medium">
                 {sampleCount.toLocaleString()} historical teams
               </p>
-            )}
+            ) : null}
           </div>
         )}
 

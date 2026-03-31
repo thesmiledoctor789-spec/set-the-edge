@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { useDraft } from "@/context/DraftContext";
 import { getPositionColorClass } from "@/lib/utils";
-import { Trophy, Undo2, RotateCcw } from "lucide-react";
+import { Trophy, Undo2, RotateCcw, Tag } from "lucide-react";
 
 type SimilarTeam = {
   season: string;
@@ -25,21 +25,7 @@ type SimilarTeamsResponse = {
   trueBaseline: number;
 };
 
-type SeasonRow = {
-  key: string;
-  label: string;
-  year: number;
-  team: SimilarTeam | null;
-};
-
-const SEASON_ORDER = ["BBM2", "BBM3", "BBM4", "BBM5"];
-const SEASON_LABELS: Record<string, string> = {
-  BBM2: "BBM II (2021)",
-  BBM3: "BBM III (2022)",
-  BBM4: "BBM IV (2023)",
-  BBM5: "BBM V (2024)",
-};
-const SEASON_YEARS: Record<string, number> = { BBM2: 2021, BBM3: 2022, BBM4: 2023, BBM5: 2024 };
+type StrategyTag = { label: string; color: string };
 
 function buildFromPicks(picks: Array<{ position: string }>) {
   const counts = { QB: 0, RB: 0, WR: 0, TE: 0 };
@@ -50,9 +36,46 @@ function buildFromPicks(picks: Array<{ position: string }>) {
   return counts;
 }
 
-function fmtAR(rate: number | null | undefined): string {
-  if (rate == null) return "—";
-  return `${rate.toFixed(1)}%`;
+function getStrategyTags(picks: Array<{ position: string; round: number }>): StrategyTag[] {
+  const tags: StrategyTag[] = [];
+
+  const firstRound = (pos: string) => {
+    const p = picks.find(pk => pk.position === pos);
+    return p ? p.round : null;
+  };
+
+  const countInRounds = (pos: string, maxRound: number) =>
+    picks.filter(p => p.position === pos && p.round <= maxRound).length;
+
+  const rb1 = firstRound("RB");
+  const wr1 = firstRound("WR");
+  const qb1 = firstRound("QB");
+  const te1 = firstRound("TE");
+
+  if (rb1 === 1)                             tags.push({ label: "Hero RB",      color: "bg-green-500/15 text-green-400 border-green-500/30" });
+  if (rb1 === null || (rb1 && rb1 >= 7))     tags.push({ label: "Zero RB",      color: "bg-blue-500/15 text-blue-400 border-blue-500/30" });
+  if (countInRounds("WR", 4) >= 3)           tags.push({ label: "WR Heavy",     color: "bg-blue-500/15 text-blue-400 border-blue-500/30" });
+  if (qb1 !== null && qb1 <= 3)             tags.push({ label: "Elite QB",     color: "bg-violet-500/15 text-violet-400 border-violet-500/30" });
+  if (qb1 !== null && qb1 >= 10)            tags.push({ label: "Late QB",      color: "bg-violet-500/15 text-violet-400 border-violet-500/30" });
+  if (te1 !== null && te1 <= 3)             tags.push({ label: "TE Premium",   color: "bg-orange-500/15 text-orange-400 border-orange-500/30" });
+  if (te1 === null || (te1 && te1 >= 9))    tags.push({ label: "Late TE",      color: "bg-orange-500/15 text-orange-400 border-orange-500/30" });
+  if (wr1 !== null && wr1 === 1)            tags.push({ label: "WR1 Early",    color: "bg-blue-500/15 text-blue-400 border-blue-500/30" });
+
+  if (tags.length === 0)                     tags.push({ label: "Balanced",     color: "bg-secondary text-secondary-foreground border-border" });
+
+  return tags;
+}
+
+function weightedAR(teams: SimilarTeam[]): number | null {
+  let totalWeight = 0;
+  let weightedSum = 0;
+  for (const t of teams) {
+    if (t.r1Teams > 0) {
+      weightedSum += t.r1AdvanceRate * t.r1Teams;
+      totalWeight += t.r1Teams;
+    }
+  }
+  return totalWeight > 0 ? weightedSum / totalWeight : null;
 }
 
 export function DraftSummary() {
@@ -77,14 +100,10 @@ export function DraftSummary() {
   }, [buildStr, state.totalRounds]);
 
   const baselineAR = similarData?.trueBaseline ?? 16.67;
-
-  // Group by season, pick the best match per season (exact first, then lowest distance)
-  const seasonRows: SeasonRow[] = SEASON_ORDER.map(key => {
-    const teams = similarData?.similarTeams.filter(t => t.season === key) ?? [];
-    const exact = teams.find(t => t.isExact);
-    const best = exact ?? teams.sort((a, b) => a.distance - b.distance)[0] ?? null;
-    return { key, label: SEASON_LABELS[key], year: SEASON_YEARS[key], team: best };
-  });
+  const allWithData = similarData?.similarTeams.filter(t => t.r1Teams > 0) ?? [];
+  const overallAR = weightedAR(allWithData);
+  const isAboveBaseline = overallAR !== null && overallAR >= baselineAR;
+  const strategyTags = getStrategyTags(state.picks);
 
   return (
     <div className="min-h-[calc(100vh-80px)] flex flex-col gap-6">
@@ -117,84 +136,57 @@ export function DraftSummary() {
           </div>
         </div>
 
-        <div className="bg-primary/5 border border-primary/20 rounded-xl px-4 py-3 mb-6 flex items-center gap-4">
-          <div>
-            <p className="text-xs text-muted-foreground font-semibold uppercase tracking-wider">Your Build</p>
-            <p className="text-2xl font-display font-bold text-primary">{buildStr}</p>
+        {/* Build + Overall AR */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-6">
+          <div className="bg-primary/5 border border-primary/20 rounded-xl px-4 py-3">
+            <p className="text-xs text-muted-foreground font-semibold uppercase tracking-wider mb-2">Your Build</p>
+            <p className="text-3xl font-display font-bold text-primary mb-2">{buildStr}</p>
+            <div className="flex gap-3">
+              {(["QB", "RB", "WR", "TE"] as const).map(pos => (
+                <div key={pos} className="text-center">
+                  <p className={`text-[10px] font-bold uppercase tracking-wider ${getPositionColorClass(pos, false)}`}>{pos}</p>
+                  <p className="text-lg font-display font-bold text-foreground">{build[pos]}</p>
+                </div>
+              ))}
+            </div>
           </div>
-          <div className="flex gap-3 flex-wrap">
-            {(["QB", "RB", "WR", "TE"] as const).map(pos => (
-              <div key={pos} className="text-center">
-                <p className={`text-xs font-bold uppercase tracking-wider ${getPositionColorClass(pos, false)}`}>{pos}</p>
-                <p className="text-xl font-display font-bold text-foreground">{build[pos]}</p>
-              </div>
-            ))}
+
+          <div className={`rounded-xl px-4 py-3 border ${isAboveBaseline ? "bg-success/5 border-success/20" : overallAR === null ? "bg-secondary/30 border-border/30" : "bg-destructive/5 border-destructive/20"}`}>
+            <p className="text-xs text-muted-foreground font-semibold uppercase tracking-wider mb-2">Historical Advance Rate</p>
+            {loading ? (
+              <div className="h-10 w-20 bg-muted/50 rounded animate-pulse" />
+            ) : error || overallAR === null ? (
+              <p className="text-2xl font-display font-bold text-muted-foreground">—</p>
+            ) : (
+              <>
+                <p className={`text-3xl font-display font-bold ${isAboveBaseline ? "text-success" : "text-destructive/80"}`}>
+                  {overallAR.toFixed(1)}%
+                </p>
+                <p className="text-xs text-muted-foreground mt-1">
+                  vs {baselineAR.toFixed(1)}% baseline · {allWithData.length} season{allWithData.length !== 1 ? "s" : ""}
+                </p>
+              </>
+            )}
           </div>
         </div>
 
-        <h3 className="text-sm font-bold text-muted-foreground uppercase tracking-wider mb-3">How Your Build Stacks Up</h3>
-
-        {loading ? (
-          <div className="space-y-3 animate-pulse">
-            {[...Array(4)].map((_, i) => (
-              <div key={i} className="h-16 bg-secondary/50 rounded-xl" />
+        {/* Strategy Tags */}
+        <div className="mb-2">
+          <div className="flex items-center gap-2 mb-3">
+            <Tag className="w-4 h-4 text-muted-foreground" />
+            <h3 className="text-sm font-bold text-muted-foreground uppercase tracking-wider">Draft Strategy</h3>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            {strategyTags.map(tag => (
+              <span
+                key={tag.label}
+                className={`px-3 py-1.5 rounded-full text-xs font-bold border ${tag.color}`}
+              >
+                {tag.label}
+              </span>
             ))}
           </div>
-        ) : error ? (
-          <div className="text-sm text-destructive/80 bg-destructive/10 rounded-xl p-4">
-            Could not load historical data.
-          </div>
-        ) : (
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            {seasonRows.map(row => {
-              const t = row.team;
-              const ar = t?.r1AdvanceRate ?? null;
-              const isAbove = ar != null && ar >= baselineAR;
-              const isExact = t?.isExact ?? false;
-              return (
-                <div
-                  key={row.key}
-                  className={`rounded-xl p-4 border ${isExact ? "border-primary/30 bg-primary/5" : "border-border/40 bg-secondary/20"}`}
-                >
-                  <div className="flex items-start justify-between">
-                    <div>
-                      <p className="text-xs font-bold text-muted-foreground uppercase tracking-wider">{row.label}</p>
-                      {t ? (
-                        <p className={`text-xs mt-0.5 font-mono ${isExact ? "text-primary font-bold" : "text-muted-foreground"}`}>
-                          {t.QB}-{t.RB}-{t.WR}-{t.TE}
-                          {!isExact && <span className="ml-1 text-muted-foreground/50">(±{t.distance})</span>}
-                          {isExact && <span className="ml-1 text-primary/60">exact</span>}
-                        </p>
-                      ) : (
-                        <p className="text-xs mt-0.5 text-muted-foreground/50">No match found</p>
-                      )}
-                    </div>
-                    <div className="text-right">
-                      {ar != null ? (
-                        <>
-                          <p className={`text-2xl font-display font-bold ${isAbove ? "text-success" : "text-destructive/80"}`}>
-                            {fmtAR(ar)}
-                          </p>
-                          <p className="text-[10px] text-muted-foreground">R1 advance rate</p>
-                          {t?.r2AdvanceRate != null && (
-                            <p className="text-[10px] text-muted-foreground mt-0.5">R2: {fmtAR(t.r2AdvanceRate)}</p>
-                          )}
-                        </>
-                      ) : (
-                        <p className="text-lg text-muted-foreground font-display font-bold">—</p>
-                      )}
-                    </div>
-                  </div>
-                  {t && t.r1Teams > 0 && (
-                    <p className="text-[10px] text-muted-foreground/50 mt-2">
-                      {t.r1Teams.toLocaleString()} teams · baseline {baselineAR.toFixed(1)}%
-                    </p>
-                  )}
-                </div>
-              );
-            })}
-          </div>
-        )}
+        </div>
       </div>
     </div>
   );
