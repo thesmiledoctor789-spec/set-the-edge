@@ -1,7 +1,16 @@
+import { useState, useEffect } from "react";
 import { useLiveAdvisor } from "@/hooks/use-draft-api";
 import { getPositionColorClass } from "@/lib/utils";
-import type { LiveAdvisorNextPickOption, LiveAdvisorCompositionTarget } from "@/hooks/use-draft-api";
-import { ArrowUpRight, ArrowDownRight, Minus, Target, Layers, AlertTriangle, TrendingUp, Info } from "lucide-react";
+import type {
+  LiveAdvisorNextPickOption,
+  LiveAdvisorRecommendedBuild,
+  LiveAdvisorFilterMode,
+} from "@/hooks/use-draft-api";
+import {
+  ArrowUpRight, ArrowDownRight, Minus,
+  Target, Layers, AlertTriangle, TrendingUp, CheckCircle2,
+  Zap, BarChart3,
+} from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
@@ -17,35 +26,6 @@ function labelStyle(label: string) {
   }
 }
 
-function sampleDot(q: string) {
-  switch (q) {
-    case "strong":      return "bg-success";
-    case "moderate":    return "bg-yellow-400";
-    case "low":         return "bg-orange-400";
-    case "insufficient":return "bg-destructive";
-    default:            return "bg-muted";
-  }
-}
-
-function sampleLabel(q: string) {
-  switch (q) {
-    case "strong":      return "Strong sample";
-    case "moderate":    return "Moderate sample";
-    case "low":         return "Low sample";
-    case "insufficient":return "Thin data";
-    default:            return "";
-  }
-}
-
-function buildNeededStr(c: { QB: number; RB: number; WR: number; TE: number }) {
-  const parts: string[] = [];
-  if (c.QB > 0) parts.push(`${c.QB}QB`);
-  if (c.RB > 0) parts.push(`${c.RB}RB`);
-  if (c.WR > 0) parts.push(`${c.WR}WR`);
-  if (c.TE > 0) parts.push(`${c.TE}TE`);
-  return parts.join(" · ") || "Build complete";
-}
-
 function posColorBg(pos: string) {
   switch (pos) {
     case "WR": return "bg-blue-500/20 text-blue-400 border-blue-500/30";
@@ -56,22 +36,39 @@ function posColorBg(pos: string) {
   }
 }
 
-// ─── Sub-components ───────────────────────────────────────────────────────────
-
-function SampleQualityBar({ quality, count }: { quality: string; count: number }) {
-  return (
-    <div className="flex items-center gap-1.5">
-      <div className={`w-1.5 h-1.5 rounded-full shrink-0 ${sampleDot(quality)}`} />
-      <span className="text-[10px] text-muted-foreground/70">
-        {count.toLocaleString()} teams · {sampleLabel(quality)}
-      </span>
-    </div>
-  );
+function posTextColor(pos: string) {
+  switch (pos) {
+    case "WR": return "text-blue-400";
+    case "RB": return "text-green-400";
+    case "QB": return "text-red-400";
+    case "TE": return "text-orange-400";
+    default:   return "text-foreground";
+  }
 }
 
+function filterModeLabel(mode: LiveAdvisorFilterMode): string | null {
+  switch (mode) {
+    case "smart":        return "early-round filters";
+    case "first-only":   return "first-pick filters";
+    case "unconstrained":return "baseline";
+    default:             return null;
+  }
+}
+
+function buildNeededStr(c: { QB: number; RB: number; WR: number; TE: number }) {
+  const parts: string[] = [];
+  if (c.QB > 0) parts.push(`${c.QB}QB`);
+  if (c.RB > 0) parts.push(`${c.RB}RB`);
+  if (c.WR > 0) parts.push(`${c.WR}WR`);
+  if (c.TE > 0) parts.push(`${c.TE}TE`);
+  return parts.join(" · ") || "Complete";
+}
+
+// ─── Pick Option Card ─────────────────────────────────────────────────────────
+
 function PickOptionCard({ opt, isBest }: { opt: LiveAdvisorNextPickOption; isBest: boolean }) {
-  const isPositive = opt.deltaVsCurrent > 0.1;
-  const isNegative = opt.deltaVsCurrent < -0.1;
+  const isPositive = opt.deltaVsCurrent > 0.15;
+  const isNegative = opt.deltaVsCurrent < -0.15;
 
   return (
     <motion.div
@@ -84,7 +81,7 @@ function PickOptionCard({ opt, isBest }: { opt: LiveAdvisorNextPickOption; isBes
           : "border-border bg-background/60 hover:border-border/80"
         }`}
     >
-      {/* Header row */}
+      {/* Header */}
       <div className="flex items-center justify-between gap-3">
         <div className="flex items-center gap-2.5">
           <div className={`w-11 h-11 rounded-xl flex items-center justify-center font-display font-black text-base border ${posColorBg(opt.position)}`}>
@@ -100,8 +97,8 @@ function PickOptionCard({ opt, isBest }: { opt: LiveAdvisorNextPickOption; isBes
             <div className={`flex items-center text-xs font-bold gap-0.5 ${
               isPositive ? "text-success" : isNegative ? "text-destructive" : "text-muted-foreground"
             }`}>
-              {isPositive && <ArrowUpRight className="w-3 h-3" />}
-              {isNegative && <ArrowDownRight className="w-3 h-3" />}
+              {isPositive  && <ArrowUpRight   className="w-3 h-3" />}
+              {isNegative  && <ArrowDownRight className="w-3 h-3" />}
               {!isPositive && !isNegative && <Minus className="w-3 h-3" />}
               {isPositive ? "+" : ""}{opt.deltaVsCurrent.toFixed(1)}% vs your path
             </div>
@@ -113,7 +110,7 @@ function PickOptionCard({ opt, isBest }: { opt: LiveAdvisorNextPickOption; isBes
         </span>
       </div>
 
-      {/* Top build for this route */}
+      {/* Top build path */}
       {opt.topBuild !== "—" && (
         <div className="flex items-center gap-2 bg-background/80 rounded-xl px-3 py-2 border border-border/60">
           <TrendingUp className="w-3.5 h-3.5 text-primary shrink-0" />
@@ -127,22 +124,21 @@ function PickOptionCard({ opt, isBest }: { opt: LiveAdvisorNextPickOption; isBes
         </div>
       )}
 
-      {/* Remaining composition needed */}
-      <div className="flex items-center justify-between gap-2">
-        <div className="flex items-center gap-1.5 min-w-0">
-          <Layers className="w-3 h-3 text-muted-foreground/50 shrink-0" />
-          <span className="text-[10px] text-muted-foreground/70 truncate">
-            Still need: <span className="text-foreground/80 font-semibold">{buildNeededStr(opt.compositionNeeded)}</span>
-          </span>
-        </div>
-        <SampleQualityBar quality={opt.sampleQuality} count={opt.sampleSize} />
+      {/* Still need */}
+      <div className="flex items-center gap-1.5 min-w-0">
+        <Layers className="w-3 h-3 text-muted-foreground/50 shrink-0" />
+        <span className="text-[10px] text-muted-foreground/70 truncate">
+          Still need: <span className="text-foreground/80 font-semibold">{buildNeededStr(opt.compositionNeeded)}</span>
+        </span>
       </div>
     </motion.div>
   );
 }
 
-function CompositionGuideView({ target }: { target: LiveAdvisorCompositionTarget }) {
-  const positions: Array<{ pos: keyof typeof target.targetCounts; color: string }> = [
+// ─── Build Target Panel ───────────────────────────────────────────────────────
+
+function BuildTargetPanel({ build }: { build: LiveAdvisorRecommendedBuild }) {
+  const positions: Array<{ pos: keyof typeof build.targetCounts; color: string }> = [
     { pos: "QB", color: "text-red-400" },
     { pos: "RB", color: "text-green-400" },
     { pos: "WR", color: "text-blue-400" },
@@ -150,49 +146,62 @@ function CompositionGuideView({ target }: { target: LiveAdvisorCompositionTarget
   ];
 
   return (
-    <div className="glass-panel rounded-2xl p-6 flex flex-col gap-5">
+    <div className="glass-panel rounded-2xl p-5 flex flex-col gap-5">
+      {/* Build header */}
       <div className="flex items-start justify-between gap-4">
         <div>
-          <h3 className="text-sm font-bold text-muted-foreground uppercase tracking-widest mb-1">Build Target</h3>
+          <h3 className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest mb-1">
+            {build.isOnTrack ? "Target Build" : "Adjusted Target"}
+          </h3>
           <div className="flex items-baseline gap-2">
-            <span className="text-4xl font-display font-black text-foreground">{target.build}</span>
-            <span className="text-sm text-success font-semibold">{target.advanceRate.toFixed(1)}% AR</span>
+            <span className="text-4xl font-display font-black text-foreground">{build.build}</span>
+            <span className="text-sm text-success font-semibold">{build.advanceRate.toFixed(1)}% AR</span>
           </div>
-          <p className="text-xs text-muted-foreground mt-1">{target.teams.toLocaleString()} historical teams</p>
+          <p className="text-xs text-muted-foreground mt-0.5">{build.teams.toLocaleString()} historical teams</p>
         </div>
-        <div className="w-12 h-12 rounded-2xl bg-primary/10 border border-primary/20 flex items-center justify-center shrink-0">
-          <Target className="w-6 h-6 text-primary" />
+        <div className={`w-12 h-12 rounded-2xl flex items-center justify-center shrink-0 border
+          ${build.isOnTrack ? "bg-primary/10 border-primary/20" : "bg-yellow-500/10 border-yellow-500/20"}`}>
+          {build.isOnTrack
+            ? <Target className="w-6 h-6 text-primary" />
+            : <AlertTriangle className="w-6 h-6 text-yellow-400" />
+          }
         </div>
       </div>
 
-      <div className="grid grid-cols-4 gap-3">
+      {/* Slot progress grid */}
+      <div className="grid grid-cols-4 gap-2.5">
         {positions.map(({ pos, color }) => {
-          const current = target.currentCounts[pos];
-          const goal    = target.targetCounts[pos];
-          const needed  = target.remaining[pos];
+          const current = build.currentCounts[pos];
+          const goal    = build.targetCounts[pos];
+          const needed  = build.remaining[pos];
           const done    = needed === 0;
+          const over    = current > goal;
 
           return (
-            <div key={pos} className={`rounded-xl p-3 flex flex-col items-center gap-1 border ${
-              done ? "border-success/30 bg-success/5" : "border-border bg-background/60"
-            }`}>
+            <div key={pos} className={`rounded-xl p-3 flex flex-col items-center gap-1 border
+              ${over ? "border-yellow-500/40 bg-yellow-500/5"
+                : done ? "border-success/30 bg-success/5"
+                : "border-border bg-background/60"
+              }`}
+            >
               <span className={`text-xs font-bold uppercase tracking-wider ${color}`}>{pos}</span>
               <span className="text-2xl font-display font-black text-foreground">{current}</span>
-              <span className="text-[10px] text-muted-foreground">/ {goal} target</span>
-              {done
-                ? <span className="text-[10px] text-success font-bold">✓ Done</span>
-                : <span className="text-[10px] text-orange-400 font-semibold">+{needed} more</span>
+              <span className="text-[10px] text-muted-foreground">/ {goal}</span>
+              {over
+                ? <span className="text-[10px] text-yellow-400 font-bold">+{current - goal} over</span>
+                : done
+                  ? <span className="text-[10px] text-success font-bold flex items-center gap-0.5"><CheckCircle2 className="w-2.5 h-2.5" /> Done</span>
+                  : <span className="text-[10px] text-muted-foreground/70 font-semibold">+{needed} more</span>
               }
             </div>
           );
         })}
       </div>
 
-      <div className="bg-primary/5 border border-primary/20 rounded-xl px-4 py-3">
-        <div className="flex items-start gap-2">
-          <Info className="w-3.5 h-3.5 text-primary mt-0.5 shrink-0" />
-          <p className="text-sm text-foreground/80 leading-relaxed">{target.guidance}</p>
-        </div>
+      {/* Guidance */}
+      <div className={`rounded-xl px-4 py-3 border
+        ${build.isOnTrack ? "bg-primary/5 border-primary/20" : "bg-yellow-500/5 border-yellow-500/20"}`}>
+        <p className="text-sm text-foreground/80 leading-relaxed">{build.guidance}</p>
       </div>
     </div>
   );
@@ -200,8 +209,16 @@ function CompositionGuideView({ target }: { target: LiveAdvisorCompositionTarget
 
 // ─── Main Component ───────────────────────────────────────────────────────────
 
+type Tab = "picks" | "build";
+
 export function LiveAdvisorPanel() {
   const { data, isLoading, isError } = useLiveAdvisor();
+  const [activeTab, setActiveTab] = useState<Tab>("picks");
+
+  // Auto-switch to build tab in composition-guide phase
+  useEffect(() => {
+    if (data?.phase === "composition-guide") setActiveTab("build");
+  }, [data?.phase]);
 
   if (isLoading) {
     return (
@@ -228,11 +245,14 @@ export function LiveAdvisorPanel() {
     );
   }
 
-  const bestOption = data.nextPickOptions[0];
-  const recommendedPos = bestOption?.position ?? "WR";
+  const bestOption      = data.nextPickOptions[0];
+  const recommendedPos  = bestOption?.position ?? "WR";
+  const modeLabel       = filterModeLabel(data.filterMode);
+  const isComposition   = data.phase === "composition-guide";
 
   return (
     <div className="flex flex-col gap-4">
+
       {/* ── Status bar ── */}
       <div className="glass-panel rounded-2xl px-5 py-3.5 flex flex-wrap items-center gap-x-5 gap-y-2">
         <div>
@@ -243,82 +263,125 @@ export function LiveAdvisorPanel() {
         </div>
         <div className="w-px h-8 bg-border/60 hidden sm:block" />
         <div>
-          <span className="text-[10px] text-muted-foreground uppercase tracking-widest font-semibold block">Matching teams</span>
-          <span className="text-base font-bold text-foreground">{data.matchingTeams.toLocaleString()}</span>
+          <span className="text-[10px] text-muted-foreground uppercase tracking-widest font-semibold block">Sample</span>
+          <span className="text-base font-bold text-foreground">{data.matchingTeams.toLocaleString()} teams</span>
         </div>
-        <div className="w-px h-8 bg-border/60 hidden sm:block" />
-        <div className="flex items-center gap-1.5">
-          <div className={`w-2 h-2 rounded-full ${sampleDot(data.sampleQuality)}`} />
-          <span className="text-xs text-muted-foreground font-medium capitalize">{data.sampleQuality} sample</span>
-          {data.filterMode === "broadened" && (
-            <span className="text-[10px] font-semibold text-yellow-400 bg-yellow-400/10 border border-yellow-400/20 px-1.5 py-0.5 rounded-md ml-1">
-              broadened
+        {modeLabel && (
+          <>
+            <div className="w-px h-8 bg-border/60 hidden sm:block" />
+            <span className="text-[10px] font-semibold text-muted-foreground/70 bg-secondary/60 border border-border/60 px-2 py-1 rounded-md capitalize">
+              {modeLabel}
             </span>
-          )}
-        </div>
+          </>
+        )}
         <div className="ml-auto hidden sm:flex items-center gap-1.5">
           <span className="text-[10px] text-muted-foreground/50 font-medium">BBM II–V · 16.7% baseline</span>
         </div>
       </div>
 
-      {/* ── Recommended pick banner (round-specific phase) ── */}
-      {data.phase === "round-specific" && bestOption && (
-        <div className={`rounded-2xl p-1 bg-gradient-to-r from-${getPositionColorClass(recommendedPos, false).replace("text-", "")}/30 to-transparent`}>
-          <div className="glass-panel rounded-[14px] px-5 py-3.5 flex items-center gap-4">
-            <div className={`w-14 h-14 rounded-xl flex items-center justify-center font-display font-black text-xl border ${posColorBg(recommendedPos)}`}>
-              {recommendedPos}
+      {/* ── Tabs (only in round-specific phase) ── */}
+      {!isComposition && (
+        <div className="flex gap-1 p-1 bg-secondary/40 rounded-xl border border-border/40">
+          <button
+            onClick={() => setActiveTab("picks")}
+            className={`flex-1 flex items-center justify-center gap-1.5 py-2 px-3 rounded-lg text-xs font-semibold transition-colors
+              ${activeTab === "picks"
+                ? "bg-background text-foreground shadow-sm border border-border/60"
+                : "text-muted-foreground hover:text-foreground/70"}`}
+          >
+            <Zap className="w-3 h-3" />
+            Next Pick
+          </button>
+          <button
+            onClick={() => setActiveTab("build")}
+            className={`flex-1 flex items-center justify-center gap-1.5 py-2 px-3 rounded-lg text-xs font-semibold transition-colors
+              ${activeTab === "build"
+                ? "bg-background text-foreground shadow-sm border border-border/60"
+                : "text-muted-foreground hover:text-foreground/70"}`}
+          >
+            <BarChart3 className="w-3 h-3" />
+            Build Target
+            {data.recommendedBuild && !data.recommendedBuild.isOnTrack && (
+              <span className="w-1.5 h-1.5 rounded-full bg-yellow-400 shrink-0" />
+            )}
+          </button>
+        </div>
+      )}
+
+      <AnimatePresence mode="wait">
+
+        {/* ── Next Pick tab ── */}
+        {!isComposition && activeTab === "picks" && (
+          <motion.div
+            key="picks-tab"
+            initial={{ opacity: 0, y: 4 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -4 }}
+            className="flex flex-col gap-3"
+          >
+            {/* Recommended pick banner */}
+            {bestOption && (
+              <div className={`rounded-2xl p-1 bg-gradient-to-r from-${getPositionColorClass(recommendedPos, false).replace("text-", "")}/25 to-transparent`}>
+                <div className="glass-panel rounded-[14px] px-5 py-3.5 flex items-center gap-4">
+                  <div className={`w-14 h-14 rounded-xl flex items-center justify-center font-display font-black text-xl border ${posColorBg(recommendedPos)}`}>
+                    {recommendedPos}
+                  </div>
+                  <div className="flex-1 min-w-0">
+                    <p className="text-xs text-muted-foreground/70 uppercase tracking-widest font-semibold mb-0.5">Recommended</p>
+                    <p className="text-foreground font-medium leading-snug text-sm">
+                      <span className={`font-bold ${posTextColor(recommendedPos)}`}>{recommendedPos}</span>
+                      {" "}→{" "}
+                      <span className="font-bold text-foreground">{bestOption.advanceRate.toFixed(1)}%</span>
+                      {" AR"}
+                      {bestOption.delta > 0.1
+                        ? <span className="text-success font-semibold"> (+{bestOption.delta.toFixed(1)}% vs baseline)</span>
+                        : bestOption.delta < -0.1
+                          ? <span className="text-destructive font-semibold"> ({bestOption.delta.toFixed(1)}%)</span>
+                          : <span className="text-muted-foreground"> (at baseline)</span>
+                      }
+                      {bestOption.topBuild !== "—" && (
+                        <> → targets <span className="font-bold text-primary">{bestOption.topBuild}</span></>
+                      )}
+                    </p>
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {/* Pick option cards */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <AnimatePresence mode="popLayout">
+                {data.nextPickOptions.map((opt, i) => (
+                  <PickOptionCard key={opt.position} opt={opt} isBest={i === 0} />
+                ))}
+              </AnimatePresence>
             </div>
-            <div className="flex-1 min-w-0">
-              <p className="text-xs text-muted-foreground/70 uppercase tracking-widest font-semibold mb-0.5">Recommended next pick</p>
-              <p className="text-foreground font-medium leading-snug text-sm">
-                {recommendedPos} advances at <span className="font-bold text-foreground">{bestOption.advanceRate.toFixed(1)}%</span>
-                {bestOption.delta > 0
-                  ? <span className="text-success font-semibold"> (+{bestOption.delta.toFixed(1)}% vs baseline)</span>
-                  : bestOption.delta < 0
-                    ? <span className="text-destructive font-semibold"> ({bestOption.delta.toFixed(1)}% vs baseline)</span>
-                    : <span className="text-muted-foreground"> (at baseline)</span>
-                }
-                {bestOption.topBuild !== "—" && (
-                  <> — targets a <span className="font-bold text-primary">{bestOption.topBuild}</span> build</>
-                )}
-              </p>
-            </div>
-          </div>
-        </div>
-      )}
+          </motion.div>
+        )}
 
-      {/* ── Round-specific: 4 pick option cards ── */}
-      {data.phase === "round-specific" && (
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <AnimatePresence mode="popLayout">
-            {data.nextPickOptions.map((opt, i) => (
-              <PickOptionCard
-                key={opt.position}
-                opt={opt}
-                isBest={i === 0}
-              />
-            ))}
-          </AnimatePresence>
-        </div>
-      )}
+        {/* ── Build Target tab ── */}
+        {(isComposition || activeTab === "build") && (
+          <motion.div
+            key="build-tab"
+            initial={{ opacity: 0, y: 4 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -4 }}
+          >
+            {data.recommendedBuild
+              ? <BuildTargetPanel build={data.recommendedBuild} />
+              : (
+                <div className="glass-panel rounded-2xl p-6 flex flex-col items-center gap-3 text-center">
+                  <Target className="w-8 h-8 text-muted-foreground/40" />
+                  <p className="text-sm text-muted-foreground">
+                    Build target will appear after your first few picks.
+                  </p>
+                </div>
+              )
+            }
+          </motion.div>
+        )}
 
-      {/* ── Composition-guide: target build view ── */}
-      {data.phase === "composition-guide" && data.compositionTarget && (
-        <CompositionGuideView target={data.compositionTarget} />
-      )}
-
-      {/* Low sample warning */}
-      {(data.sampleQuality === "low" || data.sampleQuality === "insufficient") && (
-        <div className="flex items-start gap-2.5 bg-yellow-500/5 border border-yellow-500/20 rounded-xl px-4 py-3">
-          <AlertTriangle className="w-4 h-4 text-yellow-400 mt-0.5 shrink-0" />
-          <p className="text-xs text-muted-foreground leading-relaxed">
-            <span className="font-semibold text-yellow-400">Small sample:</span> fewer teams match your exact draft path.
-            {data.filterMode === "broadened"
-              ? " Filters have been broadened to ±1–2 rounds for reliability."
-              : " Consider that rates may vary with more data."}
-          </p>
-        </div>
-      )}
+      </AnimatePresence>
     </div>
   );
 }

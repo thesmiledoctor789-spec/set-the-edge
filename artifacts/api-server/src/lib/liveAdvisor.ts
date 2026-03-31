@@ -1,7 +1,11 @@
 /**
  * liveAdvisor.ts
- * Smart pick-by-pick advisor that wraps filterEngine with auto-broadening,
- * per-option composition lookups, and phase switching (round-specific → composition-guide).
+ * Smart pick-by-pick advisor with:
+ * - 10K-team population floor for all advance rate displays
+ * - Tiered filter broadening: exact → smart (first-of-pos + early rounds) → first-only → unconstrained
+ * - Always-present recommended build target (best achievable given current picks)
+ * - Build locking: target only changes if user exceeds a position's slot
+ * - Phase switch to composition-guide after round 12
  */
 
 import type { FilterCondition, PickForFilter } from "./filterEngine.js";
@@ -10,35 +14,44 @@ import {
   applyFiltersWithCompositions,
   picksToConditions,
   hypotheticalCondition,
+  type CompositionResult,
 } from "./filterEngine.js";
 
 // ─── Constants ───────────────────────────────────────────────────────────────
 
 const BASELINE = 16.67;
-const STRONG_SAMPLE  = 2000;
-const MODERATE_SAMPLE = 500;
-const LOW_SAMPLE      = 200;
-const ROUND_SPECIFIC_MAX = 12;   // switch to composition-guide after this round
+const POPULATION_FLOOR  = 10_000;  // minimum teams needed for displayed AR
+const OPT_FALLBACK_FLOOR = 1_000;  // below this per-option, fall back to base rate
+const ROUND_SPECIFIC_MAX = 12;
 
 type Position = "QB" | "RB" | "WR" | "TE";
 const POSITIONS: Position[] = ["QB", "RB", "WR", "TE"];
 
+// Fields tracked in the binary format
+const KNOWN_ROUND_FIELDS = new Set([
+  "wr1_round","wr2_round","wr3_round","wr4_round","wr5_round","wr6_round",
+  "rb1_round","rb2_round","rb3_round","rb4_round","rb5_round","rb6_round",
+  "qb1_round","qb2_round","qb3_round",
+  "te1_round","te2_round","te3_round",
+]);
+
 // ─── Types ───────────────────────────────────────────────────────────────────
+
+export type FilterMode = "exact" | "smart" | "first-only" | "unconstrained";
 
 export interface NextPickOption {
   position: Position;
   advanceRate: number;
   delta: number;           // vs 16.7% baseline
-  deltaVsCurrent: number;  // vs filtered-population advance rate
+  deltaVsCurrent: number;  // vs current-path reliable AR
   label: "Best" | "Good" | "Neutral" | "Caution" | "Avoid";
   sampleSize: number;
-  sampleQuality: "strong" | "moderate" | "low" | "insufficient";
-  topBuild: string;        // e.g. "1-5-9-2"
+  topBuild: string;
   topBuildAdvanceRate: number;
   compositionNeeded: { QB: number; RB: number; WR: number; TE: number };
 }
 
-export interface CompositionTarget {
+export interface RecommendedBuild {
   build: string;
   advanceRate: number;
   teams: number;
@@ -46,38 +59,30 @@ export interface CompositionTarget {
   targetCounts:  { QB: number; RB: number; WR: number; TE: number };
   remaining:     { QB: number; RB: number; WR: number; TE: number };
   guidance: string;
+  isOnTrack: boolean;     // all current counts fit within the target
 }
 
 export interface LiveAdvisorResponse {
   phase: "round-specific" | "composition-guide";
-  filterMode: "exact" | "broadened";
-  sampleQuality: "strong" | "moderate" | "low" | "insufficient";
+  filterMode: FilterMode;
   matchingTeams: number;
   currentAdvanceRate: number;
   baseline: number;
+  recommendedBuild: RecommendedBuild | null;
   nextPickOptions: NextPickOption[];
-  compositionTarget?: CompositionTarget;
 }
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
 
-function getSampleQuality(n: number): "strong" | "moderate" | "low" | "insufficient" {
-  if (n >= STRONG_SAMPLE)   return "strong";
-  if (n >= MODERATE_SAMPLE) return "moderate";
-  if (n >= LOW_SAMPLE)      return "low";
-  return "insufficient";
-}
-
 function assignLabel(rate: number, maxRate: number): "Best" | "Good" | "Neutral" | "Caution" | "Avoid" {
-  if (rate === maxRate)       return "Best";
+  if (rate === maxRate)     return "Best";
   const gap = maxRate - rate;
-  if (gap <= 0.5)             return "Good";
-  if (gap <= 2.0)             return "Neutral";
-  if (gap <= 4.0)             return "Caution";
+  if (gap <= 0.5)           return "Good";
+  if (gap <= 2.0)           return "Neutral";
+  if (gap <= 4.0)           return "Caution";
   return "Avoid";
 }
 
-/** Sum current position counts from picks made so far. */
 function countsByPosition(picks: PickForFilter[]): Record<Position, number> {
   const c: Record<Position, number> = { QB: 0, RB: 0, WR: 0, TE: 0 };
   for (const p of picks) {
@@ -87,13 +92,16 @@ function countsByPosition(picks: PickForFilter[]): Record<Position, number> {
   return c;
 }
 
+// ─── Tiered condition builders ────────────────────────────────────────────────
+
 /**
- * Broaden conditions when sample is too small.
- * - Picks ≥4 rounds ago  → use lte with +2 slack
- * - Picks 2–3 rounds ago → use lte with +1 slack
- * - Picks 0–1 rounds ago → keep exact eq
+ * "Smart" conditions — keeps the picks that matter most for predicting outcomes:
+ *   • First of each position (WR1, RB1, QB1, TE1): always exact — round matters a lot
+ *   • Round ≤ 6, positional rank ≤ 3: exact
+ *   • Round 7–9, positional rank ≤ 2: broadened to lte+2
+ *   • Everything else: omitted (late WR8 round doesn't change outcome much)
  */
-function broadenConditions(picks: PickForFilter[], currentRound: number): FilterCondition[] {
+function buildSmartConditions(picks: PickForFilter[]): FilterCondition[] {
   const counts: Record<string, number> = { QB: 0, RB: 0, WR: 0, TE: 0 };
   const conditions: FilterCondition[] = [];
 
@@ -102,24 +110,133 @@ function broadenConditions(picks: PickForFilter[], currentRound: number): Filter
     if (!pos || !(pos in counts)) continue;
     counts[pos]++;
     const nth = counts[pos];
-    const fieldKey = `${pos.toLowerCase()}${nth}_round`;
+    const field = `${pos.toLowerCase()}${nth}_round`;
+    if (!KNOWN_ROUND_FIELDS.has(field)) continue;
 
-    const dist = currentRound - pick.round;
-    let op: FilterCondition["op"] = "eq";
-    let value = pick.round;
+    const isFirst     = nth === 1;
+    const isEarly     = pick.round <= 6;
+    const isMid       = pick.round >= 7 && pick.round <= 9;
 
-    if (dist >= 4) {
-      op = "lte";
-      value = Math.min(pick.round + 2, 18);
-    } else if (dist >= 2) {
-      op = "lte";
-      value = Math.min(pick.round + 1, 18);
+    if (isFirst || (isEarly && nth <= 3)) {
+      conditions.push({ field, op: "eq", value: pick.round });
+    } else if (isMid && nth <= 2) {
+      conditions.push({ field, op: "lte", value: Math.min(pick.round + 2, 18) });
     }
+    // Rounds 10+ for non-first picks: omitted
+  }
+  return conditions;
+}
 
-    conditions.push({ field: fieldKey, op, value });
+/** Only the first of each position taken — widest informative filter. */
+function buildFirstOnlyConditions(picks: PickForFilter[]): FilterCondition[] {
+  const seen = new Set<string>();
+  const conditions: FilterCondition[] = [];
+  for (const pick of picks) {
+    const pos = pick.position?.toUpperCase();
+    if (!pos || seen.has(pos)) continue;
+    seen.add(pos);
+    const field = `${pos.toLowerCase()}1_round`;
+    if (!KNOWN_ROUND_FIELDS.has(field)) continue;
+    conditions.push({ field, op: "eq", value: pick.round });
+  }
+  return conditions;
+}
+
+// ─── Reliable-condition resolver ──────────────────────────────────────────────
+
+/** Return the tightest set of conditions that still yields ≥ POPULATION_FLOOR teams. */
+function getReliableConditions(picks: PickForFilter[], seasons?: string[]): {
+  conditions: FilterCondition[];
+  count: number;
+  advanceRate: number;
+  filterMode: FilterMode;
+} {
+  if (picks.length === 0) {
+    const r = applyFilters([], seasons);
+    return { conditions: [], count: r.count, advanceRate: r.advanceRate, filterMode: "unconstrained" };
   }
 
-  return conditions;
+  // 1. Exact
+  const exactConds  = picksToConditions(picks);
+  const exactResult = applyFilters(exactConds, seasons);
+  if (exactResult.count >= POPULATION_FLOOR) {
+    return { conditions: exactConds, count: exactResult.count,
+             advanceRate: exactResult.advanceRate, filterMode: "exact" };
+  }
+
+  // 2. Smart — first-of-pos + early rounds
+  const smartConds = buildSmartConditions(picks);
+  if (smartConds.length > 0) {
+    const smartResult = applyFilters(smartConds, seasons);
+    if (smartResult.count >= POPULATION_FLOOR) {
+      return { conditions: smartConds, count: smartResult.count,
+               advanceRate: smartResult.advanceRate, filterMode: "smart" };
+    }
+  }
+
+  // 3. First of each position only
+  const firstConds = buildFirstOnlyConditions(picks);
+  if (firstConds.length > 0) {
+    const firstResult = applyFilters(firstConds, seasons);
+    if (firstResult.count >= POPULATION_FLOOR) {
+      return { conditions: firstConds, count: firstResult.count,
+               advanceRate: firstResult.advanceRate, filterMode: "first-only" };
+    }
+  }
+
+  // 4. Unconstrained — fall back to overall baseline
+  const full = applyFilters([], seasons);
+  return { conditions: [], count: full.count, advanceRate: BASELINE, filterMode: "unconstrained" };
+}
+
+// ─── Best achievable build ────────────────────────────────────────────────────
+
+function buildRecommendedBuild(
+  topComps: CompositionResult[],
+  counts: Record<Position, number>,
+  totalRounds: number,
+): RecommendedBuild | null {
+  // Filter to builds that are: achievable (≥ current counts in each slot) and total == totalRounds
+  const achievable = topComps
+    .filter(c =>
+      c.QB >= counts.QB && c.RB >= counts.RB &&
+      c.WR >= counts.WR && c.TE >= counts.TE &&
+      (c.QB + c.RB + c.WR + c.TE) === totalRounds
+    )
+    .sort((a, b) => b.advanceRate - a.advanceRate);
+
+  const best = achievable[0];
+  if (!best) return null;
+
+  const remaining: Record<Position, number> = {
+    QB: Math.max(0, best.QB - counts.QB),
+    RB: Math.max(0, best.RB - counts.RB),
+    WR: Math.max(0, best.WR - counts.WR),
+    TE: Math.max(0, best.TE - counts.TE),
+  };
+
+  const parts: string[] = [];
+  if (remaining.QB > 0) parts.push(`${remaining.QB} more QB`);
+  if (remaining.RB > 0) parts.push(`${remaining.RB} more RB`);
+  if (remaining.WR > 0) parts.push(`${remaining.WR} more WR`);
+  if (remaining.TE > 0) parts.push(`${remaining.TE} more TE`);
+
+  const isOnTrack =
+    counts.QB <= best.QB && counts.RB <= best.RB &&
+    counts.WR <= best.WR && counts.TE <= best.TE;
+
+  return {
+    build: best.build,
+    advanceRate: best.advanceRate,
+    teams: best.teams,
+    currentCounts: { QB: counts.QB, RB: counts.RB, WR: counts.WR, TE: counts.TE },
+    targetCounts:  { QB: best.QB,   RB: best.RB,   WR: best.WR,   TE: best.TE   },
+    remaining,
+    guidance: parts.length > 0
+      ? `Draft ${parts.join(", ")} to hit your ${best.build} target.`
+      : "You've hit the target — keep selecting the best available players.",
+    isOnTrack,
+  };
 }
 
 // ─── Main export ─────────────────────────────────────────────────────────────
@@ -133,129 +250,99 @@ export function computeLiveAdvisor(
   const phase: "round-specific" | "composition-guide" =
     currentRound <= ROUND_SPECIFIC_MAX ? "round-specific" : "composition-guide";
 
-  // ── 1. Compute base conditions with optional broadening ──
-  let conditions = picksToConditions(picks);
-  let baseResult = applyFilters(conditions, seasons);
-  let filterMode: "exact" | "broadened" = "exact";
+  const counts = countsByPosition(picks);
 
-  if (baseResult.count < MODERATE_SAMPLE && picks.length > 0) {
-    const broadConds = broadenConditions(picks, currentRound);
-    const broadResult = applyFilters(broadConds, seasons);
-    if (broadResult.count >= LOW_SAMPLE) {
-      conditions = broadConds;
-      baseResult = broadResult;
-      filterMode = "broadened";
-    }
-  }
+  // ── 1. Get reliable base conditions (≥ 10K teams) ──
+  const { conditions: reliableConds, count: reliableCount, advanceRate: reliableRate, filterMode } =
+    getReliableConditions(picks, seasons);
 
-  const baseRate = baseResult.count > 0 ? baseResult.advanceRate : BASELINE;
-  const sampleQuality = getSampleQuality(baseResult.count);
+  // ── 2. Always compute the best achievable build from the reliable population ──
+  const compResult = applyFiltersWithCompositions(reliableConds, seasons);
+  const recommendedBuild = buildRecommendedBuild(compResult.topCompositions, counts, totalRounds);
 
-  // ── 2. Composition-guide phase ──
+  // ── 3. Composition-guide phase (rounds 13+): just return build target ──
   if (phase === "composition-guide") {
-    const compResult = applyFiltersWithCompositions(conditions, seasons);
-    const counts = countsByPosition(picks);
-
-    const best = compResult.topCompositions
-      .filter(c => (c.QB + c.RB + c.WR + c.TE) === totalRounds)
-      .sort((a, b) => b.advanceRate - a.advanceRate)[0];
-
-    let compositionTarget: CompositionTarget | undefined;
-    if (best) {
-      const remaining: Record<Position, number> = {
-        QB: Math.max(0, best.QB - counts.QB),
-        RB: Math.max(0, best.RB - counts.RB),
-        WR: Math.max(0, best.WR - counts.WR),
-        TE: Math.max(0, best.TE - counts.TE),
-      };
-      const parts: string[] = [];
-      if (remaining.QB > 0) parts.push(`${remaining.QB} more QB`);
-      if (remaining.RB > 0) parts.push(`${remaining.RB} more RB`);
-      if (remaining.WR > 0) parts.push(`${remaining.WR} more WR`);
-      if (remaining.TE > 0) parts.push(`${remaining.TE} more TE`);
-
-      compositionTarget = {
-        build: best.build,
-        advanceRate: best.advanceRate,
-        teams: best.teams,
-        currentCounts: { QB: counts.QB, RB: counts.RB, WR: counts.WR, TE: counts.TE },
-        targetCounts:  { QB: best.QB, RB: best.RB, WR: best.WR, TE: best.TE },
-        remaining,
-        guidance: parts.length > 0
-          ? `Aim to draft ${parts.join(", ")} in your remaining picks.`
-          : "You're on target — just pick the best available players.",
-      };
-    }
-
     return {
       phase,
       filterMode,
-      sampleQuality,
-      matchingTeams: baseResult.count,
-      currentAdvanceRate: baseRate,
+      matchingTeams: reliableCount,
+      currentAdvanceRate: reliableRate,
       baseline: BASELINE,
+      recommendedBuild,
       nextPickOptions: [],
-      compositionTarget,
     };
   }
 
-  // ── 3. Round-specific phase: test each position as next pick ──
-  const nextPickOptions: NextPickOption[] = [];
+  // ── 4. Round-specific: test each position as next pick ──
+  const rawOptions: NextPickOption[] = [];
 
   for (const pos of POSITIONS) {
     const hyp = hypotheticalCondition(picks, pos, currentRound);
-    const testConds = hyp ? [...conditions, hyp] : conditions;
-
-    // Get advance rate for this hypothetical next pick
+    // Use reliable conditions as base so we have a meaningful starting population
+    const testConds = hyp ? [...reliableConds, hyp] : reliableConds;
     const testResult = applyFilters(testConds, seasons);
-    const optRate = testResult.count > 0 ? testResult.advanceRate : baseRate;
 
-    // Get top build if this pick is taken
-    const compResult = applyFiltersWithCompositions(testConds, seasons);
-    const topComp = compResult.topCompositions
-      .filter(c => (c.QB + c.RB + c.WR + c.TE) === totalRounds)
-      .sort((a, b) => b.advanceRate - a.advanceRate)[0];
+    // If option-level count drops below fallback floor, use the base reliable rate
+    // (no meaningful differentiation at that point — the AR will be close to base)
+    const hasEnoughForOption = testResult.count >= OPT_FALLBACK_FLOOR;
+    const optRate = hasEnoughForOption
+      ? testResult.advanceRate
+      : reliableRate;
 
-    // Composition still needed after this pick to reach the top build
+    // Get best achievable build for this hypothetical pick
     const hypotheticalCounts = countsByPosition([...picks, { position: pos, round: currentRound }]);
-    const compositionNeeded: Record<Position, number> = { QB: 0, RB: 0, WR: 0, TE: 0 };
-    if (topComp) {
-      compositionNeeded.QB = Math.max(0, topComp.QB - hypotheticalCounts.QB);
-      compositionNeeded.RB = Math.max(0, topComp.RB - hypotheticalCounts.RB);
-      compositionNeeded.WR = Math.max(0, topComp.WR - hypotheticalCounts.WR);
-      compositionNeeded.TE = Math.max(0, topComp.TE - hypotheticalCounts.TE);
+    let optTopBuild = "—";
+    let optTopBuildAR = 0;
+    let compositionNeeded: Record<Position, number> = { QB: 0, RB: 0, WR: 0, TE: 0 };
+
+    if (hasEnoughForOption) {
+      const optCompResult = applyFiltersWithCompositions(testConds, seasons);
+      const optBuild = buildRecommendedBuild(optCompResult.topCompositions, hypotheticalCounts, totalRounds);
+      if (optBuild) {
+        optTopBuild = optBuild.build;
+        optTopBuildAR = optBuild.advanceRate;
+        compositionNeeded = optBuild.remaining;
+      }
+    } else if (recommendedBuild) {
+      // Fall back to what the current recommended build says is still needed
+      optTopBuild = recommendedBuild.build;
+      optTopBuildAR = recommendedBuild.advanceRate;
+      compositionNeeded = {
+        QB: Math.max(0, recommendedBuild.targetCounts.QB - hypotheticalCounts.QB),
+        RB: Math.max(0, recommendedBuild.targetCounts.RB - hypotheticalCounts.RB),
+        WR: Math.max(0, recommendedBuild.targetCounts.WR - hypotheticalCounts.WR),
+        TE: Math.max(0, recommendedBuild.targetCounts.TE - hypotheticalCounts.TE),
+      };
     }
 
-    nextPickOptions.push({
+    rawOptions.push({
       position: pos,
-      advanceRate: optRate,
+      advanceRate: parseFloat(optRate.toFixed(2)),
       delta: parseFloat((optRate - BASELINE).toFixed(2)),
-      deltaVsCurrent: parseFloat((optRate - baseRate).toFixed(2)),
-      label: "Best", // filled in after all computed
+      deltaVsCurrent: parseFloat((optRate - reliableRate).toFixed(2)),
+      label: "Best", // assigned below
       sampleSize: testResult.count,
-      sampleQuality: getSampleQuality(testResult.count),
-      topBuild: topComp ? topComp.build : "—",
-      topBuildAdvanceRate: topComp ? topComp.advanceRate : 0,
+      topBuild: optTopBuild,
+      topBuildAdvanceRate: optTopBuildAR,
       compositionNeeded,
     });
   }
 
-  // Assign labels based on relative advance rates
-  const maxRate = Math.max(...nextPickOptions.map(o => o.advanceRate));
-  for (const opt of nextPickOptions) {
+  // Assign labels relative to the best option
+  const maxRate = Math.max(...rawOptions.map(o => o.advanceRate));
+  for (const opt of rawOptions) {
     opt.label = assignLabel(opt.advanceRate, maxRate);
   }
 
-  // Sort: highest advance rate first
-  nextPickOptions.sort((a, b) => b.advanceRate - a.advanceRate);
+  rawOptions.sort((a, b) => b.advanceRate - a.advanceRate);
 
   return {
     phase,
     filterMode,
-    sampleQuality,
-    matchingTeams: baseResult.count,
-    currentAdvanceRate: baseRate,
+    matchingTeams: reliableCount,
+    currentAdvanceRate: reliableRate,
     baseline: BASELINE,
-    nextPickOptions,
+    recommendedBuild,
+    nextPickOptions: rawOptions,
   };
 }

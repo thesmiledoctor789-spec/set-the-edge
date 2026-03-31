@@ -241,13 +241,12 @@ export type LiveAdvisorNextPickOption = {
   deltaVsCurrent: number;
   label: "Best" | "Good" | "Neutral" | "Caution" | "Avoid";
   sampleSize: number;
-  sampleQuality: "strong" | "moderate" | "low" | "insufficient";
   topBuild: string;
   topBuildAdvanceRate: number;
   compositionNeeded: { QB: number; RB: number; WR: number; TE: number };
 };
 
-export type LiveAdvisorCompositionTarget = {
+export type LiveAdvisorRecommendedBuild = {
   build: string;
   advanceRate: number;
   teams: number;
@@ -255,18 +254,19 @@ export type LiveAdvisorCompositionTarget = {
   targetCounts:  { QB: number; RB: number; WR: number; TE: number };
   remaining:     { QB: number; RB: number; WR: number; TE: number };
   guidance: string;
+  isOnTrack: boolean;
 };
+
+export type LiveAdvisorFilterMode = "exact" | "smart" | "first-only" | "unconstrained";
 
 export type LiveAdvisorResponse = {
   phase: "round-specific" | "composition-guide";
-  filterMode: "exact" | "broadened";
-  sampleQuality: "strong" | "moderate" | "low" | "insufficient";
+  filterMode: LiveAdvisorFilterMode;
   matchingTeams: number;
   currentAdvanceRate: number;
   baseline: number;
+  recommendedBuild: LiveAdvisorRecommendedBuild | null;
   nextPickOptions: LiveAdvisorNextPickOption[];
-  compositionTarget?: LiveAdvisorCompositionTarget;
-  filterDataAvailable: boolean;
 };
 
 export function useLiveAdvisor() {
