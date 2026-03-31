@@ -54,29 +54,29 @@
 }
 
 :root {
-  /* FLOCK FANTASY DARK THEME */
-  --background: 220 8% 7%;       /* Near-black with slight cool tint */
+  /* BALLHAWK DARK THEME — Underdog-style black + yellow */
+  --background: 220 6% 7%;       /* Near-black */
   --foreground: 0 0% 96%;        /* Crisp white text */
   
-  --card: 220 8% 10%;            /* Dark panel surface */
+  --card: 220 6% 10%;            /* Dark panel surface */
   --card-foreground: 0 0% 96%;
-  --card-border: 220 8% 17%;
+  --card-border: 220 6% 17%;
   
-  --border: 220 8% 17%;
-  --input: 220 8% 17%;
-  --ring: 25 100% 50%;           /* Flock Orange focus ring */
+  --border: 220 6% 17%;
+  --input: 220 6% 17%;
+  --ring: 45 100% 55%;           /* BallHawk Yellow focus ring */
   
-  --primary: 25 100% 50%;        /* Flock Orange — #FF6600 */
-  --primary-foreground: 0 0% 98%;
+  --primary: 45 100% 55%;        /* BallHawk Yellow — #FFC21A */
+  --primary-foreground: 220 6% 8%; /* Dark text on yellow */
   
-  --secondary: 220 8% 14%;
+  --secondary: 220 6% 14%;
   --secondary-foreground: 0 0% 96%;
   
-  --muted: 220 8% 14%;
-  --muted-foreground: 220 8% 58%;
+  --muted: 220 6% 14%;
+  --muted-foreground: 220 6% 58%;
   
-  --accent: 25 100% 50%;         /* Flock Orange accent */
-  --accent-foreground: 0 0% 98%;
+  --accent: 45 100% 55%;         /* BallHawk Yellow accent */
+  --accent-foreground: 220 6% 8%;
   
   --success: 142 71% 45%;        /* Green for positive stats */
   --success-foreground: 144 100% 11%;
@@ -103,8 +103,8 @@
   body {
     @apply font-sans antialiased bg-background text-foreground;
     background-image: 
-      radial-gradient(circle at 50% 0%, hsl(25 100% 50% / 0.04) 0%, transparent 50%),
-      radial-gradient(circle at 100% 100%, hsl(25 100% 50% / 0.03) 0%, transparent 50%);
+      radial-gradient(circle at 50% 0%, hsl(45 100% 55% / 0.05) 0%, transparent 50%),
+      radial-gradient(circle at 100% 100%, hsl(45 100% 55% / 0.03) 0%, transparent 50%);
     background-attachment: fixed;
   }
 
