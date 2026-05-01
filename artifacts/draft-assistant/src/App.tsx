@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { Switch, Route, Router as WouterRouter } from "wouter";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { Toaster } from "@/components/ui/toaster";
@@ -19,6 +20,17 @@ const queryClient = new QueryClient({
   },
 });
 
+function getDraftId(): string {
+  const params = new URLSearchParams(window.location.search);
+  let id = params.get('d');
+  if (!id) {
+    id = crypto.randomUUID();
+    params.set('d', id);
+    window.history.replaceState(null, '', `${window.location.pathname}?${params}`);
+  }
+  return id;
+}
+
 function Router() {
   return (
     <Switch>
@@ -30,9 +42,19 @@ function Router() {
 }
 
 function App() {
+  const [draftId, setDraftId] = useState<string>(getDraftId);
+
+  const handleNewDraft = () => {
+    const newId = crypto.randomUUID();
+    const params = new URLSearchParams(window.location.search);
+    params.set('d', newId);
+    window.history.replaceState(null, '', `${window.location.pathname}?${params}`);
+    setDraftId(newId);
+  };
+
   return (
     <QueryClientProvider client={queryClient}>
-      <DraftProvider>
+      <DraftProvider key={draftId} draftId={draftId} onNewDraft={handleNewDraft}>
         <TooltipProvider>
           <WouterRouter base={import.meta.env.BASE_URL.replace(/\/$/, "")}>
             <Router />

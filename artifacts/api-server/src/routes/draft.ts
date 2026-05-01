@@ -1,5 +1,6 @@
 import { Router, type IRouter } from "express";
 import { readFileSync } from "fs";
+import { createHash } from "crypto";
 import path from "path";
 import { fileURLToPath } from "url";
 import {
@@ -53,6 +54,46 @@ let playerList: Array<{ name: string; position: string; team: string | null }> =
 // Pre-load season files at startup
 preloadAllSeasons();
 initFilterEngine();
+
+// ─── Response Cache ────────────────────────────────────────────────────────────
+// Caches identical API requests (same picks/rounds/seasons) for 60 seconds.
+// Safe because all filter/advisor data is read-only at runtime.
+const CACHE_TTL_MS = 60_000;
+const MAX_CACHE_ENTRIES = 500;
+type CacheEntry = { data: unknown; expiry: number };
+const responseCache = new Map<string, CacheEntry>();
+
+function cacheKeyFor(body: unknown): string {
+  return createHash("sha256").update(JSON.stringify(body)).digest("hex");
+}
+
+function getCached(key: string): unknown | null {
+  const entry = responseCache.get(key);
+  if (!entry) return null;
+  if (Date.now() > entry.expiry) { responseCache.delete(key); return null; }
+  return entry.data;
+}
+
+function setCached(key: string, data: unknown): void {
+  if (responseCache.size >= MAX_CACHE_ENTRIES) {
+    const firstKey = responseCache.keys().next().value;
+    if (firstKey !== undefined) responseCache.delete(firstKey);
+  }
+  responseCache.set(key, { data, expiry: Date.now() + CACHE_TTL_MS });
+}
+
+// ─── Concurrency Limiter ───────────────────────────────────────────────────────
+// Caps simultaneous in-flight heavy computations to protect the server under load.
+const MAX_CONCURRENT = 20;
+let activeConcurrent = 0;
+
+function checkConcurrency(res: import("express").Response): boolean {
+  if (activeConcurrent >= MAX_CONCURRENT) {
+    res.status(429).json({ error: "Server is busy — please try again in a moment." });
+    return false;
+  }
+  return true;
+}
 
 const router: IRouter = Router();
 
@@ -926,6 +967,11 @@ function parseFilterBody(body: unknown): {
  * Computes advance rate from teams that made the same picks in the same rounds.
  */
 router.post("/filter-advance-rate", (req, res) => {
+  if (!checkConcurrency(res)) return;
+  const ck = cacheKeyFor(req.body);
+  const hit = getCached(ck);
+  if (hit) { res.json(hit); return; }
+
   const parsed = parseFilterBody(req.body);
   if (!parsed) { res.status(400).json({ error: "Invalid request body" }); return; }
   const { picks, seasons } = parsed;
@@ -946,22 +992,28 @@ router.post("/filter-advance-rate", (req, res) => {
     return;
   }
 
-  const conditions = picksToConditions(picks);
-  const result = applyFilters(conditions, seasons);
-  const rate = result.count > 0 ? result.advanceRate : TRUE_BASELINES.playoffs;
-
-  res.json({
-    predictedAdvanceRate: rate,   // matches /advance-rates response shape for drop-in compatibility
-    advanceRate: rate,
-    populationSize: result.count,
-    advancingCount: result.advancingCount,
-    totalTeams: result.totalTeams,
-    seasonsUsed: result.seasonsUsed,
-    lowSample: result.lowSample,
-    filterDataAvailable: true,
-    conditionsApplied: conditions.length,
-    baseline: TRUE_BASELINES.playoffs,
-  });
+  activeConcurrent++;
+  try {
+    const conditions = picksToConditions(picks);
+    const result = applyFilters(conditions, seasons);
+    const rate = result.count > 0 ? result.advanceRate : TRUE_BASELINES.playoffs;
+    const data = {
+      predictedAdvanceRate: rate,
+      advanceRate: rate,
+      populationSize: result.count,
+      advancingCount: result.advancingCount,
+      totalTeams: result.totalTeams,
+      seasonsUsed: result.seasonsUsed,
+      lowSample: result.lowSample,
+      filterDataAvailable: true,
+      conditionsApplied: conditions.length,
+      baseline: TRUE_BASELINES.playoffs,
+    };
+    setCached(ck, data);
+    res.json(data);
+  } finally {
+    activeConcurrent--;
+  }
 });
 
 /**
@@ -970,6 +1022,11 @@ router.post("/filter-advance-rate", (req, res) => {
  * computes the filtered advance rate. Returns per-position labels and rates.
  */
 router.post("/filter-position-options", (req, res) => {
+  if (!checkConcurrency(res)) return;
+  const ck = cacheKeyFor(req.body);
+  const hit = getCached(ck);
+  if (hit) { res.json(hit); return; }
+
   const parsed = parseFilterBody(req.body);
   if (!parsed) { res.status(400).json({ error: "Invalid request body" }); return; }
   const { picks, seasons, currentRound } = parsed;
@@ -1051,7 +1108,7 @@ router.post("/filter-position-options", (req, res) => {
     };
   });
 
-  res.json({
+  const data = {
     options,
     currentAdvanceRate: baseRate,
     populationSize: baseResult.count,
@@ -1060,7 +1117,9 @@ router.post("/filter-position-options", (req, res) => {
     lowSample: baseResult.lowSample,
     filterDataAvailable: true,
     baseline: TRUE_BASELINES.playoffs,
-  });
+  };
+  setCached(ck, data);
+  res.json(data);
 });
 
 /**
@@ -1069,6 +1128,11 @@ router.post("/filter-position-options", (req, res) => {
  * Mirrors /top-compositions but uses filter data rather than global composition lookup.
  */
 router.post("/filter-top-builds", (req, res) => {
+  if (!checkConcurrency(res)) return;
+  const ck = cacheKeyFor(req.body);
+  const hit = getCached(ck);
+  if (hit) { res.json(hit); return; }
+
   const parsed = parseFilterBody(req.body);
   if (!parsed) { res.status(400).json({ error: "Invalid request body" }); return; }
   const { picks, seasons, totalRounds } = parsed;
@@ -1134,7 +1198,7 @@ router.post("/filter-top-builds", (req, res) => {
     }));
   }
 
-  res.json({
+  const data = {
     topCompositions,
     currentCombo: buildComboFromPicks(picks),
     populationSize: result.count,
@@ -1143,7 +1207,9 @@ router.post("/filter-top-builds", (req, res) => {
     lowSample: result.lowSample,
     filterDataAvailable: true,
     baseline: TRUE_BASELINES.playoffs,
-  });
+  };
+  setCached(ck, data);
+  res.json(data);
 });
 
 router.get("/historical-data", (req, res) => {
@@ -1251,6 +1317,11 @@ router.get("/historical-data", (req, res) => {
  * is small, and switches to composition-guide mode after round 12.
  */
 router.post("/live-advisor", async (req, res) => {
+  if (!checkConcurrency(res)) return;
+  const ck = cacheKeyFor(req.body);
+  const hit = getCached(ck);
+  if (hit) { res.json(hit); return; }
+
   const parsed = parseFilterBody(req.body);
   if (!parsed) { res.status(400).json({ error: "Invalid request body" }); return; }
   const { picks, seasons, currentRound, totalRounds } = parsed;
@@ -1271,13 +1342,18 @@ router.post("/live-advisor", async (req, res) => {
     return;
   }
 
+  activeConcurrent++;
   try {
     const { computeLiveAdvisor } = await import("../lib/liveAdvisor.js");
     const result = computeLiveAdvisor(picks, currentRound, totalRounds, seasons);
-    res.json({ ...result, filterDataAvailable: true });
+    const data = { ...result, filterDataAvailable: true };
+    setCached(ck, data);
+    res.json(data);
   } catch (err) {
     console.error("[live-advisor] Error:", err);
     res.status(500).json({ error: "Live advisor computation failed", details: String(err) });
+  } finally {
+    activeConcurrent--;
   }
 });
 

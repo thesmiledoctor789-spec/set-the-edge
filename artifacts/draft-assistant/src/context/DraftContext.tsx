@@ -4,6 +4,7 @@ import type { DraftStateRequest, DraftPick, DraftPickPosition } from "@workspace
 interface DraftContextType {
   state: DraftStateRequest;
   isStarted: boolean;
+  draftId: string;
   startDraft: (position: number, teams: number, rounds: number) => void;
   addPick: (position: DraftPickPosition, playerName?: string) => void;
   undoLastPick: () => void;
@@ -20,23 +21,37 @@ const defaultState: DraftStateRequest = {
 
 const DraftContext = createContext<DraftContextType | undefined>(undefined);
 
-export function DraftProvider({ children }: { children: ReactNode }) {
+interface DraftProviderProps {
+  children: ReactNode;
+  draftId: string;
+  onNewDraft: () => void;
+}
+
+function storageKey(id: string) {
+  return `draft-${id}`;
+}
+
+export function DraftProvider({ children, draftId, onNewDraft }: DraftProviderProps) {
   const [state, setState] = useState<DraftStateRequest>(() => {
-    const saved = localStorage.getItem('draftState');
-    return saved ? JSON.parse(saved) : defaultState;
+    try {
+      const saved = localStorage.getItem(storageKey(draftId));
+      return saved ? JSON.parse(saved) : defaultState;
+    } catch {
+      return defaultState;
+    }
   });
-  
+
   const [isStarted, setIsStarted] = useState<boolean>(() => {
-    return !!localStorage.getItem('draftState');
+    return !!localStorage.getItem(storageKey(draftId));
   });
 
   useEffect(() => {
     if (isStarted) {
-      localStorage.setItem('draftState', JSON.stringify(state));
+      localStorage.setItem(storageKey(draftId), JSON.stringify(state));
     } else {
-      localStorage.removeItem('draftState');
+      localStorage.removeItem(storageKey(draftId));
     }
-  }, [state, isStarted]);
+  }, [state, isStarted, draftId]);
 
   const startDraft = (position: number, teams: number, rounds: number) => {
     setState({
@@ -52,11 +67,10 @@ export function DraftProvider({ children }: { children: ReactNode }) {
   const addPick = (position: DraftPickPosition, playerName?: string) => {
     setState(prev => {
       const isEvenRound = prev.currentRound % 2 === 0;
-      const pickNum = isEvenRound 
-        ? (prev.totalTeams - prev.draftPosition + 1) 
+      const pickNum = isEvenRound
+        ? (prev.totalTeams - prev.draftPosition + 1)
         : prev.draftPosition;
 
-      // Compute ordinal (WR1, WR2, …) from picks already logged
       const posCount = prev.picks.filter(p => p.position === position).length + 1;
       const ordinalLabel = `${position}${posCount}`;
       const displayName = playerName
@@ -94,12 +108,14 @@ export function DraftProvider({ children }: { children: ReactNode }) {
   };
 
   const resetDraft = () => {
+    localStorage.removeItem(storageKey(draftId));
     setState(defaultState);
     setIsStarted(false);
+    onNewDraft();
   };
 
   return (
-    <DraftContext.Provider value={{ state, isStarted, startDraft, addPick, undoLastPick, resetDraft }}>
+    <DraftContext.Provider value={{ state, isStarted, draftId, startDraft, addPick, undoLastPick, resetDraft }}>
       {children}
     </DraftContext.Provider>
   );
