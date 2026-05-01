@@ -12,7 +12,8 @@ import NotFound from "@/pages/not-found";
 const queryClient = new QueryClient({
   defaultOptions: {
     queries: {
-      retry: 1,
+      retry: 4,
+      retryDelay: (attempt) => Math.min(2000 * attempt, 8000),
       refetchOnWindowFocus: false,
     },
   },
