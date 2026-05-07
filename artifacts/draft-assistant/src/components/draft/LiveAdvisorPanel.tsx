@@ -326,6 +326,14 @@ export function LiveAdvisorPanel() {
   const modeLabel       = filterModeLabel(data.filterMode);
   const isComposition   = data.phase === "composition-guide";
 
+  // Only show the recommendation banner when there's a meaningful spread between positions.
+  // When all options return the same AR (generic filtering / unconstrained mode), the
+  // "recommended" position is just whichever happens to sort first — not useful.
+  const optionSpread = data.nextPickOptions.length >= 2
+    ? data.nextPickOptions[0].advanceRate - data.nextPickOptions[data.nextPickOptions.length - 1].advanceRate
+    : 0;
+  const showRecommendedBanner = !!bestOption && !data.isGenericFiltering && optionSpread >= 0.5;
+
   return (
     <div className="flex flex-col gap-4">
 
@@ -395,8 +403,8 @@ export function LiveAdvisorPanel() {
             exit={{ opacity: 0, y: -4 }}
             className="flex flex-col gap-3"
           >
-            {/* Recommended pick banner */}
-            {bestOption && (
+            {/* Recommended pick banner — only when positions genuinely differ */}
+            {showRecommendedBanner && (
               <div className={`rounded-2xl p-1 bg-gradient-to-r from-${getPositionColorClass(recommendedPos, false).replace("text-", "")}/25 to-transparent`}>
                 <div className="glass-panel rounded-[14px] px-5 py-3.5 flex items-center gap-4">
                   <div className={`w-14 h-14 rounded-xl flex items-center justify-center font-display font-black text-xl border ${posColorBg(recommendedPos)}`}>

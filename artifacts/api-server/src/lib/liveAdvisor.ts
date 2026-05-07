@@ -20,10 +20,11 @@ import { getCompositions } from "./bbmLookup.js";
 
 // ─── Constants ───────────────────────────────────────────────────────────────
 
-const BASELINE            = 16.67;
-const POPULATION_FLOOR    = 10_000;  // minimum teams for base AR
-const OPT_FLOOR           = 1_000;   // minimum teams for per-option AR
-const ROUND_SPECIFIC_MAX  = 12;
+const BASELINE                = 16.67;
+const POPULATION_FLOOR        = 10_000;  // minimum teams for base AR
+const OPT_FLOOR               = 1_000;   // minimum teams for per-option AR
+const ROUND_SPECIFIC_MAX      = 12;
+const GENERIC_FILTER_MIN_PICKS = 8;      // don't enter generic mode before this many picks
 
 // Minimum composition requirements — builds must meet all criteria
 const MIN_QB         = 2;
@@ -428,7 +429,7 @@ export function computeLiveAdvisor(
 
   // ── 2. When unconstrained (sample too small), use first-only/smart for build ──
   // This ensures the build recommendation is personalised to the draft, not global.
-  const isGenericFiltering = filterMode === "unconstrained" && picks.length > 0;
+  const isGenericFiltering = filterMode === "unconstrained" && picks.length >= GENERIC_FILTER_MIN_PICKS;
   const buildConds = isGenericFiltering
     ? (firstOnlyConds.length > 0 ? firstOnlyConds : smartConds.length > 0 ? smartConds : reliableConds)
     : reliableConds;
