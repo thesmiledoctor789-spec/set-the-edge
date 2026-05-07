@@ -21,7 +21,7 @@ import { getCompositions } from "./bbmLookup.js";
 // ─── Constants ───────────────────────────────────────────────────────────────
 
 const BASELINE                = 16.67;
-const POPULATION_FLOOR        = 10_000;  // minimum teams for base AR
+const POPULATION_FLOOR        = 5_000;   // minimum teams for base AR
 const OPT_FLOOR               = 1_000;   // minimum teams for per-option AR
 const ROUND_SPECIFIC_MAX      = 12;
 const GENERIC_FILTER_MIN_PICKS = 8;      // don't enter generic mode before this many picks
