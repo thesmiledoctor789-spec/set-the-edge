@@ -337,7 +337,7 @@ function BuildTargetPanel({ build }: { build: LiveAdvisorRecommendedBuild }) {
 type Tab = "picks" | "build";
 
 export function LiveAdvisorPanel() {
-  const { data, isLoading, isError } = useLiveAdvisor();
+  const { data, isPending, isError } = useLiveAdvisor();
   const { data: topBuildsData } = useFilterTopBuilds();
   const [activeTab, setActiveTab] = useState<Tab>("picks");
 
@@ -345,9 +345,9 @@ export function LiveAdvisorPanel() {
 
   // Detect when all option ARs are identical (sample too small to differentiate)
   const allSameAR = (() => {
-    if (!data?.nextPickOptions || data.nextPickOptions.length < 2) return false;
-    const ars = data.nextPickOptions.map(o => o.advanceRate.toFixed(1));
-    return new Set(ars).size === 1;
+    const opts = data?.nextPickOptions ?? [];
+    if (opts.length < 2) return false;
+    return new Set(opts.map(o => o.advanceRate.toFixed(1))).size === 1;
   })();
 
   // Auto-switch: composition-guide → build tab; all-same-AR → stays on picks but shows build paths
@@ -355,7 +355,9 @@ export function LiveAdvisorPanel() {
     if (isComposition) setActiveTab("build");
   }, [isComposition]);
 
-  if (isLoading) {
+  // isPending covers both initial fetch AND retry backoff (isFetching is false during backoff
+  // in TanStack Query v5, so isLoading = isPending && isFetching misses that window)
+  if (isPending) {
     return (
       <div className="glass-panel rounded-2xl p-6 flex flex-col gap-5">
         <div className="flex items-center gap-3">
@@ -380,9 +382,10 @@ export function LiveAdvisorPanel() {
     );
   }
 
-  const bestOption     = data.nextPickOptions[0];
+  const options        = data?.nextPickOptions ?? [];
+  const bestOption     = options[0];
   const recommendedPos = bestOption?.position ?? "WR";
-  const modeLabel      = filterModeLabel(data.filterMode);
+  const modeLabel      = filterModeLabel(data?.filterMode ?? "unconstrained");
 
   return (
     <div className="flex flex-col gap-4">
@@ -392,13 +395,13 @@ export function LiveAdvisorPanel() {
         <div>
           <span className="text-[10px] text-muted-foreground uppercase tracking-widest font-semibold block">Your path</span>
           <span className="text-lg font-display font-black text-foreground">
-            {data.currentAdvanceRate.toFixed(1)}% AR
+            {(data?.currentAdvanceRate ?? 0).toFixed(1)}% AR
           </span>
         </div>
         <div className="w-px h-8 bg-border/60 hidden sm:block" />
         <div>
           <span className="text-[10px] text-muted-foreground uppercase tracking-widest font-semibold block">Sample</span>
-          <span className="text-base font-bold text-foreground">{data.matchingTeams.toLocaleString()} teams</span>
+          <span className="text-base font-bold text-foreground">{(data?.matchingTeams ?? 0).toLocaleString()} teams</span>
         </div>
         {modeLabel && (
           <>
@@ -493,7 +496,7 @@ export function LiveAdvisorPanel() {
             {/* Pick option cards */}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <AnimatePresence mode="popLayout">
-                {data.nextPickOptions.map((opt, i) => (
+                {options.map((opt, i) => (
                   <PickOptionCard key={opt.position} opt={opt} isBest={i === 0} />
                 ))}
               </AnimatePresence>
