@@ -1,73 +1,115 @@
 import { useDraft } from "@/context/DraftContext";
-import { getPositionColorClass } from "@/lib/utils";
-import { DraftPickPosition } from "@workspace/api-client-react/schemas";
-import { LayoutGrid } from "lucide-react";
+import { useAdpData } from "@/hooks/use-draft-api";
 import { motion, AnimatePresence } from "framer-motion";
+
+type Pos = "QB" | "RB" | "WR" | "TE";
+
+const POS_CONFIG: Record<Pos, { color: string; bg: string; bar: string }> = {
+  QB: { color: "text-violet-400",  bg: "bg-violet-500/10",  bar: "bg-violet-500" },
+  RB: { color: "text-green-400",   bg: "bg-green-500/10",   bar: "bg-green-500"  },
+  WR: { color: "text-blue-400",    bg: "bg-blue-500/10",    bar: "bg-blue-500"   },
+  TE: { color: "text-orange-400",  bg: "bg-orange-500/10",  bar: "bg-orange-500" },
+};
+
+const POSITIONS: Pos[] = ["QB", "RB", "WR", "TE"];
+
+function parsePlayerName(raw: string): { displayName: string } {
+  const idx = raw.indexOf(" - ");
+  if (idx !== -1) return { displayName: raw.slice(idx + 3) };
+  return { displayName: raw };
+}
 
 export function MyTeamRoster() {
   const { state } = useDraft();
+  const { data: adpResponse } = useAdpData();
 
-  // Group picks by position
+  const playerMap = new Map<string, { team: string | null }>();
+  for (const p of adpResponse?.players ?? []) {
+    playerMap.set(p.name.toLowerCase(), { team: p.team });
+  }
+
   const grouped = state.picks.reduce((acc, pick) => {
-    if (!acc[pick.position]) acc[pick.position] = [];
-    acc[pick.position].push(pick);
+    const pos = pick.position as Pos;
+    if (!acc[pos]) acc[pos] = [];
+    acc[pos].push(pick);
     return acc;
-  }, {} as Record<string, typeof state.picks>);
+  }, {} as Record<Pos, typeof state.picks>);
 
-  const positions: DraftPickPosition[] = ["QB", "RB", "WR", "TE"];
+  const totalPicks = state.picks.length;
+
+  if (totalPicks === 0) {
+    return (
+      <div className="glass-panel rounded-2xl p-5 flex items-center justify-center min-h-[80px]">
+        <p className="text-sm text-muted-foreground/40">Your roster will appear here as you draft.</p>
+      </div>
+    );
+  }
 
   return (
-    <div className="glass-panel rounded-2xl p-5">
-      <div className="flex items-center justify-between mb-5">
-        <h3 className="text-lg font-display font-semibold flex items-center gap-2">
-          <LayoutGrid className="w-5 h-5 text-muted-foreground" /> My Roster
-        </h3>
-        <span className="bg-secondary text-secondary-foreground text-xs font-bold px-2.5 py-1 rounded-full">
-          {state.picks.length} / {state.totalRounds}
-        </span>
+    <div className="glass-panel rounded-2xl overflow-hidden">
+      {/* Position colour bar */}
+      <div className="flex h-1">
+        {POSITIONS.map(pos => {
+          const n = grouped[pos]?.length ?? 0;
+          const pct = (n / totalPicks) * 100;
+          return <div key={pos} className={`${POS_CONFIG[pos].bar} transition-all`} style={{ width: `${pct}%` }} />;
+        })}
       </div>
 
-      <div className="space-y-4">
-        {positions.map(pos => {
-          const picks = grouped[pos] || [];
-          const count = picks.length;
-          
-          return (
-            <div key={pos} className="flex flex-col gap-2">
-              <div className="flex items-center justify-between">
-                <span className={`text-sm font-bold ${getPositionColorClass(pos, false)}`}>
-                  {pos} <span className="text-muted-foreground font-normal ml-1">({count})</span>
-                </span>
-                <div className="h-px flex-1 bg-border/50 mx-3"></div>
-              </div>
-              
-              <div className="flex flex-wrap gap-2 min-h-[32px]">
-                <AnimatePresence>
-                  {picks.length === 0 ? (
-                    <motion.span 
-                      initial={{ opacity: 0 }} animate={{ opacity: 1 }}
-                      className="text-xs text-muted-foreground/50 italic px-1 py-1"
+      {/* Count summary row */}
+      <div className="flex items-center justify-around px-4 py-3 border-b border-border/40">
+        {POSITIONS.map(pos => (
+          <div key={pos} className="flex flex-col items-center gap-0.5">
+            <span className={`text-[10px] font-bold uppercase tracking-wider ${POS_CONFIG[pos].color}`}>{pos}</span>
+            <span className="text-lg font-display font-black text-foreground">{grouped[pos]?.length ?? 0}</span>
+          </div>
+        ))}
+      </div>
+
+      {/* Grouped player rows */}
+      <div className="divide-y divide-border/30">
+        <AnimatePresence initial={false}>
+          {POSITIONS.map(pos => {
+            const picks = grouped[pos];
+            if (!picks?.length) return null;
+            const cfg = POS_CONFIG[pos];
+            return (
+              <div key={pos}>
+                <div className={`px-4 py-1.5 ${cfg.bg}`}>
+                  <span className={`text-[11px] font-black uppercase tracking-widest ${cfg.color}`}>{pos}</span>
+                </div>
+                {picks.map((pick, idx) => {
+                  const { displayName } = parsePlayerName(pick.playerName ?? "");
+                  const team = playerMap.get(displayName.toLowerCase())?.team ?? null;
+
+                  return (
+                    <motion.div
+                      key={`${pick.round}-${idx}`}
+                      initial={{ opacity: 0, x: -6 }}
+                      animate={{ opacity: 1, x: 0 }}
+                      transition={{ duration: 0.18, delay: idx * 0.025 }}
+                      className="px-4 py-2.5 flex items-center gap-3 hover:bg-white/[0.02] transition-colors"
                     >
-                      Empty
-                    </motion.span>
-                  ) : (
-                    picks.map((pick, idx) => (
-                      <motion.div
-                        key={`${pick.round}-${idx}`}
-                        initial={{ opacity: 0, scale: 0.8, y: 10 }}
-                        animate={{ opacity: 1, scale: 1, y: 0 }}
-                        className={`text-xs font-medium px-2.5 py-1.5 rounded-md border ${getPositionColorClass(pos, false).replace('text-', 'border-')}/30 bg-background flex items-center gap-1.5 shadow-sm`}
-                      >
-                        <span className="text-muted-foreground text-[10px]">R{pick.round}</span>
-                        <span className="text-foreground truncate max-w-[100px]">{pick.playerName}</span>
-                      </motion.div>
-                    ))
-                  )}
-                </AnimatePresence>
+                      <div className={`w-0.5 h-7 rounded-full shrink-0 ${cfg.bar} opacity-50`} />
+
+                      <div className="flex-1 min-w-0">
+                        <p className="text-sm font-semibold text-foreground truncate leading-tight">{displayName}</p>
+                        {team && (
+                          <p className="text-[10px] text-muted-foreground/50 font-semibold uppercase tracking-wider">{team}</p>
+                        )}
+                      </div>
+
+                      <div className="shrink-0 text-right">
+                        <span className="text-[10px] text-muted-foreground/40 font-medium uppercase tracking-wider block leading-none mb-0.5">Rd</span>
+                        <span className="text-sm font-display font-bold text-foreground">{pick.round}</span>
+                      </div>
+                    </motion.div>
+                  );
+                })}
               </div>
-            </div>
-          );
-        })}
+            );
+          })}
+        </AnimatePresence>
       </div>
     </div>
   );

@@ -14,6 +14,7 @@ interface DraftContextType {
   addPick: (position: DraftPickPosition, playerName?: string) => void;
   undoLastPick: () => void;
   resetDraft: () => void;
+  resumeDraft: (id: string) => void;
 }
 
 const defaultState: DraftStateRequest = {
@@ -30,13 +31,14 @@ interface DraftProviderProps {
   children: ReactNode;
   draftId: string;
   onNewDraft: () => void;
+  onResumeDraft: (id: string) => void;
 }
 
 function storageKey(id: string) {
   return `draft-${id}`;
 }
 
-export function DraftProvider({ children, draftId, onNewDraft }: DraftProviderProps) {
+export function DraftProvider({ children, draftId, onNewDraft, onResumeDraft }: DraftProviderProps) {
   const [state, setState] = useState<DraftStateRequest>(() => {
     try {
       const saved = localStorage.getItem(storageKey(draftId));
@@ -122,7 +124,7 @@ export function DraftProvider({ children, draftId, onNewDraft }: DraftProviderPr
   };
 
   return (
-    <DraftContext.Provider value={{ state, isStarted, draftId, startDraft, addPick, undoLastPick, resetDraft }}>
+    <DraftContext.Provider value={{ state, isStarted, draftId, startDraft, addPick, undoLastPick, resetDraft, resumeDraft: onResumeDraft }}>
       {children}
     </DraftContext.Provider>
   );

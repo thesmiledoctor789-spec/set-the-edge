@@ -10,14 +10,8 @@ import {
   type DraftHistoryEntry,
 } from "@/lib/draftHistory";
 
-function navigateToDraft(id: string) {
-  const params = new URLSearchParams(window.location.search);
-  params.set('d', id);
-  window.location.href = `${window.location.pathname}?${params}`;
-}
-
 export function DraftSetup() {
-  const { startDraft } = useDraft();
+  const { startDraft, resumeDraft } = useDraft();
   const [history, setHistory] = useState<DraftHistoryEntry[]>([]);
   const [showHistory, setShowHistory] = useState(false);
 
@@ -117,7 +111,7 @@ export function DraftSetup() {
                         key={entry.id}
                         layout
                         className="glass-panel rounded-xl border border-border/50 hover:border-primary/30 transition-colors cursor-pointer group"
-                        onClick={() => navigateToDraft(entry.id)}
+                        onClick={() => resumeDraft(entry.id)}
                       >
                         <div className="px-4 py-3 flex items-center gap-3">
                           <div className="flex-1 min-w-0">

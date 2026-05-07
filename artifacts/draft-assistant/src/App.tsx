@@ -52,9 +52,16 @@ function App() {
     setDraftId(newId);
   };
 
+  const handleResumeDraft = (id: string) => {
+    const params = new URLSearchParams(window.location.search);
+    params.set('d', id);
+    window.history.replaceState(null, '', `${window.location.pathname}?${params}`);
+    setDraftId(id);
+  };
+
   return (
     <QueryClientProvider client={queryClient}>
-      <DraftProvider key={draftId} draftId={draftId} onNewDraft={handleNewDraft}>
+      <DraftProvider key={draftId} draftId={draftId} onNewDraft={handleNewDraft} onResumeDraft={handleResumeDraft}>
         <TooltipProvider>
           <WouterRouter base={import.meta.env.BASE_URL.replace(/\/$/, "")}>
             <Router />
