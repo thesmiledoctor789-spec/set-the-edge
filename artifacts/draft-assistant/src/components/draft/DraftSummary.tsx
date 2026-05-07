@@ -2,7 +2,9 @@ import { useEffect, useState } from "react";
 import { useDraft } from "@/context/DraftContext";
 import { useLiveAdvisor } from "@/hooks/use-draft-api";
 import { getPositionColorClass } from "@/lib/utils";
-import { Trophy, Undo2, RotateCcw, Tag } from "lucide-react";
+import { Trophy, Undo2, RotateCcw, Tag, ChevronDown } from "lucide-react";
+import { MyTeamRoster } from "./MyTeamRoster";
+import { motion, AnimatePresence } from "framer-motion";
 
 type SimilarTeam = {
   season: string;
@@ -85,6 +87,7 @@ export function DraftSummary() {
   const [similarData, setSimilarData] = useState<SimilarTeamsResponse | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [showRoster, setShowRoster] = useState(false);
 
   const build = buildFromPicks(state.picks);
   const buildStr = `${build.QB}-${build.RB}-${build.WR}-${build.TE}`;
@@ -187,6 +190,35 @@ export function DraftSummary() {
             ))}
           </div>
         </div>
+      </div>
+
+      {/* Collapsible roster */}
+      <div className="glass-panel rounded-2xl overflow-hidden">
+        <button
+          onClick={() => setShowRoster(v => !v)}
+          className="w-full flex items-center justify-between px-5 py-4 hover:bg-white/[0.02] transition-colors"
+        >
+          <span className="text-sm font-bold text-foreground">Your Team</span>
+          <ChevronDown
+            className={`w-4 h-4 text-muted-foreground transition-transform duration-200 ${showRoster ? "rotate-180" : ""}`}
+          />
+        </button>
+        <AnimatePresence initial={false}>
+          {showRoster && (
+            <motion.div
+              key="roster"
+              initial={{ height: 0, opacity: 0 }}
+              animate={{ height: "auto", opacity: 1 }}
+              exit={{ height: 0, opacity: 0 }}
+              transition={{ duration: 0.2, ease: "easeInOut" }}
+              className="overflow-hidden"
+            >
+              <div className="border-t border-border/40">
+                <MyTeamRoster />
+              </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
       </div>
     </div>
   );
