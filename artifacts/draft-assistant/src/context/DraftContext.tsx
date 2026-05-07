@@ -116,8 +116,8 @@ export function DraftProvider({ children, draftId, onNewDraft, onResumeDraft }: 
   };
 
   const resetDraft = () => {
-    deleteDraftFromHistory(draftId);
-    localStorage.removeItem(storageKey(draftId));
+    // Leave the old draft's localStorage + history intact so it appears in Past Drafts.
+    // The new draft gets a fresh UUID via onNewDraft → DraftProvider remounts.
     setState(defaultState);
     setIsStarted(false);
     onNewDraft();
