@@ -77,6 +77,7 @@ export interface LiveAdvisorResponse {
   baseline: number;
   isGenericFiltering: boolean;
   recommendedBuild: RecommendedBuild | null;
+  topBuilds: RecommendedBuild[];
   nextPickOptions: NextPickOption[];
 }
 
@@ -330,6 +331,78 @@ function buildRecommendedBuild(
   };
 }
 
+// ─── Top N achievable builds ──────────────────────────────────────────────────
+
+function buildTopAchievableBuilds(
+  topComps: CompositionResult[],
+  fallbackComps: CompositionResult[],
+  counts: Record<Position, number>,
+  totalRounds: number,
+  n = 5,
+): RecommendedBuild[] {
+  const isAchievable = (c: CompositionResult) =>
+    c.QB >= counts.QB && c.RB >= counts.RB &&
+    c.WR >= counts.WR && c.TE >= counts.TE &&
+    (c.QB + c.RB + c.WR + c.TE) === totalRounds;
+
+  const relaxedIsAchievable = (c: CompositionResult) =>
+    c.QB >= counts.QB && c.RB >= counts.RB &&
+    c.WR >= counts.WR && c.TE >= counts.TE &&
+    (c.QB + c.RB + c.WR + c.TE) <= totalRounds;
+
+  // Primary: filter with min requirements
+  const primary = [...topComps, ...fallbackComps]
+    .filter(c => isAchievable(c) && meetsMinimums(c))
+    .sort((a, b) => b.advanceRate - a.advanceRate);
+
+  // Relaxed: drop minimums or relax totalRounds
+  const relaxed = [...topComps, ...fallbackComps]
+    .filter(isAchievable)
+    .sort((a, b) => b.advanceRate - a.advanceRate);
+
+  const veryRelaxed = [...topComps, ...fallbackComps]
+    .filter(relaxedIsAchievable)
+    .sort((a, b) => b.advanceRate - a.advanceRate);
+
+  // De-duplicate by build string, prioritising primary > relaxed > veryRelaxed
+  const seen = new Set<string>();
+  const candidates: CompositionResult[] = [];
+  for (const c of [...primary, ...relaxed, ...veryRelaxed]) {
+    const key = `${c.QB}-${c.RB}-${c.WR}-${c.TE}`;
+    if (!seen.has(key)) { seen.add(key); candidates.push(c); }
+    if (candidates.length >= n) break;
+  }
+
+  return candidates.map(best => {
+    const remaining: Record<Position, number> = {
+      QB: Math.max(0, best.QB - counts.QB),
+      RB: Math.max(0, best.RB - counts.RB),
+      WR: Math.max(0, best.WR - counts.WR),
+      TE: Math.max(0, best.TE - counts.TE),
+    };
+    const parts: string[] = [];
+    if (remaining.QB > 0) parts.push(`${remaining.QB} more QB`);
+    if (remaining.RB > 0) parts.push(`${remaining.RB} more RB`);
+    if (remaining.WR > 0) parts.push(`${remaining.WR} more WR`);
+    if (remaining.TE > 0) parts.push(`${remaining.TE} more TE`);
+    const isOnTrack =
+      counts.QB <= best.QB && counts.RB <= best.RB &&
+      counts.WR <= best.WR && counts.TE <= best.TE;
+    return {
+      build: `${best.QB}-${best.RB}-${best.WR}-${best.TE}`,
+      advanceRate: best.advanceRate,
+      teams: best.teams,
+      currentCounts: { QB: counts.QB, RB: counts.RB, WR: counts.WR, TE: counts.TE },
+      targetCounts:  { QB: best.QB,   RB: best.RB,   WR: best.WR,   TE: best.TE   },
+      remaining,
+      guidance: parts.length > 0
+        ? `Draft ${parts.join(", ")} to hit your ${best.QB}-${best.RB}-${best.WR}-${best.TE} target.`
+        : "You've hit the target — keep selecting the best available players.",
+      isOnTrack,
+    };
+  });
+}
+
 // ─── Main export ─────────────────────────────────────────────────────────────
 
 export function computeLiveAdvisor(
@@ -373,7 +446,13 @@ export function computeLiveAdvisor(
       ? recommendedBuild.advanceRate
       : reliableRate;
 
-  // ── 3. Composition-guide phase (rounds 13+) ──
+  // ── 3. Top achievable builds (used in generic-filtering mode UI) ──
+  const globalFallback = getGlobalFallbackCompositions(counts, totalRounds);
+  const topBuilds = buildTopAchievableBuilds(
+    compResult.topCompositions, globalFallback, counts, totalRounds, 5,
+  );
+
+  // ── 4. Composition-guide phase (rounds 13+) ──
   if (phase === "composition-guide") {
     return {
       phase,
@@ -383,6 +462,7 @@ export function computeLiveAdvisor(
       baseline: BASELINE,
       isGenericFiltering,
       recommendedBuild,
+      topBuilds,
       nextPickOptions: [],
     };
   }
@@ -463,6 +543,7 @@ export function computeLiveAdvisor(
     baseline: BASELINE,
     isGenericFiltering,
     recommendedBuild,
+    topBuilds,
     nextPickOptions: rawOptions,
   };
 }

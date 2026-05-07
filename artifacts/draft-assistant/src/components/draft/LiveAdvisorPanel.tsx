@@ -9,7 +9,7 @@ import type {
 import {
   ArrowUpRight, ArrowDownRight, Minus,
   Target, Layers, AlertTriangle, TrendingUp, CheckCircle2,
-  Zap, BarChart3,
+  Zap, BarChart3, Shuffle,
 } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 
@@ -131,6 +131,83 @@ function PickOptionCard({ opt, isBest }: { opt: LiveAdvisorNextPickOption; isBes
         </span>
       </div>
     </motion.div>
+  );
+}
+
+// ─── Top Builds Panel (generic filtering fallback) ───────────────────────────
+
+function TopBuildsPanel({ builds }: { builds: LiveAdvisorRecommendedBuild[] | undefined }) {
+  if (!builds || builds.length === 0) return null;
+
+  return (
+    <div className="flex flex-col gap-3">
+      <div className="rounded-xl bg-secondary/40 border border-border/60 px-4 py-2.5 flex items-center gap-2.5">
+        <Shuffle className="w-4 h-4 text-primary shrink-0" />
+        <p className="text-xs text-muted-foreground leading-relaxed">
+          Sample too small for position-specific advice — draft the best player available and target one of these builds:
+        </p>
+      </div>
+
+      <div className="flex flex-col gap-2.5">
+        {builds.slice(0, 3).map((build, i) => {
+          const isTop = i === 0;
+          const remainingParts: string[] = [];
+          if (build.remaining.QB > 0) remainingParts.push(`${build.remaining.QB} QB`);
+          if (build.remaining.RB > 0) remainingParts.push(`${build.remaining.RB} RB`);
+          if (build.remaining.WR > 0) remainingParts.push(`${build.remaining.WR} WR`);
+          if (build.remaining.TE > 0) remainingParts.push(`${build.remaining.TE} TE`);
+          const complete = remainingParts.length === 0;
+
+          return (
+            <motion.div
+              key={build.build}
+              initial={{ opacity: 0, y: 6 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ delay: i * 0.05 }}
+              className={`rounded-2xl border p-4 flex flex-col gap-3
+                ${isTop
+                  ? "border-primary/30 bg-primary/5 shadow-[0_0_16px_rgba(255,194,26,0.06)]"
+                  : "border-border/60 bg-background/60"}`}
+            >
+              <div className="flex items-center justify-between gap-3">
+                <div className="flex items-center gap-3">
+                  <span className={`text-[10px] font-bold px-2 py-0.5 rounded-md border uppercase tracking-wider shrink-0
+                    ${isTop ? "bg-primary/15 text-primary border-primary/30" : "bg-secondary text-muted-foreground border-border"}`}>
+                    #{i + 1}
+                  </span>
+                  <div>
+                    <div className="flex items-baseline gap-2">
+                      <span className="text-2xl font-display font-black text-foreground">{build.build}</span>
+                      <span className="text-sm font-semibold text-success">{build.advanceRate.toFixed(1)}% AR</span>
+                    </div>
+                    <p className="text-[10px] text-muted-foreground/50">{build.teams.toLocaleString()} historical teams</p>
+                  </div>
+                </div>
+                {complete && (
+                  <CheckCircle2 className="w-5 h-5 text-success shrink-0" />
+                )}
+              </div>
+
+              <div className="flex items-center gap-2 flex-wrap">
+                <Layers className="w-3.5 h-3.5 text-muted-foreground/50 shrink-0" />
+                {complete ? (
+                  <span className="text-xs text-success font-semibold">Build complete</span>
+                ) : (
+                  <>
+                    <span className="text-xs text-muted-foreground/60">Still need:</span>
+                    {remainingParts.map(p => (
+                      <span key={p} className="text-xs bg-secondary/80 text-foreground/80 px-2 py-0.5 rounded-full font-semibold border border-border/60">
+                        {p}
+                      </span>
+                    ))}
+                  </>
+                )}
+              </div>
+            </motion.div>
+          );
+        })}
+      </div>
+    </div>
   );
 }
 
@@ -347,14 +424,18 @@ export function LiveAdvisorPanel() {
               </div>
             )}
 
-            {/* Pick option cards */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <AnimatePresence mode="popLayout">
-                {data.nextPickOptions.map((opt, i) => (
-                  <PickOptionCard key={opt.position} opt={opt} isBest={i === 0} />
-                ))}
-              </AnimatePresence>
-            </div>
+            {/* Generic-filtering: show top build targets instead of equal position cards */}
+            {data.isGenericFiltering ? (
+              <TopBuildsPanel builds={data.topBuilds ?? []} />
+            ) : (
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <AnimatePresence mode="popLayout">
+                  {data.nextPickOptions.map((opt, i) => (
+                    <PickOptionCard key={opt.position} opt={opt} isBest={i === 0} />
+                  ))}
+                </AnimatePresence>
+              </div>
+            )}
           </motion.div>
         )}
 
