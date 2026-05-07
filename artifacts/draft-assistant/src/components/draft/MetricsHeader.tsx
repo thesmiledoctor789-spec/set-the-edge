@@ -6,13 +6,13 @@ import { TrendingUp, Clock, AlertCircle, Target } from "lucide-react";
 
 export function MetricsHeader() {
   const { state } = useDraft();
-  const { data, isError } = useLiveAdvisor();
+  const { data, isLoading, isError } = useLiveAdvisor();
 
   const currentPickOverall = calculateOverallPick(state.currentRound, state.draftPosition, state.totalTeams);
   const picksLeft = state.totalRounds - state.picks.length;
 
-  const advanceRate        = data?.currentAdvanceRate ?? 0;
-  const sampleCount        = data?.matchingTeams ?? 0;
+  const advanceRate       = data?.currentAdvanceRate ?? null;
+  const sampleCount       = data?.matchingTeams ?? 0;
   const isGenericFiltering = data?.isGenericFiltering ?? false;
 
   return (
@@ -24,15 +24,13 @@ export function MetricsHeader() {
           Predicted Advance Rate
         </p>
 
-        {!data ? (
-          isError ? (
-            <div className="flex items-center gap-2 text-destructive mt-2">
-              <AlertCircle className="w-5 h-5" />
-              <span className="text-sm">Data unavailable</span>
-            </div>
-          ) : (
-            <div className="h-12 w-24 bg-muted/50 rounded-lg animate-pulse mt-1" />
-          )
+        {isLoading ? (
+          <div className="h-12 w-24 bg-muted/50 rounded-lg animate-pulse mt-1"></div>
+        ) : isError || advanceRate === null ? (
+          <div className="flex items-center gap-2 text-destructive mt-2">
+            <AlertCircle className="w-5 h-5" />
+            <span className="text-sm">Data unavailable</span>
+          </div>
         ) : (
           <div className="min-w-0">
             <motion.div
@@ -55,7 +53,7 @@ export function MetricsHeader() {
           </div>
         )}
 
-        {data && (
+        {!isError && !isLoading && advanceRate !== null && (
           <p className="text-[10px] text-muted-foreground/40 mt-1 font-medium uppercase tracking-wider">
             BBM II–V filter data
           </p>

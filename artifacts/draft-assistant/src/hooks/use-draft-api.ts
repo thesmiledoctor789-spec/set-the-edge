@@ -194,14 +194,7 @@ export function useFilterTopBuilds() {
   });
 }
 
-// Player list — static DraftSharks Underdog ADP, refreshed weekly in adp2025.json
-export type AdpPlayer = {
-  name: string;
-  position: string;
-  team: string | null;
-  adp: number;
-};
-
+// Player list — cached for the session (Sleeper NFL snapshot)
 export function useAdpData() {
   return useQuery({
     queryKey: ['adp-data'],
@@ -209,12 +202,12 @@ export function useAdpData() {
       const res = await fetch('/api/draft/adp');
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       return res.json() as Promise<{
-        players: AdpPlayer[];
+        players: Array<{ name: string; position: string; team: string | null }>;
         total: number;
         source: string;
       }>;
     },
-    staleTime: Infinity, // static file — never stale within a session
+    staleTime: 1000 * 60 * 60 * 24,
   });
 }
 

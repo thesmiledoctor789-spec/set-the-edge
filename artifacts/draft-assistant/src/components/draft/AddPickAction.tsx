@@ -3,7 +3,9 @@ import { useDraft } from "@/context/DraftContext";
 import { DraftPickPosition } from "@workspace/api-client-react/schemas";
 import { Undo2, Plus, Search, X } from "lucide-react";
 import { getPositionColorClass } from "@/lib/utils";
-import { useAdpData, type AdpPlayer } from "@/hooks/use-draft-api";
+import { useAdpData } from "@/hooks/use-draft-api";
+
+type AdpPlayer = { name: string; position: string; team: string | null };
 
 function positionToPickPosition(pos: string): DraftPickPosition | null {
   const map: Record<string, DraftPickPosition> = {
@@ -15,16 +17,6 @@ function positionToPickPosition(pos: string): DraftPickPosition | null {
   return map[pos] ?? null;
 }
 
-function posColorBg(pos: string) {
-  switch (pos) {
-    case "WR": return "bg-blue-500/20 text-blue-400 border-blue-500/30";
-    case "RB": return "bg-green-500/20 text-green-400 border-green-500/30";
-    case "QB": return "bg-violet-500/20 text-violet-400 border-violet-500/30";
-    case "TE": return "bg-orange-500/20 text-orange-400 border-orange-500/30";
-    default:   return "bg-secondary text-secondary-foreground border-border";
-  }
-}
-
 export function AddPickAction() {
   const { addPick, undoLastPick, state } = useDraft();
   const { data: adpResponse } = useAdpData();
@@ -34,7 +26,6 @@ export function AddPickAction() {
   const inputRef = useRef<HTMLInputElement>(null);
   const dropdownRef = useRef<HTMLDivElement>(null);
 
-  // Players already sorted by ADP rank from the API
   const players: AdpPlayer[] = adpResponse?.players ?? [];
 
   const filtered = query.length >= 2
@@ -90,7 +81,7 @@ export function AddPickAction() {
       <div className="glass-panel rounded-2xl p-6 text-center border-success/30 bg-success/5">
         <h3 className="text-xl font-display font-bold text-success mb-2">Draft Complete</h3>
         <p className="text-sm text-muted-foreground">You have completed all {state.totalRounds} rounds.</p>
-        <button
+        <button 
           onClick={undoLastPick}
           className="mt-4 flex items-center justify-center gap-2 w-full py-2 bg-secondary text-foreground rounded-lg hover:bg-secondary/80 transition-colors"
         >
@@ -107,7 +98,7 @@ export function AddPickAction() {
           <Plus className="w-5 h-5 text-primary" /> Log Your Pick
         </h3>
         {state.picks.length > 0 && (
-          <button
+          <button 
             onClick={undoLastPick}
             className="text-xs flex items-center gap-1 text-muted-foreground hover:text-foreground transition-colors px-2 py-1 rounded-md hover:bg-secondary"
           >
@@ -118,7 +109,7 @@ export function AddPickAction() {
 
       <div className="relative mb-4">
         <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-        <input
+        <input 
           ref={inputRef}
           type="text"
           placeholder="Search player name (optional)"
@@ -138,33 +129,24 @@ export function AddPickAction() {
         )}
 
         {showDropdown && filtered.length > 0 && (
-          <div
+          <div 
             ref={dropdownRef}
             className="absolute z-[200] top-full mt-1 left-0 right-0 bg-card border border-border rounded-xl shadow-2xl overflow-hidden"
           >
             {filtered.map(player => {
               const pos = positionToPickPosition(player.position);
-              const teamDisplay = player.team ?? "FA";
-              const isFa = !player.team;
               return (
-                <div
-                  key={`${player.name}-${player.position}`}
-                  className="flex items-center justify-between px-3 py-2.5 hover:bg-secondary/50 cursor-pointer transition-colors border-b border-border/30 last:border-0"
-                >
+                <div key={player.name} className="flex items-center justify-between px-3 py-2.5 hover:bg-secondary/50 cursor-pointer transition-colors border-b border-border/30 last:border-0">
                   <button
-                    className="flex items-center gap-3 flex-1 text-left min-w-0"
+                    className="flex items-center gap-3 flex-1 text-left"
                     onClick={() => selectPlayer(player)}
                   >
-                    {/* Position chip */}
-                    <span className={`text-[10px] font-bold px-1.5 py-0.5 rounded border shrink-0 ${posColorBg(player.position)}`}>
+                    <span className={`text-xs font-bold w-6 text-center ${getPositionColorClass(player.position, false)}`}>
                       {player.position}
                     </span>
-                    {/* Name + team */}
-                    <div className="min-w-0">
-                      <p className="text-sm font-medium text-foreground truncate">{player.name}</p>
-                      <p className={`text-xs font-semibold ${isFa ? "text-amber-400" : "text-muted-foreground"}`}>
-                        {teamDisplay}
-                      </p>
+                    <div>
+                      <p className="text-sm font-medium text-foreground">{player.name}</p>
+                      <p className="text-xs text-muted-foreground">{player.team ?? "N/A"}</p>
                     </div>
                   </button>
                   {pos && (
@@ -184,13 +166,11 @@ export function AddPickAction() {
 
       {selectedPlayer && (
         <div className="mb-3 flex items-center gap-2 bg-primary/10 border border-primary/20 rounded-lg px-3 py-2">
-          <span className={`text-xs font-bold px-1.5 py-0.5 rounded border ${posColorBg(selectedPlayer.position)}`}>
+          <span className={`text-xs font-bold ${getPositionColorClass(selectedPlayer.position, false)}`}>
             {selectedPlayer.position}
           </span>
-          <span className="text-sm font-medium text-foreground flex-1 truncate">{selectedPlayer.name}</span>
-          <span className={`text-xs font-semibold shrink-0 ${!selectedPlayer.team ? "text-amber-400" : "text-muted-foreground"}`}>
-            {selectedPlayer.team ?? "FA"}
-          </span>
+          <span className="text-sm font-medium text-foreground flex-1">{selectedPlayer.name}</span>
+          <span className="text-xs text-muted-foreground">{selectedPlayer.team ?? "N/A"}</span>
         </div>
       )}
 

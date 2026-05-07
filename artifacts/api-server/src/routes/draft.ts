@@ -51,21 +51,6 @@ let playerList: Array<{ name: string; position: string; team: string | null }> =
   }
 })();
 
-// ADP-ranked player list — loaded once at startup (adp2025.json, DraftSharks Underdog ADP)
-// Updated weekly by re-fetching DraftSharks; no live API calls at runtime.
-type AdpEntry = { name: string; position: string; team: string | null; adp: number };
-let adpData: AdpEntry[] = [];
-(() => {
-  const candidates = [
-    path.join(__dirname, "adp2025.json"),
-    path.join(__dirname, "../../src/data/adp2025.json"),
-    path.join(__dirname, "../src/data/adp2025.json"),
-  ];
-  for (const p of candidates) {
-    try { adpData = JSON.parse(readFileSync(p, "utf-8")); return; } catch { /* try next */ }
-  }
-})();
-
 // Pre-load season files at startup
 preloadAllSeasons();
 initFilterEngine();
@@ -812,9 +797,9 @@ function buildRollingPreview(
 
 router.get("/adp", (_req, res) => {
   res.json({
-    players: adpData,
-    total: adpData.length,
-    source: "DraftSharks Underdog ADP (updated weekly)",
+    players: playerList,
+    total: playerList.length,
+    source: "Sleeper NFL player database (2025)",
   });
 });
 
