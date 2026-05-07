@@ -355,9 +355,19 @@ export function LiveAdvisorPanel() {
     if (isComposition) setActiveTab("build");
   }, [isComposition]);
 
-  // isPending covers both initial fetch AND retry backoff (isFetching is false during backoff
-  // in TanStack Query v5, so isLoading = isPending && isFetching misses that window)
-  if (isPending) {
+  // Single guard: if we have no data, decide what to show.
+  // Using !data (not isPending) avoids TanStack Query v5 edge cases where isPending
+  // can be false while data is still undefined (e.g. cached error state, disabled→enabled
+  // transition, or retry backoff with a previously-errored key).
+  if (!data) {
+    if (isError) {
+      return (
+        <div className="glass-panel rounded-2xl p-6 flex flex-col items-center justify-center gap-3 min-h-[200px]">
+          <AlertTriangle className="w-8 h-8 text-destructive" />
+          <p className="text-sm text-muted-foreground text-center">Advisor unavailable — retrying…</p>
+        </div>
+      );
+    }
     return (
       <div className="glass-panel rounded-2xl p-6 flex flex-col gap-5">
         <div className="flex items-center gap-3">
@@ -369,15 +379,6 @@ export function LiveAdvisorPanel() {
             <div key={i} className="h-28 bg-secondary/50 rounded-2xl animate-pulse" />
           ))}
         </div>
-      </div>
-    );
-  }
-
-  if (isError || !data) {
-    return (
-      <div className="glass-panel rounded-2xl p-6 flex flex-col items-center justify-center gap-3 min-h-[200px]">
-        <AlertTriangle className="w-8 h-8 text-destructive" />
-        <p className="text-sm text-muted-foreground text-center">Advisor unavailable. Try adding a pick.</p>
       </div>
     );
   }
