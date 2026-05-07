@@ -4,12 +4,13 @@ import { upsertDraftHistory } from "@/lib/draftHistory";
 
 const TOTAL_ROUNDS = 18;
 const DRAFT_POSITION = 1;
+const TOTAL_TEAMS = 12;
 
 interface DraftContextType {
   state: DraftStateRequest;
   isStarted: boolean;
   draftId: string;
-  startDraft: (teams: number) => void;
+  startDraft: () => void;
   addPick: (position: DraftPickPosition, playerName?: string) => void;
   undoLastPick: () => void;
   resetDraft: () => void;
@@ -66,13 +67,13 @@ export function DraftProvider({ children, draftId, onNewDraft }: DraftProviderPr
     }
   }, [state, isStarted, draftId]);
 
-  const startDraft = (teams: number) => {
+  const startDraft = () => {
     startedAtRef.current = new Date().toISOString();
     setState({
       picks: [],
       currentRound: 1,
       draftPosition: DRAFT_POSITION,
-      totalTeams: teams,
+      totalTeams: TOTAL_TEAMS,
       totalRounds: TOTAL_ROUNDS,
     });
     setIsStarted(true);

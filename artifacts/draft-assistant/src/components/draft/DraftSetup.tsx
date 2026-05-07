@@ -18,7 +18,6 @@ function navigateToDraft(id: string) {
 
 export function DraftSetup() {
   const { startDraft } = useDraft();
-  const [teams, setTeams] = useState<number>(12);
   const [history, setHistory] = useState<DraftHistoryEntry[]>([]);
   const [showHistory, setShowHistory] = useState(false);
 
@@ -29,7 +28,7 @@ export function DraftSetup() {
   }, []);
 
   const handleStart = () => {
-    startDraft(teams);
+    startDraft();
   };
 
   const handleDelete = (id: string, e: React.MouseEvent) => {
@@ -63,23 +62,6 @@ export function DraftSetup() {
           </CardHeader>
 
           <CardContent className="space-y-6">
-            <div className="space-y-2">
-              <label className="text-sm font-medium text-muted-foreground">League Size</label>
-              <select
-                value={teams}
-                onChange={(e) => setTeams(parseInt(e.target.value))}
-                className="w-full bg-background border border-border rounded-lg px-3 py-2.5 text-foreground focus:ring-2 focus:ring-primary/50 outline-none"
-              >
-                <option value="6">6 Teams</option>
-                <option value="10">10 Teams</option>
-                <option value="12">12 Teams (Standard)</option>
-                <option value="14">14 Teams</option>
-              </select>
-              <p className="text-xs text-muted-foreground/60 pl-1">
-                18-round BBM format · Picks analyzed against 1.96M historical teams
-              </p>
-            </div>
-
             <div className="bg-yellow-500/10 border border-yellow-500/30 rounded-lg p-3 flex gap-3">
               <ShieldAlert className="w-5 h-5 text-yellow-400 shrink-0 mt-0.5" />
               <p className="text-xs text-yellow-200">
@@ -142,10 +124,6 @@ export function DraftSetup() {
                             <div className="flex items-center gap-2 flex-wrap">
                               <span className="text-sm font-semibold text-foreground">
                                 {entry.picksCount} / 18 picks
-                              </span>
-                              <span className="text-xs text-muted-foreground/50">·</span>
-                              <span className="text-xs text-muted-foreground">
-                                {entry.teams}-team league
                               </span>
                             </div>
                             <p className="text-xs text-muted-foreground/50 mt-0.5">
