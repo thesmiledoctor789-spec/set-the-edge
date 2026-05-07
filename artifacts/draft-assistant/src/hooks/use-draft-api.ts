@@ -194,7 +194,15 @@ export function useFilterTopBuilds() {
   });
 }
 
-// Player list — cached for the session (Sleeper NFL snapshot)
+// Player list — refreshed every 30 min to pick up live Sleeper team updates
+export type AdpPlayer = {
+  rank: number;
+  name: string;
+  position: string;
+  team: string | null;  // null = FA
+  adp: number;
+};
+
 export function useAdpData() {
   return useQuery({
     queryKey: ['adp-data'],
@@ -202,12 +210,13 @@ export function useAdpData() {
       const res = await fetch('/api/draft/adp');
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       return res.json() as Promise<{
-        players: Array<{ name: string; position: string; team: string | null }>;
+        players: AdpPlayer[];
         total: number;
         source: string;
+        refreshedAt: string;
       }>;
     },
-    staleTime: 1000 * 60 * 60 * 24,
+    staleTime: 1000 * 60 * 30, // 30 min — picks up team signings/trades
   });
 }
 

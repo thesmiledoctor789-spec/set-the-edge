@@ -51,6 +51,20 @@ let playerList: Array<{ name: string; position: string; team: string | null }> =
   }
 })();
 
+// ADP-ranked player list — loaded once at startup (adp2025.json, sorted by Underdog BBM ADP)
+type AdpEntry = { rank: number; name: string; position: string; team: string | null; adp: number };
+let adpData: AdpEntry[] = [];
+(() => {
+  const candidates = [
+    path.join(__dirname, "adp2025.json"),
+    path.join(__dirname, "../../src/data/adp2025.json"),
+    path.join(__dirname, "../src/data/adp2025.json"),
+  ];
+  for (const p of candidates) {
+    try { adpData = JSON.parse(readFileSync(p, "utf-8")); return; } catch { /* try next */ }
+  }
+})();
+
 // Pre-load season files at startup
 preloadAllSeasons();
 initFilterEngine();
@@ -80,6 +94,54 @@ function setCached(key: string, data: unknown): void {
     if (firstKey !== undefined) responseCache.delete(firstKey);
   }
   responseCache.set(key, { data, expiry: Date.now() + CACHE_TTL_MS });
+}
+
+// ─── Live Player Data (Sleeper API) ───────────────────────────────────────────
+// Merges adp2025.json (Underdog BBM ADP ranks) with live Sleeper team assignments.
+// Cached 1 hour; falls back to static adp2025 if Sleeper is unreachable.
+type LivePlayer = { rank: number; name: string; position: string; team: string | null; adp: number };
+let livePlayerCache: LivePlayer[] | null = null;
+let livePlayerExpiry = 0;
+const LIVE_PLAYER_TTL = 60 * 60 * 1000; // 1 hour
+
+async function fetchLivePlayerData(): Promise<LivePlayer[]> {
+  if (livePlayerCache && Date.now() < livePlayerExpiry) return livePlayerCache;
+
+  try {
+    const res = await fetch("https://api.sleeper.app/v1/players/nfl");
+    if (!res.ok) throw new Error(`Sleeper ${res.status}`);
+    const sleeperRaw = await res.json() as Record<string, {
+      full_name?: string; position?: string; team?: string | null;
+    }>;
+
+    // Build (name|position) → team map; prefer entries that have a team
+    const SKILL_POSITIONS = new Set(["QB", "RB", "WR", "TE"]);
+    const teamMap = new Map<string, string | null>();
+    for (const p of Object.values(sleeperRaw)) {
+      if (!p.full_name || !SKILL_POSITIONS.has(p.position ?? "")) continue;
+      const key = `${p.full_name.toLowerCase()}|${p.position}`;
+      if (p.team || !teamMap.has(key)) teamMap.set(key, p.team ?? null);
+    }
+
+    const merged: LivePlayer[] = adpData.map(p => ({
+      rank: p.rank,
+      name: p.name,
+      position: p.position,
+      team: teamMap.get(`${p.name.toLowerCase()}|${p.position}`) ?? null,
+      adp: p.adp,
+    }));
+
+    livePlayerCache = merged;
+    livePlayerExpiry = Date.now() + LIVE_PLAYER_TTL;
+    console.log(`[ADP] Live player data refreshed — ${merged.length} players`);
+    return merged;
+  } catch (err) {
+    console.error("[ADP] Sleeper fetch failed, using static ADP data:", String(err));
+    const fallback: LivePlayer[] = adpData.map(p => ({ ...p }));
+    livePlayerCache = fallback;
+    livePlayerExpiry = Date.now() + 5 * 60 * 1000; // retry in 5 min
+    return fallback;
+  }
 }
 
 // ─── Concurrency Limiter ───────────────────────────────────────────────────────
@@ -795,11 +857,13 @@ function buildRollingPreview(
   return result;
 }
 
-router.get("/adp", (_req, res) => {
+router.get("/adp", async (_req, res) => {
+  const players = await fetchLivePlayerData();
   res.json({
-    players: playerList,
-    total: playerList.length,
-    source: "Sleeper NFL player database (2025)",
+    players,
+    total: players.length,
+    source: "Underdog BBM ADP rankings · live team data via Sleeper",
+    refreshedAt: new Date(livePlayerExpiry - LIVE_PLAYER_TTL).toISOString(),
   });
 });
 

@@ -115,9 +115,19 @@ The advance rate prediction uses `artifacts/api-server/src/lib/bbmLookup.ts`:
   — Includes `lowSample: true` warning when filtered population < 200 teams
 
 ### ADP Data
-Static `artifacts/api-server/src/data/adp2025.json` — 200 players with rank, name, position, team, adp fields.
+`artifacts/api-server/src/data/adp2025.json` — 200 players with rank, name, position, team, adp fields (Underdog BBM ADP order).
+`/api/draft/adp` now merges this with **live Sleeper team data** (`api.sleeper.app/v1/players/nfl`):
+- Cached 1 hour; falls back to static on Sleeper error (5-min retry).
+- Name collision guard: keyed by `name|position` (avoids Josh Allen QB vs G duplicate).
+- Players with no team → `team: null` → frontend shows "FA".
+Frontend `useAdpData` staleTime = 30 min (was 24 hr); `AdpPlayer` type adds rank + adp fields.
 Path resolution: tries `dist/adp2025.json` (prod), then `../../src/data/adp2025.json` (dev), then `../src/data/adp2025.json`.
-`build.mjs` copies it to `dist/` alongside the BBM JSON data files.
+`build.mjs` copies both json files to `dist/` at build time.
+
+### All-Same-AR Build Path Fallback
+When all 4 `nextPickOptions` share the same advance rate to 1 decimal place (sample too small to differentiate),
+`LiveAdvisorPanel` replaces pick option cards with `TopBuildPathsPanel` — shows top achievable builds from
+`useFilterTopBuilds`, with per-position current/target chips and a "still need X QB, Y RB…" summary.
 
 ## TypeScript & Composite Projects
 

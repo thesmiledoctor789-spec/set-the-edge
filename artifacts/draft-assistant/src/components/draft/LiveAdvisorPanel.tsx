@@ -1,15 +1,16 @@
 import { useState, useEffect } from "react";
-import { useLiveAdvisor } from "@/hooks/use-draft-api";
-import { getPositionColorClass } from "@/lib/utils";
+import { useLiveAdvisor, useFilterTopBuilds } from "@/hooks/use-draft-api";
 import type {
   LiveAdvisorNextPickOption,
   LiveAdvisorRecommendedBuild,
   LiveAdvisorFilterMode,
+  FilterTopBuildsResponse,
 } from "@/hooks/use-draft-api";
+import { getPositionColorClass } from "@/lib/utils";
 import {
   ArrowUpRight, ArrowDownRight, Minus,
   Target, Layers, AlertTriangle, TrendingUp, CheckCircle2,
-  Zap, BarChart3,
+  Zap, BarChart3, GitFork,
 } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 
@@ -47,20 +48,20 @@ function posTextColor(pos: string) {
 
 function filterModeLabel(mode: LiveAdvisorFilterMode): string | null {
   switch (mode) {
-    case "smart":        return "early-round filters";
+    case "smart":         return "early-round filters";
     case "first-only":   return "first-pick filters";
-    case "unconstrained":return "baseline";
+    case "unconstrained": return "baseline";
     default:             return null;
   }
 }
 
 function buildNeededStr(c: { QB: number; RB: number; WR: number; TE: number }) {
   const parts: string[] = [];
-  if (c.QB > 0) parts.push(`${c.QB}QB`);
-  if (c.RB > 0) parts.push(`${c.RB}RB`);
-  if (c.WR > 0) parts.push(`${c.WR}WR`);
-  if (c.TE > 0) parts.push(`${c.TE}TE`);
-  return parts.join(" · ") || "Complete";
+  if (c.QB > 0) parts.push(`${c.QB} QB`);
+  if (c.RB > 0) parts.push(`${c.RB} RB`);
+  if (c.WR > 0) parts.push(`${c.WR} WR`);
+  if (c.TE > 0) parts.push(`${c.TE} TE`);
+  return parts.join(", ") || "Nothing — you're on track!";
 }
 
 // ─── Pick Option Card ─────────────────────────────────────────────────────────
@@ -130,6 +131,131 @@ function PickOptionCard({ opt, isBest }: { opt: LiveAdvisorNextPickOption; isBes
           Still need: <span className="text-foreground/80 font-semibold">{buildNeededStr(opt.compositionNeeded)}</span>
         </span>
       </div>
+    </motion.div>
+  );
+}
+
+// ─── Top Build Paths Panel (shown when sample too small to differentiate) ─────
+
+type TopComp = FilterTopBuildsResponse["topCompositions"][number];
+
+function TopBuildPathsPanel({
+  builds,
+  currentCombo,
+}: {
+  builds: TopComp[];
+  currentCombo: FilterTopBuildsResponse["currentCombo"];
+}) {
+  const POSITIONS = ["QB", "RB", "WR", "TE"] as const;
+
+  return (
+    <motion.div
+      key="build-paths"
+      initial={{ opacity: 0, y: 4 }}
+      animate={{ opacity: 1, y: 0 }}
+      exit={{ opacity: 0, y: -4 }}
+      className="flex flex-col gap-3"
+    >
+      {/* Explanation banner */}
+      <div className="glass-panel rounded-2xl px-4 py-3 flex items-start gap-3 border-amber-500/30 bg-amber-500/5">
+        <AlertTriangle className="w-4 h-4 text-amber-400 mt-0.5 shrink-0" />
+        <p className="text-xs text-muted-foreground/90 leading-relaxed">
+          Sample too small to compare picks — any position keeps your top build reachable.
+          Focus on getting to one of these builds.
+        </p>
+      </div>
+
+      {/* Build cards */}
+      {builds.length === 0 ? (
+        <div className="glass-panel rounded-2xl p-6 text-center">
+          <p className="text-sm text-muted-foreground">No build data available yet.</p>
+        </div>
+      ) : (
+        builds.map((b, i) => {
+          const needed = {
+            QB: Math.max(0, b.QB - currentCombo.QB),
+            RB: Math.max(0, b.RB - currentCombo.RB),
+            WR: Math.max(0, b.WR - currentCombo.WR),
+            TE: Math.max(0, b.TE - currentCombo.TE),
+          };
+          const neededStr = buildNeededStr(needed);
+          const isTop = i === 0;
+
+          return (
+            <div
+              key={b.build}
+              className={`glass-panel rounded-2xl p-4 flex flex-col gap-3 ${
+                isTop ? "border-primary/30 bg-primary/3" : "border-border"
+              }`}
+            >
+              {/* Build header */}
+              <div className="flex items-center justify-between gap-3">
+                <div className="flex items-center gap-3">
+                  <div className={`w-9 h-9 rounded-xl flex items-center justify-center border shrink-0 ${
+                    isTop ? "bg-primary/10 border-primary/20" : "bg-background/60 border-border"
+                  }`}>
+                    {isTop
+                      ? <Target className="w-4 h-4 text-primary" />
+                      : <GitFork className="w-4 h-4 text-muted-foreground/50" />
+                    }
+                  </div>
+                  <div>
+                    <div className="flex items-baseline gap-2">
+                      <span className="text-2xl font-display font-black text-foreground">{b.build}</span>
+                      <span className="text-sm font-semibold text-success">{b.advanceRate.toFixed(1)}% AR</span>
+                    </div>
+                    <p className="text-[10px] text-muted-foreground">{b.teams.toLocaleString()} historical teams</p>
+                  </div>
+                </div>
+                {isTop && (
+                  <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-primary/10 text-primary border border-primary/20 uppercase tracking-wider shrink-0">
+                    Top Target
+                  </span>
+                )}
+              </div>
+
+              {/* Position progress chips */}
+              <div className="grid grid-cols-4 gap-2">
+                {POSITIONS.map(pos => {
+                  const target = b[pos] as number;
+                  const current = currentCombo[pos] as number;
+                  const n = Math.max(0, target - current);
+                  const done = n === 0;
+                  const over = current > target;
+
+                  return (
+                    <div key={pos} className={`rounded-xl p-2 flex flex-col items-center gap-0.5 border ${
+                      over  ? "border-yellow-500/40 bg-yellow-500/5"
+                      : done ? "border-success/30 bg-success/5"
+                      : "border-border bg-background/60"
+                    }`}>
+                      <span className={`text-[10px] font-bold ${posTextColor(pos)}`}>{pos}</span>
+                      <span className="text-base font-display font-black text-foreground">{current}/{target}</span>
+                      {over
+                        ? <span className="text-[9px] text-yellow-400 font-bold">+{current - target}</span>
+                        : done
+                          ? <CheckCircle2 className="w-3 h-3 text-success" />
+                          : <span className="text-[9px] text-muted-foreground/60 font-semibold">+{n} more</span>
+                      }
+                    </div>
+                  );
+                })}
+              </div>
+
+              {/* Still need summary */}
+              <div className={`rounded-xl px-3 py-2 border flex items-center gap-2 ${
+                isTop ? "bg-primary/5 border-primary/20" : "bg-background/60 border-border/50"
+              }`}>
+                <Layers className="w-3.5 h-3.5 text-muted-foreground/50 shrink-0" />
+                <span className="text-xs text-muted-foreground">
+                  You need:{" "}
+                  <span className="font-semibold text-foreground/90">{neededStr}</span>
+                </span>
+              </div>
+            </div>
+          );
+        })
+      )}
     </motion.div>
   );
 }
@@ -212,12 +338,22 @@ type Tab = "picks" | "build";
 
 export function LiveAdvisorPanel() {
   const { data, isLoading, isError } = useLiveAdvisor();
+  const { data: topBuildsData } = useFilterTopBuilds();
   const [activeTab, setActiveTab] = useState<Tab>("picks");
 
-  // Auto-switch to build tab in composition-guide phase
+  const isComposition = data?.phase === "composition-guide";
+
+  // Detect when all option ARs are identical (sample too small to differentiate)
+  const allSameAR = (() => {
+    if (!data?.nextPickOptions || data.nextPickOptions.length < 2) return false;
+    const ars = data.nextPickOptions.map(o => o.advanceRate.toFixed(1));
+    return new Set(ars).size === 1;
+  })();
+
+  // Auto-switch: composition-guide → build tab; all-same-AR → stays on picks but shows build paths
   useEffect(() => {
-    if (data?.phase === "composition-guide") setActiveTab("build");
-  }, [data?.phase]);
+    if (isComposition) setActiveTab("build");
+  }, [isComposition]);
 
   if (isLoading) {
     return (
@@ -244,10 +380,9 @@ export function LiveAdvisorPanel() {
     );
   }
 
-  const bestOption      = data.nextPickOptions[0];
-  const recommendedPos  = bestOption?.position ?? "WR";
-  const modeLabel       = filterModeLabel(data.filterMode);
-  const isComposition   = data.phase === "composition-guide";
+  const bestOption     = data.nextPickOptions[0];
+  const recommendedPos = bestOption?.position ?? "WR";
+  const modeLabel      = filterModeLabel(data.filterMode);
 
   return (
     <div className="flex flex-col gap-4">
@@ -278,8 +413,8 @@ export function LiveAdvisorPanel() {
         </div>
       </div>
 
-      {/* ── Tabs (only in round-specific phase) ── */}
-      {!isComposition && (
+      {/* ── Tabs (only in round-specific phase, and not when all-same-AR) ── */}
+      {!isComposition && !allSameAR && (
         <div className="flex gap-1 p-1 bg-secondary/40 rounded-xl border border-border/40">
           <button
             onClick={() => setActiveTab("picks")}
@@ -309,8 +444,16 @@ export function LiveAdvisorPanel() {
 
       <AnimatePresence mode="wait">
 
+        {/* ── All-same-AR fallback: show top build paths instead of pick cards ── */}
+        {!isComposition && allSameAR && topBuildsData && (
+          <TopBuildPathsPanel
+            builds={topBuildsData.topCompositions}
+            currentCombo={topBuildsData.currentCombo}
+          />
+        )}
+
         {/* ── Next Pick tab ── */}
-        {!isComposition && activeTab === "picks" && (
+        {!isComposition && !allSameAR && activeTab === "picks" && (
           <motion.div
             key="picks-tab"
             initial={{ opacity: 0, y: 4 }}
@@ -359,7 +502,7 @@ export function LiveAdvisorPanel() {
         )}
 
         {/* ── Build Target tab ── */}
-        {(isComposition || activeTab === "build") && (
+        {(isComposition || (!allSameAR && activeTab === "build")) && (
           <motion.div
             key="build-tab"
             initial={{ opacity: 0, y: 4 }}
