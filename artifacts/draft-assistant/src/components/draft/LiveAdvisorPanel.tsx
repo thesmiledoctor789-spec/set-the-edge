@@ -134,9 +134,9 @@ function PickOptionCard({ opt, isBest }: { opt: LiveAdvisorNextPickOption; isBes
   );
 }
 
-// ─── Top Builds Panel (generic filtering fallback) ───────────────────────────
+// ─── Top Builds Panel ────────────────────────────────────────────────────────
 
-function TopBuildsPanel({ builds }: { builds: LiveAdvisorRecommendedBuild[] | undefined }) {
+function TopBuildsPanel({ builds, maxBuilds }: { builds: LiveAdvisorRecommendedBuild[] | undefined; maxBuilds: number }) {
   if (!builds || builds.length === 0) return null;
 
   return (
@@ -144,12 +144,12 @@ function TopBuildsPanel({ builds }: { builds: LiveAdvisorRecommendedBuild[] | un
       <div className="rounded-xl bg-secondary/40 border border-border/60 px-4 py-2.5 flex items-center gap-2.5">
         <Shuffle className="w-4 h-4 text-primary shrink-0" />
         <p className="text-xs text-muted-foreground leading-relaxed">
-          Sample too small for position-specific advice — draft the best player available and target one of these builds:
+          Based on your first rounds — target one of these builds for the rest of your draft:
         </p>
       </div>
 
       <div className="flex flex-col gap-2.5">
-        {builds.slice(0, 3).map((build, i) => {
+        {builds.slice(0, maxBuilds).map((build, i) => {
           const isTop = i === 0;
           const remainingParts: string[] = [];
           if (build.remaining.QB > 0) remainingParts.push(`${build.remaining.QB} QB`);
@@ -291,10 +291,10 @@ export function LiveAdvisorPanel() {
   const { data, isLoading, isError } = useLiveAdvisor();
   const [activeTab, setActiveTab] = useState<Tab>("picks");
 
-  // Auto-switch to build tab in composition-guide phase
+  // Auto-switch to build tab in composition-guide phase OR when filter collapses
   useEffect(() => {
-    if (data?.phase === "composition-guide") setActiveTab("build");
-  }, [data?.phase]);
+    if (data?.phase === "composition-guide" || data?.isGenericFiltering) setActiveTab("build");
+  }, [data?.phase, data?.isGenericFiltering]);
 
   if (isLoading) {
     return (
@@ -327,12 +327,13 @@ export function LiveAdvisorPanel() {
   const isComposition   = data.phase === "composition-guide";
 
   // Only show the recommendation banner when there's a meaningful spread between positions.
-  // When all options return the same AR (generic filtering / unconstrained mode), the
-  // "recommended" position is just whichever happens to sort first — not useful.
   const optionSpread = data.nextPickOptions.length >= 2
     ? data.nextPickOptions[0].advanceRate - data.nextPickOptions[data.nextPickOptions.length - 1].advanceRate
     : 0;
   const showRecommendedBanner = !!bestOption && !data.isGenericFiltering && optionSpread >= 0.5;
+
+  // Show 5 builds when sample from personalized conditions is good (≥5 000 teams), else 3.
+  const maxBuilds = (data.buildMatchingTeams ?? 0) >= 5000 ? 5 : 3;
 
   return (
     <div className="flex flex-col gap-4">
@@ -432,18 +433,22 @@ export function LiveAdvisorPanel() {
               </div>
             )}
 
-            {/* Generic-filtering: show top build targets instead of equal position cards */}
-            {data.isGenericFiltering ? (
-              <TopBuildsPanel builds={data.topBuilds ?? []} />
-            ) : (
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <AnimatePresence mode="popLayout">
-                  {data.nextPickOptions.map((opt, i) => (
-                    <PickOptionCard key={opt.position} opt={opt} isBest={i === 0} />
-                  ))}
-                </AnimatePresence>
+            {/* Always show 4 position cards; a small note appears when sample is thin */}
+            {data.isGenericFiltering && (
+              <div className="rounded-xl bg-secondary/40 border border-border/60 px-4 py-2 flex items-center gap-2">
+                <Shuffle className="w-3.5 h-3.5 text-muted-foreground/60 shrink-0" />
+                <p className="text-xs text-muted-foreground/70">
+                  Small sample — rates are estimates. See Build Target for personalised targets.
+                </p>
               </div>
             )}
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <AnimatePresence mode="popLayout">
+                {data.nextPickOptions.map((opt, i) => (
+                  <PickOptionCard key={opt.position} opt={opt} isBest={i === 0} />
+                ))}
+              </AnimatePresence>
+            </div>
           </motion.div>
         )}
 
@@ -454,18 +459,26 @@ export function LiveAdvisorPanel() {
             initial={{ opacity: 0, y: 4 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -4 }}
+            className="flex flex-col gap-4"
           >
-            {data.recommendedBuild
-              ? <BuildTargetPanel build={data.recommendedBuild} />
-              : (
-                <div className="glass-panel rounded-2xl p-6 flex flex-col items-center gap-3 text-center">
-                  <Target className="w-8 h-8 text-muted-foreground/40" />
-                  <p className="text-sm text-muted-foreground">
-                    Build target will appear after your first few picks.
-                  </p>
-                </div>
-              )
-            }
+            {/*
+              Generic-filtering (round-specific, sample too small): replace the single build
+              with multiple personalised targets so the user isn't left staring at one option.
+              Composition-guide always shows the slot-by-slot BuildTargetPanel instead —
+              at round 13+ they need specific remaining-pick guidance.
+            */}
+            {data.isGenericFiltering && !isComposition && (data.topBuilds?.length ?? 0) > 0 ? (
+              <TopBuildsPanel builds={data.topBuilds} maxBuilds={maxBuilds} />
+            ) : data.recommendedBuild ? (
+              <BuildTargetPanel build={data.recommendedBuild} />
+            ) : (
+              <div className="glass-panel rounded-2xl p-6 flex flex-col items-center gap-3 text-center">
+                <Target className="w-8 h-8 text-muted-foreground/40" />
+                <p className="text-sm text-muted-foreground">
+                  Build target will appear after your first few picks.
+                </p>
+              </div>
+            )}
           </motion.div>
         )}
 

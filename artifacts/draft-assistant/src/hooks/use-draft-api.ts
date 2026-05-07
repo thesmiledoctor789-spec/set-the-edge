@@ -267,6 +267,7 @@ export type LiveAdvisorResponse = {
   isGenericFiltering: boolean;
   recommendedBuild: LiveAdvisorRecommendedBuild | null;
   topBuilds: LiveAdvisorRecommendedBuild[];
+  buildMatchingTeams: number;
   nextPickOptions: LiveAdvisorNextPickOption[];
 };
 

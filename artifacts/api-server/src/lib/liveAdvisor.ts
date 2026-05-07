@@ -79,6 +79,7 @@ export interface LiveAdvisorResponse {
   isGenericFiltering: boolean;
   recommendedBuild: RecommendedBuild | null;
   topBuilds: RecommendedBuild[];
+  buildMatchingTeams: number;
   nextPickOptions: NextPickOption[];
 }
 
@@ -447,11 +448,13 @@ export function computeLiveAdvisor(
       ? recommendedBuild.advanceRate
       : reliableRate;
 
-  // ── 3. Top achievable builds (used in generic-filtering mode UI) ──
+  // ── 3. Top achievable builds (used in build-target mode UI) ──
   const globalFallback = getGlobalFallbackCompositions(counts, totalRounds);
   const topBuilds = buildTopAchievableBuilds(
     compResult.topCompositions, globalFallback, counts, totalRounds, 5,
   );
+  // Sample size from the personalized build conditions (drives 3-vs-5 build count in UI)
+  const buildMatchingTeams = compResult.count;
 
   // ── 4. Composition-guide phase (rounds 13+) ──
   if (phase === "composition-guide") {
@@ -464,6 +467,7 @@ export function computeLiveAdvisor(
       isGenericFiltering,
       recommendedBuild,
       topBuilds,
+      buildMatchingTeams,
       nextPickOptions: [],
     };
   }
@@ -545,6 +549,7 @@ export function computeLiveAdvisor(
     isGenericFiltering,
     recommendedBuild,
     topBuilds,
+    buildMatchingTeams,
     nextPickOptions: rawOptions,
   };
 }
