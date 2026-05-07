@@ -155,10 +155,6 @@ export function AddPickAction() {
                     className="flex items-center gap-3 flex-1 text-left min-w-0"
                     onClick={() => selectPlayer(player)}
                   >
-                    {/* ADP rank */}
-                    <span className="text-[10px] font-bold text-muted-foreground/60 w-7 shrink-0 text-right">
-                      #{player.rank}
-                    </span>
                     {/* Position chip */}
                     <span className={`text-[10px] font-bold px-1.5 py-0.5 rounded border shrink-0 ${posColorBg(player.position)}`}>
                       {player.position}
@@ -188,7 +184,6 @@ export function AddPickAction() {
 
       {selectedPlayer && (
         <div className="mb-3 flex items-center gap-2 bg-primary/10 border border-primary/20 rounded-lg px-3 py-2">
-          <span className="text-[10px] font-bold text-muted-foreground/60">#{selectedPlayer.rank}</span>
           <span className={`text-xs font-bold px-1.5 py-0.5 rounded border ${posColorBg(selectedPlayer.position)}`}>
             {selectedPlayer.position}
           </span>

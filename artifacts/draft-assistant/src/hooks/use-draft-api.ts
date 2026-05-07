@@ -194,12 +194,11 @@ export function useFilterTopBuilds() {
   });
 }
 
-// Player list — refreshed every 30 min to pick up live Sleeper team updates
+// Player list — static DraftSharks Underdog ADP, refreshed weekly in adp2025.json
 export type AdpPlayer = {
-  rank: number;
   name: string;
   position: string;
-  team: string | null;  // null = FA
+  team: string | null;
   adp: number;
 };
 
@@ -213,10 +212,9 @@ export function useAdpData() {
         players: AdpPlayer[];
         total: number;
         source: string;
-        refreshedAt: string;
       }>;
     },
-    staleTime: 1000 * 60 * 30, // 30 min — picks up team signings/trades
+    staleTime: Infinity, // static file — never stale within a session
   });
 }
 
