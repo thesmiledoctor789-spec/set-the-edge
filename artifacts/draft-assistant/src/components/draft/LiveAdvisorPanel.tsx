@@ -462,12 +462,11 @@ export function LiveAdvisorPanel() {
             className="flex flex-col gap-4"
           >
             {/*
-              Generic-filtering (round-specific, sample too small): replace the single build
-              with multiple personalised targets so the user isn't left staring at one option.
-              Composition-guide always shows the slot-by-slot BuildTargetPanel instead —
-              at round 13+ they need specific remaining-pick guidance.
+              Round-specific phase: always show multiple personalised build targets.
+              Composition-guide (round 13+) uses the slot-by-slot BuildTargetPanel instead
+              since at that point the user needs specific remaining-pick guidance.
             */}
-            {data.isGenericFiltering && !isComposition && (data.topBuilds?.length ?? 0) > 0 ? (
+            {!isComposition && (data.topBuilds?.length ?? 0) > 0 ? (
               <TopBuildsPanel builds={data.topBuilds} maxBuilds={maxBuilds} />
             ) : data.recommendedBuild ? (
               <BuildTargetPanel build={data.recommendedBuild} />
