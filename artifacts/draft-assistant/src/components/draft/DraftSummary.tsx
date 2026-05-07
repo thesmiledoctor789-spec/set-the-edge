@@ -118,7 +118,7 @@ export function DraftSummary() {
             <div>
               <h2 className="text-xl font-display font-bold text-foreground">Draft Complete</h2>
               <p className="text-sm text-muted-foreground">
-                {state.totalRounds} rounds · {state.totalTeams}-team league · Pick {state.draftPosition}
+                {state.totalRounds} rounds · {state.totalTeams}-team league
               </p>
             </div>
           </div>

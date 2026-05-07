@@ -1,14 +1,13 @@
 import { motion } from "framer-motion";
 import { useDraft } from "@/context/DraftContext";
 import { useLiveAdvisor } from "@/hooks/use-draft-api";
-import { formatPercentage, getAdvanceRateColorClass, calculateOverallPick } from "@/lib/utils";
+import { formatPercentage, getAdvanceRateColorClass } from "@/lib/utils";
 import { TrendingUp, Clock, AlertCircle, Target } from "lucide-react";
 
 export function MetricsHeader() {
   const { state } = useDraft();
   const { data, isLoading, isError } = useLiveAdvisor();
 
-  const currentPickOverall = calculateOverallPick(state.currentRound, state.draftPosition, state.totalTeams);
   const picksLeft = state.totalRounds - state.picks.length;
 
   const advanceRate       = data?.currentAdvanceRate ?? null;
@@ -69,7 +68,7 @@ export function MetricsHeader() {
           Round {state.currentRound}
         </p>
         <p className="text-sm text-muted-foreground font-medium">
-          Overall Pick #{currentPickOverall}
+          of {state.totalRounds} rounds
         </p>
       </div>
 

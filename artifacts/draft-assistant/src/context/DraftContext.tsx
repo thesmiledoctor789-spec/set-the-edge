@@ -1,11 +1,15 @@
-import React, { createContext, useContext, useState, useEffect, ReactNode } from "react";
+import React, { createContext, useContext, useState, useEffect, useRef, ReactNode } from "react";
 import type { DraftStateRequest, DraftPick, DraftPickPosition } from "@workspace/api-client-react/schemas";
+import { upsertDraftHistory } from "@/lib/draftHistory";
+
+const TOTAL_ROUNDS = 18;
+const DRAFT_POSITION = 1;
 
 interface DraftContextType {
   state: DraftStateRequest;
   isStarted: boolean;
   draftId: string;
-  startDraft: (position: number, teams: number, rounds: number) => void;
+  startDraft: (teams: number) => void;
   addPick: (position: DraftPickPosition, playerName?: string) => void;
   undoLastPick: () => void;
   resetDraft: () => void;
@@ -14,9 +18,9 @@ interface DraftContextType {
 const defaultState: DraftStateRequest = {
   picks: [],
   currentRound: 1,
-  draftPosition: 1,
+  draftPosition: DRAFT_POSITION,
   totalTeams: 12,
-  totalRounds: 18,
+  totalRounds: TOTAL_ROUNDS,
 };
 
 const DraftContext = createContext<DraftContextType | undefined>(undefined);
@@ -45,52 +49,54 @@ export function DraftProvider({ children, draftId, onNewDraft }: DraftProviderPr
     return !!localStorage.getItem(storageKey(draftId));
   });
 
+  const startedAtRef = useRef<string>(new Date().toISOString());
+
   useEffect(() => {
     if (isStarted) {
       localStorage.setItem(storageKey(draftId), JSON.stringify(state));
+      upsertDraftHistory({
+        id: draftId,
+        startedAt: startedAtRef.current,
+        lastUpdatedAt: new Date().toISOString(),
+        teams: state.totalTeams,
+        picksCount: state.picks.length,
+      });
     } else {
       localStorage.removeItem(storageKey(draftId));
     }
   }, [state, isStarted, draftId]);
 
-  const startDraft = (position: number, teams: number, rounds: number) => {
+  const startDraft = (teams: number) => {
+    startedAtRef.current = new Date().toISOString();
     setState({
       picks: [],
       currentRound: 1,
-      draftPosition: position,
+      draftPosition: DRAFT_POSITION,
       totalTeams: teams,
-      totalRounds: rounds,
+      totalRounds: TOTAL_ROUNDS,
     });
     setIsStarted(true);
   };
 
   const addPick = (position: DraftPickPosition, playerName?: string) => {
     setState(prev => {
-      const isEvenRound = prev.currentRound % 2 === 0;
-      const pickNum = isEvenRound
-        ? (prev.totalTeams - prev.draftPosition + 1)
-        : prev.draftPosition;
-
       const posCount = prev.picks.filter(p => p.position === position).length + 1;
       const ordinalLabel = `${position}${posCount}`;
-      const displayName = playerName
-        ? `${ordinalLabel} - ${playerName}`
-        : ordinalLabel;
+      const displayName = playerName ? `${ordinalLabel} - ${playerName}` : ordinalLabel;
 
       const newPick: DraftPick = {
         round: prev.currentRound,
-        pick: pickNum,
+        pick: prev.currentRound,
         position,
         playerName: displayName,
       };
 
       const newPicks = [...prev.picks, newPick];
-      const nextRound = newPicks.length + 1;
 
       return {
         ...prev,
         picks: newPicks,
-        currentRound: Math.min(nextRound, prev.totalRounds),
+        currentRound: Math.min(newPicks.length + 1, prev.totalRounds),
       };
     });
   };
