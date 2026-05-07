@@ -1,6 +1,6 @@
 import React, { createContext, useContext, useState, useEffect, useRef, ReactNode } from "react";
 import type { DraftStateRequest, DraftPick, DraftPickPosition } from "@workspace/api-client-react/schemas";
-import { upsertDraftHistory } from "@/lib/draftHistory";
+import { upsertDraftHistory, deleteDraftFromHistory } from "@/lib/draftHistory";
 
 const TOTAL_ROUNDS = 18;
 const DRAFT_POSITION = 1;
@@ -55,29 +55,28 @@ export function DraftProvider({ children, draftId, onNewDraft, onResumeDraft }: 
   const startedAtRef = useRef<string>(new Date().toISOString());
 
   useEffect(() => {
-    if (isStarted) {
-      localStorage.setItem(storageKey(draftId), JSON.stringify(state));
-      upsertDraftHistory({
-        id: draftId,
-        startedAt: startedAtRef.current,
-        lastUpdatedAt: new Date().toISOString(),
-        teams: state.totalTeams,
-        picksCount: state.picks.length,
-      });
-    } else {
-      localStorage.removeItem(storageKey(draftId));
-    }
+    if (!isStarted) return;
+    localStorage.setItem(storageKey(draftId), JSON.stringify(state));
+    upsertDraftHistory({
+      id: draftId,
+      startedAt: startedAtRef.current,
+      lastUpdatedAt: new Date().toISOString(),
+      teams: state.totalTeams,
+      picksCount: state.picks.length,
+    });
   }, [state, isStarted, draftId]);
 
   const startDraft = () => {
     startedAtRef.current = new Date().toISOString();
-    setState({
+    const fresh: DraftStateRequest = {
       picks: [],
       currentRound: 1,
       draftPosition: DRAFT_POSITION,
       totalTeams: TOTAL_TEAMS,
       totalRounds: TOTAL_ROUNDS,
-    });
+    };
+    localStorage.setItem(storageKey(draftId), JSON.stringify(fresh));
+    setState(fresh);
     setIsStarted(true);
   };
 
@@ -117,6 +116,7 @@ export function DraftProvider({ children, draftId, onNewDraft, onResumeDraft }: 
   };
 
   const resetDraft = () => {
+    deleteDraftFromHistory(draftId);
     localStorage.removeItem(storageKey(draftId));
     setState(defaultState);
     setIsStarted(false);

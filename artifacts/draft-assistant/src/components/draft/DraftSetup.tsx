@@ -16,13 +16,32 @@ export function DraftSetup() {
   const [showHistory, setShowHistory] = useState(false);
 
   useEffect(() => {
-    const h = getDraftHistory();
-    setHistory(h);
-    if (h.length > 0) setShowHistory(true);
+    // Filter out stale entries whose draft data no longer exists in localStorage
+    const all = getDraftHistory();
+    const valid = all.filter(e => !!localStorage.getItem(`draft-${e.id}`));
+    if (valid.length !== all.length) {
+      const staleIds = all.filter(e => !localStorage.getItem(`draft-${e.id}`)).map(e => e.id);
+      staleIds.forEach(id => deleteDraftFromHistory(id));
+    }
+    setHistory(valid);
+    if (valid.length > 0) setShowHistory(true);
   }, []);
 
   const handleStart = () => {
     startDraft();
+  };
+
+  const handleResume = (id: string) => {
+    if (localStorage.getItem(`draft-${id}`)) {
+      resumeDraft(id);
+    } else {
+      deleteDraftFromHistory(id);
+      setHistory(prev => {
+        const updated = prev.filter(e => e.id !== id);
+        if (updated.length === 0) setShowHistory(false);
+        return updated;
+      });
+    }
   };
 
   const handleDelete = (id: string, e: React.MouseEvent) => {
@@ -111,7 +130,7 @@ export function DraftSetup() {
                         key={entry.id}
                         layout
                         className="glass-panel rounded-xl border border-border/50 hover:border-primary/30 transition-colors cursor-pointer group"
-                        onClick={() => resumeDraft(entry.id)}
+                        onClick={() => handleResume(entry.id)}
                       >
                         <div className="px-4 py-3 flex items-center gap-3">
                           <div className="flex-1 min-w-0">
