@@ -23,9 +23,9 @@ export function MyTeamRoster() {
   const { state } = useDraft();
   const { data: adpResponse } = useAdpData();
 
-  const playerMap = new Map<string, { team: string | null }>();
+  const playerMap = new Map<string, { team: string | null; rank: number; adp: number }>();
   for (const p of adpResponse?.players ?? []) {
-    playerMap.set(p.name.toLowerCase(), { team: p.team });
+    playerMap.set(p.name.toLowerCase(), { team: p.team, rank: p.rank ?? 0, adp: p.adp ?? 0 });
   }
 
   const grouped = state.picks.reduce((acc, pick) => {
@@ -80,7 +80,9 @@ export function MyTeamRoster() {
                 </div>
                 {picks.map((pick, idx) => {
                   const { displayName } = parsePlayerName(pick.playerName ?? "");
-                  const team = playerMap.get(displayName.toLowerCase())?.team ?? null;
+                  const info = playerMap.get(displayName.toLowerCase());
+                  const team = info?.team ?? null;
+                  const adpRank = info?.rank ?? 0;
 
                   return (
                     <motion.div
@@ -99,9 +101,14 @@ export function MyTeamRoster() {
                         )}
                       </div>
 
-                      <div className="shrink-0 text-right">
-                        <span className="text-[10px] text-muted-foreground/40 font-medium uppercase tracking-wider block leading-none mb-0.5">Rd</span>
-                        <span className="text-sm font-display font-bold text-foreground">{pick.round}</span>
+                      <div className="shrink-0 text-right flex flex-col items-end gap-0.5">
+                        {adpRank > 0 && (
+                          <span className="text-[9px] text-muted-foreground/40 font-medium uppercase tracking-wider leading-none">ADP {adpRank}</span>
+                        )}
+                        <div>
+                          <span className="text-[10px] text-muted-foreground/40 font-medium uppercase tracking-wider block leading-none mb-0.5">Rd</span>
+                          <span className="text-sm font-display font-bold text-foreground">{pick.round}</span>
+                        </div>
                       </div>
                     </motion.div>
                   );

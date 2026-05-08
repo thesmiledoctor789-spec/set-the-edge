@@ -195,6 +195,14 @@ export function useFilterTopBuilds() {
 }
 
 // Player list — cached for the session (Sleeper NFL snapshot)
+export type AdpPlayer = {
+  rank: number;
+  name: string;
+  position: string;
+  team: string | null;
+  adp: number;
+};
+
 export function useAdpData() {
   return useQuery({
     queryKey: ['adp-data'],
@@ -202,7 +210,7 @@ export function useAdpData() {
       const res = await fetch('/api/draft/adp');
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       return res.json() as Promise<{
-        players: Array<{ name: string; position: string; team: string | null }>;
+        players: AdpPlayer[];
         total: number;
         source: string;
       }>;

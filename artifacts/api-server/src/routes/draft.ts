@@ -38,7 +38,21 @@ import {
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
-// Player list — loaded once at startup (from Sleeper API snapshot)
+// ADP list — loaded once at startup (ranked by ADP)
+type AdpPlayer = { rank: number; name: string; position: string; team: string | null; adp: number };
+let adpList: AdpPlayer[] = [];
+(() => {
+  const candidates = [
+    path.join(__dirname, "adp2025.json"),
+    path.join(__dirname, "../../src/data/adp2025.json"),
+    path.join(__dirname, "../src/data/adp2025.json"),
+  ];
+  for (const p of candidates) {
+    try { adpList = JSON.parse(readFileSync(p, "utf-8")); return; } catch { /* try next */ }
+  }
+})();
+
+// Player list — loaded once at startup (from Sleeper API snapshot, used internally)
 let playerList: Array<{ name: string; position: string; team: string | null }> = [];
 (() => {
   const candidates = [
@@ -797,9 +811,9 @@ function buildRollingPreview(
 
 router.get("/adp", (_req, res) => {
   res.json({
-    players: playerList,
-    total: playerList.length,
-    source: "Sleeper NFL player database (2025)",
+    players: adpList,
+    total: adpList.length,
+    source: "Underdog ADP 2025",
   });
 });
 

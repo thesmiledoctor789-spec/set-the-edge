@@ -7,7 +7,7 @@ export interface DraftHistoryEntry {
 }
 
 const HISTORY_KEY = 'bbm-draft-history';
-const MAX_ENTRIES = 10;
+const MAX_ENTRIES = 150;
 
 export function getDraftHistory(): DraftHistoryEntry[] {
   try {

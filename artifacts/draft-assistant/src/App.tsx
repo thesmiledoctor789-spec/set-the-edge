@@ -1,13 +1,17 @@
-import { useState } from "react";
-import { Switch, Route, Router as WouterRouter } from "wouter";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { useState, useEffect, useRef } from "react";
+import { Switch, Route, Router as WouterRouter, useLocation } from "wouter";
+import { QueryClient, QueryClientProvider, useQueryClient } from "@tanstack/react-query";
 import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { DraftProvider } from "@/context/DraftContext";
+import { ClerkProvider, useClerk } from "@clerk/react";
+import { publishableKeyFromHost } from "@clerk/react/internal";
+import { shadcn } from "@clerk/themes";
 
-// Pages
 import { Assistant } from "@/pages/Assistant";
 import { Historical } from "@/pages/Historical";
+import { SignInPage } from "@/pages/SignInPage";
+import { SignUpPage } from "@/pages/SignUpPage";
 import NotFound from "@/pages/not-found";
 
 const queryClient = new QueryClient({
@@ -20,56 +24,153 @@ const queryClient = new QueryClient({
   },
 });
 
+const basePath = import.meta.env.BASE_URL.replace(/\/$/, "");
+
+const clerkPubKey = publishableKeyFromHost(
+  window.location.hostname,
+  import.meta.env.VITE_CLERK_PUBLISHABLE_KEY,
+);
+
+const clerkProxyUrl = import.meta.env.VITE_CLERK_PROXY_URL;
+
+function stripBase(path: string): string {
+  return basePath && path.startsWith(basePath)
+    ? path.slice(basePath.length) || "/"
+    : path;
+}
+
+const clerkAppearance = {
+  theme: shadcn,
+  cssLayerName: "clerk",
+  options: {
+    logoPlacement: "inside" as const,
+    logoLinkUrl: basePath || "/",
+    logoImageUrl: `${window.location.origin}${basePath}/logo.svg`,
+  },
+  variables: {
+    colorPrimary: "#FFC21A",
+    colorForeground: "#f5f5f5",
+    colorMutedForeground: "#8a8c96",
+    colorDanger: "#ef4444",
+    colorBackground: "#10111a",
+    colorInput: "#252729",
+    colorInputForeground: "#f5f5f5",
+    colorNeutral: "#252729",
+    fontFamily: "'Inter', sans-serif",
+    borderRadius: "0.75rem",
+  },
+  elements: {
+    rootBox: "w-full flex justify-center",
+    cardBox: "bg-[#161719] rounded-2xl w-[440px] max-w-full overflow-hidden border border-[#252729]",
+    card: "!shadow-none !border-0 !bg-transparent !rounded-none",
+    footer: "!shadow-none !border-0 !bg-transparent !rounded-none",
+    headerTitle: "text-[#f5f5f5] font-bold",
+    headerSubtitle: "text-[#8a8c96]",
+    socialButtonsBlockButtonText: "text-[#f5f5f5]",
+    formFieldLabel: "text-[#f5f5f5]",
+    footerActionLink: "text-[#FFC21A] hover:text-[#FFC21A]/80",
+    footerActionText: "text-[#8a8c96]",
+    dividerText: "text-[#8a8c96]",
+    identityPreviewEditButton: "text-[#FFC21A]",
+    formFieldSuccessText: "text-green-400",
+    alertText: "text-[#f5f5f5]",
+    logoBox: "mb-2",
+    logoImage: "h-10 w-10",
+    socialButtonsBlockButton: "border border-[#252729] bg-[#1c1e21] hover:bg-[#252729]",
+    formButtonPrimary: "bg-[#FFC21A] text-[#10111a] hover:bg-[#FFB800] font-bold",
+    formFieldInput: "bg-[#252729] border-[#333538] text-[#f5f5f5]",
+    footerAction: "bg-[#10111a]",
+    dividerLine: "bg-[#252729]",
+    alert: "bg-[#1c1e21] border border-[#252729]",
+    otpCodeFieldInput: "bg-[#252729] border-[#333538] text-[#f5f5f5]",
+    formFieldRow: "gap-3",
+    main: "gap-4",
+  },
+};
+
 function getDraftId(): string {
   const params = new URLSearchParams(window.location.search);
-  let id = params.get('d');
+  let id = params.get("d");
   if (!id) {
     id = crypto.randomUUID();
-    params.set('d', id);
-    window.history.replaceState(null, '', `${window.location.pathname}?${params}`);
+    params.set("d", id);
+    window.history.replaceState(null, "", `${window.location.pathname}?${params}`);
   }
   return id;
 }
 
-function Router() {
-  return (
-    <Switch>
-      <Route path="/" component={Assistant} />
-      <Route path="/historical" component={Historical} />
-      <Route component={NotFound} />
-    </Switch>
-  );
+function ClerkQueryClientCacheInvalidator() {
+  const { addListener } = useClerk();
+  const qc = useQueryClient();
+  const prevUserIdRef = useRef<string | null | undefined>(undefined);
+
+  useEffect(() => {
+    const unsub = addListener(({ user }) => {
+      const userId = user?.id ?? null;
+      if (prevUserIdRef.current !== undefined && prevUserIdRef.current !== userId) {
+        qc.clear();
+      }
+      prevUserIdRef.current = userId;
+    });
+    return unsub;
+  }, [addListener, qc]);
+
+  return null;
 }
 
-function App() {
+function AppRoutes() {
+  const [, setLocation] = useLocation();
   const [draftId, setDraftId] = useState<string>(getDraftId);
 
   const handleNewDraft = () => {
     const newId = crypto.randomUUID();
     const params = new URLSearchParams(window.location.search);
-    params.set('d', newId);
-    window.history.replaceState(null, '', `${window.location.pathname}?${params}`);
+    params.set("d", newId);
+    window.history.replaceState(null, "", `${window.location.pathname}?${params}`);
     setDraftId(newId);
   };
 
   const handleResumeDraft = (id: string) => {
     const params = new URLSearchParams(window.location.search);
-    params.set('d', id);
-    window.history.replaceState(null, '', `${window.location.pathname}?${params}`);
+    params.set("d", id);
+    window.history.replaceState(null, "", `${window.location.pathname}?${params}`);
     setDraftId(id);
   };
 
   return (
-    <QueryClientProvider client={queryClient}>
-      <DraftProvider key={draftId} draftId={draftId} onNewDraft={handleNewDraft} onResumeDraft={handleResumeDraft}>
-        <TooltipProvider>
-          <WouterRouter base={import.meta.env.BASE_URL.replace(/\/$/, "")}>
-            <Router />
-          </WouterRouter>
-          <Toaster />
-        </TooltipProvider>
-      </DraftProvider>
-    </QueryClientProvider>
+    <ClerkProvider
+      publishableKey={clerkPubKey!}
+      proxyUrl={clerkProxyUrl}
+      appearance={clerkAppearance}
+      signInUrl={`${basePath}/sign-in`}
+      signUpUrl={`${basePath}/sign-up`}
+      routerPush={(to) => setLocation(stripBase(to))}
+      routerReplace={(to) => setLocation(stripBase(to), { replace: true })}
+    >
+      <QueryClientProvider client={queryClient}>
+        <ClerkQueryClientCacheInvalidator />
+        <DraftProvider key={draftId} draftId={draftId} onNewDraft={handleNewDraft} onResumeDraft={handleResumeDraft}>
+          <TooltipProvider>
+            <Switch>
+              <Route path="/" component={Assistant} />
+              <Route path="/historical" component={Historical} />
+              <Route path="/sign-in/*?" component={SignInPage} />
+              <Route path="/sign-up/*?" component={SignUpPage} />
+              <Route component={NotFound} />
+            </Switch>
+            <Toaster />
+          </TooltipProvider>
+        </DraftProvider>
+      </QueryClientProvider>
+    </ClerkProvider>
+  );
+}
+
+function App() {
+  return (
+    <WouterRouter base={basePath}>
+      <AppRoutes />
+    </WouterRouter>
   );
 }
 

@@ -3,9 +3,7 @@ import { useDraft } from "@/context/DraftContext";
 import { DraftPickPosition } from "@workspace/api-client-react/schemas";
 import { Undo2, Plus, Search, X } from "lucide-react";
 import { getPositionColorClass } from "@/lib/utils";
-import { useAdpData } from "@/hooks/use-draft-api";
-
-type AdpPlayer = { name: string; position: string; team: string | null };
+import { useAdpData, type AdpPlayer } from "@/hooks/use-draft-api";
 
 function positionToPickPosition(pos: string): DraftPickPosition | null {
   const map: Record<string, DraftPickPosition> = {
@@ -141,18 +139,23 @@ export function AddPickAction() {
                     className="flex items-center gap-3 flex-1 text-left"
                     onClick={() => selectPlayer(player)}
                   >
-                    <span className={`text-xs font-bold w-6 text-center ${getPositionColorClass(player.position, false)}`}>
+                    <span className={`text-xs font-bold w-6 text-center shrink-0 ${getPositionColorClass(player.position, false)}`}>
                       {player.position}
                     </span>
-                    <div>
-                      <p className="text-sm font-medium text-foreground">{player.name}</p>
+                    <div className="min-w-0">
+                      <p className="text-sm font-medium text-foreground truncate">{player.name}</p>
                       <p className="text-xs text-muted-foreground">{player.team ?? "N/A"}</p>
                     </div>
+                    {player.rank > 0 && (
+                      <span className="text-[10px] font-bold text-muted-foreground/60 ml-auto mr-2 shrink-0">
+                        ADP {player.rank}
+                      </span>
+                    )}
                   </button>
                   {pos && (
                     <button
                       onClick={() => handleQuickPick(player)}
-                      className={`text-xs px-2.5 py-1 rounded-lg font-bold shrink-0 ml-2 ${getPositionColorClass(player.position, true)}`}
+                      className={`text-xs px-2.5 py-1 rounded-lg font-bold shrink-0 ml-1 ${getPositionColorClass(player.position, true)}`}
                     >
                       + {player.position}
                     </button>
@@ -166,11 +169,16 @@ export function AddPickAction() {
 
       {selectedPlayer && (
         <div className="mb-3 flex items-center gap-2 bg-primary/10 border border-primary/20 rounded-lg px-3 py-2">
-          <span className={`text-xs font-bold ${getPositionColorClass(selectedPlayer.position, false)}`}>
+          <span className={`text-xs font-bold shrink-0 ${getPositionColorClass(selectedPlayer.position, false)}`}>
             {selectedPlayer.position}
           </span>
-          <span className="text-sm font-medium text-foreground flex-1">{selectedPlayer.name}</span>
-          <span className="text-xs text-muted-foreground">{selectedPlayer.team ?? "N/A"}</span>
+          <span className="text-sm font-medium text-foreground flex-1 truncate">{selectedPlayer.name}</span>
+          <span className="text-xs text-muted-foreground shrink-0">{selectedPlayer.team ?? "N/A"}</span>
+          {selectedPlayer.rank > 0 && (
+            <span className="text-[10px] font-bold bg-secondary px-1.5 py-0.5 rounded text-muted-foreground shrink-0">
+              #{selectedPlayer.rank}
+            </span>
+          )}
         </div>
       )}
 

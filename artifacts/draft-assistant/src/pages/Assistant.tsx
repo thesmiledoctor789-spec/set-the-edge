@@ -6,10 +6,12 @@ import { AddPickAction } from "@/components/draft/AddPickAction";
 import { MyTeamRoster } from "@/components/draft/MyTeamRoster";
 import { LiveAdvisorPanel } from "@/components/draft/LiveAdvisorPanel";
 import { DraftSummary } from "@/components/draft/DraftSummary";
+import { useDraftSync } from "@/hooks/use-draft-sync";
 import { motion } from "framer-motion";
 
 export function Assistant() {
   const { isStarted, state } = useDraft();
+  useDraftSync();
   const isComplete = state.picks.length >= state.totalRounds;
 
   return (

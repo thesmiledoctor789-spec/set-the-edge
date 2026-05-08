@@ -1,8 +1,10 @@
 import { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { useDraft } from "@/context/DraftContext";
+import { useUser, useClerk } from "@clerk/react";
+import { useLocation } from "wouter";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Settings, Play, ShieldAlert, History, Trash2, ChevronRight, LogIn, Info, X, Zap, Target, BarChart3, TrendingUp } from "lucide-react";
+import { Settings, Play, ShieldAlert, History, Trash2, ChevronRight, LogIn, LogOut, UserCircle, Info, X, Zap, Target, BarChart3, TrendingUp, CloudUpload } from "lucide-react";
 import {
   getDraftHistory,
   deleteDraftFromHistory,
@@ -134,6 +136,44 @@ function HowToModal({ onClose }: { onClose: () => void }) {
         </div>
       </motion.div>
     </motion.div>
+  );
+}
+
+function AuthStrip() {
+  const { user, isLoaded, isSignedIn } = useUser();
+  const { signOut } = useClerk();
+  const [, setLocation] = useLocation();
+
+  if (!isLoaded) return null;
+
+  if (isSignedIn) {
+    return (
+      <div className="flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-secondary/40 border border-border/40">
+        <div className="flex items-center gap-2 min-w-0">
+          <CloudUpload className="w-3.5 h-3.5 text-primary shrink-0" />
+          <span className="text-xs text-foreground font-medium truncate">
+            {user.primaryEmailAddress?.emailAddress ?? user.firstName ?? "Signed in"}
+          </span>
+          <span className="text-[10px] text-primary bg-primary/10 px-1.5 py-0.5 rounded font-semibold shrink-0">syncing</span>
+        </div>
+        <button
+          onClick={() => signOut({ redirectUrl: window.location.href })}
+          className="flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground transition-colors shrink-0"
+        >
+          <LogOut className="w-3 h-3" /> Sign out
+        </button>
+      </div>
+    );
+  }
+
+  return (
+    <button
+      onClick={() => setLocation("/sign-in")}
+      className="flex items-center justify-center gap-2 text-xs text-muted-foreground/60 hover:text-muted-foreground py-1 transition-colors"
+    >
+      <LogIn className="w-3 h-3" />
+      Sign in to sync drafts across devices
+    </button>
   );
 }
 
@@ -310,18 +350,8 @@ export function DraftSetup() {
           </motion.div>
         )}
 
-        {/* ── Sign-in nudge ── */}
-        <button
-          disabled
-          className="flex items-center justify-center gap-2 text-xs text-muted-foreground/40 py-1 cursor-not-allowed"
-          title="Coming soon"
-        >
-          <LogIn className="w-3 h-3" />
-          Sign in to sync drafts across devices
-          <span className="text-[10px] bg-secondary/60 px-1.5 py-0.5 rounded font-medium">
-            coming soon
-          </span>
-        </button>
+        {/* ── Sign-in / user strip ── */}
+        <AuthStrip />
       </motion.div>
 
       {/* ── How-to modal ── */}
