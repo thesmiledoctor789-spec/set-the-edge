@@ -2,7 +2,7 @@ import { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { useDraft } from "@/context/DraftContext";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Settings, Play, ShieldAlert, History, Trash2, ChevronRight, LogIn } from "lucide-react";
+import { Settings, Play, ShieldAlert, History, Trash2, ChevronRight, LogIn, Info, X, Zap, Target, BarChart3, TrendingUp } from "lucide-react";
 import {
   getDraftHistory,
   deleteDraftFromHistory,
@@ -10,10 +10,138 @@ import {
   type DraftHistoryEntry,
 } from "@/lib/draftHistory";
 
+// ─── How-To Modal ─────────────────────────────────────────────────────────────
+
+function HowToModal({ onClose }: { onClose: () => void }) {
+  return (
+    <motion.div
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      exit={{ opacity: 0 }}
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm"
+      onClick={onClose}
+    >
+      <motion.div
+        initial={{ opacity: 0, scale: 0.95, y: 12 }}
+        animate={{ opacity: 1, scale: 1, y: 0 }}
+        exit={{ opacity: 0, scale: 0.95, y: 8 }}
+        transition={{ duration: 0.2, ease: "easeOut" }}
+        className="glass-panel border border-primary/20 rounded-2xl w-full max-w-lg max-h-[85vh] overflow-y-auto shadow-2xl shadow-black/40"
+        onClick={e => e.stopPropagation()}
+      >
+        {/* Header */}
+        <div className="sticky top-0 glass-panel rounded-t-2xl flex items-center justify-between px-6 py-4 border-b border-border/40 z-10">
+          <div className="flex items-center gap-3">
+            <div className="w-8 h-8 rounded-lg bg-primary/15 border border-primary/25 flex items-center justify-center">
+              <Info className="w-4 h-4 text-primary" />
+            </div>
+            <h2 className="text-base font-display font-bold text-foreground">How to use the Draft Assistant</h2>
+          </div>
+          <button onClick={onClose} className="p-1.5 rounded-lg hover:bg-white/10 text-muted-foreground hover:text-foreground transition-colors">
+            <X className="w-4 h-4" />
+          </button>
+        </div>
+
+        <div className="px-6 py-5 flex flex-col gap-6">
+
+          {/* What it is */}
+          <section className="flex flex-col gap-2">
+            <h3 className="text-xs font-bold text-primary uppercase tracking-widest">What is this?</h3>
+            <p className="text-sm text-foreground/80 leading-relaxed">
+              A live pick-by-pick advisor for Underdog Best Ball Mania drafts, powered by <span className="text-foreground font-semibold">1.96 million historical BBM II–V teams</span>. After each pick, it filters that dataset to teams similar to yours and shows which position to target next based on real advance-rate outcomes.
+            </p>
+          </section>
+
+          {/* Step by step */}
+          <section className="flex flex-col gap-3">
+            <h3 className="text-xs font-bold text-primary uppercase tracking-widest">Step-by-step</h3>
+            <div className="flex flex-col gap-2.5">
+              {[
+                { n: "1", text: "Open this tool in a browser window alongside your active Underdog draft room." },
+                { n: "2", text: 'Hit "Start New Draft" and enter each pick as it happens — your own picks and your approximate draft slot.' },
+                { n: "3", text: 'After each pick the advisor updates in under a second. Check "Next Pick" for position advice or "Build Target" for your overall roster direction.' },
+                { n: "4", text: "After round 12 the tool switches to composition-guide mode, showing exactly how many more of each position you still need to complete your target build." },
+              ].map(s => (
+                <div key={s.n} className="flex gap-3 items-start">
+                  <span className="w-5 h-5 rounded-full bg-primary/20 border border-primary/30 text-primary text-[10px] font-black flex items-center justify-center shrink-0 mt-0.5">{s.n}</span>
+                  <p className="text-sm text-foreground/75 leading-relaxed">{s.text}</p>
+                </div>
+              ))}
+            </div>
+          </section>
+
+          {/* Key metrics */}
+          <section className="flex flex-col gap-3">
+            <h3 className="text-xs font-bold text-primary uppercase tracking-widest">Reading the numbers</h3>
+            <div className="flex flex-col gap-2.5">
+              <div className="rounded-xl border border-border/60 bg-secondary/30 px-4 py-3 flex gap-3">
+                <TrendingUp className="w-4 h-4 text-success shrink-0 mt-0.5" />
+                <div>
+                  <p className="text-xs font-bold text-foreground mb-0.5">Advance Rate (AR)</p>
+                  <p className="text-xs text-muted-foreground leading-relaxed">
+                    The % of historical teams with a similar build that made it to Round 2. The baseline is <span className="text-foreground font-semibold">16.67%</span> (top 3 of 18 advance). Higher is better.
+                  </p>
+                </div>
+              </div>
+              <div className="rounded-xl border border-border/60 bg-secondary/30 px-4 py-3 flex gap-3">
+                <Zap className="w-4 h-4 text-primary shrink-0 mt-0.5" />
+                <div>
+                  <p className="text-xs font-bold text-foreground mb-0.5">Next Pick tab</p>
+                  <p className="text-xs text-muted-foreground leading-relaxed">
+                    Shows four position cards ranked by projected AR if you draft that position next. A "Recommended" banner appears only when one position is meaningfully ahead of the rest.
+                  </p>
+                </div>
+              </div>
+              <div className="rounded-xl border border-border/60 bg-secondary/30 px-4 py-3 flex gap-3">
+                <Target className="w-4 h-4 text-yellow-400 shrink-0 mt-0.5" />
+                <div>
+                  <p className="text-xs font-bold text-foreground mb-0.5">Build Target tab</p>
+                  <p className="text-xs text-muted-foreground leading-relaxed">
+                    Shows the top 3–5 historically successful builds you can still achieve given what you've already drafted. Use this to guide your mid-to-late round priorities.
+                  </p>
+                </div>
+              </div>
+              <div className="rounded-xl border border-border/60 bg-secondary/30 px-4 py-3 flex gap-3">
+                <BarChart3 className="w-4 h-4 text-blue-400 shrink-0 mt-0.5" />
+                <div>
+                  <p className="text-xs font-bold text-foreground mb-0.5">Sample size</p>
+                  <p className="text-xs text-muted-foreground leading-relaxed">
+                    Shown in the status bar. The tool automatically relaxes its filters (exact → smart → first-pick-only → build-based) to keep the sample reliable. Advice is still meaningful even with a smaller sample.
+                  </p>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          {/* Tips */}
+          <section className="flex flex-col gap-2">
+            <h3 className="text-xs font-bold text-primary uppercase tracking-widest">Tips</h3>
+            <ul className="flex flex-col gap-1.5">
+              {[
+                "Enter all picks — not just yours — to keep your round number accurate.",
+                "The tool is most valuable in rounds 1–12. Use it to avoid composition traps early.",
+                'If the "Build Target" tab shows a yellow warning dot, your current picks are off-track for the best build — consider pivoting.',
+                "Drafts are saved locally in your browser. Use Past Drafts to review completed teams.",
+              ].map((tip, i) => (
+                <li key={i} className="flex gap-2 text-xs text-muted-foreground leading-relaxed">
+                  <span className="text-primary/60 mt-0.5 shrink-0">·</span>
+                  {tip}
+                </li>
+              ))}
+            </ul>
+          </section>
+
+        </div>
+      </motion.div>
+    </motion.div>
+  );
+}
+
 export function DraftSetup() {
   const { startDraft, resumeDraft } = useDraft();
   const [history, setHistory] = useState<DraftHistoryEntry[]>([]);
   const [showHistory, setShowHistory] = useState(false);
+  const [showHowTo, setShowHowTo] = useState(false);
 
   useEffect(() => {
     // Filter out stale entries whose draft data no longer exists in localStorage
@@ -63,6 +191,13 @@ export function DraftSetup() {
         {/* ── Main setup card ── */}
         <Card className="glass-panel border-primary/20 shadow-primary/10 shadow-2xl relative overflow-hidden">
           <div className="absolute top-0 inset-x-0 h-1 bg-gradient-to-r from-primary via-accent to-primary" />
+          <button
+            onClick={() => setShowHowTo(true)}
+            className="absolute top-3 right-3 z-10 p-2 rounded-lg text-muted-foreground hover:text-primary hover:bg-primary/10 transition-colors"
+            title="How to use this tool"
+          >
+            <Info className="w-4 h-4" />
+          </button>
 
           <CardHeader className="text-center pb-6 pt-8">
             <div className="mx-auto bg-primary/10 w-16 h-16 rounded-full flex items-center justify-center mb-4 border border-primary/20">
@@ -188,6 +323,11 @@ export function DraftSetup() {
           </span>
         </button>
       </motion.div>
+
+      {/* ── How-to modal ── */}
+      <AnimatePresence>
+        {showHowTo && <HowToModal onClose={() => setShowHowTo(false)} />}
+      </AnimatePresence>
     </div>
   );
 }
