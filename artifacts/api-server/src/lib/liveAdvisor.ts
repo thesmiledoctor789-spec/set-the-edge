@@ -250,26 +250,37 @@ function getOptionRate(
     firstOnlyConditions: hypFirstOnly,
     smartConditions: hypSmart,
     count: hypCount,
-    advanceRate: hypRate,
     filterMode: hypMode,
   } = getReliableConditions(newPicks, seasons);
 
-  // Mirror the isGenericFiltering logic from computeLiveAdvisor
+  const hypotheticalCounts = countsByPosition(newPicks);
   const isGeneric = hypMode === "unconstrained" && newPicks.length > 0;
-  if (isGeneric) {
-    const hypotheticalCounts = countsByPosition(newPicks);
-    const buildConds =
-      hypFirstOnly.length > 0 ? hypFirstOnly
-      : hypSmart.length > 0  ? hypSmart
-      : hypConds;
-    const compResult = applyFiltersWithCompositions(buildConds, seasons);
-    const build =
-      buildRecommendedBuild(compResult.topCompositions, hypotheticalCounts, totalRounds) ??
-      buildRecommendedBuild(getGlobalFallbackCompositions(hypotheticalCounts, totalRounds), hypotheticalCounts, totalRounds);
-    if (build) return { rate: build.advanceRate, count: hypCount };
+
+  // Build the composition pool exactly the way computeLiveAdvisor builds allCompositions
+  // for the round-N+1 state (after this pick).  By doing so, the AR returned here is
+  // identical to the displayAdvanceRate the user would see in the next round — ensuring
+  // the option card prediction and the post-pick header are always consistent.
+  //
+  // Generic (unconstrained) → use firstOnly conditions (mirrors isGenericFiltering branch)
+  // Non-generic             → use the reliable conditions directly (mirrors non-generic)
+  const buildConds = isGeneric
+    ? (hypFirstOnly.length > 0 ? hypFirstOnly : hypSmart.length > 0 ? hypSmart : hypConds)
+    : hypConds;
+
+  const compResult    = applyFiltersWithCompositions(buildConds, seasons);
+  const hypFallback   = getGlobalFallbackCompositions(hypotheticalCounts, totalRounds);
+
+  // Merge: compResult first (filtered-population signal), fallback fills gaps.
+  // Same dedup order that computeLiveAdvisor uses for allCompositions.
+  const hypSeen = new Set<string>();
+  const hypComps: CompositionResult[] = [];
+  for (const c of [...compResult.topCompositions, ...hypFallback]) {
+    const key = `${c.QB}-${c.RB}-${c.WR}-${c.TE}`;
+    if (!hypSeen.has(key)) { hypSeen.add(key); hypComps.push(c); }
   }
 
-  return { rate: hypRate, count: hypCount };
+  const build = buildRecommendedBuild(hypComps, hypotheticalCounts, totalRounds);
+  return { rate: build?.advanceRate ?? BASELINE, count: hypCount };
 }
 
 // ─── Best achievable build ────────────────────────────────────────────────────
