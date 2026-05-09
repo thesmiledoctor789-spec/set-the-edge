@@ -50,7 +50,7 @@ function HowToModal({ onClose }: { onClose: () => void }) {
           <section className="flex flex-col gap-2">
             <h3 className="text-xs font-bold text-primary uppercase tracking-widest">What is this?</h3>
             <p className="text-sm text-foreground/80 leading-relaxed">
-              A live pick-by-pick advisor for Underdog Best Ball Mania drafts, powered by <span className="text-foreground font-semibold">1.96 million historical BBM II–V teams</span>. After each pick, it filters that dataset to teams similar to yours and shows which position to target next based on real advance-rate outcomes.
+              A live pick-by-pick advisor for Underdog Best Ball Mania drafts, powered by <span className="text-foreground font-semibold">1.96 million historical BBM2 through BBM5 teams</span>. After each pick, it filters that dataset to teams similar to yours and shows which position to target next based on real advance-rate outcomes.
             </p>
           </section>
 
@@ -60,7 +60,7 @@ function HowToModal({ onClose }: { onClose: () => void }) {
             <div className="flex flex-col gap-2.5">
               {[
                 { n: "1", text: "Open this tool in a browser window alongside your active Underdog draft room." },
-                { n: "2", text: 'Hit "Start New Draft" and enter each pick as it happens — your own picks and your approximate draft slot.' },
+                { n: "2", text: 'Hit "Start New Draft" and enter each pick as it happens, including opponent picks, to keep your round number accurate.' },
                 { n: "3", text: 'After each pick the advisor updates in under a second. Check "Next Pick" for position advice or "Build Target" for your overall roster direction.' },
                 { n: "4", text: "After round 12 the tool switches to composition-guide mode, showing exactly how many more of each position you still need to complete your target build." },
               ].map(s => (
@@ -81,7 +81,7 @@ function HowToModal({ onClose }: { onClose: () => void }) {
                 <div>
                   <p className="text-xs font-bold text-foreground mb-0.5">Advance Rate (AR)</p>
                   <p className="text-xs text-muted-foreground leading-relaxed">
-                    The % of historical teams with a similar build that made it to Round 2. The baseline is <span className="text-foreground font-semibold">16.67%</span> (top 3 of 18 advance). Higher is better.
+                    The % of historical teams with a similar build that made it to Round 2. The baseline is <span className="text-foreground font-semibold">16.67%</span> (top 2 of 12 advance). Higher is better.
                   </p>
                 </div>
               </div>
@@ -99,7 +99,7 @@ function HowToModal({ onClose }: { onClose: () => void }) {
                 <div>
                   <p className="text-xs font-bold text-foreground mb-0.5">Build Target tab</p>
                   <p className="text-xs text-muted-foreground leading-relaxed">
-                    Shows the top 3–5 historically successful builds you can still achieve given what you've already drafted. Use this to guide your mid-to-late round priorities.
+                    Shows the top 3 to 5 historically successful builds you can still achieve given what you've already drafted. Use this to guide your mid-to-late round priorities.
                   </p>
                 </div>
               </div>
@@ -120,10 +120,9 @@ function HowToModal({ onClose }: { onClose: () => void }) {
             <h3 className="text-xs font-bold text-primary uppercase tracking-widest">Tips</h3>
             <ul className="flex flex-col gap-1.5">
               {[
-                "Enter all picks — not just yours — to keep your round number accurate.",
-                "The tool is most valuable in rounds 1–12. Use it to avoid composition traps early.",
-                'If the "Build Target" tab shows a yellow warning dot, your current picks are off-track for the best build — consider pivoting.',
-                "Drafts are saved locally in your browser. Use Past Drafts to review completed teams.",
+                "The tool is most valuable in rounds 1 to 12. Use it to avoid composition traps early.",
+                'If the "Build Target" tab shows a yellow warning dot, your current picks are off-track for the best build. Consider pivoting.',
+                "Drafts are saved locally in your browser. Sign in and all your drafts sync automatically across every device via the Account tab.",
               ].map((tip, i) => (
                 <li key={i} className="flex gap-2 text-xs text-muted-foreground leading-relaxed">
                   <span className="text-primary/60 mt-0.5 shrink-0">·</span>
