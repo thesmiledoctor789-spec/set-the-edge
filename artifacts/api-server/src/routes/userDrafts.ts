@@ -15,9 +15,12 @@ function requireAuth(req: any, res: any, next: any) {
 
 router.get("/", requireAuth, async (req: any, res) => {
   try {
+    const includeState = req.query.includeState === "true";
+    const cols = includeState
+      ? "id, state, picks_count, total_rounds, started_at, updated_at"
+      : "id, picks_count, total_rounds, started_at, updated_at";
     const { rows } = await pool.query(
-      `SELECT id, picks_count, total_rounds, started_at, updated_at
-       FROM user_drafts WHERE user_id = $1 ORDER BY updated_at DESC LIMIT 150`,
+      `SELECT ${cols} FROM user_drafts WHERE user_id = $1 ORDER BY updated_at DESC LIMIT 150`,
       [req.userId]
     );
     res.json({ drafts: rows });

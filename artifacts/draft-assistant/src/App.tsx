@@ -10,6 +10,7 @@ import { shadcn } from "@clerk/themes";
 
 import { Assistant } from "@/pages/Assistant";
 import { Historical } from "@/pages/Historical";
+import { Account } from "@/pages/Account";
 import { SignInPage } from "@/pages/SignInPage";
 import { SignUpPage } from "@/pages/SignUpPage";
 import NotFound from "@/pages/not-found";
@@ -154,6 +155,7 @@ function AppRoutes() {
             <Switch>
               <Route path="/" component={Assistant} />
               <Route path="/historical" component={Historical} />
+              <Route path="/account" component={Account} />
               <Route path="/sign-in/*?" component={SignInPage} />
               <Route path="/sign-up/*?" component={SignUpPage} />
               <Route component={NotFound} />
