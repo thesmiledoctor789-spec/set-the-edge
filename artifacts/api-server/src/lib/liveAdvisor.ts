@@ -472,13 +472,16 @@ export function computeLiveAdvisor(
       ? buildRecommendedBuild(globalFallback, counts, totalRounds)
       : null);
 
-  const displayAdvanceRate =
-    isGenericFiltering && recommendedBuild
-      ? recommendedBuild.advanceRate
-      : reliableRate;
-
   const topBuilds = buildTopAchievableBuilds(allCompositions, [], counts, totalRounds, 5);
   const buildMatchingTeams = compResult.count;
+
+  // displayAdvanceRate must always be ≤ the best build AR shown in the Build Target tab.
+  // Using reliableRate (the raw filter-population AR) can exceed topBuilds[0].advanceRate
+  // because rare compositions (< 200 teams) are excluded from topBuilds but still
+  // contribute to the population advance rate — creating an illogical display.
+  // Solution: always use the recommended build's AR (same source as topBuilds) for display.
+  // Falls back to reliableRate only when no achievable build exists at all.
+  const displayAdvanceRate = recommendedBuild?.advanceRate ?? reliableRate;
 
   // ── 5. Composition-guide phase (rounds 13+) ───────────────────────────────────
   if (phase === "composition-guide") {
