@@ -16,7 +16,10 @@ import {
   hypotheticalCondition,
   type CompositionResult,
 } from "./filterEngine.js";
-import { getCompositions } from "./bbmLookup.js";
+import { getCompositions, getRecommendation } from "./bbmLookup.js";
+
+// Minimal type for composition-lookup recommendation (from bbmLookup)
+type LookupRec = { position: string; projected_advance_rate: number; delta_vs_baseline?: number };
 
 // ─── Constants ───────────────────────────────────────────────────────────────
 
@@ -77,6 +80,8 @@ export interface LiveAdvisorResponse {
   currentAdvanceRate: number;
   baseline: number;
   isGenericFiltering: boolean;
+  /** True when ≥0.5% spread exists between position options — Next Pick tab is actionable */
+  nextPickMeaningful: boolean;
   recommendedBuild: RecommendedBuild | null;
   topBuilds: RecommendedBuild[];
   buildMatchingTeams: number;
@@ -418,7 +423,7 @@ export function computeLiveAdvisor(
 
   const counts = countsByPosition(picks);
 
-  // ── 1. Reliable base conditions ──
+  // ── 1. Reliable base conditions ──────────────────────────────────────────────
   const {
     conditions: reliableConds,
     smartConditions: smartConds,
@@ -428,88 +433,105 @@ export function computeLiveAdvisor(
     filterMode,
   } = getReliableConditions(picks, seasons);
 
-  // ── 2. When unconstrained (sample too small), use first-only/smart for build ──
-  // This ensures the build recommendation is personalised to the draft, not global.
   const isGenericFiltering = filterMode === "unconstrained" && picks.length >= GENERIC_FILTER_MIN_PICKS;
   const buildConds = isGenericFiltering
     ? (firstOnlyConds.length > 0 ? firstOnlyConds : smartConds.length > 0 ? smartConds : reliableConds)
     : reliableConds;
 
-  const compResult     = applyFiltersWithCompositions(buildConds, seasons);
+  // ── 2. Base composition result ────────────────────────────────────────────────
+  const compResult  = applyFiltersWithCompositions(buildConds, seasons);
+  const globalFallback = getGlobalFallbackCompositions(counts, totalRounds);
+
+  // ── 3. Unified composition pool (Bug 2 fix) ───────────────────────────────────
+  // Gather compositions from the base filter AND each position's hypothetical filter
+  // so the Build Target tab and position cards always show consistent builds.
+  const seenComps = new Set<string>();
+  const allCompositions: CompositionResult[] = [];
+  const addComp = (c: CompositionResult) => {
+    const key = `${c.QB}-${c.RB}-${c.WR}-${c.TE}`;
+    if (!seenComps.has(key)) { seenComps.add(key); allCompositions.push(c); }
+  };
+  for (const c of [...compResult.topCompositions, ...globalFallback]) addComp(c);
+
+  // When in round-specific (non-generic) mode, enrich the pool with each position's
+  // hypothetical filter result — this is what feeds optTopBuild on each card.
+  if (phase === "round-specific" && !isGenericFiltering) {
+    for (const pos of POSITIONS) {
+      const hyp = hypotheticalCondition(picks, pos, currentRound);
+      if (!hyp) continue;
+      const optCompResult = applyFiltersWithCompositions([...reliableConds, hyp], seasons);
+      for (const c of optCompResult.topCompositions) addComp(c);
+    }
+  }
+  allCompositions.sort((a, b) => b.advanceRate - a.advanceRate);
+
+  // ── 4. Recommended build + top builds (from unified pool) ─────────────────────
   const recommendedBuild =
-    buildRecommendedBuild(compResult.topCompositions, counts, totalRounds) ??
+    buildRecommendedBuild(allCompositions, counts, totalRounds) ??
     (isGenericFiltering
-      ? buildRecommendedBuild(getGlobalFallbackCompositions(counts, totalRounds), counts, totalRounds)
+      ? buildRecommendedBuild(globalFallback, counts, totalRounds)
       : null);
 
-  // When generic filtering, show the build's AR instead of the unconstrained baseline
   const displayAdvanceRate =
     isGenericFiltering && recommendedBuild
       ? recommendedBuild.advanceRate
       : reliableRate;
 
-  // ── 3. Top achievable builds (used in build-target mode UI) ──
-  const globalFallback = getGlobalFallbackCompositions(counts, totalRounds);
-  const topBuilds = buildTopAchievableBuilds(
-    compResult.topCompositions, globalFallback, counts, totalRounds, 5,
-  );
-  // Sample size from the personalized build conditions (drives 3-vs-5 build count in UI)
+  const topBuilds = buildTopAchievableBuilds(allCompositions, [], counts, totalRounds, 5);
   const buildMatchingTeams = compResult.count;
 
-  // ── 4. Composition-guide phase (rounds 13+) ──
+  // ── 5. Composition-guide phase (rounds 13+) ───────────────────────────────────
   if (phase === "composition-guide") {
     return {
-      phase,
-      filterMode,
-      matchingTeams: reliableCount,
-      currentAdvanceRate: displayAdvanceRate,
-      baseline: BASELINE,
-      isGenericFiltering,
-      recommendedBuild,
-      topBuilds,
-      buildMatchingTeams,
-      nextPickOptions: [],
+      phase, filterMode,
+      matchingTeams: reliableCount, currentAdvanceRate: displayAdvanceRate,
+      baseline: BASELINE, isGenericFiltering, nextPickMeaningful: false,
+      recommendedBuild, topBuilds, buildMatchingTeams, nextPickOptions: [],
     };
   }
 
-  // ── 4. Round-specific: test each position as next pick ──
+  // ── 6. Round-specific: compute per-position options ───────────────────────────
+
+  // Bug 1 fix: when the filter is unconstrained (generic), the filter engine can't
+  // differentiate positions — it returns the same AR for all four.
+  // Fall back to the composition-lookup projected rates which ARE position-specific.
+  const lookupRecs: LookupRec[] = isGenericFiltering
+    ? ((getRecommendation(counts as any, currentRound) as any)?.recommendations ?? [])
+    : [];
+
   const rawOptions: NextPickOption[] = [];
 
   for (const pos of POSITIONS) {
-    const hyp = hypotheticalCondition(picks, pos, currentRound);
+    // ── Advance rate ──────────────────────────────────────────────────────────
+    let optRate: number;
+    let optCount: number;
 
-    // Rate mirrors computeLiveAdvisor logic post-pick — option AR == predicted AR after selecting
-    const { rate: optRate, count: optCount } = getOptionRate(
-      pos, picks, currentRound, totalRounds, seasons,
-    );
+    if (isGenericFiltering) {
+      // Use composition-lookup projected AR so positions show differentiated rates
+      const rec = lookupRecs.find(r => r.position === pos);
+      optRate  = rec?.projected_advance_rate ?? BASELINE;
+      optCount = 0;
+    } else {
+      // Filter engine gives accurate per-position rates when sample is sufficient
+      const r = getOptionRate(pos, picks, currentRound, totalRounds, seasons);
+      optRate  = r.rate;
+      optCount = r.count;
+    }
 
-    // Get best achievable build for this hypothetical pick
+    // ── Best achievable build for this hypothetical pick ─────────────────────
+    // Uses the unified pool so it always matches something in the Build Target tab
     const hypotheticalCounts = countsByPosition([...picks, { position: pos, round: currentRound }]);
-    let optTopBuild    = "—";
-    let optTopBuildAR  = 0;
+    const optBuild = buildRecommendedBuild(allCompositions, hypotheticalCounts, totalRounds);
+
+    let optTopBuild   = "—";
+    let optTopBuildAR = 0;
     let compositionNeeded: Record<Position, number> = { QB: 0, RB: 0, WR: 0, TE: 0 };
 
-    if (optCount >= OPT_FLOOR) {
-      const testConds = hyp ? [...reliableConds, hyp] : reliableConds;
-      const optCompResult = applyFiltersWithCompositions(testConds, seasons);
-      const optBuild = buildRecommendedBuild(optCompResult.topCompositions, hypotheticalCounts, totalRounds);
-      if (optBuild) {
-        optTopBuild   = optBuild.build;
-        optTopBuildAR = optBuild.advanceRate;
-        compositionNeeded = optBuild.remaining;
-      } else if (recommendedBuild) {
-        // optBuild was null (no qualifying build) — fall back to main recommended build
-        optTopBuild   = recommendedBuild.build;
-        optTopBuildAR = recommendedBuild.advanceRate;
-        compositionNeeded = {
-          QB: Math.max(0, recommendedBuild.targetCounts.QB - hypotheticalCounts.QB),
-          RB: Math.max(0, recommendedBuild.targetCounts.RB - hypotheticalCounts.RB),
-          WR: Math.max(0, recommendedBuild.targetCounts.WR - hypotheticalCounts.WR),
-          TE: Math.max(0, recommendedBuild.targetCounts.TE - hypotheticalCounts.TE),
-        };
-      }
+    if (optBuild) {
+      optTopBuild   = optBuild.build;
+      optTopBuildAR = optBuild.advanceRate;
+      compositionNeeded = optBuild.remaining;
     } else if (recommendedBuild) {
-      // Fall back to current recommended build
       optTopBuild   = recommendedBuild.build;
       optTopBuildAR = recommendedBuild.advanceRate;
       compositionNeeded = {
@@ -524,7 +546,7 @@ export function computeLiveAdvisor(
       position: pos,
       advanceRate: parseFloat(optRate.toFixed(2)),
       delta: parseFloat((optRate - BASELINE).toFixed(2)),
-      label: "Best",    // placeholder — assigned after all 4 computed
+      label: "Best",    // placeholder — assigned below
       sampleSize: optCount,
       topBuild: optTopBuild,
       topBuildAdvanceRate: optTopBuildAR,
@@ -532,24 +554,24 @@ export function computeLiveAdvisor(
     });
   }
 
-  // Assign labels: exactly one "Best" (highest AR), rest rated vs baseline
+  // ── 7. Label assignment + sort ────────────────────────────────────────────────
   const maxRate = Math.max(...rawOptions.map(o => o.advanceRate));
-  for (const opt of rawOptions) {
-    opt.label = assignLabel(opt.advanceRate, maxRate);
-  }
-
+  for (const opt of rawOptions) opt.label = assignLabel(opt.advanceRate, maxRate);
   rawOptions.sort((a, b) => b.advanceRate - a.advanceRate);
 
+  // ── 8. Determine if Next Pick tab is actionable (Bug 3 fix) ──────────────────
+  // "Meaningful" = at least 0.5% spread between best and worst position option.
+  // When all positions show the same AR the tab adds no value — signal the UI to
+  // switch to Build Target automatically.
+  const spread = rawOptions.length >= 2
+    ? rawOptions[0].advanceRate - rawOptions[rawOptions.length - 1].advanceRate
+    : 0;
+  const nextPickMeaningful = spread >= 0.5;
+
   return {
-    phase,
-    filterMode,
-    matchingTeams: reliableCount,
-    currentAdvanceRate: displayAdvanceRate,
-    baseline: BASELINE,
-    isGenericFiltering,
-    recommendedBuild,
-    topBuilds,
-    buildMatchingTeams,
-    nextPickOptions: rawOptions,
+    phase, filterMode,
+    matchingTeams: reliableCount, currentAdvanceRate: displayAdvanceRate,
+    baseline: BASELINE, isGenericFiltering, nextPickMeaningful,
+    recommendedBuild, topBuilds, buildMatchingTeams, nextPickOptions: rawOptions,
   };
 }
