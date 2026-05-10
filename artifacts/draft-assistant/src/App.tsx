@@ -14,6 +14,7 @@ import { Account } from "@/pages/Account";
 import { SignInPage } from "@/pages/SignInPage";
 import { SignUpPage } from "@/pages/SignUpPage";
 import NotFound from "@/pages/not-found";
+import { BottomBar } from "@/components/layout/BottomBar";
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -161,6 +162,7 @@ function AppRoutes() {
               <Route component={NotFound} />
             </Switch>
             <Toaster />
+            <BottomBar />
           </TooltipProvider>
         </DraftProvider>
       </QueryClientProvider>
