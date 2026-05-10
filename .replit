@@ -49,3 +49,8 @@ timeoutMs = 20000
 [nix]
 channel = "stable-25_05"
 packages = ["cairo", "ffmpeg-full", "freetype", "ghostscript", "glibcLocales", "gobject-introspection", "gtk3", "pkg-config", "qhull", "tcl", "tk"]
+
+[userenv]
+
+[userenv.shared]
+ADMIN_USER_ID = "user_3DWE2fAr4kg0ihmNbUSXd56d7Im"
