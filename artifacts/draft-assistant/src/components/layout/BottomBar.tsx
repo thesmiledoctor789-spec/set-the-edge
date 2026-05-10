@@ -1,11 +1,14 @@
-import { useState } from "react";
-import { ScrollText } from "lucide-react";
+import { useState, useEffect } from "react";
+import { ScrollText, MessageSquare, X, Send } from "lucide-react";
+import { useUser, useAuth } from "@clerk/react";
 import {
   Dialog,
   DialogContent,
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+
+const BASE = import.meta.env.BASE_URL.replace(/\/$/, "");
 
 const PATCH_NOTES: { version: string; date: string; notes: string[] }[] = [
   {
@@ -38,16 +41,75 @@ const PATCH_NOTES: { version: string; date: string; notes: string[] }[] = [
 ];
 
 export function BottomBar() {
-  const [open, setOpen] = useState(false);
+  const [patchOpen, setPatchOpen] = useState(false);
+  const [feedbackOpen, setFeedbackOpen] = useState(false);
+  const [message, setMessage] = useState("");
+  const [sending, setSending] = useState(false);
+  const [sent, setSent] = useState(false);
+  const [error, setError] = useState("");
+
+  const { user, isSignedIn } = useUser();
+  const { getToken } = useAuth();
+
+  // Register user in DB whenever they're signed in
+  useEffect(() => {
+    if (!isSignedIn || !user) return;
+    getToken().then((token) => {
+      if (!token) return;
+      fetch(`${BASE}/api/feedback/register`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+        body: JSON.stringify({
+          email: user.primaryEmailAddress?.emailAddress,
+          firstName: user.firstName,
+          lastName: user.lastName,
+        }),
+      }).catch(() => {});
+    });
+  }, [isSignedIn, user?.id]);
+
+  const handleSend = async () => {
+    if (!message.trim()) return;
+    setSending(true);
+    setError("");
+    try {
+      const token = await getToken();
+      const res = await fetch(`${BASE}/api/feedback`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+        body: JSON.stringify({
+          message: message.trim(),
+          email: user?.primaryEmailAddress?.emailAddress,
+          firstName: user?.firstName,
+          lastName: user?.lastName,
+        }),
+      });
+      if (!res.ok) throw new Error("Failed");
+      setSent(true);
+      setMessage("");
+    } catch {
+      setError("Failed to send — please try again.");
+    } finally {
+      setSending(false);
+    }
+  };
+
+  const handleClose = () => {
+    setFeedbackOpen(false);
+    setSent(false);
+    setError("");
+    setMessage("");
+  };
 
   return (
     <>
+      {/* Bottom-left: BETA + Patch Notes */}
       <div className="fixed bottom-4 left-4 z-50 flex items-center gap-2">
         <span className="inline-flex items-center rounded-md border border-primary/40 bg-primary/10 px-2 py-0.5 text-[11px] font-bold uppercase tracking-widest text-primary">
           Beta
         </span>
         <button
-          onClick={() => setOpen(true)}
+          onClick={() => setPatchOpen(true)}
           className="inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-[12px] font-medium text-muted-foreground hover:text-foreground hover:bg-secondary/50 transition-colors"
         >
           <ScrollText className="h-3.5 w-3.5" />
@@ -55,7 +117,21 @@ export function BottomBar() {
         </button>
       </div>
 
-      <Dialog open={open} onOpenChange={setOpen}>
+      {/* Bottom-right: Feedback (signed-in users only) */}
+      {isSignedIn && (
+        <div className="fixed bottom-4 right-4 z-50">
+          <button
+            onClick={() => setFeedbackOpen(true)}
+            className="inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-[12px] font-medium text-muted-foreground hover:text-foreground hover:bg-secondary/50 transition-colors"
+          >
+            <MessageSquare className="h-3.5 w-3.5" />
+            Feedback
+          </button>
+        </div>
+      )}
+
+      {/* Patch Notes dialog */}
+      <Dialog open={patchOpen} onOpenChange={setPatchOpen}>
         <DialogContent className="max-w-md">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
@@ -81,6 +157,50 @@ export function BottomBar() {
               </div>
             ))}
           </div>
+        </DialogContent>
+      </Dialog>
+
+      {/* Feedback dialog */}
+      <Dialog open={feedbackOpen} onOpenChange={handleClose}>
+        <DialogContent className="max-w-sm">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <MessageSquare className="h-4 w-4 text-primary" />
+              Send Feedback
+            </DialogTitle>
+          </DialogHeader>
+
+          {sent ? (
+            <div className="py-6 text-center space-y-2">
+              <p className="text-sm text-foreground/80">Thanks for the feedback!</p>
+              <button
+                onClick={handleClose}
+                className="mt-2 text-xs text-muted-foreground hover:text-foreground transition-colors"
+              >
+                Close
+              </button>
+            </div>
+          ) : (
+            <div className="space-y-3">
+              <p className="text-xs text-muted-foreground">Bug reports, suggestions, anything — I read every one.</p>
+              <textarea
+                value={message}
+                onChange={(e) => setMessage(e.target.value)}
+                placeholder="What's on your mind?"
+                rows={4}
+                className="w-full rounded-md border border-border bg-secondary/30 px-3 py-2 text-sm text-foreground placeholder:text-muted-foreground/50 focus:outline-none focus:ring-1 focus:ring-primary/40 resize-none"
+              />
+              {error && <p className="text-xs text-destructive">{error}</p>}
+              <button
+                onClick={handleSend}
+                disabled={sending || !message.trim()}
+                className="w-full flex items-center justify-center gap-2 rounded-md bg-primary px-4 py-2 text-sm font-semibold text-background hover:bg-primary/90 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+              >
+                <Send className="h-3.5 w-3.5" />
+                {sending ? "Sending…" : "Send"}
+              </button>
+            </div>
+          )}
         </DialogContent>
       </Dialog>
     </>

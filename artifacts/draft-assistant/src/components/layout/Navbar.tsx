@@ -36,7 +36,7 @@ export function Navbar() {
 
   return (
     <nav className="sticky top-0 z-50 w-full border-b border-border/50 bg-background/90 backdrop-blur-xl">
-      <div className="flex h-16 items-center px-4 max-w-7xl mx-auto justify-between">
+      <div className="flex h-16 items-center px-4 sm:px-6 w-full justify-between">
         <div className="flex items-center gap-2.5">
           <AppLogo className="h-9 w-9 shrink-0" />
           <span className="font-display font-bold text-xl tracking-tight hidden sm:inline-block">

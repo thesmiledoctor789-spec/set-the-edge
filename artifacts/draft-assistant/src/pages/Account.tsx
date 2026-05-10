@@ -4,7 +4,7 @@ import { useLocation } from "wouter";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   User, Mail, Lock, ChevronRight, LogIn,
-  CloudUpload, BarChart2, Users, TrendingUp, RefreshCw,
+  CloudUpload, BarChart2, Users, TrendingUp, RefreshCw, MessageSquare,
 } from "lucide-react";
 import { useAdpData, type AdpPlayer } from "@/hooks/use-draft-api";
 import { getDraftHistory, formatDraftAge, type DraftHistoryEntry } from "@/lib/draftHistory";
@@ -361,6 +361,138 @@ function StacksTab({ stacks, totalDrafts }: { stacks: StackEntry[]; totalDrafts:
   );
 }
 
+// ── Admin Inbox ────────────────────────────────────────────────────────────────
+
+type FeedbackRow = {
+  id: number;
+  clerk_user_id: string;
+  email: string | null;
+  first_name: string | null;
+  last_name: string | null;
+  message: string;
+  submitted_at: string;
+};
+
+type UserRow = {
+  clerk_user_id: string;
+  email: string | null;
+  first_name: string | null;
+  last_name: string | null;
+  first_seen_at: string;
+  last_seen_at: string;
+  draft_count: number;
+};
+
+const BASE_ADMIN = import.meta.env.BASE_URL.replace(/\/$/, "");
+
+function AdminInbox() {
+  const { getToken } = useAuth();
+  const [isAdmin, setIsAdmin] = useState<boolean | null>(null);
+  const [feedback, setFeedback] = useState<FeedbackRow[]>([]);
+  const [users, setUsers] = useState<UserRow[]>([]);
+  const [view, setView] = useState<"feedback" | "users">("feedback");
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    let cancelled = false;
+    async function load() {
+      const token = await getToken();
+      if (!token) { setIsAdmin(false); setLoading(false); return; }
+      const [fbRes, usersRes] = await Promise.all([
+        fetch(`${BASE_ADMIN}/api/feedback`, { headers: { Authorization: `Bearer ${token}` } }),
+        fetch(`${BASE_ADMIN}/api/feedback/users`, { headers: { Authorization: `Bearer ${token}` } }),
+      ]);
+      if (cancelled) return;
+      if (fbRes.status === 403 || fbRes.status === 401) { setIsAdmin(false); setLoading(false); return; }
+      setIsAdmin(true);
+      const fbData = await fbRes.json();
+      const usersData = usersRes.ok ? await usersRes.json() : { users: [] };
+      if (!cancelled) {
+        setFeedback(fbData.feedback ?? []);
+        setUsers(usersData.users ?? []);
+        setLoading(false);
+      }
+    }
+    load().catch(() => { setIsAdmin(false); setLoading(false); });
+    return () => { cancelled = true; };
+  }, []);
+
+  if (!isAdmin || loading) return null;
+
+  return (
+    <div className="glass-panel rounded-2xl overflow-hidden">
+      <div className="flex items-center justify-between px-4 py-3 border-b border-border/40">
+        <h2 className="text-sm font-display font-bold text-foreground flex items-center gap-2">
+          <MessageSquare className="w-4 h-4 text-primary" />
+          Admin
+        </h2>
+        <div className="flex gap-1">
+          {(["feedback", "users"] as const).map(v => (
+            <button
+              key={v}
+              onClick={() => setView(v)}
+              className={`px-3 py-1 rounded-md text-xs font-medium capitalize transition-colors ${
+                view === v ? "bg-primary/15 text-primary" : "text-muted-foreground hover:text-foreground"
+              }`}
+            >
+              {v === "feedback" ? `Feedback (${feedback.length})` : `Users (${users.length})`}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      <div className="p-4 space-y-3 max-h-96 overflow-y-auto">
+        {view === "feedback" && (
+          feedback.length === 0 ? (
+            <p className="text-center text-sm text-muted-foreground/50 py-6">No feedback yet.</p>
+          ) : (
+            feedback.map(fb => (
+              <div key={fb.id} className="border border-border/30 rounded-xl p-3 space-y-1.5">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-xs font-medium text-foreground/70">
+                    {fb.first_name || fb.last_name
+                      ? `${fb.first_name ?? ""} ${fb.last_name ?? ""}`.trim()
+                      : fb.email ?? fb.clerk_user_id.slice(0, 12)}
+                  </span>
+                  <span className="text-[10px] text-muted-foreground/40 shrink-0">
+                    {new Date(fb.submitted_at).toLocaleDateString()}
+                  </span>
+                </div>
+                <p className="text-sm text-foreground/90 leading-relaxed">{fb.message}</p>
+                {fb.email && <p className="text-[10px] text-muted-foreground/40">{fb.email}</p>}
+              </div>
+            ))
+          )
+        )}
+
+        {view === "users" && (
+          users.length === 0 ? (
+            <p className="text-center text-sm text-muted-foreground/50 py-6">No registered users yet.</p>
+          ) : (
+            users.map(u => (
+              <div key={u.clerk_user_id} className="flex items-center gap-3 px-3 py-2.5 rounded-xl hover:bg-secondary/30 transition-colors">
+                <div className="w-7 h-7 rounded-full bg-primary/15 flex items-center justify-center shrink-0">
+                  <span className="text-xs font-bold text-primary">
+                    {(u.first_name?.[0] ?? u.email?.[0] ?? "?").toUpperCase()}
+                  </span>
+                </div>
+                <div className="flex-1 min-w-0">
+                  <p className="text-sm font-medium text-foreground truncate">
+                    {u.first_name || u.last_name ? `${u.first_name ?? ""} ${u.last_name ?? ""}`.trim() : u.email ?? "Unknown"}
+                  </p>
+                  <p className="text-[10px] text-muted-foreground/50">
+                    Joined {new Date(u.first_seen_at).toLocaleDateString()} · {u.draft_count} draft{u.draft_count !== 1 ? "s" : ""}
+                  </p>
+                </div>
+              </div>
+            ))
+          )
+        )}
+      </div>
+    </div>
+  );
+}
+
 // ── Profile Section ────────────────────────────────────────────────────────────
 
 function ProfileSection() {
@@ -403,6 +535,10 @@ function ProfileSection() {
           <Lock className="w-3.5 h-3.5 text-muted-foreground" /> Change Password
         </button>
       </div>
+
+      <p className="text-[10px] text-muted-foreground/25 font-mono break-all select-all">
+        {user?.id}
+      </p>
     </div>
   );
 }
@@ -530,6 +666,9 @@ export function Account() {
 
         {/* Profile (signed-in only) */}
         {isSignedIn && <ProfileSection />}
+
+        {/* Admin inbox — visible only when ADMIN_USER_ID matches signed-in user */}
+        {isSignedIn && <AdminInbox />}
 
         {/* Not signed in nudge */}
         {!isSignedIn && isLoaded && (
