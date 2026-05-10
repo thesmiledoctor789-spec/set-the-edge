@@ -4,10 +4,10 @@ import { useLocation } from "wouter";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   User, Mail, Lock, ChevronRight, LogIn,
-  CloudUpload, BarChart2, Users, TrendingUp, RefreshCw, MessageSquare,
+  CloudUpload, BarChart2, Users, TrendingUp, RefreshCw, MessageSquare, Trash2,
 } from "lucide-react";
 import { useAdpData, type AdpPlayer } from "@/hooks/use-draft-api";
-import { getDraftHistory, formatDraftAge, type DraftHistoryEntry } from "@/lib/draftHistory";
+import { getDraftHistory, deleteDraftFromHistory, formatDraftAge, type DraftHistoryEntry } from "@/lib/draftHistory";
 import { Navbar } from "@/components/layout/Navbar";
 
 interface DraftPick {
@@ -166,7 +166,7 @@ function PosBadge({ pos }: { pos: string }) {
 
 // ── Draft History Item ─────────────────────────────────────────────────────────
 
-function DraftHistoryItem({ draft }: { draft: LoadedDraft }) {
+function DraftHistoryItem({ draft, onDelete }: { draft: LoadedDraft; onDelete: (id: string) => void }) {
   const [isOpen, setIsOpen] = useState(false);
   const [ar, setAr] = useState<number | null>(null);
   const [arLoading, setArLoading] = useState(false);
@@ -199,38 +199,55 @@ function DraftHistoryItem({ draft }: { draft: LoadedDraft }) {
 
   const namedPicks = state?.picks.filter(p => isNamedPick(p.playerName)) ?? [];
 
+  const handleDelete = (e: React.MouseEvent) => {
+    e.stopPropagation();
+    if (confirm("Delete this draft? It cannot be recovered.")) {
+      deleteDraftFromHistory(draft.id);
+      onDelete(draft.id);
+    }
+  };
+
   return (
     <div className="border border-border/40 rounded-xl overflow-hidden">
-      <button
-        onClick={() => setIsOpen(o => !o)}
-        className="w-full flex items-center gap-3 px-4 py-3 hover:bg-secondary/30 transition-colors"
-      >
-        <ChevronRight className={`w-4 h-4 text-muted-foreground shrink-0 transition-transform ${isOpen ? "rotate-90" : ""}`} />
-        <div className="flex-1 text-left min-w-0">
-          <div className="flex items-center gap-2 flex-wrap">
-            <span className="text-sm font-semibold text-foreground font-mono">
-              {build || `${draft.meta.picksCount} picks`}
-            </span>
-            {draft.source === "cloud" && (
-              <span className="text-[9px] bg-primary/15 text-primary px-1.5 py-0.5 rounded font-bold uppercase tracking-wider">cloud</span>
+      <div className="flex items-center">
+        <button
+          onClick={() => setIsOpen(o => !o)}
+          className="flex-1 flex items-center gap-3 px-4 py-3 hover:bg-secondary/30 transition-colors min-w-0"
+        >
+          <ChevronRight className={`w-4 h-4 text-muted-foreground shrink-0 transition-transform ${isOpen ? "rotate-90" : ""}`} />
+          <div className="flex-1 text-left min-w-0">
+            <div className="flex items-center gap-2 flex-wrap">
+              <span className="text-sm font-semibold text-foreground font-mono">
+                {build || `${draft.meta.picksCount} picks`}
+              </span>
+              {draft.source === "cloud" && (
+                <span className="text-[9px] bg-primary/15 text-primary px-1.5 py-0.5 rounded font-bold uppercase tracking-wider">cloud</span>
+              )}
+            </div>
+            <span className="text-[11px] text-muted-foreground/50">{formatDraftAge(draft.meta.lastUpdatedAt)}</span>
+          </div>
+          <div className="shrink-0 text-right">
+            {isOpen ? (
+              arLoading ? (
+                <RefreshCw className="w-3.5 h-3.5 text-muted-foreground/40 animate-spin" />
+              ) : ar !== null ? (
+                <span className={`text-sm font-bold font-display ${ar >= 20 ? "text-success" : ar >= 16.67 ? "text-primary" : "text-muted-foreground"}`}>
+                  {ar.toFixed(1)}%
+                </span>
+              ) : null
+            ) : (
+              <span className="text-[11px] text-muted-foreground/40">{draft.meta.picksCount}pk</span>
             )}
           </div>
-          <span className="text-[11px] text-muted-foreground/50">{formatDraftAge(draft.meta.lastUpdatedAt)}</span>
-        </div>
-        <div className="shrink-0 text-right">
-          {isOpen ? (
-            arLoading ? (
-              <RefreshCw className="w-3.5 h-3.5 text-muted-foreground/40 animate-spin" />
-            ) : ar !== null ? (
-              <span className={`text-sm font-bold font-display ${ar >= 20 ? "text-success" : ar >= 16.67 ? "text-primary" : "text-muted-foreground"}`}>
-                {ar.toFixed(1)}%
-              </span>
-            ) : null
-          ) : (
-            <span className="text-[11px] text-muted-foreground/40">{draft.meta.picksCount}pk</span>
-          )}
-        </div>
-      </button>
+        </button>
+        <button
+          onClick={handleDelete}
+          className="px-3 py-3 text-muted-foreground/30 hover:text-destructive hover:bg-destructive/10 transition-colors shrink-0"
+          title="Delete draft"
+        >
+          <Trash2 className="w-3.5 h-3.5" />
+        </button>
+      </div>
 
       <AnimatePresence initial={false}>
         {isOpen && (
@@ -593,6 +610,11 @@ export function Account() {
   const [activeTab, setActiveTab] = useState<"exposure" | "stacks" | "history">("exposure");
   const [cloudDrafts, setCloudDrafts] = useState<LoadedDraft[]>([]);
   const [cloudLoading, setCloudLoading] = useState(false);
+  const [deletedIds, setDeletedIds] = useState<Set<string>>(new Set());
+
+  const handleDeleteDraft = useCallback((id: string) => {
+    setDeletedIds(prev => new Set(prev).add(id));
+  }, []);
 
   const localDrafts = useMemo(() => loadLocalDrafts(), []);
 
@@ -605,10 +627,10 @@ export function Account() {
         byId.get(d.id)!.state = d.state;
       }
     }
-    return Array.from(byId.values()).sort(
-      (a, b) => new Date(b.meta.lastUpdatedAt).getTime() - new Date(a.meta.lastUpdatedAt).getTime()
-    );
-  }, [localDrafts, cloudDrafts]);
+    return Array.from(byId.values())
+      .filter(d => !deletedIds.has(d.id))
+      .sort((a, b) => new Date(b.meta.lastUpdatedAt).getTime() - new Date(a.meta.lastUpdatedAt).getTime());
+  }, [localDrafts, cloudDrafts, deletedIds]);
 
   const playerMap = useMemo(() => {
     const m = new Map<string, AdpPlayer>();
@@ -731,7 +753,7 @@ export function Account() {
                   <p className="text-center py-10 text-muted-foreground/50 text-sm">No drafts saved yet.</p>
                 ) : (
                   allDrafts.map(draft => (
-                    <DraftHistoryItem key={draft.id} draft={draft} />
+                    <DraftHistoryItem key={draft.id} draft={draft} onDelete={handleDeleteDraft} />
                   ))
                 )}
               </div>
