@@ -18,7 +18,7 @@ const PATCH_NOTES: { version: string; date: string; notes: string[] }[] = [
   },
   {
     version: "0.2",
-    date: "May 2025",
+    date: "May 8, 2026",
     notes: [
       "Added Account page with exposure, stacks, and draft history",
       "Cross-device draft sync via cloud save",
@@ -27,7 +27,7 @@ const PATCH_NOTES: { version: string; date: string; notes: string[] }[] = [
   },
   {
     version: "0.1",
-    date: "May 2025",
+    date: "March 24, 2026",
     notes: [
       "Initial release",
       "Live draft advisor powered by 1.96M historical BBM teams",
