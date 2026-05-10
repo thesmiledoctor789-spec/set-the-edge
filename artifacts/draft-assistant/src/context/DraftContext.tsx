@@ -14,6 +14,7 @@ interface DraftContextType {
   undoLastPick: () => void;
   resetDraft: () => void;
   discardDraft: () => void;
+  goHome: () => void;
   resumeDraft: (id: string) => void;
 }
 
@@ -129,8 +130,13 @@ export function DraftProvider({ children, draftId, onNewDraft, onResumeDraft }: 
     onNewDraft();
   };
 
+  // Save current draft in place and open a fresh session (shows setup screen).
+  const goHome = () => {
+    onNewDraft();
+  };
+
   return (
-    <DraftContext.Provider value={{ state, isStarted, draftId, startDraft, addPick, undoLastPick, resetDraft, discardDraft, resumeDraft: onResumeDraft }}>
+    <DraftContext.Provider value={{ state, isStarted, draftId, startDraft, addPick, undoLastPick, resetDraft, discardDraft, goHome, resumeDraft: onResumeDraft }}>
       {children}
     </DraftContext.Provider>
   );

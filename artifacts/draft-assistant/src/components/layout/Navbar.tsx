@@ -21,7 +21,7 @@ function AppLogo({ className }: { className?: string }) {
 
 export function Navbar() {
   const [location] = useLocation();
-  const { isStarted, discardDraft } = useDraft();
+  const { isStarted, discardDraft, goHome } = useDraft();
   const { user, isSignedIn } = useUser();
 
   const handleDiscard = () => {
@@ -45,20 +45,31 @@ export function Navbar() {
         </div>
 
         <div className="flex items-center gap-1 sm:gap-2">
-          {/* Home — always visible; saves draft in place and goes to setup */}
-          <Link
-            href="/"
-            className={cn(
-              "flex items-center gap-2 px-3 py-2 rounded-md text-sm font-medium transition-colors",
-              location === "/" && !isStarted
-                ? "bg-primary/15 text-primary border border-primary/25"
-                : "text-muted-foreground hover:text-foreground hover:bg-secondary/50"
-            )}
-            title="Home"
-          >
-            <Home className="h-4 w-4" />
-            <span className="hidden sm:inline">Live Draft</span>
-          </Link>
+          {/* Home — always visible; mid-draft saves in place and opens setup */}
+          {isStarted ? (
+            <button
+              onClick={goHome}
+              className="flex items-center gap-2 px-3 py-2 rounded-md text-sm font-medium transition-colors text-muted-foreground hover:text-foreground hover:bg-secondary/50"
+              title="Go to home (saves draft)"
+            >
+              <Home className="h-4 w-4" />
+              <span className="hidden sm:inline">Live Draft</span>
+            </button>
+          ) : (
+            <Link
+              href="/"
+              className={cn(
+                "flex items-center gap-2 px-3 py-2 rounded-md text-sm font-medium transition-colors",
+                location === "/"
+                  ? "bg-primary/15 text-primary border border-primary/25"
+                  : "text-muted-foreground hover:text-foreground hover:bg-secondary/50"
+              )}
+              title="Home"
+            >
+              <Home className="h-4 w-4" />
+              <span className="hidden sm:inline">Live Draft</span>
+            </Link>
+          )}
 
           <Link
             href="/historical"
