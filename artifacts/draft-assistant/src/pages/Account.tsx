@@ -536,9 +536,6 @@ function ProfileSection() {
         </button>
       </div>
 
-      <p className="text-[10px] text-muted-foreground/25 font-mono break-all select-all">
-        {user?.id}
-      </p>
     </div>
   );
 }
