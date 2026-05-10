@@ -3,14 +3,13 @@ import type { DraftStateRequest, DraftPick, DraftPickPosition } from "@workspace
 import { upsertDraftHistory, deleteDraftFromHistory } from "@/lib/draftHistory";
 
 const TOTAL_ROUNDS = 18;
-const DRAFT_POSITION = 1;
 const TOTAL_TEAMS = 12;
 
 interface DraftContextType {
   state: DraftStateRequest;
   isStarted: boolean;
   draftId: string;
-  startDraft: () => void;
+  startDraft: (draftPosition?: number) => void;
   addPick: (position: DraftPickPosition, playerName?: string) => void;
   undoLastPick: () => void;
   resetDraft: () => void;
@@ -20,8 +19,8 @@ interface DraftContextType {
 const defaultState: DraftStateRequest = {
   picks: [],
   currentRound: 1,
-  draftPosition: DRAFT_POSITION,
-  totalTeams: 12,
+  draftPosition: 1,
+  totalTeams: TOTAL_TEAMS,
   totalRounds: TOTAL_ROUNDS,
 };
 
@@ -66,12 +65,12 @@ export function DraftProvider({ children, draftId, onNewDraft, onResumeDraft }: 
     });
   }, [state, isStarted, draftId]);
 
-  const startDraft = () => {
+  const startDraft = (draftPosition = 1) => {
     startedAtRef.current = new Date().toISOString();
     const fresh: DraftStateRequest = {
       picks: [],
       currentRound: 1,
-      draftPosition: DRAFT_POSITION,
+      draftPosition,
       totalTeams: TOTAL_TEAMS,
       totalRounds: TOTAL_ROUNDS,
     };
@@ -116,8 +115,6 @@ export function DraftProvider({ children, draftId, onNewDraft, onResumeDraft }: 
   };
 
   const resetDraft = () => {
-    // Leave the old draft's localStorage + history intact so it appears in Past Drafts.
-    // The new draft gets a fresh UUID via onNewDraft → DraftProvider remounts.
     setState(defaultState);
     setIsStarted(false);
     onNewDraft();

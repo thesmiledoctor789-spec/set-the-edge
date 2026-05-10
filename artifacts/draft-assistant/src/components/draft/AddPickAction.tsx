@@ -29,6 +29,7 @@ export function AddPickAction() {
   const filtered = query.length >= 2
     ? players
         .filter(p => p.name.toLowerCase().includes(query.toLowerCase()))
+        .sort((a, b) => a.rank - b.rank)
         .slice(0, 8)
     : [];
 

@@ -60,7 +60,7 @@ function HowToModal({ onClose }: { onClose: () => void }) {
             <div className="flex flex-col gap-2.5">
               {[
                 { n: "1", text: "Open this tool in a browser window alongside your active Underdog draft room." },
-                { n: "2", text: 'Hit "Start New Draft" and enter each pick as it happens, including opponent picks, to keep your round number accurate.' },
+                { n: "2", text: 'Set your draft position and hit "Start New Draft". Log your picks as they happen.' },
                 { n: "3", text: 'After each pick the advisor updates in under a second. Check "Next Pick" for position advice or "Build Target" for your overall roster direction.' },
                 { n: "4", text: "After round 12 the tool switches to composition-guide mode, showing exactly how many more of each position you still need to complete your target build." },
               ].map(s => (
@@ -181,6 +181,7 @@ export function DraftSetup() {
   const [history, setHistory] = useState<DraftHistoryEntry[]>([]);
   const [showHistory, setShowHistory] = useState(false);
   const [showHowTo, setShowHowTo] = useState(false);
+  const [draftPosition, setDraftPosition] = useState(1);
 
   useEffect(() => {
     // Filter out stale entries whose draft data no longer exists in localStorage
@@ -195,7 +196,7 @@ export function DraftSetup() {
   }, []);
 
   const handleStart = () => {
-    startDraft();
+    startDraft(draftPosition);
   };
 
   const handleResume = (id: string) => {
@@ -244,15 +245,46 @@ export function DraftSetup() {
             </div>
             <CardTitle className="text-3xl font-display">Draft Setup</CardTitle>
             <CardDescription className="text-base mt-2">
-              Configure your league to start the live analytics overlay.
+              Set your draft position to get started. League is 12 teams, 18 rounds, snake format.
             </CardDescription>
           </CardHeader>
 
           <CardContent className="space-y-6">
+            {/* Draft position slider */}
+            <div className="space-y-3">
+              <div className="flex items-center justify-between">
+                <label className="text-sm font-semibold text-foreground">Draft Position</label>
+                <span className="text-2xl font-display font-bold text-primary">{draftPosition}</span>
+              </div>
+              <input
+                type="range"
+                min={1}
+                max={12}
+                step={1}
+                value={draftPosition}
+                onChange={e => setDraftPosition(Number(e.target.value))}
+                className="w-full h-2 rounded-full appearance-none cursor-pointer accent-primary bg-secondary"
+              />
+              <div className="flex justify-between text-[10px] text-muted-foreground/50 font-medium">
+                <span>1</span>
+                <span>2</span>
+                <span>3</span>
+                <span>4</span>
+                <span>5</span>
+                <span>6</span>
+                <span>7</span>
+                <span>8</span>
+                <span>9</span>
+                <span>10</span>
+                <span>11</span>
+                <span>12</span>
+              </div>
+            </div>
+
             <div className="bg-yellow-500/10 border border-yellow-500/30 rounded-lg p-3 flex gap-3">
               <ShieldAlert className="w-5 h-5 text-yellow-400 shrink-0 mt-0.5" />
               <p className="text-xs text-yellow-200">
-                Keep this window open next to your active draft room. Input your picks as they happen.
+                Keep this window open next to your active draft room. Log your picks as they happen.
               </p>
             </div>
 
