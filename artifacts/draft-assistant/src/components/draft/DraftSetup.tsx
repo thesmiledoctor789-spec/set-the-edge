@@ -245,7 +245,7 @@ export function DraftSetup() {
             </div>
             <CardTitle className="text-3xl font-display">Draft Setup</CardTitle>
             <CardDescription className="text-base mt-2">
-              Set your draft position to get started. League is 12 teams, 18 rounds, snake format.
+              Set your draft position to get started.
             </CardDescription>
           </CardHeader>
 
