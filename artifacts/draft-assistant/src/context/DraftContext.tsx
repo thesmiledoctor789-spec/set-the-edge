@@ -13,6 +13,7 @@ interface DraftContextType {
   addPick: (position: DraftPickPosition, playerName?: string) => void;
   undoLastPick: () => void;
   resetDraft: () => void;
+  discardDraft: () => void;
   resumeDraft: (id: string) => void;
 }
 
@@ -120,8 +121,16 @@ export function DraftProvider({ children, draftId, onNewDraft, onResumeDraft }: 
     onNewDraft();
   };
 
+  const discardDraft = () => {
+    localStorage.removeItem(storageKey(draftId));
+    deleteDraftFromHistory(draftId);
+    setState(defaultState);
+    setIsStarted(false);
+    onNewDraft();
+  };
+
   return (
-    <DraftContext.Provider value={{ state, isStarted, draftId, startDraft, addPick, undoLastPick, resetDraft, resumeDraft: onResumeDraft }}>
+    <DraftContext.Provider value={{ state, isStarted, draftId, startDraft, addPick, undoLastPick, resetDraft, discardDraft, resumeDraft: onResumeDraft }}>
       {children}
     </DraftContext.Provider>
   );

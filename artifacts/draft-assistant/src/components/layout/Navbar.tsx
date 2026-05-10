@@ -1,5 +1,5 @@
 import { Link, useLocation } from "wouter";
-import { History, Settings2, Trash2, User } from "lucide-react";
+import { History, Home, Trash2, User } from "lucide-react";
 import { useDraft } from "@/context/DraftContext";
 import { useUser } from "@clerk/react";
 import { cn } from "@/lib/utils";
@@ -21,12 +21,12 @@ function AppLogo({ className }: { className?: string }) {
 
 export function Navbar() {
   const [location] = useLocation();
-  const { isStarted, resetDraft } = useDraft();
+  const { isStarted, discardDraft } = useDraft();
   const { user, isSignedIn } = useUser();
 
-  const handleReset = () => {
-    if (confirm("Are you sure you want to reset the current draft? All progress will be lost.")) {
-      resetDraft();
+  const handleDiscard = () => {
+    if (confirm("Discard this draft? It will be permanently deleted and cannot be recovered.")) {
+      discardDraft();
     }
   };
 
@@ -45,16 +45,18 @@ export function Navbar() {
         </div>
 
         <div className="flex items-center gap-1 sm:gap-2">
+          {/* Home — always visible; saves draft in place and goes to setup */}
           <Link
             href="/"
             className={cn(
               "flex items-center gap-2 px-3 py-2 rounded-md text-sm font-medium transition-colors",
-              location === "/"
+              location === "/" && !isStarted
                 ? "bg-primary/15 text-primary border border-primary/25"
                 : "text-muted-foreground hover:text-foreground hover:bg-secondary/50"
             )}
+            title="Home"
           >
-            <Settings2 className="h-4 w-4" />
+            <Home className="h-4 w-4" />
             <span className="hidden sm:inline">Live Draft</span>
           </Link>
 
@@ -90,11 +92,12 @@ export function Navbar() {
             <span className="hidden sm:inline">Account</span>
           </Link>
 
+          {/* Trash — only mid-draft; permanently deletes the draft */}
           {isStarted && (
             <button
-              onClick={handleReset}
+              onClick={handleDiscard}
               className="ml-1 flex items-center gap-2 px-3 py-2 rounded-md text-sm font-medium text-destructive hover:bg-destructive/10 transition-colors"
-              title="Reset Draft"
+              title="Discard draft"
             >
               <Trash2 className="h-4 w-4" />
             </button>
