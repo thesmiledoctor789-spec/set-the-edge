@@ -25,6 +25,7 @@ const POPULATION_FLOOR        = 5_000;   // minimum teams for base AR
 const OPT_FLOOR               = 1_000;   // minimum teams for per-option AR
 const ROUND_SPECIFIC_MAX      = 12;
 const GENERIC_FILTER_MIN_PICKS = 8;      // don't enter generic mode before this many picks
+const BEST_LABEL_MIN_SAMPLE_RATIO = 0.12; // option needs ≥12% of max-sample option to qualify for "Best"
 
 // Minimum composition requirements — builds must meet all criteria
 const MIN_QB         = 2;
@@ -532,10 +533,28 @@ export function computeLiveAdvisor(
     });
   }
 
-  // Assign labels: exactly one "Best" (highest AR), rest rated vs baseline
-  const maxRate = Math.max(...rawOptions.map(o => o.advanceRate));
+  // Assign labels: "Best" goes to the highest AR among options with sufficient sample volume.
+  // Options with < BEST_LABEL_MIN_SAMPLE_RATIO of the max-sample option are excluded from
+  // "Best" consideration — prevents low-volume exotic picks (e.g. elite TE falling to R2)
+  // from outranking high-volume mainstream options on a small self-selected sample.
+  const maxSample = Math.max(...rawOptions.map(o => o.sampleSize));
+  const qualifiedForBest = new Set(
+    rawOptions
+      .filter(o => o.sampleSize >= maxSample * BEST_LABEL_MIN_SAMPLE_RATIO)
+      .map(o => o.position),
+  );
+  const bestPool = qualifiedForBest.size > 0
+    ? rawOptions.filter(o => qualifiedForBest.has(o.position))
+    : rawOptions;
+  const maxRate = Math.max(...bestPool.map(o => o.advanceRate));
   for (const opt of rawOptions) {
-    opt.label = assignLabel(opt.advanceRate, maxRate);
+    // Disqualified options (too-small sample vs the field) are capped at "Above Average"
+    if (!qualifiedForBest.has(opt.position) && qualifiedForBest.size > 0) {
+      const d = opt.advanceRate - BASELINE;
+      opt.label = d >= 0.5 ? "Above Average" : d >= -0.5 ? "Average" : "Below Average";
+    } else {
+      opt.label = assignLabel(opt.advanceRate, maxRate);
+    }
   }
 
   rawOptions.sort((a, b) => b.advanceRate - a.advanceRate);
