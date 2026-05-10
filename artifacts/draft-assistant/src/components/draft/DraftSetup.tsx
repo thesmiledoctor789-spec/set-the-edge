@@ -215,9 +215,11 @@ export function DraftSetup() {
   const handleDelete = (id: string, e: React.MouseEvent) => {
     e.stopPropagation();
     deleteDraftFromHistory(id);
-    const updated = getDraftHistory();
-    setHistory(updated);
-    if (updated.length === 0) setShowHistory(false);
+    setHistory(prev => {
+      const updated = prev.filter(entry => entry.id !== id);
+      if (updated.length === 0) setShowHistory(false);
+      return updated;
+    });
   };
 
   return (
