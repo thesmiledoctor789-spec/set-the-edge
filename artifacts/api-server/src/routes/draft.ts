@@ -1371,37 +1371,4 @@ router.post("/live-advisor", async (req, res) => {
   }
 });
 
-/**
- * GET /api/draft/hall-of-fame
- * Returns top finalist team profiles per BBM season, generated from the BBM SQLite DB.
- * Query param: ?season=BBM2|BBM3|BBM4|BBM5 (default: all)
- */
-router.get("/hall-of-fame", (req, res) => {
-  try {
-    const candidates = [
-      path.join(__dirname, "hallOfFame.json"),
-      path.join(__dirname, "../../src/data/hallOfFame.json"),
-      path.join(__dirname, "../src/data/hallOfFame.json"),
-    ];
-    let raw: string | null = null;
-    for (const p of candidates) {
-      try { raw = readFileSync(p, "utf-8"); break; } catch { /* try next */ }
-    }
-    if (!raw) {
-      res.status(404).json({ error: "Hall of Fame data not found" });
-      return;
-    }
-    const data = JSON.parse(raw) as Record<string, unknown[]>;
-    const season = req.query.season as string | undefined;
-    if (season && data[season]) {
-      res.json({ season, teams: data[season] });
-    } else {
-      res.json({ all: data });
-    }
-  } catch (err) {
-    console.error("[hall-of-fame] Error:", err);
-    res.status(500).json({ error: "Failed to load Hall of Fame data" });
-  }
-});
-
 export default router;

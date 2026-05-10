@@ -303,37 +303,6 @@ export function useLiveAdvisor() {
   });
 }
 
-// ─── Hall of Fame Hook ────────────────────────────────────────────────────────
-
-export type HallOfFameTeam = {
-  id: number;
-  season: number;
-  seasonLabel: string;
-  year: number;
-  buildCode: string;
-  buildLabel: string;
-  qb: number; rb: number; wr: number; te: number;
-  picks: Array<{ pos: string; round: number; nth: number }>;
-  synopsis: string;
-  isAtypical: boolean;
-  recommendWarning: string | null;
-  buildAdvanceRate: number | null;
-  buildTotalTeams: number | null;
-  draftSpeed: string;
-};
-
-export function useHallOfFame(season: string) {
-  return useQuery<{ season: string; teams: HallOfFameTeam[] }>({
-    queryKey: ['hall-of-fame', season],
-    queryFn: async () => {
-      const res = await fetch(`/api/draft/hall-of-fame?season=${season}`);
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      return res.json();
-    },
-    staleTime: 1000 * 60 * 60 * 24,
-  });
-}
-
 // This is a standard GET endpoint, we can use the generated query or standard useQuery
 export function useHistoricalDataRates(seasons?: string[]) {
   // Build query string if seasons are specified
