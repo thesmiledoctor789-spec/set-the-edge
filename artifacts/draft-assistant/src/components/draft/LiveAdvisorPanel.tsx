@@ -291,19 +291,10 @@ export function LiveAdvisorPanel() {
   const { data, isLoading, isError } = useLiveAdvisor();
   const [activeTab, setActiveTab] = useState<Tab>("picks");
 
-  // Auto-switch to build tab when:
-  //  • composition-guide phase (round 13+) — no next-pick options exist
-  //  • isGenericFiltering — filter collapsed to unconstrained, build target is more useful
-  //  • !nextPickMeaningful — all four options show the same AR (< 0.5% spread)
+  // Auto-switch to build tab in composition-guide phase OR when filter collapses
   useEffect(() => {
-    if (
-      data?.phase === "composition-guide" ||
-      data?.isGenericFiltering ||
-      (data?.nextPickOptions && data.nextPickOptions.length > 0 && data.nextPickMeaningful === false)
-    ) {
-      setActiveTab("build");
-    }
-  }, [data?.phase, data?.isGenericFiltering, data?.nextPickMeaningful]);
+    if (data?.phase === "composition-guide" || data?.isGenericFiltering) setActiveTab("build");
+  }, [data?.phase, data?.isGenericFiltering]);
 
   if (isLoading) {
     return (

@@ -273,8 +273,6 @@ export type LiveAdvisorResponse = {
   currentAdvanceRate: number;
   baseline: number;
   isGenericFiltering: boolean;
-  /** True when ≥0.5% spread exists between options — Next Pick tab is actionable */
-  nextPickMeaningful: boolean;
   recommendedBuild: LiveAdvisorRecommendedBuild | null;
   topBuilds: LiveAdvisorRecommendedBuild[];
   buildMatchingTeams: number;
