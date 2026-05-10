@@ -20,7 +20,7 @@ export function MetricsHeader() {
         <div className="absolute -right-4 -top-4 w-24 h-24 bg-primary/10 rounded-full blur-2xl"></div>
         <p className="text-sm font-medium text-muted-foreground flex items-center gap-1.5 mb-1">
           <TrendingUp className="w-4 h-4 text-primary" />
-          Predicted Advance Rate
+          Playoff Odds
         </p>
 
         {isLoading ? (
@@ -42,11 +42,11 @@ export function MetricsHeader() {
             </motion.div>
             {isGenericFiltering ? (
               <p className="text-[10px] text-muted-foreground/60 mt-1 font-medium">
-                build-based estimate
+                estimated from your build
               </p>
             ) : sampleCount > 0 ? (
               <p className="text-[10px] text-muted-foreground/60 mt-1 font-medium">
-                {sampleCount.toLocaleString()} historical teams
+                {sampleCount.toLocaleString()} similar historical teams
               </p>
             ) : null}
           </div>
@@ -54,7 +54,7 @@ export function MetricsHeader() {
 
         {!isError && !isLoading && advanceRate !== null && (
           <p className="text-[10px] text-muted-foreground/40 mt-1 font-medium uppercase tracking-wider">
-            BBM II–V filter data
+            avg: 16.7%
           </p>
         )}
       </div>
@@ -62,7 +62,7 @@ export function MetricsHeader() {
       <div className="glass-panel rounded-2xl p-5 flex flex-col justify-center gap-1">
         <p className="text-sm font-medium text-muted-foreground mb-1 flex items-center gap-1.5">
           <Target className="w-4 h-4" />
-          Current Status
+          Current Round
         </p>
         <p className="text-3xl font-display font-bold text-foreground leading-tight">
           Round {state.currentRound}
@@ -75,11 +75,11 @@ export function MetricsHeader() {
       <div className="glass-panel rounded-2xl p-5 flex flex-col justify-center">
         <p className="text-sm font-medium text-muted-foreground flex items-center gap-1.5 mb-1">
           <Clock className="w-4 h-4" />
-          Draft Progress
+          Picks Left
         </p>
         <div className="flex items-baseline gap-2">
           <span className="text-3xl font-display font-bold text-foreground">{picksLeft}</span>
-          <span className="text-sm text-muted-foreground font-medium">picks left</span>
+          <span className="text-sm text-muted-foreground font-medium">remaining</span>
         </div>
         <div className="w-full h-1.5 bg-secondary rounded-full mt-3 overflow-hidden">
           <motion.div

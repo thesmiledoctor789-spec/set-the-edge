@@ -136,6 +136,7 @@ async function copyDataFiles() {
     { name: "bbmFilterData_BBM5.json", srcDir: "src/lib" },
     { name: "adp2025.json", srcDir: "src/data" },
     { name: "players2025.json", srcDir: "src/data" },
+    { name: "hallOfFame.json", srcDir: "src/data" },
   ];
 
   for (const { name: file, srcDir } of dataFiles) {

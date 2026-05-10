@@ -4,7 +4,6 @@ import { getPositionColorClass } from "@/lib/utils";
 import type {
   LiveAdvisorNextPickOption,
   LiveAdvisorRecommendedBuild,
-  LiveAdvisorFilterMode,
 } from "@/hooks/use-draft-api";
 import {
   ArrowUpRight, ArrowDownRight, Minus,
@@ -45,22 +44,13 @@ function posTextColor(pos: string) {
   }
 }
 
-function filterModeLabel(mode: LiveAdvisorFilterMode): string | null {
-  switch (mode) {
-    case "smart":        return "early-round filters";
-    case "first-only":   return "first-pick filters";
-    case "unconstrained":return "baseline";
-    default:             return null;
-  }
-}
-
 function buildNeededStr(c: { QB: number; RB: number; WR: number; TE: number }) {
   const parts: string[] = [];
-  if (c.QB > 0) parts.push(`${c.QB}QB`);
-  if (c.RB > 0) parts.push(`${c.RB}RB`);
-  if (c.WR > 0) parts.push(`${c.WR}WR`);
-  if (c.TE > 0) parts.push(`${c.TE}TE`);
-  return parts.join(" · ") || "Complete";
+  if (c.QB > 0) parts.push(`${c.QB} QB`);
+  if (c.RB > 0) parts.push(`${c.RB} RB`);
+  if (c.WR > 0) parts.push(`${c.WR} WR`);
+  if (c.TE > 0) parts.push(`${c.TE} TE`);
+  return parts.join(", ") || "Complete";
 }
 
 // ─── Pick Option Card ─────────────────────────────────────────────────────────
@@ -91,7 +81,7 @@ function PickOptionCard({ opt, isBest }: { opt: LiveAdvisorNextPickOption; isBes
               <span className="text-2xl font-display font-black text-foreground">
                 {opt.advanceRate.toFixed(1)}%
               </span>
-              <span className="text-xs text-muted-foreground font-medium">AR</span>
+              <span className="text-xs text-muted-foreground font-medium">to playoffs</span>
             </div>
             <div className={`flex items-center text-xs font-bold gap-0.5 ${
               isPositive ? "text-success" : isNegative ? "text-destructive" : "text-muted-foreground"
@@ -99,7 +89,7 @@ function PickOptionCard({ opt, isBest }: { opt: LiveAdvisorNextPickOption; isBes
               {isPositive  && <ArrowUpRight   className="w-3 h-3" />}
               {isNegative  && <ArrowDownRight className="w-3 h-3" />}
               {!isPositive && !isNegative && <Minus className="w-3 h-3" />}
-              {isPositive ? "+" : ""}{opt.delta.toFixed(1)}% vs avg
+              {isPositive ? "+" : ""}{opt.delta.toFixed(1)}% vs average
             </div>
           </div>
         </div>
@@ -114,10 +104,10 @@ function PickOptionCard({ opt, isBest }: { opt: LiveAdvisorNextPickOption; isBes
         <div className="flex items-center gap-2 bg-background/80 rounded-xl px-3 py-2 border border-border/60">
           <TrendingUp className="w-3.5 h-3.5 text-primary shrink-0" />
           <div className="flex flex-col min-w-0">
-            <span className="text-[10px] text-muted-foreground/60 uppercase tracking-wider font-semibold">Top build path</span>
+            <span className="text-[10px] text-muted-foreground/60 uppercase tracking-wider font-semibold">Leads to a</span>
             <div className="flex items-center gap-1.5">
-              <span className="text-sm font-display font-bold text-foreground">{opt.topBuild}</span>
-              <span className="text-[10px] text-muted-foreground">({opt.topBuildAdvanceRate.toFixed(1)}% AR)</span>
+              <span className="text-sm font-display font-bold text-foreground">{opt.topBuild} build</span>
+              <span className="text-[10px] text-muted-foreground">({opt.topBuildAdvanceRate.toFixed(1)}% playoffs)</span>
             </div>
           </div>
         </div>
@@ -144,7 +134,7 @@ function TopBuildsPanel({ builds, maxBuilds }: { builds: LiveAdvisorRecommendedB
       <div className="rounded-xl bg-secondary/40 border border-border/60 px-4 py-2.5 flex items-center gap-2.5">
         <Shuffle className="w-4 h-4 text-primary shrink-0" />
         <p className="text-xs text-muted-foreground leading-relaxed">
-          Based on your first rounds — target one of these builds for the rest of your draft:
+          Based on your picks so far — here are the best roster builds to aim for:
         </p>
       </div>
 
@@ -178,9 +168,9 @@ function TopBuildsPanel({ builds, maxBuilds }: { builds: LiveAdvisorRecommendedB
                   <div>
                     <div className="flex items-baseline gap-2">
                       <span className="text-2xl font-display font-black text-foreground">{build.build}</span>
-                      <span className="text-sm font-semibold text-success">{build.advanceRate.toFixed(1)}% AR</span>
+                      <span className="text-sm font-semibold text-success">{build.advanceRate.toFixed(1)}% playoffs</span>
                     </div>
-                    <p className="text-[10px] text-muted-foreground/50">{build.teams.toLocaleString()} historical teams</p>
+                    <p className="text-[10px] text-muted-foreground/50">{build.teams.toLocaleString()} past teams used this build</p>
                   </div>
                 </div>
                 {complete && (
@@ -227,13 +217,13 @@ function BuildTargetPanel({ build }: { build: LiveAdvisorRecommendedBuild }) {
       <div className="flex items-start justify-between gap-4">
         <div>
           <h3 className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest mb-1">
-            {build.isOnTrack ? "Target Build" : "Adjusted Target"}
+            {build.isOnTrack ? "Your Target Build" : "Adjusted Target"}
           </h3>
           <div className="flex items-baseline gap-2">
             <span className="text-4xl font-display font-black text-foreground">{build.build}</span>
-            <span className="text-sm text-success font-semibold">{build.advanceRate.toFixed(1)}% AR</span>
+            <span className="text-sm text-success font-semibold">{build.advanceRate.toFixed(1)}% playoffs</span>
           </div>
-          <p className="text-xs text-muted-foreground mt-0.5">{build.teams.toLocaleString()} historical teams</p>
+          <p className="text-xs text-muted-foreground mt-0.5">{build.teams.toLocaleString()} historical teams used this</p>
         </div>
         <div className={`w-12 h-12 rounded-2xl flex items-center justify-center shrink-0 border
           ${build.isOnTrack ? "bg-primary/10 border-primary/20" : "bg-yellow-500/10 border-yellow-500/20"}`}>
@@ -267,7 +257,7 @@ function BuildTargetPanel({ build }: { build: LiveAdvisorRecommendedBuild }) {
                 ? <span className="text-[10px] text-yellow-400 font-bold">+{current - goal} over</span>
                 : done
                   ? <span className="text-[10px] text-success font-bold flex items-center gap-0.5"><CheckCircle2 className="w-2.5 h-2.5" /> Done</span>
-                  : <span className="text-[10px] text-muted-foreground/70 font-semibold">+{needed} more</span>
+                  : <span className="text-[10px] text-muted-foreground/70 font-semibold">need {needed} more</span>
               }
             </div>
           );
@@ -291,7 +281,6 @@ export function LiveAdvisorPanel() {
   const { data, isLoading, isError } = useLiveAdvisor();
   const [activeTab, setActiveTab] = useState<Tab>("picks");
 
-  // Auto-switch to build tab in composition-guide phase OR when filter collapses
   useEffect(() => {
     if (data?.phase === "composition-guide" || data?.isGenericFiltering) setActiveTab("build");
   }, [data?.phase, data?.isGenericFiltering]);
@@ -323,16 +312,13 @@ export function LiveAdvisorPanel() {
 
   const bestOption      = data.nextPickOptions[0];
   const recommendedPos  = bestOption?.position ?? "WR";
-  const modeLabel       = filterModeLabel(data.filterMode);
   const isComposition   = data.phase === "composition-guide";
 
-  // Only show the recommendation banner when there's a meaningful spread between positions.
   const optionSpread = data.nextPickOptions.length >= 2
     ? data.nextPickOptions[0].advanceRate - data.nextPickOptions[data.nextPickOptions.length - 1].advanceRate
     : 0;
   const showRecommendedBanner = !!bestOption && !data.isGenericFiltering && optionSpread >= 0.5;
 
-  // Show 5 builds when sample from personalized conditions is good (≥5 000 teams), else 3.
   const maxBuilds = (data.buildMatchingTeams ?? 0) >= 5000 ? 5 : 3;
 
   return (
@@ -341,26 +327,18 @@ export function LiveAdvisorPanel() {
       {/* ── Status bar ── */}
       <div className="glass-panel rounded-2xl px-5 py-3.5 flex flex-wrap items-center gap-x-5 gap-y-2">
         <div>
-          <span className="text-[10px] text-muted-foreground uppercase tracking-widest font-semibold block">Your path</span>
+          <span className="text-[10px] text-muted-foreground uppercase tracking-widest font-semibold block">Your playoff odds</span>
           <span className="text-lg font-display font-black text-foreground">
-            {data.currentAdvanceRate.toFixed(1)}% AR
+            {data.currentAdvanceRate.toFixed(1)}%
           </span>
         </div>
         <div className="w-px h-8 bg-border/60 hidden sm:block" />
         <div>
-          <span className="text-[10px] text-muted-foreground uppercase tracking-widest font-semibold block">Sample</span>
-          <span className="text-base font-bold text-foreground">{data.matchingTeams.toLocaleString()} teams</span>
+          <span className="text-[10px] text-muted-foreground uppercase tracking-widest font-semibold block">Similar teams</span>
+          <span className="text-base font-bold text-foreground">{data.matchingTeams.toLocaleString()}</span>
         </div>
-        {modeLabel && (
-          <>
-            <div className="w-px h-8 bg-border/60 hidden sm:block" />
-            <span className="text-[10px] font-semibold text-muted-foreground/70 bg-secondary/60 border border-border/60 px-2 py-1 rounded-md capitalize">
-              {modeLabel}
-            </span>
-          </>
-        )}
         <div className="ml-auto hidden sm:flex items-center gap-1.5">
-          <span className="text-[10px] text-muted-foreground/50 font-medium">BBM II–V · 16.7% baseline</span>
+          <span className="text-[10px] text-muted-foreground/50 font-medium">avg: 16.7%</span>
         </div>
       </div>
 
@@ -375,7 +353,7 @@ export function LiveAdvisorPanel() {
                 : "text-muted-foreground hover:text-foreground/70"}`}
           >
             <Zap className="w-3 h-3" />
-            Next Pick
+            What to Pick
           </button>
           <button
             onClick={() => setActiveTab("build")}
@@ -385,7 +363,7 @@ export function LiveAdvisorPanel() {
                 : "text-muted-foreground hover:text-foreground/70"}`}
           >
             <BarChart3 className="w-3 h-3" />
-            Build Target
+            Roster Target
             {data.recommendedBuild && !data.recommendedBuild.isOnTrack && (
               <span className="w-1.5 h-1.5 rounded-full bg-yellow-400 shrink-0" />
             )}
@@ -395,7 +373,7 @@ export function LiveAdvisorPanel() {
 
       <AnimatePresence mode="wait">
 
-        {/* ── Next Pick tab ── */}
+        {/* ── What to Pick tab ── */}
         {!isComposition && activeTab === "picks" && (
           <motion.div
             key="picks-tab"
@@ -404,7 +382,7 @@ export function LiveAdvisorPanel() {
             exit={{ opacity: 0, y: -4 }}
             className="flex flex-col gap-3"
           >
-            {/* Recommended pick banner — only when positions genuinely differ */}
+            {/* Recommended pick banner */}
             {showRecommendedBanner && (
               <div className={`rounded-2xl p-1 bg-gradient-to-r from-${getPositionColorClass(recommendedPos, false).replace("text-", "")}/25 to-transparent`}>
                 <div className="glass-panel rounded-[14px] px-5 py-3.5 flex items-center gap-4">
@@ -412,20 +390,20 @@ export function LiveAdvisorPanel() {
                     {recommendedPos}
                   </div>
                   <div className="flex-1 min-w-0">
-                    <p className="text-xs text-muted-foreground/70 uppercase tracking-widest font-semibold mb-0.5">Recommended</p>
+                    <p className="text-xs text-muted-foreground/70 uppercase tracking-widest font-semibold mb-0.5">Best pick here</p>
                     <p className="text-foreground font-medium leading-snug text-sm">
                       <span className={`font-bold ${posTextColor(recommendedPos)}`}>{recommendedPos}</span>
-                      {" "}→{" "}
+                      {" → "}
                       <span className="font-bold text-foreground">{bestOption.advanceRate.toFixed(1)}%</span>
-                      {" AR"}
+                      {" playoff odds"}
                       {bestOption.delta > 0.1
-                        ? <span className="text-success font-semibold"> (+{bestOption.delta.toFixed(1)}% vs avg)</span>
+                        ? <span className="text-success font-semibold"> (+{bestOption.delta.toFixed(1)}% vs average)</span>
                         : bestOption.delta < -0.1
-                          ? <span className="text-destructive font-semibold"> ({bestOption.delta.toFixed(1)}% vs avg)</span>
+                          ? <span className="text-destructive font-semibold"> ({bestOption.delta.toFixed(1)}% vs average)</span>
                           : <span className="text-muted-foreground"> (at average)</span>
                       }
                       {bestOption.topBuild !== "—" && (
-                        <> → targets <span className="font-bold text-primary">{bestOption.topBuild}</span></>
+                        <> → leads to <span className="font-bold text-primary">{bestOption.topBuild}</span></>
                       )}
                     </p>
                   </div>
@@ -433,12 +411,11 @@ export function LiveAdvisorPanel() {
               </div>
             )}
 
-            {/* Always show 4 position cards; a small note appears when sample is thin */}
             {data.isGenericFiltering && (
               <div className="rounded-xl bg-secondary/40 border border-border/60 px-4 py-2 flex items-center gap-2">
                 <Shuffle className="w-3.5 h-3.5 text-muted-foreground/60 shrink-0" />
                 <p className="text-xs text-muted-foreground/70">
-                  Small sample — rates are estimates. See Build Target for personalised targets.
+                  Smaller sample — see Roster Target for your personalized build goal.
                 </p>
               </div>
             )}
@@ -452,7 +429,7 @@ export function LiveAdvisorPanel() {
           </motion.div>
         )}
 
-        {/* ── Build Target tab ── */}
+        {/* ── Roster Target tab ── */}
         {(isComposition || activeTab === "build") && (
           <motion.div
             key="build-tab"
@@ -461,11 +438,6 @@ export function LiveAdvisorPanel() {
             exit={{ opacity: 0, y: -4 }}
             className="flex flex-col gap-4"
           >
-            {/*
-              Round-specific phase: always show multiple personalised build targets.
-              Composition-guide (round 13+) uses the slot-by-slot BuildTargetPanel instead
-              since at that point the user needs specific remaining-pick guidance.
-            */}
             {!isComposition && (data.topBuilds?.length ?? 0) > 0 ? (
               <TopBuildsPanel builds={data.topBuilds} maxBuilds={maxBuilds} />
             ) : data.recommendedBuild ? (
@@ -474,7 +446,7 @@ export function LiveAdvisorPanel() {
               <div className="glass-panel rounded-2xl p-6 flex flex-col items-center gap-3 text-center">
                 <Target className="w-8 h-8 text-muted-foreground/40" />
                 <p className="text-sm text-muted-foreground">
-                  Build target will appear after your first few picks.
+                  Your roster target will appear after your first few picks.
                 </p>
               </div>
             )}

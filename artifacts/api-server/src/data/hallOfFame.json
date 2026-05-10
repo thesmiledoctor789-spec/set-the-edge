@@ -1,0 +1,8810 @@
+{
+  "BBM2": [
+    {
+      "id": 1,
+      "season": 2,
+      "seasonLabel": "BBM II",
+      "year": 2021,
+      "buildCode": "2-5-9-2",
+      "buildLabel": "2QB / 5RB / 9WR / 2TE",
+      "qb": 2,
+      "rb": 5,
+      "wr": 9,
+      "te": 2,
+      "picks": [
+        {
+          "pos": "WR",
+          "round": 1,
+          "nth": 1
+        },
+        {
+          "pos": "WR",
+          "round": 1,
+          "nth": 2
+        },
+        {
+          "pos": "QB",
+          "round": 2,
+          "nth": 1
+        },
+        {
+          "pos": "WR",
+          "round": 3,
+          "nth": 3
+        },
+        {
+          "pos": "RB",
+          "round": 4,
+          "nth": 1
+        },
+        {
+          "pos": "WR",
+          "round": 4,
+          "nth": 4
+        },
+        {
+          "pos": "RB",
+          "round": 5,
+          "nth": 2
+        },
+        {
+          "pos": "RB",
+          "round": 5,
+          "nth": 3
+        },
+        {
+          "pos": "TE",
+          "round": 6,
+          "nth": 1
+        },
+        {
+          "pos": "TE",
+          "round": 7,
+          "nth": 2
+        },
+        {
+          "pos": "RB",
+          "round": 8,
+          "nth": 4
+        },
+        {
+          "pos": "WR",
+          "round": 8,
+          "nth": 5
+        },
+        {
+          "pos": "RB",
+          "round": 9,
+          "nth": 5
+        },
+        {
+          "pos": "WR",
+          "round": 9,
+          "nth": 6
+        },
+        {
+          "pos": "QB",
+          "round": 10,
+          "nth": 2
+        },
+        {
+          "pos": "WR",
+          "round": 11,
+          "nth": 7
+        },
+        {
+          "pos": "WR",
+          "round": 12,
+          "nth": 8
+        },
+        {
+          "pos": "WR",
+          "round": 12,
+          "nth": 9
+        }
+      ],
+      "synopsis": "A WR-dominant 2QB/5RB/9WR/2TE team that went WR-WR in rounds 1-2, took QB early in round 2, and grabbed TE in the sweet spot (round 6). Built a solid rb floor (5 total). This build sits near the 16.7% average (15.9% across 176,053 teams).",
+      "isAtypical": false,
+      "recommendWarning": null,
+      "buildAdvanceRate": 15.9,
+      "buildTotalTeams": 176053,
+      "draftSpeed": "Fast"
+    },
+    {
+      "id": 2,
+      "season": 2,
+      "seasonLabel": "BBM II",
+      "year": 2021,
+      "buildCode": "2-6-8-2",
+      "buildLabel": "2QB / 6RB / 8WR / 2TE",
+      "qb": 2,
+      "rb": 6,
+      "wr": 8,
+      "te": 2,
+      "picks": [
+        {
+          "pos": "WR",
+          "round": 1,
+          "nth": 1
+        },
+        {
+          "pos": "WR",
+          "round": 1,
+          "nth": 2
+        },
+        {
+          "pos": "WR",
+          "round": 2,
+          "nth": 3
+        },
+        {
+          "pos": "WR",
+          "round": 3,
+          "nth": 4
+        },
+        {
+          "pos": "QB",
+          "round": 4,
+          "nth": 1
+        },
+        {
+          "pos": "TE",
+          "round": 4,
+          "nth": 1
+        },
+        {
+          "pos": "RB",
+          "round": 5,
+          "nth": 1
+        },
+        {
+          "pos": "RB",
+          "round": 5,
+          "nth": 2
+        },
+        {
+          "pos": "WR",
+          "round": 6,
+          "nth": 5
+        },
+        {
+          "pos": "WR",
+          "round": 7,
+          "nth": 6
+        },
+        {
+          "pos": "RB",
+          "round": 8,
+          "nth": 3
+        },
+        {
+          "pos": "WR",
+          "round": 8,
+          "nth": 7
+        },
+        {
+          "pos": "RB",
+          "round": 9,
+          "nth": 4
+        },
+        {
+          "pos": "WR",
+          "round": 9,
+          "nth": 8
+        },
+        {
+          "pos": "TE",
+          "round": 10,
+          "nth": 2
+        },
+        {
+          "pos": "RB",
+          "round": 11,
+          "nth": 5
+        },
+        {
+          "pos": "QB",
+          "round": 12,
+          "nth": 2
+        },
+        {
+          "pos": "RB",
+          "round": 12,
+          "nth": 6
+        }
+      ],
+      "synopsis": "A WR-heavy 2QB/6RB/8WR/2TE team that went WR-WR in rounds 1-2, took QB early in round 4, and grabbed TE in the sweet spot (round 4). Loaded up on rb depth (6 total). This build sits near the 16.7% average (15.9% across 282,847 teams).",
+      "isAtypical": false,
+      "recommendWarning": null,
+      "buildAdvanceRate": 15.9,
+      "buildTotalTeams": 282847,
+      "draftSpeed": "Fast"
+    },
+    {
+      "id": 3,
+      "season": 2,
+      "seasonLabel": "BBM II",
+      "year": 2021,
+      "buildCode": "2-5-8-3",
+      "buildLabel": "2QB / 5RB / 8WR / 3TE",
+      "qb": 2,
+      "rb": 5,
+      "wr": 8,
+      "te": 3,
+      "picks": [
+        {
+          "pos": "RB",
+          "round": 1,
+          "nth": 1
+        },
+        {
+          "pos": "RB",
+          "round": 1,
+          "nth": 2
+        },
+        {
+          "pos": "WR",
+          "round": 2,
+          "nth": 1
+        },
+        {
+          "pos": "WR",
+          "round": 3,
+          "nth": 2
+        },
+        {
+          "pos": "QB",
+          "round": 4,
+          "nth": 1
+        },
+        {
+          "pos": "WR",
+          "round": 4,
+          "nth": 3
+        },
+        {
+          "pos": "QB",
+          "round": 5,
+          "nth": 2
+        },
+        {
+          "pos": "WR",
+          "round": 5,
+          "nth": 4
+        },
+        {
+          "pos": "RB",
+          "round": 6,
+          "nth": 3
+        },
+        {
+          "pos": "TE",
+          "round": 7,
+          "nth": 1
+        },
+        {
+          "pos": "RB",
+          "round": 8,
+          "nth": 4
+        },
+        {
+          "pos": "WR",
+          "round": 8,
+          "nth": 5
+        },
+        {
+          "pos": "TE",
+          "round": 9,
+          "nth": 2
+        },
+        {
+          "pos": "WR",
+          "round": 9,
+          "nth": 6
+        },
+        {
+          "pos": "WR",
+          "round": 10,
+          "nth": 7
+        },
+        {
+          "pos": "TE",
+          "round": 11,
+          "nth": 3
+        },
+        {
+          "pos": "RB",
+          "round": 12,
+          "nth": 5
+        },
+        {
+          "pos": "WR",
+          "round": 12,
+          "nth": 8
+        }
+      ],
+      "synopsis": "A WR-heavy 2QB/5RB/8WR/3TE team that opened with WR in round 2, took QB early in round 4, and streamed TE late (round 7). Built a solid rb floor (5 total). Historically strong at 17.9% playoff rate (241,245 teams).",
+      "isAtypical": false,
+      "recommendWarning": null,
+      "buildAdvanceRate": 17.9,
+      "buildTotalTeams": 241245,
+      "draftSpeed": "Fast"
+    },
+    {
+      "id": 4,
+      "season": 2,
+      "seasonLabel": "BBM II",
+      "year": 2021,
+      "buildCode": "3-5-8-2",
+      "buildLabel": "3QB / 5RB / 8WR / 2TE",
+      "qb": 3,
+      "rb": 5,
+      "wr": 8,
+      "te": 2,
+      "picks": [
+        {
+          "pos": "RB",
+          "round": 1,
+          "nth": 1
+        },
+        {
+          "pos": "RB",
+          "round": 1,
+          "nth": 2
+        },
+        {
+          "pos": "WR",
+          "round": 2,
+          "nth": 1
+        },
+        {
+          "pos": "WR",
+          "round": 3,
+          "nth": 2
+        },
+        {
+          "pos": "TE",
+          "round": 4,
+          "nth": 1
+        },
+        {
+          "pos": "WR",
+          "round": 4,
+          "nth": 3
+        },
+        {
+          "pos": "QB",
+          "round": 5,
+          "nth": 1
+        },
+        {
+          "pos": "RB",
+          "round": 5,
+          "nth": 3
+        },
+        {
+          "pos": "RB",
+          "round": 6,
+          "nth": 4
+        },
+        {
+          "pos": "TE",
+          "round": 7,
+          "nth": 2
+        },
+        {
+          "pos": "WR",
+          "round": 8,
+          "nth": 4
+        },
+        {
+          "pos": "WR",
+          "round": 8,
+          "nth": 5
+        },
+        {
+          "pos": "RB",
+          "round": 9,
+          "nth": 5
+        },
+        {
+          "pos": "WR",
+          "round": 9,
+          "nth": 6
+        },
+        {
+          "pos": "WR",
+          "round": 10,
+          "nth": 7
+        },
+        {
+          "pos": "QB",
+          "round": 11,
+          "nth": 2
+        },
+        {
+          "pos": "QB",
+          "round": 12,
+          "nth": 3
+        },
+        {
+          "pos": "WR",
+          "round": 12,
+          "nth": 8
+        }
+      ],
+      "synopsis": "A WR-heavy 3QB/5RB/8WR/2TE team that opened with WR in round 2, took QB early in round 5, and grabbed TE in the sweet spot (round 4). Built a solid rb floor (5 total). This build sits near the 16.7% average (16.2% across 205,930 teams).",
+      "isAtypical": false,
+      "recommendWarning": null,
+      "buildAdvanceRate": 16.2,
+      "buildTotalTeams": 205930,
+      "draftSpeed": "Fast"
+    },
+    {
+      "id": 5,
+      "season": 2,
+      "seasonLabel": "BBM II",
+      "year": 2021,
+      "buildCode": "2-4-10-2",
+      "buildLabel": "2QB / 4RB / 10WR / 2TE",
+      "qb": 2,
+      "rb": 4,
+      "wr": 10,
+      "te": 2,
+      "picks": [
+        {
+          "pos": "RB",
+          "round": 1,
+          "nth": 1
+        },
+        {
+          "pos": "TE",
+          "round": 1,
+          "nth": 1
+        },
+        {
+          "pos": "WR",
+          "round": 2,
+          "nth": 1
+        },
+        {
+          "pos": "QB",
+          "round": 3,
+          "nth": 1
+        },
+        {
+          "pos": "RB",
+          "round": 4,
+          "nth": 2
+        },
+        {
+          "pos": "WR",
+          "round": 4,
+          "nth": 2
+        },
+        {
+          "pos": "WR",
+          "round": 5,
+          "nth": 3
+        },
+        {
+          "pos": "WR",
+          "round": 5,
+          "nth": 4
+        },
+        {
+          "pos": "WR",
+          "round": 6,
+          "nth": 5
+        },
+        {
+          "pos": "RB",
+          "round": 7,
+          "nth": 3
+        },
+        {
+          "pos": "QB",
+          "round": 8,
+          "nth": 2
+        },
+        {
+          "pos": "WR",
+          "round": 8,
+          "nth": 6
+        },
+        {
+          "pos": "RB",
+          "round": 9,
+          "nth": 4
+        },
+        {
+          "pos": "WR",
+          "round": 9,
+          "nth": 7
+        },
+        {
+          "pos": "WR",
+          "round": 10,
+          "nth": 8
+        },
+        {
+          "pos": "WR",
+          "round": 11,
+          "nth": 9
+        },
+        {
+          "pos": "TE",
+          "round": 12,
+          "nth": 2
+        },
+        {
+          "pos": "WR",
+          "round": 12,
+          "nth": 10
+        }
+      ],
+      "synopsis": "A WR-dominant 2QB/4RB/10WR/2TE team that opened with WR in round 2, took QB early in round 3, and invested in a premium TE in round 1. Built a solid rb floor (4 total). Note: this build historically advances at only 15.1% across 30,262 teams \u2014 below average.",
+      "isAtypical": true,
+      "recommendWarning": "This 2-4-10-2 build advances at only 15.1% historically \u2014 below the 16.7% average. While this team made the finals, we don't recommend targeting this build as it typically underperforms.",
+      "buildAdvanceRate": 15.1,
+      "buildTotalTeams": 30262,
+      "draftSpeed": "Fast"
+    },
+    {
+      "id": 6,
+      "season": 2,
+      "seasonLabel": "BBM II",
+      "year": 2021,
+      "buildCode": "3-5-7-3",
+      "buildLabel": "3QB / 5RB / 7WR / 3TE",
+      "qb": 3,
+      "rb": 5,
+      "wr": 7,
+      "te": 3,
+      "picks": [
+        {
+          "pos": "RB",
+          "round": 1,
+          "nth": 1
+        },
+        {
+          "pos": "WR",
+          "round": 1,
+          "nth": 1
+        },
+        {
+          "pos": "QB",
+          "round": 2,
+          "nth": 1
+        },
+        {
+          "pos": "WR",
+          "round": 3,
+          "nth": 2
+        },
+        {
+          "pos": "TE",
+          "round": 4,
+          "nth": 1
+        },
+        {
+          "pos": "WR",
+          "round": 4,
+          "nth": 3
+        },
+        {
+          "pos": "RB",
+          "round": 5,
+          "nth": 2
+        },
+        {
+          "pos": "RB",
+          "round": 5,
+          "nth": 3
+        },
+        {
+          "pos": "RB",
+          "round": 6,
+          "nth": 4
+        },
+        {
+          "pos": "WR",
+          "round": 7,
+          "nth": 4
+        },
+        {
+          "pos": "TE",
+          "round": 8,
+          "nth": 2
+        },
+        {
+          "pos": "WR",
+          "round": 8,
+          "nth": 5
+        },
+        {
+          "pos": "QB",
+          "round": 9,
+          "nth": 2
+        },
+        {
+          "pos": "RB",
+          "round": 9,
+          "nth": 5
+        },
+        {
+          "pos": "WR",
+          "round": 10,
+          "nth": 6
+        },
+        {
+          "pos": "WR",
+          "round": 11,
+          "nth": 7
+        },
+        {
+          "pos": "QB",
+          "round": 12,
+          "nth": 3
+        },
+        {
+          "pos": "TE",
+          "round": 12,
+          "nth": 3
+        }
+      ],
+      "synopsis": "A WR-heavy 3QB/5RB/7WR/3TE team that started with a WR in round 1, took QB early in round 2, and grabbed TE in the sweet spot (round 4). Built a solid rb floor (5 total). Historically strong at 18.3% playoff rate (219,630 teams).",
+      "isAtypical": false,
+      "recommendWarning": null,
+      "buildAdvanceRate": 18.3,
+      "buildTotalTeams": 219630,
+      "draftSpeed": "Fast"
+    },
+    {
+      "id": 7,
+      "season": 2,
+      "seasonLabel": "BBM II",
+      "year": 2021,
+      "buildCode": "2-7-7-2",
+      "buildLabel": "2QB / 7RB / 7WR / 2TE",
+      "qb": 2,
+      "rb": 7,
+      "wr": 7,
+      "te": 2,
+      "picks": [
+        {
+          "pos": "WR",
+          "round": 1,
+          "nth": 1
+        },
+        {
+          "pos": "WR",
+          "round": 1,
+          "nth": 2
+        },
+        {
+          "pos": "RB",
+          "round": 2,
+          "nth": 1
+        },
+        {
+          "pos": "WR",
+          "round": 3,
+          "nth": 3
+        },
+        {
+          "pos": "TE",
+          "round": 4,
+          "nth": 1
+        },
+        {
+          "pos": "WR",
+          "round": 4,
+          "nth": 4
+        },
+        {
+          "pos": "QB",
+          "round": 5,
+          "nth": 1
+        },
+        {
+          "pos": "WR",
+          "round": 5,
+          "nth": 5
+        },
+        {
+          "pos": "RB",
+          "round": 6,
+          "nth": 2
+        },
+        {
+          "pos": "RB",
+          "round": 7,
+          "nth": 3
+        },
+        {
+          "pos": "RB",
+          "round": 8,
+          "nth": 4
+        },
+        {
+          "pos": "RB",
+          "round": 8,
+          "nth": 5
+        },
+        {
+          "pos": "RB",
+          "round": 9,
+          "nth": 6
+        },
+        {
+          "pos": "WR",
+          "round": 9,
+          "nth": 6
+        },
+        {
+          "pos": "RB",
+          "round": 10,
+          "nth": 7
+        },
+        {
+          "pos": "TE",
+          "round": 11,
+          "nth": 2
+        },
+        {
+          "pos": "QB",
+          "round": 12,
+          "nth": 2
+        },
+        {
+          "pos": "WR",
+          "round": 12,
+          "nth": 7
+        }
+      ],
+      "synopsis": "A WR-heavy 2QB/7RB/7WR/2TE team that went WR-WR in rounds 1-2, took QB early in round 5, and grabbed TE in the sweet spot (round 4). Loaded up on rb depth (7 total). This build sits near the 16.7% average (15.6% across 84,373 teams).",
+      "isAtypical": false,
+      "recommendWarning": null,
+      "buildAdvanceRate": 15.6,
+      "buildTotalTeams": 84373,
+      "draftSpeed": "Fast"
+    },
+    {
+      "id": 8,
+      "season": 2,
+      "seasonLabel": "BBM II",
+      "year": 2021,
+      "buildCode": "2-4-9-3",
+      "buildLabel": "2QB / 4RB / 9WR / 3TE",
+      "qb": 2,
+      "rb": 4,
+      "wr": 9,
+      "te": 3,
+      "picks": [
+        {
+          "pos": "RB",
+          "round": 1,
+          "nth": 1
+        },
+        {
+          "pos": "WR",
+          "round": 1,
+          "nth": 1
+        },
+        {
+          "pos": "QB",
+          "round": 2,
+          "nth": 1
+        },
+        {
+          "pos": "WR",
+          "round": 3,
+          "nth": 2
+        },
+        {
+          "pos": "TE",
+          "round": 4,
+          "nth": 1
+        },
+        {
+          "pos": "WR",
+          "round": 4,
+          "nth": 3
+        },
+        {
+          "pos": "WR",
+          "round": 5,
+          "nth": 4
+        },
+        {
+          "pos": "WR",
+          "round": 5,
+          "nth": 5
+        },
+        {
+          "pos": "RB",
+          "round": 6,
+          "nth": 2
+        },
+        {
+          "pos": "RB",
+          "round": 7,
+          "nth": 3
+        },
+        {
+          "pos": "WR",
+          "round": 8,
+          "nth": 6
+        },
+        {
+          "pos": "WR",
+          "round": 8,
+          "nth": 7
+        },
+        {
+          "pos": "QB",
+          "round": 9,
+          "nth": 2
+        },
+        {
+          "pos": "TE",
+          "round": 9,
+          "nth": 2
+        },
+        {
+          "pos": "WR",
+          "round": 10,
+          "nth": 8
+        },
+        {
+          "pos": "RB",
+          "round": 11,
+          "nth": 4
+        },
+        {
+          "pos": "TE",
+          "round": 12,
+          "nth": 3
+        },
+        {
+          "pos": "WR",
+          "round": 12,
+          "nth": 9
+        }
+      ],
+      "synopsis": "A WR-dominant 2QB/4RB/9WR/3TE team that started with a WR in round 1, took QB early in round 2, and grabbed TE in the sweet spot (round 4). Built a solid rb floor (4 total). This build sits near the 16.7% average (16.7% across 35,835 teams).",
+      "isAtypical": false,
+      "recommendWarning": null,
+      "buildAdvanceRate": 16.7,
+      "buildTotalTeams": 35835,
+      "draftSpeed": "Fast"
+    },
+    {
+      "id": 9,
+      "season": 2,
+      "seasonLabel": "BBM II",
+      "year": 2021,
+      "buildCode": "3-4-9-2",
+      "buildLabel": "3QB / 4RB / 9WR / 2TE",
+      "qb": 3,
+      "rb": 4,
+      "wr": 9,
+      "te": 2,
+      "picks": [
+        {
+          "pos": "RB",
+          "round": 1,
+          "nth": 1
+        },
+        {
+          "pos": "RB",
+          "round": 2,
+          "nth": 2
+        },
+        {
+          "pos": "WR",
+          "round": 2,
+          "nth": 1
+        },
+        {
+          "pos": "WR",
+          "round": 3,
+          "nth": 2
+        },
+        {
+          "pos": "WR",
+          "round": 3,
+          "nth": 3
+        },
+        {
+          "pos": "TE",
+          "round": 4,
+          "nth": 1
+        },
+        {
+          "pos": "WR",
+          "round": 5,
+          "nth": 4
+        },
+        {
+          "pos": "WR",
+          "round": 6,
+          "nth": 5
+        },
+        {
+          "pos": "WR",
+          "round": 6,
+          "nth": 6
+        },
+        {
+          "pos": "QB",
+          "round": 7,
+          "nth": 1
+        },
+        {
+          "pos": "WR",
+          "round": 7,
+          "nth": 7
+        },
+        {
+          "pos": "WR",
+          "round": 8,
+          "nth": 8
+        },
+        {
+          "pos": "WR",
+          "round": 9,
+          "nth": 9
+        },
+        {
+          "pos": "RB",
+          "round": 10,
+          "nth": 3
+        },
+        {
+          "pos": "TE",
+          "round": 10,
+          "nth": 2
+        },
+        {
+          "pos": "QB",
+          "round": 11,
+          "nth": 2
+        },
+        {
+          "pos": "RB",
+          "round": 11,
+          "nth": 4
+        },
+        {
+          "pos": "QB",
+          "round": 12,
+          "nth": 3
+        }
+      ],
+      "synopsis": "A WR-dominant 3QB/4RB/9WR/2TE team that opened with WR in round 2, hit the prime QB window in round 7, and grabbed TE in the sweet spot (round 4). Built a solid rb floor (4 total). Note: this build historically advances at only 15.3% across 34,781 teams \u2014 below average.",
+      "isAtypical": true,
+      "recommendWarning": "This 3-4-9-2 build advances at only 15.3% historically \u2014 below the 16.7% average. While this team made the finals, we don't recommend targeting this build as it typically underperforms.",
+      "buildAdvanceRate": 15.3,
+      "buildTotalTeams": 34781,
+      "draftSpeed": "Fast"
+    },
+    {
+      "id": 10,
+      "season": 2,
+      "seasonLabel": "BBM II",
+      "year": 2021,
+      "buildCode": "2-6-7-3",
+      "buildLabel": "2QB / 6RB / 7WR / 3TE",
+      "qb": 2,
+      "rb": 6,
+      "wr": 7,
+      "te": 3,
+      "picks": [
+        {
+          "pos": "RB",
+          "round": 1,
+          "nth": 1
+        },
+        {
+          "pos": "WR",
+          "round": 2,
+          "nth": 1
+        },
+        {
+          "pos": "WR",
+          "round": 2,
+          "nth": 2
+        },
+        {
+          "pos": "QB",
+          "round": 3,
+          "nth": 1
+        },
+        {
+          "pos": "RB",
+          "round": 3,
+          "nth": 2
+        },
+        {
+          "pos": "TE",
+          "round": 4,
+          "nth": 1
+        },
+        {
+          "pos": "WR",
+          "round": 5,
+          "nth": 3
+        },
+        {
+          "pos": "WR",
+          "round": 6,
+          "nth": 4
+        },
+        {
+          "pos": "WR",
+          "round": 6,
+          "nth": 5
+        },
+        {
+          "pos": "WR",
+          "round": 7,
+          "nth": 6
+        },
+        {
+          "pos": "WR",
+          "round": 7,
+          "nth": 7
+        },
+        {
+          "pos": "RB",
+          "round": 8,
+          "nth": 3
+        },
+        {
+          "pos": "TE",
+          "round": 9,
+          "nth": 2
+        },
+        {
+          "pos": "QB",
+          "round": 10,
+          "nth": 2
+        },
+        {
+          "pos": "RB",
+          "round": 10,
+          "nth": 4
+        },
+        {
+          "pos": "RB",
+          "round": 11,
+          "nth": 5
+        },
+        {
+          "pos": "TE",
+          "round": 11,
+          "nth": 3
+        },
+        {
+          "pos": "RB",
+          "round": 12,
+          "nth": 6
+        }
+      ],
+      "synopsis": "A WR-heavy 2QB/6RB/7WR/3TE team that went WR-WR in rounds 1-2, took QB early in round 3, and grabbed TE in the sweet spot (round 4). Loaded up on rb depth (6 total). Historically strong at 18.1% playoff rate (170,800 teams).",
+      "isAtypical": false,
+      "recommendWarning": null,
+      "buildAdvanceRate": 18.1,
+      "buildTotalTeams": 170800,
+      "draftSpeed": "Fast"
+    },
+    {
+      "id": 11,
+      "season": 2,
+      "seasonLabel": "BBM II",
+      "year": 2021,
+      "buildCode": "3-6-7-2",
+      "buildLabel": "3QB / 6RB / 7WR / 2TE",
+      "qb": 3,
+      "rb": 6,
+      "wr": 7,
+      "te": 2,
+      "picks": [
+        {
+          "pos": "RB",
+          "round": 1,
+          "nth": 1
+        },
+        {
+          "pos": "WR",
+          "round": 1,
+          "nth": 1
+        },
+        {
+          "pos": "RB",
+          "round": 2,
+          "nth": 2
+        },
+        {
+          "pos": "QB",
+          "round": 3,
+          "nth": 1
+        },
+        {
+          "pos": "TE",
+          "round": 4,
+          "nth": 1
+        },
+        {
+          "pos": "WR",
+          "round": 4,
+          "nth": 2
+        },
+        {
+          "pos": "RB",
+          "round": 5,
+          "nth": 3
+        },
+        {
+          "pos": "WR",
+          "round": 5,
+          "nth": 3
+        },
+        {
+          "pos": "QB",
+          "round": 6,
+          "nth": 2
+        },
+        {
+          "pos": "QB",
+          "round": 7,
+          "nth": 3
+        },
+        {
+          "pos": "RB",
+          "round": 8,
+          "nth": 4
+        },
+        {
+          "pos": "WR",
+          "round": 8,
+          "nth": 4
+        },
+        {
+          "pos": "RB",
+          "round": 9,
+          "nth": 5
+        },
+        {
+          "pos": "TE",
+          "round": 9,
+          "nth": 2
+        },
+        {
+          "pos": "WR",
+          "round": 10,
+          "nth": 5
+        },
+        {
+          "pos": "WR",
+          "round": 11,
+          "nth": 6
+        },
+        {
+          "pos": "RB",
+          "round": 12,
+          "nth": 6
+        },
+        {
+          "pos": "WR",
+          "round": 12,
+          "nth": 7
+        }
+      ],
+      "synopsis": "A WR-heavy 3QB/6RB/7WR/2TE team that started with a WR in round 1, took QB early in round 3, and grabbed TE in the sweet spot (round 4). Loaded up on rb depth (6 total). This build sits near the 16.7% average (16.4% across 149,282 teams).",
+      "isAtypical": false,
+      "recommendWarning": null,
+      "buildAdvanceRate": 16.4,
+      "buildTotalTeams": 149282,
+      "draftSpeed": "Fast"
+    },
+    {
+      "id": 12,
+      "season": 2,
+      "seasonLabel": "BBM II",
+      "year": 2021,
+      "buildCode": "4-5-6-3",
+      "buildLabel": "4QB / 5RB / 6WR / 3TE",
+      "qb": 4,
+      "rb": 5,
+      "wr": 6,
+      "te": 3,
+      "picks": [
+        {
+          "pos": "RB",
+          "round": 1,
+          "nth": 1
+        },
+        {
+          "pos": "WR",
+          "round": 2,
+          "nth": 1
+        },
+        {
+          "pos": "WR",
+          "round": 2,
+          "nth": 2
+        },
+        {
+          "pos": "WR",
+          "round": 3,
+          "nth": 3
+        },
+        {
+          "pos": "WR",
+          "round": 3,
+          "nth": 4
+        },
+        {
+          "pos": "TE",
+          "round": 4,
+          "nth": 1
+        },
+        {
+          "pos": "QB",
+          "round": 5,
+          "nth": 1
+        },
+        {
+          "pos": "RB",
+          "round": 6,
+          "nth": 2
+        },
+        {
+          "pos": "RB",
+          "round": 6,
+          "nth": 3
+        },
+        {
+          "pos": "QB",
+          "round": 7,
+          "nth": 2
+        },
+        {
+          "pos": "WR",
+          "round": 7,
+          "nth": 5
+        },
+        {
+          "pos": "QB",
+          "round": 8,
+          "nth": 3
+        },
+        {
+          "pos": "RB",
+          "round": 9,
+          "nth": 4
+        },
+        {
+          "pos": "RB",
+          "round": 10,
+          "nth": 5
+        },
+        {
+          "pos": "TE",
+          "round": 10,
+          "nth": 2
+        },
+        {
+          "pos": "QB",
+          "round": 11,
+          "nth": 4
+        },
+        {
+          "pos": "WR",
+          "round": 11,
+          "nth": 6
+        },
+        {
+          "pos": "TE",
+          "round": 12,
+          "nth": 3
+        }
+      ],
+      "synopsis": "A balanced 4QB/5RB/6WR/3TE team that went WR-WR in rounds 1-2, took QB early in round 5, and grabbed TE in the sweet spot (round 4). Built a solid rb floor (5 total). This build sits near the 16.7% average (16.9% across 11,035 teams).",
+      "isAtypical": false,
+      "recommendWarning": null,
+      "buildAdvanceRate": 16.9,
+      "buildTotalTeams": 11035,
+      "draftSpeed": "Fast"
+    },
+    {
+      "id": 13,
+      "season": 2,
+      "seasonLabel": "BBM II",
+      "year": 2021,
+      "buildCode": "3-6-6-3",
+      "buildLabel": "3QB / 6RB / 6WR / 3TE",
+      "qb": 3,
+      "rb": 6,
+      "wr": 6,
+      "te": 3,
+      "picks": [
+        {
+          "pos": "RB",
+          "round": 1,
+          "nth": 1
+        },
+        {
+          "pos": "WR",
+          "round": 1,
+          "nth": 1
+        },
+        {
+          "pos": "WR",
+          "round": 2,
+          "nth": 2
+        },
+        {
+          "pos": "WR",
+          "round": 3,
+          "nth": 3
+        },
+        {
+          "pos": "RB",
+          "round": 4,
+          "nth": 2
+        },
+        {
+          "pos": "RB",
+          "round": 4,
+          "nth": 3
+        },
+        {
+          "pos": "QB",
+          "round": 5,
+          "nth": 1
+        },
+        {
+          "pos": "TE",
+          "round": 5,
+          "nth": 1
+        },
+        {
+          "pos": "WR",
+          "round": 6,
+          "nth": 4
+        },
+        {
+          "pos": "QB",
+          "round": 7,
+          "nth": 2
+        },
+        {
+          "pos": "RB",
+          "round": 8,
+          "nth": 4
+        },
+        {
+          "pos": "RB",
+          "round": 8,
+          "nth": 5
+        },
+        {
+          "pos": "RB",
+          "round": 9,
+          "nth": 6
+        },
+        {
+          "pos": "TE",
+          "round": 9,
+          "nth": 2
+        },
+        {
+          "pos": "QB",
+          "round": 10,
+          "nth": 3
+        },
+        {
+          "pos": "TE",
+          "round": 11,
+          "nth": 3
+        },
+        {
+          "pos": "WR",
+          "round": 12,
+          "nth": 5
+        },
+        {
+          "pos": "WR",
+          "round": 12,
+          "nth": 6
+        }
+      ],
+      "synopsis": "A balanced 3QB/6RB/6WR/3TE team that went WR-WR in rounds 1-2, took QB early in round 5, and grabbed TE in the sweet spot (round 5). Loaded up on rb depth (6 total). Historically strong at 17.4% playoff rate (77,617 teams).",
+      "isAtypical": false,
+      "recommendWarning": null,
+      "buildAdvanceRate": 17.4,
+      "buildTotalTeams": 77617,
+      "draftSpeed": "Fast"
+    },
+    {
+      "id": 14,
+      "season": 2,
+      "seasonLabel": "BBM II",
+      "year": 2021,
+      "buildCode": "2-5-7-4",
+      "buildLabel": "2QB / 5RB / 7WR / 4TE",
+      "qb": 2,
+      "rb": 5,
+      "wr": 7,
+      "te": 4,
+      "picks": [
+        {
+          "pos": "WR",
+          "round": 1,
+          "nth": 1
+        },
+        {
+          "pos": "QB",
+          "round": 2,
+          "nth": 1
+        },
+        {
+          "pos": "RB",
+          "round": 2,
+          "nth": 1
+        },
+        {
+          "pos": "RB",
+          "round": 3,
+          "nth": 2
+        },
+        {
+          "pos": "TE",
+          "round": 3,
+          "nth": 1
+        },
+        {
+          "pos": "RB",
+          "round": 4,
+          "nth": 3
+        },
+        {
+          "pos": "WR",
+          "round": 5,
+          "nth": 2
+        },
+        {
+          "pos": "WR",
+          "round": 6,
+          "nth": 3
+        },
+        {
+          "pos": "WR",
+          "round": 6,
+          "nth": 4
+        },
+        {
+          "pos": "QB",
+          "round": 7,
+          "nth": 2
+        },
+        {
+          "pos": "RB",
+          "round": 7,
+          "nth": 4
+        },
+        {
+          "pos": "WR",
+          "round": 8,
+          "nth": 5
+        },
+        {
+          "pos": "WR",
+          "round": 9,
+          "nth": 6
+        },
+        {
+          "pos": "TE",
+          "round": 10,
+          "nth": 2
+        },
+        {
+          "pos": "WR",
+          "round": 10,
+          "nth": 7
+        },
+        {
+          "pos": "RB",
+          "round": 11,
+          "nth": 5
+        },
+        {
+          "pos": "TE",
+          "round": 11,
+          "nth": 3
+        },
+        {
+          "pos": "TE",
+          "round": 12,
+          "nth": 4
+        }
+      ],
+      "synopsis": "A WR-heavy 2QB/5RB/7WR/4TE team that started with a WR in round 1, took QB early in round 2, and grabbed TE in the sweet spot (round 3). Built a solid rb floor (5 total). Historically strong at 18.2% playoff rate (12,637 teams).",
+      "isAtypical": false,
+      "recommendWarning": null,
+      "buildAdvanceRate": 18.2,
+      "buildTotalTeams": 12637,
+      "draftSpeed": "Fast"
+    },
+    {
+      "id": 15,
+      "season": 2,
+      "seasonLabel": "BBM II",
+      "year": 2021,
+      "buildCode": "3-5-6-4",
+      "buildLabel": "3QB / 5RB / 6WR / 4TE",
+      "qb": 3,
+      "rb": 5,
+      "wr": 6,
+      "te": 4,
+      "picks": [
+        {
+          "pos": "RB",
+          "round": 1,
+          "nth": 1
+        },
+        {
+          "pos": "WR",
+          "round": 1,
+          "nth": 1
+        },
+        {
+          "pos": "WR",
+          "round": 2,
+          "nth": 2
+        },
+        {
+          "pos": "RB",
+          "round": 3,
+          "nth": 2
+        },
+        {
+          "pos": "QB",
+          "round": 4,
+          "nth": 1
+        },
+        {
+          "pos": "QB",
+          "round": 4,
+          "nth": 2
+        },
+        {
+          "pos": "RB",
+          "round": 5,
+          "nth": 3
+        },
+        {
+          "pos": "TE",
+          "round": 5,
+          "nth": 1
+        },
+        {
+          "pos": "WR",
+          "round": 6,
+          "nth": 3
+        },
+        {
+          "pos": "TE",
+          "round": 7,
+          "nth": 2
+        },
+        {
+          "pos": "QB",
+          "round": 8,
+          "nth": 3
+        },
+        {
+          "pos": "WR",
+          "round": 8,
+          "nth": 4
+        },
+        {
+          "pos": "RB",
+          "round": 9,
+          "nth": 4
+        },
+        {
+          "pos": "WR",
+          "round": 9,
+          "nth": 5
+        },
+        {
+          "pos": "WR",
+          "round": 10,
+          "nth": 6
+        },
+        {
+          "pos": "TE",
+          "round": 11,
+          "nth": 3
+        },
+        {
+          "pos": "RB",
+          "round": 12,
+          "nth": 5
+        },
+        {
+          "pos": "TE",
+          "round": 12,
+          "nth": 4
+        }
+      ],
+      "synopsis": "A balanced 3QB/5RB/6WR/4TE team that went WR-WR in rounds 1-2, took QB early in round 4, and grabbed TE in the sweet spot (round 5). Built a solid rb floor (5 total). Historically strong at 17.2% playoff rate (8,670 teams).",
+      "isAtypical": false,
+      "recommendWarning": null,
+      "buildAdvanceRate": 17.2,
+      "buildTotalTeams": 8670,
+      "draftSpeed": "Fast"
+    },
+    {
+      "id": 16,
+      "season": 2,
+      "seasonLabel": "BBM II",
+      "year": 2021,
+      "buildCode": "3-6-8-1",
+      "buildLabel": "3QB / 6RB / 8WR / 1TE",
+      "qb": 3,
+      "rb": 6,
+      "wr": 8,
+      "te": 1,
+      "picks": [
+        {
+          "pos": "RB",
+          "round": 1,
+          "nth": 1
+        },
+        {
+          "pos": "WR",
+          "round": 1,
+          "nth": 1
+        },
+        {
+          "pos": "QB",
+          "round": 2,
+          "nth": 1
+        },
+        {
+          "pos": "WR",
+          "round": 3,
+          "nth": 2
+        },
+        {
+          "pos": "QB",
+          "round": 4,
+          "nth": 2
+        },
+        {
+          "pos": "TE",
+          "round": 4,
+          "nth": 1
+        },
+        {
+          "pos": "RB",
+          "round": 5,
+          "nth": 2
+        },
+        {
+          "pos": "WR",
+          "round": 5,
+          "nth": 3
+        },
+        {
+          "pos": "QB",
+          "round": 6,
+          "nth": 3
+        },
+        {
+          "pos": "RB",
+          "round": 7,
+          "nth": 3
+        },
+        {
+          "pos": "RB",
+          "round": 8,
+          "nth": 4
+        },
+        {
+          "pos": "WR",
+          "round": 8,
+          "nth": 4
+        },
+        {
+          "pos": "RB",
+          "round": 9,
+          "nth": 5
+        },
+        {
+          "pos": "WR",
+          "round": 9,
+          "nth": 5
+        },
+        {
+          "pos": "WR",
+          "round": 10,
+          "nth": 6
+        },
+        {
+          "pos": "WR",
+          "round": 11,
+          "nth": 7
+        },
+        {
+          "pos": "RB",
+          "round": 12,
+          "nth": 6
+        },
+        {
+          "pos": "WR",
+          "round": 12,
+          "nth": 8
+        }
+      ],
+      "synopsis": "A WR-heavy 3QB/6RB/8WR/1TE team that started with a WR in round 1, took QB early in round 2, and grabbed TE in the sweet spot (round 4). Loaded up on rb depth (6 total). Note: this build historically advances at only 14.4% across 3,321 teams \u2014 below average.",
+      "isAtypical": true,
+      "recommendWarning": "This 3-6-8-1 build advances at only 14.4% historically \u2014 below the 16.7% average. While this team made the finals, we don't recommend targeting this build as it typically underperforms.",
+      "buildAdvanceRate": 14.4,
+      "buildTotalTeams": 3321,
+      "draftSpeed": "Fast"
+    },
+    {
+      "id": 17,
+      "season": 2,
+      "seasonLabel": "BBM II",
+      "year": 2021,
+      "buildCode": "4-4-8-2",
+      "buildLabel": "4QB / 4RB / 8WR / 2TE",
+      "qb": 4,
+      "rb": 4,
+      "wr": 8,
+      "te": 2,
+      "picks": [
+        {
+          "pos": "RB",
+          "round": 1,
+          "nth": 1
+        },
+        {
+          "pos": "RB",
+          "round": 1,
+          "nth": 2
+        },
+        {
+          "pos": "WR",
+          "round": 2,
+          "nth": 1
+        },
+        {
+          "pos": "QB",
+          "round": 3,
+          "nth": 1
+        },
+        {
+          "pos": "TE",
+          "round": 4,
+          "nth": 1
+        },
+        {
+          "pos": "WR",
+          "round": 4,
+          "nth": 2
+        },
+        {
+          "pos": "WR",
+          "round": 5,
+          "nth": 3
+        },
+        {
+          "pos": "WR",
+          "round": 5,
+          "nth": 4
+        },
+        {
+          "pos": "QB",
+          "round": 6,
+          "nth": 2
+        },
+        {
+          "pos": "WR",
+          "round": 7,
+          "nth": 5
+        },
+        {
+          "pos": "QB",
+          "round": 8,
+          "nth": 3
+        },
+        {
+          "pos": "WR",
+          "round": 8,
+          "nth": 6
+        },
+        {
+          "pos": "RB",
+          "round": 9,
+          "nth": 3
+        },
+        {
+          "pos": "TE",
+          "round": 9,
+          "nth": 2
+        },
+        {
+          "pos": "WR",
+          "round": 10,
+          "nth": 7
+        },
+        {
+          "pos": "RB",
+          "round": 11,
+          "nth": 4
+        },
+        {
+          "pos": "QB",
+          "round": 12,
+          "nth": 4
+        },
+        {
+          "pos": "WR",
+          "round": 12,
+          "nth": 8
+        }
+      ],
+      "synopsis": "A WR-heavy 4QB/4RB/8WR/2TE team that opened with WR in round 2, took QB early in round 3, and grabbed TE in the sweet spot (round 4). Built a solid rb floor (4 total). Note: this build historically advances at only 14.6% across 5,425 teams \u2014 below average.",
+      "isAtypical": true,
+      "recommendWarning": "This 4-4-8-2 build advances at only 14.6% historically \u2014 below the 16.7% average. While this team made the finals, we don't recommend targeting this build as it typically underperforms.",
+      "buildAdvanceRate": 14.6,
+      "buildTotalTeams": 5425,
+      "draftSpeed": "Fast"
+    },
+    {
+      "id": 18,
+      "season": 2,
+      "seasonLabel": "BBM II",
+      "year": 2021,
+      "buildCode": "2-6-9-1",
+      "buildLabel": "2QB / 6RB / 9WR / 1TE",
+      "qb": 2,
+      "rb": 6,
+      "wr": 9,
+      "te": 1,
+      "picks": [
+        {
+          "pos": "WR",
+          "round": 1,
+          "nth": 1
+        },
+        {
+          "pos": "WR",
+          "round": 1,
+          "nth": 2
+        },
+        {
+          "pos": "RB",
+          "round": 2,
+          "nth": 1
+        },
+        {
+          "pos": "WR",
+          "round": 3,
+          "nth": 3
+        },
+        {
+          "pos": "QB",
+          "round": 4,
+          "nth": 1
+        },
+        {
+          "pos": "TE",
+          "round": 4,
+          "nth": 1
+        },
+        {
+          "pos": "RB",
+          "round": 5,
+          "nth": 2
+        },
+        {
+          "pos": "WR",
+          "round": 5,
+          "nth": 4
+        },
+        {
+          "pos": "QB",
+          "round": 6,
+          "nth": 2
+        },
+        {
+          "pos": "WR",
+          "round": 7,
+          "nth": 5
+        },
+        {
+          "pos": "RB",
+          "round": 8,
+          "nth": 3
+        },
+        {
+          "pos": "WR",
+          "round": 8,
+          "nth": 6
+        },
+        {
+          "pos": "RB",
+          "round": 9,
+          "nth": 4
+        },
+        {
+          "pos": "WR",
+          "round": 9,
+          "nth": 7
+        },
+        {
+          "pos": "RB",
+          "round": 10,
+          "nth": 5
+        },
+        {
+          "pos": "WR",
+          "round": 11,
+          "nth": 8
+        },
+        {
+          "pos": "RB",
+          "round": 12,
+          "nth": 6
+        },
+        {
+          "pos": "WR",
+          "round": 12,
+          "nth": 9
+        }
+      ],
+      "synopsis": "A WR-dominant 2QB/6RB/9WR/1TE team that went WR-WR in rounds 1-2, took QB early in round 4, and grabbed TE in the sweet spot (round 4). Loaded up on rb depth (6 total). Note: this build historically advances at only 13.7% across 3,298 teams \u2014 below average.",
+      "isAtypical": true,
+      "recommendWarning": "This 2-6-9-1 build advances at only 13.7% historically \u2014 below the 16.7% average. While this team made the finals, we don't recommend targeting this build as it typically underperforms.",
+      "buildAdvanceRate": 13.7,
+      "buildTotalTeams": 3298,
+      "draftSpeed": "Fast"
+    },
+    {
+      "id": 19,
+      "season": 2,
+      "seasonLabel": "BBM II",
+      "year": 2021,
+      "buildCode": "3-4-8-3",
+      "buildLabel": "3QB / 4RB / 8WR / 3TE",
+      "qb": 3,
+      "rb": 4,
+      "wr": 8,
+      "te": 3,
+      "picks": [
+        {
+          "pos": "RB",
+          "round": 1,
+          "nth": 1
+        },
+        {
+          "pos": "WR",
+          "round": 1,
+          "nth": 1
+        },
+        {
+          "pos": "RB",
+          "round": 2,
+          "nth": 2
+        },
+        {
+          "pos": "WR",
+          "round": 3,
+          "nth": 2
+        },
+        {
+          "pos": "RB",
+          "round": 4,
+          "nth": 3
+        },
+        {
+          "pos": "TE",
+          "round": 4,
+          "nth": 1
+        },
+        {
+          "pos": "QB",
+          "round": 5,
+          "nth": 1
+        },
+        {
+          "pos": "WR",
+          "round": 5,
+          "nth": 3
+        },
+        {
+          "pos": "WR",
+          "round": 6,
+          "nth": 4
+        },
+        {
+          "pos": "WR",
+          "round": 7,
+          "nth": 5
+        },
+        {
+          "pos": "QB",
+          "round": 8,
+          "nth": 2
+        },
+        {
+          "pos": "WR",
+          "round": 8,
+          "nth": 6
+        },
+        {
+          "pos": "RB",
+          "round": 9,
+          "nth": 4
+        },
+        {
+          "pos": "WR",
+          "round": 9,
+          "nth": 7
+        },
+        {
+          "pos": "QB",
+          "round": 10,
+          "nth": 3
+        },
+        {
+          "pos": "TE",
+          "round": 11,
+          "nth": 2
+        },
+        {
+          "pos": "TE",
+          "round": 12,
+          "nth": 3
+        },
+        {
+          "pos": "WR",
+          "round": 12,
+          "nth": 8
+        }
+      ],
+      "synopsis": "A WR-heavy 3QB/4RB/8WR/3TE team that started with a WR in round 1, took QB early in round 5, and grabbed TE in the sweet spot (round 4). Built a solid rb floor (4 total). This build sits near the 16.7% average (16.8% across 49,805 teams).",
+      "isAtypical": false,
+      "recommendWarning": null,
+      "buildAdvanceRate": 16.8,
+      "buildTotalTeams": 49805,
+      "draftSpeed": "Fast"
+    },
+    {
+      "id": 20,
+      "season": 2,
+      "seasonLabel": "BBM II",
+      "year": 2021,
+      "buildCode": "2-7-6-3",
+      "buildLabel": "2QB / 7RB / 6WR / 3TE",
+      "qb": 2,
+      "rb": 7,
+      "wr": 6,
+      "te": 3,
+      "picks": [
+        {
+          "pos": "RB",
+          "round": 1,
+          "nth": 1
+        },
+        {
+          "pos": "WR",
+          "round": 1,
+          "nth": 1
+        },
+        {
+          "pos": "QB",
+          "round": 2,
+          "nth": 1
+        },
+        {
+          "pos": "WR",
+          "round": 3,
+          "nth": 2
+        },
+        {
+          "pos": "RB",
+          "round": 4,
+          "nth": 2
+        },
+        {
+          "pos": "TE",
+          "round": 4,
+          "nth": 1
+        },
+        {
+          "pos": "WR",
+          "round": 5,
+          "nth": 3
+        },
+        {
+          "pos": "WR",
+          "round": 5,
+          "nth": 4
+        },
+        {
+          "pos": "TE",
+          "round": 6,
+          "nth": 2
+        },
+        {
+          "pos": "RB",
+          "round": 7,
+          "nth": 3
+        },
+        {
+          "pos": "RB",
+          "round": 8,
+          "nth": 4
+        },
+        {
+          "pos": "WR",
+          "round": 8,
+          "nth": 5
+        },
+        {
+          "pos": "QB",
+          "round": 9,
+          "nth": 2
+        },
+        {
+          "pos": "RB",
+          "round": 9,
+          "nth": 5
+        },
+        {
+          "pos": "RB",
+          "round": 10,
+          "nth": 6
+        },
+        {
+          "pos": "WR",
+          "round": 11,
+          "nth": 6
+        },
+        {
+          "pos": "RB",
+          "round": 12,
+          "nth": 7
+        },
+        {
+          "pos": "TE",
+          "round": 12,
+          "nth": 3
+        }
+      ],
+      "synopsis": "A balanced 2QB/7RB/6WR/3TE team that started with a WR in round 1, took QB early in round 2, and grabbed TE in the sweet spot (round 4). Loaded up on rb depth (7 total). This build sits near the 16.7% average (16.8% across 17,950 teams).",
+      "isAtypical": false,
+      "recommendWarning": null,
+      "buildAdvanceRate": 16.8,
+      "buildTotalTeams": 17950,
+      "draftSpeed": "Fast"
+    }
+  ],
+  "BBM3": [
+    {
+      "id": 1,
+      "season": 3,
+      "seasonLabel": "BBM III",
+      "year": 2022,
+      "buildCode": "2-6-8-2",
+      "buildLabel": "2QB / 6RB / 8WR / 2TE",
+      "qb": 2,
+      "rb": 6,
+      "wr": 8,
+      "te": 2,
+      "picks": [
+        {
+          "pos": "WR",
+          "round": 1,
+          "nth": 1
+        },
+        {
+          "pos": "WR",
+          "round": 2,
+          "nth": 2
+        },
+        {
+          "pos": "WR",
+          "round": 2,
+          "nth": 3
+        },
+        {
+          "pos": "RB",
+          "round": 3,
+          "nth": 1
+        },
+        {
+          "pos": "TE",
+          "round": 3,
+          "nth": 1
+        },
+        {
+          "pos": "QB",
+          "round": 4,
+          "nth": 1
+        },
+        {
+          "pos": "WR",
+          "round": 5,
+          "nth": 4
+        },
+        {
+          "pos": "RB",
+          "round": 6,
+          "nth": 2
+        },
+        {
+          "pos": "WR",
+          "round": 6,
+          "nth": 5
+        },
+        {
+          "pos": "RB",
+          "round": 7,
+          "nth": 3
+        },
+        {
+          "pos": "WR",
+          "round": 7,
+          "nth": 6
+        },
+        {
+          "pos": "QB",
+          "round": 8,
+          "nth": 2
+        },
+        {
+          "pos": "RB",
+          "round": 9,
+          "nth": 4
+        },
+        {
+          "pos": "RB",
+          "round": 10,
+          "nth": 5
+        },
+        {
+          "pos": "RB",
+          "round": 10,
+          "nth": 6
+        },
+        {
+          "pos": "TE",
+          "round": 11,
+          "nth": 2
+        },
+        {
+          "pos": "WR",
+          "round": 11,
+          "nth": 7
+        },
+        {
+          "pos": "WR",
+          "round": 12,
+          "nth": 8
+        }
+      ],
+      "synopsis": "A WR-heavy 2QB/6RB/8WR/2TE team that went WR-WR in rounds 1-2, took QB early in round 4, and grabbed TE in the sweet spot (round 3). Loaded up on rb depth (6 total). This build sits near the 16.7% average (15.9% across 282,847 teams).",
+      "isAtypical": false,
+      "recommendWarning": null,
+      "buildAdvanceRate": 15.9,
+      "buildTotalTeams": 282847,
+      "draftSpeed": "Slow"
+    },
+    {
+      "id": 2,
+      "season": 3,
+      "seasonLabel": "BBM III",
+      "year": 2022,
+      "buildCode": "2-5-8-3",
+      "buildLabel": "2QB / 5RB / 8WR / 3TE",
+      "qb": 2,
+      "rb": 5,
+      "wr": 8,
+      "te": 3,
+      "picks": [
+        {
+          "pos": "WR",
+          "round": 1,
+          "nth": 1
+        },
+        {
+          "pos": "WR",
+          "round": 2,
+          "nth": 2
+        },
+        {
+          "pos": "WR",
+          "round": 2,
+          "nth": 3
+        },
+        {
+          "pos": "RB",
+          "round": 3,
+          "nth": 1
+        },
+        {
+          "pos": "TE",
+          "round": 3,
+          "nth": 1
+        },
+        {
+          "pos": "RB",
+          "round": 4,
+          "nth": 2
+        },
+        {
+          "pos": "QB",
+          "round": 5,
+          "nth": 1
+        },
+        {
+          "pos": "RB",
+          "round": 6,
+          "nth": 3
+        },
+        {
+          "pos": "TE",
+          "round": 6,
+          "nth": 2
+        },
+        {
+          "pos": "QB",
+          "round": 7,
+          "nth": 2
+        },
+        {
+          "pos": "RB",
+          "round": 7,
+          "nth": 4
+        },
+        {
+          "pos": "WR",
+          "round": 8,
+          "nth": 4
+        },
+        {
+          "pos": "RB",
+          "round": 9,
+          "nth": 5
+        },
+        {
+          "pos": "WR",
+          "round": 10,
+          "nth": 5
+        },
+        {
+          "pos": "WR",
+          "round": 10,
+          "nth": 6
+        },
+        {
+          "pos": "TE",
+          "round": 11,
+          "nth": 3
+        },
+        {
+          "pos": "WR",
+          "round": 11,
+          "nth": 7
+        },
+        {
+          "pos": "WR",
+          "round": 12,
+          "nth": 8
+        }
+      ],
+      "synopsis": "A WR-heavy 2QB/5RB/8WR/3TE team that went WR-WR in rounds 1-2, took QB early in round 5, and grabbed TE in the sweet spot (round 3). Built a solid rb floor (5 total). Historically strong at 17.9% playoff rate (241,245 teams).",
+      "isAtypical": false,
+      "recommendWarning": null,
+      "buildAdvanceRate": 17.9,
+      "buildTotalTeams": 241245,
+      "draftSpeed": "Slow"
+    },
+    {
+      "id": 3,
+      "season": 3,
+      "seasonLabel": "BBM III",
+      "year": 2022,
+      "buildCode": "2-5-9-2",
+      "buildLabel": "2QB / 5RB / 9WR / 2TE",
+      "qb": 2,
+      "rb": 5,
+      "wr": 9,
+      "te": 2,
+      "picks": [
+        {
+          "pos": "RB",
+          "round": 1,
+          "nth": 1
+        },
+        {
+          "pos": "WR",
+          "round": 1,
+          "nth": 1
+        },
+        {
+          "pos": "RB",
+          "round": 2,
+          "nth": 2
+        },
+        {
+          "pos": "WR",
+          "round": 3,
+          "nth": 2
+        },
+        {
+          "pos": "WR",
+          "round": 4,
+          "nth": 3
+        },
+        {
+          "pos": "WR",
+          "round": 4,
+          "nth": 4
+        },
+        {
+          "pos": "QB",
+          "round": 5,
+          "nth": 1
+        },
+        {
+          "pos": "RB",
+          "round": 5,
+          "nth": 3
+        },
+        {
+          "pos": "RB",
+          "round": 6,
+          "nth": 4
+        },
+        {
+          "pos": "TE",
+          "round": 7,
+          "nth": 1
+        },
+        {
+          "pos": "QB",
+          "round": 8,
+          "nth": 2
+        },
+        {
+          "pos": "WR",
+          "round": 8,
+          "nth": 5
+        },
+        {
+          "pos": "TE",
+          "round": 9,
+          "nth": 2
+        },
+        {
+          "pos": "WR",
+          "round": 9,
+          "nth": 6
+        },
+        {
+          "pos": "RB",
+          "round": 10,
+          "nth": 5
+        },
+        {
+          "pos": "WR",
+          "round": 11,
+          "nth": 7
+        },
+        {
+          "pos": "WR",
+          "round": 12,
+          "nth": 8
+        },
+        {
+          "pos": "WR",
+          "round": 12,
+          "nth": 9
+        }
+      ],
+      "synopsis": "A WR-dominant 2QB/5RB/9WR/2TE team that started with a WR in round 1, took QB early in round 5, and streamed TE late (round 7). Built a solid rb floor (5 total). This build sits near the 16.7% average (15.9% across 176,053 teams).",
+      "isAtypical": false,
+      "recommendWarning": null,
+      "buildAdvanceRate": 15.9,
+      "buildTotalTeams": 176053,
+      "draftSpeed": "Slow"
+    },
+    {
+      "id": 4,
+      "season": 3,
+      "seasonLabel": "BBM III",
+      "year": 2022,
+      "buildCode": "3-5-8-2",
+      "buildLabel": "3QB / 5RB / 8WR / 2TE",
+      "qb": 3,
+      "rb": 5,
+      "wr": 8,
+      "te": 2,
+      "picks": [
+        {
+          "pos": "WR",
+          "round": 1,
+          "nth": 1
+        },
+        {
+          "pos": "WR",
+          "round": 2,
+          "nth": 2
+        },
+        {
+          "pos": "WR",
+          "round": 2,
+          "nth": 3
+        },
+        {
+          "pos": "RB",
+          "round": 3,
+          "nth": 1
+        },
+        {
+          "pos": "TE",
+          "round": 3,
+          "nth": 1
+        },
+        {
+          "pos": "RB",
+          "round": 4,
+          "nth": 2
+        },
+        {
+          "pos": "RB",
+          "round": 5,
+          "nth": 3
+        },
+        {
+          "pos": "RB",
+          "round": 6,
+          "nth": 4
+        },
+        {
+          "pos": "WR",
+          "round": 6,
+          "nth": 4
+        },
+        {
+          "pos": "QB",
+          "round": 7,
+          "nth": 1
+        },
+        {
+          "pos": "QB",
+          "round": 7,
+          "nth": 2
+        },
+        {
+          "pos": "WR",
+          "round": 8,
+          "nth": 5
+        },
+        {
+          "pos": "RB",
+          "round": 9,
+          "nth": 5
+        },
+        {
+          "pos": "TE",
+          "round": 10,
+          "nth": 2
+        },
+        {
+          "pos": "WR",
+          "round": 10,
+          "nth": 6
+        },
+        {
+          "pos": "QB",
+          "round": 11,
+          "nth": 3
+        },
+        {
+          "pos": "WR",
+          "round": 11,
+          "nth": 7
+        },
+        {
+          "pos": "WR",
+          "round": 12,
+          "nth": 8
+        }
+      ],
+      "synopsis": "A WR-heavy 3QB/5RB/8WR/2TE team that went WR-WR in rounds 1-2, hit the prime QB window in round 7, and grabbed TE in the sweet spot (round 3). Built a solid rb floor (5 total). This build sits near the 16.7% average (16.2% across 205,930 teams).",
+      "isAtypical": false,
+      "recommendWarning": null,
+      "buildAdvanceRate": 16.2,
+      "buildTotalTeams": 205930,
+      "draftSpeed": "Slow"
+    },
+    {
+      "id": 5,
+      "season": 3,
+      "seasonLabel": "BBM III",
+      "year": 2022,
+      "buildCode": "2-6-7-3",
+      "buildLabel": "2QB / 6RB / 7WR / 3TE",
+      "qb": 2,
+      "rb": 6,
+      "wr": 7,
+      "te": 3,
+      "picks": [
+        {
+          "pos": "WR",
+          "round": 1,
+          "nth": 1
+        },
+        {
+          "pos": "WR",
+          "round": 2,
+          "nth": 2
+        },
+        {
+          "pos": "WR",
+          "round": 2,
+          "nth": 3
+        },
+        {
+          "pos": "WR",
+          "round": 3,
+          "nth": 4
+        },
+        {
+          "pos": "WR",
+          "round": 3,
+          "nth": 5
+        },
+        {
+          "pos": "RB",
+          "round": 4,
+          "nth": 1
+        },
+        {
+          "pos": "QB",
+          "round": 5,
+          "nth": 1
+        },
+        {
+          "pos": "RB",
+          "round": 6,
+          "nth": 2
+        },
+        {
+          "pos": "TE",
+          "round": 6,
+          "nth": 1
+        },
+        {
+          "pos": "QB",
+          "round": 7,
+          "nth": 2
+        },
+        {
+          "pos": "RB",
+          "round": 7,
+          "nth": 3
+        },
+        {
+          "pos": "WR",
+          "round": 8,
+          "nth": 6
+        },
+        {
+          "pos": "RB",
+          "round": 9,
+          "nth": 4
+        },
+        {
+          "pos": "RB",
+          "round": 10,
+          "nth": 5
+        },
+        {
+          "pos": "TE",
+          "round": 10,
+          "nth": 2
+        },
+        {
+          "pos": "RB",
+          "round": 11,
+          "nth": 6
+        },
+        {
+          "pos": "TE",
+          "round": 11,
+          "nth": 3
+        },
+        {
+          "pos": "WR",
+          "round": 12,
+          "nth": 7
+        }
+      ],
+      "synopsis": "A WR-heavy 2QB/6RB/7WR/3TE team that went WR-WR in rounds 1-2, took QB early in round 5, and grabbed TE in the sweet spot (round 6). Loaded up on rb depth (6 total). Historically strong at 18.1% playoff rate (170,800 teams).",
+      "isAtypical": false,
+      "recommendWarning": null,
+      "buildAdvanceRate": 18.1,
+      "buildTotalTeams": 170800,
+      "draftSpeed": "Slow"
+    },
+    {
+      "id": 6,
+      "season": 3,
+      "seasonLabel": "BBM III",
+      "year": 2022,
+      "buildCode": "3-5-7-3",
+      "buildLabel": "3QB / 5RB / 7WR / 3TE",
+      "qb": 3,
+      "rb": 5,
+      "wr": 7,
+      "te": 3,
+      "picks": [
+        {
+          "pos": "WR",
+          "round": 1,
+          "nth": 1
+        },
+        {
+          "pos": "WR",
+          "round": 2,
+          "nth": 2
+        },
+        {
+          "pos": "WR",
+          "round": 2,
+          "nth": 3
+        },
+        {
+          "pos": "RB",
+          "round": 3,
+          "nth": 1
+        },
+        {
+          "pos": "RB",
+          "round": 3,
+          "nth": 2
+        },
+        {
+          "pos": "RB",
+          "round": 4,
+          "nth": 3
+        },
+        {
+          "pos": "RB",
+          "round": 5,
+          "nth": 4
+        },
+        {
+          "pos": "QB",
+          "round": 6,
+          "nth": 1
+        },
+        {
+          "pos": "WR",
+          "round": 6,
+          "nth": 4
+        },
+        {
+          "pos": "QB",
+          "round": 7,
+          "nth": 2
+        },
+        {
+          "pos": "TE",
+          "round": 7,
+          "nth": 1
+        },
+        {
+          "pos": "TE",
+          "round": 8,
+          "nth": 2
+        },
+        {
+          "pos": "RB",
+          "round": 9,
+          "nth": 5
+        },
+        {
+          "pos": "QB",
+          "round": 10,
+          "nth": 3
+        },
+        {
+          "pos": "TE",
+          "round": 10,
+          "nth": 3
+        },
+        {
+          "pos": "WR",
+          "round": 11,
+          "nth": 5
+        },
+        {
+          "pos": "WR",
+          "round": 11,
+          "nth": 6
+        },
+        {
+          "pos": "WR",
+          "round": 12,
+          "nth": 7
+        }
+      ],
+      "synopsis": "A WR-heavy 3QB/5RB/7WR/3TE team that went WR-WR in rounds 1-2, hit the prime QB window in round 6, and streamed TE late (round 7). Built a solid rb floor (5 total). Historically strong at 18.3% playoff rate (219,630 teams).",
+      "isAtypical": false,
+      "recommendWarning": null,
+      "buildAdvanceRate": 18.3,
+      "buildTotalTeams": 219630,
+      "draftSpeed": "Slow"
+    },
+    {
+      "id": 7,
+      "season": 3,
+      "seasonLabel": "BBM III",
+      "year": 2022,
+      "buildCode": "2-7-7-2",
+      "buildLabel": "2QB / 7RB / 7WR / 2TE",
+      "qb": 2,
+      "rb": 7,
+      "wr": 7,
+      "te": 2,
+      "picks": [
+        {
+          "pos": "WR",
+          "round": 1,
+          "nth": 1
+        },
+        {
+          "pos": "RB",
+          "round": 2,
+          "nth": 1
+        },
+        {
+          "pos": "WR",
+          "round": 2,
+          "nth": 2
+        },
+        {
+          "pos": "QB",
+          "round": 3,
+          "nth": 1
+        },
+        {
+          "pos": "RB",
+          "round": 3,
+          "nth": 2
+        },
+        {
+          "pos": "RB",
+          "round": 4,
+          "nth": 3
+        },
+        {
+          "pos": "RB",
+          "round": 5,
+          "nth": 4
+        },
+        {
+          "pos": "TE",
+          "round": 6,
+          "nth": 1
+        },
+        {
+          "pos": "WR",
+          "round": 6,
+          "nth": 3
+        },
+        {
+          "pos": "QB",
+          "round": 7,
+          "nth": 2
+        },
+        {
+          "pos": "WR",
+          "round": 7,
+          "nth": 4
+        },
+        {
+          "pos": "WR",
+          "round": 8,
+          "nth": 5
+        },
+        {
+          "pos": "RB",
+          "round": 9,
+          "nth": 5
+        },
+        {
+          "pos": "RB",
+          "round": 10,
+          "nth": 6
+        },
+        {
+          "pos": "WR",
+          "round": 10,
+          "nth": 6
+        },
+        {
+          "pos": "TE",
+          "round": 11,
+          "nth": 2
+        },
+        {
+          "pos": "WR",
+          "round": 11,
+          "nth": 7
+        },
+        {
+          "pos": "RB",
+          "round": 12,
+          "nth": 7
+        }
+      ],
+      "synopsis": "A WR-heavy 2QB/7RB/7WR/2TE team that went WR-WR in rounds 1-2, took QB early in round 3, and grabbed TE in the sweet spot (round 6). Loaded up on rb depth (7 total). This build sits near the 16.7% average (15.6% across 84,373 teams).",
+      "isAtypical": false,
+      "recommendWarning": null,
+      "buildAdvanceRate": 15.6,
+      "buildTotalTeams": 84373,
+      "draftSpeed": "Slow"
+    },
+    {
+      "id": 8,
+      "season": 3,
+      "seasonLabel": "BBM III",
+      "year": 2022,
+      "buildCode": "3-6-7-2",
+      "buildLabel": "3QB / 6RB / 7WR / 2TE",
+      "qb": 3,
+      "rb": 6,
+      "wr": 7,
+      "te": 2,
+      "picks": [
+        {
+          "pos": "WR",
+          "round": 1,
+          "nth": 1
+        },
+        {
+          "pos": "RB",
+          "round": 2,
+          "nth": 1
+        },
+        {
+          "pos": "WR",
+          "round": 2,
+          "nth": 2
+        },
+        {
+          "pos": "QB",
+          "round": 3,
+          "nth": 1
+        },
+        {
+          "pos": "WR",
+          "round": 3,
+          "nth": 3
+        },
+        {
+          "pos": "RB",
+          "round": 4,
+          "nth": 2
+        },
+        {
+          "pos": "WR",
+          "round": 5,
+          "nth": 4
+        },
+        {
+          "pos": "TE",
+          "round": 6,
+          "nth": 1
+        },
+        {
+          "pos": "WR",
+          "round": 6,
+          "nth": 5
+        },
+        {
+          "pos": "QB",
+          "round": 7,
+          "nth": 2
+        },
+        {
+          "pos": "WR",
+          "round": 7,
+          "nth": 6
+        },
+        {
+          "pos": "WR",
+          "round": 8,
+          "nth": 7
+        },
+        {
+          "pos": "RB",
+          "round": 9,
+          "nth": 3
+        },
+        {
+          "pos": "RB",
+          "round": 10,
+          "nth": 4
+        },
+        {
+          "pos": "TE",
+          "round": 10,
+          "nth": 2
+        },
+        {
+          "pos": "RB",
+          "round": 11,
+          "nth": 5
+        },
+        {
+          "pos": "RB",
+          "round": 11,
+          "nth": 6
+        },
+        {
+          "pos": "QB",
+          "round": 12,
+          "nth": 3
+        }
+      ],
+      "synopsis": "A WR-heavy 3QB/6RB/7WR/2TE team that went WR-WR in rounds 1-2, took QB early in round 3, and grabbed TE in the sweet spot (round 6). Loaded up on rb depth (6 total). This build sits near the 16.7% average (16.4% across 149,282 teams).",
+      "isAtypical": false,
+      "recommendWarning": null,
+      "buildAdvanceRate": 16.4,
+      "buildTotalTeams": 149282,
+      "draftSpeed": "Slow"
+    },
+    {
+      "id": 9,
+      "season": 3,
+      "seasonLabel": "BBM III",
+      "year": 2022,
+      "buildCode": "3-6-6-3",
+      "buildLabel": "3QB / 6RB / 6WR / 3TE",
+      "qb": 3,
+      "rb": 6,
+      "wr": 6,
+      "te": 3,
+      "picks": [
+        {
+          "pos": "WR",
+          "round": 1,
+          "nth": 1
+        },
+        {
+          "pos": "WR",
+          "round": 2,
+          "nth": 2
+        },
+        {
+          "pos": "WR",
+          "round": 2,
+          "nth": 3
+        },
+        {
+          "pos": "RB",
+          "round": 3,
+          "nth": 1
+        },
+        {
+          "pos": "RB",
+          "round": 3,
+          "nth": 2
+        },
+        {
+          "pos": "QB",
+          "round": 4,
+          "nth": 1
+        },
+        {
+          "pos": "RB",
+          "round": 5,
+          "nth": 3
+        },
+        {
+          "pos": "RB",
+          "round": 6,
+          "nth": 4
+        },
+        {
+          "pos": "TE",
+          "round": 6,
+          "nth": 1
+        },
+        {
+          "pos": "QB",
+          "round": 7,
+          "nth": 2
+        },
+        {
+          "pos": "WR",
+          "round": 7,
+          "nth": 4
+        },
+        {
+          "pos": "TE",
+          "round": 8,
+          "nth": 2
+        },
+        {
+          "pos": "RB",
+          "round": 9,
+          "nth": 5
+        },
+        {
+          "pos": "RB",
+          "round": 10,
+          "nth": 6
+        },
+        {
+          "pos": "TE",
+          "round": 10,
+          "nth": 3
+        },
+        {
+          "pos": "QB",
+          "round": 11,
+          "nth": 3
+        },
+        {
+          "pos": "WR",
+          "round": 11,
+          "nth": 5
+        },
+        {
+          "pos": "WR",
+          "round": 12,
+          "nth": 6
+        }
+      ],
+      "synopsis": "A balanced 3QB/6RB/6WR/3TE team that went WR-WR in rounds 1-2, took QB early in round 4, and grabbed TE in the sweet spot (round 6). Loaded up on rb depth (6 total). Historically strong at 17.4% playoff rate (77,617 teams).",
+      "isAtypical": false,
+      "recommendWarning": null,
+      "buildAdvanceRate": 17.4,
+      "buildTotalTeams": 77617,
+      "draftSpeed": "Slow"
+    },
+    {
+      "id": 10,
+      "season": 3,
+      "seasonLabel": "BBM III",
+      "year": 2022,
+      "buildCode": "2-4-9-3",
+      "buildLabel": "2QB / 4RB / 9WR / 3TE",
+      "qb": 2,
+      "rb": 4,
+      "wr": 9,
+      "te": 3,
+      "picks": [
+        {
+          "pos": "RB",
+          "round": 1,
+          "nth": 1
+        },
+        {
+          "pos": "RB",
+          "round": 2,
+          "nth": 2
+        },
+        {
+          "pos": "WR",
+          "round": 2,
+          "nth": 1
+        },
+        {
+          "pos": "TE",
+          "round": 3,
+          "nth": 1
+        },
+        {
+          "pos": "WR",
+          "round": 3,
+          "nth": 2
+        },
+        {
+          "pos": "WR",
+          "round": 4,
+          "nth": 3
+        },
+        {
+          "pos": "WR",
+          "round": 5,
+          "nth": 4
+        },
+        {
+          "pos": "RB",
+          "round": 6,
+          "nth": 3
+        },
+        {
+          "pos": "WR",
+          "round": 6,
+          "nth": 5
+        },
+        {
+          "pos": "QB",
+          "round": 7,
+          "nth": 1
+        },
+        {
+          "pos": "QB",
+          "round": 7,
+          "nth": 2
+        },
+        {
+          "pos": "TE",
+          "round": 8,
+          "nth": 2
+        },
+        {
+          "pos": "WR",
+          "round": 9,
+          "nth": 6
+        },
+        {
+          "pos": "TE",
+          "round": 10,
+          "nth": 3
+        },
+        {
+          "pos": "WR",
+          "round": 10,
+          "nth": 7
+        },
+        {
+          "pos": "RB",
+          "round": 11,
+          "nth": 4
+        },
+        {
+          "pos": "WR",
+          "round": 11,
+          "nth": 8
+        },
+        {
+          "pos": "WR",
+          "round": 12,
+          "nth": 9
+        }
+      ],
+      "synopsis": "A WR-dominant 2QB/4RB/9WR/3TE team that opened with WR in round 2, hit the prime QB window in round 7, and grabbed TE in the sweet spot (round 3). Built a solid rb floor (4 total). This build sits near the 16.7% average (16.7% across 35,835 teams).",
+      "isAtypical": false,
+      "recommendWarning": null,
+      "buildAdvanceRate": 16.7,
+      "buildTotalTeams": 35835,
+      "draftSpeed": "Slow"
+    },
+    {
+      "id": 11,
+      "season": 3,
+      "seasonLabel": "BBM III",
+      "year": 2022,
+      "buildCode": "2-4-10-2",
+      "buildLabel": "2QB / 4RB / 10WR / 2TE",
+      "qb": 2,
+      "rb": 4,
+      "wr": 10,
+      "te": 2,
+      "picks": [
+        {
+          "pos": "TE",
+          "round": 1,
+          "nth": 1
+        },
+        {
+          "pos": "WR",
+          "round": 1,
+          "nth": 1
+        },
+        {
+          "pos": "RB",
+          "round": 2,
+          "nth": 1
+        },
+        {
+          "pos": "RB",
+          "round": 3,
+          "nth": 2
+        },
+        {
+          "pos": "QB",
+          "round": 4,
+          "nth": 1
+        },
+        {
+          "pos": "WR",
+          "round": 4,
+          "nth": 2
+        },
+        {
+          "pos": "QB",
+          "round": 5,
+          "nth": 2
+        },
+        {
+          "pos": "RB",
+          "round": 5,
+          "nth": 3
+        },
+        {
+          "pos": "WR",
+          "round": 6,
+          "nth": 3
+        },
+        {
+          "pos": "WR",
+          "round": 7,
+          "nth": 4
+        },
+        {
+          "pos": "WR",
+          "round": 8,
+          "nth": 5
+        },
+        {
+          "pos": "WR",
+          "round": 8,
+          "nth": 6
+        },
+        {
+          "pos": "TE",
+          "round": 9,
+          "nth": 2
+        },
+        {
+          "pos": "WR",
+          "round": 9,
+          "nth": 7
+        },
+        {
+          "pos": "WR",
+          "round": 10,
+          "nth": 8
+        },
+        {
+          "pos": "WR",
+          "round": 11,
+          "nth": 9
+        },
+        {
+          "pos": "RB",
+          "round": 12,
+          "nth": 4
+        },
+        {
+          "pos": "WR",
+          "round": 12,
+          "nth": 10
+        }
+      ],
+      "synopsis": "A WR-dominant 2QB/4RB/10WR/2TE team that started with a WR in round 1, took QB early in round 4, and invested in a premium TE in round 1. Built a solid rb floor (4 total). Note: this build historically advances at only 15.1% across 30,262 teams \u2014 below average.",
+      "isAtypical": true,
+      "recommendWarning": "This 2-4-10-2 build advances at only 15.1% historically \u2014 below the 16.7% average. While this team made the finals, we don't recommend targeting this build as it typically underperforms.",
+      "buildAdvanceRate": 15.1,
+      "buildTotalTeams": 30262,
+      "draftSpeed": "Slow"
+    },
+    {
+      "id": 12,
+      "season": 3,
+      "seasonLabel": "BBM III",
+      "year": 2022,
+      "buildCode": "3-4-9-2",
+      "buildLabel": "3QB / 4RB / 9WR / 2TE",
+      "qb": 3,
+      "rb": 4,
+      "wr": 9,
+      "te": 2,
+      "picks": [
+        {
+          "pos": "RB",
+          "round": 1,
+          "nth": 1
+        },
+        {
+          "pos": "WR",
+          "round": 1,
+          "nth": 1
+        },
+        {
+          "pos": "RB",
+          "round": 2,
+          "nth": 2
+        },
+        {
+          "pos": "RB",
+          "round": 3,
+          "nth": 3
+        },
+        {
+          "pos": "RB",
+          "round": 4,
+          "nth": 4
+        },
+        {
+          "pos": "WR",
+          "round": 4,
+          "nth": 2
+        },
+        {
+          "pos": "TE",
+          "round": 5,
+          "nth": 1
+        },
+        {
+          "pos": "WR",
+          "round": 5,
+          "nth": 3
+        },
+        {
+          "pos": "WR",
+          "round": 6,
+          "nth": 4
+        },
+        {
+          "pos": "WR",
+          "round": 7,
+          "nth": 5
+        },
+        {
+          "pos": "QB",
+          "round": 8,
+          "nth": 1
+        },
+        {
+          "pos": "TE",
+          "round": 8,
+          "nth": 2
+        },
+        {
+          "pos": "QB",
+          "round": 9,
+          "nth": 2
+        },
+        {
+          "pos": "WR",
+          "round": 9,
+          "nth": 6
+        },
+        {
+          "pos": "WR",
+          "round": 10,
+          "nth": 7
+        },
+        {
+          "pos": "WR",
+          "round": 11,
+          "nth": 8
+        },
+        {
+          "pos": "QB",
+          "round": 12,
+          "nth": 3
+        },
+        {
+          "pos": "WR",
+          "round": 12,
+          "nth": 9
+        }
+      ],
+      "synopsis": "A WR-dominant 3QB/4RB/9WR/2TE team that started with a WR in round 1, hit the prime QB window in round 8, and grabbed TE in the sweet spot (round 5). Built a solid rb floor (4 total). Note: this build historically advances at only 15.3% across 34,781 teams \u2014 below average.",
+      "isAtypical": true,
+      "recommendWarning": "This 3-4-9-2 build advances at only 15.3% historically \u2014 below the 16.7% average. While this team made the finals, we don't recommend targeting this build as it typically underperforms.",
+      "buildAdvanceRate": 15.3,
+      "buildTotalTeams": 34781,
+      "draftSpeed": "Slow"
+    },
+    {
+      "id": 13,
+      "season": 3,
+      "seasonLabel": "BBM III",
+      "year": 2022,
+      "buildCode": "3-4-8-3",
+      "buildLabel": "3QB / 4RB / 8WR / 3TE",
+      "qb": 3,
+      "rb": 4,
+      "wr": 8,
+      "te": 3,
+      "picks": [
+        {
+          "pos": "RB",
+          "round": 1,
+          "nth": 1
+        },
+        {
+          "pos": "WR",
+          "round": 1,
+          "nth": 1
+        },
+        {
+          "pos": "WR",
+          "round": 2,
+          "nth": 2
+        },
+        {
+          "pos": "RB",
+          "round": 3,
+          "nth": 2
+        },
+        {
+          "pos": "QB",
+          "round": 4,
+          "nth": 1
+        },
+        {
+          "pos": "TE",
+          "round": 4,
+          "nth": 1
+        },
+        {
+          "pos": "QB",
+          "round": 5,
+          "nth": 2
+        },
+        {
+          "pos": "WR",
+          "round": 5,
+          "nth": 3
+        },
+        {
+          "pos": "RB",
+          "round": 6,
+          "nth": 3
+        },
+        {
+          "pos": "TE",
+          "round": 7,
+          "nth": 2
+        },
+        {
+          "pos": "RB",
+          "round": 8,
+          "nth": 4
+        },
+        {
+          "pos": "WR",
+          "round": 8,
+          "nth": 4
+        },
+        {
+          "pos": "WR",
+          "round": 9,
+          "nth": 5
+        },
+        {
+          "pos": "WR",
+          "round": 9,
+          "nth": 6
+        },
+        {
+          "pos": "QB",
+          "round": 10,
+          "nth": 3
+        },
+        {
+          "pos": "WR",
+          "round": 11,
+          "nth": 7
+        },
+        {
+          "pos": "TE",
+          "round": 12,
+          "nth": 3
+        },
+        {
+          "pos": "WR",
+          "round": 12,
+          "nth": 8
+        }
+      ],
+      "synopsis": "A WR-heavy 3QB/4RB/8WR/3TE team that went WR-WR in rounds 1-2, took QB early in round 4, and grabbed TE in the sweet spot (round 4). Built a solid rb floor (4 total). This build sits near the 16.7% average (16.8% across 49,805 teams).",
+      "isAtypical": false,
+      "recommendWarning": null,
+      "buildAdvanceRate": 16.8,
+      "buildTotalTeams": 49805,
+      "draftSpeed": "Slow"
+    },
+    {
+      "id": 14,
+      "season": 3,
+      "seasonLabel": "BBM III",
+      "year": 2022,
+      "buildCode": "2-7-6-3",
+      "buildLabel": "2QB / 7RB / 6WR / 3TE",
+      "qb": 2,
+      "rb": 7,
+      "wr": 6,
+      "te": 3,
+      "picks": [
+        {
+          "pos": "WR",
+          "round": 1,
+          "nth": 1
+        },
+        {
+          "pos": "RB",
+          "round": 2,
+          "nth": 1
+        },
+        {
+          "pos": "WR",
+          "round": 2,
+          "nth": 2
+        },
+        {
+          "pos": "RB",
+          "round": 3,
+          "nth": 2
+        },
+        {
+          "pos": "RB",
+          "round": 3,
+          "nth": 3
+        },
+        {
+          "pos": "QB",
+          "round": 4,
+          "nth": 1
+        },
+        {
+          "pos": "WR",
+          "round": 5,
+          "nth": 3
+        },
+        {
+          "pos": "RB",
+          "round": 6,
+          "nth": 4
+        },
+        {
+          "pos": "TE",
+          "round": 6,
+          "nth": 1
+        },
+        {
+          "pos": "RB",
+          "round": 7,
+          "nth": 5
+        },
+        {
+          "pos": "RB",
+          "round": 7,
+          "nth": 6
+        },
+        {
+          "pos": "RB",
+          "round": 8,
+          "nth": 7
+        },
+        {
+          "pos": "WR",
+          "round": 9,
+          "nth": 4
+        },
+        {
+          "pos": "QB",
+          "round": 10,
+          "nth": 2
+        },
+        {
+          "pos": "WR",
+          "round": 10,
+          "nth": 5
+        },
+        {
+          "pos": "TE",
+          "round": 11,
+          "nth": 2
+        },
+        {
+          "pos": "WR",
+          "round": 11,
+          "nth": 6
+        },
+        {
+          "pos": "TE",
+          "round": 12,
+          "nth": 3
+        }
+      ],
+      "synopsis": "A balanced 2QB/7RB/6WR/3TE team that went WR-WR in rounds 1-2, took QB early in round 4, and grabbed TE in the sweet spot (round 6). Loaded up on rb depth (7 total). This build sits near the 16.7% average (16.8% across 17,950 teams).",
+      "isAtypical": false,
+      "recommendWarning": null,
+      "buildAdvanceRate": 16.8,
+      "buildTotalTeams": 17950,
+      "draftSpeed": "Slow"
+    },
+    {
+      "id": 15,
+      "season": 3,
+      "seasonLabel": "BBM III",
+      "year": 2022,
+      "buildCode": "3-5-6-4",
+      "buildLabel": "3QB / 5RB / 6WR / 4TE",
+      "qb": 3,
+      "rb": 5,
+      "wr": 6,
+      "te": 4,
+      "picks": [
+        {
+          "pos": "RB",
+          "round": 1,
+          "nth": 1
+        },
+        {
+          "pos": "WR",
+          "round": 1,
+          "nth": 1
+        },
+        {
+          "pos": "WR",
+          "round": 2,
+          "nth": 2
+        },
+        {
+          "pos": "WR",
+          "round": 3,
+          "nth": 3
+        },
+        {
+          "pos": "QB",
+          "round": 4,
+          "nth": 1
+        },
+        {
+          "pos": "QB",
+          "round": 4,
+          "nth": 2
+        },
+        {
+          "pos": "RB",
+          "round": 5,
+          "nth": 2
+        },
+        {
+          "pos": "RB",
+          "round": 5,
+          "nth": 3
+        },
+        {
+          "pos": "RB",
+          "round": 6,
+          "nth": 4
+        },
+        {
+          "pos": "WR",
+          "round": 7,
+          "nth": 4
+        },
+        {
+          "pos": "TE",
+          "round": 8,
+          "nth": 1
+        },
+        {
+          "pos": "WR",
+          "round": 8,
+          "nth": 5
+        },
+        {
+          "pos": "RB",
+          "round": 9,
+          "nth": 5
+        },
+        {
+          "pos": "WR",
+          "round": 9,
+          "nth": 6
+        },
+        {
+          "pos": "TE",
+          "round": 10,
+          "nth": 2
+        },
+        {
+          "pos": "TE",
+          "round": 11,
+          "nth": 3
+        },
+        {
+          "pos": "QB",
+          "round": 12,
+          "nth": 3
+        },
+        {
+          "pos": "TE",
+          "round": 12,
+          "nth": 4
+        }
+      ],
+      "synopsis": "A balanced 3QB/5RB/6WR/4TE team that went WR-WR in rounds 1-2, took QB early in round 4, and streamed TE late (round 8). Built a solid rb floor (5 total). Historically strong at 17.2% playoff rate (8,670 teams).",
+      "isAtypical": false,
+      "recommendWarning": null,
+      "buildAdvanceRate": 17.2,
+      "buildTotalTeams": 8670,
+      "draftSpeed": "Slow"
+    },
+    {
+      "id": 16,
+      "season": 3,
+      "seasonLabel": "BBM III",
+      "year": 2022,
+      "buildCode": "2-4-8-4",
+      "buildLabel": "2QB / 4RB / 8WR / 4TE",
+      "qb": 2,
+      "rb": 4,
+      "wr": 8,
+      "te": 4,
+      "picks": [
+        {
+          "pos": "RB",
+          "round": 1,
+          "nth": 1
+        },
+        {
+          "pos": "RB",
+          "round": 1,
+          "nth": 2
+        },
+        {
+          "pos": "WR",
+          "round": 2,
+          "nth": 1
+        },
+        {
+          "pos": "WR",
+          "round": 3,
+          "nth": 2
+        },
+        {
+          "pos": "WR",
+          "round": 4,
+          "nth": 3
+        },
+        {
+          "pos": "WR",
+          "round": 4,
+          "nth": 4
+        },
+        {
+          "pos": "RB",
+          "round": 5,
+          "nth": 3
+        },
+        {
+          "pos": "TE",
+          "round": 5,
+          "nth": 1
+        },
+        {
+          "pos": "RB",
+          "round": 6,
+          "nth": 4
+        },
+        {
+          "pos": "QB",
+          "round": 7,
+          "nth": 1
+        },
+        {
+          "pos": "TE",
+          "round": 8,
+          "nth": 2
+        },
+        {
+          "pos": "WR",
+          "round": 8,
+          "nth": 5
+        },
+        {
+          "pos": "QB",
+          "round": 9,
+          "nth": 2
+        },
+        {
+          "pos": "WR",
+          "round": 9,
+          "nth": 6
+        },
+        {
+          "pos": "TE",
+          "round": 10,
+          "nth": 3
+        },
+        {
+          "pos": "TE",
+          "round": 11,
+          "nth": 4
+        },
+        {
+          "pos": "WR",
+          "round": 12,
+          "nth": 7
+        },
+        {
+          "pos": "WR",
+          "round": 12,
+          "nth": 8
+        }
+      ],
+      "synopsis": "A WR-heavy 2QB/4RB/8WR/4TE team that opened with WR in round 2, hit the prime QB window in round 7, and grabbed TE in the sweet spot (round 5). Built a solid rb floor (4 total). Historically strong at 17.1% playoff rate (4,742 teams).",
+      "isAtypical": false,
+      "recommendWarning": null,
+      "buildAdvanceRate": 17.1,
+      "buildTotalTeams": 4742,
+      "draftSpeed": "Slow"
+    },
+    {
+      "id": 17,
+      "season": 3,
+      "seasonLabel": "BBM III",
+      "year": 2022,
+      "buildCode": "4-3-8-3",
+      "buildLabel": "4QB / 3RB / 8WR / 3TE",
+      "qb": 4,
+      "rb": 3,
+      "wr": 8,
+      "te": 3,
+      "picks": [
+        {
+          "pos": "WR",
+          "round": 1,
+          "nth": 1
+        },
+        {
+          "pos": "RB",
+          "round": 2,
+          "nth": 1
+        },
+        {
+          "pos": "WR",
+          "round": 2,
+          "nth": 2
+        },
+        {
+          "pos": "RB",
+          "round": 3,
+          "nth": 2
+        },
+        {
+          "pos": "TE",
+          "round": 3,
+          "nth": 1
+        },
+        {
+          "pos": "WR",
+          "round": 4,
+          "nth": 3
+        },
+        {
+          "pos": "QB",
+          "round": 5,
+          "nth": 1
+        },
+        {
+          "pos": "TE",
+          "round": 6,
+          "nth": 2
+        },
+        {
+          "pos": "WR",
+          "round": 6,
+          "nth": 4
+        },
+        {
+          "pos": "RB",
+          "round": 7,
+          "nth": 3
+        },
+        {
+          "pos": "WR",
+          "round": 7,
+          "nth": 5
+        },
+        {
+          "pos": "WR",
+          "round": 8,
+          "nth": 6
+        },
+        {
+          "pos": "QB",
+          "round": 9,
+          "nth": 2
+        },
+        {
+          "pos": "TE",
+          "round": 10,
+          "nth": 3
+        },
+        {
+          "pos": "WR",
+          "round": 10,
+          "nth": 7
+        },
+        {
+          "pos": "QB",
+          "round": 11,
+          "nth": 3
+        },
+        {
+          "pos": "QB",
+          "round": 11,
+          "nth": 4
+        },
+        {
+          "pos": "WR",
+          "round": 12,
+          "nth": 8
+        }
+      ],
+      "synopsis": "A WR-heavy 4QB/3RB/8WR/3TE team that went WR-WR in rounds 1-2, took QB early in round 5, and grabbed TE in the sweet spot (round 3). Ran a lighter rb approach (3 total). Note: this build historically advances at only 13.7% across 908 teams \u2014 below average.",
+      "isAtypical": true,
+      "recommendWarning": "This 4-3-8-3 build advances at only 13.7% historically \u2014 below the 16.7% average. While this team made the finals, we don't recommend targeting this build as it typically underperforms.",
+      "buildAdvanceRate": 13.7,
+      "buildTotalTeams": 908,
+      "draftSpeed": "Slow"
+    },
+    {
+      "id": 18,
+      "season": 3,
+      "seasonLabel": "BBM III",
+      "year": 2022,
+      "buildCode": "3-7-6-2",
+      "buildLabel": "3QB / 7RB / 6WR / 2TE",
+      "qb": 3,
+      "rb": 7,
+      "wr": 6,
+      "te": 2,
+      "picks": [
+        {
+          "pos": "WR",
+          "round": 1,
+          "nth": 1
+        },
+        {
+          "pos": "WR",
+          "round": 2,
+          "nth": 2
+        },
+        {
+          "pos": "WR",
+          "round": 2,
+          "nth": 3
+        },
+        {
+          "pos": "TE",
+          "round": 3,
+          "nth": 1
+        },
+        {
+          "pos": "WR",
+          "round": 3,
+          "nth": 4
+        },
+        {
+          "pos": "QB",
+          "round": 4,
+          "nth": 1
+        },
+        {
+          "pos": "WR",
+          "round": 5,
+          "nth": 5
+        },
+        {
+          "pos": "RB",
+          "round": 6,
+          "nth": 1
+        },
+        {
+          "pos": "WR",
+          "round": 6,
+          "nth": 6
+        },
+        {
+          "pos": "RB",
+          "round": 7,
+          "nth": 2
+        },
+        {
+          "pos": "RB",
+          "round": 7,
+          "nth": 3
+        },
+        {
+          "pos": "RB",
+          "round": 8,
+          "nth": 4
+        },
+        {
+          "pos": "RB",
+          "round": 9,
+          "nth": 5
+        },
+        {
+          "pos": "RB",
+          "round": 10,
+          "nth": 6
+        },
+        {
+          "pos": "TE",
+          "round": 10,
+          "nth": 2
+        },
+        {
+          "pos": "QB",
+          "round": 11,
+          "nth": 2
+        },
+        {
+          "pos": "QB",
+          "round": 11,
+          "nth": 3
+        },
+        {
+          "pos": "RB",
+          "round": 12,
+          "nth": 7
+        }
+      ],
+      "synopsis": "A balanced 3QB/7RB/6WR/2TE team that went WR-WR in rounds 1-2, took QB early in round 4, and grabbed TE in the sweet spot (round 3). Loaded up on rb depth (7 total). This build sits near the 16.7% average (15.7% across 20,533 teams).",
+      "isAtypical": false,
+      "recommendWarning": null,
+      "buildAdvanceRate": 15.7,
+      "buildTotalTeams": 20533,
+      "draftSpeed": "Slow"
+    },
+    {
+      "id": 19,
+      "season": 3,
+      "seasonLabel": "BBM III",
+      "year": 2022,
+      "buildCode": "3-3-9-3",
+      "buildLabel": "3QB / 3RB / 9WR / 3TE",
+      "qb": 3,
+      "rb": 3,
+      "wr": 9,
+      "te": 3,
+      "picks": [
+        {
+          "pos": "RB",
+          "round": 1,
+          "nth": 1
+        },
+        {
+          "pos": "WR",
+          "round": 1,
+          "nth": 1
+        },
+        {
+          "pos": "RB",
+          "round": 2,
+          "nth": 2
+        },
+        {
+          "pos": "RB",
+          "round": 3,
+          "nth": 3
+        },
+        {
+          "pos": "WR",
+          "round": 4,
+          "nth": 2
+        },
+        {
+          "pos": "WR",
+          "round": 4,
+          "nth": 3
+        },
+        {
+          "pos": "QB",
+          "round": 5,
+          "nth": 1
+        },
+        {
+          "pos": "WR",
+          "round": 5,
+          "nth": 4
+        },
+        {
+          "pos": "TE",
+          "round": 6,
+          "nth": 1
+        },
+        {
+          "pos": "WR",
+          "round": 7,
+          "nth": 5
+        },
+        {
+          "pos": "QB",
+          "round": 8,
+          "nth": 2
+        },
+        {
+          "pos": "QB",
+          "round": 8,
+          "nth": 3
+        },
+        {
+          "pos": "WR",
+          "round": 9,
+          "nth": 6
+        },
+        {
+          "pos": "WR",
+          "round": 9,
+          "nth": 7
+        },
+        {
+          "pos": "TE",
+          "round": 10,
+          "nth": 2
+        },
+        {
+          "pos": "WR",
+          "round": 11,
+          "nth": 8
+        },
+        {
+          "pos": "TE",
+          "round": 12,
+          "nth": 3
+        },
+        {
+          "pos": "WR",
+          "round": 12,
+          "nth": 9
+        }
+      ],
+      "synopsis": "A WR-dominant 3QB/3RB/9WR/3TE team that started with a WR in round 1, took QB early in round 5, and grabbed TE in the sweet spot (round 6). Ran a lighter rb approach (3 total). Note: this build historically advances at only 13.6% across 2,345 teams \u2014 below average.",
+      "isAtypical": true,
+      "recommendWarning": "This 3-3-9-3 build advances at only 13.6% historically \u2014 below the 16.7% average. While this team made the finals, we don't recommend targeting this build as it typically underperforms.",
+      "buildAdvanceRate": 13.6,
+      "buildTotalTeams": 2345,
+      "draftSpeed": "Slow"
+    },
+    {
+      "id": 20,
+      "season": 3,
+      "seasonLabel": "BBM III",
+      "year": 2022,
+      "buildCode": "4-5-6-3",
+      "buildLabel": "4QB / 5RB / 6WR / 3TE",
+      "qb": 4,
+      "rb": 5,
+      "wr": 6,
+      "te": 3,
+      "picks": [
+        {
+          "pos": "RB",
+          "round": 1,
+          "nth": 1
+        },
+        {
+          "pos": "WR",
+          "round": 1,
+          "nth": 1
+        },
+        {
+          "pos": "RB",
+          "round": 2,
+          "nth": 2
+        },
+        {
+          "pos": "WR",
+          "round": 3,
+          "nth": 2
+        },
+        {
+          "pos": "QB",
+          "round": 4,
+          "nth": 1
+        },
+        {
+          "pos": "TE",
+          "round": 4,
+          "nth": 1
+        },
+        {
+          "pos": "TE",
+          "round": 5,
+          "nth": 2
+        },
+        {
+          "pos": "WR",
+          "round": 5,
+          "nth": 3
+        },
+        {
+          "pos": "QB",
+          "round": 6,
+          "nth": 2
+        },
+        {
+          "pos": "WR",
+          "round": 7,
+          "nth": 4
+        },
+        {
+          "pos": "RB",
+          "round": 8,
+          "nth": 3
+        },
+        {
+          "pos": "WR",
+          "round": 8,
+          "nth": 5
+        },
+        {
+          "pos": "RB",
+          "round": 9,
+          "nth": 4
+        },
+        {
+          "pos": "WR",
+          "round": 9,
+          "nth": 6
+        },
+        {
+          "pos": "QB",
+          "round": 10,
+          "nth": 3
+        },
+        {
+          "pos": "RB",
+          "round": 11,
+          "nth": 5
+        },
+        {
+          "pos": "QB",
+          "round": 12,
+          "nth": 4
+        },
+        {
+          "pos": "TE",
+          "round": 12,
+          "nth": 3
+        }
+      ],
+      "synopsis": "A balanced 4QB/5RB/6WR/3TE team that started with a WR in round 1, took QB early in round 4, and grabbed TE in the sweet spot (round 4). Built a solid rb floor (5 total). This build sits near the 16.7% average (16.9% across 11,035 teams).",
+      "isAtypical": false,
+      "recommendWarning": null,
+      "buildAdvanceRate": 16.9,
+      "buildTotalTeams": 11035,
+      "draftSpeed": "Slow"
+    }
+  ],
+  "BBM4": [
+    {
+      "id": 1,
+      "season": 4,
+      "seasonLabel": "BBM IV",
+      "year": 2023,
+      "buildCode": "3-5-7-3",
+      "buildLabel": "3QB / 5RB / 7WR / 3TE",
+      "qb": 3,
+      "rb": 5,
+      "wr": 7,
+      "te": 3,
+      "picks": [
+        {
+          "pos": "WR",
+          "round": 1,
+          "nth": 1
+        },
+        {
+          "pos": "WR",
+          "round": 1,
+          "nth": 2
+        },
+        {
+          "pos": "WR",
+          "round": 2,
+          "nth": 3
+        },
+        {
+          "pos": "RB",
+          "round": 3,
+          "nth": 1
+        },
+        {
+          "pos": "RB",
+          "round": 4,
+          "nth": 2
+        },
+        {
+          "pos": "TE",
+          "round": 4,
+          "nth": 1
+        },
+        {
+          "pos": "WR",
+          "round": 5,
+          "nth": 4
+        },
+        {
+          "pos": "WR",
+          "round": 5,
+          "nth": 5
+        },
+        {
+          "pos": "QB",
+          "round": 6,
+          "nth": 1
+        },
+        {
+          "pos": "RB",
+          "round": 7,
+          "nth": 3
+        },
+        {
+          "pos": "QB",
+          "round": 8,
+          "nth": 2
+        },
+        {
+          "pos": "RB",
+          "round": 8,
+          "nth": 4
+        },
+        {
+          "pos": "TE",
+          "round": 9,
+          "nth": 2
+        },
+        {
+          "pos": "WR",
+          "round": 9,
+          "nth": 6
+        },
+        {
+          "pos": "RB",
+          "round": 10,
+          "nth": 5
+        },
+        {
+          "pos": "TE",
+          "round": 11,
+          "nth": 3
+        },
+        {
+          "pos": "QB",
+          "round": 12,
+          "nth": 3
+        },
+        {
+          "pos": "WR",
+          "round": 12,
+          "nth": 7
+        }
+      ],
+      "synopsis": "A WR-heavy 3QB/5RB/7WR/3TE team that went WR-WR in rounds 1-2, hit the prime QB window in round 6, and grabbed TE in the sweet spot (round 4). Built a solid rb floor (5 total). Historically strong at 18.3% playoff rate (219,630 teams).",
+      "isAtypical": false,
+      "recommendWarning": null,
+      "buildAdvanceRate": 18.3,
+      "buildTotalTeams": 219630,
+      "draftSpeed": "Fast"
+    },
+    {
+      "id": 2,
+      "season": 4,
+      "seasonLabel": "BBM IV",
+      "year": 2023,
+      "buildCode": "2-5-8-3",
+      "buildLabel": "2QB / 5RB / 8WR / 3TE",
+      "qb": 2,
+      "rb": 5,
+      "wr": 8,
+      "te": 3,
+      "picks": [
+        {
+          "pos": "RB",
+          "round": 1,
+          "nth": 1
+        },
+        {
+          "pos": "QB",
+          "round": 2,
+          "nth": 1
+        },
+        {
+          "pos": "WR",
+          "round": 2,
+          "nth": 1
+        },
+        {
+          "pos": "QB",
+          "round": 3,
+          "nth": 2
+        },
+        {
+          "pos": "RB",
+          "round": 3,
+          "nth": 2
+        },
+        {
+          "pos": "WR",
+          "round": 4,
+          "nth": 2
+        },
+        {
+          "pos": "WR",
+          "round": 5,
+          "nth": 3
+        },
+        {
+          "pos": "RB",
+          "round": 6,
+          "nth": 3
+        },
+        {
+          "pos": "WR",
+          "round": 6,
+          "nth": 4
+        },
+        {
+          "pos": "TE",
+          "round": 7,
+          "nth": 1
+        },
+        {
+          "pos": "WR",
+          "round": 7,
+          "nth": 5
+        },
+        {
+          "pos": "WR",
+          "round": 8,
+          "nth": 6
+        },
+        {
+          "pos": "TE",
+          "round": 9,
+          "nth": 2
+        },
+        {
+          "pos": "RB",
+          "round": 10,
+          "nth": 4
+        },
+        {
+          "pos": "WR",
+          "round": 10,
+          "nth": 7
+        },
+        {
+          "pos": "RB",
+          "round": 11,
+          "nth": 5
+        },
+        {
+          "pos": "WR",
+          "round": 11,
+          "nth": 8
+        },
+        {
+          "pos": "TE",
+          "round": 12,
+          "nth": 3
+        }
+      ],
+      "synopsis": "A WR-heavy 2QB/5RB/8WR/3TE team that opened with WR in round 2, took QB early in round 2, and streamed TE late (round 7). Built a solid rb floor (5 total). Historically strong at 17.9% playoff rate (241,245 teams).",
+      "isAtypical": false,
+      "recommendWarning": null,
+      "buildAdvanceRate": 17.9,
+      "buildTotalTeams": 241245,
+      "draftSpeed": "Fast"
+    },
+    {
+      "id": 3,
+      "season": 4,
+      "seasonLabel": "BBM IV",
+      "year": 2023,
+      "buildCode": "2-6-7-3",
+      "buildLabel": "2QB / 6RB / 7WR / 3TE",
+      "qb": 2,
+      "rb": 6,
+      "wr": 7,
+      "te": 3,
+      "picks": [
+        {
+          "pos": "RB",
+          "round": 1,
+          "nth": 1
+        },
+        {
+          "pos": "QB",
+          "round": 2,
+          "nth": 1
+        },
+        {
+          "pos": "WR",
+          "round": 2,
+          "nth": 1
+        },
+        {
+          "pos": "WR",
+          "round": 3,
+          "nth": 2
+        },
+        {
+          "pos": "WR",
+          "round": 3,
+          "nth": 3
+        },
+        {
+          "pos": "RB",
+          "round": 4,
+          "nth": 2
+        },
+        {
+          "pos": "WR",
+          "round": 5,
+          "nth": 4
+        },
+        {
+          "pos": "RB",
+          "round": 6,
+          "nth": 3
+        },
+        {
+          "pos": "RB",
+          "round": 6,
+          "nth": 4
+        },
+        {
+          "pos": "RB",
+          "round": 7,
+          "nth": 5
+        },
+        {
+          "pos": "TE",
+          "round": 7,
+          "nth": 1
+        },
+        {
+          "pos": "QB",
+          "round": 8,
+          "nth": 2
+        },
+        {
+          "pos": "TE",
+          "round": 9,
+          "nth": 2
+        },
+        {
+          "pos": "WR",
+          "round": 10,
+          "nth": 5
+        },
+        {
+          "pos": "WR",
+          "round": 10,
+          "nth": 6
+        },
+        {
+          "pos": "TE",
+          "round": 11,
+          "nth": 3
+        },
+        {
+          "pos": "WR",
+          "round": 11,
+          "nth": 7
+        },
+        {
+          "pos": "RB",
+          "round": 12,
+          "nth": 6
+        }
+      ],
+      "synopsis": "A WR-heavy 2QB/6RB/7WR/3TE team that opened with WR in round 2, took QB early in round 2, and streamed TE late (round 7). Loaded up on rb depth (6 total). Historically strong at 18.1% playoff rate (170,800 teams).",
+      "isAtypical": false,
+      "recommendWarning": null,
+      "buildAdvanceRate": 18.1,
+      "buildTotalTeams": 170800,
+      "draftSpeed": "Fast"
+    },
+    {
+      "id": 4,
+      "season": 4,
+      "seasonLabel": "BBM IV",
+      "year": 2023,
+      "buildCode": "2-6-8-2",
+      "buildLabel": "2QB / 6RB / 8WR / 2TE",
+      "qb": 2,
+      "rb": 6,
+      "wr": 8,
+      "te": 2,
+      "picks": [
+        {
+          "pos": "RB",
+          "round": 1,
+          "nth": 1
+        },
+        {
+          "pos": "QB",
+          "round": 2,
+          "nth": 1
+        },
+        {
+          "pos": "WR",
+          "round": 2,
+          "nth": 1
+        },
+        {
+          "pos": "WR",
+          "round": 3,
+          "nth": 2
+        },
+        {
+          "pos": "WR",
+          "round": 3,
+          "nth": 3
+        },
+        {
+          "pos": "TE",
+          "round": 4,
+          "nth": 1
+        },
+        {
+          "pos": "WR",
+          "round": 5,
+          "nth": 4
+        },
+        {
+          "pos": "RB",
+          "round": 6,
+          "nth": 2
+        },
+        {
+          "pos": "WR",
+          "round": 6,
+          "nth": 5
+        },
+        {
+          "pos": "RB",
+          "round": 7,
+          "nth": 3
+        },
+        {
+          "pos": "WR",
+          "round": 7,
+          "nth": 6
+        },
+        {
+          "pos": "QB",
+          "round": 8,
+          "nth": 2
+        },
+        {
+          "pos": "RB",
+          "round": 9,
+          "nth": 4
+        },
+        {
+          "pos": "TE",
+          "round": 10,
+          "nth": 2
+        },
+        {
+          "pos": "WR",
+          "round": 10,
+          "nth": 7
+        },
+        {
+          "pos": "RB",
+          "round": 11,
+          "nth": 5
+        },
+        {
+          "pos": "WR",
+          "round": 11,
+          "nth": 8
+        },
+        {
+          "pos": "RB",
+          "round": 12,
+          "nth": 6
+        }
+      ],
+      "synopsis": "A WR-heavy 2QB/6RB/8WR/2TE team that opened with WR in round 2, took QB early in round 2, and grabbed TE in the sweet spot (round 4). Loaded up on rb depth (6 total). This build sits near the 16.7% average (15.9% across 282,847 teams).",
+      "isAtypical": false,
+      "recommendWarning": null,
+      "buildAdvanceRate": 15.9,
+      "buildTotalTeams": 282847,
+      "draftSpeed": "Fast"
+    },
+    {
+      "id": 5,
+      "season": 4,
+      "seasonLabel": "BBM IV",
+      "year": 2023,
+      "buildCode": "3-6-7-2",
+      "buildLabel": "3QB / 6RB / 7WR / 2TE",
+      "qb": 3,
+      "rb": 6,
+      "wr": 7,
+      "te": 2,
+      "picks": [
+        {
+          "pos": "WR",
+          "round": 1,
+          "nth": 1
+        },
+        {
+          "pos": "WR",
+          "round": 1,
+          "nth": 2
+        },
+        {
+          "pos": "WR",
+          "round": 2,
+          "nth": 3
+        },
+        {
+          "pos": "WR",
+          "round": 3,
+          "nth": 4
+        },
+        {
+          "pos": "TE",
+          "round": 4,
+          "nth": 1
+        },
+        {
+          "pos": "WR",
+          "round": 4,
+          "nth": 5
+        },
+        {
+          "pos": "RB",
+          "round": 5,
+          "nth": 1
+        },
+        {
+          "pos": "RB",
+          "round": 5,
+          "nth": 2
+        },
+        {
+          "pos": "QB",
+          "round": 6,
+          "nth": 1
+        },
+        {
+          "pos": "RB",
+          "round": 7,
+          "nth": 3
+        },
+        {
+          "pos": "RB",
+          "round": 8,
+          "nth": 4
+        },
+        {
+          "pos": "TE",
+          "round": 8,
+          "nth": 2
+        },
+        {
+          "pos": "QB",
+          "round": 9,
+          "nth": 2
+        },
+        {
+          "pos": "RB",
+          "round": 9,
+          "nth": 5
+        },
+        {
+          "pos": "WR",
+          "round": 10,
+          "nth": 6
+        },
+        {
+          "pos": "QB",
+          "round": 11,
+          "nth": 3
+        },
+        {
+          "pos": "RB",
+          "round": 12,
+          "nth": 6
+        },
+        {
+          "pos": "WR",
+          "round": 12,
+          "nth": 7
+        }
+      ],
+      "synopsis": "A WR-heavy 3QB/6RB/7WR/2TE team that went WR-WR in rounds 1-2, hit the prime QB window in round 6, and grabbed TE in the sweet spot (round 4). Loaded up on rb depth (6 total). This build sits near the 16.7% average (16.4% across 149,282 teams).",
+      "isAtypical": false,
+      "recommendWarning": null,
+      "buildAdvanceRate": 16.4,
+      "buildTotalTeams": 149282,
+      "draftSpeed": "Fast"
+    },
+    {
+      "id": 6,
+      "season": 4,
+      "seasonLabel": "BBM IV",
+      "year": 2023,
+      "buildCode": "3-5-8-2",
+      "buildLabel": "3QB / 5RB / 8WR / 2TE",
+      "qb": 3,
+      "rb": 5,
+      "wr": 8,
+      "te": 2,
+      "picks": [
+        {
+          "pos": "RB",
+          "round": 1,
+          "nth": 1
+        },
+        {
+          "pos": "RB",
+          "round": 2,
+          "nth": 2
+        },
+        {
+          "pos": "RB",
+          "round": 2,
+          "nth": 3
+        },
+        {
+          "pos": "RB",
+          "round": 3,
+          "nth": 4
+        },
+        {
+          "pos": "WR",
+          "round": 3,
+          "nth": 1
+        },
+        {
+          "pos": "WR",
+          "round": 4,
+          "nth": 2
+        },
+        {
+          "pos": "TE",
+          "round": 5,
+          "nth": 1
+        },
+        {
+          "pos": "RB",
+          "round": 6,
+          "nth": 5
+        },
+        {
+          "pos": "WR",
+          "round": 6,
+          "nth": 3
+        },
+        {
+          "pos": "TE",
+          "round": 7,
+          "nth": 2
+        },
+        {
+          "pos": "WR",
+          "round": 7,
+          "nth": 4
+        },
+        {
+          "pos": "WR",
+          "round": 8,
+          "nth": 5
+        },
+        {
+          "pos": "WR",
+          "round": 9,
+          "nth": 6
+        },
+        {
+          "pos": "QB",
+          "round": 10,
+          "nth": 1
+        },
+        {
+          "pos": "WR",
+          "round": 10,
+          "nth": 7
+        },
+        {
+          "pos": "QB",
+          "round": 11,
+          "nth": 2
+        },
+        {
+          "pos": "WR",
+          "round": 11,
+          "nth": 8
+        },
+        {
+          "pos": "QB",
+          "round": 12,
+          "nth": 3
+        }
+      ],
+      "synopsis": "A WR-heavy 3QB/5RB/8WR/2TE team that opened with WR in round 3, hit the prime QB window in round 10, and grabbed TE in the sweet spot (round 5). Built a solid rb floor (5 total). This build sits near the 16.7% average (16.2% across 205,930 teams).",
+      "isAtypical": false,
+      "recommendWarning": null,
+      "buildAdvanceRate": 16.2,
+      "buildTotalTeams": 205930,
+      "draftSpeed": "Fast"
+    },
+    {
+      "id": 7,
+      "season": 4,
+      "seasonLabel": "BBM IV",
+      "year": 2023,
+      "buildCode": "3-6-6-3",
+      "buildLabel": "3QB / 6RB / 6WR / 3TE",
+      "qb": 3,
+      "rb": 6,
+      "wr": 6,
+      "te": 3,
+      "picks": [
+        {
+          "pos": "WR",
+          "round": 1,
+          "nth": 1
+        },
+        {
+          "pos": "WR",
+          "round": 1,
+          "nth": 2
+        },
+        {
+          "pos": "QB",
+          "round": 2,
+          "nth": 1
+        },
+        {
+          "pos": "RB",
+          "round": 3,
+          "nth": 1
+        },
+        {
+          "pos": "TE",
+          "round": 4,
+          "nth": 1
+        },
+        {
+          "pos": "WR",
+          "round": 4,
+          "nth": 3
+        },
+        {
+          "pos": "RB",
+          "round": 5,
+          "nth": 2
+        },
+        {
+          "pos": "WR",
+          "round": 5,
+          "nth": 4
+        },
+        {
+          "pos": "QB",
+          "round": 6,
+          "nth": 2
+        },
+        {
+          "pos": "RB",
+          "round": 7,
+          "nth": 3
+        },
+        {
+          "pos": "RB",
+          "round": 8,
+          "nth": 4
+        },
+        {
+          "pos": "WR",
+          "round": 8,
+          "nth": 5
+        },
+        {
+          "pos": "QB",
+          "round": 9,
+          "nth": 3
+        },
+        {
+          "pos": "WR",
+          "round": 9,
+          "nth": 6
+        },
+        {
+          "pos": "RB",
+          "round": 10,
+          "nth": 5
+        },
+        {
+          "pos": "TE",
+          "round": 11,
+          "nth": 2
+        },
+        {
+          "pos": "RB",
+          "round": 12,
+          "nth": 6
+        },
+        {
+          "pos": "TE",
+          "round": 12,
+          "nth": 3
+        }
+      ],
+      "synopsis": "A balanced 3QB/6RB/6WR/3TE team that went WR-WR in rounds 1-2, took QB early in round 2, and grabbed TE in the sweet spot (round 4). Loaded up on rb depth (6 total). Historically strong at 17.4% playoff rate (77,617 teams).",
+      "isAtypical": false,
+      "recommendWarning": null,
+      "buildAdvanceRate": 17.4,
+      "buildTotalTeams": 77617,
+      "draftSpeed": "Fast"
+    },
+    {
+      "id": 8,
+      "season": 4,
+      "seasonLabel": "BBM IV",
+      "year": 2023,
+      "buildCode": "2-5-9-2",
+      "buildLabel": "2QB / 5RB / 9WR / 2TE",
+      "qb": 2,
+      "rb": 5,
+      "wr": 9,
+      "te": 2,
+      "picks": [
+        {
+          "pos": "RB",
+          "round": 1,
+          "nth": 1
+        },
+        {
+          "pos": "QB",
+          "round": 2,
+          "nth": 1
+        },
+        {
+          "pos": "WR",
+          "round": 2,
+          "nth": 1
+        },
+        {
+          "pos": "WR",
+          "round": 3,
+          "nth": 2
+        },
+        {
+          "pos": "WR",
+          "round": 3,
+          "nth": 3
+        },
+        {
+          "pos": "RB",
+          "round": 4,
+          "nth": 2
+        },
+        {
+          "pos": "RB",
+          "round": 5,
+          "nth": 3
+        },
+        {
+          "pos": "WR",
+          "round": 6,
+          "nth": 4
+        },
+        {
+          "pos": "WR",
+          "round": 6,
+          "nth": 5
+        },
+        {
+          "pos": "RB",
+          "round": 7,
+          "nth": 4
+        },
+        {
+          "pos": "WR",
+          "round": 7,
+          "nth": 6
+        },
+        {
+          "pos": "TE",
+          "round": 8,
+          "nth": 1
+        },
+        {
+          "pos": "WR",
+          "round": 9,
+          "nth": 7
+        },
+        {
+          "pos": "RB",
+          "round": 10,
+          "nth": 5
+        },
+        {
+          "pos": "TE",
+          "round": 10,
+          "nth": 2
+        },
+        {
+          "pos": "QB",
+          "round": 11,
+          "nth": 2
+        },
+        {
+          "pos": "WR",
+          "round": 11,
+          "nth": 8
+        },
+        {
+          "pos": "WR",
+          "round": 12,
+          "nth": 9
+        }
+      ],
+      "synopsis": "A WR-dominant 2QB/5RB/9WR/2TE team that opened with WR in round 2, took QB early in round 2, and streamed TE late (round 8). Built a solid rb floor (5 total). This build sits near the 16.7% average (15.9% across 176,053 teams).",
+      "isAtypical": false,
+      "recommendWarning": null,
+      "buildAdvanceRate": 15.9,
+      "buildTotalTeams": 176053,
+      "draftSpeed": "Fast"
+    },
+    {
+      "id": 9,
+      "season": 4,
+      "seasonLabel": "BBM IV",
+      "year": 2023,
+      "buildCode": "2-7-7-2",
+      "buildLabel": "2QB / 7RB / 7WR / 2TE",
+      "qb": 2,
+      "rb": 7,
+      "wr": 7,
+      "te": 2,
+      "picks": [
+        {
+          "pos": "RB",
+          "round": 1,
+          "nth": 1
+        },
+        {
+          "pos": "WR",
+          "round": 1,
+          "nth": 1
+        },
+        {
+          "pos": "WR",
+          "round": 2,
+          "nth": 2
+        },
+        {
+          "pos": "WR",
+          "round": 3,
+          "nth": 3
+        },
+        {
+          "pos": "TE",
+          "round": 4,
+          "nth": 1
+        },
+        {
+          "pos": "WR",
+          "round": 4,
+          "nth": 4
+        },
+        {
+          "pos": "RB",
+          "round": 5,
+          "nth": 2
+        },
+        {
+          "pos": "RB",
+          "round": 5,
+          "nth": 3
+        },
+        {
+          "pos": "QB",
+          "round": 6,
+          "nth": 1
+        },
+        {
+          "pos": "QB",
+          "round": 7,
+          "nth": 2
+        },
+        {
+          "pos": "RB",
+          "round": 8,
+          "nth": 4
+        },
+        {
+          "pos": "WR",
+          "round": 8,
+          "nth": 5
+        },
+        {
+          "pos": "RB",
+          "round": 9,
+          "nth": 5
+        },
+        {
+          "pos": "TE",
+          "round": 9,
+          "nth": 2
+        },
+        {
+          "pos": "RB",
+          "round": 10,
+          "nth": 6
+        },
+        {
+          "pos": "WR",
+          "round": 11,
+          "nth": 6
+        },
+        {
+          "pos": "RB",
+          "round": 12,
+          "nth": 7
+        },
+        {
+          "pos": "WR",
+          "round": 12,
+          "nth": 7
+        }
+      ],
+      "synopsis": "A WR-heavy 2QB/7RB/7WR/2TE team that went WR-WR in rounds 1-2, hit the prime QB window in round 6, and grabbed TE in the sweet spot (round 4). Loaded up on rb depth (7 total). This build sits near the 16.7% average (15.6% across 84,373 teams).",
+      "isAtypical": false,
+      "recommendWarning": null,
+      "buildAdvanceRate": 15.6,
+      "buildTotalTeams": 84373,
+      "draftSpeed": "Fast"
+    },
+    {
+      "id": 10,
+      "season": 4,
+      "seasonLabel": "BBM IV",
+      "year": 2023,
+      "buildCode": "3-4-8-3",
+      "buildLabel": "3QB / 4RB / 8WR / 3TE",
+      "qb": 3,
+      "rb": 4,
+      "wr": 8,
+      "te": 3,
+      "picks": [
+        {
+          "pos": "QB",
+          "round": 1,
+          "nth": 1
+        },
+        {
+          "pos": "WR",
+          "round": 1,
+          "nth": 1
+        },
+        {
+          "pos": "WR",
+          "round": 2,
+          "nth": 2
+        },
+        {
+          "pos": "WR",
+          "round": 3,
+          "nth": 3
+        },
+        {
+          "pos": "RB",
+          "round": 4,
+          "nth": 1
+        },
+        {
+          "pos": "WR",
+          "round": 4,
+          "nth": 4
+        },
+        {
+          "pos": "RB",
+          "round": 5,
+          "nth": 2
+        },
+        {
+          "pos": "TE",
+          "round": 5,
+          "nth": 1
+        },
+        {
+          "pos": "TE",
+          "round": 6,
+          "nth": 2
+        },
+        {
+          "pos": "RB",
+          "round": 7,
+          "nth": 3
+        },
+        {
+          "pos": "RB",
+          "round": 8,
+          "nth": 4
+        },
+        {
+          "pos": "WR",
+          "round": 8,
+          "nth": 5
+        },
+        {
+          "pos": "TE",
+          "round": 9,
+          "nth": 3
+        },
+        {
+          "pos": "WR",
+          "round": 9,
+          "nth": 6
+        },
+        {
+          "pos": "WR",
+          "round": 10,
+          "nth": 7
+        },
+        {
+          "pos": "QB",
+          "round": 11,
+          "nth": 2
+        },
+        {
+          "pos": "QB",
+          "round": 12,
+          "nth": 3
+        },
+        {
+          "pos": "WR",
+          "round": 12,
+          "nth": 8
+        }
+      ],
+      "synopsis": "A WR-heavy 3QB/4RB/8WR/3TE team that went WR-WR in rounds 1-2, took QB early in round 1, and grabbed TE in the sweet spot (round 5). Built a solid rb floor (4 total). This build sits near the 16.7% average (16.8% across 49,805 teams).",
+      "isAtypical": false,
+      "recommendWarning": null,
+      "buildAdvanceRate": 16.8,
+      "buildTotalTeams": 49805,
+      "draftSpeed": "Fast"
+    },
+    {
+      "id": 11,
+      "season": 4,
+      "seasonLabel": "BBM IV",
+      "year": 2023,
+      "buildCode": "3-7-6-2",
+      "buildLabel": "3QB / 7RB / 6WR / 2TE",
+      "qb": 3,
+      "rb": 7,
+      "wr": 6,
+      "te": 2,
+      "picks": [
+        {
+          "pos": "RB",
+          "round": 1,
+          "nth": 1
+        },
+        {
+          "pos": "RB",
+          "round": 2,
+          "nth": 2
+        },
+        {
+          "pos": "WR",
+          "round": 2,
+          "nth": 1
+        },
+        {
+          "pos": "RB",
+          "round": 3,
+          "nth": 3
+        },
+        {
+          "pos": "WR",
+          "round": 3,
+          "nth": 2
+        },
+        {
+          "pos": "RB",
+          "round": 4,
+          "nth": 4
+        },
+        {
+          "pos": "RB",
+          "round": 5,
+          "nth": 5
+        },
+        {
+          "pos": "WR",
+          "round": 6,
+          "nth": 3
+        },
+        {
+          "pos": "WR",
+          "round": 6,
+          "nth": 4
+        },
+        {
+          "pos": "QB",
+          "round": 7,
+          "nth": 1
+        },
+        {
+          "pos": "TE",
+          "round": 7,
+          "nth": 1
+        },
+        {
+          "pos": "QB",
+          "round": 8,
+          "nth": 2
+        },
+        {
+          "pos": "TE",
+          "round": 9,
+          "nth": 2
+        },
+        {
+          "pos": "QB",
+          "round": 10,
+          "nth": 3
+        },
+        {
+          "pos": "RB",
+          "round": 10,
+          "nth": 6
+        },
+        {
+          "pos": "RB",
+          "round": 11,
+          "nth": 7
+        },
+        {
+          "pos": "WR",
+          "round": 11,
+          "nth": 5
+        },
+        {
+          "pos": "WR",
+          "round": 12,
+          "nth": 6
+        }
+      ],
+      "synopsis": "A balanced 3QB/7RB/6WR/2TE team that opened with WR in round 2, hit the prime QB window in round 7, and streamed TE late (round 7). Loaded up on rb depth (7 total). This build sits near the 16.7% average (15.7% across 20,533 teams).",
+      "isAtypical": false,
+      "recommendWarning": null,
+      "buildAdvanceRate": 15.7,
+      "buildTotalTeams": 20533,
+      "draftSpeed": "Fast"
+    },
+    {
+      "id": 12,
+      "season": 4,
+      "seasonLabel": "BBM IV",
+      "year": 2023,
+      "buildCode": "2-4-9-3",
+      "buildLabel": "2QB / 4RB / 9WR / 3TE",
+      "qb": 2,
+      "rb": 4,
+      "wr": 9,
+      "te": 3,
+      "picks": [
+        {
+          "pos": "RB",
+          "round": 1,
+          "nth": 1
+        },
+        {
+          "pos": "QB",
+          "round": 2,
+          "nth": 1
+        },
+        {
+          "pos": "WR",
+          "round": 2,
+          "nth": 1
+        },
+        {
+          "pos": "RB",
+          "round": 3,
+          "nth": 2
+        },
+        {
+          "pos": "WR",
+          "round": 3,
+          "nth": 2
+        },
+        {
+          "pos": "TE",
+          "round": 4,
+          "nth": 1
+        },
+        {
+          "pos": "WR",
+          "round": 5,
+          "nth": 3
+        },
+        {
+          "pos": "RB",
+          "round": 6,
+          "nth": 3
+        },
+        {
+          "pos": "RB",
+          "round": 6,
+          "nth": 4
+        },
+        {
+          "pos": "WR",
+          "round": 7,
+          "nth": 4
+        },
+        {
+          "pos": "WR",
+          "round": 7,
+          "nth": 5
+        },
+        {
+          "pos": "WR",
+          "round": 8,
+          "nth": 6
+        },
+        {
+          "pos": "QB",
+          "round": 9,
+          "nth": 2
+        },
+        {
+          "pos": "TE",
+          "round": 10,
+          "nth": 2
+        },
+        {
+          "pos": "WR",
+          "round": 10,
+          "nth": 7
+        },
+        {
+          "pos": "TE",
+          "round": 11,
+          "nth": 3
+        },
+        {
+          "pos": "WR",
+          "round": 11,
+          "nth": 8
+        },
+        {
+          "pos": "WR",
+          "round": 12,
+          "nth": 9
+        }
+      ],
+      "synopsis": "A WR-dominant 2QB/4RB/9WR/3TE team that opened with WR in round 2, took QB early in round 2, and grabbed TE in the sweet spot (round 4). Built a solid rb floor (4 total). This build sits near the 16.7% average (16.7% across 35,835 teams).",
+      "isAtypical": false,
+      "recommendWarning": null,
+      "buildAdvanceRate": 16.7,
+      "buildTotalTeams": 35835,
+      "draftSpeed": "Fast"
+    },
+    {
+      "id": 13,
+      "season": 4,
+      "seasonLabel": "BBM IV",
+      "year": 2023,
+      "buildCode": "2-7-6-3",
+      "buildLabel": "2QB / 7RB / 6WR / 3TE",
+      "qb": 2,
+      "rb": 7,
+      "wr": 6,
+      "te": 3,
+      "picks": [
+        {
+          "pos": "WR",
+          "round": 1,
+          "nth": 1
+        },
+        {
+          "pos": "WR",
+          "round": 1,
+          "nth": 2
+        },
+        {
+          "pos": "RB",
+          "round": 2,
+          "nth": 1
+        },
+        {
+          "pos": "WR",
+          "round": 3,
+          "nth": 3
+        },
+        {
+          "pos": "RB",
+          "round": 4,
+          "nth": 2
+        },
+        {
+          "pos": "WR",
+          "round": 4,
+          "nth": 4
+        },
+        {
+          "pos": "QB",
+          "round": 5,
+          "nth": 1
+        },
+        {
+          "pos": "RB",
+          "round": 5,
+          "nth": 3
+        },
+        {
+          "pos": "RB",
+          "round": 6,
+          "nth": 4
+        },
+        {
+          "pos": "RB",
+          "round": 7,
+          "nth": 5
+        },
+        {
+          "pos": "QB",
+          "round": 8,
+          "nth": 2
+        },
+        {
+          "pos": "TE",
+          "round": 8,
+          "nth": 1
+        },
+        {
+          "pos": "RB",
+          "round": 9,
+          "nth": 6
+        },
+        {
+          "pos": "TE",
+          "round": 9,
+          "nth": 2
+        },
+        {
+          "pos": "RB",
+          "round": 10,
+          "nth": 7
+        },
+        {
+          "pos": "WR",
+          "round": 11,
+          "nth": 5
+        },
+        {
+          "pos": "TE",
+          "round": 12,
+          "nth": 3
+        },
+        {
+          "pos": "WR",
+          "round": 12,
+          "nth": 6
+        }
+      ],
+      "synopsis": "A balanced 2QB/7RB/6WR/3TE team that went WR-WR in rounds 1-2, took QB early in round 5, and streamed TE late (round 8). Loaded up on rb depth (7 total). This build sits near the 16.7% average (16.8% across 17,950 teams).",
+      "isAtypical": false,
+      "recommendWarning": null,
+      "buildAdvanceRate": 16.8,
+      "buildTotalTeams": 17950,
+      "draftSpeed": "Fast"
+    },
+    {
+      "id": 14,
+      "season": 4,
+      "seasonLabel": "BBM IV",
+      "year": 2023,
+      "buildCode": "3-5-6-4",
+      "buildLabel": "3QB / 5RB / 6WR / 4TE",
+      "qb": 3,
+      "rb": 5,
+      "wr": 6,
+      "te": 4,
+      "picks": [
+        {
+          "pos": "WR",
+          "round": 1,
+          "nth": 1
+        },
+        {
+          "pos": "WR",
+          "round": 1,
+          "nth": 2
+        },
+        {
+          "pos": "WR",
+          "round": 2,
+          "nth": 3
+        },
+        {
+          "pos": "WR",
+          "round": 3,
+          "nth": 4
+        },
+        {
+          "pos": "RB",
+          "round": 4,
+          "nth": 1
+        },
+        {
+          "pos": "TE",
+          "round": 4,
+          "nth": 1
+        },
+        {
+          "pos": "RB",
+          "round": 5,
+          "nth": 2
+        },
+        {
+          "pos": "RB",
+          "round": 5,
+          "nth": 3
+        },
+        {
+          "pos": "QB",
+          "round": 6,
+          "nth": 1
+        },
+        {
+          "pos": "QB",
+          "round": 7,
+          "nth": 2
+        },
+        {
+          "pos": "RB",
+          "round": 8,
+          "nth": 4
+        },
+        {
+          "pos": "WR",
+          "round": 8,
+          "nth": 5
+        },
+        {
+          "pos": "QB",
+          "round": 9,
+          "nth": 3
+        },
+        {
+          "pos": "TE",
+          "round": 9,
+          "nth": 2
+        },
+        {
+          "pos": "TE",
+          "round": 10,
+          "nth": 3
+        },
+        {
+          "pos": "RB",
+          "round": 11,
+          "nth": 5
+        },
+        {
+          "pos": "TE",
+          "round": 12,
+          "nth": 4
+        },
+        {
+          "pos": "WR",
+          "round": 12,
+          "nth": 6
+        }
+      ],
+      "synopsis": "A balanced 3QB/5RB/6WR/4TE team that went WR-WR in rounds 1-2, hit the prime QB window in round 6, and grabbed TE in the sweet spot (round 4). Built a solid rb floor (5 total). Historically strong at 17.2% playoff rate (8,670 teams).",
+      "isAtypical": false,
+      "recommendWarning": null,
+      "buildAdvanceRate": 17.2,
+      "buildTotalTeams": 8670,
+      "draftSpeed": "Fast"
+    },
+    {
+      "id": 15,
+      "season": 4,
+      "seasonLabel": "BBM IV",
+      "year": 2023,
+      "buildCode": "4-5-7-2",
+      "buildLabel": "4QB / 5RB / 7WR / 2TE",
+      "qb": 4,
+      "rb": 5,
+      "wr": 7,
+      "te": 2,
+      "picks": [
+        {
+          "pos": "RB",
+          "round": 1,
+          "nth": 1
+        },
+        {
+          "pos": "RB",
+          "round": 2,
+          "nth": 2
+        },
+        {
+          "pos": "WR",
+          "round": 2,
+          "nth": 1
+        },
+        {
+          "pos": "WR",
+          "round": 3,
+          "nth": 2
+        },
+        {
+          "pos": "WR",
+          "round": 3,
+          "nth": 3
+        },
+        {
+          "pos": "WR",
+          "round": 4,
+          "nth": 4
+        },
+        {
+          "pos": "RB",
+          "round": 5,
+          "nth": 3
+        },
+        {
+          "pos": "RB",
+          "round": 6,
+          "nth": 4
+        },
+        {
+          "pos": "WR",
+          "round": 6,
+          "nth": 5
+        },
+        {
+          "pos": "QB",
+          "round": 7,
+          "nth": 1
+        },
+        {
+          "pos": "WR",
+          "round": 7,
+          "nth": 6
+        },
+        {
+          "pos": "TE",
+          "round": 8,
+          "nth": 1
+        },
+        {
+          "pos": "WR",
+          "round": 9,
+          "nth": 7
+        },
+        {
+          "pos": "QB",
+          "round": 10,
+          "nth": 2
+        },
+        {
+          "pos": "TE",
+          "round": 10,
+          "nth": 2
+        },
+        {
+          "pos": "QB",
+          "round": 11,
+          "nth": 3
+        },
+        {
+          "pos": "QB",
+          "round": 11,
+          "nth": 4
+        },
+        {
+          "pos": "RB",
+          "round": 12,
+          "nth": 5
+        }
+      ],
+      "synopsis": "A WR-heavy 4QB/5RB/7WR/2TE team that opened with WR in round 2, hit the prime QB window in round 7, and streamed TE late (round 8). Built a solid rb floor (5 total). This build sits near the 16.7% average (16.5% across 14,280 teams).",
+      "isAtypical": false,
+      "recommendWarning": null,
+      "buildAdvanceRate": 16.5,
+      "buildTotalTeams": 14280,
+      "draftSpeed": "Fast"
+    },
+    {
+      "id": 16,
+      "season": 4,
+      "seasonLabel": "BBM IV",
+      "year": 2023,
+      "buildCode": "3-4-9-2",
+      "buildLabel": "3QB / 4RB / 9WR / 2TE",
+      "qb": 3,
+      "rb": 4,
+      "wr": 9,
+      "te": 2,
+      "picks": [
+        {
+          "pos": "RB",
+          "round": 1,
+          "nth": 1
+        },
+        {
+          "pos": "QB",
+          "round": 2,
+          "nth": 1
+        },
+        {
+          "pos": "WR",
+          "round": 2,
+          "nth": 1
+        },
+        {
+          "pos": "WR",
+          "round": 3,
+          "nth": 2
+        },
+        {
+          "pos": "WR",
+          "round": 3,
+          "nth": 3
+        },
+        {
+          "pos": "WR",
+          "round": 4,
+          "nth": 4
+        },
+        {
+          "pos": "RB",
+          "round": 5,
+          "nth": 2
+        },
+        {
+          "pos": "RB",
+          "round": 6,
+          "nth": 3
+        },
+        {
+          "pos": "RB",
+          "round": 6,
+          "nth": 4
+        },
+        {
+          "pos": "TE",
+          "round": 7,
+          "nth": 1
+        },
+        {
+          "pos": "WR",
+          "round": 7,
+          "nth": 5
+        },
+        {
+          "pos": "WR",
+          "round": 8,
+          "nth": 6
+        },
+        {
+          "pos": "WR",
+          "round": 9,
+          "nth": 7
+        },
+        {
+          "pos": "TE",
+          "round": 10,
+          "nth": 2
+        },
+        {
+          "pos": "WR",
+          "round": 10,
+          "nth": 8
+        },
+        {
+          "pos": "QB",
+          "round": 11,
+          "nth": 2
+        },
+        {
+          "pos": "WR",
+          "round": 11,
+          "nth": 9
+        },
+        {
+          "pos": "QB",
+          "round": 12,
+          "nth": 3
+        }
+      ],
+      "synopsis": "A WR-dominant 3QB/4RB/9WR/2TE team that opened with WR in round 2, took QB early in round 2, and streamed TE late (round 7). Built a solid rb floor (4 total). Note: this build historically advances at only 15.3% across 34,781 teams \u2014 below average.",
+      "isAtypical": true,
+      "recommendWarning": "This 3-4-9-2 build advances at only 15.3% historically \u2014 below the 16.7% average. While this team made the finals, we don't recommend targeting this build as it typically underperforms.",
+      "buildAdvanceRate": 15.3,
+      "buildTotalTeams": 34781,
+      "draftSpeed": "Fast"
+    },
+    {
+      "id": 17,
+      "season": 4,
+      "seasonLabel": "BBM IV",
+      "year": 2023,
+      "buildCode": "2-5-7-4",
+      "buildLabel": "2QB / 5RB / 7WR / 4TE",
+      "qb": 2,
+      "rb": 5,
+      "wr": 7,
+      "te": 4,
+      "picks": [
+        {
+          "pos": "WR",
+          "round": 1,
+          "nth": 1
+        },
+        {
+          "pos": "WR",
+          "round": 1,
+          "nth": 2
+        },
+        {
+          "pos": "RB",
+          "round": 2,
+          "nth": 1
+        },
+        {
+          "pos": "RB",
+          "round": 3,
+          "nth": 2
+        },
+        {
+          "pos": "WR",
+          "round": 4,
+          "nth": 3
+        },
+        {
+          "pos": "WR",
+          "round": 4,
+          "nth": 4
+        },
+        {
+          "pos": "WR",
+          "round": 5,
+          "nth": 5
+        },
+        {
+          "pos": "WR",
+          "round": 5,
+          "nth": 6
+        },
+        {
+          "pos": "RB",
+          "round": 6,
+          "nth": 3
+        },
+        {
+          "pos": "QB",
+          "round": 7,
+          "nth": 1
+        },
+        {
+          "pos": "RB",
+          "round": 8,
+          "nth": 4
+        },
+        {
+          "pos": "TE",
+          "round": 8,
+          "nth": 1
+        },
+        {
+          "pos": "TE",
+          "round": 9,
+          "nth": 2
+        },
+        {
+          "pos": "TE",
+          "round": 9,
+          "nth": 3
+        },
+        {
+          "pos": "QB",
+          "round": 10,
+          "nth": 2
+        },
+        {
+          "pos": "RB",
+          "round": 11,
+          "nth": 5
+        },
+        {
+          "pos": "TE",
+          "round": 12,
+          "nth": 4
+        },
+        {
+          "pos": "WR",
+          "round": 12,
+          "nth": 7
+        }
+      ],
+      "synopsis": "A WR-heavy 2QB/5RB/7WR/4TE team that went WR-WR in rounds 1-2, hit the prime QB window in round 7, and streamed TE late (round 8). Built a solid rb floor (5 total). Historically strong at 18.2% playoff rate (12,637 teams).",
+      "isAtypical": false,
+      "recommendWarning": null,
+      "buildAdvanceRate": 18.2,
+      "buildTotalTeams": 12637,
+      "draftSpeed": "Fast"
+    },
+    {
+      "id": 18,
+      "season": 4,
+      "seasonLabel": "BBM IV",
+      "year": 2023,
+      "buildCode": "2-4-8-4",
+      "buildLabel": "2QB / 4RB / 8WR / 4TE",
+      "qb": 2,
+      "rb": 4,
+      "wr": 8,
+      "te": 4,
+      "picks": [
+        {
+          "pos": "RB",
+          "round": 1,
+          "nth": 1
+        },
+        {
+          "pos": "WR",
+          "round": 1,
+          "nth": 1
+        },
+        {
+          "pos": "RB",
+          "round": 2,
+          "nth": 2
+        },
+        {
+          "pos": "WR",
+          "round": 3,
+          "nth": 2
+        },
+        {
+          "pos": "WR",
+          "round": 4,
+          "nth": 3
+        },
+        {
+          "pos": "WR",
+          "round": 4,
+          "nth": 4
+        },
+        {
+          "pos": "RB",
+          "round": 5,
+          "nth": 3
+        },
+        {
+          "pos": "TE",
+          "round": 5,
+          "nth": 1
+        },
+        {
+          "pos": "QB",
+          "round": 6,
+          "nth": 1
+        },
+        {
+          "pos": "TE",
+          "round": 7,
+          "nth": 2
+        },
+        {
+          "pos": "TE",
+          "round": 8,
+          "nth": 3
+        },
+        {
+          "pos": "WR",
+          "round": 8,
+          "nth": 5
+        },
+        {
+          "pos": "QB",
+          "round": 9,
+          "nth": 2
+        },
+        {
+          "pos": "WR",
+          "round": 9,
+          "nth": 6
+        },
+        {
+          "pos": "RB",
+          "round": 10,
+          "nth": 4
+        },
+        {
+          "pos": "TE",
+          "round": 11,
+          "nth": 4
+        },
+        {
+          "pos": "WR",
+          "round": 12,
+          "nth": 7
+        },
+        {
+          "pos": "WR",
+          "round": 12,
+          "nth": 8
+        }
+      ],
+      "synopsis": "A WR-heavy 2QB/4RB/8WR/4TE team that started with a WR in round 1, hit the prime QB window in round 6, and grabbed TE in the sweet spot (round 5). Built a solid rb floor (4 total). Historically strong at 17.1% playoff rate (4,742 teams).",
+      "isAtypical": false,
+      "recommendWarning": null,
+      "buildAdvanceRate": 17.1,
+      "buildTotalTeams": 4742,
+      "draftSpeed": "Fast"
+    },
+    {
+      "id": 19,
+      "season": 4,
+      "seasonLabel": "BBM IV",
+      "year": 2023,
+      "buildCode": "4-4-7-3",
+      "buildLabel": "4QB / 4RB / 7WR / 3TE",
+      "qb": 4,
+      "rb": 4,
+      "wr": 7,
+      "te": 3,
+      "picks": [
+        {
+          "pos": "RB",
+          "round": 1,
+          "nth": 1
+        },
+        {
+          "pos": "WR",
+          "round": 2,
+          "nth": 1
+        },
+        {
+          "pos": "WR",
+          "round": 2,
+          "nth": 2
+        },
+        {
+          "pos": "WR",
+          "round": 3,
+          "nth": 3
+        },
+        {
+          "pos": "WR",
+          "round": 3,
+          "nth": 4
+        },
+        {
+          "pos": "WR",
+          "round": 4,
+          "nth": 5
+        },
+        {
+          "pos": "RB",
+          "round": 5,
+          "nth": 2
+        },
+        {
+          "pos": "QB",
+          "round": 6,
+          "nth": 1
+        },
+        {
+          "pos": "TE",
+          "round": 6,
+          "nth": 1
+        },
+        {
+          "pos": "RB",
+          "round": 7,
+          "nth": 3
+        },
+        {
+          "pos": "WR",
+          "round": 7,
+          "nth": 6
+        },
+        {
+          "pos": "QB",
+          "round": 8,
+          "nth": 2
+        },
+        {
+          "pos": "WR",
+          "round": 9,
+          "nth": 7
+        },
+        {
+          "pos": "QB",
+          "round": 10,
+          "nth": 3
+        },
+        {
+          "pos": "RB",
+          "round": 10,
+          "nth": 4
+        },
+        {
+          "pos": "QB",
+          "round": 11,
+          "nth": 4
+        },
+        {
+          "pos": "TE",
+          "round": 11,
+          "nth": 2
+        },
+        {
+          "pos": "TE",
+          "round": 12,
+          "nth": 3
+        }
+      ],
+      "synopsis": "A WR-heavy 4QB/4RB/7WR/3TE team that went WR-WR in rounds 1-2, hit the prime QB window in round 6, and grabbed TE in the sweet spot (round 6). Built a solid rb floor (4 total). This build sits near the 16.7% average (16.5% across 6,565 teams).",
+      "isAtypical": false,
+      "recommendWarning": null,
+      "buildAdvanceRate": 16.5,
+      "buildTotalTeams": 6565,
+      "draftSpeed": "Fast"
+    },
+    {
+      "id": 20,
+      "season": 4,
+      "seasonLabel": "BBM IV",
+      "year": 2023,
+      "buildCode": "4-5-5-4",
+      "buildLabel": "4QB / 5RB / 5WR / 4TE",
+      "qb": 4,
+      "rb": 5,
+      "wr": 5,
+      "te": 4,
+      "picks": [
+        {
+          "pos": "RB",
+          "round": 1,
+          "nth": 1
+        },
+        {
+          "pos": "RB",
+          "round": 2,
+          "nth": 2
+        },
+        {
+          "pos": "WR",
+          "round": 2,
+          "nth": 1
+        },
+        {
+          "pos": "QB",
+          "round": 3,
+          "nth": 1
+        },
+        {
+          "pos": "RB",
+          "round": 3,
+          "nth": 3
+        },
+        {
+          "pos": "WR",
+          "round": 4,
+          "nth": 2
+        },
+        {
+          "pos": "TE",
+          "round": 5,
+          "nth": 1
+        },
+        {
+          "pos": "RB",
+          "round": 6,
+          "nth": 4
+        },
+        {
+          "pos": "TE",
+          "round": 6,
+          "nth": 2
+        },
+        {
+          "pos": "QB",
+          "round": 7,
+          "nth": 2
+        },
+        {
+          "pos": "WR",
+          "round": 7,
+          "nth": 3
+        },
+        {
+          "pos": "QB",
+          "round": 8,
+          "nth": 3
+        },
+        {
+          "pos": "TE",
+          "round": 9,
+          "nth": 3
+        },
+        {
+          "pos": "QB",
+          "round": 10,
+          "nth": 4
+        },
+        {
+          "pos": "WR",
+          "round": 10,
+          "nth": 4
+        },
+        {
+          "pos": "TE",
+          "round": 11,
+          "nth": 4
+        },
+        {
+          "pos": "WR",
+          "round": 11,
+          "nth": 5
+        },
+        {
+          "pos": "RB",
+          "round": 12,
+          "nth": 5
+        }
+      ],
+      "synopsis": "A balanced 4QB/5RB/5WR/4TE team that opened with WR in round 2, took QB early in round 3, and grabbed TE in the sweet spot (round 5). Built a solid rb floor (5 total). Note: this build historically advances at only 13.2% across 1,623 teams \u2014 below average.",
+      "isAtypical": true,
+      "recommendWarning": "This 4-5-5-4 build advances at only 13.2% historically \u2014 below the 16.7% average. While this team made the finals, we don't recommend targeting this build as it typically underperforms.",
+      "buildAdvanceRate": 13.2,
+      "buildTotalTeams": 1623,
+      "draftSpeed": "Fast"
+    }
+  ],
+  "BBM5": [
+    {
+      "id": 1,
+      "season": 5,
+      "seasonLabel": "BBM V",
+      "year": 2024,
+      "buildCode": "3-5-7-3",
+      "buildLabel": "3QB / 5RB / 7WR / 3TE",
+      "qb": 3,
+      "rb": 5,
+      "wr": 7,
+      "te": 3,
+      "picks": [
+        {
+          "pos": "WR",
+          "round": 1,
+          "nth": 1
+        },
+        {
+          "pos": "RB",
+          "round": 2,
+          "nth": 1
+        },
+        {
+          "pos": "WR",
+          "round": 2,
+          "nth": 2
+        },
+        {
+          "pos": "RB",
+          "round": 3,
+          "nth": 2
+        },
+        {
+          "pos": "WR",
+          "round": 3,
+          "nth": 3
+        },
+        {
+          "pos": "WR",
+          "round": 4,
+          "nth": 4
+        },
+        {
+          "pos": "WR",
+          "round": 5,
+          "nth": 5
+        },
+        {
+          "pos": "QB",
+          "round": 6,
+          "nth": 1
+        },
+        {
+          "pos": "RB",
+          "round": 6,
+          "nth": 3
+        },
+        {
+          "pos": "QB",
+          "round": 7,
+          "nth": 2
+        },
+        {
+          "pos": "WR",
+          "round": 7,
+          "nth": 6
+        },
+        {
+          "pos": "WR",
+          "round": 8,
+          "nth": 7
+        },
+        {
+          "pos": "TE",
+          "round": 9,
+          "nth": 1
+        },
+        {
+          "pos": "RB",
+          "round": 10,
+          "nth": 4
+        },
+        {
+          "pos": "TE",
+          "round": 10,
+          "nth": 2
+        },
+        {
+          "pos": "RB",
+          "round": 11,
+          "nth": 5
+        },
+        {
+          "pos": "TE",
+          "round": 11,
+          "nth": 3
+        },
+        {
+          "pos": "QB",
+          "round": 12,
+          "nth": 3
+        }
+      ],
+      "synopsis": "A WR-heavy 3QB/5RB/7WR/3TE team that went WR-WR in rounds 1-2, hit the prime QB window in round 6, and streamed TE late (round 9). Built a solid rb floor (5 total). Historically strong at 18.3% playoff rate (219,630 teams).",
+      "isAtypical": false,
+      "recommendWarning": null,
+      "buildAdvanceRate": 18.3,
+      "buildTotalTeams": 219630,
+      "draftSpeed": "Fast"
+    },
+    {
+      "id": 2,
+      "season": 5,
+      "seasonLabel": "BBM V",
+      "year": 2024,
+      "buildCode": "2-5-8-3",
+      "buildLabel": "2QB / 5RB / 8WR / 3TE",
+      "qb": 2,
+      "rb": 5,
+      "wr": 8,
+      "te": 3,
+      "picks": [
+        {
+          "pos": "WR",
+          "round": 1,
+          "nth": 1
+        },
+        {
+          "pos": "RB",
+          "round": 2,
+          "nth": 1
+        },
+        {
+          "pos": "WR",
+          "round": 2,
+          "nth": 2
+        },
+        {
+          "pos": "RB",
+          "round": 3,
+          "nth": 2
+        },
+        {
+          "pos": "WR",
+          "round": 3,
+          "nth": 3
+        },
+        {
+          "pos": "RB",
+          "round": 4,
+          "nth": 3
+        },
+        {
+          "pos": "QB",
+          "round": 5,
+          "nth": 1
+        },
+        {
+          "pos": "TE",
+          "round": 6,
+          "nth": 1
+        },
+        {
+          "pos": "WR",
+          "round": 6,
+          "nth": 4
+        },
+        {
+          "pos": "RB",
+          "round": 7,
+          "nth": 4
+        },
+        {
+          "pos": "TE",
+          "round": 7,
+          "nth": 2
+        },
+        {
+          "pos": "QB",
+          "round": 8,
+          "nth": 2
+        },
+        {
+          "pos": "WR",
+          "round": 9,
+          "nth": 5
+        },
+        {
+          "pos": "RB",
+          "round": 10,
+          "nth": 5
+        },
+        {
+          "pos": "TE",
+          "round": 10,
+          "nth": 3
+        },
+        {
+          "pos": "WR",
+          "round": 11,
+          "nth": 6
+        },
+        {
+          "pos": "WR",
+          "round": 11,
+          "nth": 7
+        },
+        {
+          "pos": "WR",
+          "round": 12,
+          "nth": 8
+        }
+      ],
+      "synopsis": "A WR-heavy 2QB/5RB/8WR/3TE team that went WR-WR in rounds 1-2, took QB early in round 5, and grabbed TE in the sweet spot (round 6). Built a solid rb floor (5 total). Historically strong at 17.9% playoff rate (241,245 teams).",
+      "isAtypical": false,
+      "recommendWarning": null,
+      "buildAdvanceRate": 17.9,
+      "buildTotalTeams": 241245,
+      "draftSpeed": "Fast"
+    },
+    {
+      "id": 3,
+      "season": 5,
+      "seasonLabel": "BBM V",
+      "year": 2024,
+      "buildCode": "2-6-8-2",
+      "buildLabel": "2QB / 6RB / 8WR / 2TE",
+      "qb": 2,
+      "rb": 6,
+      "wr": 8,
+      "te": 2,
+      "picks": [
+        {
+          "pos": "WR",
+          "round": 1,
+          "nth": 1
+        },
+        {
+          "pos": "WR",
+          "round": 2,
+          "nth": 2
+        },
+        {
+          "pos": "WR",
+          "round": 2,
+          "nth": 3
+        },
+        {
+          "pos": "TE",
+          "round": 3,
+          "nth": 1
+        },
+        {
+          "pos": "WR",
+          "round": 3,
+          "nth": 4
+        },
+        {
+          "pos": "RB",
+          "round": 4,
+          "nth": 1
+        },
+        {
+          "pos": "RB",
+          "round": 5,
+          "nth": 2
+        },
+        {
+          "pos": "QB",
+          "round": 6,
+          "nth": 1
+        },
+        {
+          "pos": "QB",
+          "round": 6,
+          "nth": 2
+        },
+        {
+          "pos": "RB",
+          "round": 7,
+          "nth": 3
+        },
+        {
+          "pos": "WR",
+          "round": 7,
+          "nth": 5
+        },
+        {
+          "pos": "RB",
+          "round": 8,
+          "nth": 4
+        },
+        {
+          "pos": "RB",
+          "round": 9,
+          "nth": 5
+        },
+        {
+          "pos": "WR",
+          "round": 10,
+          "nth": 6
+        },
+        {
+          "pos": "WR",
+          "round": 10,
+          "nth": 7
+        },
+        {
+          "pos": "RB",
+          "round": 11,
+          "nth": 6
+        },
+        {
+          "pos": "TE",
+          "round": 11,
+          "nth": 2
+        },
+        {
+          "pos": "WR",
+          "round": 12,
+          "nth": 8
+        }
+      ],
+      "synopsis": "A WR-heavy 2QB/6RB/8WR/2TE team that went WR-WR in rounds 1-2, hit the prime QB window in round 6, and grabbed TE in the sweet spot (round 3). Loaded up on rb depth (6 total). This build sits near the 16.7% average (15.9% across 282,847 teams).",
+      "isAtypical": false,
+      "recommendWarning": null,
+      "buildAdvanceRate": 15.9,
+      "buildTotalTeams": 282847,
+      "draftSpeed": "Fast"
+    },
+    {
+      "id": 4,
+      "season": 5,
+      "seasonLabel": "BBM V",
+      "year": 2024,
+      "buildCode": "3-5-8-2",
+      "buildLabel": "3QB / 5RB / 8WR / 2TE",
+      "qb": 3,
+      "rb": 5,
+      "wr": 8,
+      "te": 2,
+      "picks": [
+        {
+          "pos": "WR",
+          "round": 1,
+          "nth": 1
+        },
+        {
+          "pos": "WR",
+          "round": 1,
+          "nth": 2
+        },
+        {
+          "pos": "WR",
+          "round": 2,
+          "nth": 3
+        },
+        {
+          "pos": "QB",
+          "round": 3,
+          "nth": 1
+        },
+        {
+          "pos": "RB",
+          "round": 4,
+          "nth": 1
+        },
+        {
+          "pos": "TE",
+          "round": 4,
+          "nth": 1
+        },
+        {
+          "pos": "RB",
+          "round": 5,
+          "nth": 2
+        },
+        {
+          "pos": "WR",
+          "round": 5,
+          "nth": 4
+        },
+        {
+          "pos": "TE",
+          "round": 6,
+          "nth": 2
+        },
+        {
+          "pos": "RB",
+          "round": 7,
+          "nth": 3
+        },
+        {
+          "pos": "QB",
+          "round": 8,
+          "nth": 2
+        },
+        {
+          "pos": "WR",
+          "round": 8,
+          "nth": 5
+        },
+        {
+          "pos": "QB",
+          "round": 9,
+          "nth": 3
+        },
+        {
+          "pos": "RB",
+          "round": 9,
+          "nth": 4
+        },
+        {
+          "pos": "WR",
+          "round": 10,
+          "nth": 6
+        },
+        {
+          "pos": "RB",
+          "round": 11,
+          "nth": 5
+        },
+        {
+          "pos": "WR",
+          "round": 12,
+          "nth": 7
+        },
+        {
+          "pos": "WR",
+          "round": 12,
+          "nth": 8
+        }
+      ],
+      "synopsis": "A WR-heavy 3QB/5RB/8WR/2TE team that went WR-WR in rounds 1-2, took QB early in round 3, and grabbed TE in the sweet spot (round 4). Built a solid rb floor (5 total). This build sits near the 16.7% average (16.2% across 205,930 teams).",
+      "isAtypical": false,
+      "recommendWarning": null,
+      "buildAdvanceRate": 16.2,
+      "buildTotalTeams": 205930,
+      "draftSpeed": "Fast"
+    },
+    {
+      "id": 5,
+      "season": 5,
+      "seasonLabel": "BBM V",
+      "year": 2024,
+      "buildCode": "2-6-7-3",
+      "buildLabel": "2QB / 6RB / 7WR / 3TE",
+      "qb": 2,
+      "rb": 6,
+      "wr": 7,
+      "te": 3,
+      "picks": [
+        {
+          "pos": "RB",
+          "round": 1,
+          "nth": 1
+        },
+        {
+          "pos": "WR",
+          "round": 1,
+          "nth": 1
+        },
+        {
+          "pos": "WR",
+          "round": 2,
+          "nth": 2
+        },
+        {
+          "pos": "RB",
+          "round": 3,
+          "nth": 2
+        },
+        {
+          "pos": "QB",
+          "round": 4,
+          "nth": 1
+        },
+        {
+          "pos": "WR",
+          "round": 4,
+          "nth": 3
+        },
+        {
+          "pos": "WR",
+          "round": 5,
+          "nth": 4
+        },
+        {
+          "pos": "WR",
+          "round": 5,
+          "nth": 5
+        },
+        {
+          "pos": "TE",
+          "round": 6,
+          "nth": 1
+        },
+        {
+          "pos": "RB",
+          "round": 7,
+          "nth": 3
+        },
+        {
+          "pos": "TE",
+          "round": 8,
+          "nth": 2
+        },
+        {
+          "pos": "WR",
+          "round": 8,
+          "nth": 6
+        },
+        {
+          "pos": "RB",
+          "round": 9,
+          "nth": 4
+        },
+        {
+          "pos": "WR",
+          "round": 9,
+          "nth": 7
+        },
+        {
+          "pos": "TE",
+          "round": 10,
+          "nth": 3
+        },
+        {
+          "pos": "QB",
+          "round": 11,
+          "nth": 2
+        },
+        {
+          "pos": "RB",
+          "round": 12,
+          "nth": 5
+        },
+        {
+          "pos": "RB",
+          "round": 12,
+          "nth": 6
+        }
+      ],
+      "synopsis": "A WR-heavy 2QB/6RB/7WR/3TE team that went WR-WR in rounds 1-2, took QB early in round 4, and grabbed TE in the sweet spot (round 6). Loaded up on rb depth (6 total). Historically strong at 18.1% playoff rate (170,800 teams).",
+      "isAtypical": false,
+      "recommendWarning": null,
+      "buildAdvanceRate": 18.1,
+      "buildTotalTeams": 170800,
+      "draftSpeed": "Fast"
+    },
+    {
+      "id": 6,
+      "season": 5,
+      "seasonLabel": "BBM V",
+      "year": 2024,
+      "buildCode": "3-6-7-2",
+      "buildLabel": "3QB / 6RB / 7WR / 2TE",
+      "qb": 3,
+      "rb": 6,
+      "wr": 7,
+      "te": 2,
+      "picks": [
+        {
+          "pos": "RB",
+          "round": 1,
+          "nth": 1
+        },
+        {
+          "pos": "WR",
+          "round": 1,
+          "nth": 1
+        },
+        {
+          "pos": "TE",
+          "round": 2,
+          "nth": 1
+        },
+        {
+          "pos": "WR",
+          "round": 3,
+          "nth": 2
+        },
+        {
+          "pos": "RB",
+          "round": 4,
+          "nth": 2
+        },
+        {
+          "pos": "WR",
+          "round": 4,
+          "nth": 3
+        },
+        {
+          "pos": "RB",
+          "round": 5,
+          "nth": 3
+        },
+        {
+          "pos": "WR",
+          "round": 5,
+          "nth": 4
+        },
+        {
+          "pos": "RB",
+          "round": 6,
+          "nth": 4
+        },
+        {
+          "pos": "RB",
+          "round": 7,
+          "nth": 5
+        },
+        {
+          "pos": "QB",
+          "round": 8,
+          "nth": 1
+        },
+        {
+          "pos": "WR",
+          "round": 8,
+          "nth": 5
+        },
+        {
+          "pos": "TE",
+          "round": 9,
+          "nth": 2
+        },
+        {
+          "pos": "WR",
+          "round": 9,
+          "nth": 6
+        },
+        {
+          "pos": "WR",
+          "round": 10,
+          "nth": 7
+        },
+        {
+          "pos": "RB",
+          "round": 11,
+          "nth": 6
+        },
+        {
+          "pos": "QB",
+          "round": 12,
+          "nth": 2
+        },
+        {
+          "pos": "QB",
+          "round": 12,
+          "nth": 3
+        }
+      ],
+      "synopsis": "A WR-heavy 3QB/6RB/7WR/2TE team that started with a WR in round 1, hit the prime QB window in round 8, and invested in a premium TE in round 2. Loaded up on rb depth (6 total). This build sits near the 16.7% average (16.4% across 149,282 teams).",
+      "isAtypical": false,
+      "recommendWarning": null,
+      "buildAdvanceRate": 16.4,
+      "buildTotalTeams": 149282,
+      "draftSpeed": "Fast"
+    },
+    {
+      "id": 7,
+      "season": 5,
+      "seasonLabel": "BBM V",
+      "year": 2024,
+      "buildCode": "2-5-9-2",
+      "buildLabel": "2QB / 5RB / 9WR / 2TE",
+      "qb": 2,
+      "rb": 5,
+      "wr": 9,
+      "te": 2,
+      "picks": [
+        {
+          "pos": "WR",
+          "round": 1,
+          "nth": 1
+        },
+        {
+          "pos": "RB",
+          "round": 2,
+          "nth": 1
+        },
+        {
+          "pos": "RB",
+          "round": 2,
+          "nth": 2
+        },
+        {
+          "pos": "QB",
+          "round": 3,
+          "nth": 1
+        },
+        {
+          "pos": "TE",
+          "round": 3,
+          "nth": 1
+        },
+        {
+          "pos": "WR",
+          "round": 4,
+          "nth": 2
+        },
+        {
+          "pos": "WR",
+          "round": 5,
+          "nth": 3
+        },
+        {
+          "pos": "WR",
+          "round": 6,
+          "nth": 4
+        },
+        {
+          "pos": "WR",
+          "round": 6,
+          "nth": 5
+        },
+        {
+          "pos": "WR",
+          "round": 7,
+          "nth": 6
+        },
+        {
+          "pos": "WR",
+          "round": 7,
+          "nth": 7
+        },
+        {
+          "pos": "TE",
+          "round": 8,
+          "nth": 2
+        },
+        {
+          "pos": "QB",
+          "round": 9,
+          "nth": 2
+        },
+        {
+          "pos": "RB",
+          "round": 10,
+          "nth": 3
+        },
+        {
+          "pos": "WR",
+          "round": 10,
+          "nth": 8
+        },
+        {
+          "pos": "RB",
+          "round": 11,
+          "nth": 4
+        },
+        {
+          "pos": "WR",
+          "round": 11,
+          "nth": 9
+        },
+        {
+          "pos": "RB",
+          "round": 12,
+          "nth": 5
+        }
+      ],
+      "synopsis": "A WR-dominant 2QB/5RB/9WR/2TE team that started with a WR in round 1, took QB early in round 3, and grabbed TE in the sweet spot (round 3). Built a solid rb floor (5 total). This build sits near the 16.7% average (15.9% across 176,053 teams).",
+      "isAtypical": false,
+      "recommendWarning": null,
+      "buildAdvanceRate": 15.9,
+      "buildTotalTeams": 176053,
+      "draftSpeed": "Fast"
+    },
+    {
+      "id": 8,
+      "season": 5,
+      "seasonLabel": "BBM V",
+      "year": 2024,
+      "buildCode": "2-7-7-2",
+      "buildLabel": "2QB / 7RB / 7WR / 2TE",
+      "qb": 2,
+      "rb": 7,
+      "wr": 7,
+      "te": 2,
+      "picks": [
+        {
+          "pos": "WR",
+          "round": 1,
+          "nth": 1
+        },
+        {
+          "pos": "RB",
+          "round": 2,
+          "nth": 1
+        },
+        {
+          "pos": "WR",
+          "round": 2,
+          "nth": 2
+        },
+        {
+          "pos": "RB",
+          "round": 3,
+          "nth": 2
+        },
+        {
+          "pos": "TE",
+          "round": 3,
+          "nth": 1
+        },
+        {
+          "pos": "QB",
+          "round": 4,
+          "nth": 1
+        },
+        {
+          "pos": "QB",
+          "round": 5,
+          "nth": 2
+        },
+        {
+          "pos": "RB",
+          "round": 6,
+          "nth": 3
+        },
+        {
+          "pos": "WR",
+          "round": 6,
+          "nth": 3
+        },
+        {
+          "pos": "RB",
+          "round": 7,
+          "nth": 4
+        },
+        {
+          "pos": "WR",
+          "round": 7,
+          "nth": 4
+        },
+        {
+          "pos": "WR",
+          "round": 8,
+          "nth": 5
+        },
+        {
+          "pos": "WR",
+          "round": 9,
+          "nth": 6
+        },
+        {
+          "pos": "RB",
+          "round": 10,
+          "nth": 5
+        },
+        {
+          "pos": "TE",
+          "round": 10,
+          "nth": 2
+        },
+        {
+          "pos": "RB",
+          "round": 11,
+          "nth": 6
+        },
+        {
+          "pos": "RB",
+          "round": 11,
+          "nth": 7
+        },
+        {
+          "pos": "WR",
+          "round": 12,
+          "nth": 7
+        }
+      ],
+      "synopsis": "A WR-heavy 2QB/7RB/7WR/2TE team that went WR-WR in rounds 1-2, took QB early in round 4, and grabbed TE in the sweet spot (round 3). Loaded up on rb depth (7 total). This build sits near the 16.7% average (15.6% across 84,373 teams).",
+      "isAtypical": false,
+      "recommendWarning": null,
+      "buildAdvanceRate": 15.6,
+      "buildTotalTeams": 84373,
+      "draftSpeed": "Fast"
+    },
+    {
+      "id": 9,
+      "season": 5,
+      "seasonLabel": "BBM V",
+      "year": 2024,
+      "buildCode": "3-6-6-3",
+      "buildLabel": "3QB / 6RB / 6WR / 3TE",
+      "qb": 3,
+      "rb": 6,
+      "wr": 6,
+      "te": 3,
+      "picks": [
+        {
+          "pos": "WR",
+          "round": 1,
+          "nth": 1
+        },
+        {
+          "pos": "RB",
+          "round": 2,
+          "nth": 1
+        },
+        {
+          "pos": "RB",
+          "round": 2,
+          "nth": 2
+        },
+        {
+          "pos": "RB",
+          "round": 3,
+          "nth": 3
+        },
+        {
+          "pos": "WR",
+          "round": 3,
+          "nth": 2
+        },
+        {
+          "pos": "RB",
+          "round": 4,
+          "nth": 4
+        },
+        {
+          "pos": "RB",
+          "round": 5,
+          "nth": 5
+        },
+        {
+          "pos": "QB",
+          "round": 6,
+          "nth": 1
+        },
+        {
+          "pos": "TE",
+          "round": 6,
+          "nth": 1
+        },
+        {
+          "pos": "QB",
+          "round": 7,
+          "nth": 2
+        },
+        {
+          "pos": "RB",
+          "round": 7,
+          "nth": 6
+        },
+        {
+          "pos": "TE",
+          "round": 8,
+          "nth": 2
+        },
+        {
+          "pos": "QB",
+          "round": 9,
+          "nth": 3
+        },
+        {
+          "pos": "WR",
+          "round": 10,
+          "nth": 3
+        },
+        {
+          "pos": "WR",
+          "round": 10,
+          "nth": 4
+        },
+        {
+          "pos": "WR",
+          "round": 11,
+          "nth": 5
+        },
+        {
+          "pos": "WR",
+          "round": 11,
+          "nth": 6
+        },
+        {
+          "pos": "TE",
+          "round": 12,
+          "nth": 3
+        }
+      ],
+      "synopsis": "A balanced 3QB/6RB/6WR/3TE team that started with a WR in round 1, hit the prime QB window in round 6, and grabbed TE in the sweet spot (round 6). Loaded up on rb depth (6 total). Historically strong at 17.4% playoff rate (77,617 teams).",
+      "isAtypical": false,
+      "recommendWarning": null,
+      "buildAdvanceRate": 17.4,
+      "buildTotalTeams": 77617,
+      "draftSpeed": "Fast"
+    },
+    {
+      "id": 10,
+      "season": 5,
+      "seasonLabel": "BBM V",
+      "year": 2024,
+      "buildCode": "3-4-8-3",
+      "buildLabel": "3QB / 4RB / 8WR / 3TE",
+      "qb": 3,
+      "rb": 4,
+      "wr": 8,
+      "te": 3,
+      "picks": [
+        {
+          "pos": "WR",
+          "round": 1,
+          "nth": 1
+        },
+        {
+          "pos": "RB",
+          "round": 2,
+          "nth": 1
+        },
+        {
+          "pos": "WR",
+          "round": 2,
+          "nth": 2
+        },
+        {
+          "pos": "RB",
+          "round": 3,
+          "nth": 2
+        },
+        {
+          "pos": "WR",
+          "round": 3,
+          "nth": 3
+        },
+        {
+          "pos": "RB",
+          "round": 4,
+          "nth": 3
+        },
+        {
+          "pos": "WR",
+          "round": 5,
+          "nth": 4
+        },
+        {
+          "pos": "TE",
+          "round": 6,
+          "nth": 1
+        },
+        {
+          "pos": "WR",
+          "round": 6,
+          "nth": 5
+        },
+        {
+          "pos": "QB",
+          "round": 7,
+          "nth": 1
+        },
+        {
+          "pos": "WR",
+          "round": 7,
+          "nth": 6
+        },
+        {
+          "pos": "TE",
+          "round": 8,
+          "nth": 2
+        },
+        {
+          "pos": "RB",
+          "round": 9,
+          "nth": 4
+        },
+        {
+          "pos": "QB",
+          "round": 10,
+          "nth": 2
+        },
+        {
+          "pos": "WR",
+          "round": 10,
+          "nth": 7
+        },
+        {
+          "pos": "QB",
+          "round": 11,
+          "nth": 3
+        },
+        {
+          "pos": "WR",
+          "round": 11,
+          "nth": 8
+        },
+        {
+          "pos": "TE",
+          "round": 12,
+          "nth": 3
+        }
+      ],
+      "synopsis": "A WR-heavy 3QB/4RB/8WR/3TE team that went WR-WR in rounds 1-2, hit the prime QB window in round 7, and grabbed TE in the sweet spot (round 6). Built a solid rb floor (4 total). This build sits near the 16.7% average (16.8% across 49,805 teams).",
+      "isAtypical": false,
+      "recommendWarning": null,
+      "buildAdvanceRate": 16.8,
+      "buildTotalTeams": 49805,
+      "draftSpeed": "Fast"
+    },
+    {
+      "id": 11,
+      "season": 5,
+      "seasonLabel": "BBM V",
+      "year": 2024,
+      "buildCode": "3-4-9-2",
+      "buildLabel": "3QB / 4RB / 9WR / 2TE",
+      "qb": 3,
+      "rb": 4,
+      "wr": 9,
+      "te": 2,
+      "picks": [
+        {
+          "pos": "RB",
+          "round": 1,
+          "nth": 1
+        },
+        {
+          "pos": "WR",
+          "round": 1,
+          "nth": 1
+        },
+        {
+          "pos": "QB",
+          "round": 2,
+          "nth": 1
+        },
+        {
+          "pos": "WR",
+          "round": 3,
+          "nth": 2
+        },
+        {
+          "pos": "RB",
+          "round": 4,
+          "nth": 2
+        },
+        {
+          "pos": "TE",
+          "round": 4,
+          "nth": 1
+        },
+        {
+          "pos": "QB",
+          "round": 5,
+          "nth": 2
+        },
+        {
+          "pos": "WR",
+          "round": 5,
+          "nth": 3
+        },
+        {
+          "pos": "RB",
+          "round": 6,
+          "nth": 3
+        },
+        {
+          "pos": "RB",
+          "round": 7,
+          "nth": 4
+        },
+        {
+          "pos": "WR",
+          "round": 8,
+          "nth": 4
+        },
+        {
+          "pos": "WR",
+          "round": 8,
+          "nth": 5
+        },
+        {
+          "pos": "QB",
+          "round": 9,
+          "nth": 3
+        },
+        {
+          "pos": "TE",
+          "round": 9,
+          "nth": 2
+        },
+        {
+          "pos": "WR",
+          "round": 10,
+          "nth": 6
+        },
+        {
+          "pos": "WR",
+          "round": 11,
+          "nth": 7
+        },
+        {
+          "pos": "WR",
+          "round": 12,
+          "nth": 8
+        },
+        {
+          "pos": "WR",
+          "round": 12,
+          "nth": 9
+        }
+      ],
+      "synopsis": "A WR-dominant 3QB/4RB/9WR/2TE team that started with a WR in round 1, took QB early in round 2, and grabbed TE in the sweet spot (round 4). Built a solid rb floor (4 total). Note: this build historically advances at only 15.3% across 34,781 teams \u2014 below average.",
+      "isAtypical": true,
+      "recommendWarning": "This 3-4-9-2 build advances at only 15.3% historically \u2014 below the 16.7% average. While this team made the finals, we don't recommend targeting this build as it typically underperforms.",
+      "buildAdvanceRate": 15.3,
+      "buildTotalTeams": 34781,
+      "draftSpeed": "Fast"
+    },
+    {
+      "id": 12,
+      "season": 5,
+      "seasonLabel": "BBM V",
+      "year": 2024,
+      "buildCode": "3-7-6-2",
+      "buildLabel": "3QB / 7RB / 6WR / 2TE",
+      "qb": 3,
+      "rb": 7,
+      "wr": 6,
+      "te": 2,
+      "picks": [
+        {
+          "pos": "WR",
+          "round": 1,
+          "nth": 1
+        },
+        {
+          "pos": "WR",
+          "round": 2,
+          "nth": 2
+        },
+        {
+          "pos": "WR",
+          "round": 2,
+          "nth": 3
+        },
+        {
+          "pos": "TE",
+          "round": 3,
+          "nth": 1
+        },
+        {
+          "pos": "WR",
+          "round": 3,
+          "nth": 4
+        },
+        {
+          "pos": "WR",
+          "round": 4,
+          "nth": 5
+        },
+        {
+          "pos": "RB",
+          "round": 5,
+          "nth": 1
+        },
+        {
+          "pos": "QB",
+          "round": 6,
+          "nth": 1
+        },
+        {
+          "pos": "RB",
+          "round": 6,
+          "nth": 2
+        },
+        {
+          "pos": "QB",
+          "round": 7,
+          "nth": 2
+        },
+        {
+          "pos": "RB",
+          "round": 7,
+          "nth": 3
+        },
+        {
+          "pos": "RB",
+          "round": 8,
+          "nth": 4
+        },
+        {
+          "pos": "RB",
+          "round": 9,
+          "nth": 5
+        },
+        {
+          "pos": "RB",
+          "round": 10,
+          "nth": 6
+        },
+        {
+          "pos": "TE",
+          "round": 10,
+          "nth": 2
+        },
+        {
+          "pos": "RB",
+          "round": 11,
+          "nth": 7
+        },
+        {
+          "pos": "WR",
+          "round": 11,
+          "nth": 6
+        },
+        {
+          "pos": "QB",
+          "round": 12,
+          "nth": 3
+        }
+      ],
+      "synopsis": "A balanced 3QB/7RB/6WR/2TE team that went WR-WR in rounds 1-2, hit the prime QB window in round 6, and grabbed TE in the sweet spot (round 3). Loaded up on rb depth (7 total). This build sits near the 16.7% average (15.7% across 20,533 teams).",
+      "isAtypical": false,
+      "recommendWarning": null,
+      "buildAdvanceRate": 15.7,
+      "buildTotalTeams": 20533,
+      "draftSpeed": "Fast"
+    },
+    {
+      "id": 13,
+      "season": 5,
+      "seasonLabel": "BBM V",
+      "year": 2024,
+      "buildCode": "4-5-7-2",
+      "buildLabel": "4QB / 5RB / 7WR / 2TE",
+      "qb": 4,
+      "rb": 5,
+      "wr": 7,
+      "te": 2,
+      "picks": [
+        {
+          "pos": "WR",
+          "round": 1,
+          "nth": 1
+        },
+        {
+          "pos": "RB",
+          "round": 2,
+          "nth": 1
+        },
+        {
+          "pos": "WR",
+          "round": 2,
+          "nth": 2
+        },
+        {
+          "pos": "RB",
+          "round": 3,
+          "nth": 2
+        },
+        {
+          "pos": "RB",
+          "round": 3,
+          "nth": 3
+        },
+        {
+          "pos": "WR",
+          "round": 4,
+          "nth": 3
+        },
+        {
+          "pos": "WR",
+          "round": 5,
+          "nth": 4
+        },
+        {
+          "pos": "TE",
+          "round": 6,
+          "nth": 1
+        },
+        {
+          "pos": "WR",
+          "round": 6,
+          "nth": 5
+        },
+        {
+          "pos": "QB",
+          "round": 7,
+          "nth": 1
+        },
+        {
+          "pos": "WR",
+          "round": 7,
+          "nth": 6
+        },
+        {
+          "pos": "RB",
+          "round": 8,
+          "nth": 4
+        },
+        {
+          "pos": "QB",
+          "round": 9,
+          "nth": 2
+        },
+        {
+          "pos": "TE",
+          "round": 10,
+          "nth": 2
+        },
+        {
+          "pos": "WR",
+          "round": 10,
+          "nth": 7
+        },
+        {
+          "pos": "QB",
+          "round": 11,
+          "nth": 3
+        },
+        {
+          "pos": "RB",
+          "round": 11,
+          "nth": 5
+        },
+        {
+          "pos": "QB",
+          "round": 12,
+          "nth": 4
+        }
+      ],
+      "synopsis": "A WR-heavy 4QB/5RB/7WR/2TE team that went WR-WR in rounds 1-2, hit the prime QB window in round 7, and grabbed TE in the sweet spot (round 6). Built a solid rb floor (5 total). This build sits near the 16.7% average (16.5% across 14,280 teams).",
+      "isAtypical": false,
+      "recommendWarning": null,
+      "buildAdvanceRate": 16.5,
+      "buildTotalTeams": 14280,
+      "draftSpeed": "Fast"
+    },
+    {
+      "id": 14,
+      "season": 5,
+      "seasonLabel": "BBM V",
+      "year": 2024,
+      "buildCode": "4-5-6-3",
+      "buildLabel": "4QB / 5RB / 6WR / 3TE",
+      "qb": 4,
+      "rb": 5,
+      "wr": 6,
+      "te": 3,
+      "picks": [
+        {
+          "pos": "WR",
+          "round": 1,
+          "nth": 1
+        },
+        {
+          "pos": "RB",
+          "round": 2,
+          "nth": 1
+        },
+        {
+          "pos": "WR",
+          "round": 2,
+          "nth": 2
+        },
+        {
+          "pos": "RB",
+          "round": 3,
+          "nth": 2
+        },
+        {
+          "pos": "TE",
+          "round": 3,
+          "nth": 1
+        },
+        {
+          "pos": "WR",
+          "round": 4,
+          "nth": 3
+        },
+        {
+          "pos": "WR",
+          "round": 5,
+          "nth": 4
+        },
+        {
+          "pos": "RB",
+          "round": 6,
+          "nth": 3
+        },
+        {
+          "pos": "RB",
+          "round": 6,
+          "nth": 4
+        },
+        {
+          "pos": "QB",
+          "round": 7,
+          "nth": 1
+        },
+        {
+          "pos": "WR",
+          "round": 7,
+          "nth": 5
+        },
+        {
+          "pos": "QB",
+          "round": 8,
+          "nth": 2
+        },
+        {
+          "pos": "WR",
+          "round": 9,
+          "nth": 6
+        },
+        {
+          "pos": "RB",
+          "round": 10,
+          "nth": 5
+        },
+        {
+          "pos": "TE",
+          "round": 10,
+          "nth": 2
+        },
+        {
+          "pos": "QB",
+          "round": 11,
+          "nth": 3
+        },
+        {
+          "pos": "QB",
+          "round": 11,
+          "nth": 4
+        },
+        {
+          "pos": "TE",
+          "round": 12,
+          "nth": 3
+        }
+      ],
+      "synopsis": "A balanced 4QB/5RB/6WR/3TE team that went WR-WR in rounds 1-2, hit the prime QB window in round 7, and grabbed TE in the sweet spot (round 3). Built a solid rb floor (5 total). This build sits near the 16.7% average (16.9% across 11,035 teams).",
+      "isAtypical": false,
+      "recommendWarning": null,
+      "buildAdvanceRate": 16.9,
+      "buildTotalTeams": 11035,
+      "draftSpeed": "Fast"
+    },
+    {
+      "id": 15,
+      "season": 5,
+      "seasonLabel": "BBM V",
+      "year": 2024,
+      "buildCode": "2-7-6-3",
+      "buildLabel": "2QB / 7RB / 6WR / 3TE",
+      "qb": 2,
+      "rb": 7,
+      "wr": 6,
+      "te": 3,
+      "picks": [
+        {
+          "pos": "WR",
+          "round": 1,
+          "nth": 1
+        },
+        {
+          "pos": "TE",
+          "round": 2,
+          "nth": 1
+        },
+        {
+          "pos": "WR",
+          "round": 2,
+          "nth": 2
+        },
+        {
+          "pos": "WR",
+          "round": 3,
+          "nth": 3
+        },
+        {
+          "pos": "WR",
+          "round": 3,
+          "nth": 4
+        },
+        {
+          "pos": "WR",
+          "round": 4,
+          "nth": 5
+        },
+        {
+          "pos": "RB",
+          "round": 5,
+          "nth": 1
+        },
+        {
+          "pos": "RB",
+          "round": 6,
+          "nth": 2
+        },
+        {
+          "pos": "RB",
+          "round": 6,
+          "nth": 3
+        },
+        {
+          "pos": "QB",
+          "round": 7,
+          "nth": 1
+        },
+        {
+          "pos": "QB",
+          "round": 7,
+          "nth": 2
+        },
+        {
+          "pos": "TE",
+          "round": 8,
+          "nth": 2
+        },
+        {
+          "pos": "TE",
+          "round": 9,
+          "nth": 3
+        },
+        {
+          "pos": "RB",
+          "round": 10,
+          "nth": 4
+        },
+        {
+          "pos": "RB",
+          "round": 10,
+          "nth": 5
+        },
+        {
+          "pos": "RB",
+          "round": 11,
+          "nth": 6
+        },
+        {
+          "pos": "WR",
+          "round": 11,
+          "nth": 6
+        },
+        {
+          "pos": "RB",
+          "round": 12,
+          "nth": 7
+        }
+      ],
+      "synopsis": "A balanced 2QB/7RB/6WR/3TE team that went WR-WR in rounds 1-2, hit the prime QB window in round 7, and invested in a premium TE in round 2. Loaded up on rb depth (7 total). This build sits near the 16.7% average (16.8% across 17,950 teams).",
+      "isAtypical": false,
+      "recommendWarning": null,
+      "buildAdvanceRate": 16.8,
+      "buildTotalTeams": 17950,
+      "draftSpeed": "Fast"
+    },
+    {
+      "id": 16,
+      "season": 5,
+      "seasonLabel": "BBM V",
+      "year": 2024,
+      "buildCode": "2-4-9-3",
+      "buildLabel": "2QB / 4RB / 9WR / 3TE",
+      "qb": 2,
+      "rb": 4,
+      "wr": 9,
+      "te": 3,
+      "picks": [
+        {
+          "pos": "RB",
+          "round": 1,
+          "nth": 1
+        },
+        {
+          "pos": "WR",
+          "round": 1,
+          "nth": 1
+        },
+        {
+          "pos": "RB",
+          "round": 2,
+          "nth": 2
+        },
+        {
+          "pos": "QB",
+          "round": 3,
+          "nth": 1
+        },
+        {
+          "pos": "RB",
+          "round": 4,
+          "nth": 3
+        },
+        {
+          "pos": "WR",
+          "round": 4,
+          "nth": 2
+        },
+        {
+          "pos": "RB",
+          "round": 5,
+          "nth": 4
+        },
+        {
+          "pos": "WR",
+          "round": 5,
+          "nth": 3
+        },
+        {
+          "pos": "QB",
+          "round": 6,
+          "nth": 2
+        },
+        {
+          "pos": "TE",
+          "round": 7,
+          "nth": 1
+        },
+        {
+          "pos": "WR",
+          "round": 8,
+          "nth": 4
+        },
+        {
+          "pos": "WR",
+          "round": 8,
+          "nth": 5
+        },
+        {
+          "pos": "WR",
+          "round": 9,
+          "nth": 6
+        },
+        {
+          "pos": "WR",
+          "round": 9,
+          "nth": 7
+        },
+        {
+          "pos": "WR",
+          "round": 10,
+          "nth": 8
+        },
+        {
+          "pos": "TE",
+          "round": 11,
+          "nth": 2
+        },
+        {
+          "pos": "TE",
+          "round": 12,
+          "nth": 3
+        },
+        {
+          "pos": "WR",
+          "round": 12,
+          "nth": 9
+        }
+      ],
+      "synopsis": "A WR-dominant 2QB/4RB/9WR/3TE team that started with a WR in round 1, took QB early in round 3, and streamed TE late (round 7). Built a solid rb floor (4 total). This build sits near the 16.7% average (16.7% across 35,835 teams).",
+      "isAtypical": false,
+      "recommendWarning": null,
+      "buildAdvanceRate": 16.7,
+      "buildTotalTeams": 35835,
+      "draftSpeed": "Fast"
+    },
+    {
+      "id": 17,
+      "season": 5,
+      "seasonLabel": "BBM V",
+      "year": 2024,
+      "buildCode": "4-6-6-2",
+      "buildLabel": "4QB / 6RB / 6WR / 2TE",
+      "qb": 4,
+      "rb": 6,
+      "wr": 6,
+      "te": 2,
+      "picks": [
+        {
+          "pos": "WR",
+          "round": 1,
+          "nth": 1
+        },
+        {
+          "pos": "RB",
+          "round": 2,
+          "nth": 1
+        },
+        {
+          "pos": "RB",
+          "round": 2,
+          "nth": 2
+        },
+        {
+          "pos": "WR",
+          "round": 3,
+          "nth": 2
+        },
+        {
+          "pos": "WR",
+          "round": 3,
+          "nth": 3
+        },
+        {
+          "pos": "WR",
+          "round": 4,
+          "nth": 4
+        },
+        {
+          "pos": "RB",
+          "round": 5,
+          "nth": 3
+        },
+        {
+          "pos": "QB",
+          "round": 6,
+          "nth": 1
+        },
+        {
+          "pos": "RB",
+          "round": 6,
+          "nth": 4
+        },
+        {
+          "pos": "TE",
+          "round": 7,
+          "nth": 1
+        },
+        {
+          "pos": "WR",
+          "round": 7,
+          "nth": 5
+        },
+        {
+          "pos": "RB",
+          "round": 8,
+          "nth": 5
+        },
+        {
+          "pos": "QB",
+          "round": 9,
+          "nth": 2
+        },
+        {
+          "pos": "RB",
+          "round": 10,
+          "nth": 6
+        },
+        {
+          "pos": "WR",
+          "round": 10,
+          "nth": 6
+        },
+        {
+          "pos": "QB",
+          "round": 11,
+          "nth": 3
+        },
+        {
+          "pos": "TE",
+          "round": 11,
+          "nth": 2
+        },
+        {
+          "pos": "QB",
+          "round": 12,
+          "nth": 4
+        }
+      ],
+      "synopsis": "A balanced 4QB/6RB/6WR/2TE team that started with a WR in round 1, hit the prime QB window in round 6, and streamed TE late (round 7). Loaded up on rb depth (6 total). Note: this build historically advances at only 15.2% across 7,025 teams \u2014 below average.",
+      "isAtypical": true,
+      "recommendWarning": "This 4-6-6-2 build advances at only 15.2% historically \u2014 below the 16.7% average. While this team made the finals, we don't recommend targeting this build as it typically underperforms.",
+      "buildAdvanceRate": 15.2,
+      "buildTotalTeams": 7025,
+      "draftSpeed": "Fast"
+    },
+    {
+      "id": 18,
+      "season": 5,
+      "seasonLabel": "BBM V",
+      "year": 2024,
+      "buildCode": "2-8-6-2",
+      "buildLabel": "2QB / 8RB / 6WR / 2TE",
+      "qb": 2,
+      "rb": 8,
+      "wr": 6,
+      "te": 2,
+      "picks": [
+        {
+          "pos": "RB",
+          "round": 1,
+          "nth": 1
+        },
+        {
+          "pos": "RB",
+          "round": 2,
+          "nth": 2
+        },
+        {
+          "pos": "TE",
+          "round": 2,
+          "nth": 1
+        },
+        {
+          "pos": "QB",
+          "round": 3,
+          "nth": 1
+        },
+        {
+          "pos": "WR",
+          "round": 3,
+          "nth": 1
+        },
+        {
+          "pos": "WR",
+          "round": 4,
+          "nth": 2
+        },
+        {
+          "pos": "WR",
+          "round": 5,
+          "nth": 3
+        },
+        {
+          "pos": "RB",
+          "round": 6,
+          "nth": 3
+        },
+        {
+          "pos": "WR",
+          "round": 6,
+          "nth": 4
+        },
+        {
+          "pos": "QB",
+          "round": 7,
+          "nth": 2
+        },
+        {
+          "pos": "RB",
+          "round": 7,
+          "nth": 4
+        },
+        {
+          "pos": "RB",
+          "round": 8,
+          "nth": 5
+        },
+        {
+          "pos": "RB",
+          "round": 9,
+          "nth": 6
+        },
+        {
+          "pos": "RB",
+          "round": 10,
+          "nth": 7
+        },
+        {
+          "pos": "WR",
+          "round": 10,
+          "nth": 5
+        },
+        {
+          "pos": "TE",
+          "round": 11,
+          "nth": 2
+        },
+        {
+          "pos": "WR",
+          "round": 11,
+          "nth": 6
+        },
+        {
+          "pos": "RB",
+          "round": 12,
+          "nth": 8
+        }
+      ],
+      "synopsis": "A balanced 2QB/8RB/6WR/2TE team that opened with WR in round 3, took QB early in round 3, and invested in a premium TE in round 2. Loaded up on rb depth (8 total). Note: this build historically advances at only 14.4% across 8,377 teams \u2014 below average.",
+      "isAtypical": true,
+      "recommendWarning": "This 2-8-6-2 build advances at only 14.4% historically \u2014 below the 16.7% average. While this team made the finals, we don't recommend targeting this build as it typically underperforms.",
+      "buildAdvanceRate": 14.4,
+      "buildTotalTeams": 8377,
+      "draftSpeed": "Fast"
+    },
+    {
+      "id": 19,
+      "season": 5,
+      "seasonLabel": "BBM V",
+      "year": 2024,
+      "buildCode": "4-4-8-2",
+      "buildLabel": "4QB / 4RB / 8WR / 2TE",
+      "qb": 4,
+      "rb": 4,
+      "wr": 8,
+      "te": 2,
+      "picks": [
+        {
+          "pos": "WR",
+          "round": 1,
+          "nth": 1
+        },
+        {
+          "pos": "RB",
+          "round": 2,
+          "nth": 1
+        },
+        {
+          "pos": "RB",
+          "round": 2,
+          "nth": 2
+        },
+        {
+          "pos": "WR",
+          "round": 3,
+          "nth": 2
+        },
+        {
+          "pos": "WR",
+          "round": 3,
+          "nth": 3
+        },
+        {
+          "pos": "TE",
+          "round": 4,
+          "nth": 1
+        },
+        {
+          "pos": "WR",
+          "round": 5,
+          "nth": 4
+        },
+        {
+          "pos": "RB",
+          "round": 6,
+          "nth": 3
+        },
+        {
+          "pos": "WR",
+          "round": 6,
+          "nth": 5
+        },
+        {
+          "pos": "QB",
+          "round": 7,
+          "nth": 1
+        },
+        {
+          "pos": "QB",
+          "round": 7,
+          "nth": 2
+        },
+        {
+          "pos": "TE",
+          "round": 8,
+          "nth": 2
+        },
+        {
+          "pos": "RB",
+          "round": 9,
+          "nth": 4
+        },
+        {
+          "pos": "WR",
+          "round": 10,
+          "nth": 6
+        },
+        {
+          "pos": "WR",
+          "round": 10,
+          "nth": 7
+        },
+        {
+          "pos": "QB",
+          "round": 11,
+          "nth": 3
+        },
+        {
+          "pos": "QB",
+          "round": 11,
+          "nth": 4
+        },
+        {
+          "pos": "WR",
+          "round": 12,
+          "nth": 8
+        }
+      ],
+      "synopsis": "A WR-heavy 4QB/4RB/8WR/2TE team that started with a WR in round 1, hit the prime QB window in round 7, and grabbed TE in the sweet spot (round 4). Built a solid rb floor (4 total). Note: this build historically advances at only 14.6% across 5,425 teams \u2014 below average.",
+      "isAtypical": true,
+      "recommendWarning": "This 4-4-8-2 build advances at only 14.6% historically \u2014 below the 16.7% average. While this team made the finals, we don't recommend targeting this build as it typically underperforms.",
+      "buildAdvanceRate": 14.6,
+      "buildTotalTeams": 5425,
+      "draftSpeed": "Fast"
+    },
+    {
+      "id": 20,
+      "season": 5,
+      "seasonLabel": "BBM V",
+      "year": 2024,
+      "buildCode": "2-4-8-4",
+      "buildLabel": "2QB / 4RB / 8WR / 4TE",
+      "qb": 2,
+      "rb": 4,
+      "wr": 8,
+      "te": 4,
+      "picks": [
+        {
+          "pos": "WR",
+          "round": 1,
+          "nth": 1
+        },
+        {
+          "pos": "RB",
+          "round": 2,
+          "nth": 1
+        },
+        {
+          "pos": "RB",
+          "round": 2,
+          "nth": 2
+        },
+        {
+          "pos": "RB",
+          "round": 3,
+          "nth": 3
+        },
+        {
+          "pos": "WR",
+          "round": 3,
+          "nth": 2
+        },
+        {
+          "pos": "WR",
+          "round": 4,
+          "nth": 3
+        },
+        {
+          "pos": "WR",
+          "round": 5,
+          "nth": 4
+        },
+        {
+          "pos": "QB",
+          "round": 6,
+          "nth": 1
+        },
+        {
+          "pos": "RB",
+          "round": 6,
+          "nth": 4
+        },
+        {
+          "pos": "QB",
+          "round": 7,
+          "nth": 2
+        },
+        {
+          "pos": "WR",
+          "round": 7,
+          "nth": 5
+        },
+        {
+          "pos": "WR",
+          "round": 8,
+          "nth": 6
+        },
+        {
+          "pos": "TE",
+          "round": 9,
+          "nth": 1
+        },
+        {
+          "pos": "WR",
+          "round": 10,
+          "nth": 7
+        },
+        {
+          "pos": "WR",
+          "round": 10,
+          "nth": 8
+        },
+        {
+          "pos": "TE",
+          "round": 11,
+          "nth": 2
+        },
+        {
+          "pos": "TE",
+          "round": 11,
+          "nth": 3
+        },
+        {
+          "pos": "TE",
+          "round": 12,
+          "nth": 4
+        }
+      ],
+      "synopsis": "A WR-heavy 2QB/4RB/8WR/4TE team that started with a WR in round 1, hit the prime QB window in round 6, and streamed TE late (round 9). Built a solid rb floor (4 total). Historically strong at 17.1% playoff rate (4,742 teams).",
+      "isAtypical": false,
+      "recommendWarning": null,
+      "buildAdvanceRate": 17.1,
+      "buildTotalTeams": 4742,
+      "draftSpeed": "Fast"
+    }
+  ]
+}

@@ -41,8 +41,8 @@ export function PositionOptionsTab() {
   return (
     <div className="glass-panel rounded-2xl p-5 h-full flex flex-col">
       <div className="flex items-center justify-between mb-5">
-        <h3 className="text-lg font-display font-semibold">Position Impact</h3>
-        <span className="text-xs font-medium text-muted-foreground">Current: {formatPercentage(data.currentAdvanceRate)}</span>
+        <h3 className="text-lg font-display font-semibold">Your Options This Pick</h3>
+        <span className="text-xs font-medium text-muted-foreground">Your odds: {formatPercentage(data.currentAdvanceRate)}</span>
       </div>
 
       <div className="space-y-3 flex-1">
@@ -62,7 +62,7 @@ export function PositionOptionsTab() {
                   <span className={`text-xs font-bold px-2 py-0.5 rounded border uppercase tracking-wider ${getLabelColor(opt.label)}`}>
                     {opt.label}
                   </span>
-                  <span className="text-sm font-semibold">{formatPercentage(opt.advanceRateIfTaken)} AR</span>
+                  <span className="text-sm font-semibold">{formatPercentage(opt.advanceRateIfTaken)} playoff odds</span>
                 </div>
                 <p className="text-xs text-muted-foreground truncate">{opt.reason}</p>
               </div>
@@ -76,7 +76,7 @@ export function PositionOptionsTab() {
                   {isNeutral  && <Minus className="w-3 h-3 mr-0.5" />}
                   {isPositive ? '+' : ''}{formatPercentage(opt.delta)}
                 </div>
-                <span className="text-[10px] uppercase font-semibold opacity-70">Delta</span>
+                <span className="text-[10px] uppercase font-semibold opacity-70">vs avg</span>
               </div>
             </div>
           );
@@ -86,11 +86,11 @@ export function PositionOptionsTab() {
       <div className="mt-3 pt-3 border-t border-border/50 flex items-center justify-between gap-2">
         {populationSize > 0 && (
           <p className="text-[10px] text-muted-foreground/60">
-            {populationSize.toLocaleString()} teams
+            {populationSize.toLocaleString()} similar teams
           </p>
         )}
         <p className="text-[10px] text-muted-foreground/50 text-right flex-1">
-          Filter-engine · BBM II–V · True baseline 16.7%
+          Based on 1.96M historical BBM drafts · avg 16.7%
         </p>
       </div>
     </div>

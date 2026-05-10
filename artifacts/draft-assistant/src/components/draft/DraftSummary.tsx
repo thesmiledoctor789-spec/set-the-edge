@@ -157,7 +157,7 @@ export function DraftSummary() {
           </div>
 
           <div className={`rounded-xl px-4 py-3 border ${isAboveBaseline ? "bg-success/5 border-success/20" : overallAR === null ? "bg-secondary/30 border-border/30" : "bg-destructive/5 border-destructive/20"}`}>
-            <p className="text-xs text-muted-foreground font-semibold uppercase tracking-wider mb-2">Predicted Advance Rate</p>
+            <p className="text-xs text-muted-foreground font-semibold uppercase tracking-wider mb-2">Playoff Odds</p>
             {overallAR === null ? (
               <div className="h-10 w-20 bg-muted/50 rounded animate-pulse" />
             ) : (
@@ -166,7 +166,7 @@ export function DraftSummary() {
                   {overallAR.toFixed(1)}%
                 </p>
                 <p className="text-xs text-muted-foreground mt-1">
-                  vs {baselineAR.toFixed(1)}% baseline · based on pick timing
+                  avg is {baselineAR.toFixed(1)}% · based on when you picked each position
                 </p>
               </>
             )}
