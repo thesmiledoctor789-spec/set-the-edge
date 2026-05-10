@@ -77,9 +77,9 @@ export function MetricsHeader() {
           <Clock className="w-4 h-4" />
           Picks Left
         </p>
-        <div className="flex items-baseline gap-2">
+        <div>
           <span className="text-3xl font-display font-bold text-foreground">{picksLeft}</span>
-          <span className="text-sm text-muted-foreground font-medium">remaining</span>
+          <p className="text-sm text-muted-foreground font-medium">remaining</p>
         </div>
         <div className="w-full h-1.5 bg-secondary rounded-full mt-3 overflow-hidden">
           <motion.div
