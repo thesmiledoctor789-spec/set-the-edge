@@ -40,29 +40,58 @@ function posColor(pos: string) {
   }
 }
 
+function ordinal(n: number): string {
+  if (n === 1) return "1st";
+  if (n === 2) return "2nd";
+  if (n === 3) return "3rd";
+  return `${n}th`;
+}
+
+function cleanSynopsis(text: string): string {
+  return text
+    .replace(/WR-dominant/g, "WR dominant")
+    .replace(/WR-heavy/g, "WR heavy")
+    .replace(/RB-dominant/g, "RB dominant")
+    .replace(/RB-heavy/g, "RB heavy")
+    .replace(/QB-heavy/g, "QB heavy")
+    .replace(/TE-premium/g, "TE premium")
+    .replace(/WR-WR/g, "WR then WR")
+    .replace(/RB-RB/g, "RB then RB")
+    .replace(/QB-QB/g, "QB then QB")
+    .replace(/rounds (\d+)-(\d+)/g, "rounds $1 and $2")
+    .replace(/round (\d+)-(\d+)/g, "rounds $1 and $2")
+    .replace(/ — /g, "; ")
+    .replace(/\brb floor\b/g, "RB floor")
+    .replace(/\brb depth\b/g, "RB depth");
+}
+
 function DraftTimeline({ picks }: { picks: HallOfFameTeam["picks"] }) {
-  // Group by round
-  const byRound: Record<number, string[]> = {};
-  for (const pick of picks) {
+  const sorted = [...picks].sort((a, b) => a.round !== b.round ? a.round - b.round : a.nth - b.nth);
+
+  const byRound: Record<number, typeof picks> = {};
+  for (const pick of sorted) {
     if (!byRound[pick.round]) byRound[pick.round] = [];
-    byRound[pick.round].push(pick.pos);
+    byRound[pick.round].push(pick);
   }
   const rounds = Object.keys(byRound).map(Number).sort((a, b) => a - b);
 
   return (
-    <div className="flex flex-wrap gap-1.5">
+    <div className="space-y-2">
       {rounds.map(rd => (
-        <div key={rd} className="flex items-center gap-1">
-          <span className="text-[10px] text-muted-foreground/50 font-mono w-5 text-right">{rd}</span>
-          <div className="flex gap-0.5">
-            {byRound[rd].map((pos, i) => (
-              <span key={i} className={`text-[10px] font-bold px-1.5 py-0.5 rounded border ${posColor(pos)}`}>
-                {pos}
+        <div key={rd} className="flex items-start gap-3 min-w-0">
+          <span className="text-[11px] text-muted-foreground/50 font-mono w-16 shrink-0 pt-1">Rd {rd}</span>
+          <div className="flex flex-wrap gap-1.5">
+            {byRound[rd].map((pick, i) => (
+              <span key={i} className={`text-[11px] font-semibold px-2.5 py-1 rounded-lg border ${posColor(pick.pos)}`}>
+                {ordinal(pick.nth)} {pick.pos}
               </span>
             ))}
           </div>
         </div>
       ))}
+      <p className="text-[10px] text-muted-foreground/35 pt-1">
+        Player names are not included in the public BBM dataset; only position and round data is available.
+      </p>
     </div>
   );
 }
@@ -73,6 +102,8 @@ function TeamCard({ team, index }: { team: HallOfFameTeam; index: number }) {
   const arColor = team.buildAdvanceRate !== null
     ? team.buildAdvanceRate >= 18 ? "text-success" : team.buildAdvanceRate < 15.5 ? "text-destructive" : "text-primary"
     : "text-muted-foreground";
+
+  const synopsis = cleanSynopsis(team.synopsis);
 
   return (
     <motion.div
@@ -90,7 +121,7 @@ function TeamCard({ team, index }: { team: HallOfFameTeam; index: number }) {
             <span className="text-xs font-black text-primary">#{index + 1}</span>
           </div>
           <div className="min-w-0">
-            <div className="flex flex-wrap items-center gap-2 mb-1">
+            <div className="flex flex-wrap items-center gap-2 mb-2">
               {(["QB","RB","WR","TE"] as const).map(pos => (
                 <span key={pos} className={`text-xs font-bold px-2 py-0.5 rounded-md border ${posColor(pos)}`}>
                   {team[pos]}{pos}
@@ -102,7 +133,7 @@ function TeamCard({ team, index }: { team: HallOfFameTeam; index: number }) {
                 </span>
               )}
             </div>
-            <p className="text-xs text-muted-foreground line-clamp-2">{team.synopsis}</p>
+            <p className="text-xs text-muted-foreground leading-relaxed">{synopsis}</p>
           </div>
         </div>
         <div className="text-right shrink-0">
@@ -120,7 +151,7 @@ function TeamCard({ team, index }: { team: HallOfFameTeam; index: number }) {
         onClick={() => setExpanded(v => !v)}
         className="w-full px-5 py-2.5 border-t border-border/30 flex items-center justify-between text-xs text-muted-foreground hover:text-foreground hover:bg-white/[0.02] transition-colors"
       >
-        <span className="font-semibold">Round-by-round draft</span>
+        <span className="font-semibold">Draft order by round</span>
         {expanded ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
       </button>
 
@@ -138,12 +169,12 @@ function TeamCard({ team, index }: { team: HallOfFameTeam; index: number }) {
               {team.recommendWarning && (
                 <div className="rounded-xl bg-yellow-500/5 border border-yellow-500/20 px-3 py-2.5 flex items-start gap-2">
                   <AlertTriangle className="w-4 h-4 text-yellow-400 shrink-0 mt-0.5" />
-                  <p className="text-xs text-yellow-300/80 leading-relaxed">{team.recommendWarning}</p>
+                  <p className="text-xs text-yellow-300/80 leading-relaxed">{cleanSynopsis(team.recommendWarning)}</p>
                 </div>
               )}
               <p className="text-[10px] text-muted-foreground/40">
-                {team.seasonLabel} ({team.year}) · {team.draftSpeed} draft
-                {team.buildTotalTeams ? ` · Build used by ${team.buildTotalTeams.toLocaleString()} teams historically` : ""}
+                {team.seasonLabel} ({team.year}); {team.draftSpeed} draft
+                {team.buildTotalTeams ? `; build used by ${team.buildTotalTeams.toLocaleString()} teams historically` : ""}
               </p>
             </div>
           </motion.div>
@@ -163,12 +194,12 @@ function HallOfFameSection() {
       <div className="glass-panel rounded-2xl px-5 py-4 border border-primary/10 flex items-start gap-3">
         <Trophy className="w-5 h-5 text-primary shrink-0 mt-0.5" />
         <div className="text-sm">
-          <p className="font-semibold text-foreground mb-1">Finals-Reaching Teams — Build Profiles</p>
+          <p className="font-semibold text-foreground mb-1">Finals-Reaching Teams: Build Profiles</p>
           <p className="text-muted-foreground text-xs leading-relaxed">
-            These are 20 representative teams from each season that made the BBM Finals — the top 0.08% of all teams.
-            Each profile shows their build, draft strategy, and a synopsis. No player names are available in the public dataset,
-            but the round-by-round position sequence tells the story of how they drafted.
-            <span className="text-yellow-400 font-medium"> Teams marked "Atypical" used a below-average build — don't try to copy those.</span>
+            These are 20 representative teams from each season that made the BBM Finals (the top 0.08% of all teams).
+            Each profile shows their build, draft strategy, and how they sequenced positions round by round.
+            The public BBM dataset does not include player names; only position and round data is available.
+            <span className="text-yellow-400 font-medium"> Teams marked "Atypical" used a below-average build; don't try to copy those.</span>
           </p>
         </div>
       </div>
@@ -271,7 +302,7 @@ export function Historical() {
             Historical Best Ball Data
           </h1>
           <p className="text-muted-foreground mt-2 max-w-2xl">
-            Real playoff rates from 1.96M Underdog Best Ball Mania teams — BBM II (2021) through BBM V (2024).
+            Real playoff rates from 1.96M Underdog Best Ball Mania teams (BBM II 2021 through BBM V 2024).
           </p>
         </div>
 
@@ -350,7 +381,7 @@ export function Historical() {
                 <CheckCircle className="w-5 h-5 text-green-400 shrink-0 mt-0.5" />
                 <div className="text-sm">
                   <p className="font-semibold text-green-300 mb-1">
-                    Full-Field Data — {selectedSeasons.map(k => ({ BBM2: "BBM II", BBM3: "BBM III", BBM4: "BBM IV", BBM5: "BBM V" }[k])).join(" + ")}
+                    Full-Field Data: {selectedSeasons.map(k => ({ BBM2: "BBM II", BBM3: "BBM III", BBM4: "BBM IV", BBM5: "BBM V" }[k])).join(" + ")}
                   </p>
                   <p className="text-muted-foreground">
                     {isLoading ? "Loading..." : (
@@ -399,7 +430,7 @@ export function Historical() {
                       ))}
                     </div>
                     <p className="text-xs text-muted-foreground mt-2 max-w-2xl">
-                      Source: Underdog Best Ball Mania public data — BBM II–V (2021–2024).
+                      Source: Underdog Best Ball Mania public data (BBM II–V, 2021–2024).
                     </p>
                   </div>
 
@@ -442,7 +473,7 @@ export function Historical() {
                           <Target className="w-5 h-5 text-accent" /> Playoff Rate by Position & Round
                         </CardTitle>
                         <CardDescription>
-                          {isAllSelected ? "Combined BBM II–V" : selectedSeasons.map(k => ({ BBM2: "BBM II", BBM3: "BBM III", BBM4: "BBM IV", BBM5: "BBM V" }[k])).join(" + ")} — what % of teams that picked each position in a given round made the playoffs.
+                          {isAllSelected ? "Combined BBM II–V" : selectedSeasons.map(k => ({ BBM2: "BBM II", BBM3: "BBM III", BBM4: "BBM IV", BBM5: "BBM V" }[k])).join(" + ")}. Shows what % of teams that picked each position in a given round made the playoffs.
                           {selectedSeasons.length > 1 && " (weighted average across selected seasons)"}
                         </CardDescription>
                       </CardHeader>
@@ -474,7 +505,7 @@ export function Historical() {
                     <Card className="glass-panel col-span-1 lg:col-span-2">
                       <CardHeader>
                         <CardTitle className="flex items-center gap-2">
-                          <TrendingUp className="w-5 h-5 text-accent" /> Top Builds — Playoff Rates
+                          <TrendingUp className="w-5 h-5 text-accent" /> Top Builds by Playoff Rate
                         </CardTitle>
                         <CardDescription>
                           Top 10 roster builds from {totalTeams?.toLocaleString() ?? "—"} teams across {selectedSeasons.length === 4 ? "all four seasons" : `${selectedSeasons.length} selected season${selectedSeasons.length > 1 ? "s" : ""}`}. Average is 16.7%.
@@ -555,7 +586,7 @@ export function Historical() {
                   <Card className="glass-panel border-0 overflow-hidden">
                     <CardHeader className="pb-0">
                       <CardTitle>
-                        All Roster Builds — Playoff Rates ({data.data.length} builds)
+                        All Roster Builds: Playoff Rates ({data.data.length} builds)
                       </CardTitle>
                       <CardDescription>
                         From {totalTeams?.toLocaleString()} total teams across {selectedSeasons.length === 4 ? "BBM II–V" : selectedSeasons.join(", ")}.
