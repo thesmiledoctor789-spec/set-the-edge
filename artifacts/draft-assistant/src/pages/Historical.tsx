@@ -66,31 +66,25 @@ function cleanSynopsis(text: string): string {
 }
 
 function DraftTimeline({ picks }: { picks: HallOfFameTeam["picks"] }) {
-  const sorted = [...picks].sort((a, b) => a.round !== b.round ? a.round - b.round : a.nth - b.nth);
-
-  const byRound: Record<number, typeof picks> = {};
-  for (const pick of sorted) {
-    if (!byRound[pick.round]) byRound[pick.round] = [];
-    byRound[pick.round].push(pick);
-  }
-  const rounds = Object.keys(byRound).map(Number).sort((a, b) => a - b);
+  // Sort by round tier first, then by position as tiebreaker
+  const sorted = [...picks].sort((a, b) =>
+    a.round !== b.round ? a.round - b.round : a.pos.localeCompare(b.pos)
+  );
 
   return (
-    <div className="space-y-2">
-      {rounds.map(rd => (
-        <div key={rd} className="flex items-start gap-3 min-w-0">
-          <span className="text-[11px] text-muted-foreground/50 font-mono w-16 shrink-0 pt-1">Rd {rd}</span>
-          <div className="flex flex-wrap gap-1.5">
-            {byRound[rd].map((pick, i) => (
-              <span key={i} className={`text-[11px] font-semibold px-2.5 py-1 rounded-lg border ${posColor(pick.pos)}`}>
-                {ordinal(pick.nth)} {pick.pos}
-              </span>
-            ))}
+    <div className="space-y-3">
+      <div className="flex flex-wrap gap-2">
+        {sorted.map((pick, i) => (
+          <div key={i} className="flex flex-col items-center gap-0.5">
+            <span className={`text-[11px] font-bold px-2.5 py-1.5 rounded-lg border ${posColor(pick.pos)}`}>
+              {ordinal(pick.nth)} {pick.pos}
+            </span>
+            <span className="text-[9px] text-muted-foreground/50 font-mono">Rd {pick.round}</span>
           </div>
-        </div>
-      ))}
-      <p className="text-[10px] text-muted-foreground/35 pt-1">
-        Player names are not included in the public BBM dataset; only position and round data is available.
+        ))}
+      </div>
+      <p className="text-[10px] text-muted-foreground/35">
+        Player names are not included in the public BBM dataset; position and round tier only.
       </p>
     </div>
   );
