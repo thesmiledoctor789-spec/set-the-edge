@@ -13,10 +13,16 @@ const BASE = import.meta.env.BASE_URL.replace(/\/$/, "");
 const PATCH_NOTES: { version: string; date: string; notes: string[] }[] = [
   {
     version: "0.3",
-    date: "May 10, 2025",
+    date: "May 10, 2026",
     notes: [
       "Updated player pool and ADP rankings",
       "Improved recommendation logic to better reflect high-volume draft scenarios",
+      "Simplified language throughout — Playoff Rate replaces Advance Rate",
+      "Trash icon mid-draft now permanently deletes the draft",
+      "New Home button saves your current draft and returns to setup",
+      "Fixed deleted drafts reappearing on the home screen",
+      "Fixed Picks Left card text overflowing the box",
+      "Removed Hall of Fame tab — Historical Data page shows stats directly",
     ],
   },
   {
