@@ -260,14 +260,24 @@ function getOptionRate(
     // identical rates.
     const { conditions: persConds } = getPersonalizedConditions(newPicks, seasons);
     const compConds =
-      persConds.length > 0  ? persConds
+      persConds.length > 0      ? persConds
       : hypFirstOnly.length > 0 ? hypFirstOnly
       : hypSmart.length > 0     ? hypSmart
       : hypConds;
     const compResult = applyFiltersWithCompositions(compConds, seasons);
+    // Personalized fallback: first-only or smart — never the full global baseline.
+    const persFallbackConds =
+      hypFirstOnly.length > 0 ? hypFirstOnly
+      : hypSmart.length > 0   ? hypSmart
+      : null;
+    const fallbackComps = persFallbackConds
+      ? applyFiltersWithCompositions(persFallbackConds, seasons).topCompositions
+      : [];
     const build =
       buildRecommendedBuild(compResult.topCompositions, hypotheticalCounts, totalRounds) ??
-      buildRecommendedBuild(getGlobalFallbackCompositions(hypotheticalCounts, totalRounds), hypotheticalCounts, totalRounds);
+      (fallbackComps.length > 0
+        ? buildRecommendedBuild(fallbackComps, hypotheticalCounts, totalRounds)
+        : null);
     if (build) return { rate: build.advanceRate, count: hypCount };
   }
 
@@ -489,7 +499,6 @@ export function computeLiveAdvisor(
   } = getReliableConditions(picks, seasons);
 
   // ── 2. Personalized conditions ──
-  // Cascade: exact → smart → first-only → leading N picks (≥3K floor each).
   // The winning conditions are used for BOTH the headline rate and the composition
   // analysis, so every build's advance rate in Roster Target reflects
   // "teams that drafted like you AND ended with this build."
@@ -504,16 +513,29 @@ export function computeLiveAdvisor(
   // Falls back to reliable conditions when personalized gives empty conds (full-population).
   const compBaseConds = personalizedConds.length > 0 ? personalizedConds : reliableConds;
   const compResult     = applyFiltersWithCompositions(compBaseConds, seasons);
+
+  // Personalized fallback for builds: use first-only or smart conditions so topBuilds
+  // are ALWAYS anchored to the user's draft pattern — never from the full 1.96M baseline.
+  // Only falls through to null (no fallback) when there are no picks at all.
+  const personalizedFallbackConds =
+    firstOnlyConds.length > 0 ? firstOnlyConds
+    : smartConds.length > 0   ? smartConds
+    : reliableConds.length > 0 ? reliableConds
+    : null;
+  const fallbackComps = personalizedFallbackConds
+    ? applyFiltersWithCompositions(personalizedFallbackConds, seasons).topCompositions
+    : [];
+
   const recommendedBuild =
     buildRecommendedBuild(compResult.topCompositions, counts, totalRounds) ??
-    (isGenericFiltering
-      ? buildRecommendedBuild(getGlobalFallbackCompositions(counts, totalRounds), counts, totalRounds)
+    (fallbackComps.length > 0
+      ? buildRecommendedBuild(fallbackComps, counts, totalRounds)
       : null);
 
   // ── 3. Top achievable builds (used in build-target mode UI) ──
-  const globalFallback = getGlobalFallbackCompositions(counts, totalRounds);
+  // fallbackComps is personalized (first-only or smart conditions) — never global.
   const topBuilds = buildTopAchievableBuilds(
-    compResult.topCompositions, globalFallback, counts, totalRounds, 5,
+    compResult.topCompositions, fallbackComps, counts, totalRounds, 5,
   );
   // Sample size from the personalized build conditions (drives 3-vs-5 build count in UI)
   const buildMatchingTeams = compResult.count;
@@ -587,10 +609,15 @@ export function computeLiveAdvisor(
       };
     }
 
+    // The option card rate = the best achievable build rate if this position is taken next.
+    // Using the raw population rate (optRate) is wrong — it can exceed any achievable build
+    // rate when the sample is small, making the headline inconsistent with the build rates.
+    const displayRate = optTopBuildAR > 0 ? optTopBuildAR : optRate;
+
     rawOptions.push({
       position: pos,
-      advanceRate: parseFloat(optRate.toFixed(2)),
-      delta: parseFloat((optRate - BASELINE).toFixed(2)),
+      advanceRate: parseFloat(displayRate.toFixed(2)),
+      delta: parseFloat((displayRate - BASELINE).toFixed(2)),
       label: "Best",    // placeholder — assigned after all 4 computed
       sampleSize: optCount,
       topBuild: optTopBuild,
@@ -625,18 +652,13 @@ export function computeLiveAdvisor(
 
   rawOptions.sort((a, b) => b.advanceRate - a.advanceRate);
 
-  // In round-specific mode, the headline should show the best achievable rate considering
-  // the optimal next pick — not just the current build target.  If the best option card
-  // shows a higher rate than the current topBuild, use that so the numbers stay consistent.
-  const roundSpecificHeadline = rawOptions.length > 0
-    ? Math.max(headlineRate, rawOptions[0].advanceRate)
-    : headlineRate;
-
+  // Headline = best achievable build rate. Option card rates now also come from build
+  // analysis, so they are naturally consistent and can never wildly exceed headlineRate.
   return {
     phase,
     filterMode,
     matchingTeams: personalizedCount,
-    currentAdvanceRate: roundSpecificHeadline,
+    currentAdvanceRate: headlineRate,
     baseline: BASELINE,
     isGenericFiltering,
     recommendedBuild,
