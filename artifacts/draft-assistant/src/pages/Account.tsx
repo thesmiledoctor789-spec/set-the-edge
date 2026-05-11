@@ -403,7 +403,7 @@ type UserRow = {
 const BASE_ADMIN = import.meta.env.BASE_URL.replace(/\/$/, "");
 
 function AdminInbox() {
-  const { getToken } = useAuth();
+  const { getToken, userId } = useAuth();
   const [isAdmin, setIsAdmin] = useState<boolean | null>(null);
   const [feedback, setFeedback] = useState<FeedbackRow[]>([]);
   const [users, setUsers] = useState<UserRow[]>([]);
@@ -411,9 +411,15 @@ function AdminInbox() {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
+    if (!userId) return; // wait until Clerk has a real userId
     let cancelled = false;
     async function load() {
-      const token = await getToken();
+      // Retry getting the token up to 3 times — Clerk may need a moment after mount
+      let token: string | null = null;
+      for (let i = 0; i < 3 && !token; i++) {
+        token = await getToken();
+        if (!token && i < 2) await new Promise(r => setTimeout(r, 500));
+      }
       if (!token) { setIsAdmin(false); setLoading(false); return; }
       const [fbRes, usersRes] = await Promise.all([
         fetch(`${BASE_ADMIN}/api/feedback`, { headers: { Authorization: `Bearer ${token}` } }),
@@ -432,7 +438,7 @@ function AdminInbox() {
     }
     load().catch(() => { setIsAdmin(false); setLoading(false); });
     return () => { cancelled = true; };
-  }, []);
+  }, [userId]);
 
   if (!isAdmin || loading) return null;
 
