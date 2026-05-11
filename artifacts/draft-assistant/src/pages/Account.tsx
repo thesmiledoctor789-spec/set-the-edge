@@ -422,8 +422,8 @@ function AdminInbox() {
       }
       if (!token) { setIsAdmin(false); setLoading(false); return; }
       const [fbRes, usersRes] = await Promise.all([
-        fetch(`${BASE_ADMIN}/api/feedback`, { headers: { Authorization: `Bearer ${token}` } }),
-        fetch(`${BASE_ADMIN}/api/feedback/users`, { headers: { Authorization: `Bearer ${token}` } }),
+        fetch(`${BASE_ADMIN}/api/feedback`, { cache: 'no-store', headers: { Authorization: `Bearer ${token}` } }),
+        fetch(`${BASE_ADMIN}/api/feedback/users`, { cache: 'no-store', headers: { Authorization: `Bearer ${token}` } }),
       ]);
       if (cancelled) return;
       if (fbRes.status === 403 || fbRes.status === 401) { setIsAdmin(false); setLoading(false); return; }
