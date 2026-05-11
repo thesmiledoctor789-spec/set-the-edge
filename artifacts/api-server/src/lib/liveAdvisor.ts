@@ -412,48 +412,52 @@ function buildTopAchievableBuilds(
 // Priority: exact picks → smart conditions → first-only → leading N picks → baseline.
 // This ensures the headline playoff odds always reflects the user's actual draft.
 
-function getPersonalizedRate(
+// Returns the best conditions we can find for the user's specific draft, along with the
+// advance rate and count those conditions produce.  The conditions are also used as the
+// base filter for composition analysis so that build odds in Roster Target reflect
+// "teams that drafted like you AND ended with this build".
+function getPersonalizedConditions(
   picks: PickForFilter[],
   seasons?: string[],
-): { rate: number; count: number } {
+): { conditions: FilterCondition[]; rate: number; count: number } {
   if (picks.length === 0) {
     const r = applyFilters([], seasons);
-    return { rate: r.advanceRate, count: r.count };
+    return { conditions: [], rate: r.advanceRate, count: r.count };
   }
 
   // 1. Exact — all picks
-  const exactResult = applyFilters(picksToConditions(picks), seasons);
+  const exactConds = picksToConditions(picks);
+  const exactResult = applyFilters(exactConds, seasons);
   if (exactResult.count >= PERSONALIZED_FLOOR) {
-    return { rate: exactResult.advanceRate, count: exactResult.count };
+    return { conditions: exactConds, rate: exactResult.advanceRate, count: exactResult.count };
   }
 
   // 2. Smart — first picks + early rounds exact + mid rounds lte
   const smartConds = buildSmartConditions(picks);
   if (smartConds.length > 0) {
     const r = applyFilters(smartConds, seasons);
-    if (r.count >= PERSONALIZED_FLOOR) return { rate: r.advanceRate, count: r.count };
+    if (r.count >= PERSONALIZED_FLOOR) return { conditions: smartConds, rate: r.advanceRate, count: r.count };
   }
 
   // 3. First-only — first pick of each position only
   const firstOnlyConds = buildFirstOnlyConditions(picks);
   if (firstOnlyConds.length > 0) {
     const r = applyFilters(firstOnlyConds, seasons);
-    if (r.count >= PERSONALIZED_FLOOR) return { rate: r.advanceRate, count: r.count };
+    if (r.count >= PERSONALIZED_FLOOR) return { conditions: firstOnlyConds, rate: r.advanceRate, count: r.count };
   }
 
-  // 4. Leading N picks — cascade from 5 picks down to 1, using exact round conditions
-  //    for each prefix of the actual draft order (R1=pos, R2=pos, …).
+  // 4. Leading N picks — cascade from 5 picks down to 1
   const maxLeading = Math.min(5, picks.length - 1);
   for (let n = maxLeading; n >= 1; n--) {
     const leadingConds = picksToConditions(picks.slice(0, n));
     if (leadingConds.length === 0) continue;
     const r = applyFilters(leadingConds, seasons);
-    if (r.count >= PERSONALIZED_FLOOR) return { rate: r.advanceRate, count: r.count };
+    if (r.count >= PERSONALIZED_FLOOR) return { conditions: leadingConds, rate: r.advanceRate, count: r.count };
   }
 
   // 5. Full population baseline
   const full = applyFilters([], seasons);
-  return { rate: BASELINE, count: full.count };
+  return { conditions: [], rate: BASELINE, count: full.count };
 }
 
 // ─── Main export ─────────────────────────────────────────────────────────────
@@ -479,25 +483,27 @@ export function computeLiveAdvisor(
     filterMode,
   } = getReliableConditions(picks, seasons);
 
-  // ── 2. When unconstrained (sample too small), use first-only/smart for build ──
-  // This ensures the build recommendation is personalised to the draft, not global.
+  // ── 2. Personalized conditions ──
+  // Cascade: exact → smart → first-only → leading N picks (≥3K floor each).
+  // The winning conditions are used for BOTH the headline rate and the composition
+  // analysis, so every build's advance rate in Roster Target reflects
+  // "teams that drafted like you AND ended with this build."
   const isGenericFiltering = filterMode === "unconstrained" && picks.length >= GENERIC_FILTER_MIN_PICKS;
-  const buildConds = isGenericFiltering
-    ? (firstOnlyConds.length > 0 ? firstOnlyConds : smartConds.length > 0 ? smartConds : reliableConds)
-    : reliableConds;
+  const {
+    conditions: personalizedConds,
+    rate:       personalizedRate,
+    count:      personalizedCount,
+  } = getPersonalizedConditions(picks, seasons);
 
-  const compResult     = applyFiltersWithCompositions(buildConds, seasons);
+  // Use personalized conditions as the base for composition analysis.
+  // Falls back to reliable conditions when personalized gives empty conds (full-population).
+  const compBaseConds = personalizedConds.length > 0 ? personalizedConds : reliableConds;
+  const compResult     = applyFiltersWithCompositions(compBaseConds, seasons);
   const recommendedBuild =
     buildRecommendedBuild(compResult.topCompositions, counts, totalRounds) ??
     (isGenericFiltering
       ? buildRecommendedBuild(getGlobalFallbackCompositions(counts, totalRounds), counts, totalRounds)
       : null);
-
-  // ── Personalized headline rate ──
-  // Cascades from exact → smart → first-only → leading N picks (≥3K threshold each).
-  // This ensures the displayed playoff odds always reflect the user's specific draft,
-  // not a build average over the whole population.
-  const { rate: personalizedRate, count: personalizedCount } = getPersonalizedRate(picks, seasons);
 
   // ── 3. Top achievable builds (used in build-target mode UI) ──
   const globalFallback = getGlobalFallbackCompositions(counts, totalRounds);
