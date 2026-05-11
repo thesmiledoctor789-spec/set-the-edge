@@ -243,23 +243,28 @@ function getOptionRate(
 ): { rate: number; count: number } {
   const newPicks = [...picks, { position: pos, round: currentRound }];
   const {
-    conditions: hypConds,
-    firstOnlyConditions: hypFirstOnly,
-    smartConditions: hypSmart,
     count: hypCount,
     advanceRate: hypRate,
     filterMode: hypMode,
+    firstOnlyConditions: hypFirstOnly,
+    smartConditions: hypSmart,
+    conditions: hypConds,
   } = getReliableConditions(newPicks, seasons);
 
-  // Mirror the isGenericFiltering logic from computeLiveAdvisor
-  const isGeneric = hypMode === "unconstrained" && newPicks.length > 0;
+  // Mirror the isGenericFiltering logic from computeLiveAdvisor (same threshold)
+  const isGeneric = hypMode === "unconstrained" && newPicks.length >= GENERIC_FILTER_MIN_PICKS;
   if (isGeneric) {
     const hypotheticalCounts = countsByPosition(newPicks);
-    const buildConds =
-      hypFirstOnly.length > 0 ? hypFirstOnly
-      : hypSmart.length > 0  ? hypSmart
+    // Use per-pick personalized conditions so each position gets its own tailored filter —
+    // prevents all options from sharing the same first-only conditions and returning
+    // identical rates.
+    const { conditions: persConds } = getPersonalizedConditions(newPicks, seasons);
+    const compConds =
+      persConds.length > 0  ? persConds
+      : hypFirstOnly.length > 0 ? hypFirstOnly
+      : hypSmart.length > 0     ? hypSmart
       : hypConds;
-    const compResult = applyFiltersWithCompositions(buildConds, seasons);
+    const compResult = applyFiltersWithCompositions(compConds, seasons);
     const build =
       buildRecommendedBuild(compResult.topCompositions, hypotheticalCounts, totalRounds) ??
       buildRecommendedBuild(getGlobalFallbackCompositions(hypotheticalCounts, totalRounds), hypotheticalCounts, totalRounds);
@@ -620,11 +625,18 @@ export function computeLiveAdvisor(
 
   rawOptions.sort((a, b) => b.advanceRate - a.advanceRate);
 
+  // In round-specific mode, the headline should show the best achievable rate considering
+  // the optimal next pick — not just the current build target.  If the best option card
+  // shows a higher rate than the current topBuild, use that so the numbers stay consistent.
+  const roundSpecificHeadline = rawOptions.length > 0
+    ? Math.max(headlineRate, rawOptions[0].advanceRate)
+    : headlineRate;
+
   return {
     phase,
     filterMode,
     matchingTeams: personalizedCount,
-    currentAdvanceRate: headlineRate,
+    currentAdvanceRate: roundSpecificHeadline,
     baseline: BASELINE,
     isGenericFiltering,
     recommendedBuild,

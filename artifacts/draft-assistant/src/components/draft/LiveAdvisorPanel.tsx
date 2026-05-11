@@ -282,8 +282,17 @@ export function LiveAdvisorPanel() {
   const [activeTab, setActiveTab] = useState<Tab>("picks");
 
   useEffect(() => {
-    if (data?.phase === "composition-guide" || data?.isGenericFiltering) setActiveTab("build");
-  }, [data?.phase, data?.isGenericFiltering]);
+    if (!data) return;
+    if (data.phase === "composition-guide" || data.isGenericFiltering) {
+      setActiveTab("build");
+      return;
+    }
+    // Also redirect when all options carry the same rate — no per-position signal to show
+    if (data.nextPickOptions.length >= 2) {
+      const spread = data.nextPickOptions[0].advanceRate - data.nextPickOptions[data.nextPickOptions.length - 1].advanceRate;
+      if (spread < 0.1) setActiveTab("build");
+    }
+  }, [data?.phase, data?.isGenericFiltering, data?.nextPickOptions]);
 
   if (isLoading) {
     return (
