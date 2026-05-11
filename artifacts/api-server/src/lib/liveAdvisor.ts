@@ -515,12 +515,16 @@ export function computeLiveAdvisor(
 
   // ── 4. Composition-guide phase (rounds 13+) OR generic filtering (sample too small) ──
   // In both cases, per-position rates are not meaningful — return build guidance only.
+  // Headline rate = best achievable build's AR, so it can't exceed what you can realistically hit.
+  // Falls back to personalizedRate only when no builds are available yet (very early draft).
+  const headlineRate = topBuilds[0]?.advanceRate ?? personalizedRate;
+
   if (phase === "composition-guide" || isGenericFiltering) {
     return {
       phase,
       filterMode,
       matchingTeams: personalizedCount,
-      currentAdvanceRate: personalizedRate,
+      currentAdvanceRate: headlineRate,
       baseline: BASELINE,
       isGenericFiltering,
       recommendedBuild,
@@ -620,7 +624,7 @@ export function computeLiveAdvisor(
     phase,
     filterMode,
     matchingTeams: personalizedCount,
-    currentAdvanceRate: personalizedRate,
+    currentAdvanceRate: headlineRate,
     baseline: BASELINE,
     isGenericFiltering,
     recommendedBuild,
