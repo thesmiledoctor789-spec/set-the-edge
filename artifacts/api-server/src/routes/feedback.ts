@@ -16,10 +16,7 @@ function requireAuth(req: any, res: any, next: any) {
 function requireAdmin(req: any, res: any, next: any) {
   const adminId = process.env.ADMIN_USER_ID;
   if (!adminId) return res.status(403).json({ error: "Admin not configured" });
-  if (req.userId !== adminId) {
-    console.log(`[admin] Forbidden — token userId: "${req.userId}" | ADMIN_USER_ID starts: "${adminId?.slice(0, 8)}..."`);
-    return res.status(403).json({ error: "Forbidden" });
-  }
+  if (req.userId !== adminId) return res.status(403).json({ error: "Forbidden" });
   next();
 }
 
