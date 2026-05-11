@@ -13,11 +13,22 @@ function requireAuth(req: any, res: any, next: any) {
   next();
 }
 
-function requireAdmin(req: any, res: any, next: any) {
-  const adminId = process.env.ADMIN_USER_ID;
-  if (!adminId) return res.status(403).json({ error: "Admin not configured" });
-  if (req.userId !== adminId) return res.status(403).json({ error: "Forbidden" });
-  next();
+async function requireAdmin(req: any, res: any, next: any) {
+  const adminEmail = process.env.ADMIN_EMAIL;
+  if (!adminEmail) return res.status(403).json({ error: "Admin not configured" });
+  try {
+    const { rows } = await pool.query(
+      `SELECT email FROM users WHERE clerk_user_id = $1 LIMIT 1`,
+      [req.userId]
+    );
+    const userEmail = rows[0]?.email ?? null;
+    if (!userEmail || userEmail.toLowerCase() !== adminEmail.toLowerCase()) {
+      return res.status(403).json({ error: "Forbidden" });
+    }
+    next();
+  } catch {
+    return res.status(500).json({ error: "Admin check failed" });
+  }
 }
 
 // POST /api/feedback — submit feedback (signed-in users only)
