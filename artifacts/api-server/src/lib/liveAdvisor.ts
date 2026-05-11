@@ -457,8 +457,9 @@ export function computeLiveAdvisor(
   // Sample size from the personalized build conditions (drives 3-vs-5 build count in UI)
   const buildMatchingTeams = compResult.count;
 
-  // ── 4. Composition-guide phase (rounds 13+) ──
-  if (phase === "composition-guide") {
+  // ── 4. Composition-guide phase (rounds 13+) OR generic filtering (sample too small) ──
+  // In both cases, per-position rates are not meaningful — return build guidance only.
+  if (phase === "composition-guide" || isGenericFiltering) {
     return {
       phase,
       filterMode,
@@ -473,7 +474,7 @@ export function computeLiveAdvisor(
     };
   }
 
-  // ── 4. Round-specific: test each position as next pick ──
+  // ── 5. Round-specific: test each position as next pick ──
   const rawOptions: NextPickOption[] = [];
 
   for (const pos of POSITIONS) {
