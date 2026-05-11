@@ -106,32 +106,33 @@ export function BottomBar() {
 
   return (
     <>
-      {/* Bottom-left: BETA + Patch Notes */}
-      <div className="fixed bottom-4 left-4 z-50 flex items-center gap-2">
-        <span className="inline-flex items-center rounded-md border border-primary/40 bg-primary/10 px-2 py-0.5 text-[11px] font-bold uppercase tracking-widest text-primary">
-          Beta
-        </span>
-        <button
-          onClick={() => setPatchOpen(true)}
-          className="inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-[12px] font-medium text-muted-foreground hover:text-foreground hover:bg-secondary/50 transition-colors"
-        >
-          <ScrollText className="h-3.5 w-3.5" />
-          Patch Notes
-        </button>
-      </div>
+      {/* Bottom bar — full-width with background so it never bleeds over content on mobile */}
+      <div className="fixed bottom-0 left-0 right-0 z-50 flex items-center justify-between px-4 py-2 bg-background border-t border-border/40">
+        {/* Left: BETA + Patch Notes */}
+        <div className="flex items-center gap-2">
+          <span className="inline-flex items-center rounded-md border border-primary/40 bg-primary/10 px-2 py-0.5 text-[11px] font-bold uppercase tracking-widest text-primary">
+            Beta
+          </span>
+          <button
+            onClick={() => setPatchOpen(true)}
+            className="inline-flex items-center gap-1.5 rounded-md px-2 py-1 text-[12px] font-medium text-muted-foreground hover:text-foreground hover:bg-secondary/50 transition-colors"
+          >
+            <ScrollText className="h-3.5 w-3.5" />
+            Patch Notes
+          </button>
+        </div>
 
-      {/* Bottom-right: Feedback (signed-in users only) */}
-      {isSignedIn && (
-        <div className="fixed bottom-4 right-4 z-50">
+        {/* Right: Feedback (signed-in users only) */}
+        {isSignedIn && (
           <button
             onClick={() => setFeedbackOpen(true)}
-            className="inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-[12px] font-medium text-muted-foreground hover:text-foreground hover:bg-secondary/50 transition-colors"
+            className="inline-flex items-center gap-1.5 rounded-md px-2 py-1 text-[12px] font-medium text-muted-foreground hover:text-foreground hover:bg-secondary/50 transition-colors"
           >
             <MessageSquare className="h-3.5 w-3.5" />
             Feedback
           </button>
-        </div>
-      )}
+        )}
+      </div>
 
       {/* Patch Notes dialog */}
       <Dialog open={patchOpen} onOpenChange={setPatchOpen}>
