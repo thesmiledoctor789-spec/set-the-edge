@@ -413,14 +413,14 @@ function buildTopAchievableBuilds(
 }
 
 // ─── Personalized advance rate ────────────────────────────────────────────────
-// Cascades from most-specific to least-specific until ≥ PERSONALIZED_FLOOR teams.
-// Priority: exact picks → smart conditions → first-only → leading N picks → baseline.
-// This ensures the headline playoff odds always reflects the user's actual draft.
+// Always returns the most specific non-zero result — never falls back to the full
+// population baseline as long as any matching teams exist.  The tool's purpose is
+// to reflect the user's actual draft vs the historical average, so even a sample
+// of 1 is more meaningful than showing the generic 16.7% for all drafts.
+//
+// Cascade: exact picks → smart conditions → first-only → leading N picks → baseline
+// Each level uses count > 0 (not a floor) as the only threshold.
 
-// Returns the best conditions we can find for the user's specific draft, along with the
-// advance rate and count those conditions produce.  The conditions are also used as the
-// base filter for composition analysis so that build odds in Roster Target reflect
-// "teams that drafted like you AND ended with this build".
 function getPersonalizedConditions(
   picks: PickForFilter[],
   seasons?: string[],
@@ -430,10 +430,10 @@ function getPersonalizedConditions(
     return { conditions: [], rate: r.advanceRate, count: r.count };
   }
 
-  // 1. Exact — all picks
+  // 1. Exact — all picks with their specific rounds
   const exactConds = picksToConditions(picks);
   const exactResult = applyFilters(exactConds, seasons);
-  if (exactResult.count >= PERSONALIZED_FLOOR) {
+  if (exactResult.count > 0) {
     return { conditions: exactConds, rate: exactResult.advanceRate, count: exactResult.count };
   }
 
@@ -441,14 +441,14 @@ function getPersonalizedConditions(
   const smartConds = buildSmartConditions(picks);
   if (smartConds.length > 0) {
     const r = applyFilters(smartConds, seasons);
-    if (r.count >= PERSONALIZED_FLOOR) return { conditions: smartConds, rate: r.advanceRate, count: r.count };
+    if (r.count > 0) return { conditions: smartConds, rate: r.advanceRate, count: r.count };
   }
 
   // 3. First-only — first pick of each position only
   const firstOnlyConds = buildFirstOnlyConditions(picks);
   if (firstOnlyConds.length > 0) {
     const r = applyFilters(firstOnlyConds, seasons);
-    if (r.count >= PERSONALIZED_FLOOR) return { conditions: firstOnlyConds, rate: r.advanceRate, count: r.count };
+    if (r.count > 0) return { conditions: firstOnlyConds, rate: r.advanceRate, count: r.count };
   }
 
   // 4. Leading N picks — cascade from 5 picks down to 1
@@ -457,12 +457,12 @@ function getPersonalizedConditions(
     const leadingConds = picksToConditions(picks.slice(0, n));
     if (leadingConds.length === 0) continue;
     const r = applyFilters(leadingConds, seasons);
-    if (r.count >= PERSONALIZED_FLOOR) return { conditions: leadingConds, rate: r.advanceRate, count: r.count };
+    if (r.count > 0) return { conditions: leadingConds, rate: r.advanceRate, count: r.count };
   }
 
-  // 5. Full population baseline
+  // 5. Only reach here if zero teams match any level — show full population
   const full = applyFilters([], seasons);
-  return { conditions: [], rate: BASELINE, count: full.count };
+  return { conditions: [], rate: full.advanceRate, count: full.count };
 }
 
 // ─── Main export ─────────────────────────────────────────────────────────────
