@@ -21,7 +21,8 @@ import { getCompositions } from "./bbmLookup.js";
 // ─── Constants ───────────────────────────────────────────────────────────────
 
 const BASELINE                = 16.67;
-const POPULATION_FLOOR        = 5_000;   // minimum teams for base AR
+const POPULATION_FLOOR        = 5_000;   // minimum teams for base AR (composition analysis)
+const PERSONALIZED_FLOOR      = 3_000;   // minimum teams for personalized AR display
 const OPT_FLOOR               = 1_000;   // minimum teams for per-option AR
 const ROUND_SPECIFIC_MAX      = 12;
 const GENERIC_FILTER_MIN_PICKS = 8;      // don't enter generic mode before this many picks
@@ -406,6 +407,55 @@ function buildTopAchievableBuilds(
   });
 }
 
+// ─── Personalized advance rate ────────────────────────────────────────────────
+// Cascades from most-specific to least-specific until ≥ PERSONALIZED_FLOOR teams.
+// Priority: exact picks → smart conditions → first-only → leading N picks → baseline.
+// This ensures the headline playoff odds always reflects the user's actual draft.
+
+function getPersonalizedRate(
+  picks: PickForFilter[],
+  seasons?: string[],
+): { rate: number; count: number } {
+  if (picks.length === 0) {
+    const r = applyFilters([], seasons);
+    return { rate: r.advanceRate, count: r.count };
+  }
+
+  // 1. Exact — all picks
+  const exactResult = applyFilters(picksToConditions(picks), seasons);
+  if (exactResult.count >= PERSONALIZED_FLOOR) {
+    return { rate: exactResult.advanceRate, count: exactResult.count };
+  }
+
+  // 2. Smart — first picks + early rounds exact + mid rounds lte
+  const smartConds = buildSmartConditions(picks);
+  if (smartConds.length > 0) {
+    const r = applyFilters(smartConds, seasons);
+    if (r.count >= PERSONALIZED_FLOOR) return { rate: r.advanceRate, count: r.count };
+  }
+
+  // 3. First-only — first pick of each position only
+  const firstOnlyConds = buildFirstOnlyConditions(picks);
+  if (firstOnlyConds.length > 0) {
+    const r = applyFilters(firstOnlyConds, seasons);
+    if (r.count >= PERSONALIZED_FLOOR) return { rate: r.advanceRate, count: r.count };
+  }
+
+  // 4. Leading N picks — cascade from 5 picks down to 1, using exact round conditions
+  //    for each prefix of the actual draft order (R1=pos, R2=pos, …).
+  const maxLeading = Math.min(5, picks.length - 1);
+  for (let n = maxLeading; n >= 1; n--) {
+    const leadingConds = picksToConditions(picks.slice(0, n));
+    if (leadingConds.length === 0) continue;
+    const r = applyFilters(leadingConds, seasons);
+    if (r.count >= PERSONALIZED_FLOOR) return { rate: r.advanceRate, count: r.count };
+  }
+
+  // 5. Full population baseline
+  const full = applyFilters([], seasons);
+  return { rate: BASELINE, count: full.count };
+}
+
 // ─── Main export ─────────────────────────────────────────────────────────────
 
 export function computeLiveAdvisor(
@@ -443,11 +493,11 @@ export function computeLiveAdvisor(
       ? buildRecommendedBuild(getGlobalFallbackCompositions(counts, totalRounds), counts, totalRounds)
       : null);
 
-  // When generic filtering, show the build's AR instead of the unconstrained baseline
-  const displayAdvanceRate =
-    isGenericFiltering && recommendedBuild
-      ? recommendedBuild.advanceRate
-      : reliableRate;
+  // ── Personalized headline rate ──
+  // Cascades from exact → smart → first-only → leading N picks (≥3K threshold each).
+  // This ensures the displayed playoff odds always reflect the user's specific draft,
+  // not a build average over the whole population.
+  const { rate: personalizedRate, count: personalizedCount } = getPersonalizedRate(picks, seasons);
 
   // ── 3. Top achievable builds (used in build-target mode UI) ──
   const globalFallback = getGlobalFallbackCompositions(counts, totalRounds);
@@ -463,8 +513,8 @@ export function computeLiveAdvisor(
     return {
       phase,
       filterMode,
-      matchingTeams: reliableCount,
-      currentAdvanceRate: displayAdvanceRate,
+      matchingTeams: personalizedCount,
+      currentAdvanceRate: personalizedRate,
       baseline: BASELINE,
       isGenericFiltering,
       recommendedBuild,
@@ -563,8 +613,8 @@ export function computeLiveAdvisor(
   return {
     phase,
     filterMode,
-    matchingTeams: reliableCount,
-    currentAdvanceRate: displayAdvanceRate,
+    matchingTeams: personalizedCount,
+    currentAdvanceRate: personalizedRate,
     baseline: BASELINE,
     isGenericFiltering,
     recommendedBuild,
