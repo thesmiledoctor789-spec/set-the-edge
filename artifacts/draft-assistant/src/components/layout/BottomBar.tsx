@@ -15,10 +15,10 @@ const PATCH_NOTES: { version: string; date: string; notes: string[] }[] = [
     version: "0.4",
     date: "May 12, 2026",
     notes: [
-      "Updated ADP and team data for all 388 players (2026 season moves)",
-      "Stacks tab now correctly detects multi-player team groupings (e.g. LAR, CAR, IND stacks)",
-      "Draft history entries now show players' last names as the title (e.g. \"Stafford, Nacua\")",
-      "Draft list order is now stable — sorted by start date, not last-updated time",
+      "Updated ADP and team data for all 388 players",
+      "Stacks tab now correctly detects multi-player team groupings",
+      "Draft history entries now show players last names as the title",
+      "Draft list order is now stable, sorted by start date",
     ],
   },
   {
