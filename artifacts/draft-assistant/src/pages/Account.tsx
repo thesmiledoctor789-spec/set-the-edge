@@ -74,6 +74,16 @@ function computeBuild(picks: DraftPick[]): string {
     .join(" ");
 }
 
+function getDraftLabel(picks: DraftPick[]): string {
+  const named = picks.filter(p => isNamedPick(p.playerName));
+  const names = named.slice(0, 2).map(p => {
+    const full = parsePickerName(p.playerName!).trim();
+    const parts = full.split(/\s+/);
+    return parts[parts.length - 1];
+  });
+  return names.join(", ");
+}
+
 function computeExposure(
   drafts: LoadedDraft[],
   playerMap: Map<string, AdpPlayer>
@@ -173,6 +183,7 @@ function DraftHistoryItem({ draft, onDelete }: { draft: LoadedDraft; onDelete: (
 
   const state = draft.state;
   const build = state ? computeBuild(state.picks) : "—";
+  const draftLabel = state ? getDraftLabel(state.picks) : "";
 
   const fetchAr = useCallback(async () => {
     if (!state || state.picks.length === 0) return;
@@ -217,14 +228,18 @@ function DraftHistoryItem({ draft, onDelete }: { draft: LoadedDraft; onDelete: (
           <ChevronRight className={`w-4 h-4 text-muted-foreground shrink-0 transition-transform ${isOpen ? "rotate-90" : ""}`} />
           <div className="flex-1 text-left min-w-0">
             <div className="flex items-center gap-2 flex-wrap">
-              <span className="text-sm font-semibold text-foreground font-mono">
-                {build || `${draft.meta.picksCount} picks`}
+              <span className="text-sm font-semibold text-foreground">
+                {draftLabel || "(unnamed draft)"}
               </span>
               {draft.source === "cloud" && (
                 <span className="text-[9px] bg-primary/15 text-primary px-1.5 py-0.5 rounded font-bold uppercase tracking-wider">cloud</span>
               )}
             </div>
-            <span className="text-[11px] text-muted-foreground/50">{formatDraftAge(draft.meta.lastUpdatedAt)}</span>
+            <span className="text-[11px] text-muted-foreground/50">
+              {draft.meta.picksCount}/{state?.totalRounds ?? 18} picks
+              {build ? ` · ${build}` : ""}
+              {" · "}{formatDraftAge(draft.meta.startedAt)}
+            </span>
           </div>
           <div className="shrink-0 text-right">
             {isOpen ? (
@@ -635,7 +650,7 @@ export function Account() {
     }
     return Array.from(byId.values())
       .filter(d => !deletedIds.has(d.id))
-      .sort((a, b) => new Date(b.meta.lastUpdatedAt).getTime() - new Date(a.meta.lastUpdatedAt).getTime());
+      .sort((a, b) => new Date(b.meta.startedAt).getTime() - new Date(a.meta.startedAt).getTime());
   }, [localDrafts, cloudDrafts, deletedIds]);
 
   const playerMap = useMemo(() => {
