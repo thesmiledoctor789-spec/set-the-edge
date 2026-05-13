@@ -4,6 +4,7 @@ export interface DraftHistoryEntry {
   lastUpdatedAt: string;
   teams: number;
   picksCount: number;
+  label?: string;
 }
 
 const HISTORY_KEY = 'bbm-draft-history';

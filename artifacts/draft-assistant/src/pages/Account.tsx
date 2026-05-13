@@ -63,6 +63,11 @@ function isNamedPick(playerName: string | undefined): boolean {
   return !!name && !/^(QB|RB|WR|TE)\d*$/.test(name.trim());
 }
 
+/** Strip Jr./Sr./II/III/IV/V suffixes so old-name picks match new ADP entries. */
+function normalizeName(name: string): string {
+  return name.trim().replace(/\s+(Jr\.?|Sr\.?|I{2,3}|IV|V)$/i, "").toLowerCase();
+}
+
 function computeBuild(picks: DraftPick[]): string {
   const counts = { QB: 0, RB: 0, WR: 0, TE: 0 };
   for (const p of picks) {
@@ -655,7 +660,10 @@ export function Account() {
 
   const playerMap = useMemo(() => {
     const m = new Map<string, AdpPlayer>();
-    for (const p of adpResponse?.players ?? []) m.set(p.name.toLowerCase(), p);
+    for (const p of adpResponse?.players ?? []) {
+      m.set(p.name.toLowerCase(), p);
+      m.set(normalizeName(p.name), p);
+    }
     return m;
   }, [adpResponse]);
 

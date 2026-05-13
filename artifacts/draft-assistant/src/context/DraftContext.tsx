@@ -5,6 +5,25 @@ import { upsertDraftHistory, deleteDraftFromHistory } from "@/lib/draftHistory";
 const TOTAL_ROUNDS = 18;
 const TOTAL_TEAMS = 12;
 
+function parsePickerName(raw: string): string {
+  const idx = raw.indexOf(" - ");
+  return idx !== -1 ? raw.slice(idx + 3) : raw;
+}
+
+function computeDraftLabel(picks: DraftPick[]): string {
+  const named = picks.filter(p => {
+    if (!p.playerName) return false;
+    const name = parsePickerName(p.playerName);
+    return !!name && !/^(QB|RB|WR|TE)\d*$/.test(name.trim());
+  });
+  const names = named.slice(0, 2).map(p => {
+    const full = parsePickerName(p.playerName!).trim();
+    const parts = full.split(/\s+/);
+    return parts[parts.length - 1];
+  });
+  return names.join(", ");
+}
+
 interface DraftContextType {
   state: DraftStateRequest;
   isStarted: boolean;
@@ -64,6 +83,7 @@ export function DraftProvider({ children, draftId, onNewDraft, onResumeDraft }: 
       lastUpdatedAt: new Date().toISOString(),
       teams: state.totalTeams,
       picksCount: state.picks.length,
+      label: computeDraftLabel(state.picks),
     });
   }, [state, isStarted, draftId]);
 

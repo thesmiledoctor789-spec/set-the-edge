@@ -344,11 +344,11 @@ export function DraftSetup() {
                           <div className="flex-1 min-w-0">
                             <div className="flex items-center gap-2 flex-wrap">
                               <span className="text-sm font-semibold text-foreground">
-                                {entry.picksCount} / 18 picks
+                                {entry.label || "(unnamed draft)"}
                               </span>
                             </div>
                             <p className="text-xs text-muted-foreground/50 mt-0.5">
-                              {formatDraftAge(entry.lastUpdatedAt)}
+                              {entry.picksCount} / 18 picks · {formatDraftAge(entry.startedAt)}
                             </p>
                           </div>
                           <div className="flex items-center gap-1 shrink-0">
