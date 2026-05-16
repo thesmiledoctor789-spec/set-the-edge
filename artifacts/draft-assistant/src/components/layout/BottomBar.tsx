@@ -12,6 +12,15 @@ const BASE = import.meta.env.BASE_URL.replace(/\/$/, "");
 
 const PATCH_NOTES: { version: string; date: string; notes: string[] }[] = [
   {
+    version: "0.5",
+    date: "May 16, 2026",
+    notes: [
+      "Swapped WR and TE colors throughout the app",
+      "Pressing Enter on a player search now immediately logs the top result to your team",
+      "Clicking a player in the search dropdown now logs the pick directly, no extra step",
+    ],
+  },
+  {
     version: "0.4",
     date: "May 12, 2026",
     notes: [
