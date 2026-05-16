@@ -26,20 +26,20 @@ function labelStyle(label: string) {
 
 function posColorBg(pos: string) {
   switch (pos) {
-    case "WR": return "bg-blue-500/20 text-blue-400 border-blue-500/30";
+    case "WR": return "bg-orange-500/20 text-orange-400 border-orange-500/30";
     case "RB": return "bg-green-500/20 text-green-400 border-green-500/30";
     case "QB": return "bg-violet-500/20 text-violet-400 border-violet-500/30";
-    case "TE": return "bg-orange-500/20 text-orange-400 border-orange-500/30";
+    case "TE": return "bg-blue-500/20 text-blue-400 border-blue-500/30";
     default:   return "bg-secondary text-secondary-foreground border-border";
   }
 }
 
 function posTextColor(pos: string) {
   switch (pos) {
-    case "WR": return "text-blue-400";
+    case "WR": return "text-orange-400";
     case "RB": return "text-green-400";
     case "QB": return "text-violet-400";
-    case "TE": return "text-orange-400";
+    case "TE": return "text-blue-400";
     default:   return "text-foreground";
   }
 }
@@ -207,8 +207,8 @@ function BuildTargetPanel({ build }: { build: LiveAdvisorRecommendedBuild }) {
   const positions: Array<{ pos: keyof typeof build.targetCounts; color: string }> = [
     { pos: "QB", color: "text-violet-400" },
     { pos: "RB", color: "text-green-400" },
-    { pos: "WR", color: "text-blue-400" },
-    { pos: "TE", color: "text-orange-400" },
+    { pos: "WR", color: "text-orange-400" },
+    { pos: "TE", color: "text-blue-400" },
   ];
 
   return (

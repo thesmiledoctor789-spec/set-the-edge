@@ -7,8 +7,8 @@ type Pos = "QB" | "RB" | "WR" | "TE";
 const POS_CONFIG: Record<Pos, { color: string; bg: string; bar: string }> = {
   QB: { color: "text-violet-400",  bg: "bg-violet-500/10",  bar: "bg-violet-500" },
   RB: { color: "text-green-400",   bg: "bg-green-500/10",   bar: "bg-green-500"  },
-  WR: { color: "text-blue-400",    bg: "bg-blue-500/10",    bar: "bg-blue-500"   },
-  TE: { color: "text-orange-400",  bg: "bg-orange-500/10",  bar: "bg-orange-500" },
+  WR: { color: "text-orange-400",  bg: "bg-orange-500/10",  bar: "bg-orange-500" },
+  TE: { color: "text-blue-400",    bg: "bg-blue-500/10",    bar: "bg-blue-500"   },
 };
 
 const POSITIONS: Pos[] = ["QB", "RB", "WR", "TE"];

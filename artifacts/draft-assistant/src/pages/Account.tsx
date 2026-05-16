@@ -167,8 +167,8 @@ function computeStacks(
 const POS_BG: Record<string, string> = {
   QB: "bg-violet-500/15 text-violet-400",
   RB: "bg-green-500/15 text-green-400",
-  WR: "bg-blue-500/15 text-blue-400",
-  TE: "bg-orange-500/15 text-orange-400",
+  WR: "bg-orange-500/15 text-orange-400",
+  TE: "bg-blue-500/15 text-blue-400",
 };
 
 function PosBadge({ pos }: { pos: string }) {

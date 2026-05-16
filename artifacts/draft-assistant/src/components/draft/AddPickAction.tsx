@@ -20,7 +20,6 @@ export function AddPickAction() {
   const { data: adpResponse } = useAdpData();
   const [query, setQuery] = useState("");
   const [showDropdown, setShowDropdown] = useState(false);
-  const [selectedPlayer, setSelectedPlayer] = useState<AdpPlayer | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const dropdownRef = useRef<HTMLDivElement>(null);
 
@@ -46,31 +45,28 @@ export function AddPickAction() {
     return () => document.removeEventListener("mousedown", onClickOutside);
   }, []);
 
-  const selectPlayer = (player: AdpPlayer) => {
-    setSelectedPlayer(player);
-    setQuery(player.name);
-    setShowDropdown(false);
-  };
-
-  const clearPlayer = () => {
-    setSelectedPlayer(null);
-    setQuery("");
-    inputRef.current?.focus();
-  };
-
-  const handlePick = (pos: DraftPickPosition) => {
-    addPick(pos, selectedPlayer ? selectedPlayer.name : query.trim() || undefined);
-    setQuery("");
-    setSelectedPlayer(null);
-  };
-
   const handleQuickPick = (player: AdpPlayer) => {
     const pos = positionToPickPosition(player.position);
     if (!pos) return;
     addPick(pos, player.name);
     setQuery("");
-    setSelectedPlayer(null);
     setShowDropdown(false);
+  };
+
+  const handlePositionPick = (pos: DraftPickPosition) => {
+    addPick(pos, query.trim() || undefined);
+    setQuery("");
+    setShowDropdown(false);
+  };
+
+  const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (e.key === "Enter" && filtered.length > 0) {
+      e.preventDefault();
+      handleQuickPick(filtered[0]);
+    }
+    if (e.key === "Escape") {
+      setShowDropdown(false);
+    }
   };
 
   const isComplete = state.picks.length >= state.totalRounds;
@@ -115,14 +111,17 @@ export function AddPickAction() {
           value={query}
           onChange={(e) => {
             setQuery(e.target.value);
-            setSelectedPlayer(null);
             setShowDropdown(true);
           }}
           onFocus={() => query.length >= 2 && setShowDropdown(true)}
+          onKeyDown={handleKeyDown}
           className="w-full bg-background border border-border rounded-xl py-3 pl-9 pr-9 text-sm text-foreground placeholder:text-muted-foreground/60 focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary transition-all"
         />
         {query && (
-          <button onClick={clearPlayer} className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground">
+          <button
+            onClick={() => { setQuery(""); setShowDropdown(false); inputRef.current?.focus(); }}
+            className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+          >
             <X className="w-4 h-4" />
           </button>
         )}
@@ -132,14 +131,15 @@ export function AddPickAction() {
             ref={dropdownRef}
             className="absolute z-[200] top-full mt-1 left-0 right-0 bg-card border border-border rounded-xl shadow-2xl overflow-hidden"
           >
-            {filtered.map(player => {
+            {filtered.map((player, idx) => {
               const pos = positionToPickPosition(player.position);
               return (
-                <div key={player.name} className="flex items-center justify-between px-3 py-2.5 hover:bg-secondary/50 cursor-pointer transition-colors border-b border-border/30 last:border-0">
-                  <button
-                    className="flex items-center gap-3 flex-1 text-left"
-                    onClick={() => selectPlayer(player)}
-                  >
+                <div
+                  key={player.name}
+                  className={`flex items-center justify-between px-3 py-2.5 cursor-pointer transition-colors border-b border-border/30 last:border-0 ${idx === 0 ? "bg-primary/5" : "hover:bg-secondary/50"}`}
+                  onClick={() => handleQuickPick(player)}
+                >
+                  <div className="flex items-center gap-3 flex-1 min-w-0">
                     <span className={`text-xs font-bold w-6 text-center shrink-0 ${getPositionColorClass(player.position, false)}`}>
                       {player.position}
                     </span>
@@ -152,14 +152,11 @@ export function AddPickAction() {
                         ADP {player.rank}
                       </span>
                     )}
-                  </button>
+                  </div>
                   {pos && (
-                    <button
-                      onClick={() => handleQuickPick(player)}
-                      className={`text-xs px-2.5 py-1 rounded-lg font-bold shrink-0 ml-1 ${getPositionColorClass(player.position, true)}`}
-                    >
+                    <span className={`text-xs px-2.5 py-1 rounded-lg font-bold shrink-0 ml-1 ${getPositionColorClass(player.position, true)}`}>
                       + {player.position}
-                    </button>
+                    </span>
                   )}
                 </div>
               );
@@ -168,26 +165,11 @@ export function AddPickAction() {
         )}
       </div>
 
-      {selectedPlayer && (
-        <div className="mb-3 flex items-center gap-2 bg-primary/10 border border-primary/20 rounded-lg px-3 py-2">
-          <span className={`text-xs font-bold shrink-0 ${getPositionColorClass(selectedPlayer.position, false)}`}>
-            {selectedPlayer.position}
-          </span>
-          <span className="text-sm font-medium text-foreground flex-1 truncate">{selectedPlayer.name}</span>
-          <span className="text-xs text-muted-foreground shrink-0">{selectedPlayer.team ?? "N/A"}</span>
-          {selectedPlayer.rank > 0 && (
-            <span className="text-[10px] font-bold bg-secondary px-1.5 py-0.5 rounded text-muted-foreground shrink-0">
-              #{selectedPlayer.rank}
-            </span>
-          )}
-        </div>
-      )}
-
       <div className="grid grid-cols-4 gap-2">
         {(Object.values(DraftPickPosition) as DraftPickPosition[]).filter(p => p !== 'K').map((pos) => (
           <button
             key={pos}
-            onClick={() => handlePick(pos)}
+            onClick={() => handlePositionPick(pos)}
             className={`
               relative overflow-hidden py-4 rounded-xl font-display font-bold text-xl
               transition-all duration-200 active:scale-95 shadow-md hover:shadow-lg
@@ -201,7 +183,7 @@ export function AddPickAction() {
         ))}
       </div>
       <p className="text-[10px] text-center text-muted-foreground mt-3 uppercase tracking-wider font-semibold">
-        Search player or click position to log pick instantly
+        Search + Enter to log by name · or tap position to log instantly
       </p>
     </div>
   );

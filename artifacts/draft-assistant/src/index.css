@@ -91,8 +91,8 @@
   /* Underdog Fantasy Position Colors */
   --pos-qb: 265 83% 66%;        /* Purple — #8b5cf6 */
   --pos-rb: 142 71% 45%;        /* Green — #22c55e */
-  --pos-wr: 213 93% 67%;        /* Blue — #60a5fa */
-  --pos-te: 25 95% 53%;         /* Orange — #f97316 */
+  --pos-wr: 25 95% 53%;         /* Orange — #f97316 */
+  --pos-te: 213 93% 67%;        /* Blue — #60a5fa */
 
   --radius: 0.75rem;
 }
