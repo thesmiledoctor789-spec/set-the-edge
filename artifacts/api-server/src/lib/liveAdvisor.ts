@@ -59,6 +59,7 @@ export interface NextPickOption {
   topBuild: string;
   topBuildAdvanceRate: number;
   compositionNeeded: { QB: number; RB: number; WR: number; TE: number };
+  reason: string;          // short explanation for the UI
 }
 
 export interface RecommendedBuild {
@@ -72,9 +73,18 @@ export interface RecommendedBuild {
   isOnTrack: boolean;
 }
 
+export type QBPlan = "1QB" | "2QB" | "open";
+export type RBPlan = "zero" | "hero" | "balanced" | "open";
+
 export interface ManualConstraints {
   positionFloors?:  Partial<Record<Position, number>>;
   positionCeilings?: Partial<Record<Position, number>>;
+  qbPlan?: QBPlan;
+  rbPlan?: RBPlan;
+  // Range constraints (round upper bounds for given draft slot).
+  // Applied as count-based composition predicates against the user's picks so far.
+  qb2ByRound?: number;
+  te1ByRound?: number;
 }
 
 export interface AdvisorOptions {
@@ -550,12 +560,39 @@ function findLotteryBuild(
 // because the historical-pick filters are round-anchored, not count-anchored.
 // Instead, after we compute topCompositions we restrict to those that match.
 
+// Resolve plan-based constraints into effective floors/ceilings.
+// "open" means no constraint.
+function resolvePlanFloors(
+  constraints: ManualConstraints,
+): { floors: Partial<Record<Position, number>>; ceilings: Partial<Record<Position, number>> } {
+  const floors:   Partial<Record<Position, number>> = { ...(constraints.positionFloors   ?? {}) };
+  const ceilings: Partial<Record<Position, number>> = { ...(constraints.positionCeilings ?? {}) };
+  // QB plan
+  switch (constraints.qbPlan) {
+    case "1QB": ceilings.QB = Math.min(ceilings.QB ?? 1, 1); floors.QB = Math.max(floors.QB ?? 1, 1); break;
+    case "2QB": floors.QB = Math.max(floors.QB ?? 2, 2); ceilings.QB = Math.min(ceilings.QB ?? 3, 3); break;
+  }
+  // RB plan
+  switch (constraints.rbPlan) {
+    case "zero":     ceilings.RB = Math.min(ceilings.RB ?? 4, 4); break;
+    case "hero":     floors.RB   = Math.max(floors.RB   ?? 1, 1); break;
+    case "balanced": floors.RB   = Math.max(floors.RB   ?? 3, 3); ceilings.RB = Math.min(ceilings.RB ?? 5, 5); break;
+  }
+  // Range deadlines also impose end-of-draft floors: "2nd QB by round X" implies
+  // QB >= 2 in the final build; "TE1 by round X" implies TE >= 1. CompositionResult
+  // has no per-pick round info, so we enforce the count requirement at composition
+  // level here and let validateRangeConstraints surface a warning if the deadline
+  // has already passed.
+  if (typeof constraints.qb2ByRound === "number") floors.QB = Math.max(floors.QB ?? 2, 2);
+  if (typeof constraints.te1ByRound === "number") floors.TE = Math.max(floors.TE ?? 1, 1);
+  return { floors, ceilings };
+}
+
 function buildManualPredicate(
   constraints: ManualConstraints | undefined,
 ): ((c: CompositionResult) => boolean) | null {
   if (!constraints) return null;
-  const floors   = constraints.positionFloors   ?? {};
-  const ceilings = constraints.positionCeilings ?? {};
+  const { floors, ceilings } = resolvePlanFloors(constraints);
   const hasAny =
     Object.keys(floors).length > 0 || Object.keys(ceilings).length > 0;
   if (!hasAny) return null;
@@ -566,6 +603,61 @@ function buildManualPredicate(
     }
     return true;
   };
+}
+
+// Validate range constraints against the user's actual picks so far. We can't
+// constrain future rounds at the composition level (CompositionResult has no
+// per-pick round info), but we can verify the picks taken so far don't already
+// violate the rule and surface a warning if they do.
+function validateRangeConstraints(
+  constraints: ManualConstraints | undefined,
+  picks: PickForFilter[],
+  currentRound: number,
+): string | null {
+  if (!constraints) return null;
+  const messages: string[] = [];
+  const ordinal: Record<Position, number[]> = { QB: [], RB: [], WR: [], TE: [] };
+  for (const p of picks) {
+    const pos = p.position.toUpperCase() as Position;
+    if (pos in ordinal) ordinal[pos].push(p.round);
+  }
+  const checkBy = (pos: Position, nth: number, byRound: number | undefined, label: string) => {
+    if (typeof byRound !== "number") return;
+    const r = ordinal[pos][nth - 1];
+    if (r === undefined) {
+      // not yet drafted — only flag if the deadline has passed
+      if (currentRound > byRound) {
+        messages.push(`${label} (round ${byRound}) has passed without drafting your ${pos}${nth}.`);
+      }
+    } else if (r > byRound) {
+      messages.push(`${label}: your ${pos}${nth} was taken in round ${r}.`);
+    }
+  };
+  checkBy("QB", 2, constraints.qb2ByRound, "2nd QB by round");
+  checkBy("TE", 1, constraints.te1ByRound, "TE1 by round");
+  return messages.length > 0 ? messages.join(" ") : null;
+}
+
+// Build a short human-readable reason string for a per-position option.
+function buildOptionReason(args: {
+  pos: Position;
+  isBest: boolean;
+  isTowardTarget: boolean;
+  targetBuild: string | null;
+  sampleTooSmall: boolean;
+  qbPlan: QBPlan | undefined;
+  rbPlan: RBPlan | undefined;
+  hypotheticalCounts: Record<Position, number>;
+}): string {
+  const { pos, isBest, isTowardTarget, targetBuild, sampleTooSmall, qbPlan, rbPlan, hypotheticalCounts } = args;
+  if (sampleTooSmall) return "Small sample — pick by target build, not per-position rate.";
+  if (qbPlan === "2QB" && pos === "QB" && hypotheticalCounts.QB <= 2) return "Following your 2-QB plan.";
+  if (qbPlan === "1QB" && pos === "QB") return "Skips your 1-QB plan — only take if you're changing strategy.";
+  if (rbPlan === "zero" && pos === "RB" && hypotheticalCounts.RB <= 2) return "Selective under your zero-RB plan.";
+  if (rbPlan === "hero" && pos === "RB" && hypotheticalCounts.RB === 1) return "Locks in your hero-RB anchor.";
+  if (isTowardTarget && targetBuild) return `Best move toward your ${targetBuild} target.`;
+  if (isBest)                          return "Highest expected playoff odds among available positions.";
+  return "Reasonable alternative — slightly behind the best option.";
 }
 
 // ─── Personalized advance rate ────────────────────────────────────────────────
@@ -638,7 +730,9 @@ export function computeLiveAdvisor(
   const manualPredicate = mode === "manual"
     ? buildManualPredicate(opts?.manualConstraints)
     : null;
-  let manualWarning: string | null = null;
+  let manualWarning: string | null = mode === "manual"
+    ? validateRangeConstraints(opts?.manualConstraints, picks, currentRound)
+    : null;
 
   // ── 1. Reliable base conditions ──
   const {
@@ -705,11 +799,20 @@ export function computeLiveAdvisor(
 
   const allReachable = [...topCompsForBuild, ...fallbackComps].filter(reachableForCounts);
   const targetWanted = opts?.targetBuild;
+  // Viability threshold: if the defended target's AR drops well below baseline,
+  // it's no longer worth defending — force a retarget. We use BASELINE − 2pp so
+  // targets that sit near baseline (most strong builds do) remain defended while
+  // truly poor targets get pruned.
+  const VIABILITY_THRESHOLD = BASELINE - 2; // 14.67%
   let committedTargetComp: CompositionResult | undefined;
   let retargeted = false;
   if (targetWanted) {
-    committedTargetComp = allReachable.find(c => c.build === targetWanted);
-    if (!committedTargetComp) retargeted = true;
+    const found = allReachable.find(c => c.build === targetWanted);
+    if (found && found.advanceRate >= VIABILITY_THRESHOLD) {
+      committedTargetComp = found;
+    } else {
+      retargeted = true;
+    }
   }
   if (!committedTargetComp) {
     // Highest historical advance rate among builds with sufficient sample
@@ -784,6 +887,7 @@ export function computeLiveAdvisor(
   // topBuild label still shows the committed target if reachable post-pick;
   // otherwise the highest-E[AR] reachable build.
   const rawOptions: NextPickOption[] = [];
+  const optionHypotheticalCounts = new Map<Position, Record<Position, number>>();
 
   for (const pos of POSITIONS) {
     const hyp = hypotheticalCondition(picks, pos, currentRound);
@@ -859,7 +963,9 @@ export function computeLiveAdvisor(
       topBuild: optTopBuild,
       topBuildAdvanceRate: optTopBuildAR,
       compositionNeeded,
+      reason: "",
     });
+    optionHypotheticalCounts.set(pos, hypotheticalCounts);
   }
 
   // Assign labels: "Best" goes to the highest AR among options with sufficient sample volume.
@@ -884,6 +990,27 @@ export function computeLiveAdvisor(
     } else {
       opt.label = assignLabel(opt.advanceRate, maxRate);
     }
+    // When the cohort is too thin to trust per-position rates, suppress "Best"
+    // so the UI surfaces top builds + lottery ticket instead.
+    if (sampleTooSmall && opt.label === "Best") {
+      opt.label = "Above Average";
+    }
+  }
+
+  // Populate per-option reason strings now that labels are finalized.
+  const constraintsForReason = mode === "manual" ? opts?.manualConstraints : undefined;
+  for (const opt of rawOptions) {
+    const hypotheticalCounts = optionHypotheticalCounts.get(opt.position) ?? counts;
+    opt.reason = buildOptionReason({
+      pos: opt.position,
+      isBest: opt.label === "Best",
+      isTowardTarget: !!committedTarget && opt.topBuild === committedTarget,
+      targetBuild: committedTarget,
+      sampleTooSmall,
+      qbPlan: constraintsForReason?.qbPlan,
+      rbPlan: constraintsForReason?.rbPlan,
+      hypotheticalCounts,
+    });
   }
 
   rawOptions.sort((a, b) => b.advanceRate - a.advanceRate);

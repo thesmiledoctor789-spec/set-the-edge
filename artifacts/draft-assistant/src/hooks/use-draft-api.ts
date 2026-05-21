@@ -251,6 +251,7 @@ export type LiveAdvisorNextPickOption = {
   topBuild: string;
   topBuildAdvanceRate: number;
   compositionNeeded: { QB: number; RB: number; WR: number; TE: number };
+  reason: string;
 };
 
 export type LiveAdvisorRecommendedBuild = {
@@ -268,9 +269,16 @@ export type LiveAdvisorFilterMode = "exact" | "smart" | "first-only" | "unconstr
 
 export type AdvisorMode = "auto" | "manual";
 
+export type QBPlan = "1QB" | "2QB" | "open";
+export type RBPlan = "zero" | "hero" | "balanced" | "open";
+
 export type ManualConstraints = {
   positionFloors?:   Partial<Record<"QB"|"RB"|"WR"|"TE", number>>;
   positionCeilings?: Partial<Record<"QB"|"RB"|"WR"|"TE", number>>;
+  qbPlan?: QBPlan;
+  rbPlan?: RBPlan;
+  qb2ByRound?: number;
+  te1ByRound?: number;
 };
 
 export type LiveAdvisorResponse = {
@@ -297,6 +305,10 @@ function constraintsKey(c: ManualConstraints | null | undefined): string {
   return JSON.stringify({
     f: c.positionFloors   ?? {},
     c: c.positionCeilings ?? {},
+    qbPlan: c.qbPlan ?? "open",
+    rbPlan: c.rbPlan ?? "open",
+    qb2: c.qb2ByRound ?? null,
+    te1: c.te1ByRound ?? null,
   });
 }
 

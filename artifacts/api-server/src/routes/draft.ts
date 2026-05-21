@@ -952,9 +952,15 @@ router.get("/similar-teams", (req, res) => {
 type FilterPickInput = { position: string; round: number };
 
 type AdvisorMode = "auto" | "manual";
+type QBPlan = "1QB" | "2QB" | "open";
+type RBPlan = "zero" | "hero" | "balanced" | "open";
 type ParsedConstraints = {
   positionFloors?:   Partial<Record<"QB"|"RB"|"WR"|"TE", number>>;
   positionCeilings?: Partial<Record<"QB"|"RB"|"WR"|"TE", number>>;
+  qbPlan?: QBPlan;
+  rbPlan?: RBPlan;
+  qb2ByRound?: number;
+  te1ByRound?: number;
 };
 
 function parseConstraints(raw: unknown): ParsedConstraints | undefined {
@@ -974,7 +980,21 @@ function parseConstraints(raw: unknown): ParsedConstraints | undefined {
   const c = pickPosMap(r.positionCeilings);
   if (f) out.positionFloors = f;
   if (c) out.positionCeilings = c;
-  return (out.positionFloors || out.positionCeilings) ? out : undefined;
+  if (r.qbPlan === "1QB" || r.qbPlan === "2QB" || r.qbPlan === "open") out.qbPlan = r.qbPlan;
+  if (r.rbPlan === "zero" || r.rbPlan === "hero" || r.rbPlan === "balanced" || r.rbPlan === "open") {
+    out.rbPlan = r.rbPlan;
+  }
+  const clampRoundField = (v: unknown): number | undefined => {
+    if (typeof v !== "number" || !Number.isFinite(v)) return undefined;
+    return Math.max(1, Math.min(18, Math.round(v)));
+  };
+  const q2 = clampRoundField(r.qb2ByRound); if (q2 !== undefined) out.qb2ByRound = q2;
+  const t1 = clampRoundField(r.te1ByRound); if (t1 !== undefined) out.te1ByRound = t1;
+  const hasAny =
+    out.positionFloors || out.positionCeilings ||
+    (out.qbPlan && out.qbPlan !== "open") || (out.rbPlan && out.rbPlan !== "open") ||
+    out.qb2ByRound !== undefined || out.te1ByRound !== undefined;
+  return hasAny ? out : undefined;
 }
 
 function parseFilterBody(body: unknown): {
@@ -1389,6 +1409,12 @@ router.post("/live-advisor", async (req, res) => {
       currentAdvanceRate: TRUE_BASELINES.playoffs,
       baseline: TRUE_BASELINES.playoffs,
       nextPickOptions: [],
+      mode: parsed.mode,
+      committedTarget: null,
+      retargeted: false,
+      sampleTooSmall: true,
+      lotteryBuild: null,
+      manualWarning: null,
       filterDataAvailable: false,
       note: "Filter data not yet generated — run scripts/process-bbm-filter-data.mjs",
     });

@@ -25,9 +25,15 @@ function computeDraftLabel(picks: DraftPick[]): string {
 }
 
 export type AdvisorMode = "auto" | "manual";
+export type QBPlan = "1QB" | "2QB" | "open";
+export type RBPlan = "zero" | "hero" | "balanced" | "open";
 export type ManualConstraints = {
   positionFloors?:   Partial<Record<"QB"|"RB"|"WR"|"TE", number>>;
   positionCeilings?: Partial<Record<"QB"|"RB"|"WR"|"TE", number>>;
+  qbPlan?: QBPlan;
+  rbPlan?: RBPlan;
+  qb2ByRound?: number;
+  te1ByRound?: number;
 };
 
 interface DraftContextType {

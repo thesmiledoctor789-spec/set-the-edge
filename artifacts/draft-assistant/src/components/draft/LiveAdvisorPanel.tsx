@@ -125,6 +125,16 @@ function PickOptionCard({ opt, isBest }: { opt: LiveAdvisorNextPickOption; isBes
           Still need: <span className="text-foreground/80 font-semibold">{buildNeededStr(opt.compositionNeeded)}</span>
         </span>
       </div>
+
+      {/* Reason */}
+      {opt.reason && (
+        <p
+          className="text-[11px] text-muted-foreground/80 leading-snug border-t border-border/40 pt-2"
+          data-testid={`reason-${opt.position}`}
+        >
+          {opt.reason}
+        </p>
+      )}
     </motion.div>
   );
 }
@@ -280,6 +290,68 @@ function BuildTargetPanel({ build }: { build: LiveAdvisorRecommendedBuild }) {
 
 // ─── Manual Constraints Panel ────────────────────────────────────────────────
 
+function PlanToggle({
+  label, value, options, onChange, testid,
+}: {
+  label: string;
+  value: string;
+  options: Array<{ value: string; label: string }>;
+  onChange: (v: string) => void;
+  testid: string;
+}) {
+  return (
+    <div className="flex items-center gap-2">
+      <span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground/70 shrink-0 w-16">{label}</span>
+      <div className="flex flex-wrap gap-1 p-1 bg-secondary/40 rounded-lg border border-border/40 flex-1">
+        {options.map(opt => (
+          <button
+            key={opt.value}
+            onClick={() => onChange(opt.value)}
+            data-testid={`btn-${testid}-${opt.value}`}
+            className={`text-[10px] font-semibold px-2 py-1 rounded-md transition-colors
+              ${value === opt.value
+                ? "bg-background text-foreground shadow-sm border border-border/60"
+                : "text-muted-foreground hover:text-foreground/70"}`}
+          >
+            {opt.label}
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function RangeStepper({
+  label, value, onChange, testid,
+}: {
+  label: string;
+  value: number | undefined;
+  onChange: (v: number | undefined) => void;
+  testid: string;
+}) {
+  const display = value ?? "—";
+  const dec = () => {
+    if (value === undefined) return;
+    const next = value - 1;
+    if (next < 1) onChange(undefined);
+    else onChange(next);
+  };
+  const inc = () => {
+    if (value === undefined) onChange(6);
+    else if (value < 18) onChange(value + 1);
+  };
+  return (
+    <div className="flex flex-col items-start gap-1 rounded-xl border border-border bg-background/60 px-3 py-2">
+      <span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground/70">{label}</span>
+      <div className="flex items-center gap-1.5">
+        <button onClick={dec} className="w-6 h-6 rounded-md border border-border hover:bg-secondary text-sm font-bold" data-testid={`btn-${testid}-dec`}>−</button>
+        <span className="text-lg font-display font-black text-foreground w-6 text-center tabular-nums" data-testid={`val-${testid}`}>{display}</span>
+        <button onClick={inc} className="w-6 h-6 rounded-md border border-border hover:bg-secondary text-sm font-bold" data-testid={`btn-${testid}-inc`}>+</button>
+      </div>
+    </div>
+  );
+}
+
 function PosStepper({
   pos, label, value, min, max, onChange,
 }: { pos: Pos; label: string; value: number | undefined; min: number; max: number; onChange: (v: number | undefined) => void }) {
@@ -312,25 +384,52 @@ function ManualConstraintsPanel({
 }: { constraints: ManualConstraints | null; onChange: (c: ManualConstraints | null) => void; warning: string | null }) {
   const floors = constraints?.positionFloors ?? {};
   const ceilings = constraints?.positionCeilings ?? {};
+  const qbPlan: NonNullable<ManualConstraints["qbPlan"]> = constraints?.qbPlan ?? "open";
+  const rbPlan: NonNullable<ManualConstraints["rbPlan"]> = constraints?.rbPlan ?? "open";
+  const qb2By = constraints?.qb2ByRound;
+  const te1By = constraints?.te1ByRound;
+
+  const composeOut = (overrides: {
+    positionFloors?:   Record<string, number>;
+    positionCeilings?: Record<string, number>;
+    qbPlan?: NonNullable<ManualConstraints["qbPlan"]>;
+    rbPlan?: NonNullable<ManualConstraints["rbPlan"]>;
+    qb2ByRound?: number | undefined;
+    te1ByRound?: number | undefined;
+    _clearQb2?: boolean;
+    _clearTe1?: boolean;
+  }): ManualConstraints | null => {
+    const nextFloors   = overrides.positionFloors   ?? floors;
+    const nextCeilings = overrides.positionCeilings ?? ceilings;
+    const nextQbPlan   = overrides.qbPlan ?? qbPlan;
+    const nextRbPlan   = overrides.rbPlan ?? rbPlan;
+    const nextQb2By    = overrides._clearQb2 ? undefined : (overrides.qb2ByRound ?? qb2By);
+    const nextTe1By    = overrides._clearTe1 ? undefined : (overrides.te1ByRound ?? te1By);
+    const out: ManualConstraints = {
+      ...(Object.keys(nextFloors).length   ? { positionFloors:   nextFloors   } : {}),
+      ...(Object.keys(nextCeilings).length ? { positionCeilings: nextCeilings } : {}),
+      ...(nextQbPlan !== "open" ? { qbPlan: nextQbPlan } : {}),
+      ...(nextRbPlan !== "open" ? { rbPlan: nextRbPlan } : {}),
+      ...(typeof nextQb2By === "number" ? { qb2ByRound: nextQb2By } : {}),
+      ...(typeof nextTe1By === "number" ? { te1ByRound: nextTe1By } : {}),
+    };
+    return Object.keys(out).length ? out : null;
+  };
 
   const setFloor = (p: Pos, v: number | undefined) => {
     const next = { ...floors };
     if (v === undefined) delete next[p]; else next[p] = v;
-    const out: ManualConstraints = {
-      ...(Object.keys(next).length ? { positionFloors: next } : {}),
-      ...(Object.keys(ceilings).length ? { positionCeilings: ceilings } : {}),
-    };
-    onChange(Object.keys(out).length ? out : null);
+    onChange(composeOut({ positionFloors: next }));
   };
   const setCeil = (p: Pos, v: number | undefined) => {
     const next = { ...ceilings };
     if (v === undefined) delete next[p]; else next[p] = v;
-    const out: ManualConstraints = {
-      ...(Object.keys(floors).length ? { positionFloors: floors } : {}),
-      ...(Object.keys(next).length ? { positionCeilings: next } : {}),
-    };
-    onChange(Object.keys(out).length ? out : null);
+    onChange(composeOut({ positionCeilings: next }));
   };
+  const setQbPlan = (v: NonNullable<ManualConstraints["qbPlan"]>) => onChange(composeOut({ qbPlan: v }));
+  const setRbPlan = (v: NonNullable<ManualConstraints["rbPlan"]>) => onChange(composeOut({ rbPlan: v }));
+  const setQb2By  = (v: number | undefined) => onChange(composeOut(v === undefined ? { _clearQb2: true } : { qb2ByRound: v }));
+  const setTe1By  = (v: number | undefined) => onChange(composeOut(v === undefined ? { _clearTe1: true } : { te1ByRound: v }));
 
   const clear = () => onChange(null);
 
@@ -348,8 +447,52 @@ function ManualConstraintsPanel({
         )}
       </div>
       <p className="text-[11px] text-muted-foreground/70 leading-relaxed">
-        Force minimum/maximum picks at a position. Engine only considers builds matching your constraints.
+        Pick a plan, set range deadlines, and floor/ceiling counts. Engine only considers builds matching your rules.
       </p>
+
+      {/* Plan toggles */}
+      <div className="flex flex-col gap-2">
+        <PlanToggle
+          label="QB plan"
+          value={qbPlan}
+          options={[
+            { value: "open",  label: "Open"  },
+            { value: "1QB",   label: "1 QB"  },
+            { value: "2QB",   label: "2 QB"  },
+          ]}
+          onChange={setQbPlan as (v: string) => void}
+          testid="qb-plan"
+        />
+        <PlanToggle
+          label="RB plan"
+          value={rbPlan}
+          options={[
+            { value: "open",     label: "Open"     },
+            { value: "zero",     label: "Zero-RB"  },
+            { value: "hero",     label: "Hero-RB"  },
+            { value: "balanced", label: "Balanced" },
+          ]}
+          onChange={setRbPlan as (v: string) => void}
+          testid="rb-plan"
+        />
+      </div>
+
+      {/* Range constraints */}
+      <div className="grid grid-cols-2 gap-2">
+        <RangeStepper
+          label="2nd QB by R≤"
+          value={qb2By}
+          onChange={setQb2By}
+          testid="qb2-by-round"
+        />
+        <RangeStepper
+          label="TE1 by R≤"
+          value={te1By}
+          onChange={setTe1By}
+          testid="te1-by-round"
+        />
+      </div>
+
       <div className="grid grid-cols-4 gap-2">
         {POSITIONS.map(p => (
           <PosStepper key={`min-${p}`} pos={p} label="Min" value={floors[p]} min={0} max={18} onChange={(v) => setFloor(p, v)} />
