@@ -88,8 +88,8 @@ function assert(cond, msg) {
   assert(qbOpt === undefined, `QB option is absent (got ${qbOpt ? JSON.stringify(qbOpt) : "absent"})`);
   assert(onlyOneQb.nextPickOptions.length > 0, `at least one non-QB option emitted`);
 
-  // ── Manual mode: QB plan + range constraint ───────────────────────────────
-  console.log("Manual — qbPlan=2QB + qb2ByRound=12");
+  // ── Manual mode: QB plan + range constraint (feasible cohort) ────────────
+  console.log("Manual — qbPlan=2QB + qb2ByRound=12 (feasible cohort)");
   const manual = await call({
     picks: [{ position: "WR", round: 1 }, { position: "QB", round: 6 }],
     currentRound: 7,
@@ -98,7 +98,7 @@ function assert(cond, msg) {
     manualConstraints: { qbPlan: "2QB", qb2ByRound: 12 },
   });
   assert(manual.mode === "manual", `mode=manual`);
-  // QB plan = 2QB means committed target must have QB >= 2
+  assert(manual.manualWarning === null, `feasible cohort → no manualWarning (got ${JSON.stringify(manual.manualWarning)})`);
   if (manual.committedTarget) {
     const qbCount = parseInt(manual.committedTarget.split("-")[0], 10);
     assert(qbCount >= 2, `target QB count >= 2 (got ${qbCount} from ${manual.committedTarget})`);
@@ -187,6 +187,71 @@ function assert(cond, msg) {
     assert(wr >= 8, `WR Heavy target WR >= 8: got ${wr} from ${wrHeavy.committedTarget}`);
   } else {
     assert(true, `WR Heavy fell back with warning (acceptable): ${wrHeavy.manualWarning}`);
+  }
+
+  // ── Retarget: targetBuild is unreachable from current picks ──────────────
+  console.log("Retarget — unreachable targetBuild forces retargeted=true");
+  const retarget = await call({
+    picks: [
+      { position: "QB", round: 1 },
+      { position: "QB", round: 2 },
+      { position: "QB", round: 3 },
+    ],
+    currentRound: 4,
+    totalRounds: 18,
+    mode: "auto",
+    targetBuild: "1-5-9-3", // unreachable: already 3 QBs picked, target wants only 1 QB
+  });
+  assert(retarget.retargeted === true, `retargeted=true (got ${retarget.retargeted})`);
+  assert(
+    retarget.committedTarget && retarget.committedTarget !== "1-5-9-3",
+    `committedTarget swapped to a reachable build (got ${retarget.committedTarget})`,
+  );
+  if (retarget.committedTarget) {
+    const qb = parseInt(retarget.committedTarget.split("-")[0], 10);
+    assert(qb >= 3, `new target QB count >= 3 to fit current roster (got ${qb} from ${retarget.committedTarget})`);
+  }
+
+  // ── Manual infeasible: constraints empty the cohort → manualWarning ──────
+  console.log("Manual — infeasible constraints (floor QB=10) produce manualWarning + unconstrained fallback");
+  const infeasible = await call({
+    picks: [{ position: "WR", round: 1 }],
+    currentRound: 2,
+    totalRounds: 18,
+    mode: "manual",
+    manualConstraints: { positionFloors: { QB: 10 } },
+  });
+  assert(
+    typeof infeasible.manualWarning === "string" && infeasible.manualWarning.length > 0,
+    `manualWarning set on empty cohort (got ${JSON.stringify(infeasible.manualWarning)})`,
+  );
+  assert(
+    Array.isArray(infeasible.nextPickOptions) && infeasible.nextPickOptions.length > 0,
+    `still returns nextPickOptions via fallback (got ${infeasible.nextPickOptions?.length})`,
+  );
+
+  // ── Malformed inputs handled gracefully (no 5xx) ─────────────────────────
+  console.log("Malformed inputs — server responds without crashing");
+  const malformedCases = [
+    { label: "currentRound negative",   body: { picks: [], currentRound: -3,    totalRounds: 18, mode: "auto" } },
+    { label: "currentRound string",     body: { picks: [], currentRound: "abc", totalRounds: 18, mode: "auto" } },
+    { label: "missing fields",          body: {} },
+    { label: "pick.round out of range", body: { picks: [{ position: "WR", round: 99 }], currentRound: 2, totalRounds: 18, mode: "auto" } },
+    { label: "invalid position",        body: { picks: [{ position: "K",  round: 1 }],  currentRound: 2, totalRounds: 18, mode: "auto" } },
+  ];
+  for (const tc of malformedCases) {
+    const r = await fetch(`${BASE}/api/draft/live-advisor`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(tc.body),
+    });
+    assert(r.status < 500, `${tc.label} → HTTP ${r.status} (must not 5xx)`);
+    let body = null;
+    try { body = await r.json(); } catch {}
+    assert(
+      body && typeof body.currentAdvanceRate === "number" && Array.isArray(body.nextPickOptions),
+      `${tc.label} → response has valid shape`,
+    );
   }
 
   console.log("");
