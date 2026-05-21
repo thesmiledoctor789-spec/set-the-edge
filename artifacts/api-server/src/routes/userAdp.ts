@@ -126,6 +126,8 @@ const UNDERDOG_ADP_URL = process.env.UNDERDOG_ADP_URL
   ?? "https://api.underdogfantasy.com/v2/best_ball/draftable_appearances?sport=nfl";
 const UNDERDOG_SIGNIN_URL = process.env.UNDERDOG_SIGNIN_URL
   ?? "https://api.underdogfantasy.com/v1/users/sign_in";
+const UNDERDOG_MFA_URL = process.env.UNDERDOG_MFA_URL
+  ?? "https://api.underdogfantasy.com/v1/users/sign_in/mfa";
 const UNDERDOG_LABEL_BASE = "Underdog Best Ball (your account)";
 
 type CanonicalAdp = { rank: number; name: string; position: string; team: string | null; adp: number };
@@ -135,14 +137,75 @@ class UnderdogAuthError extends Error {
 }
 
 /**
+ * Thrown when Underdog responds to a sign-in with a two-factor challenge.
+ * The route catches this and surfaces the challenge state to the client so
+ * the user can submit their 6-digit code via /sign-in/challenge.
+ */
+class UnderdogMfaChallenge extends Error {
+  challengeKey: string;
+  factor: "totp" | "sms" | "unknown";
+  hint: string | null;
+  constructor(challengeKey: string, factor: "totp" | "sms" | "unknown", hint: string | null) {
+    super("Underdog two-factor verification required.");
+    this.name = "UnderdogMfaChallenge";
+    this.challengeKey = challengeKey;
+    this.factor = factor;
+    this.hint = hint;
+  }
+}
+
+function extractAccessToken(body: any): string | null {
+  const token: string | undefined =
+    body?.access_token
+    ?? body?.token
+    ?? body?.user?.access_token
+    ?? body?.data?.access_token;
+  return typeof token === "string" && token.length >= 16 ? token : null;
+}
+
+/**
+ * Pull a usable MFA challenge handle out of an Underdog 422 body.
+ * Underdog has tweaked these field names over the years — we accept the
+ * common variants and just need *something* we can echo back on the
+ * follow-up verify call.
+ */
+function extractMfaChallenge(body: any): { key: string; factor: "totp" | "sms" | "unknown"; hint: string | null } | null {
+  if (!body || typeof body !== "object") return null;
+  const key: string | undefined =
+    body?.mfa_key
+    ?? body?.mfaKey
+    ?? body?.challenge_token
+    ?? body?.challengeToken
+    ?? body?.two_factor_token
+    ?? body?.twoFactorToken
+    ?? body?.error?.mfa_key
+    ?? body?.error?.challenge_token
+    ?? body?.meta?.mfa_key
+    ?? body?.meta?.challenge_token;
+  if (typeof key !== "string" || key.length === 0) return null;
+  const factorRaw = String(
+    body?.factor ?? body?.factor_type ?? body?.mfa_type ?? body?.error?.factor ?? body?.meta?.factor ?? "",
+  ).toLowerCase();
+  const factor: "totp" | "sms" | "unknown" =
+    factorRaw.includes("sms") || factorRaw.includes("text") ? "sms"
+    : factorRaw.includes("totp") || factorRaw.includes("authenticator") || factorRaw.includes("app") ? "totp"
+    : "unknown";
+  const hint =
+    typeof body?.phone_last_four === "string" ? `••• ${body.phone_last_four}`
+    : typeof body?.hint === "string" ? body.hint
+    : null;
+  return { key, factor, hint };
+}
+
+/**
  * Exchange Underdog email/password for a bearer token by hitting their
  * mobile/web sign-in endpoint server-side. The user's password is forwarded
  * once to Underdog and never persisted — only the resulting bearer is stored
  * (encrypted at rest) via the same path as the manual paste flow.
  *
- * Throws UnderdogAuthError on invalid credentials / MFA-required responses
- * so the route can surface a clean message. Throws generic Error on network
- * or shape problems.
+ * Throws UnderdogAuthError on invalid credentials. Throws UnderdogMfaChallenge
+ * when the account has two-factor turned on so the caller can prompt the user
+ * for a code. Throws generic Error on network or shape problems.
  */
 async function signInToUnderdog(email: string, password: string): Promise<string> {
   const controller = new AbortController();
@@ -163,13 +226,16 @@ async function signInToUnderdog(email: string, password: string): Promise<string
     }
     // Underdog returns 422 when MFA is required or the payload is rejected.
     if (res.status === 422) {
-      let detail = "";
-      try {
-        const body: any = await res.json();
-        detail = body?.error?.message || body?.errors?.[0]?.detail || body?.message || "";
-      } catch { /* ignore parse errors */ }
+      let body: any = null;
+      try { body = await res.json(); } catch { /* ignore parse errors */ }
+      const challenge = extractMfaChallenge(body);
+      if (challenge) {
+        throw new UnderdogMfaChallenge(challenge.key, challenge.factor, challenge.hint);
+      }
+      const detail = body?.error?.message || body?.errors?.[0]?.detail || body?.message || "";
       if (/mfa|two[\s-]?factor|verification/i.test(detail)) {
-        throw new UnderdogAuthError("Your Underdog account requires two-factor verification, which this sign-in flow can't complete. Use the paste-token fallback instead.");
+        // Underdog signalled MFA but didn't include a key we could use.
+        throw new UnderdogAuthError("Your Underdog account requires two-factor verification, but Underdog didn't return a challenge token. Use the paste-token fallback instead.");
       }
       throw new UnderdogAuthError(detail || "Underdog rejected the sign-in request.");
     }
@@ -177,13 +243,60 @@ async function signInToUnderdog(email: string, password: string): Promise<string
       throw new Error(`Underdog sign-in returned HTTP ${res.status}`);
     }
     const body: any = await res.json();
-    const token: string | undefined =
-      body?.access_token
-      ?? body?.token
-      ?? body?.user?.access_token
-      ?? body?.data?.access_token;
-    if (typeof token !== "string" || token.length < 16) {
+    const token = extractAccessToken(body);
+    if (!token) {
       throw new Error("Underdog sign-in succeeded but no access token was returned.");
+    }
+    return token;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+/**
+ * Complete an Underdog two-factor sign-in by submitting the 6-digit code the
+ * user received (SMS) or generated (authenticator app), along with the
+ * challenge handle we received from the initial sign-in call.
+ */
+async function verifyUnderdogMfa(challengeKey: string, code: string): Promise<string> {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 20_000);
+  try {
+    const res = await fetch(UNDERDOG_MFA_URL, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "Accept": "application/json",
+        "User-Agent": "bbm-draft-assistant/user-adp",
+      },
+      // Underdog has used a few variant names for the key field — send the
+      // common ones so we're resilient to which one their API expects.
+      body: JSON.stringify({
+        mfa_key: challengeKey,
+        challenge_token: challengeKey,
+        code,
+        otp: code,
+      }),
+      signal: controller.signal,
+    });
+    if (res.status === 401 || res.status === 403 || res.status === 422) {
+      let detail = "";
+      try {
+        const body: any = await res.json();
+        detail = body?.error?.message || body?.errors?.[0]?.detail || body?.message || "";
+      } catch { /* ignore parse errors */ }
+      if (/expire/i.test(detail)) {
+        throw new UnderdogAuthError("That challenge has expired — sign in again to get a new code.");
+      }
+      throw new UnderdogAuthError(detail || "Underdog rejected that verification code. Double-check the digits and try again.");
+    }
+    if (!res.ok) {
+      throw new Error(`Underdog MFA verify returned HTTP ${res.status}`);
+    }
+    const body: any = await res.json();
+    const token = extractAccessToken(body);
+    if (!token) {
+      throw new Error("Underdog accepted the code but didn't return an access token.");
     }
     return token;
   } finally {
@@ -487,6 +600,10 @@ router.post("/token", requireAuth, async (req: any, res): Promise<any> => {
 // credentials for a bearer server-side, then persist + snapshot using the
 // same path as the manual paste flow. The password is forwarded once to
 // Underdog and never logged or stored.
+//
+// If Underdog responds with a two-factor challenge, this returns a 200 with
+// { mfaRequired: true, challenge: { key, factor, hint } } so the client can
+// prompt the user for their 6-digit code and submit it to /sign-in/challenge.
 router.post("/sign-in", requireAuth, async (req: any, res): Promise<any> => {
   const email = typeof req.body?.email === "string" ? req.body.email.trim() : "";
   const password = typeof req.body?.password === "string" ? req.body.password : "";
@@ -502,6 +619,18 @@ router.post("/sign-in", requireAuth, async (req: any, res): Promise<any> => {
     try {
       token = await signInToUnderdog(email, password);
     } catch (err: any) {
+      if (err instanceof UnderdogMfaChallenge) {
+        return res.json({
+          ok: false,
+          mfaRequired: true,
+          hasToken: false,
+          challenge: {
+            key: err.challengeKey,
+            factor: err.factor,
+            hint: err.hint,
+          },
+        });
+      }
       const status = err instanceof UnderdogAuthError ? 401 : 502;
       return res.status(status).json({
         error: err?.message ?? "Couldn't sign in to Underdog.",
@@ -516,6 +645,42 @@ router.post("/sign-in", requireAuth, async (req: any, res): Promise<any> => {
   } catch (err: any) {
     console.error("[user-adp] POST /sign-in error:", err);
     res.status(500).json({ error: "Sign-in failed." });
+  }
+});
+
+// POST /api/user/adp/sign-in/challenge — { challengeKey, code } — submit the
+// 6-digit code from the user's authenticator/SMS to finish a two-factor
+// sign-in started by POST /sign-in.
+router.post("/sign-in/challenge", requireAuth, async (req: any, res): Promise<any> => {
+  const challengeKey = typeof req.body?.challengeKey === "string" ? req.body.challengeKey.trim() : "";
+  const codeRaw = typeof req.body?.code === "string" ? req.body.code.trim() : "";
+  const code = codeRaw.replace(/\s+/g, "");
+  if (challengeKey.length === 0 || challengeKey.length > 4000) {
+    return res.status(400).json({ error: "Missing or invalid challenge — start the sign-in again." });
+  }
+  if (!/^\d{4,8}$/.test(code)) {
+    return res.status(400).json({ error: "Enter the numeric code Underdog sent you (usually 6 digits)." });
+  }
+  try {
+    await ensureSchema();
+    let token: string;
+    try {
+      token = await verifyUnderdogMfa(challengeKey, code);
+    } catch (err: any) {
+      const status = err instanceof UnderdogAuthError ? 401 : 502;
+      return res.status(status).json({
+        error: err?.message ?? "Couldn't verify that code with Underdog.",
+        hasToken: false,
+      });
+    }
+    const outcome = await persistTokenAndSnapshot(req.userId, token);
+    if (!outcome.ok) {
+      return res.status(outcome.status).json({ error: outcome.error, hasToken: false });
+    }
+    res.json({ ok: true, hasToken: true, snapshot: outcome.snapshot });
+  } catch (err: any) {
+    console.error("[user-adp] POST /sign-in/challenge error:", err);
+    res.status(500).json({ error: "Verification failed." });
   }
 });
 

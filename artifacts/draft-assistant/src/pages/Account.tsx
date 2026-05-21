@@ -546,7 +546,13 @@ type UnderdogStatus = {
   snapshot: { label: string; fetchedAt: string; playerCount: number } | null;
 };
 
-type ConnectMode = "none" | "signin" | "token";
+type ConnectMode = "none" | "signin" | "mfa" | "token";
+
+type MfaChallenge = {
+  key: string;
+  factor: "totp" | "sms" | "unknown";
+  hint: string | null;
+};
 
 function UnderdogSection() {
   const queryClient = useQueryClient();
@@ -558,6 +564,8 @@ function UnderdogSection() {
   const [tokenDraft, setTokenDraft] = useState("");
   const [emailDraft, setEmailDraft] = useState("");
   const [passwordDraft, setPasswordDraft] = useState("");
+  const [mfaChallenge, setMfaChallenge] = useState<MfaChallenge | null>(null);
+  const [mfaCode, setMfaCode] = useState("");
   const [error, setError] = useState<string | null>(null);
 
   const base = BASE_ADMIN;
@@ -592,6 +600,8 @@ function UnderdogSection() {
     setTokenDraft("");
     setEmailDraft("");
     setPasswordDraft("");
+    setMfaChallenge(null);
+    setMfaCode("");
     setError(null);
   };
 
@@ -648,8 +658,52 @@ function UnderdogSection() {
         body: JSON.stringify({ email, password }),
       });
       const data = await res.json();
-      if (!res.ok) {
+      if (res.ok && data?.mfaRequired && data?.challenge?.key) {
+        setMfaChallenge({
+          key: data.challenge.key,
+          factor: data.challenge.factor ?? "unknown",
+          hint: data.challenge.hint ?? null,
+        });
+        setMfaCode("");
+        setPasswordDraft("");
+        setMode("mfa");
+        return;
+      }
+      if (!res.ok || !data?.ok) {
         setError(data?.error ?? "Couldn't sign in to Underdog.");
+        return;
+      }
+      setStatus({ hasToken: true, snapshot: data.snapshot });
+      resetConnectForms();
+      setMode("none");
+      invalidateAdp();
+      toast({ title: "Underdog connected", description: `Using your Best Ball ADP (${data.snapshot.playerCount} players).` });
+    } catch {
+      setError("Network error — please try again.");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleVerifyMfa = async () => {
+    if (!mfaChallenge) return;
+    const code = mfaCode.replace(/\s+/g, "");
+    if (!/^\d{4,8}$/.test(code)) {
+      setError("Enter the numeric code Underdog sent you (usually 6 digits).");
+      return;
+    }
+    setBusy(true);
+    setError(null);
+    try {
+      const res = await fetch(`${base}/api/user/adp/sign-in/challenge`, {
+        method: "POST",
+        credentials: "include",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ challengeKey: mfaChallenge.key, code }),
+      });
+      const data = await res.json();
+      if (!res.ok || !data?.ok) {
+        setError(data?.error ?? "Couldn't verify that code with Underdog.");
         return;
       }
       setStatus({ hasToken: true, snapshot: data.snapshot });
@@ -840,9 +894,51 @@ function UnderdogSection() {
           </div>
           <p className="text-[10px] text-muted-foreground/50 leading-relaxed flex items-start gap-1.5">
             <ShieldCheck className="w-3 h-3 mt-0.5 shrink-0" />
-            If your Underdog account has two-factor verification turned on, sign-in won't
-            work — use the paste-token fallback instead.
+            If two-factor verification is enabled on your Underdog account, we'll prompt
+            you for the 6-digit code on the next step.
           </p>
+        </div>
+      )}
+
+      {(!connected || expired) && mode === "mfa" && mfaChallenge && (
+        <div className="space-y-3">
+          <p className="text-xs text-muted-foreground/80 leading-relaxed">
+            {mfaChallenge.factor === "sms"
+              ? <>Underdog texted a verification code{mfaChallenge.hint ? <> to <span className="text-foreground font-medium">{mfaChallenge.hint}</span></> : null}. Enter it below to finish signing in.</>
+              : mfaChallenge.factor === "totp"
+              ? <>Open your authenticator app and enter the current 6-digit code for Underdog.</>
+              : <>Enter the verification code Underdog sent you to finish signing in.</>}
+          </p>
+          <input
+            type="text"
+            inputMode="numeric"
+            autoComplete="one-time-code"
+            value={mfaCode}
+            onChange={e => { setMfaCode(e.target.value.replace(/[^\d]/g, "").slice(0, 8)); setError(null); }}
+            placeholder="123456"
+            className="w-full px-3 py-2 rounded-xl bg-secondary/60 border border-border/40 text-base font-mono tracking-[0.4em] text-center text-foreground placeholder-muted-foreground/30 focus:outline-none focus:border-primary/60"
+            disabled={busy}
+            onKeyDown={e => { if (e.key === "Enter" && !busy) handleVerifyMfa(); }}
+            autoFocus
+          />
+          {error && <p className="text-xs text-destructive">{error}</p>}
+          <div className="flex items-center gap-2">
+            <button
+              onClick={handleVerifyMfa}
+              disabled={busy || mfaCode.replace(/\s+/g, "").length < 4}
+              className="flex-1 flex items-center justify-center gap-2 px-3 py-2 rounded-xl bg-primary text-primary-foreground hover:bg-primary/90 disabled:opacity-50 disabled:cursor-not-allowed transition-colors text-sm font-bold"
+            >
+              {busy ? <RefreshCw className="w-3.5 h-3.5 animate-spin" /> : <ShieldCheck className="w-3.5 h-3.5" />}
+              Verify
+            </button>
+            <button
+              onClick={() => { resetConnectForms(); setMode("signin"); }}
+              disabled={busy}
+              className="px-3 py-2 rounded-xl bg-secondary/60 hover:bg-secondary text-sm text-foreground disabled:opacity-50"
+            >
+              Back
+            </button>
+          </div>
         </div>
       )}
 
