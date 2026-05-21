@@ -6,7 +6,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import {
   User, Mail, Lock, ChevronRight, LogIn,
   CloudUpload, BarChart2, Users, TrendingUp, RefreshCw, MessageSquare, Trash2,
-  Link2, ShieldCheck, X, CheckCircle2,
+  Link2, ShieldCheck, X, CheckCircle2, AlertTriangle,
 } from "lucide-react";
 import { useAdpData, useAdpMeta, type AdpPlayer } from "@/hooks/use-draft-api";
 import { getDraftHistory, deleteDraftFromHistory, restoreDraftToHistory, formatDraftAge, type DraftHistoryEntry } from "@/lib/draftHistory";
@@ -542,6 +542,7 @@ function AdminInbox() {
 
 type UnderdogStatus = {
   hasToken: boolean;
+  tokenExpired?: boolean;
   snapshot: { label: string; fetchedAt: string; playerCount: number } | null;
 };
 
@@ -626,10 +627,13 @@ function UnderdogSection() {
       const data = await res.json();
       if (!res.ok) {
         setError(data?.error ?? "Refresh failed.");
+        if (data?.tokenExpired) {
+          setStatus({ hasToken: true, tokenExpired: true, snapshot: null });
+        }
         toast({ title: "Refresh failed", description: data?.error ?? "Try reconnecting.", variant: "destructive" });
         return;
       }
-      setStatus(prev => prev ? { ...prev, snapshot: data.snapshot } : { hasToken: true, snapshot: data.snapshot });
+      setStatus({ hasToken: true, tokenExpired: false, snapshot: data.snapshot });
       invalidateAdp();
       toast({ title: "ADP refreshed", description: `${data.snapshot.playerCount} players from your Underdog account.` });
     } catch {
@@ -665,6 +669,7 @@ function UnderdogSection() {
   if (loading) return null;
 
   const connected = status?.hasToken === true;
+  const expired = connected && status?.tokenExpired === true;
 
   return (
     <div className="glass-panel rounded-2xl p-5 space-y-4">
@@ -672,9 +677,14 @@ function UnderdogSection() {
         <h2 className="text-base font-display font-bold text-foreground flex items-center gap-2">
           <Link2 className="w-4 h-4 text-primary" /> Underdog ADP
         </h2>
-        {connected && (
+        {connected && !expired && (
           <span className="flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider bg-success/15 text-success px-2 py-0.5 rounded">
             <CheckCircle2 className="w-3 h-3" /> Connected
+          </span>
+        )}
+        {expired && (
+          <span className="flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider bg-amber-500/15 text-amber-400 px-2 py-0.5 rounded">
+            <AlertTriangle className="w-3 h-3" /> Token expired
           </span>
         )}
       </div>
@@ -739,7 +749,39 @@ function UnderdogSection() {
         </div>
       )}
 
-      {connected && (
+      {connected && expired && !showInput && (
+        <div className="space-y-3">
+          <div className="px-3 py-2.5 bg-amber-500/10 border border-amber-500/30 rounded-xl space-y-1">
+            <p className="text-xs font-semibold text-amber-300 flex items-center gap-1.5">
+              <AlertTriangle className="w-3.5 h-3.5" /> Your Underdog token has expired
+            </p>
+            <p className="text-[11px] text-muted-foreground/70 leading-relaxed">
+              Underdog rejected your stored session token, so your personal ADP is paused
+              and the advisor has fallen back to the shared snapshot. Paste a fresh token
+              to reconnect.
+            </p>
+          </div>
+          {error && <p className="text-xs text-destructive">{error}</p>}
+          <div className="grid grid-cols-2 gap-2">
+            <button
+              onClick={() => setShowInput(true)}
+              disabled={busy}
+              className="flex items-center justify-center gap-2 px-3 py-2 rounded-xl bg-primary text-primary-foreground hover:bg-primary/90 disabled:opacity-50 transition-colors text-sm font-bold"
+            >
+              <Link2 className="w-3.5 h-3.5" /> Reconnect Underdog
+            </button>
+            <button
+              onClick={handleDisconnect}
+              disabled={busy}
+              className="flex items-center justify-center gap-2 px-3 py-2 rounded-xl bg-destructive/10 hover:bg-destructive/20 text-destructive disabled:opacity-50 transition-colors text-sm font-medium"
+            >
+              <X className="w-3.5 h-3.5" /> Remove
+            </button>
+          </div>
+        </div>
+      )}
+
+      {connected && !expired && (
         <div className="space-y-3">
           <div className="px-3 py-2.5 bg-secondary/40 rounded-xl space-y-0.5">
             <p className="text-xs font-medium text-foreground">
@@ -753,6 +795,9 @@ function UnderdogSection() {
                 })}
               </p>
             )}
+            <p className="text-[10px] text-muted-foreground/50">
+              Auto-refreshes daily in the background.
+            </p>
           </div>
           {error && <p className="text-xs text-destructive">{error}</p>}
           <div className="grid grid-cols-2 gap-2">

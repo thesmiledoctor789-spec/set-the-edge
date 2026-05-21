@@ -95,9 +95,16 @@ function ensureSchema(): Promise<void> {
         snapshot_json JSONB,
         snapshot_label TEXT,
         snapshot_fetched_at TIMESTAMPTZ,
+        token_expired_at TIMESTAMPTZ,
         created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
         updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
       )
+    `);
+    // Idempotent column add for installations that pre-date the auto-refresh
+    // feature. Safe to run on every boot.
+    await pool.query(`
+      ALTER TABLE user_adp_tokens
+        ADD COLUMN IF NOT EXISTS token_expired_at TIMESTAMPTZ
     `);
   })().catch(err => {
     schemaReady = null;
@@ -121,6 +128,10 @@ const UNDERDOG_LABEL_BASE = "Underdog Best Ball (your account)";
 
 type CanonicalAdp = { rank: number; name: string; position: string; team: string | null; adp: number };
 
+class UnderdogAuthError extends Error {
+  constructor(message: string) { super(message); this.name = "UnderdogAuthError"; }
+}
+
 async function fetchUnderdogAdp(bearer: string): Promise<CanonicalAdp[]> {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), 20_000);
@@ -134,7 +145,7 @@ async function fetchUnderdogAdp(bearer: string): Promise<CanonicalAdp[]> {
       signal: controller.signal,
     });
     if (res.status === 401 || res.status === 403) {
-      throw new Error("Underdog rejected the session token (401/403). It may have expired — copy a fresh one from your browser.");
+      throw new UnderdogAuthError("Underdog rejected the session token (401/403). It may have expired — copy a fresh one from your browser.");
     }
     if (!res.ok) {
       throw new Error(`Underdog returned HTTP ${res.status}`);
@@ -148,6 +159,104 @@ async function fetchUnderdogAdp(bearer: string): Promise<CanonicalAdp[]> {
   } finally {
     clearTimeout(timer);
   }
+}
+
+// ─── Shared refresh helper (used by both manual /refresh and the scheduler) ────
+
+type RefreshOutcome =
+  | { ok: true; players: CanonicalAdp[]; fetchedAt: Date }
+  | { ok: false; expired: boolean; error: string };
+
+/**
+ * Refresh a single user's Underdog snapshot using the stored encrypted token.
+ * On 401/403, the snapshot is cleared and the token is marked expired so the
+ * UI can prompt the user to reconnect. Other errors leave existing state
+ * untouched. Returns whether the operation succeeded.
+ */
+async function refreshUserSnapshot(clerkUserId: string): Promise<RefreshOutcome> {
+  await ensureSchema();
+  const { rows } = await pool.query(
+    `SELECT token_ciphertext, token_iv, token_tag
+       FROM user_adp_tokens
+      WHERE clerk_user_id = $1`,
+    [clerkUserId],
+  );
+  if (rows.length === 0) {
+    return { ok: false, expired: false, error: "No Underdog token connected." };
+  }
+  const row = rows[0];
+  let token: string;
+  try {
+    token = decryptToken(row.token_ciphertext, row.token_iv, row.token_tag);
+  } catch (err: any) {
+    return { ok: false, expired: false, error: "Stored token could not be decrypted." };
+  }
+
+  try {
+    const players = await fetchUnderdogAdp(token);
+    const fetchedAt = new Date();
+    await pool.query(
+      `UPDATE user_adp_tokens
+          SET snapshot_json = $2::jsonb,
+              snapshot_label = $3,
+              snapshot_fetched_at = $4,
+              token_expired_at = NULL,
+              updated_at = NOW()
+        WHERE clerk_user_id = $1`,
+      [clerkUserId, JSON.stringify(players), UNDERDOG_LABEL_BASE, fetchedAt],
+    );
+    return { ok: true, players, fetchedAt };
+  } catch (err: any) {
+    if (err instanceof UnderdogAuthError) {
+      // Token is dead — clear the snapshot and mark expired so the UI can
+      // prompt for a reconnect. Keep the (useless) ciphertext around mostly
+      // for audit; the next reconnect will overwrite it.
+      await pool.query(
+        `UPDATE user_adp_tokens
+            SET snapshot_json = NULL,
+                snapshot_fetched_at = NULL,
+                token_expired_at = NOW(),
+                updated_at = NOW()
+          WHERE clerk_user_id = $1`,
+        [clerkUserId],
+      );
+      return { ok: false, expired: true, error: err.message };
+    }
+    return { ok: false, expired: false, error: err?.message ?? "Refresh failed." };
+  }
+}
+
+/**
+ * Background sweep: refresh every user whose snapshot is older than
+ * `maxAgeHours` (or who has no snapshot but has a stored token and isn't
+ * already flagged expired). Called by the in-process scheduler.
+ */
+export async function refreshAllUserSnapshots(
+  maxAgeHours: number = 24,
+): Promise<{ attempted: number; refreshed: number; expired: number; failed: number }> {
+  await ensureSchema();
+  // Pick rows that have a token, aren't already flagged expired, and either
+  // have no snapshot yet or have a snapshot older than the cutoff.
+  const { rows } = await pool.query(
+    `SELECT clerk_user_id
+       FROM user_adp_tokens
+      WHERE token_expired_at IS NULL
+        AND (
+          snapshot_fetched_at IS NULL
+          OR snapshot_fetched_at < NOW() - ($1 || ' hours')::interval
+        )`,
+    [String(maxAgeHours)],
+  );
+  let refreshed = 0;
+  let expired = 0;
+  let failed = 0;
+  for (const row of rows) {
+    const outcome = await refreshUserSnapshot(row.clerk_user_id);
+    if (outcome.ok) refreshed++;
+    else if (outcome.expired) expired++;
+    else failed++;
+  }
+  return { attempted: rows.length, refreshed, expired, failed };
 }
 
 // ─── Auth middleware ───────────────────────────────────────────────────────────
@@ -207,17 +316,19 @@ router.get("/status", requireAuth, async (req: any, res): Promise<any> => {
       `SELECT (token_ciphertext IS NOT NULL) AS has_token,
               snapshot_label,
               snapshot_fetched_at,
+              token_expired_at,
               jsonb_array_length(COALESCE(snapshot_json, '[]'::jsonb)) AS player_count
          FROM user_adp_tokens
         WHERE clerk_user_id = $1`,
       [req.userId],
     );
     if (rows.length === 0) {
-      return res.json({ hasToken: false, snapshot: null });
+      return res.json({ hasToken: false, tokenExpired: false, snapshot: null });
     }
     const row = rows[0];
     res.json({
       hasToken: row.has_token === true,
+      tokenExpired: row.token_expired_at != null,
       snapshot: row.snapshot_fetched_at
         ? {
             label: row.snapshot_label ?? UNDERDOG_LABEL_BASE,
@@ -269,8 +380,8 @@ router.post("/token", requireAuth, async (req: any, res): Promise<any> => {
     await pool.query(
       `INSERT INTO user_adp_tokens
          (clerk_user_id, token_ciphertext, token_iv, token_tag,
-          snapshot_json, snapshot_label, snapshot_fetched_at, updated_at)
-       VALUES ($1, $2, $3, $4, $5::jsonb, $6, $7, NOW())
+          snapshot_json, snapshot_label, snapshot_fetched_at, token_expired_at, updated_at)
+       VALUES ($1, $2, $3, $4, $5::jsonb, $6, $7, NULL, NOW())
        ON CONFLICT (clerk_user_id) DO UPDATE
          SET token_ciphertext = EXCLUDED.token_ciphertext,
              token_iv = EXCLUDED.token_iv,
@@ -278,6 +389,7 @@ router.post("/token", requireAuth, async (req: any, res): Promise<any> => {
              snapshot_json = EXCLUDED.snapshot_json,
              snapshot_label = EXCLUDED.snapshot_label,
              snapshot_fetched_at = EXCLUDED.snapshot_fetched_at,
+             token_expired_at = NULL,
              updated_at = NOW()`,
       [
         req.userId,
@@ -323,43 +435,20 @@ router.delete("/token", requireAuth, async (req: any, res) => {
 // POST /api/user/adp/refresh — re-fetch using the stored token.
 router.post("/refresh", requireAuth, async (req: any, res): Promise<any> => {
   try {
-    await ensureSchema();
-    const { rows } = await pool.query(
-      `SELECT token_ciphertext, token_iv, token_tag
-         FROM user_adp_tokens
-        WHERE clerk_user_id = $1`,
-      [req.userId],
-    );
-    if (rows.length === 0) {
-      return res.status(404).json({ error: "No Underdog token connected." });
+    const outcome = await refreshUserSnapshot(req.userId);
+    if (!outcome.ok) {
+      // 401 surfaces "expired" so the client can show the reconnect nudge;
+      // any other failure is a transient 400.
+      return res
+        .status(outcome.expired ? 401 : 400)
+        .json({ error: outcome.error, tokenExpired: outcome.expired });
     }
-    const row = rows[0];
-    const token = decryptToken(row.token_ciphertext, row.token_iv, row.token_tag);
-
-    let snapshot: CanonicalAdp[];
-    try {
-      snapshot = await fetchUnderdogAdp(token);
-    } catch (err: any) {
-      return res.status(400).json({ error: err?.message ?? "Refresh failed." });
-    }
-
-    const fetchedAt = new Date();
-    await pool.query(
-      `UPDATE user_adp_tokens
-          SET snapshot_json = $2::jsonb,
-              snapshot_label = $3,
-              snapshot_fetched_at = $4,
-              updated_at = NOW()
-        WHERE clerk_user_id = $1`,
-      [req.userId, JSON.stringify(snapshot), UNDERDOG_LABEL_BASE, fetchedAt],
-    );
-
     res.json({
       ok: true,
       snapshot: {
         label: UNDERDOG_LABEL_BASE,
-        fetchedAt: fetchedAt.toISOString(),
-        playerCount: snapshot.length,
+        fetchedAt: outcome.fetchedAt.toISOString(),
+        playerCount: outcome.players.length,
       },
     });
   } catch (err) {
