@@ -386,6 +386,8 @@ function ManualConstraintsPanel({
   const ceilings = constraints?.positionCeilings ?? {};
   const qbPlan: NonNullable<ManualConstraints["qbPlan"]> = constraints?.qbPlan ?? "open";
   const rbPlan: NonNullable<ManualConstraints["rbPlan"]> = constraints?.rbPlan ?? "open";
+  const wrPlan: NonNullable<ManualConstraints["wrPlan"]> = constraints?.wrPlan ?? "open";
+  const tePlan: NonNullable<ManualConstraints["tePlan"]> = constraints?.tePlan ?? "open";
   const qb2By = constraints?.qb2ByRound;
   const te1By = constraints?.te1ByRound;
 
@@ -394,6 +396,8 @@ function ManualConstraintsPanel({
     positionCeilings?: Record<string, number>;
     qbPlan?: NonNullable<ManualConstraints["qbPlan"]>;
     rbPlan?: NonNullable<ManualConstraints["rbPlan"]>;
+    wrPlan?: NonNullable<ManualConstraints["wrPlan"]>;
+    tePlan?: NonNullable<ManualConstraints["tePlan"]>;
     qb2ByRound?: number | undefined;
     te1ByRound?: number | undefined;
     _clearQb2?: boolean;
@@ -403,6 +407,8 @@ function ManualConstraintsPanel({
     const nextCeilings = overrides.positionCeilings ?? ceilings;
     const nextQbPlan   = overrides.qbPlan ?? qbPlan;
     const nextRbPlan   = overrides.rbPlan ?? rbPlan;
+    const nextWrPlan   = overrides.wrPlan ?? wrPlan;
+    const nextTePlan   = overrides.tePlan ?? tePlan;
     const nextQb2By    = overrides._clearQb2 ? undefined : (overrides.qb2ByRound ?? qb2By);
     const nextTe1By    = overrides._clearTe1 ? undefined : (overrides.te1ByRound ?? te1By);
     const out: ManualConstraints = {
@@ -410,6 +416,8 @@ function ManualConstraintsPanel({
       ...(Object.keys(nextCeilings).length ? { positionCeilings: nextCeilings } : {}),
       ...(nextQbPlan !== "open" ? { qbPlan: nextQbPlan } : {}),
       ...(nextRbPlan !== "open" ? { rbPlan: nextRbPlan } : {}),
+      ...(nextWrPlan !== "open" ? { wrPlan: nextWrPlan } : {}),
+      ...(nextTePlan !== "open" ? { tePlan: nextTePlan } : {}),
       ...(typeof nextQb2By === "number" ? { qb2ByRound: nextQb2By } : {}),
       ...(typeof nextTe1By === "number" ? { te1ByRound: nextTe1By } : {}),
     };
@@ -428,6 +436,8 @@ function ManualConstraintsPanel({
   };
   const setQbPlan = (v: NonNullable<ManualConstraints["qbPlan"]>) => onChange(composeOut({ qbPlan: v }));
   const setRbPlan = (v: NonNullable<ManualConstraints["rbPlan"]>) => onChange(composeOut({ rbPlan: v }));
+  const setWrPlan = (v: NonNullable<ManualConstraints["wrPlan"]>) => onChange(composeOut({ wrPlan: v }));
+  const setTePlan = (v: NonNullable<ManualConstraints["tePlan"]>) => onChange(composeOut({ tePlan: v }));
   const setQb2By  = (v: number | undefined) => onChange(composeOut(v === undefined ? { _clearQb2: true } : { qb2ByRound: v }));
   const setTe1By  = (v: number | undefined) => onChange(composeOut(v === undefined ? { _clearTe1: true } : { te1ByRound: v }));
 
@@ -450,15 +460,19 @@ function ManualConstraintsPanel({
         Pick a plan, set range deadlines, and floor/ceiling counts. Engine only considers builds matching your rules.
       </p>
 
-      {/* Plan toggles */}
+      {/* Plan toggles — combos compose across positions (e.g. Hero RB + Elite TE + Late QB). */}
       <div className="flex flex-col gap-2">
         <PlanToggle
           label="QB plan"
           value={qbPlan}
           options={[
-            { value: "open",  label: "Open"  },
-            { value: "1QB",   label: "1 QB"  },
-            { value: "2QB",   label: "2 QB"  },
+            { value: "open",     label: "Open"     },
+            { value: "1QB",      label: "1 QB"     },
+            { value: "2QB",      label: "2 QB"     },
+            { value: "early",    label: "Early"    },
+            { value: "balanced", label: "Balanced" },
+            { value: "late",     label: "Late"     },
+            { value: "punt",     label: "Punt"     },
           ]}
           onChange={setQbPlan as (v: string) => void}
           testid="qb-plan"
@@ -468,12 +482,38 @@ function ManualConstraintsPanel({
           value={rbPlan}
           options={[
             { value: "open",     label: "Open"     },
-            { value: "zero",     label: "Zero-RB"  },
-            { value: "hero",     label: "Hero-RB"  },
+            { value: "hero",     label: "Hero"     },
             { value: "balanced", label: "Balanced" },
+            { value: "zero",     label: "Zero"     },
+            { value: "anchor",   label: "Anchor"   },
           ]}
           onChange={setRbPlan as (v: string) => void}
           testid="rb-plan"
+        />
+        <PlanToggle
+          label="WR plan"
+          value={wrPlan}
+          options={[
+            { value: "open",     label: "Open"     },
+            { value: "robust",   label: "Robust"   },
+            { value: "balanced", label: "Balanced" },
+            { value: "heavy",    label: "Heavy"    },
+          ]}
+          onChange={setWrPlan as (v: string) => void}
+          testid="wr-plan"
+        />
+        <PlanToggle
+          label="TE plan"
+          value={tePlan}
+          options={[
+            { value: "open",     label: "Open"     },
+            { value: "elite",    label: "Elite"    },
+            { value: "balanced", label: "Balanced" },
+            { value: "late",     label: "Late"     },
+            { value: "punt",     label: "Punt"     },
+          ]}
+          onChange={setTePlan as (v: string) => void}
+          testid="te-plan"
         />
       </div>
 

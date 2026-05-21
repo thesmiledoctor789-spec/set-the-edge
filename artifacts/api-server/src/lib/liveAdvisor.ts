@@ -73,19 +73,65 @@ export interface RecommendedBuild {
   isOnTrack: boolean;
 }
 
-export type QBPlan = "1QB" | "2QB" | "open";
-export type RBPlan = "zero" | "hero" | "balanced" | "open";
+export type QBPlan = "1QB" | "2QB" | "early" | "balanced" | "late" | "punt" | "open";
+export type RBPlan = "zero" | "hero" | "balanced" | "anchor" | "open";
+export type WRPlan = "heavy" | "balanced" | "robust" | "open";
+export type TEPlan = "elite" | "balanced" | "late" | "punt" | "open";
 
 export interface ManualConstraints {
   positionFloors?:  Partial<Record<Position, number>>;
   positionCeilings?: Partial<Record<Position, number>>;
   qbPlan?: QBPlan;
   rbPlan?: RBPlan;
-  // Range constraints (round upper bounds for given draft slot).
-  // Applied as count-based composition predicates against the user's picks so far.
+  wrPlan?: WRPlan;
+  tePlan?: TEPlan;
+  // Legacy round-deadline shortcuts (still honored for back-compat).
   qb2ByRound?: number;
   te1ByRound?: number;
 }
+
+/**
+ * Strategy presets per position. Each rule resolves to:
+ *   floor / ceiling   — composition-level count constraint
+ *   firstByRound      — soft deadline: 1st of this position by round R (warning only)
+ *   earliestRound     — hard constraint: cannot draft this position before round R
+ *
+ * Combos compose because each plan only touches its own position.
+ */
+type PlanRule = {
+  floor?: number;
+  ceiling?: number;
+  firstByRound?: number;
+  earliestRound?: number;
+  label: string;
+};
+const PLAN_RULES: Record<Position, Record<string, PlanRule>> = {
+  QB: {
+    "1QB":     { floor: 1, ceiling: 1, label: "1 QB" },
+    "2QB":     { floor: 2, ceiling: 3, label: "2 QB" },
+    early:     { floor: 1, firstByRound: 6, label: "Early QB" },
+    balanced:  { floor: 1, ceiling: 2, label: "Balanced QB" },
+    late:      { floor: 1, earliestRound: 9, label: "Late QB" },
+    punt:      { floor: 1, earliestRound: 13, label: "Punt QB" },
+  },
+  RB: {
+    hero:      { floor: 3, firstByRound: 2, label: "Hero RB" },
+    balanced:  { floor: 3, ceiling: 5, label: "Balanced RB" },
+    zero:      { ceiling: 4, earliestRound: 5, label: "Zero RB" },
+    anchor:    { floor: 4, label: "Anchor RB" },
+  },
+  WR: {
+    heavy:     { floor: 8, label: "WR Heavy" },
+    balanced:  { floor: 6, label: "Balanced WR" },
+    robust:    { floor: 5, label: "Robust WR" },
+  },
+  TE: {
+    elite:     { floor: 1, firstByRound: 3, label: "Elite TE" },
+    balanced:  { floor: 1, ceiling: 2, label: "Balanced TE" },
+    late:      { floor: 1, earliestRound: 10, label: "Late TE" },
+    punt:      { floor: 1, earliestRound: 13, label: "Punt TE" },
+  },
+};
 
 export interface AdvisorOptions {
   mode?: "auto" | "manual";
@@ -560,46 +606,60 @@ function findLotteryBuild(
 // because the historical-pick filters are round-anchored, not count-anchored.
 // Instead, after we compute topCompositions we restrict to those that match.
 
-// Resolve plan-based constraints into effective floors/ceilings.
-// "open" means no constraint.
-function resolvePlanFloors(
-  constraints: ManualConstraints,
-): { floors: Partial<Record<Position, number>>; ceilings: Partial<Record<Position, number>> } {
-  const floors:   Partial<Record<Position, number>> = { ...(constraints.positionFloors   ?? {}) };
-  const ceilings: Partial<Record<Position, number>> = { ...(constraints.positionCeilings ?? {}) };
-  // QB plan
-  switch (constraints.qbPlan) {
-    case "1QB": ceilings.QB = Math.min(ceilings.QB ?? 1, 1); floors.QB = Math.max(floors.QB ?? 1, 1); break;
-    case "2QB": floors.QB = Math.max(floors.QB ?? 2, 2); ceilings.QB = Math.min(ceilings.QB ?? 3, 3); break;
+// Resolve plan-based + raw constraints into effective floors/ceilings/round rules.
+// "open" or unset means no constraint for that position.
+type ResolvedPlans = {
+  floors:         Partial<Record<Position, number>>;
+  ceilings:       Partial<Record<Position, number>>;
+  earliestRound:  Partial<Record<Position, number>>;
+  firstByRound:   Partial<Record<Position, number>>;
+};
+function resolvePlans(constraints: ManualConstraints): ResolvedPlans {
+  const floors:        Partial<Record<Position, number>> = { ...(constraints.positionFloors   ?? {}) };
+  const ceilings:      Partial<Record<Position, number>> = { ...(constraints.positionCeilings ?? {}) };
+  const earliestRound: Partial<Record<Position, number>> = {};
+  const firstByRound:  Partial<Record<Position, number>> = {};
+
+  const planByPos: Partial<Record<Position, string | undefined>> = {
+    QB: constraints.qbPlan,
+    RB: constraints.rbPlan,
+    WR: constraints.wrPlan,
+    TE: constraints.tePlan,
+  };
+  for (const pos of POSITIONS) {
+    const plan = planByPos[pos];
+    if (!plan || plan === "open") continue;
+    const rule = PLAN_RULES[pos]?.[plan];
+    if (!rule) continue;
+    if (rule.floor   !== undefined) floors[pos]   = Math.max(floors[pos]   ?? rule.floor,   rule.floor);
+    if (rule.ceiling !== undefined) ceilings[pos] = Math.min(ceilings[pos] ?? rule.ceiling, rule.ceiling);
+    if (rule.earliestRound !== undefined) earliestRound[pos] = rule.earliestRound;
+    if (rule.firstByRound  !== undefined) firstByRound[pos]  = rule.firstByRound;
   }
-  // RB plan
-  switch (constraints.rbPlan) {
-    case "zero":     ceilings.RB = Math.min(ceilings.RB ?? 4, 4); break;
-    case "hero":     floors.RB   = Math.max(floors.RB   ?? 1, 1); break;
-    case "balanced": floors.RB   = Math.max(floors.RB   ?? 3, 3); ceilings.RB = Math.min(ceilings.RB ?? 5, 5); break;
+  // Legacy round-deadline shortcuts: "Nth QB by round X" / "1st TE by round X"
+  // imply an end-of-draft count floor and a soft deadline.
+  if (typeof constraints.qb2ByRound === "number") {
+    floors.QB = Math.max(floors.QB ?? 2, 2);
   }
-  // Range deadlines also impose end-of-draft floors: "2nd QB by round X" implies
-  // QB >= 2 in the final build; "TE1 by round X" implies TE >= 1. CompositionResult
-  // has no per-pick round info, so we enforce the count requirement at composition
-  // level here and let validateRangeConstraints surface a warning if the deadline
-  // has already passed.
-  if (typeof constraints.qb2ByRound === "number") floors.QB = Math.max(floors.QB ?? 2, 2);
-  if (typeof constraints.te1ByRound === "number") floors.TE = Math.max(floors.TE ?? 1, 1);
-  return { floors, ceilings };
+  if (typeof constraints.te1ByRound === "number") {
+    floors.TE = Math.max(floors.TE ?? 1, 1);
+    firstByRound.TE = Math.min(firstByRound.TE ?? constraints.te1ByRound, constraints.te1ByRound);
+  }
+  return { floors, ceilings, earliestRound, firstByRound };
 }
 
 function buildManualPredicate(
   constraints: ManualConstraints | undefined,
 ): ((c: CompositionResult) => boolean) | null {
   if (!constraints) return null;
-  const { floors, ceilings } = resolvePlanFloors(constraints);
+  const { floors, ceilings } = resolvePlans(constraints);
   const hasAny =
     Object.keys(floors).length > 0 || Object.keys(ceilings).length > 0;
   if (!hasAny) return null;
   return (c: CompositionResult) => {
     for (const p of POSITIONS) {
-      const f = floors[p];   if (typeof f === "number" && (c as any)[p] < f) return false;
-      const ce = ceilings[p]; if (typeof ce === "number" && (c as any)[p] > ce) return false;
+      const f  = floors[p];   if (typeof f  === "number" && c[p] < f)  return false;
+      const ce = ceilings[p]; if (typeof ce === "number" && c[p] > ce) return false;
     }
     return true;
   };
@@ -625,7 +685,6 @@ function validateRangeConstraints(
     if (typeof byRound !== "number") return;
     const r = ordinal[pos][nth - 1];
     if (r === undefined) {
-      // not yet drafted — only flag if the deadline has passed
       if (currentRound > byRound) {
         messages.push(`${label} (round ${byRound}) has passed without drafting your ${pos}${nth}.`);
       }
@@ -635,6 +694,35 @@ function validateRangeConstraints(
   };
   checkBy("QB", 2, constraints.qb2ByRound, "2nd QB by round");
   checkBy("TE", 1, constraints.te1ByRound, "TE1 by round");
+
+  // Plan-derived deadlines + earliestRound violations from picks already taken.
+  const { firstByRound, earliestRound } = resolvePlans(constraints);
+  const planByPos: Partial<Record<Position, string | undefined>> = {
+    QB: constraints.qbPlan, RB: constraints.rbPlan,
+    WR: constraints.wrPlan, TE: constraints.tePlan,
+  };
+  const planLabel = (pos: Position): string => {
+    const p = planByPos[pos];
+    return (p && PLAN_RULES[pos]?.[p]?.label) || `${pos} plan`;
+  };
+  for (const pos of POSITIONS) {
+    const fb = firstByRound[pos];
+    if (typeof fb === "number" && pos !== "QB" /*qb2 handled above*/) {
+      const r = ordinal[pos][0];
+      if (r === undefined) {
+        if (currentRound > fb) messages.push(`${planLabel(pos)}: deadline (round ${fb}) passed without drafting a ${pos}.`);
+      } else if (r > fb) {
+        messages.push(`${planLabel(pos)}: your first ${pos} was taken in round ${r} (deadline ${fb}).`);
+      }
+    }
+    const er = earliestRound[pos];
+    if (typeof er === "number") {
+      const tooEarly = ordinal[pos].filter(r => r < er);
+      if (tooEarly.length > 0) {
+        messages.push(`${planLabel(pos)}: ${pos} drafted in round ${tooEarly[0]} (not allowed before round ${er}).`);
+      }
+    }
+  }
   return messages.length > 0 ? messages.join(" ") : null;
 }
 
@@ -647,14 +735,31 @@ function buildOptionReason(args: {
   sampleTooSmall: boolean;
   qbPlan: QBPlan | undefined;
   rbPlan: RBPlan | undefined;
+  wrPlan: WRPlan | undefined;
+  tePlan: TEPlan | undefined;
   hypotheticalCounts: Record<Position, number>;
 }): string {
-  const { pos, isBest, isTowardTarget, targetBuild, sampleTooSmall, qbPlan, rbPlan, hypotheticalCounts } = args;
+  const { pos, isBest, isTowardTarget, targetBuild, sampleTooSmall, qbPlan, rbPlan, wrPlan, tePlan, hypotheticalCounts } = args;
   if (sampleTooSmall) return "Small sample — pick by target build, not per-position rate.";
-  if (qbPlan === "2QB" && pos === "QB" && hypotheticalCounts.QB <= 2) return "Following your 2-QB plan.";
-  if (qbPlan === "1QB" && pos === "QB") return "Skips your 1-QB plan — only take if you're changing strategy.";
-  if (rbPlan === "zero" && pos === "RB" && hypotheticalCounts.RB <= 2) return "Selective under your zero-RB plan.";
-  if (rbPlan === "hero" && pos === "RB" && hypotheticalCounts.RB === 1) return "Locks in your hero-RB anchor.";
+  if (pos === "QB") {
+    if (qbPlan === "2QB"   && hypotheticalCounts.QB <= 2) return "Following your 2-QB plan.";
+    if (qbPlan === "1QB")  return "Skips your 1-QB plan — only take if you're changing strategy.";
+    if (qbPlan === "early" && hypotheticalCounts.QB === 1) return "Anchors your early-QB plan.";
+    if (qbPlan === "late")  return "Late-QB plan — only take if value is strong.";
+  }
+  if (pos === "RB") {
+    if (rbPlan === "zero" && hypotheticalCounts.RB <= 2) return "Selective under your zero-RB plan.";
+    if (rbPlan === "hero" && hypotheticalCounts.RB === 1) return "Locks in your hero-RB anchor.";
+    if (rbPlan === "anchor" && hypotheticalCounts.RB <= 2) return "Building the anchor-RB foundation.";
+  }
+  if (pos === "WR") {
+    if (wrPlan === "heavy"  && hypotheticalCounts.WR <= 8) return "Stacking WRs for your WR-heavy plan.";
+    if (wrPlan === "robust" && hypotheticalCounts.WR <= 5) return "Front-loading WRs for your robust-WR plan.";
+  }
+  if (pos === "TE") {
+    if (tePlan === "elite" && hypotheticalCounts.TE === 1) return "Locks in your elite-TE anchor.";
+    if (tePlan === "late")  return "Late-TE plan — only take if value is strong.";
+  }
   if (isTowardTarget && targetBuild) return `Best move toward your ${targetBuild} target.`;
   if (isBest)                          return "Highest expected playoff odds among available positions.";
   return "Reasonable alternative — slightly behind the best option.";
@@ -730,13 +835,15 @@ export function computeLiveAdvisor(
   const manualPredicate = mode === "manual"
     ? buildManualPredicate(opts?.manualConstraints)
     : null;
-  // Hard-filter invariant: even when the manual pool falls back to unconstrained
+  // Hard-filter invariants: even when the manual pool falls back to unconstrained
   // historical data (manualFallbackActive), per-option picks must never directly
-  // violate a ceiling (e.g. 1QB plan after one QB drafted ⇒ QB option excluded).
-  const manualCeilings: Partial<Record<Position, number>> =
-    mode === "manual" && opts?.manualConstraints
-      ? resolvePlanFloors(opts.manualConstraints).ceilings
-      : {};
+  // violate a ceiling (e.g. 1QB plan after one QB drafted ⇒ QB option excluded),
+  // and must never violate a plan's earliestRound (e.g. Late QB ⇒ no QB in R1-8).
+  const resolvedPlans = mode === "manual" && opts?.manualConstraints
+    ? resolvePlans(opts.manualConstraints)
+    : null;
+  const manualCeilings:      Partial<Record<Position, number>> = resolvedPlans?.ceilings      ?? {};
+  const manualEarliestRound: Partial<Record<Position, number>> = resolvedPlans?.earliestRound ?? {};
   let manualWarning: string | null = mode === "manual"
     ? validateRangeConstraints(opts?.manualConstraints, picks, currentRound)
     : null;
@@ -906,6 +1013,10 @@ export function computeLiveAdvisor(
     // Hard-filter: if taking this position would breach a manual ceiling, exclude.
     const ceil = manualCeilings[pos];
     if (typeof ceil === "number" && hypotheticalCounts[pos] > ceil) continue;
+    // Hard-filter: if a plan forbids this position before round R (e.g. Late QB,
+    // Zero RB, Punt TE), exclude the option in those rounds.
+    const earliest = manualEarliestRound[pos];
+    if (typeof earliest === "number" && currentRound < earliest) continue;
     let optTopBuild   = "—";
     let optTopBuildAR = 0;
     let compositionNeeded: Record<Position, number> = { QB: 0, RB: 0, WR: 0, TE: 0 };
@@ -1033,6 +1144,8 @@ export function computeLiveAdvisor(
       sampleTooSmall,
       qbPlan: constraintsForReason?.qbPlan,
       rbPlan: constraintsForReason?.rbPlan,
+      wrPlan: constraintsForReason?.wrPlan,
+      tePlan: constraintsForReason?.tePlan,
       hypotheticalCounts,
     });
   }

@@ -104,6 +104,91 @@ function assert(cond, msg) {
     assert(qbCount >= 2, `target QB count >= 2 (got ${qbCount} from ${manual.committedTarget})`);
   }
 
+  // ── Plan: Late QB excludes QB before R9 ───────────────────────────────────
+  console.log("Manual — qbPlan=late excludes QB before R9");
+  const lateQb = await call({
+    picks: [
+      { position: "WR", round: 1 }, { position: "RB", round: 2 },
+      { position: "WR", round: 3 }, { position: "WR", round: 4 },
+    ],
+    currentRound: 5, totalRounds: 18, mode: "manual",
+    manualConstraints: { qbPlan: "late" },
+  });
+  assert(!lateQb.nextPickOptions.find(o => o.position === "QB"),
+    `Late QB at R5: QB option absent`);
+
+  // ── Plan: Punt QB excludes QB before R13 ──────────────────────────────────
+  console.log("Manual — qbPlan=punt excludes QB before R13");
+  const puntQb = await call({
+    picks: Array.from({ length: 9 }, (_, i) => ({ position: "WR", round: i + 1 })),
+    currentRound: 10, totalRounds: 18, mode: "manual",
+    manualConstraints: { qbPlan: "punt" },
+  });
+  assert(!puntQb.nextPickOptions.find(o => o.position === "QB"),
+    `Punt QB at R10: QB option absent`);
+
+  // ── Plan: Zero RB excludes RB before R5 ───────────────────────────────────
+  console.log("Manual — rbPlan=zero excludes RB before R5");
+  const zeroRb = await call({
+    picks: [
+      { position: "WR", round: 1 }, { position: "WR", round: 2 }, { position: "WR", round: 3 },
+    ],
+    currentRound: 4, totalRounds: 18, mode: "manual",
+    manualConstraints: { rbPlan: "zero" },
+  });
+  assert(!zeroRb.nextPickOptions.find(o => o.position === "RB"),
+    `Zero RB at R4: RB option absent`);
+
+  // ── Plan: TE plans (elite firstByR3, late earliestR10) ────────────────────
+  console.log("Manual — tePlan=late excludes TE before R10");
+  const lateTe = await call({
+    picks: Array.from({ length: 4 }, (_, i) => ({ position: "WR", round: i + 1 })),
+    currentRound: 5, totalRounds: 18, mode: "manual",
+    manualConstraints: { tePlan: "late" },
+  });
+  assert(!lateTe.nextPickOptions.find(o => o.position === "TE"),
+    `Late TE at R5: TE option absent`);
+
+  console.log("Manual — tePlan=elite warns if first TE deadline (R3) passed");
+  const eliteTeLate = await call({
+    picks: [
+      { position: "WR", round: 1 }, { position: "RB", round: 2 },
+      { position: "WR", round: 3 }, { position: "WR", round: 4 },
+    ],
+    currentRound: 5, totalRounds: 18, mode: "manual",
+    manualConstraints: { tePlan: "elite" },
+  });
+  assert(typeof eliteTeLate.manualWarning === "string" && /Elite TE/i.test(eliteTeLate.manualWarning ?? ""),
+    `Elite TE warning surfaced: ${JSON.stringify(eliteTeLate.manualWarning)}`);
+
+  // ── Combo: Hero RB + Elite TE + Late QB compose ───────────────────────────
+  console.log("Manual — combo Hero RB + Elite TE + Late QB at R1");
+  const combo = await call({
+    picks: [], currentRound: 1, totalRounds: 18, mode: "manual",
+    manualConstraints: { rbPlan: "hero", tePlan: "elite", qbPlan: "late" },
+  });
+  assert(!combo.nextPickOptions.find(o => o.position === "QB"),
+    `Combo @R1: QB option absent (Late QB)`);
+  if (combo.committedTarget) {
+    const [qb, rb, , te] = combo.committedTarget.split("-").map(n => parseInt(n, 10));
+    assert(rb >= 3, `Combo target RB >= 3 (hero floor): got ${rb} from ${combo.committedTarget}`);
+    assert(te >= 1, `Combo target TE >= 1 (elite floor): got ${te} from ${combo.committedTarget}`);
+    assert(qb >= 1, `Combo target QB >= 1 (late floor): got ${qb} from ${combo.committedTarget}`);
+  }
+
+  // ── Plan: WR Heavy enforces floor 8 in target build ───────────────────────
+  console.log("Manual — wrPlan=heavy enforces WR >= 8 in target");
+  const wrHeavy = await call({
+    picks: [], currentRound: 1, totalRounds: 18, mode: "manual",
+    manualConstraints: { wrPlan: "heavy" },
+  });
+  if (wrHeavy.committedTarget && !wrHeavy.manualWarning) {
+    const wr = parseInt(wrHeavy.committedTarget.split("-")[2], 10);
+    assert(wr >= 8, `WR Heavy target WR >= 8: got ${wr} from ${wrHeavy.committedTarget}`);
+  } else {
+    assert(true, `WR Heavy fell back with warning (acceptable): ${wrHeavy.manualWarning}`);
+  }
+
   console.log("");
   console.log(`Results: ${passed} passed, ${failed} failed`);
   process.exit(failed > 0 ? 1 : 0);

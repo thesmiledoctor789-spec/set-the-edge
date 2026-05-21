@@ -952,16 +952,25 @@ router.get("/similar-teams", (req, res) => {
 type FilterPickInput = { position: string; round: number };
 
 type AdvisorMode = "auto" | "manual";
-type QBPlan = "1QB" | "2QB" | "open";
-type RBPlan = "zero" | "hero" | "balanced" | "open";
+type QBPlan = "1QB" | "2QB" | "early" | "balanced" | "late" | "punt" | "open";
+type RBPlan = "zero" | "hero" | "balanced" | "anchor" | "open";
+type WRPlan = "heavy" | "balanced" | "robust" | "open";
+type TEPlan = "elite" | "balanced" | "late" | "punt" | "open";
 type ParsedConstraints = {
   positionFloors?:   Partial<Record<"QB"|"RB"|"WR"|"TE", number>>;
   positionCeilings?: Partial<Record<"QB"|"RB"|"WR"|"TE", number>>;
   qbPlan?: QBPlan;
   rbPlan?: RBPlan;
+  wrPlan?: WRPlan;
+  tePlan?: TEPlan;
   qb2ByRound?: number;
   te1ByRound?: number;
 };
+
+const QB_PLAN_VALUES: ReadonlySet<QBPlan> = new Set(["1QB","2QB","early","balanced","late","punt","open"]);
+const RB_PLAN_VALUES: ReadonlySet<RBPlan> = new Set(["zero","hero","balanced","anchor","open"]);
+const WR_PLAN_VALUES: ReadonlySet<WRPlan> = new Set(["heavy","balanced","robust","open"]);
+const TE_PLAN_VALUES: ReadonlySet<TEPlan> = new Set(["elite","balanced","late","punt","open"]);
 
 function parseConstraints(raw: unknown): ParsedConstraints | undefined {
   if (!raw || typeof raw !== "object") return undefined;
@@ -980,19 +989,22 @@ function parseConstraints(raw: unknown): ParsedConstraints | undefined {
   const c = pickPosMap(r.positionCeilings);
   if (f) out.positionFloors = f;
   if (c) out.positionCeilings = c;
-  if (r.qbPlan === "1QB" || r.qbPlan === "2QB" || r.qbPlan === "open") out.qbPlan = r.qbPlan;
-  if (r.rbPlan === "zero" || r.rbPlan === "hero" || r.rbPlan === "balanced" || r.rbPlan === "open") {
-    out.rbPlan = r.rbPlan;
-  }
+  if (typeof r.qbPlan === "string" && QB_PLAN_VALUES.has(r.qbPlan as QBPlan)) out.qbPlan = r.qbPlan as QBPlan;
+  if (typeof r.rbPlan === "string" && RB_PLAN_VALUES.has(r.rbPlan as RBPlan)) out.rbPlan = r.rbPlan as RBPlan;
+  if (typeof r.wrPlan === "string" && WR_PLAN_VALUES.has(r.wrPlan as WRPlan)) out.wrPlan = r.wrPlan as WRPlan;
+  if (typeof r.tePlan === "string" && TE_PLAN_VALUES.has(r.tePlan as TEPlan)) out.tePlan = r.tePlan as TEPlan;
   const clampRoundField = (v: unknown): number | undefined => {
     if (typeof v !== "number" || !Number.isFinite(v)) return undefined;
     return Math.max(1, Math.min(18, Math.round(v)));
   };
   const q2 = clampRoundField(r.qb2ByRound); if (q2 !== undefined) out.qb2ByRound = q2;
   const t1 = clampRoundField(r.te1ByRound); if (t1 !== undefined) out.te1ByRound = t1;
+  const hasAnyPlan =
+    (out.qbPlan && out.qbPlan !== "open") || (out.rbPlan && out.rbPlan !== "open") ||
+    (out.wrPlan && out.wrPlan !== "open") || (out.tePlan && out.tePlan !== "open");
   const hasAny =
     out.positionFloors || out.positionCeilings ||
-    (out.qbPlan && out.qbPlan !== "open") || (out.rbPlan && out.rbPlan !== "open") ||
+    hasAnyPlan ||
     out.qb2ByRound !== undefined || out.te1ByRound !== undefined;
   return hasAny ? out : undefined;
 }
