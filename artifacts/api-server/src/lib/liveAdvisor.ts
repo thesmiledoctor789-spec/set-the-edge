@@ -730,6 +730,13 @@ export function computeLiveAdvisor(
   const manualPredicate = mode === "manual"
     ? buildManualPredicate(opts?.manualConstraints)
     : null;
+  // Hard-filter invariant: even when the manual pool falls back to unconstrained
+  // historical data (manualFallbackActive), per-option picks must never directly
+  // violate a ceiling (e.g. 1QB plan after one QB drafted ⇒ QB option excluded).
+  const manualCeilings: Partial<Record<Position, number>> =
+    mode === "manual" && opts?.manualConstraints
+      ? resolvePlanFloors(opts.manualConstraints).ceilings
+      : {};
   let manualWarning: string | null = mode === "manual"
     ? validateRangeConstraints(opts?.manualConstraints, picks, currentRound)
     : null;
@@ -896,6 +903,9 @@ export function computeLiveAdvisor(
     );
 
     const hypotheticalCounts = countsByPosition([...picks, { position: pos, round: currentRound }]);
+    // Hard-filter: if taking this position would breach a manual ceiling, exclude.
+    const ceil = manualCeilings[pos];
+    if (typeof ceil === "number" && hypotheticalCounts[pos] > ceil) continue;
     let optTopBuild   = "—";
     let optTopBuildAR = 0;
     let compositionNeeded: Record<Position, number> = { QB: 0, RB: 0, WR: 0, TE: 0 };
@@ -926,6 +936,11 @@ export function computeLiveAdvisor(
         optTopBuild       = built.build;
         optTopBuildAR     = built.advanceRate;
         compositionNeeded = built.remaining;
+      } else if (effectivePredicate) {
+        // Manual mode hard-filter: this position has zero reachable constrained
+        // builds. Exclude entirely — do not fall back to the unconstrained
+        // recommendedBuild AR, which would violate the user's rules.
+        continue;
       } else if (recommendedBuild) {
         optTopBuild       = recommendedBuild.build;
         optTopBuildAR     = recommendedBuild.advanceRate;
@@ -936,6 +951,15 @@ export function computeLiveAdvisor(
           TE: Math.max(0, recommendedBuild.targetCounts.TE - hypotheticalCounts.TE),
         };
       }
+      optExpectedAR = eAR;
+    } else if (effectivePredicate) {
+      // Manual mode with thin sample: same hard-filter invariant — only emit
+      // this option if it's compatible with the constraints.
+      const { built, eAR } = computeFromComps(topCompsForBuild);
+      if (!built) continue;
+      optTopBuild       = built.build;
+      optTopBuildAR     = built.advanceRate;
+      compositionNeeded = built.remaining;
       optExpectedAR = eAR;
     } else if (recommendedBuild) {
       optTopBuild       = recommendedBuild.build;

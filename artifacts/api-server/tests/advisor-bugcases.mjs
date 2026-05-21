@@ -69,6 +69,25 @@ function assert(cond, msg) {
   assert(r2.committedTarget === "2-4-9-3", `committedTarget remains 2-4-9-3 (got ${r2.committedTarget})`);
   assert(r2.retargeted === false, `retargeted=false (got ${r2.retargeted})`);
 
+  // ── Manual hard-filter invariant ──────────────────────────────────────────
+  // qbPlan=1QB after already drafting one QB → QB must be excluded entirely
+  // (not back-filled from unconstrained recommendedBuild AR).
+  console.log("Manual hard-filter — qbPlan=1QB after a QB is drafted excludes QB");
+  const onlyOneQb = await call({
+    picks: [
+      { position: "WR", round: 1 },
+      { position: "WR", round: 2 },
+      { position: "QB", round: 3 },
+    ],
+    currentRound: 4,
+    totalRounds: 18,
+    mode: "manual",
+    manualConstraints: { qbPlan: "1QB" },
+  });
+  const qbOpt = onlyOneQb.nextPickOptions.find(o => o.position === "QB");
+  assert(qbOpt === undefined, `QB option is absent (got ${qbOpt ? JSON.stringify(qbOpt) : "absent"})`);
+  assert(onlyOneQb.nextPickOptions.length > 0, `at least one non-QB option emitted`);
+
   // ── Manual mode: QB plan + range constraint ───────────────────────────────
   console.log("Manual — qbPlan=2QB + qb2ByRound=12");
   const manual = await call({
