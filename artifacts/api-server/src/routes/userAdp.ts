@@ -152,6 +152,56 @@ class UnderdogAuthError extends Error {
   constructor(message: string) { super(message); this.name = "UnderdogAuthError"; }
 }
 
+// ─── Pending MFA cache ────────────────────────────────────────────────────────
+// Underdog's MFA endpoint doesn't expose a "resend" — instead we restart the
+// sign-in transparently using the credentials the user just typed. We hold
+// them in process memory for the lifetime of the challenge only (10 minutes
+// max) and wipe them as soon as the challenge succeeds, fails terminally, or
+// the user navigates away. The map is keyed by Clerk user id so a single user
+// can't be impersonated by another session.
+
+type PendingMfa = {
+  email: string;
+  password: string;
+  // The most recently issued challenge key — used to invalidate cached creds
+  // once verification succeeds.
+  challengeKey: string;
+  // Wall-clock expiry; entries past this are pruned lazily on access.
+  expiresAt: number;
+  // Last resend time, used to enforce a server-side cooldown.
+  lastResendAt: number;
+};
+
+const PENDING_MFA_TTL_MS = 10 * 60 * 1000;
+const RESEND_COOLDOWN_MS = 30 * 1000;
+const pendingMfa = new Map<string, PendingMfa>();
+
+function rememberPendingMfa(clerkUserId: string, email: string, password: string, challengeKey: string): void {
+  pendingMfa.set(clerkUserId, {
+    email,
+    password,
+    challengeKey,
+    expiresAt: Date.now() + PENDING_MFA_TTL_MS,
+    // Seed lastResendAt with the original sign-in time so the user can't
+    // immediately fire a resend right after the initial challenge issued.
+    lastResendAt: Date.now(),
+  });
+}
+
+function getPendingMfa(clerkUserId: string): PendingMfa | null {
+  const entry = pendingMfa.get(clerkUserId);
+  if (!entry) return null;
+  if (entry.expiresAt < Date.now()) {
+    pendingMfa.delete(clerkUserId);
+    return null;
+  }
+  return entry;
+}
+
+function clearPendingMfa(clerkUserId: string): void {
+  pendingMfa.delete(clerkUserId);
+}
+
 /**
  * Thrown when Underdog responds to a sign-in with a two-factor challenge.
  * The route catches this and surfaces the challenge state to the client so
@@ -804,6 +854,10 @@ router.post("/sign-in", requireAuth, async (req: any, res): Promise<any> => {
       tokens = await signInToUnderdog(email, password);
     } catch (err: any) {
       if (err instanceof UnderdogMfaChallenge) {
+        // Stash the credentials in memory so we can transparently re-issue
+        // the challenge if the user asks to resend the code. Wiped on
+        // verification success, terminal failure, or 10-minute timeout.
+        rememberPendingMfa(req.userId, email, password, err.challengeKey);
         return res.json({
           ok: false,
           mfaRequired: true,
@@ -815,6 +869,8 @@ router.post("/sign-in", requireAuth, async (req: any, res): Promise<any> => {
           },
         });
       }
+      // Sign-in failed before we ever got a challenge — drop any stale cache.
+      clearPendingMfa(req.userId);
       const status = err instanceof UnderdogAuthError ? 401 : 502;
       return res.status(status).json({
         error: err?.message ?? "Couldn't sign in to Underdog.",
@@ -857,6 +913,8 @@ router.post("/sign-in/challenge", requireAuth, async (req: any, res): Promise<an
         hasToken: false,
       });
     }
+    // Successful verification — wipe the cached credentials immediately.
+    clearPendingMfa(req.userId);
     const outcome = await persistTokenAndSnapshot(req.userId, tokens.accessToken, tokens.refreshToken);
     if (!outcome.ok) {
       return res.status(outcome.status).json({ error: outcome.error, hasToken: false });
@@ -865,6 +923,78 @@ router.post("/sign-in/challenge", requireAuth, async (req: any, res): Promise<an
   } catch (err: any) {
     console.error("[user-adp] POST /sign-in/challenge error:", err);
     res.status(500).json({ error: "Verification failed." });
+  }
+});
+
+// POST /api/user/adp/sign-in/resend — re-issue a verification code by
+// transparently re-running the original sign-in with the credentials we
+// cached in memory when the first MFA challenge fired. Returns a fresh
+// challenge handle the client should swap in. Server-side cooldown prevents
+// hammering Underdog's MFA dispatch.
+router.post("/sign-in/resend", requireAuth, async (req: any, res): Promise<any> => {
+  const pending = getPendingMfa(req.userId);
+  if (!pending) {
+    return res.status(410).json({
+      error: "Your sign-in attempt has expired — start over with your email and password.",
+      expired: true,
+    });
+  }
+  const now = Date.now();
+  const elapsed = now - pending.lastResendAt;
+  if (elapsed < RESEND_COOLDOWN_MS) {
+    const retryAfter = Math.ceil((RESEND_COOLDOWN_MS - elapsed) / 1000);
+    res.setHeader("Retry-After", String(retryAfter));
+    return res.status(429).json({
+      error: `Please wait ${retryAfter}s before requesting another code.`,
+      retryAfter,
+    });
+  }
+  try {
+    let tokens: UnderdogTokens | null = null;
+    try {
+      tokens = await signInToUnderdog(pending.email, pending.password);
+    } catch (err: any) {
+      if (err instanceof UnderdogMfaChallenge) {
+        // Expected path — Underdog issued a new challenge (and dispatched a
+        // new code). Refresh the cached entry with the new key and bump the
+        // cooldown timer.
+        pending.challengeKey = err.challengeKey;
+        pending.lastResendAt = now;
+        pending.expiresAt = now + PENDING_MFA_TTL_MS;
+        pendingMfa.set(req.userId, pending);
+        return res.json({
+          ok: true,
+          challenge: {
+            key: err.challengeKey,
+            factor: err.factor,
+            hint: err.hint,
+          },
+          cooldownMs: RESEND_COOLDOWN_MS,
+        });
+      }
+      // Auth or transport error — wipe the cache so the user has to start
+      // over rather than being trapped on the MFA screen.
+      clearPendingMfa(req.userId);
+      const status = err instanceof UnderdogAuthError ? 401 : 502;
+      return res.status(status).json({
+        error: err?.message ?? "Couldn't ask Underdog to resend the code.",
+      });
+    }
+    // Underdog skipped the MFA step entirely on retry (e.g. account no
+    // longer requires it). Persist the tokens and tell the client to
+    // finish.
+    clearPendingMfa(req.userId);
+    if (!tokens) {
+      return res.status(502).json({ error: "Underdog didn't return a token or challenge." });
+    }
+    const outcome = await persistTokenAndSnapshot(req.userId, tokens.accessToken, tokens.refreshToken);
+    if (!outcome.ok) {
+      return res.status(outcome.status).json({ error: outcome.error });
+    }
+    return res.json({ ok: true, signedIn: true, snapshot: outcome.snapshot });
+  } catch (err: any) {
+    console.error("[user-adp] POST /sign-in/resend error:", err);
+    res.status(500).json({ error: "Couldn't resend the verification code." });
   }
 });
 

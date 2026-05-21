@@ -566,6 +566,11 @@ function UnderdogSection() {
   const [passwordDraft, setPasswordDraft] = useState("");
   const [mfaChallenge, setMfaChallenge] = useState<MfaChallenge | null>(null);
   const [mfaCode, setMfaCode] = useState("");
+  // Countdown (seconds) before the user can hit "Resend" again. Seeded to
+  // ~30 right after the initial challenge so users don't immediately hammer
+  // it; counts down via the effect below.
+  const [resendCooldown, setResendCooldown] = useState(0);
+  const [resendInfo, setResendInfo] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   const base = BASE_ADMIN;
@@ -602,8 +607,17 @@ function UnderdogSection() {
     setPasswordDraft("");
     setMfaChallenge(null);
     setMfaCode("");
+    setResendCooldown(0);
+    setResendInfo(null);
     setError(null);
   };
+
+  // Tick the resend cooldown once per second whenever it's active.
+  useEffect(() => {
+    if (resendCooldown <= 0) return;
+    const t = setTimeout(() => setResendCooldown(s => Math.max(0, s - 1)), 1000);
+    return () => clearTimeout(t);
+  }, [resendCooldown]);
 
   const handleConnect = async () => {
     const token = tokenDraft.trim();
@@ -666,6 +680,8 @@ function UnderdogSection() {
         });
         setMfaCode("");
         setPasswordDraft("");
+        setResendCooldown(30);
+        setResendInfo(null);
         setMode("mfa");
         return;
       }
@@ -711,6 +727,63 @@ function UnderdogSection() {
       setMode("none");
       invalidateAdp();
       toast({ title: "Underdog connected", description: `Using your Best Ball ADP (${data.snapshot.playerCount} players).` });
+    } catch {
+      setError("Network error — please try again.");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleResendMfa = async () => {
+    if (!mfaChallenge || resendCooldown > 0) return;
+    setBusy(true);
+    setError(null);
+    setResendInfo(null);
+    try {
+      const res = await fetch(`${base}/api/user/adp/sign-in/resend`, {
+        method: "POST",
+        credentials: "include",
+      });
+      const data = await res.json().catch(() => ({}));
+      if (res.status === 429) {
+        // Server-side cooldown — sync our timer with what it returned.
+        const wait = typeof data?.retryAfter === "number" ? data.retryAfter : 30;
+        setResendCooldown(wait);
+        setResendInfo(null);
+        setError(data?.error ?? `Please wait ${wait}s before requesting another code.`);
+        return;
+      }
+      if (res.status === 410 || data?.expired) {
+        // Cached credentials timed out — bounce back to the sign-in form.
+        setError(data?.error ?? "Your sign-in attempt has expired — start over with your email and password.");
+        setMfaChallenge(null);
+        setMfaCode("");
+        setMode("signin");
+        return;
+      }
+      if (!res.ok || !data?.ok) {
+        setError(data?.error ?? "Couldn't resend the verification code.");
+        return;
+      }
+      // Rare path: Underdog let us through without MFA on retry — finish up.
+      if (data.signedIn && data.snapshot) {
+        setStatus({ hasToken: true, snapshot: data.snapshot });
+        resetConnectForms();
+        setMode("none");
+        invalidateAdp();
+        toast({ title: "Underdog connected", description: `Using your Best Ball ADP (${data.snapshot.playerCount} players).` });
+        return;
+      }
+      if (data.challenge?.key) {
+        setMfaChallenge({
+          key: data.challenge.key,
+          factor: data.challenge.factor ?? mfaChallenge.factor,
+          hint: data.challenge.hint ?? mfaChallenge.hint,
+        });
+      }
+      setMfaCode("");
+      setResendCooldown(30);
+      setResendInfo("A new verification code is on its way.");
     } catch {
       setError("Network error — please try again.");
     } finally {
@@ -922,6 +995,9 @@ function UnderdogSection() {
             autoFocus
           />
           {error && <p className="text-xs text-destructive">{error}</p>}
+          {resendInfo && !error && (
+            <p className="text-xs text-success">{resendInfo}</p>
+          )}
           <div className="flex items-center gap-2">
             <button
               onClick={handleVerifyMfa}
@@ -937,6 +1013,16 @@ function UnderdogSection() {
               className="px-3 py-2 rounded-xl bg-secondary/60 hover:bg-secondary text-sm text-foreground disabled:opacity-50"
             >
               Back
+            </button>
+          </div>
+          <div className="flex items-center justify-between text-[11px] text-muted-foreground/70">
+            <span>Didn't get a code?</span>
+            <button
+              onClick={handleResendMfa}
+              disabled={busy || resendCooldown > 0}
+              className="text-primary hover:text-primary/80 disabled:text-muted-foreground/40 disabled:cursor-not-allowed underline-offset-2 hover:underline transition-colors font-medium"
+            >
+              {resendCooldown > 0 ? `Resend in ${resendCooldown}s` : "Resend code"}
             </button>
           </div>
         </div>
