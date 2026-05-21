@@ -542,12 +542,9 @@ export function computeLiveAdvisor(
 
   // ── 4. Composition-guide phase (rounds 13+) OR generic filtering (sample too small) ──
   // In both cases, per-position rates are not meaningful — return build guidance only.
-  // Headline rate = best achievable build's AR (consistent with option card ARs which also
-  // come from build analysis). At 0 picks, topBuilds[0] is the globally best build (~18%)
-  // which is misleading as a "current" rate — clamp to the true population baseline instead.
-  const headlineRate = (picks.length === 0)
-    ? personalizedRate
-    : (topBuilds[0]?.advanceRate ?? personalizedRate);
+  // Headline rate = best achievable build's AR, so it can't exceed what you can realistically hit.
+  // Falls back to personalizedRate only when no builds are available yet (very early draft).
+  const headlineRate = topBuilds[0]?.advanceRate ?? personalizedRate;
 
   if (phase === "composition-guide" || isGenericFiltering) {
     return {
@@ -582,11 +579,6 @@ export function computeLiveAdvisor(
     let compositionNeeded: Record<Position, number> = { QB: 0, RB: 0, WR: 0, TE: 0 };
 
     if (optCount >= OPT_FLOOR) {
-      // reliableConds + hyp gives balanced sample sizes across all 4 option cards
-      // (each option adds exactly one hypothesis condition to the same base, so the
-      // populations are comparable). Using personalizedConds (more specific) can push
-      // to 5+ exact conditions, dropping sample below 200/build and causing all options
-      // to fall back identically — eliminating meaningful differentiation.
       const testConds = hyp ? [...reliableConds, hyp] : reliableConds;
       const optCompResult = applyFiltersWithCompositions(testConds, seasons);
       const optBuild = buildRecommendedBuild(optCompResult.topCompositions, hypotheticalCounts, totalRounds);
@@ -660,10 +652,8 @@ export function computeLiveAdvisor(
 
   rawOptions.sort((a, b) => b.advanceRate - a.advanceRate);
 
-  // currentAdvanceRate = headlineRate (best achievable build AR given current picks).
-  // This is consistent with option card ARs which also come from build analysis.
-  // At 0 picks, headlineRate is clamped to personalizedRate (16.67% baseline) above,
-  // so the display shows the true population average — not the global best build's AR.
+  // Headline = best achievable build rate. Option card rates now also come from build
+  // analysis, so they are naturally consistent and can never wildly exceed headlineRate.
   return {
     phase,
     filterMode,
