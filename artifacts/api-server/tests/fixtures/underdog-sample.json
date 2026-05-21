@@ -1,0 +1,77 @@
+{
+  "players": [
+    {
+      "id": "u-1",
+      "first_name": "Ja'Marr",
+      "last_name": "Chase",
+      "position_id": "WR",
+      "team_id": "CIN",
+      "adp": "1.4"
+    },
+    {
+      "id": "u-2",
+      "first_name": "Bijan",
+      "last_name": "Robinson",
+      "position": "RB",
+      "team_name": "ATL",
+      "adp": 2.1
+    },
+    {
+      "id": "u-3",
+      "first_name": "James",
+      "last_name": "Cook",
+      "name_suffix": "III",
+      "position_id": "RB",
+      "team_id": "BUF",
+      "adp": "24.6"
+    },
+    {
+      "id": "u-4",
+      "first_name": "Marvin",
+      "last_name": "Harrison",
+      "name_suffix": "Jr.",
+      "position_id": "WR",
+      "team_id": "ARI",
+      "adp": "18.9"
+    },
+    {
+      "id": "u-5",
+      "first_name": "Brock",
+      "last_name": "Bowers",
+      "position_id": "TE",
+      "team_id": "LV",
+      "adp": "12.0"
+    },
+    {
+      "id": "u-6",
+      "first_name": "Coach",
+      "last_name": "Carter",
+      "position_id": "K",
+      "team_id": "ZZZ",
+      "adp": "99.0"
+    },
+    {
+      "id": "u-7",
+      "first_name": "",
+      "last_name": "",
+      "position_id": "WR",
+      "team_id": "BUF",
+      "adp": "55.0"
+    },
+    {
+      "id": "u-8",
+      "first_name": "Sam",
+      "last_name": "Darnold",
+      "position_id": "QB",
+      "adp": "150.5"
+    },
+    {
+      "id": "u-9",
+      "first_name": "Bad",
+      "last_name": "ADP",
+      "position_id": "RB",
+      "team_id": "FA",
+      "adp": "not-a-number"
+    }
+  ]
+}

@@ -24,19 +24,48 @@ the failure but the running server keeps serving the last good snapshot.
 
 ## Source
 
-Default source is the public FantasyCalc consensus values feed:
+The updater supports two source formats today, selected via
+`ADP_SOURCE_FORMAT`:
+
+### `fantasycalc` (default, no auth)
 
 ```
-https://api.fantasycalc.com/values/current?isDynasty=false&numQbs=1&numTeams=12&ppr=0.5
+ADP_SOURCE_URL=https://api.fantasycalc.com/values/current?isDynasty=false&numQbs=1&numTeams=12&ppr=0.5
+ADP_SOURCE_FORMAT=fantasycalc
+ADP_SOURCE_LABEL="FantasyCalc consensus (half-PPR redraft)"
 ```
 
-Underdog does not publish a public ADP API. FantasyCalc's redraft
-consensus is the closest public proxy, and it tracks Underdog BBM ADP
-closely at the top of boards. Override the source URL with the
-`ADP_SOURCE_URL` env var; note that a different source shape will need a
-new normalizer in `parseAdpSource.mjs`.
+This is the public FantasyCalc consensus values feed. It's the default
+because it's open and stable. It tracks Underdog Best Ball ADP closely
+at the top of boards but diverges in the mid/late rounds, and it strips
+generational suffixes (so "James Cook III" arrives as "James Cook").
 
-Other tunables:
+### `underdog` (recommended, true Underdog ADP)
+
+```
+ADP_SOURCE_URL=<your Underdog ADP endpoint>
+ADP_SOURCE_FORMAT=underdog
+ADP_SOURCE_LABEL="Underdog Best Ball ADP"
+```
+
+This is the actual Underdog Best Ball ADP feed. The normalizer accepts
+the three shapes Underdog's endpoints return today:
+
+- `{ players: [{ first_name, last_name, name_suffix?, position_id | position, team_id? | team_name?, adp }] }`
+- a bare top-level array of the same row shape (community mirrors)
+- `{ appearances: [{ adp, player: { ...same fields... } }] }`
+
+`name_suffix` is re-joined onto the display name so "James Cook III"
+and "Marvin Harrison Jr." retain their suffixes — the main ergonomic
+win over FantasyCalc.
+
+Underdog does not publish a fully open ADP API; you'll need to point
+`ADP_SOURCE_URL` at either (a) a paid passthrough that re-exposes
+Underdog's ADP, or (b) an authenticated session bearer that your own
+Underdog account is permitted to hit. Don't commit that URL — set it in
+the api-server's environment via the environment-secrets skill.
+
+### Other tunables
 
 - `ADP_LIMIT` — keep top N players (default 250)
 - `ADP_MOVER_THRESHOLD` — pick delta that counts as a notable mover (default 5)

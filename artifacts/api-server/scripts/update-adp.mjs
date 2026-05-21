@@ -25,7 +25,12 @@ import { existsSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { normalizeFantasyCalc, computeMovers } from "./parseAdpSource.mjs";
+import { normalizeFantasyCalc, normalizeUnderdog, computeMovers } from "./parseAdpSource.mjs";
+
+const NORMALIZERS = {
+  fantasycalc: normalizeFantasyCalc,
+  underdog: normalizeUnderdog,
+};
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ARTIFACT_DIR = path.resolve(__dirname, "..");
@@ -36,9 +41,11 @@ const DIST_COPY = path.join(ARTIFACT_DIR, "dist", "adp2025.json");
 
 const DEFAULT_SOURCE_URL = "https://api.fantasycalc.com/values/current?isDynasty=false&numQbs=1&numTeams=12&ppr=0.5";
 const DEFAULT_SOURCE_LABEL = "FantasyCalc consensus (half-PPR redraft)";
+const DEFAULT_SOURCE_FORMAT = "fantasycalc";
 
 const SOURCE_URL = process.env.ADP_SOURCE_URL ?? DEFAULT_SOURCE_URL;
 const SOURCE_LABEL = process.env.ADP_SOURCE_LABEL ?? DEFAULT_SOURCE_LABEL;
+const SOURCE_FORMAT = (process.env.ADP_SOURCE_FORMAT ?? DEFAULT_SOURCE_FORMAT).toLowerCase();
 const MOVER_THRESHOLD = Number(process.env.ADP_MOVER_THRESHOLD ?? 5);
 const LIMIT = Number(process.env.ADP_LIMIT ?? 250);
 
@@ -80,7 +87,7 @@ function looksSane(list) {
 }
 
 async function main() {
-  console.log(`[adp] fetching from ${SOURCE_URL} (label: ${SOURCE_LABEL})`);
+  console.log(`[adp] fetching from ${SOURCE_URL} (format: ${SOURCE_FORMAT}, label: ${SOURCE_LABEL})`);
   const previous = await loadPrevious();
   console.log(`[adp] previous snapshot: ${previous.length} players`);
 
@@ -93,11 +100,18 @@ async function main() {
     process.exit(1);
   }
 
+  const normalizer = NORMALIZERS[SOURCE_FORMAT];
+  if (!normalizer) {
+    console.error(`[adp] unknown ADP_SOURCE_FORMAT="${SOURCE_FORMAT}" (expected one of: ${Object.keys(NORMALIZERS).join(", ")})`);
+    console.error(`[adp] keeping previous snapshot intact`);
+    process.exit(1);
+  }
+
   let normalized;
   try {
-    normalized = normalizeFantasyCalc(raw, { limit: LIMIT });
+    normalized = normalizer(raw, { limit: LIMIT });
   } catch (err) {
-    console.error(`[adp] parse failed: ${err.message ?? err}`);
+    console.error(`[adp] parse failed (format=${SOURCE_FORMAT}): ${err.message ?? err}`);
     console.error(`[adp] keeping previous snapshot intact`);
     process.exit(1);
   }
