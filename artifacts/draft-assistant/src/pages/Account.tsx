@@ -7,7 +7,8 @@ import {
   CloudUpload, BarChart2, Users, TrendingUp, RefreshCw, MessageSquare, Trash2,
 } from "lucide-react";
 import { useAdpData, type AdpPlayer } from "@/hooks/use-draft-api";
-import { getDraftHistory, deleteDraftFromHistory, formatDraftAge, type DraftHistoryEntry } from "@/lib/draftHistory";
+import { getDraftHistory, deleteDraftFromHistory, restoreDraftToHistory, formatDraftAge, type DraftHistoryEntry } from "@/lib/draftHistory";
+import { useToast } from "@/hooks/use-toast";
 import { Navbar } from "@/components/layout/Navbar";
 
 interface DraftPick {
@@ -181,7 +182,7 @@ function PosBadge({ pos }: { pos: string }) {
 
 // ── Draft History Item ─────────────────────────────────────────────────────────
 
-function DraftHistoryItem({ draft, onDelete }: { draft: LoadedDraft; onDelete: (id: string) => void }) {
+function DraftHistoryItem({ draft, onDelete }: { draft: LoadedDraft; onDelete: (draft: LoadedDraft) => void }) {
   const [isOpen, setIsOpen] = useState(false);
   const [ar, setAr] = useState<number | null>(null);
   const [arLoading, setArLoading] = useState(false);
@@ -218,8 +219,7 @@ function DraftHistoryItem({ draft, onDelete }: { draft: LoadedDraft; onDelete: (
   const handleDelete = (e: React.MouseEvent) => {
     e.stopPropagation();
     if (confirm("Delete this draft? It cannot be recovered.")) {
-      deleteDraftFromHistory(draft.id);
-      onDelete(draft.id);
+      onDelete(draft);
     }
   };
 
@@ -637,10 +637,47 @@ export function Account() {
   const [cloudDrafts, setCloudDrafts] = useState<LoadedDraft[]>([]);
   const [cloudLoading, setCloudLoading] = useState(false);
   const [deletedIds, setDeletedIds] = useState<Set<string>>(new Set());
+  const { toast } = useToast();
 
-  const handleDeleteDraft = useCallback((id: string) => {
+  const handleDeleteDraft = useCallback(async (draft: LoadedDraft) => {
+    const id = draft.id;
+    // Snapshot the local draft payload before we wipe it, so we can restore on failure.
+    let payloadSnapshot: string | null = null;
+    try { payloadSnapshot = localStorage.getItem(`draft-${id}`); } catch { /* ignore */ }
+
+    // Optimistic: hide from UI + remove from local storage + mark as tombstoned
     setDeletedIds(prev => new Set(prev).add(id));
-  }, []);
+    deleteDraftFromHistory(id);
+    setCloudDrafts(prev => prev.filter(d => d.id !== id));
+
+    if (!isSignedIn) return;
+
+    const base = import.meta.env.BASE_URL.replace(/\/$/, "");
+    try {
+      const res = await fetch(`${base}/api/user/drafts/${encodeURIComponent(id)}`, {
+        method: "DELETE",
+        credentials: "include",
+      });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    } catch (err) {
+      // Rollback: restore the draft state payload, history entry, cloud list, and un-hide.
+      if (payloadSnapshot !== null) {
+        try { localStorage.setItem(`draft-${id}`, payloadSnapshot); } catch { /* ignore */ }
+      }
+      restoreDraftToHistory(draft.meta);
+      setCloudDrafts(prev => (draft.source === "cloud" && !prev.some(d => d.id === id) ? [...prev, draft] : prev));
+      setDeletedIds(prev => {
+        const next = new Set(prev);
+        next.delete(id);
+        return next;
+      });
+      toast({
+        title: "Couldn't delete draft",
+        description: "Please check your connection and try again.",
+        variant: "destructive",
+      });
+    }
+  }, [isSignedIn, toast]);
 
   const localDrafts = useMemo(() => loadLocalDrafts(), []);
 

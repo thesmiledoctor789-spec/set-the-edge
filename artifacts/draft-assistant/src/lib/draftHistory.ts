@@ -8,7 +8,9 @@ export interface DraftHistoryEntry {
 }
 
 const HISTORY_KEY = 'bbm-draft-history';
+const DELETED_KEY = 'bbm-draft-deleted';
 const MAX_ENTRIES = 150;
+const MAX_DELETED = 500;
 
 export function getDraftHistory(): DraftHistoryEntry[] {
   try {
@@ -17,7 +19,31 @@ export function getDraftHistory(): DraftHistoryEntry[] {
   } catch { return []; }
 }
 
+function getDeletedIds(): string[] {
+  try {
+    const raw = localStorage.getItem(DELETED_KEY);
+    return raw ? JSON.parse(raw) : [];
+  } catch { return []; }
+}
+
+export function isDraftDeleted(id: string): boolean {
+  return getDeletedIds().includes(id);
+}
+
+export function markDraftDeleted(id: string): void {
+  const list = getDeletedIds().filter(x => x !== id);
+  list.unshift(id);
+  if (list.length > MAX_DELETED) list.length = MAX_DELETED;
+  localStorage.setItem(DELETED_KEY, JSON.stringify(list));
+}
+
+export function unmarkDraftDeleted(id: string): void {
+  const list = getDeletedIds().filter(x => x !== id);
+  localStorage.setItem(DELETED_KEY, JSON.stringify(list));
+}
+
 export function upsertDraftHistory(entry: DraftHistoryEntry): void {
+  if (isDraftDeleted(entry.id)) return;
   const list = getDraftHistory().filter(e => e.id !== entry.id);
   list.unshift(entry);
   if (list.length > MAX_ENTRIES) list.length = MAX_ENTRIES;
@@ -28,6 +54,15 @@ export function deleteDraftFromHistory(id: string): void {
   const list = getDraftHistory().filter(e => e.id !== id);
   localStorage.setItem(HISTORY_KEY, JSON.stringify(list));
   localStorage.removeItem(`draft-${id}`);
+  markDraftDeleted(id);
+}
+
+export function restoreDraftToHistory(entry: DraftHistoryEntry): void {
+  unmarkDraftDeleted(entry.id);
+  const list = getDraftHistory().filter(e => e.id !== entry.id);
+  list.unshift(entry);
+  if (list.length > MAX_ENTRIES) list.length = MAX_ENTRIES;
+  localStorage.setItem(HISTORY_KEY, JSON.stringify(list));
 }
 
 export function formatDraftAge(isoDate: string): string {
