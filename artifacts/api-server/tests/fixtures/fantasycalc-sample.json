@@ -1,0 +1,10 @@
+[
+  { "player": { "name": "Bijan Robinson", "position": "RB", "maybeTeam": "ATL" }, "overallRank": 1, "maybeAdp": 1.4 },
+  { "player": { "name": "Ja'Marr Chase", "position": "WR", "maybeTeam": "CIN" }, "overallRank": 2, "maybeAdp": 2.8 },
+  { "player": { "name": "Jahmyr Gibbs", "position": "RB", "maybeTeam": "DET" }, "overallRank": 3, "maybeAdp": 3.1 },
+  { "player": { "name": "Brock Bowers", "position": "TE", "maybeTeam": "LV" }, "overallRank": 4, "maybeAdp": null },
+  { "player": { "name": "Josh Allen", "position": "QB", "maybeTeam": "BUF" }, "overallRank": 5, "maybeAdp": 6.2 },
+  { "player": { "name": "Coach Carter", "position": "K", "maybeTeam": "ZZZ" }, "overallRank": 6, "maybeAdp": 99 },
+  { "player": { "name": "", "position": "WR", "maybeTeam": "BUF" }, "overallRank": 7, "maybeAdp": 7 },
+  { "player": { "name": "Sam Darnold", "position": "QB", "maybeTeam": null }, "overallRank": 8, "maybeAdp": 8 }
+]

@@ -213,9 +213,32 @@ export function useAdpData() {
         players: AdpPlayer[];
         total: number;
         source: string;
+        updatedAt: string | null;
       }>;
     },
     staleTime: 1000 * 60 * 60 * 24,
+  });
+}
+
+// Lightweight ADP freshness metadata — refreshed every 10 minutes so the
+// "ADP updated" indicator stays current without re-downloading the full list.
+export function useAdpMeta() {
+  return useQuery({
+    queryKey: ['adp-meta'],
+    queryFn: async () => {
+      const res = await fetch('/api/draft/adp/meta');
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      return res.json() as Promise<{
+        updatedAt: string | null;
+        total: number;
+        source: string;
+        ageDays: number | null;
+        stale: boolean;
+        staleThresholdDays: number;
+      }>;
+    },
+    staleTime: 1000 * 60 * 10,
+    refetchOnWindowFocus: true,
   });
 }
 

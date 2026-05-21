@@ -6,7 +6,7 @@ import {
   User, Mail, Lock, ChevronRight, LogIn,
   CloudUpload, BarChart2, Users, TrendingUp, RefreshCw, MessageSquare, Trash2,
 } from "lucide-react";
-import { useAdpData, type AdpPlayer } from "@/hooks/use-draft-api";
+import { useAdpData, useAdpMeta, type AdpPlayer } from "@/hooks/use-draft-api";
 import { getDraftHistory, deleteDraftFromHistory, restoreDraftToHistory, formatDraftAge, type DraftHistoryEntry } from "@/lib/draftHistory";
 import { useToast } from "@/hooks/use-toast";
 import { Navbar } from "@/components/layout/Navbar";
@@ -633,6 +633,7 @@ export function Account() {
   const { isLoaded, isSignedIn } = useAuth();
   const [, setLocation] = useLocation();
   const { data: adpResponse } = useAdpData();
+  const { data: adpMeta } = useAdpMeta();
   const [activeTab, setActiveTab] = useState<"exposure" | "stacks" | "history">("exposure");
   const [cloudDrafts, setCloudDrafts] = useState<LoadedDraft[]>([]);
   const [cloudLoading, setCloudLoading] = useState(false);
@@ -826,6 +827,19 @@ export function Account() {
             )}
           </div>
         </div>
+
+        {/* ADP freshness indicator — small, unobtrusive footer line. */}
+        {adpMeta?.updatedAt && (
+          <div className={`text-[11px] text-center ${adpMeta.stale ? "text-amber-400/80" : "text-muted-foreground/40"}`}>
+            ADP updated:{" "}
+            <span className="font-medium">
+              {new Date(adpMeta.updatedAt).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" })}
+            </span>
+            {adpMeta.stale && adpMeta.ageDays !== null && (
+              <span className="ml-1">· {Math.round(adpMeta.ageDays)} days old (stale)</span>
+            )}
+          </div>
+        )}
       </main>
     </div>
   );

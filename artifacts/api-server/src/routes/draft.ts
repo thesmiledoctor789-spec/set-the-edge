@@ -1,5 +1,5 @@
 import { Router, type IRouter } from "express";
-import { readFileSync } from "fs";
+import { readFileSync, statSync } from "fs";
 import { createHash } from "crypto";
 import path from "path";
 import { fileURLToPath } from "url";
@@ -38,19 +38,46 @@ import {
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
-// ADP list — loaded once at startup (ranked by ADP)
+// ADP list — loaded at startup and hot-reloaded when the underlying file's
+// mtime changes (the daily update-adp.mjs script rewrites it in place).
 type AdpPlayer = { rank: number; name: string; position: string; team: string | null; adp: number };
 let adpList: AdpPlayer[] = [];
-(() => {
-  const candidates = [
-    path.join(__dirname, "adp2025.json"),
-    path.join(__dirname, "../../src/data/adp2025.json"),
-    path.join(__dirname, "../src/data/adp2025.json"),
-  ];
-  for (const p of candidates) {
-    try { adpList = JSON.parse(readFileSync(p, "utf-8")); return; } catch { /* try next */ }
+let adpPath: string | null = null;
+let adpMtimeMs = 0;
+const ADP_CANDIDATES = [
+  path.join(__dirname, "adp2025.json"),
+  path.join(__dirname, "../../src/data/adp2025.json"),
+  path.join(__dirname, "../src/data/adp2025.json"),
+];
+
+function loadAdpFromDisk(): void {
+  for (const p of ADP_CANDIDATES) {
+    try {
+      const parsed = JSON.parse(readFileSync(p, "utf-8"));
+      if (Array.isArray(parsed) && parsed.length > 0) {
+        adpList = parsed;
+        adpPath = p;
+        adpMtimeMs = statSync(p).mtimeMs;
+        return;
+      }
+    } catch { /* try next */ }
   }
-})();
+}
+
+/**
+ * Cheaply check whether the ADP file on disk has changed since we last read
+ * it, and reload if so. Called by /adp and /adp/meta. Falls back silently on
+ * stat failure — we never want a stat hiccup to kill a request.
+ */
+function refreshAdpIfChanged(): void {
+  if (!adpPath) { loadAdpFromDisk(); return; }
+  try {
+    const mtime = statSync(adpPath).mtimeMs;
+    if (mtime !== adpMtimeMs) loadAdpFromDisk();
+  } catch { /* keep cached */ }
+}
+
+loadAdpFromDisk();
 
 // Player list — loaded once at startup (from Sleeper API snapshot, used internally)
 let playerList: Array<{ name: string; position: string; team: string | null }> = [];
@@ -810,10 +837,31 @@ function buildRollingPreview(
 }
 
 router.get("/adp", (_req, res) => {
+  refreshAdpIfChanged();
   res.json({
     players: adpList,
     total: adpList.length,
     source: "Underdog ADP 2025",
+    updatedAt: adpMtimeMs > 0 ? new Date(adpMtimeMs).toISOString() : null,
+  });
+});
+
+/**
+ * GET /api/draft/adp/meta
+ * Lightweight endpoint the UI polls to render an "ADP updated: <date>"
+ * indicator without re-downloading the full player list.
+ */
+router.get("/adp/meta", (_req, res) => {
+  refreshAdpIfChanged();
+  const STALE_DAYS = 7;
+  const ageDays = adpMtimeMs > 0 ? (Date.now() - adpMtimeMs) / (1000 * 60 * 60 * 24) : null;
+  res.json({
+    updatedAt: adpMtimeMs > 0 ? new Date(adpMtimeMs).toISOString() : null,
+    total: adpList.length,
+    source: "Underdog ADP 2025",
+    ageDays: ageDays === null ? null : Number(ageDays.toFixed(2)),
+    stale: ageDays !== null && ageDays > STALE_DAYS,
+    staleThresholdDays: STALE_DAYS,
   });
 });
 
