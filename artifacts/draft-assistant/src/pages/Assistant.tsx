@@ -2,6 +2,7 @@ import { useDraft } from "@/context/DraftContext";
 import { Navbar } from "@/components/layout/Navbar";
 import { DraftSetup } from "@/components/draft/DraftSetup";
 import { MetricsHeader } from "@/components/draft/MetricsHeader";
+import { AdpSourceBadge } from "@/components/draft/AdpSourceBadge";
 import { AddPickAction } from "@/components/draft/AddPickAction";
 import { MyTeamRoster } from "@/components/draft/MyTeamRoster";
 import { LiveAdvisorPanel } from "@/components/draft/LiveAdvisorPanel";
@@ -36,18 +37,23 @@ export function Assistant() {
             initial={{ opacity: 0, y: 10 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.3 }}
-            className="grid grid-cols-1 lg:grid-cols-12 gap-6"
+            className="flex flex-col gap-4"
           >
-            {/* Left Column: Context & Input */}
-            <div className="lg:col-span-4 flex flex-col gap-6">
-              <MetricsHeader />
-              <AddPickAction />
-              <MyTeamRoster />
+            <div className="flex items-center">
+              <AdpSourceBadge />
             </div>
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+              {/* Left Column: Context & Input */}
+              <div className="lg:col-span-4 flex flex-col gap-6">
+                <MetricsHeader />
+                <AddPickAction />
+                <MyTeamRoster />
+              </div>
 
-            {/* Right Column: Live Advisor */}
-            <div className="lg:col-span-8 flex flex-col gap-6">
-              <LiveAdvisorPanel />
+              {/* Right Column: Live Advisor */}
+              <div className="lg:col-span-8 flex flex-col gap-6">
+                <LiveAdvisorPanel />
+              </div>
             </div>
           </motion.div>
         )}
