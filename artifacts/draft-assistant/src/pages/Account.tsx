@@ -546,14 +546,18 @@ type UnderdogStatus = {
   snapshot: { label: string; fetchedAt: string; playerCount: number } | null;
 };
 
+type ConnectMode = "none" | "signin" | "token";
+
 function UnderdogSection() {
   const queryClient = useQueryClient();
   const { toast } = useToast();
   const [status, setStatus] = useState<UnderdogStatus | null>(null);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
-  const [showInput, setShowInput] = useState(false);
+  const [mode, setMode] = useState<ConnectMode>("none");
   const [tokenDraft, setTokenDraft] = useState("");
+  const [emailDraft, setEmailDraft] = useState("");
+  const [passwordDraft, setPasswordDraft] = useState("");
   const [error, setError] = useState<string | null>(null);
 
   const base = BASE_ADMIN;
@@ -584,6 +588,13 @@ function UnderdogSection() {
     queryClient.invalidateQueries({ queryKey: ["adp-meta"] });
   };
 
+  const resetConnectForms = () => {
+    setTokenDraft("");
+    setEmailDraft("");
+    setPasswordDraft("");
+    setError(null);
+  };
+
   const handleConnect = async () => {
     const token = tokenDraft.trim();
     if (token.length < 16) {
@@ -605,8 +616,45 @@ function UnderdogSection() {
         return;
       }
       setStatus({ hasToken: true, snapshot: data.snapshot });
-      setTokenDraft("");
-      setShowInput(false);
+      resetConnectForms();
+      setMode("none");
+      invalidateAdp();
+      toast({ title: "Underdog connected", description: `Using your Best Ball ADP (${data.snapshot.playerCount} players).` });
+    } catch {
+      setError("Network error — please try again.");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleSignIn = async () => {
+    const email = emailDraft.trim();
+    const password = passwordDraft;
+    if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      setError("Please enter the email you use for Underdog.");
+      return;
+    }
+    if (password.length < 6) {
+      setError("Please enter your Underdog password.");
+      return;
+    }
+    setBusy(true);
+    setError(null);
+    try {
+      const res = await fetch(`${base}/api/user/adp/sign-in`, {
+        method: "POST",
+        credentials: "include",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email, password }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setError(data?.error ?? "Couldn't sign in to Underdog.");
+        return;
+      }
+      setStatus({ hasToken: true, snapshot: data.snapshot });
+      resetConnectForms();
+      setMode("none");
       invalidateAdp();
       toast({ title: "Underdog connected", description: `Using your Best Ball ADP (${data.snapshot.playerCount} players).` });
     } catch {
@@ -689,22 +737,116 @@ function UnderdogSection() {
         )}
       </div>
 
-      {!connected && !showInput && (
+      {(!connected || expired) && mode === "none" && (
         <>
-          <p className="text-xs text-muted-foreground/70 leading-relaxed">
-            By default your advisor uses the public FantasyCalc consensus.
-            Connect your Underdog account to use <span className="text-foreground font-medium">your real Best Ball ADP</span> instead.
-          </p>
+          {expired ? (
+            <div className="px-3 py-2.5 bg-amber-500/10 border border-amber-500/30 rounded-xl space-y-1">
+              <p className="text-xs font-semibold text-amber-300 flex items-center gap-1.5">
+                <AlertTriangle className="w-3.5 h-3.5" /> Your Underdog token has expired
+              </p>
+              <p className="text-[11px] text-muted-foreground/70 leading-relaxed">
+                Underdog rejected your stored session token, so your personal ADP is paused
+                and the advisor has fallen back to the shared snapshot. Sign in again to
+                reconnect.
+              </p>
+            </div>
+          ) : (
+            <p className="text-xs text-muted-foreground/70 leading-relaxed">
+              By default your advisor uses the public FantasyCalc consensus.
+              Connect your Underdog account to use <span className="text-foreground font-medium">your real Best Ball ADP</span> instead.
+            </p>
+          )}
           <button
-            onClick={() => setShowInput(true)}
+            onClick={() => { resetConnectForms(); setMode("signin"); }}
             className="w-full flex items-center justify-center gap-2 px-3 py-2 rounded-xl bg-primary text-primary-foreground hover:bg-primary/90 transition-colors text-sm font-bold"
           >
-            <Link2 className="w-3.5 h-3.5" /> Connect Underdog
+            <LogIn className="w-3.5 h-3.5" />
+            {expired ? "Sign in to Underdog again" : "Sign in to Underdog"}
           </button>
+          <div className="flex items-center justify-between gap-2">
+            <button
+              onClick={() => { resetConnectForms(); setMode("token"); }}
+              className="text-[11px] text-muted-foreground/60 hover:text-foreground underline-offset-2 hover:underline transition-colors"
+            >
+              Paste a session token instead
+            </button>
+            {expired && (
+              <button
+                onClick={handleDisconnect}
+                disabled={busy}
+                className="text-[11px] text-destructive/70 hover:text-destructive disabled:opacity-50 transition-colors"
+              >
+                Remove connection
+              </button>
+            )}
+          </div>
         </>
       )}
 
-      {!connected && showInput && (
+      {(!connected || expired) && mode === "signin" && (
+        <div className="space-y-3">
+          <p className="text-xs text-muted-foreground/70 leading-relaxed">
+            Sign in with the same email and password you use on underdogfantasy.com.
+            We exchange them for a session token on our server and store only the token —
+            your password is never saved.
+          </p>
+          <div className="space-y-2">
+            <input
+              type="email"
+              autoComplete="username"
+              value={emailDraft}
+              onChange={e => { setEmailDraft(e.target.value); setError(null); }}
+              placeholder="Underdog email"
+              className="w-full px-3 py-2 rounded-xl bg-secondary/60 border border-border/40 text-sm text-foreground placeholder-muted-foreground/40 focus:outline-none focus:border-primary/60"
+              disabled={busy}
+            />
+            <input
+              type="password"
+              autoComplete="current-password"
+              value={passwordDraft}
+              onChange={e => { setPasswordDraft(e.target.value); setError(null); }}
+              placeholder="Underdog password"
+              className="w-full px-3 py-2 rounded-xl bg-secondary/60 border border-border/40 text-sm text-foreground placeholder-muted-foreground/40 focus:outline-none focus:border-primary/60"
+              disabled={busy}
+              onKeyDown={e => { if (e.key === "Enter" && !busy) handleSignIn(); }}
+            />
+          </div>
+          {error && <p className="text-xs text-destructive">{error}</p>}
+          <div className="flex items-center gap-2">
+            <button
+              onClick={handleSignIn}
+              disabled={busy || !emailDraft.trim() || passwordDraft.length < 6}
+              className="flex-1 flex items-center justify-center gap-2 px-3 py-2 rounded-xl bg-primary text-primary-foreground hover:bg-primary/90 disabled:opacity-50 disabled:cursor-not-allowed transition-colors text-sm font-bold"
+            >
+              {busy ? <RefreshCw className="w-3.5 h-3.5 animate-spin" /> : <LogIn className="w-3.5 h-3.5" />}
+              Sign in
+            </button>
+            <button
+              onClick={() => { resetConnectForms(); setMode("none"); }}
+              disabled={busy}
+              className="px-3 py-2 rounded-xl bg-secondary/60 hover:bg-secondary text-sm text-foreground disabled:opacity-50"
+            >
+              Cancel
+            </button>
+          </div>
+          <div className="flex items-center justify-between">
+            <button
+              onClick={() => { resetConnectForms(); setMode("token"); }}
+              disabled={busy}
+              className="text-[11px] text-muted-foreground/60 hover:text-foreground underline-offset-2 hover:underline transition-colors disabled:opacity-50"
+            >
+              Paste a session token instead
+            </button>
+          </div>
+          <p className="text-[10px] text-muted-foreground/50 leading-relaxed flex items-start gap-1.5">
+            <ShieldCheck className="w-3 h-3 mt-0.5 shrink-0" />
+            If your Underdog account has two-factor verification turned on, sign-in won't
+            work — use the paste-token fallback instead.
+          </p>
+        </div>
+      )}
+
+      {(!connected || expired) && mode === "token" && (
         <div className="space-y-3">
           <div className="text-xs text-muted-foreground/80 leading-relaxed space-y-1">
             <p className="text-foreground font-medium">How to get your session token</p>
@@ -735,49 +877,26 @@ function UnderdogSection() {
               Connect
             </button>
             <button
-              onClick={() => { setShowInput(false); setTokenDraft(""); setError(null); }}
+              onClick={() => { resetConnectForms(); setMode("none"); }}
               disabled={busy}
               className="px-3 py-2 rounded-xl bg-secondary/60 hover:bg-secondary text-sm text-foreground disabled:opacity-50"
             >
               Cancel
             </button>
           </div>
+          <div className="flex items-center justify-between">
+            <button
+              onClick={() => { resetConnectForms(); setMode("signin"); }}
+              disabled={busy}
+              className="text-[11px] text-muted-foreground/60 hover:text-foreground underline-offset-2 hover:underline transition-colors disabled:opacity-50"
+            >
+              ← Back to sign-in
+            </button>
+          </div>
           <p className="text-[10px] text-muted-foreground/50 leading-relaxed flex items-start gap-1.5">
             <ShieldCheck className="w-3 h-3 mt-0.5 shrink-0" />
             We only use this token to read public ADP data on your behalf. It's encrypted at rest and never shared. Remove it any time.
           </p>
-        </div>
-      )}
-
-      {connected && expired && !showInput && (
-        <div className="space-y-3">
-          <div className="px-3 py-2.5 bg-amber-500/10 border border-amber-500/30 rounded-xl space-y-1">
-            <p className="text-xs font-semibold text-amber-300 flex items-center gap-1.5">
-              <AlertTriangle className="w-3.5 h-3.5" /> Your Underdog token has expired
-            </p>
-            <p className="text-[11px] text-muted-foreground/70 leading-relaxed">
-              Underdog rejected your stored session token, so your personal ADP is paused
-              and the advisor has fallen back to the shared snapshot. Paste a fresh token
-              to reconnect.
-            </p>
-          </div>
-          {error && <p className="text-xs text-destructive">{error}</p>}
-          <div className="grid grid-cols-2 gap-2">
-            <button
-              onClick={() => setShowInput(true)}
-              disabled={busy}
-              className="flex items-center justify-center gap-2 px-3 py-2 rounded-xl bg-primary text-primary-foreground hover:bg-primary/90 disabled:opacity-50 transition-colors text-sm font-bold"
-            >
-              <Link2 className="w-3.5 h-3.5" /> Reconnect Underdog
-            </button>
-            <button
-              onClick={handleDisconnect}
-              disabled={busy}
-              className="flex items-center justify-center gap-2 px-3 py-2 rounded-xl bg-destructive/10 hover:bg-destructive/20 text-destructive disabled:opacity-50 transition-colors text-sm font-medium"
-            >
-              <X className="w-3.5 h-3.5" /> Remove
-            </button>
-          </div>
         </div>
       )}
 

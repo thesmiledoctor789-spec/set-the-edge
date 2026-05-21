@@ -124,12 +124,71 @@ ensureSchema().catch(err => {
 
 const UNDERDOG_ADP_URL = process.env.UNDERDOG_ADP_URL
   ?? "https://api.underdogfantasy.com/v2/best_ball/draftable_appearances?sport=nfl";
+const UNDERDOG_SIGNIN_URL = process.env.UNDERDOG_SIGNIN_URL
+  ?? "https://api.underdogfantasy.com/v1/users/sign_in";
 const UNDERDOG_LABEL_BASE = "Underdog Best Ball (your account)";
 
 type CanonicalAdp = { rank: number; name: string; position: string; team: string | null; adp: number };
 
 class UnderdogAuthError extends Error {
   constructor(message: string) { super(message); this.name = "UnderdogAuthError"; }
+}
+
+/**
+ * Exchange Underdog email/password for a bearer token by hitting their
+ * mobile/web sign-in endpoint server-side. The user's password is forwarded
+ * once to Underdog and never persisted — only the resulting bearer is stored
+ * (encrypted at rest) via the same path as the manual paste flow.
+ *
+ * Throws UnderdogAuthError on invalid credentials / MFA-required responses
+ * so the route can surface a clean message. Throws generic Error on network
+ * or shape problems.
+ */
+async function signInToUnderdog(email: string, password: string): Promise<string> {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 20_000);
+  try {
+    const res = await fetch(UNDERDOG_SIGNIN_URL, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "Accept": "application/json",
+        "User-Agent": "bbm-draft-assistant/user-adp",
+      },
+      body: JSON.stringify({ user: { email, password } }),
+      signal: controller.signal,
+    });
+    if (res.status === 401 || res.status === 403) {
+      throw new UnderdogAuthError("Underdog rejected those credentials. Double-check your email and password.");
+    }
+    // Underdog returns 422 when MFA is required or the payload is rejected.
+    if (res.status === 422) {
+      let detail = "";
+      try {
+        const body: any = await res.json();
+        detail = body?.error?.message || body?.errors?.[0]?.detail || body?.message || "";
+      } catch { /* ignore parse errors */ }
+      if (/mfa|two[\s-]?factor|verification/i.test(detail)) {
+        throw new UnderdogAuthError("Your Underdog account requires two-factor verification, which this sign-in flow can't complete. Use the paste-token fallback instead.");
+      }
+      throw new UnderdogAuthError(detail || "Underdog rejected the sign-in request.");
+    }
+    if (!res.ok) {
+      throw new Error(`Underdog sign-in returned HTTP ${res.status}`);
+    }
+    const body: any = await res.json();
+    const token: string | undefined =
+      body?.access_token
+      ?? body?.token
+      ?? body?.user?.access_token
+      ?? body?.data?.access_token;
+    if (typeof token !== "string" || token.length < 16) {
+      throw new Error("Underdog sign-in succeeded but no access token was returned.");
+    }
+    return token;
+  } finally {
+    clearTimeout(timer);
+  }
 }
 
 async function fetchUnderdogAdp(bearer: string): Promise<CanonicalAdp[]> {
@@ -343,6 +402,63 @@ router.get("/status", requireAuth, async (req: any, res): Promise<any> => {
   }
 });
 
+/**
+ * Verify the supplied bearer by calling Underdog, then persist the encrypted
+ * token + the fresh snapshot. Shared by the manual-paste and sign-in routes.
+ */
+async function persistTokenAndSnapshot(
+  clerkUserId: string,
+  token: string,
+): Promise<
+  | { ok: true; snapshot: { label: string; fetchedAt: string; playerCount: number } }
+  | { ok: false; status: number; error: string }
+> {
+  const { ciphertext, iv, tag } = encryptToken(token);
+  let snapshot: CanonicalAdp[];
+  try {
+    snapshot = await fetchUnderdogAdp(token);
+  } catch (err: any) {
+    return {
+      ok: false,
+      status: err instanceof UnderdogAuthError ? 401 : 400,
+      error: err?.message ?? "Couldn't reach Underdog with that token.",
+    };
+  }
+  const fetchedAt = new Date();
+  await pool.query(
+    `INSERT INTO user_adp_tokens
+       (clerk_user_id, token_ciphertext, token_iv, token_tag,
+        snapshot_json, snapshot_label, snapshot_fetched_at, token_expired_at, updated_at)
+     VALUES ($1, $2, $3, $4, $5::jsonb, $6, $7, NULL, NOW())
+     ON CONFLICT (clerk_user_id) DO UPDATE
+       SET token_ciphertext = EXCLUDED.token_ciphertext,
+           token_iv = EXCLUDED.token_iv,
+           token_tag = EXCLUDED.token_tag,
+           snapshot_json = EXCLUDED.snapshot_json,
+           snapshot_label = EXCLUDED.snapshot_label,
+           snapshot_fetched_at = EXCLUDED.snapshot_fetched_at,
+           token_expired_at = NULL,
+           updated_at = NOW()`,
+    [
+      clerkUserId,
+      ciphertext,
+      iv,
+      tag,
+      JSON.stringify(snapshot),
+      UNDERDOG_LABEL_BASE,
+      fetchedAt,
+    ],
+  );
+  return {
+    ok: true,
+    snapshot: {
+      label: UNDERDOG_LABEL_BASE,
+      fetchedAt: fetchedAt.toISOString(),
+      playerCount: snapshot.length,
+    },
+  };
+}
+
 // POST /api/user/adp/token — { token: string } — encrypt & store, then try
 // a single fetch+cache so the user gets immediate feedback on whether the
 // token works.
@@ -356,64 +472,50 @@ router.post("/token", requireAuth, async (req: any, res): Promise<any> => {
   }
   try {
     await ensureSchema();
-    const { ciphertext, iv, tag } = encryptToken(token);
-    // Attempt a live fetch BEFORE persisting, so a bad token is rejected
-    // up front (no point storing a token we know won't work). We persist
-    // the snapshot too if it succeeds.
-    let snapshot: CanonicalAdp[] | null = null;
-    let fetchError: string | null = null;
-    try {
-      snapshot = await fetchUnderdogAdp(token);
-    } catch (err: any) {
-      fetchError = err?.message ?? String(err);
+    const outcome = await persistTokenAndSnapshot(req.userId, token);
+    if (!outcome.ok) {
+      return res.status(outcome.status).json({ error: outcome.error, hasToken: false });
     }
-
-    // If fetch failed, refuse to store — surface the error to the user.
-    if (!snapshot) {
-      return res.status(400).json({
-        error: fetchError ?? "Couldn't reach Underdog with that token.",
-        hasToken: false,
-      });
-    }
-
-    const fetchedAt = new Date();
-    await pool.query(
-      `INSERT INTO user_adp_tokens
-         (clerk_user_id, token_ciphertext, token_iv, token_tag,
-          snapshot_json, snapshot_label, snapshot_fetched_at, token_expired_at, updated_at)
-       VALUES ($1, $2, $3, $4, $5::jsonb, $6, $7, NULL, NOW())
-       ON CONFLICT (clerk_user_id) DO UPDATE
-         SET token_ciphertext = EXCLUDED.token_ciphertext,
-             token_iv = EXCLUDED.token_iv,
-             token_tag = EXCLUDED.token_tag,
-             snapshot_json = EXCLUDED.snapshot_json,
-             snapshot_label = EXCLUDED.snapshot_label,
-             snapshot_fetched_at = EXCLUDED.snapshot_fetched_at,
-             token_expired_at = NULL,
-             updated_at = NOW()`,
-      [
-        req.userId,
-        ciphertext,
-        iv,
-        tag,
-        JSON.stringify(snapshot),
-        UNDERDOG_LABEL_BASE,
-        fetchedAt,
-      ],
-    );
-
-    res.json({
-      ok: true,
-      hasToken: true,
-      snapshot: {
-        label: UNDERDOG_LABEL_BASE,
-        fetchedAt: fetchedAt.toISOString(),
-        playerCount: snapshot.length,
-      },
-    });
+    res.json({ ok: true, hasToken: true, snapshot: outcome.snapshot });
   } catch (err: any) {
     console.error("[user-adp] POST /token error:", err);
     res.status(500).json({ error: "Failed to store token." });
+  }
+});
+
+// POST /api/user/adp/sign-in — { email, password } — exchange Underdog
+// credentials for a bearer server-side, then persist + snapshot using the
+// same path as the manual paste flow. The password is forwarded once to
+// Underdog and never logged or stored.
+router.post("/sign-in", requireAuth, async (req: any, res): Promise<any> => {
+  const email = typeof req.body?.email === "string" ? req.body.email.trim() : "";
+  const password = typeof req.body?.password === "string" ? req.body.password : "";
+  if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    return res.status(400).json({ error: "Please enter a valid email address." });
+  }
+  if (password.length < 6 || password.length > 200) {
+    return res.status(400).json({ error: "Please enter your Underdog password." });
+  }
+  try {
+    await ensureSchema();
+    let token: string;
+    try {
+      token = await signInToUnderdog(email, password);
+    } catch (err: any) {
+      const status = err instanceof UnderdogAuthError ? 401 : 502;
+      return res.status(status).json({
+        error: err?.message ?? "Couldn't sign in to Underdog.",
+        hasToken: false,
+      });
+    }
+    const outcome = await persistTokenAndSnapshot(req.userId, token);
+    if (!outcome.ok) {
+      return res.status(outcome.status).json({ error: outcome.error, hasToken: false });
+    }
+    res.json({ ok: true, hasToken: true, snapshot: outcome.snapshot });
+  } catch (err: any) {
+    console.error("[user-adp] POST /sign-in error:", err);
+    res.status(500).json({ error: "Sign-in failed." });
   }
 });
 
