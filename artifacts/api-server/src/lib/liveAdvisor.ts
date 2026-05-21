@@ -579,8 +579,14 @@ export function computeLiveAdvisor(
     let compositionNeeded: Record<Position, number> = { QB: 0, RB: 0, WR: 0, TE: 0 };
 
     if (optCount >= OPT_FLOOR) {
-      const testConds = hyp ? [...reliableConds, hyp] : reliableConds;
-      const optCompResult = applyFiltersWithCompositions(testConds, seasons);
+      // Use personalizedConds (most specific non-zero filter, same as post-pick compBaseConds)
+      // rather than reliableConds (which may have degraded to first-only, dropping key conditions).
+      // This ensures the option card's build analysis uses the same population as the
+      // post-pick Build Target, making them consistent.
+      const optBuildConds = personalizedConds.length > 0
+        ? (hyp ? [...personalizedConds, hyp] : personalizedConds)
+        : (hyp ? [hyp] : reliableConds);
+      const optCompResult = applyFiltersWithCompositions(optBuildConds, seasons);
       const optBuild = buildRecommendedBuild(optCompResult.topCompositions, hypotheticalCounts, totalRounds);
       if (optBuild) {
         optTopBuild   = optBuild.build;
@@ -652,13 +658,16 @@ export function computeLiveAdvisor(
 
   rawOptions.sort((a, b) => b.advanceRate - a.advanceRate);
 
-  // Headline = best achievable build rate. Option card rates now also come from build
-  // analysis, so they are naturally consistent and can never wildly exceed headlineRate.
+  // In round-specific mode, currentAdvanceRate = personalizedRate (actual AR for teams
+  // that drafted like the user so far). headlineRate (best achievable build AR) is only
+  // used in composition-guide/generic mode where per-pick rates aren't meaningful.
+  // Using headlineRate here would show the globally best build's AR (~18%) at round 1
+  // with no picks, instead of the correct population average (16.67%).
   return {
     phase,
     filterMode,
     matchingTeams: personalizedCount,
-    currentAdvanceRate: headlineRate,
+    currentAdvanceRate: personalizedRate,
     baseline: BASELINE,
     isGenericFiltering,
     recommendedBuild,
