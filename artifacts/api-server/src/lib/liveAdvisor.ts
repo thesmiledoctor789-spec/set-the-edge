@@ -542,9 +542,12 @@ export function computeLiveAdvisor(
 
   // ── 4. Composition-guide phase (rounds 13+) OR generic filtering (sample too small) ──
   // In both cases, per-position rates are not meaningful — return build guidance only.
-  // Headline rate = best achievable build's AR, so it can't exceed what you can realistically hit.
-  // Falls back to personalizedRate only when no builds are available yet (very early draft).
-  const headlineRate = topBuilds[0]?.advanceRate ?? personalizedRate;
+  // Headline rate = best achievable build's AR (consistent with option card ARs which also
+  // come from build analysis). At 0 picks, topBuilds[0] is the globally best build (~18%)
+  // which is misleading as a "current" rate — clamp to the true population baseline instead.
+  const headlineRate = (picks.length === 0)
+    ? personalizedRate
+    : (topBuilds[0]?.advanceRate ?? personalizedRate);
 
   if (phase === "composition-guide" || isGenericFiltering) {
     return {
@@ -579,14 +582,13 @@ export function computeLiveAdvisor(
     let compositionNeeded: Record<Position, number> = { QB: 0, RB: 0, WR: 0, TE: 0 };
 
     if (optCount >= OPT_FLOOR) {
-      // Use personalizedConds (most specific non-zero filter, same as post-pick compBaseConds)
-      // rather than reliableConds (which may have degraded to first-only, dropping key conditions).
-      // This ensures the option card's build analysis uses the same population as the
-      // post-pick Build Target, making them consistent.
-      const optBuildConds = personalizedConds.length > 0
-        ? (hyp ? [...personalizedConds, hyp] : personalizedConds)
-        : (hyp ? [hyp] : reliableConds);
-      const optCompResult = applyFiltersWithCompositions(optBuildConds, seasons);
+      // reliableConds + hyp gives balanced sample sizes across all 4 option cards
+      // (each option adds exactly one hypothesis condition to the same base, so the
+      // populations are comparable). Using personalizedConds (more specific) can push
+      // to 5+ exact conditions, dropping sample below 200/build and causing all options
+      // to fall back identically — eliminating meaningful differentiation.
+      const testConds = hyp ? [...reliableConds, hyp] : reliableConds;
+      const optCompResult = applyFiltersWithCompositions(testConds, seasons);
       const optBuild = buildRecommendedBuild(optCompResult.topCompositions, hypotheticalCounts, totalRounds);
       if (optBuild) {
         optTopBuild   = optBuild.build;
@@ -658,16 +660,15 @@ export function computeLiveAdvisor(
 
   rawOptions.sort((a, b) => b.advanceRate - a.advanceRate);
 
-  // In round-specific mode, currentAdvanceRate = personalizedRate (actual AR for teams
-  // that drafted like the user so far). headlineRate (best achievable build AR) is only
-  // used in composition-guide/generic mode where per-pick rates aren't meaningful.
-  // Using headlineRate here would show the globally best build's AR (~18%) at round 1
-  // with no picks, instead of the correct population average (16.67%).
+  // currentAdvanceRate = headlineRate (best achievable build AR given current picks).
+  // This is consistent with option card ARs which also come from build analysis.
+  // At 0 picks, headlineRate is clamped to personalizedRate (16.67% baseline) above,
+  // so the display shows the true population average — not the global best build's AR.
   return {
     phase,
     filterMode,
     matchingTeams: personalizedCount,
-    currentAdvanceRate: personalizedRate,
+    currentAdvanceRate: headlineRate,
     baseline: BASELINE,
     isGenericFiltering,
     recommendedBuild,

@@ -293,7 +293,14 @@ export function applyFiltersWithCompositions(
       advanceRate: parseFloat((advancing / teams * 100).toFixed(2)),
     });
   }
-  topCompositions.sort((a, b) => b.advanceRate - a.advanceRate);
+  // Stable sort: primary by AR desc, secondary by team count desc (more data = more reliable).
+  // Tiebreaking by teams ensures 2-5-8-3 vs 2-4-9-3 with identical rounded AR always resolve
+  // the same way across calls, preventing the option-card/Build-Target build flip (bug 3).
+  topCompositions.sort((a, b) =>
+    b.advanceRate !== a.advanceRate
+      ? b.advanceRate - a.advanceRate
+      : b.teams - a.teams,
+  );
 
   return {
     count: totalCount,
