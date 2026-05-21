@@ -106,6 +106,16 @@ function ensureSchema(): Promise<void> {
       ALTER TABLE user_adp_tokens
         ADD COLUMN IF NOT EXISTS token_expired_at TIMESTAMPTZ
     `);
+    // Refresh-token columns. Populated when the user signs in with email +
+    // password (Underdog returns both an access_token and a refresh_token);
+    // null when the user pasted a bare bearer. Same AES-256-GCM scheme as the
+    // access token.
+    await pool.query(`
+      ALTER TABLE user_adp_tokens
+        ADD COLUMN IF NOT EXISTS refresh_token_ciphertext TEXT,
+        ADD COLUMN IF NOT EXISTS refresh_token_iv TEXT,
+        ADD COLUMN IF NOT EXISTS refresh_token_tag TEXT
+    `);
   })().catch(err => {
     schemaReady = null;
     throw err;
@@ -128,6 +138,12 @@ const UNDERDOG_SIGNIN_URL = process.env.UNDERDOG_SIGNIN_URL
   ?? "https://api.underdogfantasy.com/v1/users/sign_in";
 const UNDERDOG_MFA_URL = process.env.UNDERDOG_MFA_URL
   ?? "https://api.underdogfantasy.com/v1/users/sign_in/mfa";
+// Underdog's token-refresh endpoint. Default matches their documented OAuth
+// path; override via env if their API moves. We send `{ refresh_token }` and
+// expect a fresh `{ access_token, refresh_token }` pair (refresh_token may
+// be rotated on each call).
+const UNDERDOG_REFRESH_URL = process.env.UNDERDOG_REFRESH_URL
+  ?? "https://api.underdogfantasy.com/v1/users/refresh_token";
 const UNDERDOG_LABEL_BASE = "Underdog Best Ball (your account)";
 
 type CanonicalAdp = { rank: number; name: string; position: string; team: string | null; adp: number };
@@ -162,6 +178,22 @@ function extractAccessToken(body: any): string | null {
     ?? body?.data?.access_token;
   return typeof token === "string" && token.length >= 16 ? token : null;
 }
+
+/**
+ * Underdog sometimes ships the refresh token alongside the access token on
+ * sign-in. Accept the common variants and return null when it isn't present
+ * so manual-paste flows (which only have a bearer) still work.
+ */
+function extractRefreshToken(body: any): string | null {
+  const token: string | undefined =
+    body?.refresh_token
+    ?? body?.refreshToken
+    ?? body?.user?.refresh_token
+    ?? body?.data?.refresh_token;
+  return typeof token === "string" && token.length >= 16 ? token : null;
+}
+
+type UnderdogTokens = { accessToken: string; refreshToken: string | null };
 
 /**
  * Pull a usable MFA challenge handle out of an Underdog 422 body.
@@ -207,7 +239,7 @@ function extractMfaChallenge(body: any): { key: string; factor: "totp" | "sms" |
  * when the account has two-factor turned on so the caller can prompt the user
  * for a code. Throws generic Error on network or shape problems.
  */
-async function signInToUnderdog(email: string, password: string): Promise<string> {
+async function signInToUnderdog(email: string, password: string): Promise<UnderdogTokens> {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), 20_000);
   try {
@@ -247,7 +279,7 @@ async function signInToUnderdog(email: string, password: string): Promise<string
     if (!token) {
       throw new Error("Underdog sign-in succeeded but no access token was returned.");
     }
-    return token;
+    return { accessToken: token, refreshToken: extractRefreshToken(body) };
   } finally {
     clearTimeout(timer);
   }
@@ -258,7 +290,7 @@ async function signInToUnderdog(email: string, password: string): Promise<string
  * user received (SMS) or generated (authenticator app), along with the
  * challenge handle we received from the initial sign-in call.
  */
-async function verifyUnderdogMfa(challengeKey: string, code: string): Promise<string> {
+async function verifyUnderdogMfa(challengeKey: string, code: string): Promise<UnderdogTokens> {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), 20_000);
   try {
@@ -298,7 +330,46 @@ async function verifyUnderdogMfa(challengeKey: string, code: string): Promise<st
     if (!token) {
       throw new Error("Underdog accepted the code but didn't return an access token.");
     }
-    return token;
+    return { accessToken: token, refreshToken: extractRefreshToken(body) };
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+/**
+ * Swap a stored refresh token for a fresh access token (and possibly a
+ * rotated refresh token). Throws UnderdogAuthError when the refresh token
+ * itself is dead — the caller should then surface the "sign in again" UI.
+ */
+async function refreshUnderdogTokens(refreshToken: string): Promise<UnderdogTokens> {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 20_000);
+  try {
+    const res = await fetch(UNDERDOG_REFRESH_URL, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "Accept": "application/json",
+        "User-Agent": "bbm-draft-assistant/user-adp",
+      },
+      body: JSON.stringify({ refresh_token: refreshToken }),
+      signal: controller.signal,
+    });
+    if (res.status === 401 || res.status === 403 || res.status === 422) {
+      throw new UnderdogAuthError("Underdog refused to renew the session — please sign in again.");
+    }
+    if (!res.ok) {
+      throw new Error(`Underdog refresh returned HTTP ${res.status}`);
+    }
+    const body: any = await res.json();
+    const access = extractAccessToken(body);
+    if (!access) {
+      throw new Error("Underdog refresh succeeded but no access token was returned.");
+    }
+    // Underdog rotates the refresh token on most renewals; fall back to the
+    // existing one when they don't echo a new one so we don't lose the
+    // ability to renew again next time.
+    return { accessToken: access, refreshToken: extractRefreshToken(body) ?? refreshToken };
   } finally {
     clearTimeout(timer);
   }
@@ -348,7 +419,8 @@ type RefreshOutcome =
 async function refreshUserSnapshot(clerkUserId: string): Promise<RefreshOutcome> {
   await ensureSchema();
   const { rows } = await pool.query(
-    `SELECT token_ciphertext, token_iv, token_tag
+    `SELECT token_ciphertext, token_iv, token_tag,
+            refresh_token_ciphertext, refresh_token_iv, refresh_token_tag
        FROM user_adp_tokens
       WHERE clerk_user_id = $1`,
     [clerkUserId],
@@ -363,10 +435,42 @@ async function refreshUserSnapshot(clerkUserId: string): Promise<RefreshOutcome>
   } catch (err: any) {
     return { ok: false, expired: false, error: "Stored token could not be decrypted." };
   }
+  let refreshToken: string | null = null;
+  if (row.refresh_token_ciphertext && row.refresh_token_iv && row.refresh_token_tag) {
+    try {
+      refreshToken = decryptToken(
+        row.refresh_token_ciphertext,
+        row.refresh_token_iv,
+        row.refresh_token_tag,
+      );
+    } catch {
+      // Don't fail the whole refresh just because the refresh token is
+      // unreadable — fall through to the normal path and we'll mark
+      // expired if the access token is also dead.
+      refreshToken = null;
+    }
+  }
 
-  try {
-    const players = await fetchUnderdogAdp(token);
-    const fetchedAt = new Date();
+  const markExpired = async (message: string): Promise<RefreshOutcome> => {
+    // Token chain is fully dead — clear the snapshot and mark expired so the
+    // UI can prompt for a reconnect. Keep the ciphertexts around for audit;
+    // the next reconnect will overwrite them.
+    await pool.query(
+      `UPDATE user_adp_tokens
+          SET snapshot_json = NULL,
+              snapshot_fetched_at = NULL,
+              token_expired_at = NOW(),
+              updated_at = NOW()
+        WHERE clerk_user_id = $1`,
+      [clerkUserId],
+    );
+    return { ok: false, expired: true, error: message };
+  };
+
+  const writeSnapshot = async (
+    players: CanonicalAdp[],
+    fetchedAt: Date,
+  ): Promise<void> => {
     await pool.query(
       `UPDATE user_adp_tokens
           SET snapshot_json = $2::jsonb,
@@ -377,24 +481,92 @@ async function refreshUserSnapshot(clerkUserId: string): Promise<RefreshOutcome>
         WHERE clerk_user_id = $1`,
       [clerkUserId, JSON.stringify(players), UNDERDOG_LABEL_BASE, fetchedAt],
     );
-    return { ok: true, players, fetchedAt };
-  } catch (err: any) {
-    if (err instanceof UnderdogAuthError) {
-      // Token is dead — clear the snapshot and mark expired so the UI can
-      // prompt for a reconnect. Keep the (useless) ciphertext around mostly
-      // for audit; the next reconnect will overwrite it.
+  };
+
+  const writeRenewedTokens = async (tokens: UnderdogTokens): Promise<void> => {
+    const access = encryptToken(tokens.accessToken);
+    if (tokens.refreshToken) {
+      const refresh = encryptToken(tokens.refreshToken);
       await pool.query(
         `UPDATE user_adp_tokens
-            SET snapshot_json = NULL,
-                snapshot_fetched_at = NULL,
-                token_expired_at = NOW(),
+            SET token_ciphertext = $2,
+                token_iv = $3,
+                token_tag = $4,
+                refresh_token_ciphertext = $5,
+                refresh_token_iv = $6,
+                refresh_token_tag = $7,
                 updated_at = NOW()
           WHERE clerk_user_id = $1`,
-        [clerkUserId],
+        [
+          clerkUserId,
+          access.ciphertext, access.iv, access.tag,
+          refresh.ciphertext, refresh.iv, refresh.tag,
+        ],
       );
-      return { ok: false, expired: true, error: err.message };
+    } else {
+      await pool.query(
+        `UPDATE user_adp_tokens
+            SET token_ciphertext = $2,
+                token_iv = $3,
+                token_tag = $4,
+                updated_at = NOW()
+          WHERE clerk_user_id = $1`,
+        [clerkUserId, access.ciphertext, access.iv, access.tag],
+      );
     }
-    return { ok: false, expired: false, error: err?.message ?? "Refresh failed." };
+  };
+
+  try {
+    const players = await fetchUnderdogAdp(token);
+    const fetchedAt = new Date();
+    await writeSnapshot(players, fetchedAt);
+    return { ok: true, players, fetchedAt };
+  } catch (err: any) {
+    if (!(err instanceof UnderdogAuthError)) {
+      return { ok: false, expired: false, error: err?.message ?? "Refresh failed." };
+    }
+    // Access token died. If we have a refresh token, try swapping it for a
+    // new bearer before giving up. Successful renewal is invisible to the
+    // user — no "expired, sign in again" UI.
+    if (!refreshToken) {
+      return markExpired(err.message);
+    }
+    let renewed: UnderdogTokens;
+    try {
+      renewed = await refreshUnderdogTokens(refreshToken);
+    } catch (renewErr: any) {
+      if (renewErr instanceof UnderdogAuthError) {
+        return markExpired(renewErr.message);
+      }
+      // Transient network/shape problem — leave the user's stored state
+      // untouched so the next sweep can try again.
+      return {
+        ok: false,
+        expired: false,
+        error: renewErr?.message ?? "Couldn't renew Underdog session.",
+      };
+    }
+    try {
+      const players = await fetchUnderdogAdp(renewed.accessToken);
+      const fetchedAt = new Date();
+      await writeRenewedTokens(renewed);
+      await writeSnapshot(players, fetchedAt);
+      return { ok: true, players, fetchedAt };
+    } catch (retryErr: any) {
+      if (retryErr instanceof UnderdogAuthError) {
+        // Renewed token was rejected immediately — treat as fully expired.
+        return markExpired(retryErr.message);
+      }
+      // Persist the renewed tokens even though the snapshot fetch failed
+      // transiently — they're still valid and we don't want to throw them
+      // away.
+      try { await writeRenewedTokens(renewed); } catch { /* best-effort */ }
+      return {
+        ok: false,
+        expired: false,
+        error: retryErr?.message ?? "Refresh failed after renewing session.",
+      };
+    }
   }
 }
 
@@ -522,11 +694,16 @@ router.get("/status", requireAuth, async (req: any, res): Promise<any> => {
 async function persistTokenAndSnapshot(
   clerkUserId: string,
   token: string,
+  refreshToken: string | null = null,
 ): Promise<
   | { ok: true; snapshot: { label: string; fetchedAt: string; playerCount: number } }
   | { ok: false; status: number; error: string }
 > {
   const { ciphertext, iv, tag } = encryptToken(token);
+  // Refresh token is optional — manual-paste flows don't have one. When
+  // present we store it encrypted so the daily sweep can silently renew the
+  // bearer before the user sees an "expired" prompt.
+  const refresh = refreshToken ? encryptToken(refreshToken) : null;
   let snapshot: CanonicalAdp[];
   try {
     snapshot = await fetchUnderdogAdp(token);
@@ -541,12 +718,16 @@ async function persistTokenAndSnapshot(
   await pool.query(
     `INSERT INTO user_adp_tokens
        (clerk_user_id, token_ciphertext, token_iv, token_tag,
+        refresh_token_ciphertext, refresh_token_iv, refresh_token_tag,
         snapshot_json, snapshot_label, snapshot_fetched_at, token_expired_at, updated_at)
-     VALUES ($1, $2, $3, $4, $5::jsonb, $6, $7, NULL, NOW())
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8::jsonb, $9, $10, NULL, NOW())
      ON CONFLICT (clerk_user_id) DO UPDATE
        SET token_ciphertext = EXCLUDED.token_ciphertext,
            token_iv = EXCLUDED.token_iv,
            token_tag = EXCLUDED.token_tag,
+           refresh_token_ciphertext = EXCLUDED.refresh_token_ciphertext,
+           refresh_token_iv = EXCLUDED.refresh_token_iv,
+           refresh_token_tag = EXCLUDED.refresh_token_tag,
            snapshot_json = EXCLUDED.snapshot_json,
            snapshot_label = EXCLUDED.snapshot_label,
            snapshot_fetched_at = EXCLUDED.snapshot_fetched_at,
@@ -557,6 +738,9 @@ async function persistTokenAndSnapshot(
       ciphertext,
       iv,
       tag,
+      refresh?.ciphertext ?? null,
+      refresh?.iv ?? null,
+      refresh?.tag ?? null,
       JSON.stringify(snapshot),
       UNDERDOG_LABEL_BASE,
       fetchedAt,
@@ -615,9 +799,9 @@ router.post("/sign-in", requireAuth, async (req: any, res): Promise<any> => {
   }
   try {
     await ensureSchema();
-    let token: string;
+    let tokens: UnderdogTokens;
     try {
-      token = await signInToUnderdog(email, password);
+      tokens = await signInToUnderdog(email, password);
     } catch (err: any) {
       if (err instanceof UnderdogMfaChallenge) {
         return res.json({
@@ -637,7 +821,7 @@ router.post("/sign-in", requireAuth, async (req: any, res): Promise<any> => {
         hasToken: false,
       });
     }
-    const outcome = await persistTokenAndSnapshot(req.userId, token);
+    const outcome = await persistTokenAndSnapshot(req.userId, tokens.accessToken, tokens.refreshToken);
     if (!outcome.ok) {
       return res.status(outcome.status).json({ error: outcome.error, hasToken: false });
     }
@@ -663,9 +847,9 @@ router.post("/sign-in/challenge", requireAuth, async (req: any, res): Promise<an
   }
   try {
     await ensureSchema();
-    let token: string;
+    let tokens: UnderdogTokens;
     try {
-      token = await verifyUnderdogMfa(challengeKey, code);
+      tokens = await verifyUnderdogMfa(challengeKey, code);
     } catch (err: any) {
       const status = err instanceof UnderdogAuthError ? 401 : 502;
       return res.status(status).json({
@@ -673,7 +857,7 @@ router.post("/sign-in/challenge", requireAuth, async (req: any, res): Promise<an
         hasToken: false,
       });
     }
-    const outcome = await persistTokenAndSnapshot(req.userId, token);
+    const outcome = await persistTokenAndSnapshot(req.userId, tokens.accessToken, tokens.refreshToken);
     if (!outcome.ok) {
       return res.status(outcome.status).json({ error: outcome.error, hasToken: false });
     }
