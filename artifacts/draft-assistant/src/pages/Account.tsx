@@ -2,9 +2,11 @@ import { useState, useEffect, useMemo, useCallback } from "react";
 import { useUser, useClerk, useAuth } from "@clerk/react";
 import { useLocation } from "wouter";
 import { motion, AnimatePresence } from "framer-motion";
+import { useQueryClient } from "@tanstack/react-query";
 import {
   User, Mail, Lock, ChevronRight, LogIn,
   CloudUpload, BarChart2, Users, TrendingUp, RefreshCw, MessageSquare, Trash2,
+  Link2, ShieldCheck, X, CheckCircle2,
 } from "lucide-react";
 import { useAdpData, useAdpMeta, type AdpPlayer } from "@/hooks/use-draft-api";
 import { getDraftHistory, deleteDraftFromHistory, restoreDraftToHistory, formatDraftAge, type DraftHistoryEntry } from "@/lib/draftHistory";
@@ -536,6 +538,250 @@ function AdminInbox() {
   );
 }
 
+// ── Underdog Account Connection ────────────────────────────────────────────────
+
+type UnderdogStatus = {
+  hasToken: boolean;
+  snapshot: { label: string; fetchedAt: string; playerCount: number } | null;
+};
+
+function UnderdogSection() {
+  const queryClient = useQueryClient();
+  const { toast } = useToast();
+  const [status, setStatus] = useState<UnderdogStatus | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [busy, setBusy] = useState(false);
+  const [showInput, setShowInput] = useState(false);
+  const [tokenDraft, setTokenDraft] = useState("");
+  const [error, setError] = useState<string | null>(null);
+
+  const base = BASE_ADMIN;
+
+  const loadStatus = useCallback(async () => {
+    try {
+      const res = await fetch(`${base}/api/user/adp/status`, {
+        credentials: "include",
+        cache: "no-store",
+      });
+      if (!res.ok) {
+        setStatus({ hasToken: false, snapshot: null });
+        return;
+      }
+      const data = (await res.json()) as UnderdogStatus;
+      setStatus(data);
+    } catch {
+      setStatus({ hasToken: false, snapshot: null });
+    } finally {
+      setLoading(false);
+    }
+  }, [base]);
+
+  useEffect(() => { loadStatus(); }, [loadStatus]);
+
+  const invalidateAdp = () => {
+    queryClient.invalidateQueries({ queryKey: ["adp-data"] });
+    queryClient.invalidateQueries({ queryKey: ["adp-meta"] });
+  };
+
+  const handleConnect = async () => {
+    const token = tokenDraft.trim();
+    if (token.length < 16) {
+      setError("That doesn't look like a valid Underdog session token.");
+      return;
+    }
+    setBusy(true);
+    setError(null);
+    try {
+      const res = await fetch(`${base}/api/user/adp/token`, {
+        method: "POST",
+        credentials: "include",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ token }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setError(data?.error ?? "Couldn't connect your Underdog account.");
+        return;
+      }
+      setStatus({ hasToken: true, snapshot: data.snapshot });
+      setTokenDraft("");
+      setShowInput(false);
+      invalidateAdp();
+      toast({ title: "Underdog connected", description: `Using your Best Ball ADP (${data.snapshot.playerCount} players).` });
+    } catch {
+      setError("Network error — please try again.");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleRefresh = async () => {
+    setBusy(true);
+    setError(null);
+    try {
+      const res = await fetch(`${base}/api/user/adp/refresh`, {
+        method: "POST",
+        credentials: "include",
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setError(data?.error ?? "Refresh failed.");
+        toast({ title: "Refresh failed", description: data?.error ?? "Try reconnecting.", variant: "destructive" });
+        return;
+      }
+      setStatus(prev => prev ? { ...prev, snapshot: data.snapshot } : { hasToken: true, snapshot: data.snapshot });
+      invalidateAdp();
+      toast({ title: "ADP refreshed", description: `${data.snapshot.playerCount} players from your Underdog account.` });
+    } catch {
+      setError("Network error — please try again.");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleDisconnect = async () => {
+    if (!confirm("Disconnect Underdog? Your advisor will go back to the shared ADP snapshot.")) return;
+    setBusy(true);
+    setError(null);
+    try {
+      const res = await fetch(`${base}/api/user/adp/token`, {
+        method: "DELETE",
+        credentials: "include",
+      });
+      if (!res.ok) {
+        toast({ title: "Disconnect failed", description: "Please try again.", variant: "destructive" });
+        return;
+      }
+      setStatus({ hasToken: false, snapshot: null });
+      invalidateAdp();
+      toast({ title: "Underdog disconnected", description: "Reverted to the shared ADP snapshot." });
+    } catch {
+      setError("Network error — please try again.");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  if (loading) return null;
+
+  const connected = status?.hasToken === true;
+
+  return (
+    <div className="glass-panel rounded-2xl p-5 space-y-4">
+      <div className="flex items-center justify-between gap-2">
+        <h2 className="text-base font-display font-bold text-foreground flex items-center gap-2">
+          <Link2 className="w-4 h-4 text-primary" /> Underdog ADP
+        </h2>
+        {connected && (
+          <span className="flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider bg-success/15 text-success px-2 py-0.5 rounded">
+            <CheckCircle2 className="w-3 h-3" /> Connected
+          </span>
+        )}
+      </div>
+
+      {!connected && !showInput && (
+        <>
+          <p className="text-xs text-muted-foreground/70 leading-relaxed">
+            By default your advisor uses the public FantasyCalc consensus.
+            Connect your Underdog account to use <span className="text-foreground font-medium">your real Best Ball ADP</span> instead.
+          </p>
+          <button
+            onClick={() => setShowInput(true)}
+            className="w-full flex items-center justify-center gap-2 px-3 py-2 rounded-xl bg-primary text-primary-foreground hover:bg-primary/90 transition-colors text-sm font-bold"
+          >
+            <Link2 className="w-3.5 h-3.5" /> Connect Underdog
+          </button>
+        </>
+      )}
+
+      {!connected && showInput && (
+        <div className="space-y-3">
+          <div className="text-xs text-muted-foreground/80 leading-relaxed space-y-1">
+            <p className="text-foreground font-medium">How to get your session token</p>
+            <ol className="list-decimal list-inside space-y-0.5 text-muted-foreground/70">
+              <li>Sign in to underdogfantasy.com in your browser.</li>
+              <li>Open DevTools → Network tab → click any underdog request.</li>
+              <li>Find the <code className="text-foreground/80">Authorization</code> header and copy its value (starts with <code>Bearer</code>).</li>
+            </ol>
+          </div>
+          <textarea
+            value={tokenDraft}
+            onChange={e => { setTokenDraft(e.target.value); setError(null); }}
+            placeholder="Bearer eyJhbGc..."
+            rows={3}
+            className="w-full px-3 py-2 rounded-xl bg-secondary/60 border border-border/40 text-xs font-mono text-foreground placeholder-muted-foreground/40 focus:outline-none focus:border-primary/60 resize-none"
+            disabled={busy}
+          />
+          {error && (
+            <p className="text-xs text-destructive">{error}</p>
+          )}
+          <div className="flex items-center gap-2">
+            <button
+              onClick={handleConnect}
+              disabled={busy || tokenDraft.trim().length < 16}
+              className="flex-1 flex items-center justify-center gap-2 px-3 py-2 rounded-xl bg-primary text-primary-foreground hover:bg-primary/90 disabled:opacity-50 disabled:cursor-not-allowed transition-colors text-sm font-bold"
+            >
+              {busy ? <RefreshCw className="w-3.5 h-3.5 animate-spin" /> : <Link2 className="w-3.5 h-3.5" />}
+              Connect
+            </button>
+            <button
+              onClick={() => { setShowInput(false); setTokenDraft(""); setError(null); }}
+              disabled={busy}
+              className="px-3 py-2 rounded-xl bg-secondary/60 hover:bg-secondary text-sm text-foreground disabled:opacity-50"
+            >
+              Cancel
+            </button>
+          </div>
+          <p className="text-[10px] text-muted-foreground/50 leading-relaxed flex items-start gap-1.5">
+            <ShieldCheck className="w-3 h-3 mt-0.5 shrink-0" />
+            We only use this token to read public ADP data on your behalf. It's encrypted at rest and never shared. Remove it any time.
+          </p>
+        </div>
+      )}
+
+      {connected && (
+        <div className="space-y-3">
+          <div className="px-3 py-2.5 bg-secondary/40 rounded-xl space-y-0.5">
+            <p className="text-xs font-medium text-foreground">
+              Source: <span className="text-primary">Underdog (your account)</span>
+            </p>
+            {status?.snapshot && (
+              <p className="text-[11px] text-muted-foreground/60">
+                {status.snapshot.playerCount} players · fetched{" "}
+                {new Date(status.snapshot.fetchedAt).toLocaleString(undefined, {
+                  month: "short", day: "numeric", hour: "numeric", minute: "2-digit",
+                })}
+              </p>
+            )}
+          </div>
+          {error && <p className="text-xs text-destructive">{error}</p>}
+          <div className="grid grid-cols-2 gap-2">
+            <button
+              onClick={handleRefresh}
+              disabled={busy}
+              className="flex items-center justify-center gap-2 px-3 py-2 rounded-xl bg-secondary/60 hover:bg-secondary disabled:opacity-50 transition-colors text-sm text-foreground font-medium"
+            >
+              {busy ? <RefreshCw className="w-3.5 h-3.5 animate-spin" /> : <RefreshCw className="w-3.5 h-3.5 text-muted-foreground" />}
+              Refresh now
+            </button>
+            <button
+              onClick={handleDisconnect}
+              disabled={busy}
+              className="flex items-center justify-center gap-2 px-3 py-2 rounded-xl bg-destructive/10 hover:bg-destructive/20 text-destructive disabled:opacity-50 transition-colors text-sm font-medium"
+            >
+              <X className="w-3.5 h-3.5" /> Remove
+            </button>
+          </div>
+          <p className="text-[10px] text-muted-foreground/50 leading-relaxed flex items-start gap-1.5">
+            <ShieldCheck className="w-3 h-3 mt-0.5 shrink-0" />
+            Stored encrypted. We only use it to read ADP data. Remove it any time.
+          </p>
+        </div>
+      )}
+    </div>
+  );
+}
+
 // ── Profile Section ────────────────────────────────────────────────────────────
 
 function ProfileSection() {
@@ -752,6 +998,9 @@ export function Account() {
 
         {/* Profile (signed-in only) */}
         {isSignedIn && <ProfileSection />}
+
+        {/* Underdog account connection for personal ADP */}
+        {isSignedIn && <UnderdogSection />}
 
         {/* Admin inbox — visible only when ADMIN_USER_ID matches signed-in user */}
         {isSignedIn && <AdminInbox />}

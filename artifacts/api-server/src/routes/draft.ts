@@ -35,6 +35,8 @@ import {
   getLoadedSeasonKeys,
   type PickForFilter,
 } from "../lib/filterEngine.js";
+import { getAuth } from "@clerk/express";
+import { getUserAdpSnapshot } from "./userAdp.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
@@ -860,13 +862,43 @@ function refreshAdpSourceLabel(): void {
 }
 refreshAdpSourceLabel();
 
-router.get("/adp", (_req, res) => {
+// Personal ADP override: when a signed-in user has connected their
+// Underdog account, prefer their cached snapshot over the shared one.
+// Returns null for anonymous users or users without a snapshot.
+async function tryUserAdp(req: import("express").Request): Promise<{
+  players: AdpPlayer[];
+  label: string;
+  fetchedAt: string;
+} | null> {
+  try {
+    const auth = getAuth(req);
+    const userId = auth?.sessionClaims?.userId || auth?.userId;
+    if (!userId) return null;
+    return await getUserAdpSnapshot(userId);
+  } catch {
+    return null;
+  }
+}
+
+router.get("/adp", async (req, res) => {
   refreshAdpIfChanged();
+  const personal = await tryUserAdp(req);
+  if (personal) {
+    res.json({
+      players: personal.players,
+      total: personal.players.length,
+      source: personal.label,
+      updatedAt: personal.fetchedAt,
+      personal: true,
+    });
+    return;
+  }
   res.json({
     players: adpList,
     total: adpList.length,
     source: adpSourceLabel,
     updatedAt: adpMtimeMs > 0 ? new Date(adpMtimeMs).toISOString() : null,
+    personal: false,
   });
 });
 
@@ -875,9 +907,23 @@ router.get("/adp", (_req, res) => {
  * Lightweight endpoint the UI polls to render an "ADP updated: <date>"
  * indicator without re-downloading the full player list.
  */
-router.get("/adp/meta", (_req, res) => {
+router.get("/adp/meta", async (req, res) => {
   refreshAdpIfChanged();
   const STALE_DAYS = 7;
+  const personal = await tryUserAdp(req);
+  if (personal) {
+    const ageDays = (Date.now() - new Date(personal.fetchedAt).getTime()) / (1000 * 60 * 60 * 24);
+    res.json({
+      updatedAt: personal.fetchedAt,
+      total: personal.players.length,
+      source: personal.label,
+      ageDays: Number(ageDays.toFixed(2)),
+      stale: ageDays > STALE_DAYS,
+      staleThresholdDays: STALE_DAYS,
+      personal: true,
+    });
+    return;
+  }
   const ageDays = adpMtimeMs > 0 ? (Date.now() - adpMtimeMs) / (1000 * 60 * 60 * 24) : null;
   res.json({
     updatedAt: adpMtimeMs > 0 ? new Date(adpMtimeMs).toISOString() : null,
@@ -886,6 +932,7 @@ router.get("/adp/meta", (_req, res) => {
     ageDays: ageDays === null ? null : Number(ageDays.toFixed(2)),
     stale: ageDays !== null && ageDays > STALE_DAYS,
     staleThresholdDays: STALE_DAYS,
+    personal: false,
   });
 });
 
