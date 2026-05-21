@@ -43,20 +43,38 @@ Other tunables:
 
 ## Schedule it (daily)
 
-The easiest path on Replit is a **Scheduled Deployment** running the
-command above on a daily cron. The script is idempotent and safe to run
-manually any time.
+Two supported paths:
 
-If you'd rather drive it from the running workflow box, add a cron entry
-(or a `setInterval`-based wrapper) that runs:
+**1. In-process scheduler (default off, easy to turn on).** Set
+`ADP_AUTO_UPDATE=1` in the api-server's environment. The server then:
+- on startup, checks the snapshot's age and runs one update if it's
+  older than `ADP_SCHEDULE_MAX_AGE_HOURS` (default 24);
+- thereafter runs every `ADP_SCHEDULE_INTERVAL_HOURS` (default 24).
+
+Each run spawns this script as a child process, so a fetcher failure
+can't crash the server. Logs are emitted via the server's logger
+(grep for `adp-scheduler`).
+
+**2. Replit Scheduled Deployment.** Configure a daily Scheduled
+Deployment running:
 
 ```
-node artifacts/api-server/scripts/update-adp.mjs
+pnpm --filter @workspace/api-server run update-adp
 ```
 
-The api-server polls the file's mtime on every `/api/draft/adp` and
-`/api/draft/adp/meta` request, so the next API call picks up the new
-snapshot.
+Either approach is fine. The api-server polls the file's mtime on every
+`/api/draft/adp` and `/api/draft/adp/meta` request, so the next API call
+picks up the new snapshot without a restart.
+
+## Source label
+
+The updater writes a sibling `src/data/adp-source.json` with the
+upstream label, URL, fetch time, and player count. The api-server reads
+that file when the ADP snapshot's mtime changes and exposes the label
+as the `source` field on `/api/draft/adp` and `/api/draft/adp/meta`, so
+the UI always reports honest provenance for whichever feed last
+refreshed the data. You can also pin the label via `ADP_SOURCE_LABEL`
+on the api-server.
 
 ## UI indicator
 

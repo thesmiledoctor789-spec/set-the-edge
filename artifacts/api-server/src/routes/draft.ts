@@ -73,7 +73,10 @@ function refreshAdpIfChanged(): void {
   if (!adpPath) { loadAdpFromDisk(); return; }
   try {
     const mtime = statSync(adpPath).mtimeMs;
-    if (mtime !== adpMtimeMs) loadAdpFromDisk();
+    if (mtime !== adpMtimeMs) {
+      loadAdpFromDisk();
+      refreshAdpSourceLabel();
+    }
   } catch { /* keep cached */ }
 }
 
@@ -836,12 +839,33 @@ function buildRollingPreview(
   return result;
 }
 
+// Source label is sourced from (in priority order):
+//   1) ADP_SOURCE_LABEL env var
+//   2) an `adp-source.json` sidecar that the updater writes alongside
+//      adp2025.json (so the running server reflects whichever feed last
+//      refreshed the data — FantasyCalc, a curated snapshot, etc.)
+//   3) a hardcoded fallback describing the in-repo curated snapshot
+// The sidecar is re-checked whenever the ADP file's mtime changes.
+let adpSourceLabel = "Underdog BBM 2025 (curated snapshot)";
+function refreshAdpSourceLabel(): void {
+  if (process.env.ADP_SOURCE_LABEL) { adpSourceLabel = process.env.ADP_SOURCE_LABEL; return; }
+  if (!adpPath) return;
+  const sidecar = path.join(path.dirname(adpPath), "adp-source.json");
+  try {
+    const parsed = JSON.parse(readFileSync(sidecar, "utf-8"));
+    if (parsed && typeof parsed.label === "string" && parsed.label.length > 0) {
+      adpSourceLabel = parsed.label;
+    }
+  } catch { /* sidecar absent — keep current label */ }
+}
+refreshAdpSourceLabel();
+
 router.get("/adp", (_req, res) => {
   refreshAdpIfChanged();
   res.json({
     players: adpList,
     total: adpList.length,
-    source: "Underdog ADP 2025",
+    source: adpSourceLabel,
     updatedAt: adpMtimeMs > 0 ? new Date(adpMtimeMs).toISOString() : null,
   });
 });
@@ -858,7 +882,7 @@ router.get("/adp/meta", (_req, res) => {
   res.json({
     updatedAt: adpMtimeMs > 0 ? new Date(adpMtimeMs).toISOString() : null,
     total: adpList.length,
-    source: "Underdog ADP 2025",
+    source: adpSourceLabel,
     ageDays: ageDays === null ? null : Number(ageDays.toFixed(2)),
     stale: ageDays !== null && ageDays > STALE_DAYS,
     staleThresholdDays: STALE_DAYS,

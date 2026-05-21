@@ -35,8 +35,10 @@ const BACKUP_DIR = path.join(DATA_DIR, "adp-backups");
 const DIST_COPY = path.join(ARTIFACT_DIR, "dist", "adp2025.json");
 
 const DEFAULT_SOURCE_URL = "https://api.fantasycalc.com/values/current?isDynasty=false&numQbs=1&numTeams=12&ppr=0.5";
+const DEFAULT_SOURCE_LABEL = "FantasyCalc consensus (half-PPR redraft)";
 
 const SOURCE_URL = process.env.ADP_SOURCE_URL ?? DEFAULT_SOURCE_URL;
+const SOURCE_LABEL = process.env.ADP_SOURCE_LABEL ?? DEFAULT_SOURCE_LABEL;
 const MOVER_THRESHOLD = Number(process.env.ADP_MOVER_THRESHOLD ?? 5);
 const LIMIT = Number(process.env.ADP_LIMIT ?? 250);
 
@@ -78,7 +80,7 @@ function looksSane(list) {
 }
 
 async function main() {
-  console.log(`[adp] fetching from ${SOURCE_URL}`);
+  console.log(`[adp] fetching from ${SOURCE_URL} (label: ${SOURCE_LABEL})`);
   const previous = await loadPrevious();
   console.log(`[adp] previous snapshot: ${previous.length} players`);
 
@@ -119,6 +121,17 @@ async function main() {
   await writeFile(tmpPath, JSON.stringify(normalized, null, 2));
   await rename(tmpPath, CANONICAL);
   console.log(`[adp] wrote ${normalized.length} players → ${path.relative(ARTIFACT_DIR, CANONICAL)}`);
+
+  // Persist the source label next to the data so the running server can
+  // surface accurate provenance (read by api-server at startup via env, or
+  // by an out-of-band reload). We write it as a sibling JSON for inspection.
+  const labelPath = path.join(DATA_DIR, "adp-source.json");
+  await writeFile(labelPath, JSON.stringify({
+    label: SOURCE_LABEL,
+    sourceUrl: SOURCE_URL,
+    fetchedAt: new Date().toISOString(),
+    playerCount: normalized.length,
+  }, null, 2));
 
   // Also refresh the dist/ copy if a build already exists, so a running server
   // can hot-reload without a rebuild.
