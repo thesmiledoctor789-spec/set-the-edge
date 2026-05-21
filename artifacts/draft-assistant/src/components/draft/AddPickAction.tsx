@@ -169,6 +169,7 @@ export function AddPickAction() {
         {(Object.values(DraftPickPosition) as DraftPickPosition[]).filter(p => p !== 'K').map((pos) => (
           <button
             key={pos}
+            data-testid={`btn-pick-${pos}`}
             onClick={() => handlePositionPick(pos)}
             className={`
               relative overflow-hidden py-4 rounded-xl font-display font-bold text-xl
