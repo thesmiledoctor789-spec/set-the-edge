@@ -72,6 +72,17 @@ export interface RecommendedBuild {
   isOnTrack: boolean;
 }
 
+export interface ManualConstraints {
+  positionFloors?:  Partial<Record<Position, number>>;
+  positionCeilings?: Partial<Record<Position, number>>;
+}
+
+export interface AdvisorOptions {
+  mode?: "auto" | "manual";
+  targetBuild?: string;                  // "QB-RB-WR-TE", e.g. "2-4-9-3"
+  manualConstraints?: ManualConstraints;
+}
+
 export interface LiveAdvisorResponse {
   phase: "round-specific" | "composition-guide";
   filterMode: FilterMode;
@@ -83,6 +94,13 @@ export interface LiveAdvisorResponse {
   topBuilds: RecommendedBuild[];
   buildMatchingTeams: number;
   nextPickOptions: NextPickOption[];
+  // ── Rework additions ───────────────────────────────────────────────────────
+  mode: "auto" | "manual";
+  committedTarget: string | null;        // build string the engine is defending
+  retargeted: boolean;                   // true if user's previous targetBuild was unreachable
+  sampleTooSmall: boolean;               // buildMatchingTeams < MIN_BUILD_TEAMS
+  lotteryBuild: RecommendedBuild | null; // highest-AR outlier when sample is thin
+  manualWarning: string | null;          // populated when manual constraints emptied cohort
 }
 
 // ─── Labeling ─────────────────────────────────────────────────────────────────
@@ -350,6 +368,40 @@ function buildRecommendedBuild(
   };
 }
 
+// Build a RecommendedBuild directly from a known CompositionResult (used when
+// defending a committed target build across picks).
+function buildFromComp(
+  best: CompositionResult,
+  counts: Record<Position, number>,
+): RecommendedBuild {
+  const remaining: Record<Position, number> = {
+    QB: Math.max(0, best.QB - counts.QB),
+    RB: Math.max(0, best.RB - counts.RB),
+    WR: Math.max(0, best.WR - counts.WR),
+    TE: Math.max(0, best.TE - counts.TE),
+  };
+  const parts: string[] = [];
+  if (remaining.QB > 0) parts.push(`${remaining.QB} more QB`);
+  if (remaining.RB > 0) parts.push(`${remaining.RB} more RB`);
+  if (remaining.WR > 0) parts.push(`${remaining.WR} more WR`);
+  if (remaining.TE > 0) parts.push(`${remaining.TE} more TE`);
+  const isOnTrack =
+    counts.QB <= best.QB && counts.RB <= best.RB &&
+    counts.WR <= best.WR && counts.TE <= best.TE;
+  return {
+    build: best.build,
+    advanceRate: best.advanceRate,
+    teams: best.teams,
+    currentCounts: { QB: counts.QB, RB: counts.RB, WR: counts.WR, TE: counts.TE },
+    targetCounts:  { QB: best.QB,   RB: best.RB,   WR: best.WR,   TE: best.TE   },
+    remaining,
+    guidance: parts.length > 0
+      ? `Draft ${parts.join(", ")} to hit your ${best.build} target.`
+      : "You've hit the target — keep selecting the best available players.",
+    isOnTrack,
+  };
+}
+
 // ─── Top N achievable builds ──────────────────────────────────────────────────
 
 function buildTopAchievableBuilds(
@@ -422,6 +474,100 @@ function buildTopAchievableBuilds(
   });
 }
 
+// ─── Expected AR over reachable builds ───────────────────────────────────────
+// Weighted average of AR over all builds reachable from `counts` summing to
+// `totalRounds`, weighted by historical team count. This is the core fix for
+// the "max-build outlier" bug — instead of recommending whichever hypothetical
+// pick produces the single highest-AR build, score by the AR users *actually*
+// experience across all the builds they could end up in.
+
+function computeExpectedAR(
+  topComps: CompositionResult[],
+  counts: Record<Position, number>,
+  totalRounds: number,
+): number {
+  const reachable = topComps.filter(c =>
+    c.QB >= counts.QB && c.RB >= counts.RB &&
+    c.WR >= counts.WR && c.TE >= counts.TE &&
+    (c.QB + c.RB + c.WR + c.TE) === totalRounds,
+  );
+  if (reachable.length === 0) return 0;
+  let totalTeams = 0;
+  let weightedAR = 0;
+  for (const c of reachable) {
+    const w = c.teams || 0;
+    totalTeams += w;
+    weightedAR += w * (c.advanceRate || 0);
+  }
+  return totalTeams > 0 ? weightedAR / totalTeams : 0;
+}
+
+// Highest single-AR achievable build — used for the "Lottery Ticket" feature
+// when the personalized cohort sample is too thin for stable averaging.
+function findLotteryBuild(
+  topComps: CompositionResult[],
+  fallbackComps: CompositionResult[],
+  counts: Record<Position, number>,
+  totalRounds: number,
+): RecommendedBuild | null {
+  const pool = [...topComps, ...fallbackComps]
+    .filter(c =>
+      c.QB >= counts.QB && c.RB >= counts.RB &&
+      c.WR >= counts.WR && c.TE >= counts.TE &&
+      (c.QB + c.RB + c.WR + c.TE) === totalRounds,
+    )
+    .sort((a, b) => b.advanceRate - a.advanceRate);
+  const best = pool[0];
+  if (!best) return null;
+  const remaining: Record<Position, number> = {
+    QB: Math.max(0, best.QB - counts.QB),
+    RB: Math.max(0, best.RB - counts.RB),
+    WR: Math.max(0, best.WR - counts.WR),
+    TE: Math.max(0, best.TE - counts.TE),
+  };
+  const parts: string[] = [];
+  if (remaining.QB > 0) parts.push(`${remaining.QB} more QB`);
+  if (remaining.RB > 0) parts.push(`${remaining.RB} more RB`);
+  if (remaining.WR > 0) parts.push(`${remaining.WR} more WR`);
+  if (remaining.TE > 0) parts.push(`${remaining.TE} more TE`);
+  return {
+    build: best.build,
+    advanceRate: best.advanceRate,
+    teams: best.teams,
+    currentCounts: { ...counts },
+    targetCounts:  { QB: best.QB, RB: best.RB, WR: best.WR, TE: best.TE },
+    remaining,
+    guidance: parts.length > 0
+      ? `Lottery ticket: draft ${parts.join(", ")} to chase the ${best.build} ceiling.`
+      : "Lottery ticket build complete.",
+    isOnTrack: true,
+  };
+}
+
+// ─── Manual constraints ───────────────────────────────────────────────────────
+// Translate user-specified position floors/ceilings into post-filter predicates
+// over CompositionResults. We do NOT push these into the FilterCondition cascade
+// because the historical-pick filters are round-anchored, not count-anchored.
+// Instead, after we compute topCompositions we restrict to those that match.
+
+function buildManualPredicate(
+  constraints: ManualConstraints | undefined,
+): ((c: CompositionResult) => boolean) | null {
+  if (!constraints) return null;
+  const floors   = constraints.positionFloors   ?? {};
+  const ceilings = constraints.positionCeilings ?? {};
+  const hasAny =
+    Object.keys(floors).length > 0 || Object.keys(ceilings).length > 0;
+  if (!hasAny) return null;
+  return (c: CompositionResult) => {
+    for (const p of POSITIONS) {
+      const f = floors[p];   if (typeof f === "number" && (c as any)[p] < f) return false;
+      const ce = ceilings[p]; if (typeof ce === "number" && (c as any)[p] > ce) return false;
+    }
+    return true;
+  };
+}
+
 // ─── Personalized advance rate ────────────────────────────────────────────────
 // Always returns the most specific non-zero result — never falls back to the full
 // population baseline as long as any matching teams exist.  The tool's purpose is
@@ -482,11 +628,17 @@ export function computeLiveAdvisor(
   currentRound: number,
   totalRounds: number,
   seasons?: string[],
+  opts?: AdvisorOptions,
 ): LiveAdvisorResponse {
   const phase: "round-specific" | "composition-guide" =
     currentRound <= ROUND_SPECIFIC_MAX ? "round-specific" : "composition-guide";
 
   const counts = countsByPosition(picks);
+  const mode = opts?.mode ?? "auto";
+  const manualPredicate = mode === "manual"
+    ? buildManualPredicate(opts?.manualConstraints)
+    : null;
+  let manualWarning: string | null = null;
 
   // ── 1. Reliable base conditions ──
   const {
@@ -499,9 +651,6 @@ export function computeLiveAdvisor(
   } = getReliableConditions(picks, seasons);
 
   // ── 2. Personalized conditions ──
-  // The winning conditions are used for BOTH the headline rate and the composition
-  // analysis, so every build's advance rate in Roster Target reflects
-  // "teams that drafted like you AND ended with this build."
   const isGenericFiltering = filterMode === "unconstrained" && picks.length >= GENERIC_FILTER_MIN_PICKS;
   const {
     conditions: personalizedConds,
@@ -509,42 +658,104 @@ export function computeLiveAdvisor(
     count:      personalizedCount,
   } = getPersonalizedConditions(picks, seasons);
 
-  // Use personalized conditions as the base for composition analysis.
-  // Falls back to reliable conditions when personalized gives empty conds (full-population).
   const compBaseConds = personalizedConds.length > 0 ? personalizedConds : reliableConds;
-  const compResult     = applyFiltersWithCompositions(compBaseConds, seasons);
+  const compResultRaw = applyFiltersWithCompositions(compBaseConds, seasons);
 
-  // Personalized fallback for builds: use first-only or smart conditions so topBuilds
-  // are ALWAYS anchored to the user's draft pattern — never from the full 1.96M baseline.
-  // Only falls through to null (no fallback) when there are no picks at all.
   const personalizedFallbackConds =
     firstOnlyConds.length > 0 ? firstOnlyConds
     : smartConds.length > 0   ? smartConds
     : reliableConds.length > 0 ? reliableConds
     : null;
-  const fallbackComps = personalizedFallbackConds
+  const fallbackCompsRaw = personalizedFallbackConds
     ? applyFiltersWithCompositions(personalizedFallbackConds, seasons).topCompositions
     : [];
 
+  // Apply manual constraints (post-filter predicate on compositions). If the
+  // user's rules empty the pool, fall back to the unconstrained set and warn.
+  let topCompsForBuild = compResultRaw.topCompositions;
+  let fallbackComps    = fallbackCompsRaw;
+  let manualFallbackActive = false;
+  if (manualPredicate) {
+    const filteredTop = compResultRaw.topCompositions.filter(manualPredicate);
+    const filteredFb  = fallbackCompsRaw.filter(manualPredicate);
+    const reachable = (c: CompositionResult) =>
+      c.QB >= counts.QB && c.RB >= counts.RB &&
+      c.WR >= counts.WR && c.TE >= counts.TE &&
+      (c.QB + c.RB + c.WR + c.TE) === totalRounds;
+    const anyReachable =
+      filteredTop.some(reachable) || filteredFb.some(reachable);
+    if (anyReachable) {
+      topCompsForBuild = filteredTop;
+      fallbackComps    = filteredFb;
+    } else {
+      manualWarning = "Your manual constraints don't match any historical builds at this point — showing unconstrained recommendations.";
+      manualFallbackActive = true;
+    }
+  }
+  // When fallback is active, predicate must NOT be applied anywhere else.
+  const effectivePredicate = manualFallbackActive ? null : manualPredicate;
+
+  // ── Committed target build ──
+  // If client passed a targetBuild and it's still reachable, defend it.
+  // Otherwise pick the highest-E[AR] build and flag retargeted.
+  const reachableForCounts = (c: CompositionResult) =>
+    c.QB >= counts.QB && c.RB >= counts.RB &&
+    c.WR >= counts.WR && c.TE >= counts.TE &&
+    (c.QB + c.RB + c.WR + c.TE) === totalRounds;
+
+  const allReachable = [...topCompsForBuild, ...fallbackComps].filter(reachableForCounts);
+  const targetWanted = opts?.targetBuild;
+  let committedTargetComp: CompositionResult | undefined;
+  let retargeted = false;
+  if (targetWanted) {
+    committedTargetComp = allReachable.find(c => c.build === targetWanted);
+    if (!committedTargetComp) retargeted = true;
+  }
+  if (!committedTargetComp) {
+    // Highest historical advance rate among builds with sufficient sample
+    // (MIN_BUILD_TEAMS). The sample-size filter is our confidence guard;
+    // beyond it, raw AR is the unbiased expected playoff probability for
+    // teams that reached that build.
+    committedTargetComp = [...allReachable]
+      .filter(c => c.teams >= MIN_BUILD_TEAMS)
+      .sort((a, b) => b.advanceRate - a.advanceRate)[0]
+      ?? [...allReachable].sort((a, b) => b.advanceRate - a.advanceRate)[0];
+  }
+  const committedTarget = committedTargetComp?.build ?? null;
+
   const recommendedBuild =
-    buildRecommendedBuild(compResult.topCompositions, counts, totalRounds) ??
+    (committedTargetComp
+      ? buildFromComp(committedTargetComp, counts)
+      : null) ??
+    buildRecommendedBuild(topCompsForBuild, counts, totalRounds) ??
     (fallbackComps.length > 0
       ? buildRecommendedBuild(fallbackComps, counts, totalRounds)
       : null);
 
-  // ── 3. Top achievable builds (used in build-target mode UI) ──
-  // fallbackComps is personalized (first-only or smart conditions) — never global.
+  // ── 3. Top achievable builds ──
   const topBuilds = buildTopAchievableBuilds(
-    compResult.topCompositions, fallbackComps, counts, totalRounds, 5,
+    topCompsForBuild, fallbackComps, counts, totalRounds, 5,
   );
-  // Sample size from the personalized build conditions (drives 3-vs-5 build count in UI)
-  const buildMatchingTeams = compResult.count;
+  const buildMatchingTeams = compResultRaw.count;
 
-  // ── 4. Composition-guide phase (rounds 13+) OR generic filtering (sample too small) ──
-  // In both cases, per-position rates are not meaningful — return build guidance only.
-  // Headline rate = best achievable build's AR, so it can't exceed what you can realistically hit.
-  // Falls back to personalizedRate only when no builds are available yet (very early draft).
-  const headlineRate = topBuilds[0]?.advanceRate ?? personalizedRate;
+  // ── Sample-too-small + lottery ticket ──
+  const sampleTooSmall = picks.length > 0 && buildMatchingTeams < MIN_BUILD_TEAMS;
+  const lotteryBuild = sampleTooSmall
+    ? findLotteryBuild(topCompsForBuild, fallbackComps, counts, totalRounds)
+    : null;
+
+  // ── Headline rate ──
+  // Fix bug #1 (18.3% at 0 picks): at 0 picks, headline is the population baseline.
+  // After picks, use E[AR] over reachable builds — not the max-AR build outlier.
+  let headlineRate: number;
+  if (picks.length === 0) {
+    headlineRate = BASELINE;
+  } else {
+    const eAR = computeExpectedAR(topCompsForBuild, counts, totalRounds);
+    headlineRate = eAR > 0
+      ? eAR
+      : (computeExpectedAR(fallbackComps, counts, totalRounds) || personalizedRate);
+  }
 
   if (phase === "composition-guide" || isGenericFiltering) {
     return {
@@ -558,38 +769,62 @@ export function computeLiveAdvisor(
       topBuilds,
       buildMatchingTeams,
       nextPickOptions: [],
+      mode,
+      committedTarget,
+      retargeted,
+      sampleTooSmall,
+      lotteryBuild,
+      manualWarning,
     };
   }
 
   // ── 5. Round-specific: test each position as next pick ──
+  // displayRate is now E[AR] across reachable builds (not max-AR outlier) — this
+  // is the core fix for the "WR-TE-QB-WR recommends QB/TE on thin sample" bug.
+  // topBuild label still shows the committed target if reachable post-pick;
+  // otherwise the highest-E[AR] reachable build.
   const rawOptions: NextPickOption[] = [];
 
   for (const pos of POSITIONS) {
     const hyp = hypotheticalCondition(picks, pos, currentRound);
-
-    // Rate mirrors computeLiveAdvisor logic post-pick — option AR == predicted AR after selecting
     const { rate: optRate, count: optCount } = getOptionRate(
       pos, picks, currentRound, totalRounds, seasons,
     );
 
-    // Get best achievable build for this hypothetical pick
     const hypotheticalCounts = countsByPosition([...picks, { position: pos, round: currentRound }]);
-    let optTopBuild    = "—";
-    let optTopBuildAR  = 0;
+    let optTopBuild   = "—";
+    let optTopBuildAR = 0;
     let compositionNeeded: Record<Position, number> = { QB: 0, RB: 0, WR: 0, TE: 0 };
+    let optExpectedAR = 0;
+
+    const computeFromComps = (comps: CompositionResult[]) => {
+      const filtered = effectivePredicate ? comps.filter(effectivePredicate) : comps;
+      // Prefer committed target if reachable after this hypothetical pick
+      const targetReachable = committedTarget
+        ? filtered.find(c =>
+            c.build === committedTarget &&
+            c.QB >= hypotheticalCounts.QB && c.RB >= hypotheticalCounts.RB &&
+            c.WR >= hypotheticalCounts.WR && c.TE >= hypotheticalCounts.TE &&
+            (c.QB + c.RB + c.WR + c.TE) === totalRounds)
+        : undefined;
+      const built = targetReachable
+        ? buildFromComp(targetReachable, hypotheticalCounts)
+        : buildRecommendedBuild(filtered, hypotheticalCounts, totalRounds);
+      const eAR = computeExpectedAR(filtered, hypotheticalCounts, totalRounds);
+      return { built, eAR };
+    };
 
     if (optCount >= OPT_FLOOR) {
       const testConds = hyp ? [...reliableConds, hyp] : reliableConds;
       const optCompResult = applyFiltersWithCompositions(testConds, seasons);
-      const optBuild = buildRecommendedBuild(optCompResult.topCompositions, hypotheticalCounts, totalRounds);
-      if (optBuild) {
-        optTopBuild   = optBuild.build;
-        optTopBuildAR = optBuild.advanceRate;
-        compositionNeeded = optBuild.remaining;
+      const { built, eAR } = computeFromComps(optCompResult.topCompositions);
+      if (built) {
+        optTopBuild       = built.build;
+        optTopBuildAR     = built.advanceRate;
+        compositionNeeded = built.remaining;
       } else if (recommendedBuild) {
-        // optBuild was null (no qualifying build) — fall back to main recommended build
-        optTopBuild   = recommendedBuild.build;
-        optTopBuildAR = recommendedBuild.advanceRate;
+        optTopBuild       = recommendedBuild.build;
+        optTopBuildAR     = recommendedBuild.advanceRate;
         compositionNeeded = {
           QB: Math.max(0, recommendedBuild.targetCounts.QB - hypotheticalCounts.QB),
           RB: Math.max(0, recommendedBuild.targetCounts.RB - hypotheticalCounts.RB),
@@ -597,10 +832,10 @@ export function computeLiveAdvisor(
           TE: Math.max(0, recommendedBuild.targetCounts.TE - hypotheticalCounts.TE),
         };
       }
+      optExpectedAR = eAR;
     } else if (recommendedBuild) {
-      // Fall back to current recommended build
-      optTopBuild   = recommendedBuild.build;
-      optTopBuildAR = recommendedBuild.advanceRate;
+      optTopBuild       = recommendedBuild.build;
+      optTopBuildAR     = recommendedBuild.advanceRate;
       compositionNeeded = {
         QB: Math.max(0, recommendedBuild.targetCounts.QB - hypotheticalCounts.QB),
         RB: Math.max(0, recommendedBuild.targetCounts.RB - hypotheticalCounts.RB),
@@ -609,16 +844,17 @@ export function computeLiveAdvisor(
       };
     }
 
-    // The option card rate = the best achievable build rate if this position is taken next.
-    // Using the raw population rate (optRate) is wrong — it can exceed any achievable build
-    // rate when the sample is small, making the headline inconsistent with the build rates.
-    const displayRate = optTopBuildAR > 0 ? optTopBuildAR : optRate;
+    // displayRate priority: E[AR] over reachable builds > target-build AR > raw optRate.
+    // E[AR] dampens lottery outliers and makes recommendations stable round-to-round.
+    const displayRate = optExpectedAR > 0
+      ? optExpectedAR
+      : (optTopBuildAR > 0 ? optTopBuildAR : optRate);
 
     rawOptions.push({
       position: pos,
       advanceRate: parseFloat(displayRate.toFixed(2)),
       delta: parseFloat((displayRate - BASELINE).toFixed(2)),
-      label: "Best",    // placeholder — assigned after all 4 computed
+      label: "Best",
       sampleSize: optCount,
       topBuild: optTopBuild,
       topBuildAdvanceRate: optTopBuildAR,
@@ -652,8 +888,6 @@ export function computeLiveAdvisor(
 
   rawOptions.sort((a, b) => b.advanceRate - a.advanceRate);
 
-  // Headline = best achievable build rate. Option card rates now also come from build
-  // analysis, so they are naturally consistent and can never wildly exceed headlineRate.
   return {
     phase,
     filterMode,
@@ -665,5 +899,11 @@ export function computeLiveAdvisor(
     topBuilds,
     buildMatchingTeams,
     nextPickOptions: rawOptions,
+    mode,
+    committedTarget,
+    retargeted,
+    sampleTooSmall,
+    lotteryBuild,
+    manualWarning,
   };
 }

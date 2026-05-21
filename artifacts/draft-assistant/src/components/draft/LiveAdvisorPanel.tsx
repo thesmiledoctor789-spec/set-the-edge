@@ -1,5 +1,7 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useLiveAdvisor } from "@/hooks/use-draft-api";
+import { useDraft } from "@/context/DraftContext";
+import type { ManualConstraints } from "@/context/DraftContext";
 import { getPositionColorClass } from "@/lib/utils";
 import type {
   LiveAdvisorNextPickOption,
@@ -8,9 +10,12 @@ import type {
 import {
   ArrowUpRight, ArrowDownRight, Minus,
   Target, Layers, AlertTriangle, TrendingUp, CheckCircle2,
-  Zap, BarChart3, Shuffle,
+  Zap, BarChart3, Shuffle, Sparkles, RefreshCw, Sliders, Lock,
 } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
+
+const POSITIONS = ["QB", "RB", "WR", "TE"] as const;
+type Pos = (typeof POSITIONS)[number];
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
 
@@ -273,13 +278,137 @@ function BuildTargetPanel({ build }: { build: LiveAdvisorRecommendedBuild }) {
   );
 }
 
+// ─── Manual Constraints Panel ────────────────────────────────────────────────
+
+function PosStepper({
+  pos, label, value, min, max, onChange,
+}: { pos: Pos; label: string; value: number | undefined; min: number; max: number; onChange: (v: number | undefined) => void }) {
+  const display = value ?? "—";
+  const dec = () => {
+    if (value === undefined) return;
+    const next = value - 1;
+    if (next < min) onChange(undefined);
+    else onChange(next);
+  };
+  const inc = () => {
+    if (value === undefined) onChange(min);
+    else if (value < max) onChange(value + 1);
+  };
+  return (
+    <div className="flex flex-col items-center gap-1 rounded-xl border border-border bg-background/60 px-2 py-2">
+      <span className={`text-[10px] font-bold uppercase tracking-wider ${posTextColor(pos)}`}>{pos}</span>
+      <span className="text-[9px] text-muted-foreground/60 uppercase">{label}</span>
+      <div className="flex items-center gap-1.5">
+        <button onClick={dec} className="w-6 h-6 rounded-md border border-border hover:bg-secondary text-sm font-bold" data-testid={`btn-${label.toLowerCase()}-${pos}-dec`}>−</button>
+        <span className="text-lg font-display font-black text-foreground w-6 text-center tabular-nums">{display}</span>
+        <button onClick={inc} className="w-6 h-6 rounded-md border border-border hover:bg-secondary text-sm font-bold" data-testid={`btn-${label.toLowerCase()}-${pos}-inc`}>+</button>
+      </div>
+    </div>
+  );
+}
+
+function ManualConstraintsPanel({
+  constraints, onChange, warning,
+}: { constraints: ManualConstraints | null; onChange: (c: ManualConstraints | null) => void; warning: string | null }) {
+  const floors = constraints?.positionFloors ?? {};
+  const ceilings = constraints?.positionCeilings ?? {};
+
+  const setFloor = (p: Pos, v: number | undefined) => {
+    const next = { ...floors };
+    if (v === undefined) delete next[p]; else next[p] = v;
+    const out: ManualConstraints = {
+      ...(Object.keys(next).length ? { positionFloors: next } : {}),
+      ...(Object.keys(ceilings).length ? { positionCeilings: ceilings } : {}),
+    };
+    onChange(Object.keys(out).length ? out : null);
+  };
+  const setCeil = (p: Pos, v: number | undefined) => {
+    const next = { ...ceilings };
+    if (v === undefined) delete next[p]; else next[p] = v;
+    const out: ManualConstraints = {
+      ...(Object.keys(floors).length ? { positionFloors: floors } : {}),
+      ...(Object.keys(next).length ? { positionCeilings: next } : {}),
+    };
+    onChange(Object.keys(out).length ? out : null);
+  };
+
+  const clear = () => onChange(null);
+
+  return (
+    <div className="glass-panel rounded-2xl p-4 flex flex-col gap-3" data-testid="manual-constraints-panel">
+      <div className="flex items-center justify-between">
+        <div className="flex items-center gap-2">
+          <Sliders className="w-4 h-4 text-primary" />
+          <h3 className="text-xs font-bold uppercase tracking-widest text-foreground">Position constraints</h3>
+        </div>
+        {(Object.keys(floors).length > 0 || Object.keys(ceilings).length > 0) && (
+          <button onClick={clear} className="text-[10px] text-muted-foreground hover:text-foreground uppercase tracking-wider font-semibold" data-testid="btn-clear-constraints">
+            Clear all
+          </button>
+        )}
+      </div>
+      <p className="text-[11px] text-muted-foreground/70 leading-relaxed">
+        Force minimum/maximum picks at a position. Engine only considers builds matching your constraints.
+      </p>
+      <div className="grid grid-cols-4 gap-2">
+        {POSITIONS.map(p => (
+          <PosStepper key={`min-${p}`} pos={p} label="Min" value={floors[p]} min={0} max={18} onChange={(v) => setFloor(p, v)} />
+        ))}
+      </div>
+      <div className="grid grid-cols-4 gap-2">
+        {POSITIONS.map(p => (
+          <PosStepper key={`max-${p}`} pos={p} label="Max" value={ceilings[p]} min={0} max={18} onChange={(v) => setCeil(p, v)} />
+        ))}
+      </div>
+      {warning && (
+        <div className="rounded-xl bg-yellow-500/10 border border-yellow-500/30 px-3 py-2 flex items-start gap-2">
+          <AlertTriangle className="w-3.5 h-3.5 text-yellow-400 shrink-0 mt-0.5" />
+          <p className="text-[11px] text-yellow-200/90 leading-snug">{warning}</p>
+        </div>
+      )}
+    </div>
+  );
+}
+
 // ─── Main Component ───────────────────────────────────────────────────────────
 
 type Tab = "picks" | "build";
 
 export function LiveAdvisorPanel() {
+  const { advisorMode, setAdvisorMode, targetBuild, setTargetBuild, manualConstraints, setManualConstraints } = useDraft();
   const { data, isLoading, isError } = useLiveAdvisor();
   const [activeTab, setActiveTab] = useState<Tab>("picks");
+  const [showLottery, setShowLottery] = useState(false);
+  const hasAutoCommittedRef = useRef(false);
+  const userUnlockedRef = useRef(false);
+
+  // Auto-commit target build exactly once (the first time the server suggests one).
+  // If the user later unlocks, do not re-commit on subsequent responses.
+  useEffect(() => {
+    if (!data?.committedTarget) return;
+    if (userUnlockedRef.current) return;
+    if (hasAutoCommittedRef.current) return;
+    if (targetBuild === null) {
+      hasAutoCommittedRef.current = true;
+      setTargetBuild(data.committedTarget);
+    }
+  }, [data?.committedTarget, targetBuild, setTargetBuild]);
+
+  // When server signals a forced retarget, re-arm auto-commit so the new target locks.
+  useEffect(() => {
+    if (data?.retargeted) {
+      hasAutoCommittedRef.current = false;
+      userUnlockedRef.current = false;
+    }
+  }, [data?.retargeted, data?.committedTarget]);
+
+  const handleUnlockTarget = () => {
+    userUnlockedRef.current = true;
+    setTargetBuild(null);
+  };
+
+  // Reset lottery reveal when picks/mode change
+  useEffect(() => { setShowLottery(false); }, [data?.matchingTeams, advisorMode]);
 
   useEffect(() => {
     if (!data) return;
@@ -330,8 +459,129 @@ export function LiveAdvisorPanel() {
 
   const maxBuilds = (data.buildMatchingTeams ?? 0) >= 5000 ? 5 : 3;
 
+  const top3 = data.topBuilds?.slice(0, 3) ?? [];
+  const lottery = data.lotteryBuild;
+
   return (
     <div className="flex flex-col gap-4">
+
+      {/* ── Mode toggle ── */}
+      <div className="flex items-center gap-2">
+        <div className="flex gap-1 p-1 bg-secondary/40 rounded-xl border border-border/40">
+          <button
+            onClick={() => setAdvisorMode("auto")}
+            data-testid="btn-mode-auto"
+            className={`flex items-center gap-1.5 py-1.5 px-3 rounded-lg text-[11px] font-semibold transition-colors
+              ${advisorMode === "auto"
+                ? "bg-background text-foreground shadow-sm border border-border/60"
+                : "text-muted-foreground hover:text-foreground/70"}`}
+          >
+            <Sparkles className="w-3 h-3" />
+            Auto
+          </button>
+          <button
+            onClick={() => setAdvisorMode("manual")}
+            data-testid="btn-mode-manual"
+            className={`flex items-center gap-1.5 py-1.5 px-3 rounded-lg text-[11px] font-semibold transition-colors
+              ${advisorMode === "manual"
+                ? "bg-background text-foreground shadow-sm border border-border/60"
+                : "text-muted-foreground hover:text-foreground/70"}`}
+          >
+            <Sliders className="w-3 h-3" />
+            Manual
+          </button>
+        </div>
+        {targetBuild && data.committedTarget === targetBuild && !data.retargeted && (
+          <div className="flex items-center gap-1.5 text-[10px] text-muted-foreground/70 ml-auto">
+            <Lock className="w-3 h-3" />
+            Target locked: <span className="font-bold text-foreground">{targetBuild}</span>
+            <button
+              onClick={handleUnlockTarget}
+              className="ml-1 text-primary hover:text-primary/80 underline underline-offset-2"
+              data-testid="btn-unlock-target"
+            >
+              unlock
+            </button>
+          </div>
+        )}
+      </div>
+
+      {/* ── Re-target banner ── */}
+      {data.retargeted && data.committedTarget && (
+        <div className="rounded-2xl border border-yellow-500/30 bg-yellow-500/10 px-4 py-3 flex items-start gap-3" data-testid="banner-retargeted">
+          <RefreshCw className="w-4 h-4 text-yellow-400 shrink-0 mt-0.5" />
+          <div className="flex-1 min-w-0">
+            <p className="text-xs text-yellow-100/90 font-semibold mb-0.5">Re-targeted to {data.committedTarget}</p>
+            <p className="text-[11px] text-yellow-200/70 leading-snug">
+              Your prior target is no longer reachable. New target locked in.
+            </p>
+          </div>
+          <button
+            onClick={() => setTargetBuild(data.committedTarget)}
+            className="text-[10px] font-bold uppercase tracking-wider text-yellow-200 hover:text-white border border-yellow-500/40 hover:border-yellow-500/60 rounded-md px-2 py-1 shrink-0"
+            data-testid="btn-accept-retarget"
+          >
+            OK
+          </button>
+        </div>
+      )}
+
+      {/* ── Manual constraints panel ── */}
+      {advisorMode === "manual" && (
+        <ManualConstraintsPanel
+          constraints={manualConstraints}
+          onChange={setManualConstraints}
+          warning={data.manualWarning}
+        />
+      )}
+
+      {/* ── Sample too small banner ── */}
+      {data.sampleTooSmall && (
+        <div className="glass-panel rounded-2xl p-4 flex flex-col gap-3 border border-yellow-500/30" data-testid="banner-sample-small">
+          <div className="flex items-start gap-2">
+            <AlertTriangle className="w-4 h-4 text-yellow-400 shrink-0 mt-0.5" />
+            <div className="flex-1 min-w-0">
+              <p className="text-xs text-yellow-100/90 font-semibold mb-0.5">Small sample size</p>
+              <p className="text-[11px] text-muted-foreground/80 leading-snug">
+                Only {data.buildMatchingTeams.toLocaleString()} historical teams hit a comparable build. Per-position picks are noisy — focus on which build to aim for instead.
+              </p>
+            </div>
+          </div>
+          {top3.length > 0 && (
+            <div className="flex flex-col gap-1.5">
+              <span className="text-[10px] uppercase tracking-widest text-muted-foreground/60 font-semibold">Top 3 builds in your cohort</span>
+              {top3.map((b, i) => (
+                <div key={b.build} className="flex items-center justify-between rounded-lg border border-border/60 bg-background/60 px-3 py-1.5">
+                  <span className="text-xs font-display font-bold text-foreground">#{i + 1} {b.build}</span>
+                  <span className="text-xs text-success font-semibold">{b.advanceRate.toFixed(1)}%</span>
+                </div>
+              ))}
+            </div>
+          )}
+          {lottery && (
+            showLottery ? (
+              <div className="rounded-xl border border-primary/30 bg-primary/5 px-3 py-2.5 flex items-center justify-between" data-testid="card-lottery-build">
+                <div className="flex items-center gap-2">
+                  <Sparkles className="w-4 h-4 text-primary" />
+                  <div>
+                    <p className="text-[10px] text-primary uppercase tracking-widest font-bold">Lottery ticket</p>
+                    <p className="text-sm font-display font-black text-foreground">{lottery.build}</p>
+                  </div>
+                </div>
+                <span className="text-sm text-success font-bold">{lottery.advanceRate.toFixed(1)}%</span>
+              </div>
+            ) : (
+              <button
+                onClick={() => setShowLottery(true)}
+                className="text-[11px] font-bold uppercase tracking-wider text-primary hover:text-primary/80 border border-primary/30 hover:border-primary/60 rounded-lg py-1.5"
+                data-testid="btn-reveal-lottery"
+              >
+                Reveal lottery ticket build →
+              </button>
+            )
+          )}
+        </div>
+      )}
 
       {/* ── Status bar ── */}
       <div className="glass-panel rounded-2xl px-5 py-3.5 flex flex-wrap items-center gap-x-5 gap-y-2">

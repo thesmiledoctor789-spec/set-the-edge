@@ -266,6 +266,13 @@ export type LiveAdvisorRecommendedBuild = {
 
 export type LiveAdvisorFilterMode = "exact" | "smart" | "first-only" | "unconstrained";
 
+export type AdvisorMode = "auto" | "manual";
+
+export type ManualConstraints = {
+  positionFloors?:   Partial<Record<"QB"|"RB"|"WR"|"TE", number>>;
+  positionCeilings?: Partial<Record<"QB"|"RB"|"WR"|"TE", number>>;
+};
+
 export type LiveAdvisorResponse = {
   phase: "round-specific" | "composition-guide";
   filterMode: LiveAdvisorFilterMode;
@@ -277,14 +284,36 @@ export type LiveAdvisorResponse = {
   topBuilds: LiveAdvisorRecommendedBuild[];
   buildMatchingTeams: number;
   nextPickOptions: LiveAdvisorNextPickOption[];
+  mode: AdvisorMode;
+  committedTarget: string | null;
+  retargeted: boolean;
+  sampleTooSmall: boolean;
+  lotteryBuild: LiveAdvisorRecommendedBuild | null;
+  manualWarning: string | null;
 };
 
+function constraintsKey(c: ManualConstraints | null | undefined): string {
+  if (!c) return "";
+  return JSON.stringify({
+    f: c.positionFloors   ?? {},
+    c: c.positionCeilings ?? {},
+  });
+}
+
 export function useLiveAdvisor() {
-  const { state, isStarted } = useDraft();
+  const { state, isStarted, advisorMode, targetBuild, manualConstraints } = useDraft();
   const picks = picksForFilter(state);
 
   return useQuery<LiveAdvisorResponse>({
-    queryKey: ['live-advisor', picksKey(picks), state.currentRound, state.totalRounds],
+    queryKey: [
+      'live-advisor',
+      picksKey(picks),
+      state.currentRound,
+      state.totalRounds,
+      advisorMode,
+      targetBuild,
+      constraintsKey(manualConstraints),
+    ],
     queryFn: async () => {
       const res = await fetch('/api/draft/live-advisor', {
         method: 'POST',
@@ -293,6 +322,9 @@ export function useLiveAdvisor() {
           picks,
           currentRound: state.currentRound,
           totalRounds: state.totalRounds,
+          mode: advisorMode,
+          targetBuild: targetBuild ?? undefined,
+          manualConstraints: advisorMode === "manual" ? manualConstraints ?? undefined : undefined,
         }),
       });
       if (!res.ok) throw new Error(`HTTP ${res.status}`);

@@ -24,6 +24,12 @@ function computeDraftLabel(picks: DraftPick[]): string {
   return names.join(", ");
 }
 
+export type AdvisorMode = "auto" | "manual";
+export type ManualConstraints = {
+  positionFloors?:   Partial<Record<"QB"|"RB"|"WR"|"TE", number>>;
+  positionCeilings?: Partial<Record<"QB"|"RB"|"WR"|"TE", number>>;
+};
+
 interface DraftContextType {
   state: DraftStateRequest;
   isStarted: boolean;
@@ -35,6 +41,13 @@ interface DraftContextType {
   discardDraft: () => void;
   goHome: () => void;
   resumeDraft: (id: string) => void;
+  // Advisor state (per-session)
+  advisorMode: AdvisorMode;
+  setAdvisorMode: (m: AdvisorMode) => void;
+  targetBuild: string | null;
+  setTargetBuild: (b: string | null) => void;
+  manualConstraints: ManualConstraints | null;
+  setManualConstraints: (c: ManualConstraints | null) => void;
 }
 
 const defaultState: DraftStateRequest = {
@@ -71,6 +84,10 @@ export function DraftProvider({ children, draftId, onNewDraft, onResumeDraft }: 
   const [isStarted, setIsStarted] = useState<boolean>(() => {
     return !!localStorage.getItem(storageKey(draftId));
   });
+
+  const [advisorMode, setAdvisorMode] = useState<AdvisorMode>("auto");
+  const [targetBuild, setTargetBuild] = useState<string | null>(null);
+  const [manualConstraints, setManualConstraints] = useState<ManualConstraints | null>(null);
 
   const startedAtRef = useRef<string>(new Date().toISOString());
 
@@ -156,7 +173,12 @@ export function DraftProvider({ children, draftId, onNewDraft, onResumeDraft }: 
   };
 
   return (
-    <DraftContext.Provider value={{ state, isStarted, draftId, startDraft, addPick, undoLastPick, resetDraft, discardDraft, goHome, resumeDraft: onResumeDraft }}>
+    <DraftContext.Provider value={{
+      state, isStarted, draftId, startDraft, addPick, undoLastPick, resetDraft, discardDraft, goHome, resumeDraft: onResumeDraft,
+      advisorMode, setAdvisorMode,
+      targetBuild, setTargetBuild,
+      manualConstraints, setManualConstraints,
+    }}>
       {children}
     </DraftContext.Provider>
   );

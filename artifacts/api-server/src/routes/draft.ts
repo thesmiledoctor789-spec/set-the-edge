@@ -951,11 +951,40 @@ router.get("/similar-teams", (req, res) => {
 
 type FilterPickInput = { position: string; round: number };
 
+type AdvisorMode = "auto" | "manual";
+type ParsedConstraints = {
+  positionFloors?:   Partial<Record<"QB"|"RB"|"WR"|"TE", number>>;
+  positionCeilings?: Partial<Record<"QB"|"RB"|"WR"|"TE", number>>;
+};
+
+function parseConstraints(raw: unknown): ParsedConstraints | undefined {
+  if (!raw || typeof raw !== "object") return undefined;
+  const r = raw as Record<string, unknown>;
+  const out: ParsedConstraints = {};
+  const pickPosMap = (v: unknown): Partial<Record<"QB"|"RB"|"WR"|"TE", number>> | undefined => {
+    if (!v || typeof v !== "object") return undefined;
+    const o: Partial<Record<"QB"|"RB"|"WR"|"TE", number>> = {};
+    for (const p of ["QB","RB","WR","TE"] as const) {
+      const n = (v as Record<string, unknown>)[p];
+      if (typeof n === "number" && Number.isFinite(n) && n >= 0 && n <= 18) o[p] = Math.round(n);
+    }
+    return Object.keys(o).length > 0 ? o : undefined;
+  };
+  const f = pickPosMap(r.positionFloors);
+  const c = pickPosMap(r.positionCeilings);
+  if (f) out.positionFloors = f;
+  if (c) out.positionCeilings = c;
+  return (out.positionFloors || out.positionCeilings) ? out : undefined;
+}
+
 function parseFilterBody(body: unknown): {
   picks: PickForFilter[];
   seasons: string[] | undefined;
   currentRound: number;
   totalRounds: number;
+  mode: AdvisorMode;
+  targetBuild?: string;
+  manualConstraints?: ParsedConstraints;
 } | null {
   if (!body || typeof body !== "object") return null;
   const b = body as Record<string, unknown>;
@@ -971,9 +1000,19 @@ function parseFilterBody(body: unknown): {
   const seasons = Array.isArray(b.seasons)
     ? (b.seasons as unknown[]).filter(s => s !== null && s !== undefined).map(s => String(s).toUpperCase())
     : undefined;
-  const currentRound = typeof b.currentRound === "number" ? b.currentRound : picks.length + 1;
-  const totalRounds = typeof b.totalRounds === "number" ? b.totalRounds : 18;
-  return { picks, seasons, currentRound, totalRounds };
+  const clampRound = (n: unknown, fallback: number): number => {
+    if (typeof n !== "number" || !Number.isFinite(n)) return fallback;
+    return Math.max(1, Math.min(18, Math.round(n)));
+  };
+  const totalRounds = clampRound(b.totalRounds, 18);
+  let currentRound = clampRound(b.currentRound, picks.length + 1);
+  if (currentRound > totalRounds) currentRound = totalRounds;
+  const mode: AdvisorMode = b.mode === "manual" ? "manual" : "auto";
+  const targetBuild = typeof b.targetBuild === "string" && /^\d+-\d+-\d+-\d+$/.test(b.targetBuild)
+    ? b.targetBuild
+    : undefined;
+  const manualConstraints = parseConstraints(b.manualConstraints);
+  return { picks, seasons, currentRound, totalRounds, mode, targetBuild, manualConstraints };
 }
 
 /**
@@ -1338,7 +1377,7 @@ router.post("/live-advisor", async (req, res) => {
 
   const parsed = parseFilterBody(req.body);
   if (!parsed) { res.status(400).json({ error: "Invalid request body" }); return; }
-  const { picks, seasons, currentRound, totalRounds } = parsed;
+  const { picks, seasons, currentRound, totalRounds, mode, targetBuild, manualConstraints } = parsed;
 
   const available = getLoadedSeasonKeys();
   if (available.length === 0) {
@@ -1359,7 +1398,11 @@ router.post("/live-advisor", async (req, res) => {
   activeConcurrent++;
   try {
     const { computeLiveAdvisor } = await import("../lib/liveAdvisor.js");
-    const result = computeLiveAdvisor(picks, currentRound, totalRounds, seasons);
+    const result = computeLiveAdvisor(picks, currentRound, totalRounds, seasons, {
+      mode,
+      targetBuild,
+      manualConstraints,
+    });
     const data = { ...result, filterDataAvailable: true };
     setCached(ck, data);
     res.json(data);
