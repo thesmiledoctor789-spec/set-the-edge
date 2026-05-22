@@ -860,6 +860,27 @@ export function LiveAdvisorPanel() {
                       )}
                     </p>
                   </div>
+                  {bestOption.topBuild !== "—" && (
+                    targetBuild === bestOption.topBuild ? (
+                      <button
+                        onClick={handleUnlockTarget}
+                        data-testid="btn-unlock-build-banner"
+                        className="flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider px-2.5 py-1.5 rounded-md border border-primary/40 bg-primary/15 text-primary hover:bg-primary/25 transition-colors shrink-0"
+                      >
+                        <Lock className="w-3 h-3" />
+                        Locked
+                      </button>
+                    ) : (
+                      <button
+                        onClick={() => handleLockBuild(bestOption.topBuild)}
+                        data-testid="btn-lock-build-banner"
+                        className="flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider px-2.5 py-1.5 rounded-md border border-border/60 bg-background/60 text-muted-foreground hover:text-foreground hover:border-border transition-colors shrink-0"
+                      >
+                        <Lock className="w-3 h-3" />
+                        Lock build
+                      </button>
+                    )
+                  )}
                 </div>
               </div>
             )}
