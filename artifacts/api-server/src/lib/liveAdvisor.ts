@@ -18,6 +18,34 @@ import {
 } from "./filterEngine.js";
 import { getCompositions } from "./bbmLookup.js";
 
+// ─── Advancing-team position mix (computed once at module load) ──────────────
+// Weighted by (teams × advance_rate): the position-count vector that
+// best characterises advancing teams across the historical field. Used by
+// the pace guardrail in the per-option loop.
+function computeAdvancingMix(): Record<Position, number> {
+  let totalW = 0;
+  const acc: Record<Position, number> = { QB: 0, RB: 0, WR: 0, TE: 0 };
+  for (const c of getCompositions(100)) {
+    const teams = c.r1_teams ?? 0;
+    const ar    = c.r1_advance_rate ?? 0;
+    const w     = teams * ar;
+    if (w <= 0) continue;
+    totalW   += w;
+    acc.QB   += w * c.QB;
+    acc.RB   += w * c.RB;
+    acc.WR   += w * c.WR;
+    acc.TE   += w * c.TE;
+  }
+  if (totalW <= 0) return { QB: 2, RB: 6, WR: 8, TE: 2 }; // safe canonical fallback
+  return {
+    QB: acc.QB / totalW,
+    RB: acc.RB / totalW,
+    WR: acc.WR / totalW,
+    TE: acc.TE / totalW,
+  };
+}
+const ADVANCING_MIX: Record<Position, number> = computeAdvancingMix();
+
 // ─── Constants ───────────────────────────────────────────────────────────────
 
 const BASELINE                = 16.67;
@@ -27,6 +55,20 @@ const OPT_FLOOR               = 1_000;   // minimum teams for per-option AR
 const ROUND_SPECIFIC_MAX      = 12;
 const GENERIC_FILTER_MIN_PICKS = 8;      // don't enter generic mode before this many picks
 const BEST_LABEL_MIN_SAMPLE_RATIO = 0.12; // option needs ≥12% of max-sample option to qualify for "Best"
+
+// ── Position-pace guardrail (auto-mode option filter) ────────────────────────
+// In unconstrained auto mode (no manual plan, no locked target), refuse to
+// recommend a position whose hypothetical count after this pick would put the
+// drafter dramatically ahead of the typical advancing-team pace. Without this,
+// cohort selection bias inflates the per-option AR for unusually-early
+// stacking (e.g. WR-TE-TE-by-R3 inherits the elite-TE survivorship premium
+// from teams that historically chased Kelce/Andrews early), and the engine
+// recommends a 2nd TE in R3 even though the addressable build space for
+// 2+ TE rosters is small and lower-EV on average.
+// First picks at each position are exempt (we never block "the first QB ever"
+// or similar). The threshold trips when hypothetical count divided by the
+// pace-prorated typical advancing count exceeds PACE_THRESHOLD.
+const PACE_THRESHOLD = 3.0;
 
 // Minimum composition requirements — builds must meet all criteria
 const MIN_QB         = 2;
@@ -1062,6 +1104,17 @@ export function computeLiveAdvisor(
     // Zero RB, Punt TE), exclude the option in those rounds.
     const earliest = manualEarliestRound[pos];
     if (typeof earliest === "number" && currentRound < earliest) continue;
+    // Hard-filter: pace guardrail (auto mode, no lock, no manual plan).
+    // The first pick at each position is always exempt; from the 2nd onward,
+    // reject options whose hypothetical count is dramatically ahead of the
+    // typical advancing-team pace. See PACE_THRESHOLD comment for rationale.
+    if (!effectivePredicate && !lockedCounts && hypotheticalCounts[pos] >= 2) {
+      const expectedByPace = ADVANCING_MIX[pos] * (currentRound / totalRounds);
+      if (expectedByPace > 0) {
+        const paceRatio = hypotheticalCounts[pos] / expectedByPace;
+        if (paceRatio > PACE_THRESHOLD) continue;
+      }
+    }
     let optTopBuild   = "—";
     let optTopBuildAR = 0;
     let compositionNeeded: Record<Position, number> = { QB: 0, RB: 0, WR: 0, TE: 0 };
