@@ -6,6 +6,7 @@ import { getPositionColorClass } from "@/lib/utils";
 import type {
   LiveAdvisorNextPickOption,
   LiveAdvisorRecommendedBuild,
+  LiveAdvisorLockedExclusion,
 } from "@/hooks/use-draft-api";
 import {
   ArrowUpRight, ArrowDownRight, Minus,
@@ -135,6 +136,49 @@ function PickOptionCard({ opt, isBest }: { opt: LiveAdvisorNextPickOption; isBes
           {opt.reason}
         </p>
       )}
+    </motion.div>
+  );
+}
+
+// ─── Locked Exclusion Ghost Row ───────────────────────────────────────────────
+
+function LockedExclusionRow({
+  exclusion,
+  onUnlock,
+}: {
+  exclusion: LiveAdvisorLockedExclusion;
+  onUnlock: () => void;
+}) {
+  return (
+    <motion.div
+      layout
+      initial={{ opacity: 0, y: 4 }}
+      animate={{ opacity: 1, y: 0 }}
+      exit={{ opacity: 0 }}
+      data-testid={`locked-exclusion-${exclusion.position}`}
+      className="flex items-center gap-3 rounded-xl border border-dashed border-border/50 bg-background/30 px-3 py-2 opacity-70"
+    >
+      <div
+        className={`w-8 h-8 rounded-lg flex items-center justify-center font-display font-black text-xs border ${posColorBg(exclusion.position)} opacity-80`}
+      >
+        {exclusion.position}
+      </div>
+      <div className="flex items-center gap-1.5 min-w-0 flex-1">
+        <Lock className="w-3 h-3 text-muted-foreground/60 shrink-0" />
+        <p className="text-[11px] text-muted-foreground/80 leading-snug truncate">
+          <span className={`font-bold ${posTextColor(exclusion.position)}`}>{exclusion.position}</span>
+          {" — "}
+          {exclusion.reason}
+        </p>
+      </div>
+      <button
+        onClick={onUnlock}
+        data-testid={`btn-unlock-exclusion-${exclusion.position}`}
+        className="flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider px-2 py-1 rounded-md border border-primary/40 bg-primary/10 text-primary hover:bg-primary/20 transition-colors shrink-0"
+      >
+        <Lock className="w-3 h-3" />
+        Unlock
+      </button>
     </motion.div>
   );
 }
@@ -900,6 +944,23 @@ export function LiveAdvisorPanel() {
                 ))}
               </AnimatePresence>
             </div>
+
+            {targetBuild && data.lockedExclusions && data.lockedExclusions.length > 0 && (
+              <div
+                className="flex flex-col gap-1.5 mt-1"
+                data-testid="locked-exclusions-list"
+              >
+                <AnimatePresence>
+                  {data.lockedExclusions.map(ex => (
+                    <LockedExclusionRow
+                      key={ex.position}
+                      exclusion={ex}
+                      onUnlock={handleUnlockTarget}
+                    />
+                  ))}
+                </AnimatePresence>
+              </div>
+            )}
           </motion.div>
         )}
 

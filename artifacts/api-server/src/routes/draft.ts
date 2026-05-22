@@ -1546,6 +1546,7 @@ router.post("/live-advisor", async (req, res) => {
       sampleTooSmall: true,
       lotteryBuild: null,
       manualWarning: null,
+      lockedExclusions: [],
       filterDataAvailable: false,
       note: "Filter data not yet generated — run scripts/process-bbm-filter-data.mjs",
     });

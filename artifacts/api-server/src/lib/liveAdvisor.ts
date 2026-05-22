@@ -62,6 +62,14 @@ export interface NextPickOption {
   reason: string;          // short explanation for the UI
 }
 
+export interface LockedExclusion {
+  position: Position;
+  lockedBuild: string;      // e.g. "2-6-8-2"
+  lockedCount: number;      // count allowed by the locked build for this position
+  currentCount: number;     // user's current count for this position
+  reason: string;           // short explanation for the UI
+}
+
 export interface RecommendedBuild {
   build: string;
   advanceRate: number;
@@ -157,6 +165,7 @@ export interface LiveAdvisorResponse {
   sampleTooSmall: boolean;               // buildMatchingTeams < MIN_BUILD_TEAMS
   lotteryBuild: RecommendedBuild | null; // highest-AR outlier when sample is thin
   manualWarning: string | null;          // populated when manual constraints emptied cohort
+  lockedExclusions: LockedExclusion[];   // positions hidden because locked build's count is full
 }
 
 // ─── Labeling ─────────────────────────────────────────────────────────────────
@@ -1007,6 +1016,7 @@ export function computeLiveAdvisor(
       sampleTooSmall,
       lotteryBuild,
       manualWarning,
+      lockedExclusions: [],
     };
   }
 
@@ -1016,6 +1026,7 @@ export function computeLiveAdvisor(
   // topBuild label still shows the committed target if reachable post-pick;
   // otherwise the highest-E[AR] reachable build.
   const rawOptions: NextPickOption[] = [];
+  const lockedExclusions: LockedExclusion[] = [];
   const optionHypotheticalCounts = new Map<Position, Record<Position, number>>();
 
   for (const pos of POSITIONS) {
@@ -1030,8 +1041,23 @@ export function computeLiveAdvisor(
     if (typeof ceil === "number" && hypotheticalCounts[pos] > ceil) continue;
     // Hard-filter: if the user has explicitly locked a target build, never
     // recommend a position whose hypothetical count would exceed the locked
-    // build's count for that position.
-    if (lockedCounts && hypotheticalCounts[pos] > lockedCounts[pos]) continue;
+    // build's count for that position. Surface the exclusion so the UI can
+    // explain why the position is missing from recommendations.
+    if (lockedCounts && hypotheticalCounts[pos] > lockedCounts[pos]) {
+      const lockedCount = lockedCounts[pos];
+      const currentCount = counts[pos];
+      const noun = lockedCount === 1 ? `${pos}` : `${pos}s`;
+      lockedExclusions.push({
+        position: pos,
+        lockedBuild: committedTarget ?? "",
+        lockedCount,
+        currentCount,
+        reason:
+          `Capped by your locked ${committedTarget ?? "build"} ` +
+          `(already have ${currentCount} ${noun}). Unlock to consider.`,
+      });
+      continue;
+    }
     // Hard-filter: if a plan forbids this position before round R (e.g. Late QB,
     // Zero RB, Punt TE), exclude the option in those rounds.
     const earliest = manualEarliestRound[pos];
@@ -1188,5 +1214,6 @@ export function computeLiveAdvisor(
     sampleTooSmall,
     lotteryBuild,
     manualWarning,
+    lockedExclusions,
   };
 }

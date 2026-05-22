@@ -325,6 +325,15 @@ export type LiveAdvisorResponse = {
   sampleTooSmall: boolean;
   lotteryBuild: LiveAdvisorRecommendedBuild | null;
   manualWarning: string | null;
+  lockedExclusions: LiveAdvisorLockedExclusion[];
+};
+
+export type LiveAdvisorLockedExclusion = {
+  position: "QB" | "RB" | "WR" | "TE";
+  lockedBuild: string;
+  lockedCount: number;
+  currentCount: number;
+  reason: string;
 };
 
 function constraintsKey(c: ManualConstraints | null | undefined): string {
