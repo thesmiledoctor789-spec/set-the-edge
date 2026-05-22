@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect } from "react";
 import { useLiveAdvisor } from "@/hooks/use-draft-api";
 import { useDraft } from "@/context/DraftContext";
 import type { ManualConstraints } from "@/context/DraftContext";
@@ -141,7 +141,19 @@ function PickOptionCard({ opt, isBest }: { opt: LiveAdvisorNextPickOption; isBes
 
 // ─── Top Builds Panel ────────────────────────────────────────────────────────
 
-function TopBuildsPanel({ builds, maxBuilds }: { builds: LiveAdvisorRecommendedBuild[] | undefined; maxBuilds: number }) {
+function TopBuildsPanel({
+  builds,
+  maxBuilds,
+  targetBuild,
+  onLock,
+  onUnlock,
+}: {
+  builds: LiveAdvisorRecommendedBuild[] | undefined;
+  maxBuilds: number;
+  targetBuild: string | null;
+  onLock: (build: string) => void;
+  onUnlock: () => void;
+}) {
   if (!builds || builds.length === 0) return null;
 
   return (
@@ -188,9 +200,30 @@ function TopBuildsPanel({ builds, maxBuilds }: { builds: LiveAdvisorRecommendedB
                     <p className="text-[10px] text-muted-foreground/50">{build.teams.toLocaleString()} past teams used this build</p>
                   </div>
                 </div>
-                {complete && (
-                  <CheckCircle2 className="w-5 h-5 text-success shrink-0" />
-                )}
+                <div className="flex items-center gap-2 shrink-0">
+                  {complete && (
+                    <CheckCircle2 className="w-5 h-5 text-success" />
+                  )}
+                  {targetBuild === build.build ? (
+                    <button
+                      onClick={onUnlock}
+                      data-testid={`btn-unlock-build-${build.build}`}
+                      className="flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider px-2 py-1 rounded-md border border-primary/40 bg-primary/15 text-primary hover:bg-primary/25 transition-colors"
+                    >
+                      <Lock className="w-3 h-3" />
+                      Locked
+                    </button>
+                  ) : (
+                    <button
+                      onClick={() => onLock(build.build)}
+                      data-testid={`btn-lock-build-${build.build}`}
+                      className="flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider px-2 py-1 rounded-md border border-border/60 bg-background/60 text-muted-foreground hover:text-foreground hover:border-border transition-colors"
+                    >
+                      <Lock className="w-3 h-3" />
+                      Lock
+                    </button>
+                  )}
+                </div>
               </div>
 
               <div className="flex items-center gap-2 flex-wrap">
@@ -562,33 +595,11 @@ export function LiveAdvisorPanel() {
   const { data, isLoading, isError } = useLiveAdvisor();
   const [activeTab, setActiveTab] = useState<Tab>("picks");
   const [showLottery, setShowLottery] = useState(false);
-  const hasAutoCommittedRef = useRef(false);
-  const userUnlockedRef = useRef(false);
-
-  // Auto-commit target build exactly once (the first time the server suggests one).
-  // If the user later unlocks, do not re-commit on subsequent responses.
-  useEffect(() => {
-    if (!data?.committedTarget) return;
-    if (userUnlockedRef.current) return;
-    if (hasAutoCommittedRef.current) return;
-    if (targetBuild === null) {
-      hasAutoCommittedRef.current = true;
-      setTargetBuild(data.committedTarget);
-    }
-  }, [data?.committedTarget, targetBuild, setTargetBuild]);
-
-  // When server signals a forced retarget, re-arm auto-commit so the new target locks.
-  useEffect(() => {
-    if (data?.retargeted) {
-      hasAutoCommittedRef.current = false;
-      userUnlockedRef.current = false;
-    }
-  }, [data?.retargeted, data?.committedTarget]);
-
-  const handleUnlockTarget = () => {
-    userUnlockedRef.current = true;
-    setTargetBuild(null);
-  };
+  // Builds are unlocked by default. The user must explicitly click "Lock"
+  // on a top-build card to commit to a target. The server's `committedTarget`
+  // is shown as a suggestion only and never auto-applied.
+  const handleLockBuild = (build: string) => setTargetBuild(build);
+  const handleUnlockTarget = () => setTargetBuild(null);
 
   // Reset lottery reveal when picks/mode change
   useEffect(() => { setShowLottery(false); }, [data?.matchingTeams, advisorMode]);
@@ -881,7 +892,13 @@ export function LiveAdvisorPanel() {
             className="flex flex-col gap-4"
           >
             {!isComposition && (data.topBuilds?.length ?? 0) > 0 ? (
-              <TopBuildsPanel builds={data.topBuilds} maxBuilds={maxBuilds} />
+              <TopBuildsPanel
+                builds={data.topBuilds}
+                maxBuilds={maxBuilds}
+                targetBuild={targetBuild}
+                onLock={handleLockBuild}
+                onUnlock={handleUnlockTarget}
+              />
             ) : data.recommendedBuild ? (
               <BuildTargetPanel build={data.recommendedBuild} />
             ) : (

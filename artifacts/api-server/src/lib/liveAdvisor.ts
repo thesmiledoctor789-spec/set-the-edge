@@ -939,6 +939,21 @@ export function computeLiveAdvisor(
       ?? [...allReachable].sort((a, b) => b.advanceRate - a.advanceRate)[0];
   }
   const committedTarget = committedTargetComp?.build ?? null;
+  // When the user explicitly locked a target build, honor its per-position
+  // counts as ceilings in the per-option loop below. Without this, a
+  // hypothetical pick that exceeds the locked build's count for a position
+  // (e.g. a 3rd TE under a locked 2-6-8-2) silently falls back to a different
+  // reachable build and can still win the recommendation sort — contradicting
+  // the lock the UI is defending.
+  const userLockedTarget = !!targetWanted && !!committedTargetComp;
+  const lockedCounts: Record<Position, number> | null = userLockedTarget
+    ? {
+        QB: committedTargetComp.QB,
+        RB: committedTargetComp.RB,
+        WR: committedTargetComp.WR,
+        TE: committedTargetComp.TE,
+      }
+    : null;
 
   const recommendedBuild =
     (committedTargetComp
@@ -1013,6 +1028,10 @@ export function computeLiveAdvisor(
     // Hard-filter: if taking this position would breach a manual ceiling, exclude.
     const ceil = manualCeilings[pos];
     if (typeof ceil === "number" && hypotheticalCounts[pos] > ceil) continue;
+    // Hard-filter: if the user has explicitly locked a target build, never
+    // recommend a position whose hypothetical count would exceed the locked
+    // build's count for that position.
+    if (lockedCounts && hypotheticalCounts[pos] > lockedCounts[pos]) continue;
     // Hard-filter: if a plan forbids this position before round R (e.g. Late QB,
     // Zero RB, Punt TE), exclude the option in those rounds.
     const earliest = manualEarliestRound[pos];
