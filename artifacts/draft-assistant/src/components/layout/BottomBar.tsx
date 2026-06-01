@@ -34,6 +34,11 @@ const PATCH_NOTES: PatchCategory[] = [
         version: "0.6",
         date: "June 1, 2026",
         notes: [
+          "Added automatic and manual modes for locking in your roster build",
+          "Smarter recommendation logic: every pick option stays visible with consistent, honest advance rates",
+          "Added confidence signals so you can see how strong each recommendation is",
+          "The advisor now explains which positions your locked build rules out",
+          "Various bug fixes and reliability improvements",
           "The assistant now opens from the new DraftEdge home screen",
           "Added a Back button to return to the home screen from any tool",
           "Cleaned up wording throughout the tool",
