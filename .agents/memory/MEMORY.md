@@ -1,0 +1,1 @@
+- [Live advisor option↔headline consistency](live-advisor-option-consistency.md) — per-option AR must reuse the post-pick headline computation, never a separate cohort, or rates diverge.

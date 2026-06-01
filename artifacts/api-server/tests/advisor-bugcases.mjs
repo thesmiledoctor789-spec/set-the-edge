@@ -230,6 +230,56 @@ function assert(cond, msg) {
     `still returns nextPickOptions via fallback (got ${infeasible.nextPickOptions?.length})`,
   );
 
+  // ── Task #33 Case A: every position stays visible in auto mode ────────────
+  // The old pace guardrail hard-excluded off-pace positions (e.g. a 2nd TE).
+  // Auto mode must now always surface all four positions, even at a low AR.
+  console.log("Task33 A — auto mode keeps all four positions visible (WR-TE @ R3)");
+  const allVisible = await call({
+    picks: [{ position: "WR", round: 1 }, { position: "TE", round: 2 }],
+    currentRound: 3, totalRounds: 18, mode: "auto",
+  });
+  for (const pos of ["QB", "RB", "WR", "TE"]) {
+    assert(
+      !!allVisible.nextPickOptions.find(o => o.position === pos),
+      `${pos} option present (no position hidden by guardrail)`,
+    );
+  }
+
+  // ── Task #33 Case B: off-meta extra QB/TE never ranks Best ────────────────
+  // After WR-TE-QB-WR-QB-WR, a 3rd QB must not be the Best option — the honest
+  // consistent-headline score reflects the lower AR of 3+ QB rosters.
+  console.log("Task33 B — extra QB does not rank Best (WR-TE-QB-WR-QB-WR @ R7)");
+  const extraQb = await call({
+    picks: [
+      { position: "WR", round: 1 }, { position: "TE", round: 2 },
+      { position: "QB", round: 3 }, { position: "WR", round: 4 },
+      { position: "QB", round: 5 }, { position: "WR", round: 6 },
+    ],
+    currentRound: 7, totalRounds: 18, mode: "auto",
+  });
+  const extraQbBest = extraQb.nextPickOptions.find(o => o.label === "Best")?.position;
+  assert(extraQbBest !== "QB", `Best is ${extraQbBest ?? "none"} (must not be a 3rd QB)`);
+
+  // ── Task #33 Case C: option AR == post-pick headline AR (continuity) ──────
+  // The RB option's advertised AR at R7 must equal the headline AR shown after
+  // actually committing RB at R7 (queried as the R8 state). This is the
+  // discontinuity the consistent-headline scoring eliminates.
+  console.log("Task33 C — option AR equals post-pick headline AR (continuity)");
+  const rbOption = extraQb.nextPickOptions.find(o => o.position === "RB");
+  const afterRb = await call({
+    picks: [
+      { position: "WR", round: 1 }, { position: "TE", round: 2 },
+      { position: "QB", round: 3 }, { position: "WR", round: 4 },
+      { position: "QB", round: 5 }, { position: "WR", round: 6 },
+      { position: "RB", round: 7 },
+    ],
+    currentRound: 8, totalRounds: 18, mode: "auto",
+  });
+  assert(
+    !!rbOption && Math.abs(rbOption.advanceRate - afterRb.currentAdvanceRate) < 0.01,
+    `RB option AR=${rbOption?.advanceRate} == post-pick headline AR=${afterRb.currentAdvanceRate}`,
+  );
+
   // ── Malformed inputs handled gracefully (no 5xx) ─────────────────────────
   console.log("Malformed inputs — server responds without crashing");
   const malformedCases = [

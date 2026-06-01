@@ -18,34 +18,6 @@ import {
 } from "./filterEngine.js";
 import { getCompositions } from "./bbmLookup.js";
 
-// ─── Advancing-team position mix (computed once at module load) ──────────────
-// Weighted by (teams × advance_rate): the position-count vector that
-// best characterises advancing teams across the historical field. Used by
-// the pace guardrail in the per-option loop.
-function computeAdvancingMix(): Record<Position, number> {
-  let totalW = 0;
-  const acc: Record<Position, number> = { QB: 0, RB: 0, WR: 0, TE: 0 };
-  for (const c of getCompositions(100)) {
-    const teams = c.r1_teams ?? 0;
-    const ar    = c.r1_advance_rate ?? 0;
-    const w     = teams * ar;
-    if (w <= 0) continue;
-    totalW   += w;
-    acc.QB   += w * c.QB;
-    acc.RB   += w * c.RB;
-    acc.WR   += w * c.WR;
-    acc.TE   += w * c.TE;
-  }
-  if (totalW <= 0) return { QB: 2, RB: 6, WR: 8, TE: 2 }; // safe canonical fallback
-  return {
-    QB: acc.QB / totalW,
-    RB: acc.RB / totalW,
-    WR: acc.WR / totalW,
-    TE: acc.TE / totalW,
-  };
-}
-const ADVANCING_MIX: Record<Position, number> = computeAdvancingMix();
-
 // ─── Constants ───────────────────────────────────────────────────────────────
 
 const BASELINE                = 16.67;
@@ -55,20 +27,6 @@ const OPT_FLOOR               = 1_000;   // minimum teams for per-option AR
 const ROUND_SPECIFIC_MAX      = 12;
 const GENERIC_FILTER_MIN_PICKS = 8;      // don't enter generic mode before this many picks
 const BEST_LABEL_MIN_SAMPLE_RATIO = 0.12; // option needs ≥12% of max-sample option to qualify for "Best"
-
-// ── Position-pace guardrail (auto-mode option filter) ────────────────────────
-// In unconstrained auto mode (no manual plan, no locked target), refuse to
-// recommend a position whose hypothetical count after this pick would put the
-// drafter dramatically ahead of the typical advancing-team pace. Without this,
-// cohort selection bias inflates the per-option AR for unusually-early
-// stacking (e.g. WR-TE-TE-by-R3 inherits the elite-TE survivorship premium
-// from teams that historically chased Kelce/Andrews early), and the engine
-// recommends a 2nd TE in R3 even though the addressable build space for
-// 2+ TE rosters is small and lower-EV on average.
-// First picks at each position are exempt (we never block "the first QB ever"
-// or similar). The threshold trips when hypothetical count divided by the
-// pace-prorated typical advancing count exceeds PACE_THRESHOLD.
-const PACE_THRESHOLD = 3.0;
 
 // Minimum composition requirements — builds must meet all criteria
 const MIN_QB         = 2;
@@ -609,6 +567,44 @@ function computeExpectedAR(
   return totalTeams > 0 ? weightedAR / totalTeams : 0;
 }
 
+// Reproduces the post-pick headline AR computation (see "Headline rate" below)
+// for an arbitrary pick list. Using this for both the headline and each per-option
+// score guarantees the option card AR equals the headline the drafter sees *after*
+// committing that pick — eliminating the option↔headline discontinuity — and keeps
+// the rate honest by scoring over the same broadened cohort the headline uses
+// (rather than a survivor-biased "[reliableConds + one hypothetical condition]" pool).
+function computeConsistentHeadlineAR(
+  picks: PickForFilter[],
+  counts: Record<Position, number>,
+  totalRounds: number,
+  seasons?: string[],
+): number {
+  if (picks.length === 0) return BASELINE;
+  const {
+    conditions: relConds,
+    firstOnlyConditions: foConds,
+    smartConditions: smConds,
+  } = getReliableConditions(picks, seasons);
+  const { conditions: persConds, rate: persRate } = getPersonalizedConditions(picks, seasons);
+
+  const compBaseConds = persConds.length > 0 ? persConds : relConds;
+  const topComps = applyFiltersWithCompositions(compBaseConds, seasons).topCompositions;
+
+  const fallbackConds =
+    foConds.length > 0 ? foConds
+    : smConds.length > 0 ? smConds
+    : relConds.length > 0 ? relConds
+    : null;
+  const fbComps = fallbackConds
+    ? applyFiltersWithCompositions(fallbackConds, seasons).topCompositions
+    : [];
+
+  const eAR = computeExpectedAR(topComps, counts, totalRounds);
+  return eAR > 0
+    ? eAR
+    : (computeExpectedAR(fbComps, counts, totalRounds) || persRate);
+}
+
 // Highest single-AR achievable build — used for the "Lottery Ticket" feature
 // when the personalized cohort sample is too thin for stable averaging.
 function findLotteryBuild(
@@ -1104,17 +1100,12 @@ export function computeLiveAdvisor(
     // Zero RB, Punt TE), exclude the option in those rounds.
     const earliest = manualEarliestRound[pos];
     if (typeof earliest === "number" && currentRound < earliest) continue;
-    // Hard-filter: pace guardrail (auto mode, no lock, no manual plan).
-    // The first pick at each position is always exempt; from the 2nd onward,
-    // reject options whose hypothetical count is dramatically ahead of the
-    // typical advancing-team pace. See PACE_THRESHOLD comment for rationale.
-    if (!effectivePredicate && !lockedCounts && hypotheticalCounts[pos] >= 2) {
-      const expectedByPace = ADVANCING_MIX[pos] * (currentRound / totalRounds);
-      if (expectedByPace > 0) {
-        const paceRatio = hypotheticalCounts[pos] / expectedByPace;
-        if (paceRatio > PACE_THRESHOLD) continue;
-      }
-    }
+    // NOTE: auto mode never hard-excludes a position. Every position the drafter
+    // could realistically take stays visible — even at a poor (honest) AR — so the
+    // option list never hides a legitimate choice. Off-meta picks (e.g. a 2nd QB
+    // or 2nd TE) are kept honest by the consistent-headline scoring below, which
+    // scores them over the same broadened cohort the post-pick headline uses
+    // rather than a survivor-biased early-stacking pool.
     let optTopBuild   = "—";
     let optTopBuildAR = 0;
     let compositionNeeded: Record<Position, number> = { QB: 0, RB: 0, WR: 0, TE: 0 };
@@ -1181,11 +1172,19 @@ export function computeLiveAdvisor(
       };
     }
 
-    // displayRate priority: E[AR] over reachable builds > target-build AR > raw optRate.
-    // E[AR] dampens lottery outliers and makes recommendations stable round-to-round.
-    const displayRate = optExpectedAR > 0
-      ? optExpectedAR
-      : (optTopBuildAR > 0 ? optTopBuildAR : optRate);
+    // displayRate. Whenever no constraint is active (pure auto, or a manual plan
+    // whose constraints matched nothing and fell back to unconstrained), the option
+    // AR is computed exactly like the post-pick headline (consistent-headline scoring),
+    // so the card matches the rate shown after the pick is committed — authoritatively,
+    // with no legacy fallback that could reintroduce the option↔headline discontinuity.
+    // Constrained manual mode and locked-target mode keep their constrained scoring:
+    // E[AR] over reachable builds > target-build AR > raw optRate.
+    const displayRate = (!effectivePredicate && !lockedCounts)
+      ? computeConsistentHeadlineAR(
+          [...picks, { position: pos, round: currentRound }],
+          hypotheticalCounts, totalRounds, seasons,
+        )
+      : (optExpectedAR > 0 ? optExpectedAR : (optTopBuildAR > 0 ? optTopBuildAR : optRate));
 
     rawOptions.push({
       position: pos,
