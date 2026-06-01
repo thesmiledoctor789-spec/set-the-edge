@@ -190,7 +190,7 @@ function DraftHistoryItem({ draft, onDelete }: { draft: LoadedDraft; onDelete: (
   const [arLoading, setArLoading] = useState(false);
 
   const state = draft.state;
-  const build = state ? computeBuild(state.picks) : "—";
+  const build = state ? computeBuild(state.picks) : " ";
   const draftLabel = state ? getDraftLabel(state.picks) : "";
 
   const fetchAr = useCallback(async () => {
@@ -645,7 +645,7 @@ function UnderdogSection() {
       invalidateAdp();
       toast({ title: "Underdog connected", description: `Using your Best Ball ADP (${data.snapshot.playerCount} players).` });
     } catch {
-      setError("Network error — please try again.");
+      setError("Network error. Please try again.");
     } finally {
       setBusy(false);
     }
@@ -695,7 +695,7 @@ function UnderdogSection() {
       invalidateAdp();
       toast({ title: "Underdog connected", description: `Using your Best Ball ADP (${data.snapshot.playerCount} players).` });
     } catch {
-      setError("Network error — please try again.");
+      setError("Network error. Please try again.");
     } finally {
       setBusy(false);
     }
@@ -728,7 +728,7 @@ function UnderdogSection() {
       invalidateAdp();
       toast({ title: "Underdog connected", description: `Using your Best Ball ADP (${data.snapshot.playerCount} players).` });
     } catch {
-      setError("Network error — please try again.");
+      setError("Network error. Please try again.");
     } finally {
       setBusy(false);
     }
@@ -755,7 +755,7 @@ function UnderdogSection() {
       }
       if (res.status === 410 || data?.expired) {
         // Cached credentials timed out — bounce back to the sign-in form.
-        setError(data?.error ?? "Your sign-in attempt has expired — start over with your email and password.");
+        setError(data?.error ?? "Your sign-in attempt has expired. Start over with your email and password.");
         setMfaChallenge(null);
         setMfaCode("");
         setMode("signin");
@@ -785,7 +785,7 @@ function UnderdogSection() {
       setResendCooldown(30);
       setResendInfo("A new verification code is on its way.");
     } catch {
-      setError("Network error — please try again.");
+      setError("Network error. Please try again.");
     } finally {
       setBusy(false);
     }
@@ -812,7 +812,7 @@ function UnderdogSection() {
       invalidateAdp();
       toast({ title: "ADP refreshed", description: `${data.snapshot.playerCount} players from your Underdog account.` });
     } catch {
-      setError("Network error — please try again.");
+      setError("Network error. Please try again.");
     } finally {
       setBusy(false);
     }
@@ -835,7 +835,7 @@ function UnderdogSection() {
       invalidateAdp();
       toast({ title: "Underdog disconnected", description: "Reverted to the shared ADP snapshot." });
     } catch {
-      setError("Network error — please try again.");
+      setError("Network error. Please try again.");
     } finally {
       setBusy(false);
     }
@@ -914,8 +914,8 @@ function UnderdogSection() {
         <div className="space-y-3">
           <p className="text-xs text-muted-foreground/70 leading-relaxed">
             Sign in with the same email and password you use on underdogfantasy.com.
-            We exchange them for a session token on our server and store only the token —
-            your password is never saved.
+            We exchange them for a session token on our server and store only the token.
+            Your password is never saved.
           </p>
           <div className="space-y-2">
             <input

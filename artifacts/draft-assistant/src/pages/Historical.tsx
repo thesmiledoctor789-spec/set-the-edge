@@ -125,8 +125,8 @@ export function Historical() {
               <p className="text-muted-foreground">
                 {isLoading ? "Loading..." : (
                   <>
-                    <strong className="text-foreground">{totalTeams?.toLocaleString() ?? "—"} teams</strong> from
-                    Underdog's BBM II–V public data. On average, <strong className="text-foreground">1 in 6 teams</strong> makes the playoffs (16.67%).
+                    <strong className="text-foreground">{totalTeams?.toLocaleString() ?? " "} teams</strong> from
+                    Underdog's BBM II V public data. On average, <strong className="text-foreground">1 in 6 teams</strong> makes the playoffs (16.67%).
                   </>
                 )}
               </p>
@@ -169,7 +169,7 @@ export function Historical() {
                   ))}
                 </div>
                 <p className="text-xs text-muted-foreground mt-2 max-w-2xl">
-                  Source: Underdog Best Ball Mania public data (BBM II–V, 2021–2024).
+                  Source: Underdog Best Ball Mania public data (BBM II V, 2021 2024).
                 </p>
               </div>
 
@@ -186,7 +186,7 @@ export function Historical() {
                       <div key={key} className="glass-panel rounded-2xl p-4 border border-primary/10">
                         <p className="text-xs text-muted-foreground uppercase tracking-wider mb-1">{seasonMeta?.label} ({seasonMeta?.year})</p>
                         <p className="text-2xl font-display font-bold text-foreground">
-                          {summary?.totalTeams?.toLocaleString() ?? "—"}
+                          {summary?.totalTeams?.toLocaleString() ?? " "}
                         </p>
                         <p className="text-xs text-muted-foreground mt-0.5">teams · 1 in 6 advance</p>
                       </div>
@@ -196,7 +196,7 @@ export function Historical() {
                     <div className="glass-panel rounded-2xl p-4 border border-primary/20 bg-primary/5">
                       <p className="text-xs text-muted-foreground uppercase tracking-wider mb-1">Combined Total</p>
                       <p className="text-2xl font-display font-bold text-primary">
-                        {totalTeams?.toLocaleString() ?? "—"}
+                        {totalTeams?.toLocaleString() ?? " "}
                       </p>
                       <p className="text-xs text-muted-foreground mt-0.5">across {selectedSeasons.length} seasons</p>
                     </div>
@@ -212,7 +212,7 @@ export function Historical() {
                       <Target className="w-5 h-5 text-accent" /> Playoff Rate by Position and Round
                     </CardTitle>
                     <CardDescription>
-                      {isAllSelected ? "Combined BBM II–V" : selectedSeasons.map(k => ({ BBM2: "BBM II", BBM3: "BBM III", BBM4: "BBM IV", BBM5: "BBM V" }[k])).join(" + ")}. Shows what % of teams that picked each position in a given round made the playoffs.
+                      {isAllSelected ? "Combined BBM II V" : selectedSeasons.map(k => ({ BBM2: "BBM II", BBM3: "BBM III", BBM4: "BBM IV", BBM5: "BBM V" }[k])).join(" + ")}. Shows what % of teams that picked each position in a given round made the playoffs.
                       {selectedSeasons.length > 1 && " (weighted average across selected seasons)"}
                     </CardDescription>
                   </CardHeader>
@@ -228,7 +228,7 @@ export function Historical() {
                         <Tooltip
                           cursor={{ fill: 'hsl(var(--secondary))' }}
                           contentStyle={{ backgroundColor: 'hsl(var(--card))', borderColor: 'hsl(var(--border))', borderRadius: '8px' }}
-                          formatter={(v: number, name: string) => [`${v?.toFixed(1) ?? '—'}% made playoffs`, name]}
+                          formatter={(v: number, name: string) => [`${v?.toFixed(1) ?? ' '}% made playoffs`, name]}
                         />
                         <Legend />
                         {POSITIONS.map(pos => (

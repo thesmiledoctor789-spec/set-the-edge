@@ -31,6 +31,15 @@ const PATCH_NOTES: PatchCategory[] = [
     category: "Best Ball Assistant",
     entries: [
       {
+        version: "0.6",
+        date: "June 1, 2026",
+        notes: [
+          "The assistant now opens from the new DraftEdge home screen",
+          "Added a Back button to return to the home screen from any tool",
+          "Cleaned up wording throughout the tool",
+        ],
+      },
+      {
         version: "0.5",
         date: "May 16, 2026",
         notes: [
@@ -131,7 +140,7 @@ export function BottomBar() {
       setSent(true);
       setMessage("");
     } catch {
-      setError("Failed to send — please try again.");
+      setError("Failed to send. Please try again.");
     } finally {
       setSending(false);
     }
@@ -235,7 +244,7 @@ export function BottomBar() {
             </div>
           ) : (
             <div className="space-y-3">
-              <p className="text-xs text-muted-foreground">Bug reports, suggestions, anything — I read every one.</p>
+              <p className="text-xs text-muted-foreground">Bug reports, suggestions, anything. I read every one.</p>
               <textarea
                 value={message}
                 onChange={(e) => setMessage(e.target.value)}

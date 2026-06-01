@@ -65,7 +65,7 @@ export function AdpSourceBadge() {
           <span>
             ADP: <span className="font-semibold">{pretty}</span> · updated {ageText}
             {stale && data.ageDays !== null && (
-              <span className="ml-1">({Math.round(data.ageDays)}d — stale)</span>
+              <span className="ml-1">({Math.round(data.ageDays)}d stale)</span>
             )}
           </span>
           <Info className="w-3 h-3 opacity-60" />
@@ -75,21 +75,21 @@ export function AdpSourceBadge() {
         <div className="space-y-2">
           <p className="font-semibold text-sm text-foreground">Where these picks come from</p>
           <p className="text-muted-foreground">
-            Recommendations are ranked using the ADP source shown above. Sources can disagree —
-            especially in the mid/late rounds — so it helps to know which feed is driving the
+            Recommendations are ranked using the ADP source shown above. Sources can disagree,
+            especially in the mid/late rounds, so it helps to know which feed is driving the
             advice.
           </p>
           <ul className="text-muted-foreground space-y-1 pl-3 list-disc">
             <li>
-              <span className="text-foreground font-medium">Underdog Best Ball (your account)</span> —
+              <span className="text-foreground font-medium">Underdog Best Ball (your account)</span>:
               your real ADP, pulled live from Underdog.
             </li>
             <li>
-              <span className="text-foreground font-medium">Underdog Best Ball (shared snapshot)</span> —
+              <span className="text-foreground font-medium">Underdog Best Ball (shared snapshot)</span>:
               a curated Underdog snapshot we refresh server-side.
             </li>
             <li>
-              <span className="text-foreground font-medium">FantasyCalc consensus</span> — a
+              <span className="text-foreground font-medium">FantasyCalc consensus</span>: a
               cross-platform consensus blend, useful as a sanity check.
             </li>
           </ul>

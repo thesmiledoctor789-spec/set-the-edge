@@ -198,7 +198,7 @@ function LockedExclusionRow({
         <Lock className="w-3 h-3 text-muted-foreground/60 shrink-0" />
         <p className="text-[11px] text-muted-foreground/80 leading-snug truncate">
           <span className={`font-bold ${posTextColor(exclusion.position)}`}>{exclusion.position}</span>
-          {" — "}
+          {": "}
           {exclusion.reason}
         </p>
       </div>
@@ -236,7 +236,7 @@ function TopBuildsPanel({
       <div className="rounded-xl bg-secondary/40 border border-border/60 px-4 py-2.5 flex items-center gap-2.5">
         <Shuffle className="w-4 h-4 text-primary shrink-0" />
         <p className="text-xs text-muted-foreground leading-relaxed">
-          Based on your picks so far — here are the best roster builds to aim for:
+          Based on your picks so far, here are the best roster builds to aim for:
         </p>
       </div>
 
@@ -344,7 +344,7 @@ function BuildTargetPanel({ build, autoLocked }: { build: LiveAdvisorRecommended
         >
           <Lock className="w-4 h-4 text-primary shrink-0" />
           <p className="text-[11px] text-foreground/80 leading-snug">
-            <span className="font-bold text-primary">Locked in.</span> Only one viable build remains from here — your target is set automatically.
+            <span className="font-bold text-primary">Locked in.</span> Only one viable build remains from here. Your target is set automatically.
           </p>
         </div>
       )}
@@ -450,7 +450,7 @@ function RangeStepper({
   onChange: (v: number | undefined) => void;
   testid: string;
 }) {
-  const display = value ?? "—";
+  const display = value ?? " ";
   const dec = () => {
     if (value === undefined) return;
     const next = value - 1;
@@ -476,7 +476,7 @@ function RangeStepper({
 function PosStepper({
   pos, label, value, min, max, onChange,
 }: { pos: Pos; label: string; value: number | undefined; min: number; max: number; onChange: (v: number | undefined) => void }) {
-  const display = value ?? "—";
+  const display = value ?? " ";
   const dec = () => {
     if (value === undefined) return;
     const next = value - 1;
@@ -834,7 +834,7 @@ export function LiveAdvisorPanel() {
             <div className="flex-1 min-w-0">
               <p className="text-xs text-yellow-100/90 font-semibold mb-0.5">Small sample size</p>
               <p className="text-[11px] text-muted-foreground/80 leading-snug">
-                Only {data.buildMatchingTeams.toLocaleString()} historical teams hit a comparable build. Per-position picks are noisy — focus on which build to aim for instead.
+                Only {data.buildMatchingTeams.toLocaleString()} historical teams hit a comparable build. Per-position picks are noisy, so focus on which build to aim for instead.
               </p>
             </div>
           </div>
@@ -857,7 +857,7 @@ export function LiveAdvisorPanel() {
               >
                 <Sparkles className="w-4 h-4 text-primary shrink-0 mt-0.5" />
                 <p className="text-[11px] text-foreground/80 leading-snug">
-                  You're following a <span className="font-bold text-primary">lottery ticket</span> — only one build
+                  You're following a <span className="font-bold text-primary">lottery ticket</span>: only one build
                   (<span className="font-semibold text-foreground">{lottery.build}</span>, {lottery.advanceRate.toFixed(1)}%)
                   remains from a thin sample. It's a high-variance path, not a safe favorite.
                 </p>
@@ -998,7 +998,7 @@ export function LiveAdvisorPanel() {
               <div className="rounded-xl bg-secondary/40 border border-border/60 px-4 py-2 flex items-center gap-2">
                 <Shuffle className="w-3.5 h-3.5 text-muted-foreground/60 shrink-0" />
                 <p className="text-xs text-muted-foreground/70">
-                  Smaller sample — see Roster Target for your personalized build goal.
+                  Smaller sample. See Roster Target for your personalized build goal.
                 </p>
               </div>
             )}

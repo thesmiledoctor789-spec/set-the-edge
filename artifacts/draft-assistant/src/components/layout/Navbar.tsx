@@ -1,5 +1,5 @@
 import { Link, useLocation } from "wouter";
-import { History, Home, Trash2, User } from "lucide-react";
+import { ArrowLeft, History, Home, Trash2, User } from "lucide-react";
 import { useDraft } from "@/context/DraftContext";
 import { useUser } from "@clerk/react";
 import { cn } from "@/lib/utils";
@@ -101,6 +101,16 @@ export function Navbar() {
             </button>
           )}
         </div>
+      </div>
+      <div className="px-4 sm:px-6 py-2 border-t border-border/30">
+        <Link
+          href="/"
+          className="inline-flex items-center gap-1.5 text-sm font-medium text-muted-foreground hover:text-foreground transition-colors"
+          title="Back to home"
+        >
+          <ArrowLeft className="h-4 w-4" />
+          Back
+        </Link>
       </div>
     </nav>
   );

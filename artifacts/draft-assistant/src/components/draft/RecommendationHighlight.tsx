@@ -14,11 +14,11 @@ function buildRecommendationText(
   const rate = bestOption.advanceRateIfTaken.toFixed(1);
   const delta = bestOption.delta;
   if (delta > 0) {
-    return `${pop} — ${bestOption.position} here advances at ${rate}%, +${delta.toFixed(1)}% above baseline.`;
+    return `${pop}: ${bestOption.position} here advances at ${rate}%, +${delta.toFixed(1)}% above baseline.`;
   } else if (delta < 0) {
-    return `${pop} — ${bestOption.position} here advances at ${rate}%, ${delta.toFixed(1)}% below baseline.`;
+    return `${pop}: ${bestOption.position} here advances at ${rate}%, ${delta.toFixed(1)}% below baseline.`;
   }
-  return `${pop} — ${bestOption.position} here advances at ${rate}%, matching the 16.7% baseline.`;
+  return `${pop}: ${bestOption.position} here advances at ${rate}%, matching the 16.7% baseline.`;
 }
 
 export function RecommendationHighlight() {

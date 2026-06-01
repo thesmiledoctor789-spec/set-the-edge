@@ -80,7 +80,7 @@ export function ScenarioPreview() {
             );
           })}
           <p className="text-[10px] text-muted-foreground/50 pt-1 text-right">
-            Baseline {TRUE_BASELINE.toFixed(2)}% · min 200 teams · BBM II–V
+            Baseline {TRUE_BASELINE.toFixed(2)}% · min 200 teams · BBM II V
           </p>
         </div>
       )}
