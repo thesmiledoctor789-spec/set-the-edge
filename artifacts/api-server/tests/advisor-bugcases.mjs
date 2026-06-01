@@ -280,6 +280,47 @@ function assert(cond, msg) {
     `RB option AR=${rbOption?.advanceRate} == post-pick headline AR=${afterRb.currentAdvanceRate}`,
   );
 
+  // ── Per-pick confidence signal ───────────────────────────────────────────
+  // Early picks rest on huge cohorts → every option should read "high".
+  console.log("Confidence A — early picks read high (WR-RB @ R3)");
+  const earlyConf = await call({
+    picks: [{ position: "WR", round: 1 }, { position: "RB", round: 2 }],
+    currentRound: 3, totalRounds: 18, mode: "auto",
+  });
+  assert(
+    earlyConf.nextPickOptions.every(o => o.confidence === "high"),
+    `all early options high (got ${earlyConf.nextPickOptions.map(o => o.confidence).join(",")})`,
+  );
+
+  // When the build cohort is too thin to trust per-position rates, every
+  // option must be flagged "low" — even ones whose raw sampleSize is large
+  // (a population-fallback artifact would otherwise mislead as "high").
+  console.log("Confidence B — sampleTooSmall forces all options low");
+  const thinConf = await call({
+    picks: [
+      { position: "WR", round: 1 }, { position: "TE", round: 2 },
+      { position: "QB", round: 3 }, { position: "WR", round: 4 },
+      { position: "QB", round: 5 }, { position: "WR", round: 6 },
+      { position: "TE", round: 7 },
+    ],
+    currentRound: 8, totalRounds: 18, mode: "auto",
+  });
+  if (thinConf.sampleTooSmall) {
+    assert(
+      thinConf.nextPickOptions.every(o => o.confidence === "low"),
+      `all options low when sampleTooSmall (got ${thinConf.nextPickOptions.map(o => o.confidence).join(",")})`,
+    );
+  } else {
+    console.log("  (skipped — scenario not sampleTooSmall in current data)");
+  }
+
+  // autoLocked is exposed and stays false while multiple builds remain viable.
+  console.log("AutoLock — false while >1 build viable");
+  assert(
+    typeof earlyConf.autoLocked === "boolean" && earlyConf.autoLocked === false,
+    `autoLocked is false early (got ${earlyConf.autoLocked})`,
+  );
+
   // ── Malformed inputs handled gracefully (no 5xx) ─────────────────────────
   console.log("Malformed inputs — server responds without crashing");
   const malformedCases = [

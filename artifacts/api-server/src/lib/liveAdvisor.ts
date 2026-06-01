@@ -28,6 +28,16 @@ const ROUND_SPECIFIC_MAX      = 12;
 const GENERIC_FILTER_MIN_PICKS = 8;      // don't enter generic mode before this many picks
 const BEST_LABEL_MIN_SAMPLE_RATIO = 0.12; // option needs ≥12% of max-sample option to qualify for "Best"
 
+// Per-option confidence tiers — how many historical teams back the AR shown on a
+// pick card. Below MEDIUM the rate rests on a thin history and is flagged as such.
+const OPTION_CONFIDENCE_HIGH   = 15_000;
+const OPTION_CONFIDENCE_MEDIUM = 3_000;
+function sampleConfidence(n: number): PickConfidence {
+  if (n >= OPTION_CONFIDENCE_HIGH)   return "high";
+  if (n >= OPTION_CONFIDENCE_MEDIUM) return "medium";
+  return "low";
+}
+
 // Minimum composition requirements — builds must meet all criteria
 const MIN_QB         = 2;
 const MIN_RB         = 3;
@@ -49,6 +59,7 @@ const KNOWN_ROUND_FIELDS = new Set([
 
 export type FilterMode = "exact" | "smart" | "first-only" | "unconstrained";
 export type PickLabel   = "Best" | "Above Average" | "Average" | "Below Average";
+export type PickConfidence = "low" | "medium" | "high";
 
 export interface NextPickOption {
   position: Position;
@@ -56,6 +67,7 @@ export interface NextPickOption {
   delta: number;           // vs 16.67% baseline
   label: PickLabel;
   sampleSize: number;
+  confidence: PickConfidence; // how thin the history behind this AR is
   topBuild: string;
   topBuildAdvanceRate: number;
   compositionNeeded: { QB: number; RB: number; WR: number; TE: number };
@@ -161,6 +173,7 @@ export interface LiveAdvisorResponse {
   // ── Rework additions ───────────────────────────────────────────────────────
   mode: "auto" | "manual";
   committedTarget: string | null;        // build string the engine is defending
+  autoLocked: boolean;                   // true when only one viable build remains (no user lock needed)
   retargeted: boolean;                   // true if user's previous targetBuild was unreachable
   sampleTooSmall: boolean;               // buildMatchingTeams < MIN_BUILD_TEAMS
   lotteryBuild: RecommendedBuild | null; // highest-AR outlier when sample is thin
@@ -1017,6 +1030,12 @@ export function computeLiveAdvisor(
   );
   const buildMatchingTeams = compResultRaw.count;
 
+  // ── Auto-lock ──
+  // When only one viable build remains reachable, there is nothing left to
+  // choose between — commit to it automatically instead of waiting for the user
+  // to lock it manually later in the draft.
+  const autoLocked = topBuilds.length === 1;
+
   // ── Sample-too-small + lottery ticket ──
   const sampleTooSmall = picks.length > 0 && buildMatchingTeams < MIN_BUILD_TEAMS;
   const lotteryBuild = sampleTooSmall
@@ -1050,6 +1069,7 @@ export function computeLiveAdvisor(
       nextPickOptions: [],
       mode,
       committedTarget,
+      autoLocked,
       retargeted,
       sampleTooSmall,
       lotteryBuild,
@@ -1192,6 +1212,11 @@ export function computeLiveAdvisor(
       delta: parseFloat((displayRate - BASELINE).toFixed(2)),
       label: "Best",
       sampleSize: optCount,
+      // When the build cohort is too thin to trust per-position rates (the UI
+      // already tells the user to pick by build, not by rate), every option's
+      // rate rests on a thin history — flag it low regardless of the raw
+      // optCount, which in this regime can be a population-fallback artifact.
+      confidence: sampleTooSmall ? "low" : sampleConfidence(optCount),
       topBuild: optTopBuild,
       topBuildAdvanceRate: optTopBuildAR,
       compositionNeeded,
@@ -1262,6 +1287,7 @@ export function computeLiveAdvisor(
     nextPickOptions: rawOptions,
     mode,
     committedTarget,
+    autoLocked,
     retargeted,
     sampleTooSmall,
     lotteryBuild,

@@ -271,6 +271,7 @@ export type LiveAdvisorNextPickOption = {
   delta: number;       // vs 16.67% baseline
   label: "Best" | "Above Average" | "Average" | "Below Average";
   sampleSize: number;
+  confidence: "low" | "medium" | "high";
   topBuild: string;
   topBuildAdvanceRate: number;
   compositionNeeded: { QB: number; RB: number; WR: number; TE: number };
@@ -321,6 +322,7 @@ export type LiveAdvisorResponse = {
   nextPickOptions: LiveAdvisorNextPickOption[];
   mode: AdvisorMode;
   committedTarget: string | null;
+  autoLocked: boolean;
   retargeted: boolean;
   sampleTooSmall: boolean;
   lotteryBuild: LiveAdvisorRecommendedBuild | null;

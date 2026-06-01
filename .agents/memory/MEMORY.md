@@ -1,1 +1,2 @@
-- [Live advisor option↔headline consistency](live-advisor-option-consistency.md) — per-option AR must reuse the post-pick headline computation, never a separate cohort, or rates diverge.
+- [Live advisor option↔headline consistency](live-advisor-option-consistency.md) — per-option AR must mirror the post-pick headline path, not score over an ad-hoc cohort.
+- [Live advisor confidence signal](live-advisor-confidence-signal.md) — per-pick confidence is sample-size based but forced low in the thin-cohort regime; auto-lock to one build is rare and must defer to manual locks.

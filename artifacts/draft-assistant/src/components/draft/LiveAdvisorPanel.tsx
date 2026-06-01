@@ -59,6 +59,34 @@ function buildNeededStr(c: { QB: number; RB: number; WR: number; TE: number }) {
   return parts.join(", ") || "Complete";
 }
 
+// ─── Confidence Badge ─────────────────────────────────────────────────────────
+
+function confidenceMeta(confidence: "low" | "medium" | "high") {
+  switch (confidence) {
+    case "low":
+      return { label: "Thin history",    cls: "bg-yellow-500/10 text-yellow-400 border-yellow-500/30", Icon: AlertTriangle };
+    case "medium":
+      return { label: "Limited history", cls: "bg-secondary text-muted-foreground border-border",        Icon: AlertTriangle };
+    default:
+      return { label: "Well sampled",    cls: "bg-success/10 text-success border-success/25",            Icon: CheckCircle2 };
+  }
+}
+
+function ConfidenceBadge({ confidence, sampleSize }: { confidence: "low" | "medium" | "high"; sampleSize: number }) {
+  const meta = confidenceMeta(confidence);
+  const Icon = meta.Icon;
+  return (
+    <span
+      title={`${sampleSize.toLocaleString()} comparable historical teams back this rate`}
+      data-testid={`confidence-${confidence}`}
+      className={`flex items-center gap-1 text-[9px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded-md border shrink-0 ${meta.cls}`}
+    >
+      <Icon className="w-2.5 h-2.5" />
+      {meta.label}
+    </span>
+  );
+}
+
 // ─── Pick Option Card ─────────────────────────────────────────────────────────
 
 function PickOptionCard({ opt, isBest }: { opt: LiveAdvisorNextPickOption; isBest: boolean }) {
@@ -119,12 +147,15 @@ function PickOptionCard({ opt, isBest }: { opt: LiveAdvisorNextPickOption; isBes
         </div>
       )}
 
-      {/* Still need */}
-      <div className="flex items-center gap-1.5 min-w-0">
-        <Layers className="w-3 h-3 text-muted-foreground/50 shrink-0" />
-        <span className="text-[10px] text-muted-foreground/70 truncate">
-          Still need: <span className="text-foreground/80 font-semibold">{buildNeededStr(opt.compositionNeeded)}</span>
-        </span>
+      {/* Still need + confidence */}
+      <div className="flex items-center justify-between gap-2 min-w-0">
+        <div className="flex items-center gap-1.5 min-w-0">
+          <Layers className="w-3 h-3 text-muted-foreground/50 shrink-0" />
+          <span className="text-[10px] text-muted-foreground/70 truncate">
+            Still need: <span className="text-foreground/80 font-semibold">{buildNeededStr(opt.compositionNeeded)}</span>
+          </span>
+        </div>
+        <ConfidenceBadge confidence={opt.confidence} sampleSize={opt.sampleSize} />
       </div>
 
       {/* Reason */}
@@ -295,7 +326,7 @@ function TopBuildsPanel({
 
 // ─── Build Target Panel ───────────────────────────────────────────────────────
 
-function BuildTargetPanel({ build }: { build: LiveAdvisorRecommendedBuild }) {
+function BuildTargetPanel({ build, autoLocked }: { build: LiveAdvisorRecommendedBuild; autoLocked?: boolean }) {
   const positions: Array<{ pos: keyof typeof build.targetCounts; color: string }> = [
     { pos: "QB", color: "text-violet-400" },
     { pos: "RB", color: "text-green-400" },
@@ -305,6 +336,19 @@ function BuildTargetPanel({ build }: { build: LiveAdvisorRecommendedBuild }) {
 
   return (
     <div className="glass-panel rounded-2xl p-5 flex flex-col gap-5">
+      {/* Auto-lock banner */}
+      {autoLocked && (
+        <div
+          className="rounded-xl border border-primary/30 bg-primary/5 px-3 py-2.5 flex items-center gap-2"
+          data-testid="banner-auto-locked"
+        >
+          <Lock className="w-4 h-4 text-primary shrink-0" />
+          <p className="text-[11px] text-foreground/80 leading-snug">
+            <span className="font-bold text-primary">Locked in.</span> Only one viable build remains from here — your target is set automatically.
+          </p>
+        </div>
+      )}
+
       {/* Build header */}
       <div className="flex items-start justify-between gap-4">
         <div>
@@ -742,6 +786,15 @@ export function LiveAdvisorPanel() {
             </button>
           </div>
         )}
+        {data.autoLocked && !targetBuild && !data.retargeted && data.committedTarget && (
+          <div
+            className="flex items-center gap-1.5 text-[10px] text-muted-foreground/70 ml-auto"
+            data-testid="indicator-auto-locked"
+          >
+            <Lock className="w-3 h-3 text-primary" />
+            Auto-locked: <span className="font-bold text-foreground">{data.committedTarget}</span>
+          </div>
+        )}
       </div>
 
       {/* ── Re-target banner ── */}
@@ -797,7 +850,19 @@ export function LiveAdvisorPanel() {
             </div>
           )}
           {lottery && (
-            showLottery ? (
+            data.autoLocked ? (
+              <div
+                className="rounded-xl border border-primary/30 bg-primary/5 px-3 py-2.5 flex items-start gap-2"
+                data-testid="note-lottery-followed"
+              >
+                <Sparkles className="w-4 h-4 text-primary shrink-0 mt-0.5" />
+                <p className="text-[11px] text-foreground/80 leading-snug">
+                  You're following a <span className="font-bold text-primary">lottery ticket</span> — only one build
+                  (<span className="font-semibold text-foreground">{lottery.build}</span>, {lottery.advanceRate.toFixed(1)}%)
+                  remains from a thin sample. It's a high-variance path, not a safe favorite.
+                </p>
+              </div>
+            ) : showLottery ? (
               <div className="rounded-xl border border-primary/30 bg-primary/5 px-3 py-2.5 flex items-center justify-between" data-testid="card-lottery-build">
                 <div className="flex items-center gap-2">
                   <Sparkles className="w-4 h-4 text-primary" />
@@ -973,7 +1038,7 @@ export function LiveAdvisorPanel() {
             exit={{ opacity: 0, y: -4 }}
             className="flex flex-col gap-4"
           >
-            {!isComposition && (data.topBuilds?.length ?? 0) > 0 ? (
+            {!isComposition && !data.autoLocked && (data.topBuilds?.length ?? 0) > 0 ? (
               <TopBuildsPanel
                 builds={data.topBuilds}
                 maxBuilds={maxBuilds}
@@ -981,8 +1046,11 @@ export function LiveAdvisorPanel() {
                 onLock={handleLockBuild}
                 onUnlock={handleUnlockTarget}
               />
-            ) : data.recommendedBuild ? (
-              <BuildTargetPanel build={data.recommendedBuild} />
+            ) : (data.recommendedBuild ?? data.topBuilds?.[0]) ? (
+              <BuildTargetPanel
+                build={(data.recommendedBuild ?? data.topBuilds[0])!}
+                autoLocked={data.autoLocked && !targetBuild}
+              />
             ) : (
               <div className="glass-panel rounded-2xl p-6 flex flex-col items-center gap-3 text-center">
                 <Target className="w-8 h-8 text-muted-foreground/40" />
