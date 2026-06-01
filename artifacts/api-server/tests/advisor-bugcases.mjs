@@ -280,6 +280,32 @@ function assert(cond, msg) {
     `RB option AR=${rbOption?.advanceRate} == post-pick headline AR=${afterRb.currentAdvanceRate}`,
   );
 
+  // ── Locking the auto-recommended build must NOT re-rank the options ───────
+  // Bug: after WR-TE-WR auto recommends WR toward 2-6-8-2, but locking that same
+  // build flipped Best to TE (locked path scored over a survivor-biased cohort).
+  // Locking the build auto already recommended must leave every option's AR and
+  // the Best pick unchanged.
+  console.log("Lock invariance — locking the recommended build keeps Best stable");
+  const lockPicks = [
+    { position: "WR", round: 1 }, { position: "TE", round: 2 }, { position: "WR", round: 3 },
+  ];
+  const lockAuto = await call({ picks: lockPicks, currentRound: 4, totalRounds: 18, mode: "auto" });
+  const lockTarget = lockAuto.committedTarget || lockAuto.recommendedBuild?.build;
+  const lockLocked = await call({
+    picks: lockPicks, currentRound: 4, totalRounds: 18, mode: "auto", targetBuild: lockTarget,
+  });
+  const autoBest = lockAuto.nextPickOptions.find(o => o.label === "Best")?.position;
+  const lockedBest = lockLocked.nextPickOptions.find(o => o.label === "Best")?.position;
+  assert(
+    !!autoBest && autoBest === lockedBest,
+    `Best stable after locking ${lockTarget} (auto=${autoBest} locked=${lockedBest})`,
+  );
+  const arMatch = lockAuto.nextPickOptions.every(a => {
+    const l = lockLocked.nextPickOptions.find(o => o.position === a.position);
+    return l && Math.abs(a.advanceRate - l.advanceRate) < 0.01;
+  });
+  assert(arMatch, "every option AR identical between auto and locked-same-build");
+
   // ── Per-pick confidence signal ───────────────────────────────────────────
   // Early picks rest on huge cohorts → every option should read "high".
   console.log("Confidence A — early picks read high (WR-RB @ R3)");

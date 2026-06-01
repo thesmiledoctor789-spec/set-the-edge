@@ -1192,14 +1192,20 @@ export function computeLiveAdvisor(
       };
     }
 
-    // displayRate. Whenever no constraint is active (pure auto, or a manual plan
-    // whose constraints matched nothing and fell back to unconstrained), the option
-    // AR is computed exactly like the post-pick headline (consistent-headline scoring),
+    // displayRate. Whenever no *manual* constraint is active, the option AR is
+    // computed exactly like the post-pick headline (consistent-headline scoring),
     // so the card matches the rate shown after the pick is committed — authoritatively,
     // with no legacy fallback that could reintroduce the option↔headline discontinuity.
-    // Constrained manual mode and locked-target mode keep their constrained scoring:
+    // This now also covers locked-target mode (auto + targetBuild): locking a build
+    // must NOT re-rank the options. Locking the very build auto already recommended
+    // used to flip "Best" (e.g. WR→TE) because the locked path scored over the
+    // survivor-biased `reliableConds + hyp` cohort (computeExpectedAR) instead of the
+    // consistent headline. The lock still does its job via the hard cap above
+    // (positions exceeding the locked build's counts are excluded) and via the
+    // committed-target topBuild label — but the surviving options keep their honest,
+    // lock-invariant AR. Only constrained manual mode keeps the constrained scoring:
     // E[AR] over reachable builds > target-build AR > raw optRate.
-    const displayRate = (!effectivePredicate && !lockedCounts)
+    const displayRate = !effectivePredicate
       ? computeConsistentHeadlineAR(
           [...picks, { position: pos, round: currentRound }],
           hypotheticalCounts, totalRounds, seasons,
