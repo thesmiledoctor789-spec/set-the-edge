@@ -1,0 +1,30 @@
+export function BrandLogo({ className }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 40 40" fill="none" className={className} xmlns="http://www.w3.org/2000/svg">
+      <rect width="40" height="40" rx="9" fill="#111111" />
+      <text
+        x="20"
+        y="21"
+        textAnchor="middle"
+        dominantBaseline="central"
+        fontFamily="'Outfit', sans-serif"
+        fontWeight="900"
+        fontStyle="italic"
+        fontSize="21"
+        letterSpacing="-1.5"
+      >
+        <tspan fill="#ffffff">D</tspan>
+        <tspan fill="#FFC21A">E</tspan>
+      </text>
+    </svg>
+  );
+}
+
+export function BrandWordmark({ className }: { className?: string }) {
+  return (
+    <span className={className}>
+      <span className="italic">Draft</span>
+      <span className="italic text-primary">Edge</span>
+    </span>
+  );
+}

@@ -10,54 +10,75 @@ import {
 
 const BASE = import.meta.env.BASE_URL.replace(/\/$/, "");
 
-const PATCH_NOTES: { version: string; date: string; notes: string[] }[] = [
+type PatchEntry = { version: string; date: string; notes: string[] };
+type PatchCategory = { category: string; entries: PatchEntry[] };
+
+const PATCH_NOTES: PatchCategory[] = [
   {
-    version: "0.5",
-    date: "May 16, 2026",
-    notes: [
-      "Swapped WR and TE colors throughout the app",
-      "Pressing Enter on a player search now immediately logs the top result to your team",
-      "Clicking a player in the search dropdown now logs the pick directly, no extra step",
+    category: "General",
+    entries: [
+      {
+        version: "0.6",
+        date: "June 1, 2026",
+        notes: [
+          "Rebranded to DraftEdge with a new home screen for all tools",
+          "Patch notes are now split by tool so updates are easier to follow",
+        ],
+      },
     ],
   },
   {
-    version: "0.4",
-    date: "May 12, 2026",
-    notes: [
-      "Updated ADP and team data for all 388 players",
-      "Stacks tab now correctly detects multi-player team groupings",
-      "Draft history entries now show players last names as the title",
-      "Draft list order is now stable, sorted by start date",
-    ],
-  },
-  {
-    version: "0.3",
-    date: "May 10, 2026",
-    notes: [
-      "Updated player pool and ADP rankings",
-      "Improved recommendation logic to better reflect high-volume draft scenarios",
-      "Simplified language throughout",
-      "Trash icon mid-draft now permanently deletes the draft",
-      "New Home button saves your current draft and returns to setup",
-    ],
-  },
-  {
-    version: "0.2",
-    date: "May 8, 2026",
-    notes: [
-      "Added Account page with exposure, stacks, and draft history",
-      "Cross-device draft sync via cloud save",
-      "Draft position selector on setup screen",
-    ],
-  },
-  {
-    version: "0.1",
-    date: "March 24, 2026",
-    notes: [
-      "Initial release",
-      "Live draft advisor powered by 1.96M historical BBM teams",
-      "Position recommendations with advance rate data",
-      "ADP lookup and player search",
+    category: "Best Ball Assistant",
+    entries: [
+      {
+        version: "0.5",
+        date: "May 16, 2026",
+        notes: [
+          "Swapped WR and TE colors throughout the app",
+          "Pressing Enter on a player search now immediately logs the top result to your team",
+          "Clicking a player in the search dropdown now logs the pick directly, no extra step",
+        ],
+      },
+      {
+        version: "0.4",
+        date: "May 12, 2026",
+        notes: [
+          "Updated ADP and team data for all 388 players",
+          "Stacks tab now correctly detects multi-player team groupings",
+          "Draft history entries now show players last names as the title",
+          "Draft list order is now stable, sorted by start date",
+        ],
+      },
+      {
+        version: "0.3",
+        date: "May 10, 2026",
+        notes: [
+          "Updated player pool and ADP rankings",
+          "Improved recommendation logic to better reflect high-volume draft scenarios",
+          "Simplified language throughout",
+          "Trash icon mid-draft now permanently deletes the draft",
+          "New Home button saves your current draft and returns to setup",
+        ],
+      },
+      {
+        version: "0.2",
+        date: "May 8, 2026",
+        notes: [
+          "Added Account page with exposure, stacks, and draft history",
+          "Cross-device draft sync via cloud save",
+          "Draft position selector on setup screen",
+        ],
+      },
+      {
+        version: "0.1",
+        date: "March 24, 2026",
+        notes: [
+          "Initial release",
+          "Live draft advisor powered by 1.96M historical BBM teams",
+          "Position recommendations with advance rate data",
+          "ADP lookup and player search",
+        ],
+      },
     ],
   },
 ];
@@ -162,21 +183,30 @@ export function BottomBar() {
               Patch Notes
             </DialogTitle>
           </DialogHeader>
-          <div className="space-y-5 max-h-[60vh] overflow-y-auto pr-1">
-            {PATCH_NOTES.map((entry) => (
-              <div key={entry.version}>
-                <div className="flex items-baseline gap-2 mb-1.5">
-                  <span className="text-sm font-bold text-primary">v{entry.version}</span>
-                  <span className="text-xs text-muted-foreground">{entry.date}</span>
-                </div>
-                <ul className="space-y-1">
-                  {entry.notes.map((note, i) => (
-                    <li key={i} className="flex items-start gap-2 text-sm text-foreground/80">
-                      <span className="mt-1.5 h-1 w-1 shrink-0 rounded-full bg-primary/60" />
-                      {note}
-                    </li>
+          <div className="space-y-6 max-h-[60vh] overflow-y-auto pr-1">
+            {PATCH_NOTES.map((group) => (
+              <div key={group.category}>
+                <h3 className="mb-2.5 text-[11px] font-bold uppercase tracking-widest text-foreground/60">
+                  {group.category}
+                </h3>
+                <div className="space-y-5 border-l border-border/40 pl-3.5">
+                  {group.entries.map((entry) => (
+                    <div key={entry.version}>
+                      <div className="flex items-baseline gap-2 mb-1.5">
+                        <span className="text-sm font-bold text-primary">v{entry.version}</span>
+                        <span className="text-xs text-muted-foreground">{entry.date}</span>
+                      </div>
+                      <ul className="space-y-1">
+                        {entry.notes.map((note, i) => (
+                          <li key={i} className="flex items-start gap-2 text-sm text-foreground/80">
+                            <span className="mt-1.5 h-1 w-1 shrink-0 rounded-full bg-primary/60" />
+                            {note}
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
                   ))}
-                </ul>
+                </div>
               </div>
             ))}
           </div>

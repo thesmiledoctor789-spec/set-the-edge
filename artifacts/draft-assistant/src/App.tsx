@@ -8,6 +8,7 @@ import { ClerkProvider, useClerk } from "@clerk/react";
 import { publishableKeyFromHost } from "@clerk/react/internal";
 import { shadcn } from "@clerk/themes";
 
+import { Home } from "@/pages/Home";
 import { Assistant } from "@/pages/Assistant";
 import { Historical } from "@/pages/Historical";
 import { Account } from "@/pages/Account";
@@ -154,7 +155,8 @@ function AppRoutes() {
         <DraftProvider key={draftId} draftId={draftId} onNewDraft={handleNewDraft} onResumeDraft={handleResumeDraft}>
           <TooltipProvider>
             <Switch>
-              <Route path="/" component={Assistant} />
+              <Route path="/" component={Home} />
+              <Route path="/best-ball" component={Assistant} />
               <Route path="/historical" component={Historical} />
               <Route path="/account" component={Account} />
               <Route path="/sign-in/*?" component={SignInPage} />
