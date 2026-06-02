@@ -1,0 +1,31 @@
+kind = "web"
+previewPath = "/redraft/"
+title = "DraftIQu — Redraft Draft Assistant"
+version = "1.0.0"
+id = "artifacts/redraft"
+router = "path"
+
+[[integratedSkills]]
+name = "react-vite"
+version = "1.0.0"
+
+[[services]]
+name = "web"
+paths = [ "/redraft/" ]
+localPort = 19460
+
+[services.development]
+run = "pnpm --filter @workspace/redraft run dev"
+
+[services.production]
+build = [ "pnpm", "--filter", "@workspace/redraft", "run", "build" ]
+publicDir = "artifacts/redraft/dist/public"
+serve = "static"
+
+[[services.production.rewrites]]
+from = "/*"
+to = "/index.html"
+
+[services.env]
+PORT = "19460"
+BASE_PATH = "/redraft/"

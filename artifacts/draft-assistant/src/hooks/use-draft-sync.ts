@@ -3,7 +3,7 @@ import { useAuth } from "@clerk/react";
 import { useDraft } from "@/context/DraftContext";
 import { upsertDraftHistory, getDraftHistory } from "@/lib/draftHistory";
 
-const BASE = import.meta.env.BASE_URL.replace(/\/$/, "");
+const BASE = "";
 
 async function apiCall(path: string, options?: RequestInit) {
   return fetch(`${BASE}/api/user/drafts${path}`, {
@@ -17,7 +17,7 @@ export function useDraftSync() {
   const { isSignedIn, isLoaded } = useAuth();
   const { state, isStarted, draftId } = useDraft();
   const syncedRef = useRef(false);
-  const timerRef = useRef<ReturnType<typeof setTimeout>>();
+  const timerRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
 
   useEffect(() => {
     if (!isLoaded || !isSignedIn || syncedRef.current) return;

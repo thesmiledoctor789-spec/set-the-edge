@@ -21,9 +21,13 @@ pnpm workspace monorepo using TypeScript. Each package manages its own dependenc
 ```text
 artifacts-monorepo/
 ├── artifacts/              # Deployable applications
-│   ├── api-server/         # Express API server
-│   └── draft-assistant/    # Underdog Draft Assistant React+Vite frontend
+│   ├── api-server/         # Express API server (mounted globally at /api)
+│   ├── main-menu/          # DraftIQu launcher at / (tool grid)
+│   ├── draft-assistant/    # Best Ball Draft Assistant at /best-ball/
+│   ├── redraft/            # Redraft Draft Assistant at /redraft/ (coming-soon shell)
+│   └── vegas-value/        # Vegas Value at /vegas-value/ (coming-soon shell)
 ├── lib/                    # Shared libraries
+│   ├── brand/              # Shared DraftIQu branding (BrandLogo, BrandWordmark, theme.css)
 │   ├── api-spec/           # OpenAPI spec + Orval codegen config
 │   ├── api-client-react/   # Generated React Query hooks
 │   ├── api-zod/            # Generated Zod schemas from OpenAPI
@@ -36,7 +40,21 @@ artifacts-monorepo/
 └── package.json            # Root package with hoisted devDeps
 ```
 
-## Application: Underdog Fantasy Draft Assistant
+## Multi-App Architecture (DraftIQu)
+
+DraftIQu is a suite of four front-end apps in this monorepo, all sharing one backend (`api-server`, mounted globally at `/api`) and one branding package (`@workspace/brand`):
+
+- **Main Menu** (`artifacts/main-menu`) at `/` — launcher tool grid; links to each tool via absolute `<a href>` (e.g. `/best-ball/`).
+- **Best Ball** (`artifacts/draft-assistant`) at `/best-ball/` — the full draft assistant (see below).
+- **Redraft** (`artifacts/redraft`) at `/redraft/` — coming-soon shell.
+- **Vegas Value** (`artifacts/vegas-value`) at `/vegas-value/` — coming-soon shell.
+
+Routing rules:
+- All API calls are **root-relative `/api/...`** (the API is mounted globally, not under each app's base path). In `draft-assistant`, `BASE`/`BASE_ADMIN` constants are `""` for this reason; `import.meta.env.BASE_URL` (= `/best-ball/`) is used only for Clerk in-app routing (sign-in/up pages).
+- Cross-app navigation uses plain absolute `<a href>` links, NOT wouter.
+- Shared theme: each app's `src/index.css` declares `@layer theme, base, clerk, components, utilities;` then imports `tailwindcss`, `tw-animate-css`, the typography plugin, and `@workspace/brand/theme.css`. Fonts (Inter + Outfit) are loaded via `<link>` in each `index.html`.
+
+## Application: Best Ball Draft Assistant (`/best-ball/`)
 
 A live draft assistant web app for Underdog Fantasy Best Ball drafts. Designed to be run side-by-side with the Underdog draft room (split screen or second monitor).
 
@@ -154,6 +172,14 @@ React + Vite frontend for the draft assistant.
 - `src/components/draft/` — all draft UI components
 - `src/pages/Assistant.tsx` — main draft page
 - `src/pages/Historical.tsx` — historical data page
+
+### `lib/brand` (`@workspace/brand`)
+
+Shared DraftIQu branding consumed by all four front-end apps. Exports:
+- `.` — `BrandLogo` and `BrandWordmark` React components (inline styles, no cross-package Tailwind class deps; wordmark color uses `hsl(var(--primary))`).
+- `./theme.css` — the full BALLHAWK dark theme (CSS tokens, base layer, fonts: `--font-display` Outfit, `--font-sans` Inter, `--primary` gold).
+
+Imported into each app's `src/index.css` after `@import "tailwindcss"`. Composite TS project referenced by every front-end app's `tsconfig.json`.
 
 ### `lib/db` (`@workspace/db`)
 

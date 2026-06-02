@@ -1,0 +1,31 @@
+kind = "web"
+previewPath = "/vegas-value/"
+title = "DraftIQu — Vegas Value"
+version = "1.0.0"
+id = "artifacts/vegas-value"
+router = "path"
+
+[[integratedSkills]]
+name = "react-vite"
+version = "1.0.0"
+
+[[services]]
+name = "web"
+paths = [ "/vegas-value/" ]
+localPort = 20992
+
+[services.development]
+run = "pnpm --filter @workspace/vegas-value run dev"
+
+[services.production]
+build = [ "pnpm", "--filter", "@workspace/vegas-value", "run", "build" ]
+publicDir = "artifacts/vegas-value/dist/public"
+serve = "static"
+
+[[services.production.rewrites]]
+from = "/*"
+to = "/index.html"
+
+[services.env]
+PORT = "20992"
+BASE_PATH = "/vegas-value/"

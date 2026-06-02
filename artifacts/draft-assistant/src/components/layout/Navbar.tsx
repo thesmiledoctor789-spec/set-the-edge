@@ -3,7 +3,7 @@ import { ArrowLeft, History, Home, Trash2, User } from "lucide-react";
 import { useDraft } from "@/context/DraftContext";
 import { useUser } from "@clerk/react";
 import { cn } from "@/lib/utils";
-import { BrandLogo, BrandWordmark } from "@/components/layout/BrandLogo";
+import { BrandLogo, BrandWordmark } from "@workspace/brand";
 
 export function Navbar() {
   const [location, setLocation] = useLocation();
@@ -23,17 +23,17 @@ export function Navbar() {
   return (
     <nav className="sticky top-0 z-50 w-full border-b border-border/50 bg-background/90 backdrop-blur-xl">
       <div className="flex h-16 items-center px-4 sm:px-6 w-full justify-between">
-        <Link href="/" className="flex items-center gap-2.5" title="DraftIQu home">
+        <a href="/" className="flex items-center gap-2.5" title="DraftIQu home">
           <BrandLogo className="h-9 w-9 shrink-0" />
           <BrandWordmark className="font-display font-extrabold text-xl tracking-tight hidden sm:inline-block text-foreground" />
-        </Link>
+        </a>
 
         <div className="flex items-center gap-1 sm:gap-2">
           {/* Home — always visible; mid-draft saves in place and opens setup */}
           {isStarted ? (
             <button
               onClick={() => {
-                setLocation("/best-ball");
+                setLocation("/");
                 goHome();
               }}
               className="flex items-center gap-2 px-3 py-2 rounded-md text-sm font-medium transition-colors text-muted-foreground hover:text-foreground hover:bg-secondary/50"
@@ -44,10 +44,10 @@ export function Navbar() {
             </button>
           ) : (
             <Link
-              href="/best-ball"
+              href="/"
               className={cn(
                 "flex items-center gap-2 px-3 py-2 rounded-md text-sm font-medium transition-colors",
-                location === "/best-ball"
+                location === "/"
                   ? "bg-primary/15 text-primary border border-primary/25"
                   : "text-muted-foreground hover:text-foreground hover:bg-secondary/50"
               )}
@@ -103,14 +103,14 @@ export function Navbar() {
         </div>
       </div>
       <div className="px-4 sm:px-6 py-2 border-t border-border/30">
-        <Link
+        <a
           href="/"
           className="inline-flex items-center gap-1.5 text-sm font-medium text-muted-foreground hover:text-foreground transition-colors"
           title="Back to home"
         >
           <ArrowLeft className="h-4 w-4" />
           Back
-        </Link>
+        </a>
       </div>
     </nav>
   );

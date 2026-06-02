@@ -76,6 +76,7 @@
   },
   "dependencies": {
     "@clerk/react": "^6.6.1",
-    "@clerk/themes": "^2.4.57"
+    "@clerk/themes": "^2.4.57",
+    "@workspace/brand": "workspace:*"
   }
 }

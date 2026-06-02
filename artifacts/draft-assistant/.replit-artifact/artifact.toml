@@ -1,6 +1,6 @@
 kind = "web"
-previewPath = "/"
-title = "Underdog Draft Assistant"
+previewPath = "/best-ball/"
+title = "DraftIQu — Best Ball Draft Assistant"
 version = "1.0.0"
 id = "artifacts/draft-assistant"
 router = "path"
@@ -11,7 +11,7 @@ version = "1.0.0"
 
 [[services]]
 name = "web"
-paths = [ "/" ]
+paths = [ "/best-ball/" ]
 localPort = 21686
 
 [services.development]
@@ -28,4 +28,4 @@ to = "/index.html"
 
 [services.env]
 PORT = "21686"
-BASE_PATH = "/"
+BASE_PATH = "/best-ball/"

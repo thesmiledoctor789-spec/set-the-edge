@@ -23,9 +23,20 @@ export function BrandLogo({ className }: { className?: string }) {
 export function BrandWordmark({ className }: { className?: string }) {
   return (
     <span className={className}>
-      <span className="italic">Draft</span>
-      <span className="italic text-primary">IQ</span>
-      <sub className="italic text-primary text-[0.55em] font-extrabold -ml-[0.02em] bottom-0">u</sub>
+      <span style={{ fontStyle: "italic" }}>Draft</span>
+      <span style={{ fontStyle: "italic", color: "hsl(var(--primary))" }}>IQ</span>
+      <sub
+        style={{
+          fontStyle: "italic",
+          color: "hsl(var(--primary))",
+          fontSize: "0.55em",
+          fontWeight: 800,
+          marginLeft: "-0.02em",
+          bottom: 0,
+        }}
+      >
+        u
+      </sub>
     </span>
   );
 }

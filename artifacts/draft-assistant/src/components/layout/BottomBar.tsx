@@ -8,7 +8,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 
-const BASE = import.meta.env.BASE_URL.replace(/\/$/, "");
+const BASE = "";
 
 type PatchEntry = { version: string; date: string; notes: string[] };
 type PatchCategory = { category: string; entries: PatchEntry[] };

@@ -1,2 +1,3 @@
 - [Live advisor option↔headline consistency](live-advisor-option-consistency.md) — per-option AR must mirror the post-pick headline path, not score over an ad-hoc cohort.
 - [Live advisor confidence signal](live-advisor-confidence-signal.md) — per-pick confidence is sample-size based but forced low in the thin-cohort regime; auto-lock to one build is rare and must defer to manual locks.
+- [Composite lib .d.ts refresh](composite-lib-dts-refresh.md) — after editing a shared composite lib or running codegen, run root `tsc --build` (typecheck:libs) to refresh dist *.d.ts before app typecheck, or apps see stale exports.

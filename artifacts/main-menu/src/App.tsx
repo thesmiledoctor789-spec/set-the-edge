@@ -1,8 +1,36 @@
-import { Link } from "wouter";
-import { useUser } from "@clerk/react";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { ClerkProvider, useUser } from "@clerk/react";
+import { publishableKeyFromHost } from "@clerk/react/internal";
+import { shadcn } from "@clerk/themes";
 import { motion } from "framer-motion";
 import { Target, ClipboardList, LineChart, Sparkles, ArrowRight, User, type LucideIcon } from "lucide-react";
-import { BrandLogo, BrandWordmark } from "@/components/layout/BrandLogo";
+import { BrandLogo, BrandWordmark } from "@workspace/brand";
+
+const queryClient = new QueryClient();
+
+const clerkPubKey = publishableKeyFromHost(
+  window.location.hostname,
+  import.meta.env.VITE_CLERK_PUBLISHABLE_KEY,
+);
+
+const clerkProxyUrl = import.meta.env.VITE_CLERK_PROXY_URL;
+
+const clerkAppearance = {
+  theme: shadcn,
+  cssLayerName: "clerk",
+  variables: {
+    colorPrimary: "#FFC21A",
+    colorForeground: "#f5f5f5",
+    colorMutedForeground: "#8a8c96",
+    colorDanger: "#ef4444",
+    colorBackground: "#10111a",
+    colorInput: "#252729",
+    colorInputForeground: "#f5f5f5",
+    colorNeutral: "#252729",
+    fontFamily: "'Inter', sans-serif",
+    borderRadius: "0.75rem",
+  },
+};
 
 type Tool = {
   name: string;
@@ -17,19 +45,21 @@ const TOOLS: Tool[] = [
     name: "Best Ball Draft Assistant",
     description: "Live pick-by-pick advice powered by ~2M historical Underdog BBM teams. Get real advance-rate data after every pick.",
     icon: Target,
-    href: "/best-ball",
+    href: "/best-ball/",
     available: true,
   },
   {
     name: "Redraft Draft Assistant",
     description: "Season-long redraft guidance with live pick recommendations tuned for head-to-head and points leagues.",
     icon: ClipboardList,
+    href: "/redraft/",
     available: false,
   },
   {
     name: "Vegas Value",
     description: "Projects fantasy outcomes using Vegas season-long markets to surface the biggest projection edges.",
     icon: LineChart,
+    href: "/vegas-value/",
     available: false,
   },
   {
@@ -82,17 +112,17 @@ function ToolCard({ tool }: { tool: Tool }) {
     </div>
   );
 
-  if (tool.available && tool.href) {
+  if (tool.href) {
     return (
-      <Link href={tool.href} className="block h-full">
+      <a href={tool.href} className="block h-full">
         {inner}
-      </Link>
+      </a>
     );
   }
   return <div className="h-full cursor-default">{inner}</div>;
 }
 
-export function Home() {
+function Home() {
   const { user, isSignedIn } = useUser();
   const initial = isSignedIn
     ? (user?.firstName?.[0] ?? user?.primaryEmailAddress?.emailAddress?.[0] ?? "?").toUpperCase()
@@ -100,7 +130,6 @@ export function Home() {
 
   return (
     <div className="min-h-screen bg-background flex flex-col selection:bg-primary/30">
-      {/* Header */}
       <header className="sticky top-0 z-50 w-full border-b border-border/50 bg-background/90 backdrop-blur-xl">
         <div className="flex h-16 items-center justify-between px-4 sm:px-6">
           <div className="flex items-center gap-2.5">
@@ -109,37 +138,36 @@ export function Home() {
           </div>
 
           {isSignedIn ? (
-            <Link
-              href="/account"
+            <a
+              href="/best-ball/account"
               className="flex items-center gap-2 rounded-md px-3 py-2 text-sm font-medium text-muted-foreground transition-colors hover:bg-secondary/50 hover:text-foreground"
             >
               <span className="flex h-6 w-6 items-center justify-center rounded-full bg-primary/20 text-[11px] font-bold text-primary">
                 {initial}
               </span>
               <span className="hidden sm:inline">Account</span>
-            </Link>
+            </a>
           ) : (
             <div className="flex items-center gap-2">
-              <Link
-                href="/sign-in"
+              <a
+                href="/best-ball/sign-in"
                 className="flex items-center gap-2 rounded-md px-3 py-2 text-sm font-medium text-muted-foreground transition-colors hover:bg-secondary/50 hover:text-foreground"
               >
                 <User className="h-4 w-4" />
                 <span>Sign in</span>
-              </Link>
-              <Link
-                href="/sign-up"
+              </a>
+              <a
+                href="/best-ball/sign-up"
                 className="rounded-md bg-primary px-3.5 py-2 text-sm font-semibold text-background transition-colors hover:bg-primary/90"
               >
                 Sign up
-              </Link>
+              </a>
             </div>
           )}
         </div>
       </header>
 
       <main className="flex-1 w-full max-w-6xl mx-auto px-4 pb-20 pt-10 sm:px-6 sm:pt-14 lg:pt-16">
-        {/* Hero */}
         <motion.div
           initial={{ opacity: 0, y: 12 }}
           animate={{ opacity: 1, y: 0 }}
@@ -154,7 +182,6 @@ export function Home() {
           </p>
         </motion.div>
 
-        {/* Tools grid */}
         <motion.div
           initial={{ opacity: 0, y: 12 }}
           animate={{ opacity: 1, y: 0 }}
@@ -169,3 +196,21 @@ export function Home() {
     </div>
   );
 }
+
+function App() {
+  return (
+    <ClerkProvider
+      publishableKey={clerkPubKey!}
+      proxyUrl={clerkProxyUrl}
+      appearance={clerkAppearance}
+      signInUrl="/best-ball/sign-in"
+      signUpUrl="/best-ball/sign-up"
+    >
+      <QueryClientProvider client={queryClient}>
+        <Home />
+      </QueryClientProvider>
+    </ClerkProvider>
+  );
+}
+
+export default App;

@@ -422,7 +422,7 @@ type UserRow = {
   draft_count: number;
 };
 
-const BASE_ADMIN = import.meta.env.BASE_URL.replace(/\/$/, "");
+const BASE_ADMIN = "";
 
 function AdminInbox() {
   const { getToken, userId } = useAuth();
@@ -1177,7 +1177,7 @@ function ProfileSection() {
 
 // ── Main Account Page ──────────────────────────────────────────────────────────
 
-const BASE = import.meta.env.BASE_URL.replace(/\/$/, "");
+const BASE = "";
 
 async function fetchCloudDrafts(signal?: AbortSignal): Promise<LoadedDraft[]> {
   const res = await fetch(`${BASE}/api/user/drafts?includeState=true`, {
@@ -1245,7 +1245,7 @@ export function Account() {
 
     if (!isSignedIn) return;
 
-    const base = import.meta.env.BASE_URL.replace(/\/$/, "");
+    const base = "";
     try {
       const res = await fetch(`${base}/api/user/drafts/${encodeURIComponent(id)}`, {
         method: "DELETE",
