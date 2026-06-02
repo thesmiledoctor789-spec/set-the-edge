@@ -21,7 +21,7 @@ const PATCH_NOTES: PatchCategory[] = [
         version: "0.6",
         date: "June 1, 2026",
         notes: [
-          "Rebranded to DraftEdge with a new home screen for all tools",
+          "Rebranded to DraftIQu with a new home screen for all tools",
           "Patch notes are now split by tool so updates are easier to follow",
         ],
       },
@@ -39,7 +39,7 @@ const PATCH_NOTES: PatchCategory[] = [
           "Added confidence signals so you can see how strong each recommendation is",
           "The advisor now explains which positions your locked build rules out",
           "Various bug fixes and reliability improvements",
-          "The assistant now opens from the new DraftEdge home screen",
+          "The assistant now opens from the new DraftIQu home screen",
           "Added a Back button to return to the home screen from any tool",
           "Cleaned up wording throughout the tool",
         ],

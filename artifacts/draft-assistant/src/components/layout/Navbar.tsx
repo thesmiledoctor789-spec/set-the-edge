@@ -23,7 +23,7 @@ export function Navbar() {
   return (
     <nav className="sticky top-0 z-50 w-full border-b border-border/50 bg-background/90 backdrop-blur-xl">
       <div className="flex h-16 items-center px-4 sm:px-6 w-full justify-between">
-        <Link href="/" className="flex items-center gap-2.5" title="DraftEdge home">
+        <Link href="/" className="flex items-center gap-2.5" title="DraftIQu home">
           <BrandLogo className="h-9 w-9 shrink-0" />
           <BrandWordmark className="font-display font-extrabold text-xl tracking-tight hidden sm:inline-block text-foreground" />
         </Link>

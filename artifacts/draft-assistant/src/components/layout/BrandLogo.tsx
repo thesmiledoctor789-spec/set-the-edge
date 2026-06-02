@@ -11,10 +11,10 @@ export function BrandLogo({ className }: { className?: string }) {
         fontWeight="900"
         fontStyle="italic"
         fontSize="21"
-        letterSpacing="-1.5"
+        letterSpacing="-1"
       >
         <tspan fill="#ffffff">D</tspan>
-        <tspan fill="#FFC21A">E</tspan>
+        <tspan fill="#FFC21A">I</tspan>
       </text>
     </svg>
   );
@@ -24,7 +24,8 @@ export function BrandWordmark({ className }: { className?: string }) {
   return (
     <span className={className}>
       <span className="italic">Draft</span>
-      <span className="italic text-primary">Edge</span>
+      <span className="italic text-primary">IQ</span>
+      <sub className="italic text-primary text-[0.55em] font-extrabold -ml-[0.02em] bottom-0">u</sub>
     </span>
   );
 }
