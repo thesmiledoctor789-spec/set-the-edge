@@ -18,7 +18,7 @@ import { Progress } from "@/components/ui/progress";
 import { ExportPdfButton } from "@/components/export-pdf";
 import { PatchNotesButton } from "@/components/patch-notes";
 import { cn } from "@/lib/utils";
-import { Dices } from "lucide-react";
+import { Dices, RotateCcw } from "lucide-react";
 
 export function Layout({ children }: { children: React.ReactNode }) {
   const [location] = useLocation();
@@ -62,8 +62,9 @@ export function Layout({ children }: { children: React.ReactNode }) {
             <ExportPdfButton />
             <AlertDialog>
               <AlertDialogTrigger asChild>
-                <Button variant="outline" size="sm" className="hidden sm:flex border-border hover:bg-destructive/10 hover:text-destructive hover:border-destructive/30">
-                  Reset
+                <Button variant="outline" size="sm" className="flex border-border hover:bg-destructive/10 hover:text-destructive hover:border-destructive/30 px-2.5 sm:px-3" title="Reset all picks">
+                  <RotateCcw className="w-3.5 h-3.5 sm:hidden" />
+                  <span className="hidden sm:inline">Reset</span>
                 </Button>
               </AlertDialogTrigger>
               <AlertDialogContent>
