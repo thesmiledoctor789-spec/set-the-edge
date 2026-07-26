@@ -13,37 +13,44 @@ import {
   type PlayoffMatchup,
 } from "@/lib/season";
 
-const ROUND_LABELS: Record<PlayoffMatchup["round"], string> = {
-  WC: "Wild Card Round",
-  DIV: "Divisional Playoffs",
-  CONF: "Conference Championships",
-  SB: "Super Bowl",
-};
+// Light, print-friendly report styled after clean predictor infographics:
+// page 1 = predicted division standings, page 2 = playoff bracket.
+
+const AFC_RED = "#C8102E";
+const NFC_BLUE = "#013369";
+const WIN_BG = "#d8f5e0";
+const WIN_BORDER = "#34a860";
 
 export function ExportPdfButton() {
   const { picks, playoffPicks } = usePicks();
   const [exporting, setExporting] = useState(false);
-  const reportRef = useRef<HTMLDivElement>(null);
+  const page1Ref = useRef<HTMLDivElement>(null);
+  const page2Ref = useRef<HTMLDivElement>(null);
 
   const handleExport = useCallback(async () => {
-    const node = reportRef.current;
-    if (!node || exporting) return;
+    if (exporting) return;
+    const nodes = [page1Ref.current, page2Ref.current].filter(Boolean) as HTMLDivElement[];
+    if (nodes.length === 0) return;
     setExporting(true);
     try {
-      const canvas = await html2canvas(node, {
-        useCORS: true,
-        backgroundColor: "#0d0e14",
-        scale: 2,
-        logging: false,
-      });
-      const imgData = canvas.toDataURL("image/jpeg", 0.92);
-      const pdf = new jsPDF({
-        orientation: canvas.width > canvas.height ? "l" : "p",
-        unit: "px",
-        format: [canvas.width / 2, canvas.height / 2],
-      });
-      pdf.addImage(imgData, "JPEG", 0, 0, canvas.width / 2, canvas.height / 2);
-      pdf.save("draftiqu-season-prediction.pdf");
+      let pdf: jsPDF | null = null;
+      for (const node of nodes) {
+        const canvas = await html2canvas(node, {
+          useCORS: true,
+          backgroundColor: "#ffffff",
+          scale: 2,
+          logging: false,
+        });
+        const w = canvas.width / 2;
+        const h = canvas.height / 2;
+        if (!pdf) {
+          pdf = new jsPDF({ orientation: w > h ? "l" : "p", unit: "px", format: [w, h] });
+        } else {
+          pdf.addPage([w, h], w > h ? "l" : "p");
+        }
+        pdf.addImage(canvas.toDataURL("image/jpeg", 0.95), "JPEG", 0, 0, w, h);
+      }
+      pdf?.save("draftiqu-season-prediction.pdf");
     } catch (err) {
       console.error("PDF export failed", err);
       alert("Sorry, the PDF export failed. Please try again.");
@@ -65,84 +72,110 @@ export function ExportPdfButton() {
         {exporting ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Download className="w-3.5 h-3.5" />}
         PDF
       </Button>
-      {/* Off-screen report rendered only during export layout capture */}
+      {/* Off-screen report pages rendered only for export capture */}
       <div className="fixed top-0 -left-[3000px] pointer-events-none" aria-hidden="true">
-        <div ref={reportRef}>
-          <Report picks={picks} playoffPicks={playoffPicks} />
+        <div ref={page1Ref}>
+          <DivisionsPage picks={picks} />
+        </div>
+        <div ref={page2Ref}>
+          <PlayoffsPage picks={picks} playoffPicks={playoffPicks} />
         </div>
       </div>
     </>
   );
 }
 
-function Report({ picks, playoffPicks }: { picks: Record<string, string>; playoffPicks: Record<string, string> }) {
+function PageHeader({ subtitle }: { subtitle: string }) {
+  return (
+    <div className="flex items-center justify-between px-8 py-5" style={{ backgroundColor: NFC_BLUE }}>
+      <div className="text-3xl font-black tracking-tight text-white">
+        Draft<span style={{ color: "#FFC21A" }}>IQu</span>
+      </div>
+      <div className="text-right">
+        <div className="text-xl font-black text-white">NFL Season Predictor</div>
+        <div className="text-sm font-semibold text-white/80">{subtitle}</div>
+      </div>
+    </div>
+  );
+}
+
+function DivisionsPage({ picks }: { picks: Record<string, string> }) {
   const records = computeRecords(picks);
   const standings = computeDivisionStandings(picks, records);
-  const seeding = computeSeeding(picks, records);
-  const bracket = buildBracket(seeding, playoffPicks);
-  const champion = playoffPicks["SB"];
+  const afc = standings.filter((s) => s.conference === "AFC");
+  const nfc = standings.filter((s) => s.conference === "NFC");
 
   return (
-    <div className="w-[1000px] bg-[#0d0e14] text-white p-10 font-sans">
-      <div className="flex items-center justify-between mb-8 border-b border-white/15 pb-5">
-        <div>
-          <div className="text-2xl font-black tracking-tight">
-            Draft<span className="text-[#FFC21A]">IQu</span> — 2026 Season Prediction
-          </div>
-          <div className="text-sm text-white/50 mt-1">Final standings and playoff results</div>
-        </div>
-        {champion && (
-          <div className="flex items-center gap-3 rounded-xl border border-[#FFC21A]/50 bg-[#FFC21A]/10 px-4 py-2.5">
-            <TeamLogo abbr={champion} size={36} />
-            <div>
-              <div className="text-[10px] font-bold uppercase tracking-widest text-[#FFC21A]">Super Bowl Champion</div>
-              <div className="text-base font-bold">{getTeam(champion).name}</div>
-            </div>
-          </div>
-        )}
-      </div>
-
-      <div className="text-sm font-bold uppercase tracking-widest text-white/60 mb-3">Final Standings</div>
-      <div className="grid grid-cols-4 gap-4 mb-9">
-        {standings.map((div) => (
-          <div key={`${div.conference}-${div.division}`} className="rounded-lg border border-white/12 overflow-hidden">
-            <div
-              className="px-3 py-1.5 text-[11px] font-bold uppercase tracking-wider text-white/80"
-              style={{ backgroundColor: div.conference === "AFC" ? "rgba(239,68,68,0.18)" : "rgba(59,130,246,0.18)" }}
-            >
-              {div.conference} {div.division}
-            </div>
-            {div.teams.map((abbr) => {
-              const r = records[abbr];
-              return (
-                <div key={abbr} className="flex items-center justify-between px-3 py-1.5 border-t border-white/8">
-                  <div className="flex items-center gap-2">
-                    <TeamLogo abbr={abbr} size={20} />
-                    <span className="text-sm font-semibold">{abbr}</span>
-                  </div>
-                  <span className="text-sm font-mono text-white/80">
-                    {r.wins}-{r.losses}
-                  </span>
-                </div>
-              );
-            })}
-          </div>
+    <div className="w-[760px] bg-white text-[#1a1a2e] font-sans" style={{ border: "1px solid #d0d4dc" }}>
+      <PageHeader subtitle="My Predicted Standings 2026" />
+      <div className="grid grid-cols-2 gap-x-8 gap-y-6 px-8 py-7">
+        {[0, 1, 2, 3].map((i) => (
+          <DivisionCards key={i} left={afc[i]} right={nfc[i]} records={records} index={i} />
         ))}
       </div>
+      <div className="pb-5 text-center text-xs text-[#8a8f9c]">DraftIQu — Season Record Predictor</div>
+    </div>
+  );
+}
 
-      <div className="text-sm font-bold uppercase tracking-widest text-white/60 mb-3">Playoff Results</div>
-      {(["WC", "DIV", "CONF", "SB"] as const).map((round) => {
-        const games = bracket.filter((m) => m.round === round);
+function DivisionCards({
+  left,
+  right,
+  records,
+  index,
+}: {
+  left: { conference: string; division: string; teams: string[] };
+  right: { conference: string; division: string; teams: string[] };
+  records: Record<string, { wins: number; losses: number }>;
+  index: number;
+}) {
+  void index;
+  return (
+    <>
+      <DivisionTable standing={left} records={records} color={AFC_RED} />
+      <DivisionTable standing={right} records={records} color={NFC_BLUE} />
+    </>
+  );
+}
+
+function DivisionTable({
+  standing,
+  records,
+  color,
+}: {
+  standing: { conference: string; division: string; teams: string[] };
+  records: Record<string, { wins: number; losses: number }>;
+  color: string;
+}) {
+  return (
+    <div style={{ border: "1px solid #d0d4dc" }}>
+      <div className="py-1.5 text-center text-sm font-black uppercase tracking-wider text-white" style={{ backgroundColor: color }}>
+        {standing.conference} {standing.division}
+      </div>
+      <div
+        className="grid items-center px-3 py-1 text-[11px] font-black uppercase tracking-wider text-[#5a5f6c]"
+        style={{ gridTemplateColumns: "28px 1fr 60px", backgroundColor: "#f2f4f7", borderBottom: "1px solid #e2e5ea" }}
+      >
+        <span>#</span>
+        <span className="text-center">Team</span>
+        <span className="text-right">Rec</span>
+      </div>
+      {standing.teams.map((abbr, i) => {
+        const r = records[abbr];
         return (
-          <div key={round} className="mb-5">
-            <div className="text-xs font-bold uppercase tracking-widest text-[#FFC21A] mb-2 text-center">
-              {ROUND_LABELS[round]}
-            </div>
-            <div className={round === "SB" ? "flex justify-center" : "grid grid-cols-2 gap-3"}>
-              {games.map((m) => (
-                <MatchupRow key={m.id} matchup={m} winner={playoffPicks[m.id]} />
-              ))}
-            </div>
+          <div
+            key={abbr}
+            className="grid items-center px-3 py-2"
+            style={{ gridTemplateColumns: "28px 1fr 60px", borderBottom: i < standing.teams.length - 1 ? "1px solid #eef0f4" : "none" }}
+          >
+            <span className="text-sm font-bold text-[#5a5f6c]">{i + 1}</span>
+            <span className="flex items-center justify-center gap-2.5">
+              <TeamLogo abbr={abbr} size={26} />
+              <span className="w-12 text-base font-bold">{abbr}</span>
+            </span>
+            <span className="text-right text-base font-bold" style={{ color: standing.conference === "AFC" ? AFC_RED : NFC_BLUE }}>
+              {r.wins} - {r.losses}
+            </span>
           </div>
         );
       })}
@@ -150,45 +183,139 @@ function Report({ picks, playoffPicks }: { picks: Record<string, string>; playof
   );
 }
 
-function MatchupRow({ matchup, winner }: { matchup: PlayoffMatchup; winner?: string }) {
+const ROUND_LABELS: Record<PlayoffMatchup["round"], string> = {
+  WC: "Wild Card Round",
+  DIV: "Divisional Playoffs",
+  CONF: "Conference Championship",
+  SB: "Super Bowl",
+};
+
+function PlayoffsPage({ picks, playoffPicks }: { picks: Record<string, string>; playoffPicks: Record<string, string> }) {
+  const records = computeRecords(picks);
+  const seeding = computeSeeding(picks, records);
+  const bracket = buildBracket(seeding, playoffPicks);
+
+  const byRoundConf = (round: PlayoffMatchup["round"], conf: string) =>
+    bracket.filter((m) => m.round === round && m.conference === conf);
+  const sb = bracket.find((m) => m.round === "SB");
+  const champion = playoffPicks["SB"];
+
   return (
-    <div className="flex items-center gap-2 rounded-lg border border-white/12 bg-white/[0.03] px-3 py-2 min-w-[320px]">
-      <Side abbr={matchup.away} seed={matchup.awaySeed} winner={winner} align="left" />
-      <span className="text-[10px] font-black text-white/40 px-1">{matchup.round === "SB" ? "VS" : "@"}</span>
-      <Side abbr={matchup.home} seed={matchup.homeSeed} winner={winner} align="right" />
+    <div className="w-[760px] bg-white text-[#1a1a2e] font-sans" style={{ border: "1px solid #d0d4dc" }}>
+      <PageHeader subtitle="My Playoff Predictions 2026" />
+      {/* Conference banner */}
+      <div className="grid grid-cols-2">
+        <div className="py-2 text-center text-lg font-black tracking-widest text-white" style={{ backgroundColor: AFC_RED }}>
+          AFC
+        </div>
+        <div className="py-2 text-center text-lg font-black tracking-widest text-white" style={{ backgroundColor: NFC_BLUE }}>
+          NFC
+        </div>
+      </div>
+
+      <div className="px-8 py-6">
+        {(["WC", "DIV", "CONF"] as const).map((round) => (
+          <div key={round} className="mb-6">
+            <div className="mb-3 text-center text-lg font-bold italic">{ROUND_LABELS[round]}</div>
+            <div className="grid grid-cols-2 gap-x-10" style={{ position: "relative" }}>
+              <div
+                style={{ position: "absolute", left: "50%", top: 0, bottom: 0, width: 1, backgroundColor: "#c6cad2" }}
+              />
+              {(["AFC", "NFC"] as const).map((conf) => (
+                <div key={conf} className="flex flex-col gap-3">
+                  {byRoundConf(round, conf).map((m) => (
+                    <BracketMatchup key={m.id} matchup={m} winner={playoffPicks[m.id]} />
+                  ))}
+                </div>
+              ))}
+            </div>
+          </div>
+        ))}
+
+        {sb && (
+          <div className="mb-2">
+            <div className="mb-3 text-center text-lg font-bold italic">{ROUND_LABELS.SB}</div>
+            <div className="flex justify-center">
+              <BracketMatchup matchup={sb} winner={champion} superBowl />
+            </div>
+          </div>
+        )}
+
+        {champion && (
+          <div className="mt-5 flex items-center justify-center gap-3 rounded-md py-3" style={{ backgroundColor: "#fff7dd", border: `1px solid #e8c84a` }}>
+            <TeamLogo abbr={champion} size={34} />
+            <div>
+              <div className="text-[10px] font-black uppercase tracking-widest text-[#a07d00]">Super Bowl Champion</div>
+              <div className="text-lg font-black">{getTeam(champion).name}</div>
+            </div>
+          </div>
+        )}
+      </div>
+      <div className="pb-5 text-center text-xs text-[#8a8f9c]">DraftIQu — Season Record Predictor</div>
     </div>
   );
 }
 
-function Side({ abbr, seed, winner, align }: { abbr: string | null; seed: number | null; winner?: string; align: "left" | "right" }) {
+function BracketMatchup({ matchup, winner, superBowl }: { matchup: PlayoffMatchup; winner?: string; superBowl?: boolean }) {
+  return (
+    <div className="flex items-center justify-center gap-3">
+      <SeedBox abbr={matchup.away} seed={matchup.awaySeed} winner={winner} seedSide="left" />
+      <span className="text-sm font-bold text-[#5a5f6c]">{superBowl ? "vs" : "@"}</span>
+      <SeedBox abbr={matchup.home} seed={matchup.homeSeed} winner={winner} seedSide="right" />
+    </div>
+  );
+}
+
+function SeedBox({
+  abbr,
+  seed,
+  winner,
+  seedSide,
+}: {
+  abbr: string | null;
+  seed: number | null;
+  winner?: string;
+  seedSide: "left" | "right";
+}) {
   const isWinner = !!abbr && winner === abbr;
-  const isLoser = !!abbr && !!winner && winner !== abbr;
-  const content = abbr ? (
-    <>
-      <TeamLogo abbr={abbr} size={22} />
-      <span className={isWinner ? "text-sm font-bold text-[#FFC21A]" : isLoser ? "text-sm text-white/40" : "text-sm font-semibold"}>
-        {abbr}
-      </span>
-      {seed != null && <span className="text-[10px] font-mono text-white/40">#{seed}</span>}
-      {isWinner && <span className="text-[9px] font-black uppercase tracking-widest text-[#FFC21A]">W</span>}
-    </>
-  ) : (
-    <span className="text-sm text-white/30">TBD</span>
-  );
+  const seedLabel = seed != null ? <span className="text-xs font-bold text-[#5a5f6c]">#{seed}</span> : null;
   return (
-    <div className={`flex-1 flex items-center gap-2 ${align === "right" ? "justify-end flex-row-reverse" : ""}`}>
-      {content}
+    <div
+      className="flex items-center gap-2 px-3 py-2"
+      style={{
+        width: 128,
+        justifyContent: "space-between",
+        backgroundColor: isWinner ? WIN_BG : "#ffffff",
+        border: `2px solid ${isWinner ? WIN_BORDER : "#d0d4dc"}`,
+        borderRadius: 4,
+      }}
+    >
+      {seedSide === "left" && seedLabel}
+      {abbr ? (
+        <span className="flex items-center gap-1.5">
+          <TeamLogo abbr={abbr} size={30} plain />
+          <span className="text-sm font-black">{abbr}</span>
+        </span>
+      ) : (
+        <span className="text-sm text-[#9aa0ac]">TBD</span>
+      )}
+      {seedSide === "right" && seedLabel}
     </div>
   );
 }
 
-function TeamLogo({ abbr, size }: { abbr: string; size: number }) {
+function TeamLogo({ abbr, size, plain }: { abbr: string; size: number; plain?: boolean }) {
   return (
     <span
-      className="inline-flex items-center justify-center bg-white rounded"
-      style={{ width: size, height: size, padding: 2 }}
+      className="inline-flex items-center justify-center"
+      style={{ width: size, height: size, padding: plain ? 0 : 2 }}
     >
-      <img src={getTeam(abbr).logo} alt={abbr} crossOrigin="anonymous" style={{ maxWidth: "100%", maxHeight: "100%", objectFit: "contain" }} />
+      <img
+        src={getTeam(abbr).logo}
+        alt={abbr}
+        crossOrigin="anonymous"
+        style={{ maxWidth: "100%", maxHeight: "100%", objectFit: "contain" }}
+      />
     </span>
   );
 }
