@@ -1,11 +1,13 @@
 import { useState, useMemo } from 'react';
 import { usePicks } from '@/hooks/use-picks';
-import { gamesForWeek, getTeam, computeRecords, computeDivisionStandings } from '@/lib/season';
+import { gamesForWeek, getTeam, computeRecords, computeDivisionStandings, computeSeeding } from '@/lib/season';
 import { Button } from '@/components/ui/button';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { cn } from '@/lib/utils';
 import { ChevronLeft, ChevronRight, Check } from 'lucide-react';
 import { TeamInfo, ScheduledGame } from '@/data/season2026';
+import { motion } from 'framer-motion';
+import type { ConferenceSeeding, TeamRecord, DivisionStanding } from '@/lib/season';
 
 export function RegularSeason() {
   const [week, setWeek] = useState(1);
@@ -19,8 +21,8 @@ export function RegularSeason() {
 
   return (
     <div className="flex-1 flex flex-col lg:flex-row overflow-hidden absolute inset-0 w-full">
-      {/* Schedule Column */}
-      <div className="flex-1 min-w-0 flex flex-col border-r border-border bg-background">
+      {/* Schedule Column - with min-w-0 to prevent flex blowout */}
+      <div className="flex-1 flex flex-col min-w-0 border-r border-border bg-background">
         <div className="flex items-center justify-between border-b border-border p-2 bg-card/50">
           <Button variant="ghost" size="icon" onClick={() => setWeek(w => Math.max(1, w - 1))} disabled={week === 1}>
             <ChevronLeft className="w-5 h-5" />
@@ -60,9 +62,9 @@ export function RegularSeason() {
         </ScrollArea>
       </div>
 
-      {/* Standings Column */}
-      <div className="w-full lg:w-[350px] xl:w-[450px] flex flex-col bg-card/30">
-        <StandingsPanel picks={picks} />
+      {/* Right Landscape Column */}
+      <div className="w-full lg:w-[350px] xl:w-[450px] flex flex-col bg-card/30 shrink-0">
+        <RightPanel picks={picks} />
       </div>
     </div>
   );
@@ -112,59 +114,166 @@ function TeamButton({ team, isWinner, isLoser, onClick }: { team: TeamInfo, isWi
   );
 }
 
-function StandingsPanel({ picks }: { picks: Record<string, string> }) {
+function RightPanel({ picks }: { picks: Record<string, string> }) {
+  const [tab, setTab] = useState<'picture' | 'standings'>('picture');
+  
   const records = useMemo(() => computeRecords(picks), [picks]);
   const standings = useMemo(() => computeDivisionStandings(picks, records), [picks, records]);
+  const seeding = useMemo(() => computeSeeding(picks, records), [picks, records]);
 
   return (
     <div className="flex flex-col h-full border-l border-border bg-card/50">
       <div className="p-4 border-b border-border bg-card/80 backdrop-blur-sm sticky top-0 z-10">
-        <h2 className="font-display text-xl font-bold tracking-tight">Live Standings</h2>
+        <div className="bg-secondary/50 p-1 rounded-lg flex items-center shadow-inner">
+          <button 
+            onClick={() => setTab('picture')}
+            className={cn(
+              "flex-1 text-[11px] font-bold py-2 rounded-md transition-all uppercase tracking-wider",
+              tab === 'picture' ? "bg-card text-primary shadow-sm border border-border/50" : "text-muted-foreground hover:text-foreground hover:bg-secondary/80"
+            )}
+          >
+            Playoff Picture
+          </button>
+          <button 
+            onClick={() => setTab('standings')}
+            className={cn(
+              "flex-1 text-[11px] font-bold py-2 rounded-md transition-all uppercase tracking-wider",
+              tab === 'standings' ? "bg-card text-primary shadow-sm border border-border/50" : "text-muted-foreground hover:text-foreground hover:bg-secondary/80"
+            )}
+          >
+            Live Standings
+          </button>
+        </div>
       </div>
       <ScrollArea className="flex-1">
-        <div className="p-4 space-y-8">
-          {['AFC', 'NFC'].map(conf => (
-            <div key={conf} className="space-y-4">
-              <h3 className={cn(
-                "font-display text-2xl font-black tracking-tight border-b-2 pb-2",
-                conf === 'AFC' ? "text-red-500 border-red-500/20" : "text-blue-500 border-blue-500/20"
-              )}>
-                {conf}
-              </h3>
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-1 gap-4">
-                {standings.filter(s => s.conference === conf).map(div => (
-                  <div key={div.division} className="bg-background border border-border rounded-lg overflow-hidden shadow-sm">
-                    <div className="bg-secondary/50 px-3 py-1.5 text-xs font-bold text-muted-foreground tracking-wider uppercase border-b border-border flex justify-between">
-                      <span>{conf} {div.division}</span>
-                      <span>W-L</span>
-                    </div>
-                    <div className="divide-y divide-border">
-                      {div.teams.map((abbr, i) => {
-                        const t = getTeam(abbr);
-                        const r = records[abbr];
-                        return (
-                          <div key={abbr} className="flex items-center justify-between px-3 py-2 hover:bg-secondary/20 transition-colors">
-                            <div className="flex items-center gap-2">
-                              <span className="text-xs font-mono text-muted-foreground w-3 text-right">{i + 1}</span>
-                              <div className="w-6 h-6 bg-white rounded-sm p-0.5 flex items-center justify-center shrink-0">
-                                <img src={t.logo} alt={t.abbr} className="max-w-full max-h-full" />
-                              </div>
-                              <span className="text-sm font-semibold">{t.abbr}</span>
-                            </div>
-                            <span className="text-sm font-mono font-medium">
-                              {r.wins}-{r.losses}
-                            </span>
-                          </div>
-                        );
-                      })}
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </div>
-          ))}
-        </div>
+        {tab === 'picture' ? (
+          <PlayoffPictureView seeding={seeding} records={records} />
+        ) : (
+          <StandingsView standings={standings} records={records} />
+        )}
       </ScrollArea>
+    </div>
+  );
+}
+
+function PlayoffPictureView({ seeding, records }: { seeding: ConferenceSeeding[], records: Record<string, TeamRecord> }) {
+  return (
+    <div className="p-4 space-y-8">
+      {seeding.map(({ conference, seeds }) => {
+        const isAFC = conference === 'AFC';
+        return (
+          <div key={conference} className="space-y-4">
+            <div className="flex items-center justify-between border-b-2 pb-2" style={{ borderColor: isAFC ? 'rgba(239, 68, 68, 0.2)' : 'rgba(59, 130, 246, 0.2)' }}>
+              <h3 className={cn("font-display text-xl font-black tracking-tight", isAFC ? "text-red-500" : "text-blue-500")}>
+                {conference}
+              </h3>
+              <span className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground">Seeding</span>
+            </div>
+            
+            {/* 1 Seed */}
+            <div className="bg-primary/5 border border-primary/20 rounded-lg p-2 flex flex-col gap-2">
+              <div className="flex items-center gap-2 px-2 text-[10px] font-bold uppercase tracking-widest text-primary">
+                <span className="flex-1 h-px bg-primary/20" />
+                1st Round Bye
+                <span className="flex-1 h-px bg-primary/20" />
+              </div>
+              <TeamCard abbr={seeds[0]} seed={1} records={records} isBye />
+            </div>
+
+            {/* Wild Card Matchups */}
+            <div className="space-y-3">
+              <MatchupBox away={seeds[6]} awaySeed={7} home={seeds[1]} homeSeed={2} records={records} />
+              <MatchupBox away={seeds[5]} awaySeed={6} home={seeds[2]} homeSeed={3} records={records} />
+              <MatchupBox away={seeds[4]} awaySeed={5} home={seeds[3]} homeSeed={4} records={records} />
+            </div>
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+function TeamCard({ abbr, seed, records, isBye = false }: { abbr?: string, seed: number, records: Record<string, TeamRecord>, isBye?: boolean }) {
+  if (!abbr) return null;
+  const t = getTeam(abbr);
+  const r = records[abbr];
+  return (
+    <div className={cn("flex items-center justify-between p-2 rounded-md transition-colors", isBye ? "bg-background/50" : "hover:bg-secondary/20")}>
+      <div className="flex items-center gap-3">
+        <span className={cn("text-xs font-mono font-bold w-5 text-center shrink-0", isBye ? "text-primary" : "text-muted-foreground")}>{seed}</span>
+        <div className="w-8 h-8 bg-white rounded p-1 shrink-0 flex items-center justify-center shadow-sm">
+          <img src={t.logo} alt={t.abbr} className="max-w-full max-h-full object-contain" />
+        </div>
+        <div className="flex flex-col">
+          <span className="font-bold text-sm leading-none">{t.name}</span>
+          <span className="text-[10px] text-muted-foreground font-mono mt-0.5">{r.wins}-{r.losses}</span>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function MatchupBox({ away, awaySeed, home, homeSeed, records }: any) {
+  return (
+    <div className="bg-background border border-border rounded-lg overflow-hidden flex flex-col relative shadow-sm">
+      <TeamCard abbr={away} seed={awaySeed} records={records} />
+      <div className="h-px bg-border ml-10" />
+      <div className="absolute left-[13px] top-1/2 -translate-y-1/2 bg-background border border-border rounded text-[9px] font-black text-muted-foreground px-1 z-10 shadow-sm leading-tight">
+        at
+      </div>
+      <TeamCard abbr={home} seed={homeSeed} records={records} />
+    </div>
+  );
+}
+
+function StandingsView({ standings, records }: { standings: DivisionStanding[], records: Record<string, TeamRecord> }) {
+  return (
+    <div className="p-4 space-y-8">
+      {['AFC', 'NFC'].map(conf => (
+        <div key={conf} className="space-y-4">
+          <h3 className={cn(
+            "font-display text-2xl font-black tracking-tight border-b-2 pb-2",
+            conf === 'AFC' ? "text-red-500 border-red-500/20" : "text-blue-500 border-blue-500/20"
+          )}>
+            {conf}
+          </h3>
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-1 gap-4">
+            {standings.filter(s => s.conference === conf).map(div => (
+              <div key={div.division} className="bg-background border border-border rounded-lg overflow-hidden shadow-sm">
+                <div className="bg-secondary/50 px-3 py-1.5 text-xs font-bold text-muted-foreground tracking-wider uppercase border-b border-border flex justify-between">
+                  <span>{conf} {div.division}</span>
+                  <span>W-L</span>
+                </div>
+                <div className="divide-y divide-border flex flex-col">
+                  {div.teams.map((abbr, i) => {
+                    const t = getTeam(abbr);
+                    const r = records[abbr];
+                    return (
+                      <motion.div 
+                        layout 
+                        key={abbr}
+                        transition={{ type: "spring", stiffness: 400, damping: 30 }}
+                        className="flex items-center justify-between px-3 py-2 hover:bg-secondary/20 transition-colors bg-background"
+                      >
+                        <div className="flex items-center gap-2">
+                          <span className="text-xs font-mono text-muted-foreground w-3 text-right">{i + 1}</span>
+                          <div className="w-6 h-6 bg-white rounded-sm p-0.5 flex items-center justify-center shrink-0">
+                            <img src={t.logo} alt={t.abbr} className="max-w-full max-h-full" />
+                          </div>
+                          <span className="text-sm font-semibold">{t.abbr}</span>
+                        </div>
+                        <span className="text-sm font-mono font-medium">
+                          {r.wins}-{r.losses}
+                        </span>
+                      </motion.div>
+                    );
+                  })}
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      ))}
     </div>
   );
 }
