@@ -7,13 +7,21 @@ import { REFRESH_INTERVAL_MS } from "./config.js";
 import { refreshSeasonWinOdds } from "./refresh.js";
 
 let started = false;
+let inFlight = false;
 
 async function runOnce(trigger: string): Promise<void> {
+  if (inFlight) {
+    logger.warn({ trigger }, "[win-odds] refresh already in flight; skipping");
+    return;
+  }
+  inFlight = true;
   try {
     const { rows } = await refreshSeasonWinOdds();
     logger.info({ trigger, rows }, "[win-odds] scheduled refresh finished");
   } catch (err) {
     logger.error({ err, trigger }, "[win-odds] scheduled refresh failed");
+  } finally {
+    inFlight = false;
   }
 }
 

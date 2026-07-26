@@ -3,7 +3,7 @@
 // never exposed to the client.
 
 import { logger } from "../logger.js";
-import { ODDS_API_BASE_URL, DEFAULT_SPORT_KEY, SPORTSBOOKS } from "./config.js";
+import { ODDS_API_BASE_URL, SPORTSBOOKS } from "./config.js";
 
 export interface OddsApiOutcome {
   name: string; // "Over" | "Under" (or team-qualified names for some futures)
@@ -75,9 +75,12 @@ async function request<T>(path: string, params: Record<string, string>): Promise
 /**
  * Find the sport key that carries NFL season win totals. Futures sport keys
  * on The Odds API are seasonal, so prefer live discovery over a hardcoded
- * value, falling back to DEFAULT_SPORT_KEY.
+ * value. Returns null when the market is not currently offered.
  */
-export async function discoverWinTotalsSportKey(): Promise<string> {
+export async function discoverWinTotalsSportKey(): Promise<string | null> {
+  // Explicit override always wins (also useful the moment the seasonal
+  // market appears under a key our heuristic doesn't match).
+  if (process.env.ODDS_API_SPORT_KEY) return process.env.ODDS_API_SPORT_KEY;
   try {
     const sports = await request<SportEntry[]>("/sports", { all: "true" });
     const candidates = sports.filter(
@@ -88,13 +91,13 @@ export async function discoverWinTotalsSportKey(): Promise<string> {
     const active = candidates.find((s) => s.active) ?? candidates[0];
     if (active) return active.key;
     logger.warn(
-      { fallback: DEFAULT_SPORT_KEY },
-      "[win-odds] no NFL win-totals sport key found in /sports; using fallback",
+      "[win-odds] NFL season win totals not currently offered by The Odds API; will retry on next scheduled run",
     );
+    return null;
   } catch (err) {
-    logger.error({ err }, "[win-odds] sport-key discovery failed; using fallback");
+    logger.error({ err }, "[win-odds] sport-key discovery failed");
+    throw err;
   }
-  return DEFAULT_SPORT_KEY;
 }
 
 /**

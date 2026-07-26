@@ -47,7 +47,10 @@ export function parseEvents(events: OddsApiEvent[]): InsertSeasonWinOdds[] {
 
           const key = `${team}::${sportsbook}`;
           const existing = rows.get(key);
-          const lastUpdated = new Date(market.last_update || bookmaker.last_update);
+          const parsed = new Date(market.last_update || bookmaker.last_update);
+          // Guard against malformed provider timestamps: never let an
+          // Invalid Date reach the DB payload.
+          const lastUpdated = Number.isNaN(parsed.getTime()) ? new Date() : parsed;
           const row: InsertSeasonWinOdds = existing ?? {
             team,
             sportsbook,
@@ -59,7 +62,7 @@ export function parseEvents(events: OddsApiEvent[]): InsertSeasonWinOdds[] {
           row.line = outcome.point;
           if (side === "over") row.overOdds = Math.round(outcome.price);
           else row.underOdds = Math.round(outcome.price);
-          if (!Number.isNaN(lastUpdated.getTime())) row.lastUpdated = lastUpdated;
+          if (!Number.isNaN(parsed.getTime())) row.lastUpdated = parsed;
           rows.set(key, row);
         }
       }
@@ -92,6 +95,7 @@ async function upsertRows(rows: InsertSeasonWinOdds[]): Promise<void> {
  */
 export async function refreshSeasonWinOdds(): Promise<{ rows: number }> {
   const sportKey = await discoverWinTotalsSportKey();
+  if (!sportKey) return { rows: 0 }; // market not offered right now; keep cache as-is
   const events = await fetchWinTotalOdds(sportKey);
   const rows = parseEvents(events);
   if (rows.length === 0) {

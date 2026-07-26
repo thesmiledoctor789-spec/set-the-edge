@@ -21,11 +21,9 @@ export const SPORTSBOOKS: SportsbookConfig[] = [
 
 export const ODDS_API_BASE_URL = "https://api.the-odds-api.com/v4";
 
-// Sport key for NFL season win totals. The Odds API exposes futures markets
-// under dedicated sport keys that come and go with the season, so we also
-// auto-discover a matching key at refresh time (see oddsApiClient.ts).
-// Override explicitly with the ODDS_API_SPORT_KEY env var if needed.
-export const DEFAULT_SPORT_KEY =
-  process.env.ODDS_API_SPORT_KEY || "americanfootball_nfl_season_win_totals";
+// Sport key for NFL season win totals: The Odds API exposes futures markets
+// under dedicated seasonal sport keys, so we auto-discover a matching key at
+// refresh time (see oddsApiClient.ts). Set the ODDS_API_SPORT_KEY env var to
+// override discovery.
 
 export const REFRESH_INTERVAL_MS = 60 * 60 * 1000; // 1 hour
