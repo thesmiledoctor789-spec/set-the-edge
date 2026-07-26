@@ -1,0 +1,27 @@
+kind = "web"
+previewPath = "/record-predictor/"
+title = "DraftIQu — Season Record Predictor"
+version = "1.0.0"
+id = "artifacts/record-predictor"
+router = "path"
+
+[[services]]
+name = "web"
+paths = [ "/record-predictor/" ]
+localPort = 21555
+
+[services.development]
+run = "pnpm --filter @workspace/record-predictor run dev"
+
+[services.production]
+build = [ "pnpm", "--filter", "@workspace/record-predictor", "run", "build" ]
+serve = "static"
+publicDir = "artifacts/record-predictor/dist/public"
+
+[[services.production.rewrites]]
+from = "/*"
+to = "/index.html"
+
+[services.env]
+PORT = "21555"
+BASE_PATH = "/record-predictor/"

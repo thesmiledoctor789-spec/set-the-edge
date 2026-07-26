@@ -3,7 +3,7 @@ import { ClerkProvider, useUser } from "@clerk/react";
 import { publishableKeyFromHost } from "@clerk/react/internal";
 import { shadcn } from "@clerk/themes";
 import { motion } from "framer-motion";
-import { Target, ClipboardList, LineChart, Sparkles, ArrowRight, User, type LucideIcon } from "lucide-react";
+import { Target, ClipboardList, LineChart, Trophy, Sparkles, ArrowRight, User, type LucideIcon } from "lucide-react";
 import { BrandLogo, BrandWordmark } from "@workspace/brand";
 
 const queryClient = new QueryClient();
@@ -46,6 +46,13 @@ const TOOLS: Tool[] = [
     description: "Live pick-by-pick advice powered by ~2M historical Underdog BBM teams. Get real advance-rate data after every pick.",
     icon: Target,
     href: "/best-ball/",
+    available: true,
+  },
+  {
+    name: "Season Record Predictor",
+    description: "Pick every 2026 NFL game week by week, build the standings live, play out the playoffs, and see how your season stacks up against Vegas win totals.",
+    icon: Trophy,
+    href: "/record-predictor/",
     available: true,
   },
   {

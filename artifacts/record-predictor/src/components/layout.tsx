@@ -1,0 +1,87 @@
+import { Link, useLocation } from "wouter";
+import { BrandLogo, BrandWordmark } from "@workspace/brand";
+import { Button } from "@/components/ui/button";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog";
+import { usePicks } from "@/hooks/use-picks";
+import { countPicked, TOTAL_GAMES } from "@/lib/season";
+import { Progress } from "@/components/ui/progress";
+import { cn } from "@/lib/utils";
+
+export function Layout({ children }: { children: React.ReactNode }) {
+  const [location] = useLocation();
+  const { picks, resetAll } = usePicks();
+  const picked = countPicked(picks);
+  const progress = Math.round((picked / TOTAL_GAMES) * 100);
+
+  return (
+    <div className="min-h-[100dvh] flex flex-col bg-background text-foreground">
+      <header className="sticky top-0 z-50 w-full border-b border-border bg-card/80 backdrop-blur-md">
+        <div className="container mx-auto flex h-16 items-center justify-between px-4">
+          <a href="/" className="flex items-center gap-2 hover:opacity-80 transition-opacity" title="Back to All Tools">
+            <BrandLogo className="h-8 w-8" />
+            <BrandWordmark className="text-xl hidden sm:inline-block" />
+          </a>
+          
+          <nav className="flex items-center gap-1 sm:gap-2 overflow-x-auto no-scrollbar mx-4">
+            <NavTab href="/" current={location === "/"}>Regular Season</NavTab>
+            <NavTab href="/playoffs" current={location === "/playoffs"}>Playoffs</NavTab>
+            <NavTab href="/vegas" current={location === "/vegas"}>Vegas Verdicts</NavTab>
+            <NavTab href="/tiers" current={location === "/tiers"}>Tiers</NavTab>
+          </nav>
+
+          <div className="flex items-center gap-4 shrink-0">
+            <div className="hidden md:flex flex-col items-end">
+              <span className="text-xs text-muted-foreground font-mono font-medium">{picked} / {TOTAL_GAMES}</span>
+              <Progress value={progress} className="w-24 h-1.5 mt-1 bg-secondary [&>div]:bg-primary" />
+            </div>
+            <AlertDialog>
+              <AlertDialogTrigger asChild>
+                <Button variant="outline" size="sm" className="hidden sm:flex border-border hover:bg-destructive/10 hover:text-destructive hover:border-destructive/30">
+                  Reset
+                </Button>
+              </AlertDialogTrigger>
+              <AlertDialogContent>
+                <AlertDialogHeader>
+                  <AlertDialogTitle>Reset all picks?</AlertDialogTitle>
+                  <AlertDialogDescription>
+                    This will clear all your regular season and playoff predictions. This action cannot be undone.
+                  </AlertDialogDescription>
+                </AlertDialogHeader>
+                <AlertDialogFooter>
+                  <AlertDialogCancel>Cancel</AlertDialogCancel>
+                  <AlertDialogAction onClick={resetAll} className="bg-destructive text-destructive-foreground hover:bg-destructive/90">
+                    Reset Picks
+                  </AlertDialogAction>
+                </AlertDialogFooter>
+              </AlertDialogContent>
+            </AlertDialog>
+          </div>
+        </div>
+      </header>
+      <main className="flex-1 flex flex-col overflow-hidden relative">
+        {children}
+      </main>
+    </div>
+  );
+}
+
+function NavTab({ href, current, children }: { href: string; current: boolean; children: React.ReactNode }) {
+  return (
+    <Link href={href} className={cn(
+      "px-3 py-2 text-sm font-semibold rounded-md transition-colors whitespace-nowrap",
+      current ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground hover:bg-secondary/80"
+    )}>
+      {children}
+    </Link>
+  );
+}

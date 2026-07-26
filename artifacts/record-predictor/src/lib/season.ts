@@ -1,0 +1,371 @@
+// Season engine: standings, tiebreakers, playoff seeding, bracket progression, tiers.
+// Pure functions — the UI layer owns state (picks) and calls these to derive everything else.
+
+import { TEAMS, SCHEDULE, type Conference, type ScheduledGame, type TeamInfo } from "@/data/season2026";
+
+export type PickMap = Record<string, string>; // gameId -> winning team abbr
+
+export interface TeamRecord {
+  abbr: string;
+  wins: number;
+  losses: number;
+  divWins: number;
+  divLosses: number;
+  confWins: number;
+  confLosses: number;
+  gamesPicked: number;
+  gamesRemaining: number;
+}
+
+const teamByAbbr: Record<string, TeamInfo> = Object.fromEntries(TEAMS.map((t) => [t.abbr, t]));
+
+export function getTeam(abbr: string): TeamInfo {
+  const t = teamByAbbr[abbr];
+  if (!t) throw new Error(`Unknown team: ${abbr}`);
+  return t;
+}
+
+export function gamesForWeek(week: number): ScheduledGame[] {
+  return SCHEDULE.filter((g) => g.week === week);
+}
+
+export const TOTAL_WEEKS = 18;
+export const TOTAL_GAMES = SCHEDULE.length;
+
+function sameDivision(a: string, b: string): boolean {
+  const ta = teamByAbbr[a];
+  const tb = teamByAbbr[b];
+  return ta.conference === tb.conference && ta.division === tb.division;
+}
+
+function sameConference(a: string, b: string): boolean {
+  return teamByAbbr[a].conference === teamByAbbr[b].conference;
+}
+
+/** Compute records for all 32 teams from the current picks. */
+export function computeRecords(picks: PickMap): Record<string, TeamRecord> {
+  const rec: Record<string, TeamRecord> = {};
+  for (const t of TEAMS) {
+    rec[t.abbr] = {
+      abbr: t.abbr,
+      wins: 0,
+      losses: 0,
+      divWins: 0,
+      divLosses: 0,
+      confWins: 0,
+      confLosses: 0,
+      gamesPicked: 0,
+      gamesRemaining: 0,
+    };
+  }
+  for (const g of SCHEDULE) {
+    const winner = picks[g.id];
+    if (!winner) {
+      rec[g.home].gamesRemaining++;
+      rec[g.away].gamesRemaining++;
+      continue;
+    }
+    const loser = winner === g.home ? g.away : g.home;
+    rec[winner].wins++;
+    rec[loser].losses++;
+    rec[winner].gamesPicked++;
+    rec[loser].gamesPicked++;
+    if (sameDivision(g.home, g.away)) {
+      rec[winner].divWins++;
+      rec[loser].divLosses++;
+    }
+    if (sameConference(g.home, g.away)) {
+      rec[winner].confWins++;
+      rec[loser].confLosses++;
+    }
+  }
+  return rec;
+}
+
+function winPct(w: number, l: number): number {
+  const t = w + l;
+  return t === 0 ? 0 : w / t;
+}
+
+/** Head-to-head win pct of `a` vs the set `others`, from picked games only. */
+function headToHeadPct(picks: PickMap, a: string, others: string[]): number {
+  let w = 0;
+  let l = 0;
+  for (const g of SCHEDULE) {
+    const winner = picks[g.id];
+    if (!winner) continue;
+    const involvesA = g.home === a || g.away === a;
+    if (!involvesA) continue;
+    const opp = g.home === a ? g.away : g.home;
+    if (!others.includes(opp)) continue;
+    if (winner === a) w++;
+    else l++;
+  }
+  return winPct(w, l);
+}
+
+/**
+ * Sort teams for standings/seeding using simplified NFL tiebreakers:
+ * 1. Win pct  2. Head-to-head among tied teams  3. Division win pct
+ * 4. Conference win pct  5. Lower preseason win total as final deterministic fallback.
+ */
+export function rankTeams(picks: PickMap, records: Record<string, TeamRecord>, teams: string[]): string[] {
+  const sorted = [...teams];
+  sorted.sort((a, b) => {
+    const ra = records[a];
+    const rb = records[b];
+    const pa = winPct(ra.wins, ra.losses);
+    const pb = winPct(rb.wins, rb.losses);
+    if (pb !== pa) return pb - pa;
+    const h2hA = headToHeadPct(picks, a, [b]);
+    const h2hB = headToHeadPct(picks, b, [a]);
+    if (h2hB !== h2hA) return h2hB - h2hA;
+    const da = winPct(ra.divWins, ra.divLosses);
+    const dbp = winPct(rb.divWins, rb.divLosses);
+    if (dbp !== da) return dbp - da;
+    const ca = winPct(ra.confWins, ra.confLosses);
+    const cb = winPct(rb.confWins, rb.confLosses);
+    if (cb !== ca) return cb - ca;
+    // Deterministic fallback: higher Vegas total ranks first, then alphabetical.
+    const va = teamByAbbr[a].winTotal;
+    const vb = teamByAbbr[b].winTotal;
+    if (vb !== va) return vb - va;
+    return a.localeCompare(b);
+  });
+  return sorted;
+}
+
+export interface DivisionStanding {
+  conference: Conference;
+  division: string;
+  teams: string[]; // ranked
+}
+
+export function computeDivisionStandings(picks: PickMap, records: Record<string, TeamRecord>): DivisionStanding[] {
+  const out: DivisionStanding[] = [];
+  for (const conf of ["AFC", "NFC"] as Conference[]) {
+    for (const div of ["East", "North", "South", "West"]) {
+      const members = TEAMS.filter((t) => t.conference === conf && t.division === div).map((t) => t.abbr);
+      out.push({ conference: conf, division: div, teams: rankTeams(picks, records, members) });
+    }
+  }
+  return out;
+}
+
+export interface ConferenceSeeding {
+  conference: Conference;
+  seeds: string[]; // 7 team abbrs, index 0 = 1-seed
+}
+
+/** NFL seeding: 4 division winners ranked 1-4, then 3 wildcards 5-7. */
+export function computeSeeding(picks: PickMap, records: Record<string, TeamRecord>): ConferenceSeeding[] {
+  const standings = computeDivisionStandings(picks, records);
+  return (["AFC", "NFC"] as Conference[]).map((conf) => {
+    const divs = standings.filter((s) => s.conference === conf);
+    const winners = divs.map((d) => d.teams[0]);
+    const rankedWinners = rankTeams(picks, records, winners);
+    const rest = divs.flatMap((d) => d.teams.slice(1));
+    const wildcards = rankTeams(picks, records, rest).slice(0, 3);
+    return { conference: conf, seeds: [...rankedWinners, ...wildcards] };
+  });
+}
+
+// ---------- Playoffs ----------
+// Playoff picks are stored separately: round key -> winner abbr per matchup id.
+// Matchup ids are stable: "AFC-WC1" etc.
+
+export type PlayoffPicks = Record<string, string>; // matchupId -> winner abbr
+
+export interface PlayoffMatchup {
+  id: string;
+  round: "WC" | "DIV" | "CONF" | "SB";
+  conference: Conference | "SB";
+  home: string | null; // higher seed
+  away: string | null;
+  homeSeed: number | null;
+  awaySeed: number | null;
+}
+
+/**
+ * Build the full playoff bracket given seeding and playoff picks so far.
+ * Wild card: 2v7, 3v6, 4v5 (1-seed bye). Divisional: 1-seed hosts lowest
+ * remaining seed; other two winners meet. Reseeding per NFL rules.
+ */
+export function buildBracket(seeding: ConferenceSeeding[], playoffPicks: PlayoffPicks): PlayoffMatchup[] {
+  const matchups: PlayoffMatchup[] = [];
+  const confWinners: Record<string, string | null> = { AFC: null, NFC: null };
+
+  for (const { conference, seeds } of seeding) {
+    const seedOf: Record<string, number> = {};
+    seeds.forEach((t, i) => (seedOf[t] = i + 1));
+
+    const wcPairs: [number, number][] = [
+      [2, 7],
+      [3, 6],
+      [4, 5],
+    ];
+    const wcIds = wcPairs.map((_, i) => `${conference}-WC${i + 1}`);
+    wcPairs.forEach(([h, a], i) => {
+      matchups.push({
+        id: wcIds[i],
+        round: "WC",
+        conference,
+        home: seeds[h - 1] ?? null,
+        away: seeds[a - 1] ?? null,
+        homeSeed: h,
+        awaySeed: a,
+      });
+    });
+
+    const wcWinners = wcIds.map((id) => playoffPicks[id]).filter(Boolean) as string[];
+    const allWcPicked = wcWinners.length === 3;
+
+    // Divisional: reseed. 1-seed + 3 WC winners; 1 hosts lowest remaining, others meet.
+    let divIds = [`${conference}-DIV1`, `${conference}-DIV2`];
+    if (allWcPicked) {
+      const ranked = [...wcWinners].sort((a, b) => seedOf[a] - seedOf[b]); // best seed first
+      const lowest = ranked[ranked.length - 1];
+      const others = ranked.slice(0, ranked.length - 1);
+      matchups.push({
+        id: divIds[0],
+        round: "DIV",
+        conference,
+        home: seeds[0],
+        away: lowest,
+        homeSeed: 1,
+        awaySeed: seedOf[lowest],
+      });
+      const [hi, lo] = others; // hi has better seed
+      matchups.push({
+        id: divIds[1],
+        round: "DIV",
+        conference,
+        home: hi,
+        away: lo,
+        homeSeed: seedOf[hi],
+        awaySeed: seedOf[lo],
+      });
+    } else {
+      divIds.forEach((id) =>
+        matchups.push({ id, round: "DIV", conference, home: null, away: null, homeSeed: null, awaySeed: null }),
+      );
+    }
+
+    // Conference championship
+    const divWinners = divIds.map((id) => playoffPicks[id]).filter(Boolean) as string[];
+    const confId = `${conference}-CONF`;
+    if (allWcPicked && divWinners.length === 2) {
+      const [a, b] = divWinners;
+      const home = seedOf[a] < seedOf[b] ? a : b;
+      const away = home === a ? b : a;
+      matchups.push({
+        id: confId,
+        round: "CONF",
+        conference,
+        home,
+        away,
+        homeSeed: seedOf[home],
+        awaySeed: seedOf[away],
+      });
+      confWinners[conference] = playoffPicks[confId] ?? null;
+    } else {
+      matchups.push({ id: confId, round: "CONF", conference, home: null, away: null, homeSeed: null, awaySeed: null });
+    }
+  }
+
+  matchups.push({
+    id: "SB",
+    round: "SB",
+    conference: "SB",
+    home: confWinners["AFC"],
+    away: confWinners["NFC"],
+    homeSeed: null,
+    awaySeed: null,
+  });
+
+  return matchups;
+}
+
+/** Playoff matchup ids invalidated when regular-season picks (and thus seeding) change. */
+export function prunePlayoffPicks(seeding: ConferenceSeeding[], playoffPicks: PlayoffPicks): PlayoffPicks {
+  // Re-validate iteratively: a pick survives only if its matchup exists with both teams set
+  // and the picked team is one of them.
+  let current: PlayoffPicks = {};
+  let changed = true;
+  while (changed) {
+    changed = false;
+    const bracket = buildBracket(seeding, current);
+    for (const m of bracket) {
+      const pick = playoffPicks[m.id];
+      if (pick && !current[m.id] && m.home && m.away && (pick === m.home || pick === m.away)) {
+        current = { ...current, [m.id]: pick };
+        changed = true;
+      }
+    }
+  }
+  return current;
+}
+
+// ---------- Vegas comparison & tiers ----------
+
+export interface VegasComparison {
+  abbr: string;
+  wins: number;
+  losses: number;
+  winTotal: number;
+  overOdds: string;
+  underOdds: string;
+  diff: number; // projected wins minus Vegas total
+  verdict: "OVER" | "UNDER" | "PUSH";
+  complete: boolean; // all 17 games picked
+}
+
+export function computeVegasComparison(records: Record<string, TeamRecord>): VegasComparison[] {
+  return TEAMS.map((t) => {
+    const r = records[t.abbr];
+    const diff = r.wins - t.winTotal;
+    return {
+      abbr: t.abbr,
+      wins: r.wins,
+      losses: r.losses,
+      winTotal: t.winTotal,
+      overOdds: t.overOdds,
+      underOdds: t.underOdds,
+      diff,
+      verdict: (diff > 0 ? "OVER" : diff < 0 ? "UNDER" : "PUSH") as VegasComparison["verdict"],
+      complete: r.gamesRemaining === 0,
+    };
+  }).sort((a, b) => b.wins - a.wins || b.diff - a.diff);
+}
+
+export interface WinTier {
+  label: string;
+  min: number;
+  max: number;
+  teams: string[]; // sorted by wins desc within tier
+}
+
+export const TIER_DEFS: { label: string; min: number; max: number }[] = [
+  { label: "15-17 Wins", min: 15, max: 17 },
+  { label: "12-14 Wins", min: 12, max: 14 },
+  { label: "8-11 Wins", min: 8, max: 11 },
+  { label: "4-7 Wins", min: 4, max: 7 },
+  { label: "0-3 Wins", min: 0, max: 3 },
+];
+
+export function computeTiers(records: Record<string, TeamRecord>): WinTier[] {
+  return TIER_DEFS.map((def) => ({
+    ...def,
+    teams: TEAMS.filter((t) => records[t.abbr].wins >= def.min && records[t.abbr].wins <= def.max)
+      .sort((a, b) => records[b.abbr].wins - records[a.abbr].wins || a.abbr.localeCompare(b.abbr))
+      .map((t) => t.abbr),
+  }));
+}
+
+export function countPicked(picks: PickMap): number {
+  return SCHEDULE.reduce((n, g) => (picks[g.id] ? n + 1 : n), 0);
+}
+
+export function weekComplete(picks: PickMap, week: number): boolean {
+  return gamesForWeek(week).every((g) => !!picks[g.id]);
+}
