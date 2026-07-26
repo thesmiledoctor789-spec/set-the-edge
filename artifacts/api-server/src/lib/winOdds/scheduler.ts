@@ -4,7 +4,7 @@
 
 import { logger } from "../logger.js";
 import { REFRESH_INTERVAL_MS } from "./config.js";
-import { refreshSeasonWinOdds } from "./refresh.js";
+import { refreshSeasonWinOdds, seedIfEmpty } from "./refresh.js";
 
 let started = false;
 let inFlight = false;
@@ -28,6 +28,12 @@ async function runOnce(trigger: string): Promise<void> {
 export function startWinOddsScheduler(): void {
   if (started) return;
   started = true;
+
+  // Seed compiled lines if the table is empty (e.g. a fresh production DB),
+  // regardless of whether the live provider is configured.
+  seedIfEmpty().catch((err) =>
+    logger.error({ err }, "[win-odds] seed-if-empty failed"),
+  );
 
   if (!process.env.ODDS_API_KEY) {
     logger.warn("[win-odds] ODDS_API_KEY not set; win-odds scheduler disabled");

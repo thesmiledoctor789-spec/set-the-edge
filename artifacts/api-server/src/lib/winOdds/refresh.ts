@@ -90,6 +90,26 @@ async function upsertRows(rows: InsertSeasonWinOdds[]): Promise<void> {
 }
 
 /**
+ * If the table is empty and the live provider has no data yet, seed it with
+ * the manually compiled 7/26 lines so every environment (including a fresh
+ * production database) shows real odds. Live refreshes overwrite these rows.
+ */
+export async function seedIfEmpty(): Promise<number> {
+  const [{ count }] = await db
+    .select({ count: sql<number>`count(*)::int` })
+    .from(seasonWinOddsTable);
+  if (count > 0) return 0;
+  const { SEED_ODDS, SEED_TAKEN_AT } = await import("./seedData.js");
+  const rows: InsertSeasonWinOdds[] = SEED_ODDS.map((r) => ({
+    ...r,
+    lastUpdated: SEED_TAKEN_AT,
+  }));
+  await upsertRows(rows);
+  logger.info({ rows: rows.length }, "[win-odds] seeded empty table with compiled 7/26 lines");
+  return rows.length;
+}
+
+/**
  * One full refresh cycle: discover the sport key, fetch odds, parse, upsert.
  * Throws on failure (callers decide whether to log-and-continue).
  */

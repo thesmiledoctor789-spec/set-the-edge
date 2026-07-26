@@ -87,13 +87,13 @@ export function ExportPdfButton() {
 
 function PageHeader({ subtitle }: { subtitle: string }) {
   return (
-    <div className="flex items-center justify-between px-8 py-5" style={{ backgroundColor: NFC_BLUE }}>
+    <div className="flex items-center justify-between px-8 py-5" style={{ backgroundColor: "#0d0e14" }}>
       <div className="text-3xl font-black tracking-tight text-white">
         Draft<span style={{ color: "#FFC21A" }}>IQu</span>
       </div>
       <div className="text-right">
         <div className="text-xl font-black text-white">NFL Season Predictor</div>
-        <div className="text-sm font-semibold text-white/80">{subtitle}</div>
+        <div className="text-sm font-semibold" style={{ color: "#FFC21A" }}>{subtitle}</div>
       </div>
     </div>
   );
@@ -153,11 +153,12 @@ function DivisionTable({
         {standing.conference} {standing.division}
       </div>
       <div
-        className="grid items-center px-3 py-1 text-[11px] font-black uppercase tracking-wider text-[#5a5f6c]"
-        style={{ gridTemplateColumns: "28px 1fr 60px", backgroundColor: "#f2f4f7", borderBottom: "1px solid #e2e5ea" }}
+        className="grid items-center px-4 py-1 text-[11px] font-black uppercase tracking-wider text-[#5a5f6c]"
+        style={{ gridTemplateColumns: "24px 40px 1fr 64px", backgroundColor: "#f2f4f7", borderBottom: "1px solid #e2e5ea" }}
       >
         <span>#</span>
-        <span className="text-center">Team</span>
+        <span />
+        <span>Team</span>
         <span className="text-right">Rec</span>
       </div>
       {standing.teams.map((abbr, i) => {
@@ -165,14 +166,12 @@ function DivisionTable({
         return (
           <div
             key={abbr}
-            className="grid items-center px-3 py-2"
-            style={{ gridTemplateColumns: "28px 1fr 60px", borderBottom: i < standing.teams.length - 1 ? "1px solid #eef0f4" : "none" }}
+            className="grid items-center px-4 py-2"
+            style={{ gridTemplateColumns: "24px 40px 1fr 64px", borderBottom: i < standing.teams.length - 1 ? "1px solid #eef0f4" : "none" }}
           >
             <span className="text-sm font-bold text-[#5a5f6c]">{i + 1}</span>
-            <span className="flex items-center justify-center gap-2.5">
-              <TeamLogo abbr={abbr} size={26} />
-              <span className="w-12 text-base font-bold">{abbr}</span>
-            </span>
+            <TeamLogo abbr={abbr} size={26} />
+            <span className="text-base font-bold">{abbr}</span>
             <span className="text-right text-base font-bold" style={{ color: standing.conference === "AFC" ? AFC_RED : NFC_BLUE }}>
               {r.wins} - {r.losses}
             </span>
@@ -283,18 +282,19 @@ function SeedBox({
     <div
       className="flex items-center gap-2 px-3 py-2"
       style={{
-        width: 128,
+        minWidth: 136,
         justifyContent: "space-between",
         backgroundColor: isWinner ? WIN_BG : "#ffffff",
         border: `2px solid ${isWinner ? WIN_BORDER : "#d0d4dc"}`,
         borderRadius: 4,
+        whiteSpace: "nowrap",
       }}
     >
       {seedSide === "left" && seedLabel}
       {abbr ? (
-        <span className="flex items-center gap-1.5">
+        <span className="flex items-center gap-1.5" style={{ flexShrink: 0 }}>
           <TeamLogo abbr={abbr} size={30} plain />
-          <span className="text-sm font-black">{abbr}</span>
+          <span className="text-sm font-black" style={{ whiteSpace: "nowrap" }}>{abbr}</span>
         </span>
       ) : (
         <span className="text-sm text-[#9aa0ac]">TBD</span>
