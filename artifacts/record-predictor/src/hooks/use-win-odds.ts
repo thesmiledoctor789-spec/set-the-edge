@@ -9,7 +9,7 @@ export interface SeasonWinOdds {
   lastUpdated: string;
 }
 
-export const SPORTSBOOKS = ['DraftKings', 'FanDuel', 'BetMGM'] as const;
+export const SPORTSBOOKS = ['DraftKings', 'BetMGM', 'bet365'] as const;
 
 export interface TeamOdds {
   /** rows keyed by sportsbook name */
@@ -56,6 +56,7 @@ export function formatAmerican(odds: number | null | undefined): string {
  */
 export function useWinOdds() {
   const [oddsByTeam, setOddsByTeam] = useState<Record<string, TeamOdds>>({});
+  const [asOf, setAsOf] = useState<Date | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
 
@@ -66,7 +67,16 @@ export function useWinOdds() {
         const res = await fetch('/api/season-win-odds');
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         const rows: SeasonWinOdds[] = await res.json();
-        if (!cancelled) setOddsByTeam(groupByTeam(rows));
+        if (!cancelled) {
+          setOddsByTeam(groupByTeam(rows));
+          // Most recent lastUpdated across all rows = "lines as of" date.
+          let latest: Date | null = null;
+          for (const row of rows) {
+            const d = new Date(row.lastUpdated);
+            if (!Number.isNaN(d.getTime()) && (!latest || d > latest)) latest = d;
+          }
+          setAsOf(latest);
+        }
       } catch {
         if (!cancelled) setError(true);
       } finally {
@@ -76,5 +86,5 @@ export function useWinOdds() {
     return () => { cancelled = true; };
   }, []);
 
-  return { oddsByTeam, loading, error };
+  return { oddsByTeam, asOf, loading, error };
 }

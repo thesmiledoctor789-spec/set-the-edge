@@ -10,7 +10,7 @@ import { SportsbookOddsCell } from '@/components/sportsbook-odds';
 
 export function Vegas() {
   const { picks } = usePicks();
-  const { oddsByTeam } = useWinOdds();
+  const { oddsByTeam, asOf } = useWinOdds();
   const comparison = useMemo(() => {
     const records = computeRecords(picks);
     return computeVegasComparison(records);
@@ -28,6 +28,11 @@ export function Vegas() {
             <p className="text-muted-foreground text-lg">
               Compare your predictions against DraftKings preseason win totals.
             </p>
+            {asOf && (
+              <p className="text-sm text-muted-foreground mt-1">
+                Sportsbook lines as of {asOf.toLocaleDateString('en-US', { month: 'numeric', day: 'numeric', year: 'numeric' })}
+              </p>
+            )}
           </div>
 
           {!isComplete && (

@@ -12,8 +12,9 @@ export interface SportsbookConfig {
 
 export const SPORTSBOOKS: SportsbookConfig[] = [
   { key: "draftkings", title: "DraftKings" },
-  { key: "fanduel", title: "FanDuel" },
   { key: "betmgm", title: "BetMGM" },
+  { key: "bet365", title: "bet365" },
+  // { key: "fanduel", title: "FanDuel" },
   // { key: "espnbet", title: "ESPN BET" },
   // { key: "williamhill_us", title: "Caesars" },
   // { key: "fanatics", title: "Fanatics" },
