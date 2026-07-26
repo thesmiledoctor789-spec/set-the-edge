@@ -22,7 +22,7 @@ export function Vegas() {
   return (
     <div className="flex-1 flex flex-col absolute inset-0 w-full overflow-hidden bg-background">
       <ScrollArea className="flex-1">
-        <div className="max-w-5xl mx-auto p-4 md:p-8">
+        <div className="max-w-7xl mx-auto p-4 md:p-8">
           <div className="mb-8">
             <h1 className="text-4xl font-display font-black text-primary mb-3 tracking-tight">Vegas Verdicts</h1>
             <p className="text-muted-foreground text-lg">
@@ -46,13 +46,13 @@ export function Vegas() {
               <table className="w-full text-sm text-left whitespace-nowrap">
                 <thead className="bg-secondary/50 text-xs uppercase font-semibold text-muted-foreground border-b border-border">
                   <tr>
-                    <th className="px-6 py-4">Team</th>
-                    <th className="px-6 py-4 text-center">Proj W-L</th>
-                    <th className="px-6 py-4 text-center">DK Total</th>
-                    <th className="px-6 py-4 text-center">Verdict</th>
-                    <th className="px-6 py-4 text-right">Odds</th>
+                    <th className="px-4 py-4">Team</th>
+                    <th className="px-3 py-4 text-center">Proj W-L</th>
+                    <th className="px-3 py-4 text-center">DK Total</th>
+                    <th className="px-3 py-4 text-center">Verdict</th>
+                    <th className="px-3 py-4 text-right">Odds</th>
                     {SPORTSBOOKS.map(book => (
-                      <th key={book} className="px-4 py-4 text-center">{book}</th>
+                      <th key={book} className="px-2 py-4 text-center">{book}</th>
                     ))}
                   </tr>
                 </thead>
@@ -63,19 +63,19 @@ export function Vegas() {
                     const isUnder = c.verdict === 'UNDER';
                     return (
                       <tr key={c.abbr} className="hover:bg-secondary/20 transition-colors group">
-                        <td className="px-6 py-3 flex items-center gap-4">
+                        <td className="px-4 py-3 flex items-center gap-3">
                           <div className="w-8 h-8 bg-white rounded-md p-1 flex items-center justify-center shrink-0 shadow-sm">
                             <img src={t.logo} alt={t.abbr} className="max-w-full max-h-full" />
                           </div>
                           <span className="font-sans font-bold text-base group-hover:text-primary transition-colors">{t.name}</span>
                         </td>
-                        <td className="px-6 py-3 text-center text-base">
+                        <td className="px-3 py-3 text-center text-base">
                           {c.wins}-{c.losses}
                         </td>
-                        <td className="px-6 py-3 text-center text-muted-foreground text-base">
+                        <td className="px-3 py-3 text-center text-muted-foreground text-base">
                           {c.winTotal}
                         </td>
-                        <td className="px-6 py-3 text-center">
+                        <td className="px-3 py-3 text-center">
                           {!c.complete ? (
                             <span className="text-muted-foreground/50 text-xs uppercase tracking-widest font-sans">Incomplete</span>
                           ) : (
@@ -89,7 +89,7 @@ export function Vegas() {
                             </span>
                           )}
                         </td>
-                        <td className="px-6 py-3 text-right text-sm">
+                        <td className="px-3 py-3 text-right text-sm">
                           {!c.complete ? <span className="text-muted-foreground/30">-</span> : (
                             <span className={cn(
                               "font-bold",

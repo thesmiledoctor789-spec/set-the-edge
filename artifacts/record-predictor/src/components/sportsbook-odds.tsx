@@ -9,7 +9,7 @@ export function SportsbookOddsCell({ odds, book }: { odds: TeamOdds | undefined;
   const row = odds?.books[book];
   if (!row) {
     return (
-      <td className="px-4 py-3 text-center text-xs text-muted-foreground/50 font-sans">
+      <td className="px-2 py-3 text-center text-xs text-muted-foreground/50 font-sans">
         Odds unavailable
       </td>
     );
@@ -17,7 +17,7 @@ export function SportsbookOddsCell({ odds, book }: { odds: TeamOdds | undefined;
   const isBestOver = odds?.bestOverBook === book;
   const isBestUnder = odds?.bestUnderBook === book;
   return (
-    <td className="px-4 py-3 text-center">
+    <td className="px-2 py-3 text-center">
       <div className="font-bold text-base">{row.line}</div>
       <div className="flex items-center justify-center gap-2 text-xs mt-0.5">
         <span
