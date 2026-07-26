@@ -1,0 +1,37 @@
+// Hourly in-process refresh of season win-total odds. Runs once shortly
+// after boot, then every REFRESH_INTERVAL_MS. Failures are logged and the
+// next scheduled run still happens.
+
+import { logger } from "../logger.js";
+import { REFRESH_INTERVAL_MS } from "./config.js";
+import { refreshSeasonWinOdds } from "./refresh.js";
+
+let started = false;
+
+async function runOnce(trigger: string): Promise<void> {
+  try {
+    const { rows } = await refreshSeasonWinOdds();
+    logger.info({ trigger, rows }, "[win-odds] scheduled refresh finished");
+  } catch (err) {
+    logger.error({ err, trigger }, "[win-odds] scheduled refresh failed");
+  }
+}
+
+export function startWinOddsScheduler(): void {
+  if (started) return;
+  started = true;
+
+  if (!process.env.ODDS_API_KEY) {
+    logger.warn("[win-odds] ODDS_API_KEY not set; win-odds scheduler disabled");
+    return;
+  }
+
+  // Small delay so boot isn't blocked and logs stay readable.
+  setTimeout(() => void runOnce("startup"), 10_000);
+  const timer = setInterval(() => void runOnce("interval"), REFRESH_INTERVAL_MS);
+  timer.unref?.();
+  logger.info(
+    { intervalMinutes: REFRESH_INTERVAL_MS / 60_000 },
+    "[win-odds] scheduler started",
+  );
+}

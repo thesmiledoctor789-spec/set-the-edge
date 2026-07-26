@@ -5,9 +5,12 @@ import { ScrollArea } from '@/components/ui/scroll-area';
 import { cn } from '@/lib/utils';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Info } from 'lucide-react';
+import { useWinOdds, SPORTSBOOKS } from '@/hooks/use-win-odds';
+import { SportsbookOddsCell } from '@/components/sportsbook-odds';
 
 export function Vegas() {
   const { picks } = usePicks();
+  const { oddsByTeam } = useWinOdds();
   const comparison = useMemo(() => {
     const records = computeRecords(picks);
     return computeVegasComparison(records);
@@ -48,6 +51,9 @@ export function Vegas() {
                     <th className="px-6 py-4 text-center">DK Total</th>
                     <th className="px-6 py-4 text-center">Verdict</th>
                     <th className="px-6 py-4 text-right">Odds</th>
+                    {SPORTSBOOKS.map(book => (
+                      <th key={book} className="px-4 py-4 text-center">{book}</th>
+                    ))}
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-border font-mono">
@@ -93,6 +99,9 @@ export function Vegas() {
                             </span>
                           )}
                         </td>
+                        {SPORTSBOOKS.map(book => (
+                          <SportsbookOddsCell key={book} odds={oddsByTeam[t.name]} book={book} />
+                        ))}
                       </tr>
                     );
                   })}
