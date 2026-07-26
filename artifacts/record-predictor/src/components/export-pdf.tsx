@@ -66,7 +66,7 @@ export function ExportPdfButton() {
         size="sm"
         onClick={handleExport}
         disabled={exporting}
-        className="hidden sm:flex border-border hover:bg-primary/10 hover:text-primary hover:border-primary/40 gap-1.5"
+        className="flex border-border hover:bg-primary/10 hover:text-primary hover:border-primary/40 gap-1.5 px-2.5 sm:px-3"
         title="Save your standings and playoff results as a PDF"
       >
         {exporting ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Download className="w-3.5 h-3.5" />}
