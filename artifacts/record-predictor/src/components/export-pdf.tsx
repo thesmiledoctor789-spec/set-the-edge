@@ -305,26 +305,36 @@ function SeedBox({
 }
 
 function TeamLogo({ abbr, size, plain }: { abbr: string; size: number; plain?: boolean }) {
-  // display:flex (not inline-flex) + display:block on the img: html2canvas
-  // applies baseline alignment to inline elements, which pushed logos off the
-  // text line in the exported PDF.
+  // html2canvas mis-renders flex-centered images (drawn above the text line).
+  // Classic inline-block + vertical-align:middle inside a line box of the same
+  // height renders identically in the DOM and in the canvas export.
+  const inner = plain ? size : size - 4;
   return (
     <span
       style={{
-        display: "flex",
-        alignItems: "center",
-        justifyContent: "center",
+        display: "inline-block",
         width: size,
         height: size,
-        padding: plain ? 0 : 2,
+        lineHeight: `${size}px`,
+        textAlign: "center",
         flexShrink: 0,
+        fontSize: 0,
       }}
     >
       <img
         src={getTeam(abbr).logo}
         alt={abbr}
         crossOrigin="anonymous"
-        style={{ display: "block", maxWidth: "100%", maxHeight: "100%", objectFit: "contain" }}
+        width={inner}
+        height={inner}
+        style={{
+          display: "inline-block",
+          verticalAlign: "middle",
+          objectFit: "contain",
+          // html2canvas draws text ~3px lower than the browser; nudge logos to match
+          position: "relative",
+          top: 3,
+        }}
       />
     </span>
   );
