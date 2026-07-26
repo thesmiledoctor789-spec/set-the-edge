@@ -15,6 +15,7 @@ import {
 import { usePicks } from "@/hooks/use-picks";
 import { countPicked, TOTAL_GAMES } from "@/lib/season";
 import { Progress } from "@/components/ui/progress";
+import { ExportPdfButton } from "@/components/export-pdf";
 import { cn } from "@/lib/utils";
 
 export function Layout({ children }: { children: React.ReactNode }) {
@@ -44,6 +45,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
               <span className="text-xs text-muted-foreground font-mono font-medium">{picked} / {TOTAL_GAMES}</span>
               <Progress value={progress} className="w-24 h-1.5 mt-1 bg-secondary [&>div]:bg-primary" />
             </div>
+            <ExportPdfButton />
             <AlertDialog>
               <AlertDialogTrigger asChild>
                 <Button variant="outline" size="sm" className="hidden sm:flex border-border hover:bg-destructive/10 hover:text-destructive hover:border-destructive/30">

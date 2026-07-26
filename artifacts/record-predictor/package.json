@@ -75,6 +75,8 @@
     "zod": "catalog:"
   },
   "dependencies": {
-    "@workspace/brand": "workspace:*"
+    "@workspace/brand": "workspace:*",
+    "html2canvas-pro": "^2.3.1",
+    "jspdf": "^4.2.1"
   }
 }
