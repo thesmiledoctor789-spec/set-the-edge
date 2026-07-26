@@ -5,6 +5,7 @@ interface PicksContextType {
   picks: PickMap;
   playoffPicks: PlayoffPicks;
   setPick: (gameId: string, winnerAbbr: string) => void;
+  setAllPicks: (next: PickMap) => void;
   setPlayoffPick: (matchupId: string, winnerAbbr: string) => void;
   resetAll: () => void;
 }
@@ -64,6 +65,13 @@ export function PicksProvider({ children }: { children: ReactNode }) {
     });
   }, []);
 
+  const setAllPicks = useCallback((next: PickMap) => {
+    setPicks(() => {
+      setPlayoffPicks((prevPlayoffs) => pruneAgainst(next, prevPlayoffs));
+      return next;
+    });
+  }, []);
+
   const setPlayoffPick = useCallback((matchupId: string, winnerAbbr: string) => {
     // Apply the pick, then re-validate the whole bracket so any downstream
     // picks invalidated by this change (e.g. changing a Wild Card winner
@@ -80,7 +88,7 @@ export function PicksProvider({ children }: { children: ReactNode }) {
   }, []);
 
   return (
-    <PicksContext.Provider value={{ picks, playoffPicks, setPick, setPlayoffPick, resetAll }}>
+    <PicksContext.Provider value={{ picks, playoffPicks, setPick, setAllPicks, setPlayoffPick, resetAll }}>
       {children}
     </PicksContext.Provider>
   );

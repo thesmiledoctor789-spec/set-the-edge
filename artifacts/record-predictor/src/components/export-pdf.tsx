@@ -169,9 +169,9 @@ function DivisionTable({
             className="grid items-center px-4 py-2"
             style={{ gridTemplateColumns: "24px 40px 1fr 64px", borderBottom: i < standing.teams.length - 1 ? "1px solid #eef0f4" : "none" }}
           >
-            <span className="text-sm font-bold text-[#5a5f6c]">{i + 1}</span>
+            <span className="text-sm font-bold text-[#5a5f6c]" style={{ lineHeight: "26px" }}>{i + 1}</span>
             <TeamLogo abbr={abbr} size={26} />
-            <span className="text-base font-bold">{abbr}</span>
+            <span className="text-base font-bold" style={{ lineHeight: "26px" }}>{abbr}</span>
             <span className="text-right text-base font-bold" style={{ color: standing.conference === "AFC" ? AFC_RED : NFC_BLUE }}>
               {r.wins} - {r.losses}
             </span>
@@ -305,16 +305,26 @@ function SeedBox({
 }
 
 function TeamLogo({ abbr, size, plain }: { abbr: string; size: number; plain?: boolean }) {
+  // display:flex (not inline-flex) + display:block on the img: html2canvas
+  // applies baseline alignment to inline elements, which pushed logos off the
+  // text line in the exported PDF.
   return (
     <span
-      className="inline-flex items-center justify-center"
-      style={{ width: size, height: size, padding: plain ? 0 : 2 }}
+      style={{
+        display: "flex",
+        alignItems: "center",
+        justifyContent: "center",
+        width: size,
+        height: size,
+        padding: plain ? 0 : 2,
+        flexShrink: 0,
+      }}
     >
       <img
         src={getTeam(abbr).logo}
         alt={abbr}
         crossOrigin="anonymous"
-        style={{ maxWidth: "100%", maxHeight: "100%", objectFit: "contain" }}
+        style={{ display: "block", maxWidth: "100%", maxHeight: "100%", objectFit: "contain" }}
       />
     </span>
   );

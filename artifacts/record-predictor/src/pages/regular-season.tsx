@@ -153,7 +153,7 @@ function TeamButton({ team, side, isWinner, isLoser, onClick, offBye }: { team: 
       {isWinner && <div className="absolute inset-0 border-2 border-primary rounded-b-md" />}
       {side === 'away' && logoBlock}
       <div className="flex-1 flex flex-col items-center text-center overflow-hidden">
-        <span className={cn("text-base font-bold leading-tight truncate w-full", isWinner ? "text-primary" : "text-foreground group-hover:text-primary")}>{team.abbr}</span>
+        <span className={cn("text-base font-bold leading-tight whitespace-nowrap w-full", isWinner ? "text-primary" : "text-foreground group-hover:text-primary")}>{team.abbr}</span>
         <span className="text-xs text-muted-foreground truncate w-full">{team.short}</span>
       </div>
       {side === 'home' && logoBlock}

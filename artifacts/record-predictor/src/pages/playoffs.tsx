@@ -175,7 +175,7 @@ function TeamSide({ team, seed, isWinner, isLoser, isLeft, onClick }: any) {
       <div className="w-7 h-7 bg-white rounded-md p-1 shrink-0 flex items-center justify-center shadow-sm">
         <img src={team.logo} alt={team.abbr} className="max-w-full max-h-full object-contain" />
       </div>
-      <span className={cn("text-sm font-bold truncate", isWinner ? "text-primary" : "text-foreground")}>{team.abbr}</span>
+      <span className={cn("text-sm font-bold whitespace-nowrap", isWinner ? "text-primary" : "text-foreground")}>{team.abbr}</span>
     </button>
   );
 }

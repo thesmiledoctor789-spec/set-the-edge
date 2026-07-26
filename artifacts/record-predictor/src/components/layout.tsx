@@ -13,14 +13,16 @@ import {
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 import { usePicks } from "@/hooks/use-picks";
-import { countPicked, TOTAL_GAMES } from "@/lib/season";
+import { countPicked, simulateRemainingSeason, TOTAL_GAMES } from "@/lib/season";
 import { Progress } from "@/components/ui/progress";
 import { ExportPdfButton } from "@/components/export-pdf";
+import { PatchNotesButton } from "@/components/patch-notes";
 import { cn } from "@/lib/utils";
+import { Dices } from "lucide-react";
 
 export function Layout({ children }: { children: React.ReactNode }) {
   const [location] = useLocation();
-  const { picks, resetAll } = usePicks();
+  const { picks, setAllPicks, resetAll } = usePicks();
   const picked = countPicked(picks);
   const progress = Math.round((picked / TOTAL_GAMES) * 100);
 
@@ -45,6 +47,18 @@ export function Layout({ children }: { children: React.ReactNode }) {
               <span className="text-xs text-muted-foreground font-mono font-medium">{picked} / {TOTAL_GAMES}</span>
               <Progress value={progress} className="w-24 h-1.5 mt-1 bg-secondary [&>div]:bg-primary" />
             </div>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => setAllPicks(simulateRemainingSeason(picks))}
+              disabled={picked === TOTAL_GAMES}
+              className="hidden sm:flex border-border hover:bg-primary/10 hover:text-primary hover:border-primary/40 gap-1.5"
+              title="Simulate all remaining regular-season games (your existing picks are kept)"
+            >
+              <Dices className="w-3.5 h-3.5" />
+              Simulate
+            </Button>
+            <PatchNotesButton />
             <ExportPdfButton />
             <AlertDialog>
               <AlertDialogTrigger asChild>

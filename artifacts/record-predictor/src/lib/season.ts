@@ -362,6 +362,110 @@ export function computeTiers(records: Record<string, TeamRecord>): WinTier[] {
   }));
 }
 
+// ---------- Season simulator ----------
+
+const SIM_MAX_VARIANCE = 3; // final wins stay within O/U total ± 3 (11.5 -> 8..15)
+
+function clampInt(v: number, lo: number, hi: number): number {
+  return Math.max(lo, Math.min(hi, v));
+}
+
+/**
+ * Simulate all remaining (unpicked) regular-season games. Existing picks are
+ * preserved. Each team's final win total is kept within SIM_MAX_VARIANCE of
+ * its Vegas O/U total (e.g. an 11.5 total lands between 8 and 15 wins),
+ * as far as the already-made picks allow.
+ */
+export function simulateRemainingSeason(picks: PickMap, rng: () => number = Math.random): PickMap {
+  const next: PickMap = { ...picks };
+  const remaining = SCHEDULE.filter((g) => !next[g.id]);
+  if (remaining.length === 0) return next;
+
+  // Current wins from locked picks + games left per team.
+  const wins: Record<string, number> = {};
+  const gamesLeft: Record<string, number> = {};
+  const minW: Record<string, number> = {};
+  const maxW: Record<string, number> = {};
+  const target: Record<string, number> = {};
+  for (const t of TEAMS) {
+    wins[t.abbr] = 0;
+    gamesLeft[t.abbr] = 0;
+    minW[t.abbr] = clampInt(Math.ceil(t.winTotal - SIM_MAX_VARIANCE - 0.5), 0, 17);
+    maxW[t.abbr] = clampInt(Math.floor(t.winTotal + SIM_MAX_VARIANCE + 0.5), 0, 17);
+    // Random target inside the allowed band, centered on the Vegas total.
+    const jitter = (rng() + rng()) * SIM_MAX_VARIANCE - SIM_MAX_VARIANCE; // triangular in [-3, 3]
+    target[t.abbr] = Math.max(minW[t.abbr], Math.min(maxW[t.abbr], t.winTotal + jitter));
+  }
+  for (const g of SCHEDULE) {
+    const w = next[g.id];
+    if (w) wins[w]++;
+    else {
+      gamesLeft[g.home]++;
+      gamesLeft[g.away]++;
+    }
+  }
+
+  // Shuffle remaining games so week-order bias doesn't accumulate.
+  const order = [...remaining];
+  for (let i = order.length - 1; i > 0; i--) {
+    const j = Math.floor(rng() * (i + 1));
+    [order[i], order[j]] = [order[j], order[i]];
+  }
+
+  // Pick winners weighted by how many wins each side still needs.
+  for (const g of order) {
+    const needH = Math.max(0.05, target[g.home] - wins[g.home]);
+    const needA = Math.max(0.05, target[g.away] - wins[g.away]);
+    const paceH = needH / Math.max(1, gamesLeft[g.home]);
+    const paceA = needA / Math.max(1, gamesLeft[g.away]);
+    const pHome = paceH / (paceH + paceA);
+    const winner = rng() < pHome ? g.home : g.away;
+    next[g.id] = winner;
+    wins[winner]++;
+    gamesLeft[g.home]--;
+    gamesLeft[g.away]--;
+  }
+
+  // Repair pass: flip simulated games (never the user's locked picks) until
+  // every team is inside its band. Each accepted flip strictly reduces the
+  // total violation, so the loop terminates and cannot cycle. Considering the
+  // per-flip *combined* delta (winner loses a win, loser gains one) lets it
+  // route wins through intermediate teams instead of dead-ending when a
+  // violator's direct opponents have no room.
+  const violation = (abbr: string) => {
+    if (wins[abbr] > maxW[abbr]) return wins[abbr] - maxW[abbr];
+    if (wins[abbr] < minW[abbr]) return minW[abbr] - wins[abbr];
+    return 0;
+  };
+  const violationIf = (abbr: string, w: number) => {
+    if (w > maxW[abbr]) return w - maxW[abbr];
+    if (w < minW[abbr]) return minW[abbr] - w;
+    return 0;
+  };
+  for (let pass = 0; pass < 2000; pass++) {
+    if (TEAMS.every((t) => violation(t.abbr) === 0)) break;
+    let flipped = false;
+    for (const g of order) {
+      const winner = next[g.id]!;
+      const loser = winner === g.home ? g.away : g.home;
+      const delta =
+        violationIf(winner, wins[winner] - 1) +
+        violationIf(loser, wins[loser] + 1) -
+        (violation(winner) + violation(loser));
+      if (delta < 0) {
+        next[g.id] = loser;
+        wins[winner]--;
+        wins[loser]++;
+        flipped = true;
+        break;
+      }
+    }
+    if (!flipped) break; // no improving flip exists — locked picks bind; best effort
+  }
+
+  return next;
+}
+
 export function countPicked(picks: PickMap): number {
   return SCHEDULE.reduce((n, g) => (picks[g.id] ? n + 1 : n), 0);
 }
