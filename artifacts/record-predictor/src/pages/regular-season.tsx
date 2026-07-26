@@ -34,8 +34,10 @@ export function RegularSeason() {
 
   return (
     <div className="flex-1 flex flex-col lg:flex-row overflow-hidden absolute inset-0 w-full">
-      {/* Schedule Column - with min-w-0 to prevent flex blowout */}
-      <div className="flex-1 flex flex-col min-w-0 border-r border-border bg-background">
+      {/* Schedule Column - min-w-0/min-h-0 to prevent flex blowout; without
+          min-h-0 the column grows to its content on mobile (flex-col) and the
+          inner scroll area never activates. */}
+      <div className="flex-1 flex flex-col min-w-0 min-h-0 border-r border-border bg-background">
         <div className="flex items-center justify-between border-b border-border p-2 bg-card/50">
           <Button variant="ghost" size="icon" onClick={() => setWeek(w => Math.max(1, w - 1))} disabled={week === 1}>
             <ChevronLeft className="w-5 h-5" />
@@ -64,7 +66,7 @@ export function RegularSeason() {
           </Button>
         </div>
         
-        <ScrollArea className="flex-1">
+        <ScrollArea className="flex-1 min-h-0">
           <div className="p-4 md:p-6 lg:p-8">
             <div className="grid grid-cols-1 gap-4 max-w-xl mx-auto">
               {games.map(g => (
@@ -96,8 +98,9 @@ export function RegularSeason() {
         </ScrollArea>
       </div>
 
-      {/* Right Landscape Column */}
-      <div className="w-full lg:w-[440px] xl:w-[560px] 2xl:w-[640px] flex flex-col bg-card/30 shrink-0">
+      {/* Right Landscape Column — bounded height on mobile so it scrolls
+          internally instead of pushing the games list out of view. */}
+      <div className="w-full h-[45vh] min-h-0 lg:h-auto lg:w-[440px] xl:w-[560px] 2xl:w-[640px] flex flex-col bg-card/30 shrink-0">
         <RightPanel picks={picks} />
       </div>
     </div>
