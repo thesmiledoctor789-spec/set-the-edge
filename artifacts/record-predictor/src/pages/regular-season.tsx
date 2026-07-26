@@ -4,10 +4,10 @@ import { gamesForWeek, getTeam, computeRecords, computeDivisionStandings, comput
 import { Button } from '@/components/ui/button';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { cn } from '@/lib/utils';
-import { ChevronLeft, ChevronRight, Check, Bed } from 'lucide-react';
+import { ChevronLeft, ChevronRight, ChevronUp, ChevronDown, Check, Bed } from 'lucide-react';
 import { TEAMS } from '@/data/season2026';
 import { TeamInfo, ScheduledGame } from '@/data/season2026';
-import { motion } from 'framer-motion';
+import { motion, AnimatePresence, useDragControls } from 'framer-motion';
 import type { ConferenceSeeding, TeamRecord, DivisionStanding } from '@/lib/season';
 
 export function RegularSeason() {
@@ -67,7 +67,8 @@ export function RegularSeason() {
         </div>
         
         <ScrollArea className="flex-1 min-h-0">
-          <div className="p-4 md:p-6 lg:p-8">
+          {/* Extra bottom padding on mobile so the standings pull-up bar never covers the last game */}
+          <div className="p-4 md:p-6 lg:p-8 pb-20 lg:pb-8">
             <div className="grid grid-cols-1 gap-4 max-w-xl mx-auto">
               {games.map(g => (
                 <GameCard key={g.id} game={g} pick={picks[g.id]} onPick={(w) => setPick(g.id, w)} offBye={offByeTeams} />
@@ -98,11 +99,90 @@ export function RegularSeason() {
         </ScrollArea>
       </div>
 
-      {/* Right Landscape Column — bounded height on mobile so it scrolls
-          internally instead of pushing the games list out of view. */}
-      <div className="w-full h-[45vh] min-h-0 lg:h-auto lg:w-[440px] xl:w-[560px] 2xl:w-[640px] flex flex-col bg-card/30 shrink-0">
+      {/* Right Landscape Column — desktop only; mobile uses the swipe-up sheet below */}
+      <div className="hidden lg:flex lg:w-[440px] xl:w-[560px] 2xl:w-[640px] flex-col bg-card/30 shrink-0">
         <RightPanel picks={picks} />
       </div>
+
+      <MobileStandingsSheet picks={picks} />
+    </div>
+  );
+}
+
+/** Mobile-only bottom sheet: collapsed pull-up bar; swipe up (or tap) to open
+ *  the Playoff Picture / Live Standings panel, swipe down (or tap) to close. */
+function MobileStandingsSheet({ picks }: { picks: Record<string, string> }) {
+  const [open, setOpen] = useState(false);
+  // Drag only starts from the handle — otherwise the sheet's drag gesture
+  // swallows touch scrolling inside the standings list.
+  const dragControls = useDragControls();
+  return (
+    <div className="lg:hidden">
+      {/* Collapsed pull-up bar */}
+      <AnimatePresence>
+        {!open && (
+          <motion.div
+            initial={{ y: '100%' }}
+            animate={{ y: 0 }}
+            exit={{ y: '100%' }}
+            transition={{ type: 'spring', stiffness: 400, damping: 34 }}
+            drag="y"
+            dragConstraints={{ top: 0, bottom: 0 }}
+            dragElastic={{ top: 0.4, bottom: 0 }}
+            onDragEnd={(_, info) => {
+              if (info.offset.y < -30 || info.velocity.y < -300) setOpen(true);
+            }}
+            className="fixed inset-x-0 bottom-0 z-40 touch-none"
+          >
+            <button
+              onClick={() => setOpen(true)}
+              className="w-full flex flex-col items-center gap-0.5 bg-card border-t border-border pt-1.5 pb-2.5 shadow-[0_-4px_16px_rgba(0,0,0,0.35)] active:bg-secondary/50"
+            >
+              <div className="w-9 h-1 rounded-full bg-border" />
+              <span className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-widest text-muted-foreground">
+                <ChevronUp className="w-3.5 h-3.5 text-primary" />
+                Swipe up · Playoff Picture &amp; Standings
+              </span>
+            </button>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* Expanded sheet */}
+      <AnimatePresence>
+        {open && (
+          <motion.div
+            initial={{ y: '100%' }}
+            animate={{ y: 0 }}
+            exit={{ y: '100%' }}
+            transition={{ type: 'spring', stiffness: 380, damping: 36 }}
+            drag="y"
+            dragListener={false}
+            dragControls={dragControls}
+            dragConstraints={{ top: 0, bottom: 0 }}
+            dragElastic={{ top: 0, bottom: 0.6 }}
+            onDragEnd={(_, info) => {
+              if (info.offset.y > 80 || info.velocity.y > 400) setOpen(false);
+            }}
+            className="fixed inset-x-0 bottom-0 z-50 h-[78dvh] flex flex-col rounded-t-2xl border-t border-border bg-card shadow-[0_-8px_32px_rgba(0,0,0,0.5)]"
+          >
+            <button
+              onClick={() => setOpen(false)}
+              onPointerDown={(e) => dragControls.start(e)}
+              className="flex flex-col items-center gap-0.5 pt-1.5 pb-1 shrink-0 touch-none cursor-grab active:cursor-grabbing"
+            >
+              <div className="w-9 h-1 rounded-full bg-border" />
+              <span className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-widest text-muted-foreground">
+                <ChevronDown className="w-3.5 h-3.5" />
+                Swipe down to close
+              </span>
+            </button>
+            <div className="flex-1 min-h-0 flex flex-col">
+              <RightPanel picks={picks} />
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
   );
 }
