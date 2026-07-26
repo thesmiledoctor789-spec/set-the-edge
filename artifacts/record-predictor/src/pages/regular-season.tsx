@@ -66,7 +66,7 @@ export function RegularSeason() {
         
         <ScrollArea className="flex-1">
           <div className="p-4 md:p-6 lg:p-8">
-            <div className="grid grid-cols-1 gap-4 max-w-2xl mx-auto">
+            <div className="grid grid-cols-1 gap-4 max-w-xl mx-auto">
               {games.map(g => (
                 <GameCard key={g.id} game={g} pick={picks[g.id]} onPick={(w) => setPick(g.id, w)} offBye={offByeTeams} />
               ))}
@@ -97,7 +97,7 @@ export function RegularSeason() {
       </div>
 
       {/* Right Landscape Column */}
-      <div className="w-full lg:w-[350px] xl:w-[450px] flex flex-col bg-card/30 shrink-0">
+      <div className="w-full lg:w-[440px] xl:w-[560px] 2xl:w-[640px] flex flex-col bg-card/30 shrink-0">
         <RightPanel picks={picks} />
       </div>
     </div>
@@ -119,15 +119,29 @@ function GameCard({ game, pick, onPick, offBye }: { game: ScheduledGame, pick?: 
         {pick && <span className="text-[10px] font-bold text-primary tracking-widest uppercase">Picked</span>}
       </div>
       <div className="flex">
-        <TeamButton team={away} isWinner={pick === away.abbr} isLoser={pick === home.abbr} onClick={() => onPick(away.abbr)} offBye={offBye.has(away.abbr)} />
+        <TeamButton team={away} side="away" isWinner={pick === away.abbr} isLoser={pick === home.abbr} onClick={() => onPick(away.abbr)} offBye={offBye.has(away.abbr)} />
         <div className="flex items-center justify-center w-8 bg-secondary/20 text-[10px] font-black text-muted-foreground border-x border-border">@</div>
-        <TeamButton team={home} isWinner={pick === home.abbr} isLoser={pick === away.abbr} onClick={() => onPick(home.abbr)} offBye={offBye.has(home.abbr)} />
+        <TeamButton team={home} side="home" isWinner={pick === home.abbr} isLoser={pick === away.abbr} onClick={() => onPick(home.abbr)} offBye={offBye.has(home.abbr)} />
       </div>
     </div>
   );
 }
 
-function TeamButton({ team, isWinner, isLoser, onClick, offBye }: { team: TeamInfo, isWinner: boolean, isLoser: boolean, onClick: () => void, offBye?: boolean }) {
+function TeamButton({ team, side, isWinner, isLoser, onClick, offBye }: { team: TeamInfo, side: 'away' | 'home', isWinner: boolean, isLoser: boolean, onClick: () => void, offBye?: boolean }) {
+  const logoBlock = (
+    <div className="flex flex-col items-center gap-1 shrink-0">
+      <div className="w-10 h-10 flex items-center justify-center bg-white rounded-md p-1 shadow-sm">
+        <img src={team.logo} alt={team.abbr} className="max-w-full max-h-full object-contain" />
+      </div>
+      {offBye && (
+        <span className="flex items-center gap-1 text-[9px] text-muted-foreground/80" title="Coming off bye week">
+          <Bed className="w-3 h-3" />
+          bye
+        </span>
+      )}
+    </div>
+  );
+
   return (
     <button 
       onClick={onClick}
@@ -137,19 +151,12 @@ function TeamButton({ team, isWinner, isLoser, onClick, offBye }: { team: TeamIn
       )}
     >
       {isWinner && <div className="absolute inset-0 border-2 border-primary rounded-b-md" />}
-      <div className="w-10 h-10 flex items-center justify-center bg-white rounded-md p-1 shadow-sm shrink-0">
-        <img src={team.logo} alt={team.abbr} className="max-w-full max-h-full object-contain" />
-      </div>
-      <div className="flex flex-col items-start text-left overflow-hidden">
+      {side === 'away' && logoBlock}
+      <div className="flex-1 flex flex-col items-center text-center overflow-hidden">
         <span className={cn("text-base font-bold leading-tight truncate w-full", isWinner ? "text-primary" : "text-foreground group-hover:text-primary")}>{team.abbr}</span>
         <span className="text-xs text-muted-foreground truncate w-full">{team.short}</span>
-        {offBye && (
-          <span className="flex items-center gap-1 text-[10px] text-muted-foreground/80 mt-0.5" title="Coming off bye week">
-            <Bed className="w-3 h-3" />
-            off bye
-          </span>
-        )}
       </div>
+      {side === 'home' && logoBlock}
     </button>
   );
 }
