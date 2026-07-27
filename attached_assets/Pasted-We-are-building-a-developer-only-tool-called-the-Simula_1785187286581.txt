@@ -1,0 +1,314 @@
+We are building a developer-only tool called the Simulation Validation Lab.
+
+IMPORTANT:
+
+This is NOT a user-facing feature.
+
+This tool exists only to validate, tune, and improve the Draft Simulation Engine.
+
+Nothing built here should affect the production Draft Assistant.
+
+====================================================
+GOAL
+====================================================
+
+Create a new developer page called:
+
+Simulation Validation Lab
+
+This page should allow us to run hundreds or thousands of simulated drafts and analyze how closely the Simulation Engine matches real fantasy football drafting behavior.
+
+The purpose is to provide objective data for tuning the simulation engine instead of relying on intuition.
+
+====================================================
+SIMULATION CONTROLS
+====================================================
+
+Provide controls for:
+
+• Number of simulations
+(Default: 1000)
+
+• League Size
+
+• League Scoring
+
+• Random Seed (optional)
+
+• Draft Position
+
+• Platform ADP Source
+
+For now include a dropdown with:
+
+- DraftIQu Mock
+- Sleeper (Coming Soon)
+- ESPN (Coming Soon)
+- Yahoo (Coming Soon)
+
+The architecture should make adding additional ADP providers trivial later.
+
+====================================================
+SIMULATION EXECUTION
+====================================================
+
+When "Run Simulation Study" is pressed:
+
+Create a fresh draft.
+
+Run a complete simulated draft using ONLY the existing Simulation Engine.
+
+Repeat until all requested simulations complete.
+
+Do not duplicate simulation logic.
+
+Consume the existing Simulation Engine exactly as future recommendation algorithms will.
+
+====================================================
+PLAYER ANALYTICS
+====================================================
+
+For every player calculate:
+
+Average Simulated Pick
+
+Median Pick
+
+Earliest Pick
+
+Latest Pick
+
+Standard Deviation
+
+Times Drafted
+
+Percentage drafted by:
+
+Round 1
+
+Round 2
+
+Round 3
+
+...
+
+Last Round
+
+Display in a sortable table.
+
+====================================================
+SIMULATION VS MARKET
+====================================================
+
+Create a comparison table.
+
+Columns:
+
+Player
+
+Position
+
+Market ADP
+
+Average Simulated Pick
+
+Difference
+
+Absolute Difference
+
+Example:
+
+Christian McCaffrey
+
+ADP:
+1.4
+
+Simulation:
+1.7
+
+Difference:
++0.3
+
+Josh Allen
+
+ADP:
+26.8
+
+Simulation:
+18.1
+
+Difference:
+-8.7
+
+Trey McBride
+
+ADP:
+43.1
+
+Simulation:
+58.5
+
+Difference:
++15.4
+
+Highlight significant differences.
+
+Example thresholds:
+
+Green
+Within 2 picks
+
+Yellow
+2-5 picks
+
+Orange
+5-10 picks
+
+Red
+10+ picks
+
+Allow sorting by:
+
+Largest Difference
+
+Most Overdrafted
+
+Most Underdrafted
+
+====================================================
+POSITION ANALYTICS
+====================================================
+
+Calculate:
+
+Average QB1 draft position
+
+Average TE1 draft position
+
+Average RBs drafted by Round 3
+
+Average WRs drafted by Round 3
+
+Average QBs drafted by Round 6
+
+Average TEs drafted by Round 6
+
+Position distribution by round.
+
+====================================================
+TEAM CONSTRUCTION ANALYTICS
+====================================================
+
+For every simulation calculate average roster construction.
+
+Examples:
+
+Average roster after Round 5
+
+Average roster after Round 8
+
+Average roster after Round 12
+
+Average final roster
+
+Display averages for:
+
+QB
+
+RB
+
+WR
+
+TE
+
+FLEX
+
+Bench
+
+====================================================
+OUTLIER DETECTION
+====================================================
+
+Automatically identify players whose simulated draft position consistently differs from Market ADP.
+
+Provide filters for:
+
+Difference > 3 picks
+
+Difference > 5 picks
+
+Difference > 10 picks
+
+These players should be easy to identify because they indicate flaws in the Simulation Engine.
+
+====================================================
+VISUALIZATIONS
+====================================================
+
+Add simple developer charts.
+
+Examples:
+
+Position drafted by round
+
+QB timing
+
+TE timing
+
+Roster construction by round
+
+Distribution of simulated draft positions for a selected player
+
+====================================================
+EXPORT
+====================================================
+
+Allow exporting all analytics as CSV.
+
+====================================================
+ARCHITECTURE
+====================================================
+
+Create reusable analytics services.
+
+Examples:
+
+SimulationAnalyticsService
+
+PlayerAnalyticsService
+
+MarketComparisonService
+
+PositionAnalyticsService
+
+These should consume Simulation Engine outputs and should never modify draft logic.
+
+====================================================
+FUTURE FOUNDATION
+====================================================
+
+Design this page so future ADP providers can be added without changing the analytics.
+
+Eventually this page should support:
+
+DraftIQu Mock
+
+Sleeper
+
+ESPN
+
+Yahoo
+
+Underdog
+
+FFPC
+
+Additional providers should simply supply a Market ADP dataset while all analytics continue working unchanged.
+
+====================================================
+SUCCESS CRITERIA
+====================================================
+
+This page should become the primary tool used to tune and validate the Draft Simulation Engine.
+
+The goal is to identify exactly where simulated drafts diverge from real market behavior using objective measurements instead of subjective observation.
