@@ -18,7 +18,6 @@ import { statSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { logger } from "./logger.js";
-import { refreshAllUserSnapshots } from "../routes/userAdp.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
@@ -70,26 +69,12 @@ function runUpdate(): void {
   });
 }
 
-function runUserSweep(maxAgeHours: number): void {
-  refreshAllUserSnapshots(maxAgeHours)
-    .then(result => {
-      if (result.attempted > 0) {
-        logger.info(result, "[adp-scheduler] per-user snapshot sweep done");
-      } else {
-        logger.debug(result, "[adp-scheduler] per-user snapshot sweep: nothing due");
-      }
-    })
-    .catch(err => {
-      logger.warn({ err: err?.message ?? String(err) }, "[adp-scheduler] per-user snapshot sweep failed");
-    });
-}
 
 export function startAdpScheduler(): void {
   if (process.env.ADP_AUTO_UPDATE !== "1") return;
 
   const intervalHours = Number(process.env.ADP_SCHEDULE_INTERVAL_HOURS ?? 24);
   const maxAgeHours = Number(process.env.ADP_SCHEDULE_MAX_AGE_HOURS ?? 24);
-  const userMaxAgeHours = Number(process.env.ADP_USER_SCHEDULE_MAX_AGE_HOURS ?? maxAgeHours);
   const intervalMs = intervalHours * 60 * 60 * 1000;
 
   // Kick once on startup if the snapshot is too old.
@@ -101,13 +86,9 @@ export function startAdpScheduler(): void {
     } else {
       logger.info({ ageHours: age, maxAgeHours }, "[adp-scheduler] snapshot fresh enough; skipping initial update");
     }
-    // Also kick the per-user sweep on startup, with a small additional delay
-    // so we don't slam Underdog the moment the server boots.
-    setTimeout(() => runUserSweep(userMaxAgeHours), 5_000).unref();
   }, 10_000).unref();
 
   // Then run on a fixed cadence.
   setInterval(runUpdate, intervalMs).unref();
-  setInterval(() => runUserSweep(userMaxAgeHours), intervalMs).unref();
-  logger.info({ intervalHours, maxAgeHours, userMaxAgeHours }, "[adp-scheduler] enabled");
+  logger.info({ intervalHours, maxAgeHours }, "[adp-scheduler] enabled");
 }

@@ -12,11 +12,6 @@ export function normalizeFantasyCalc(
   opts?: { limit?: number },
 ): CanonicalAdpRow[];
 
-export function normalizeUnderdog(
-  raw: unknown,
-  opts?: { limit?: number },
-): CanonicalAdpRow[];
-
 export function computeMovers(
   previous: Array<{ name: string; position: string; rank: number }>,
   current: Array<{ name: string; position: string; rank: number }>,

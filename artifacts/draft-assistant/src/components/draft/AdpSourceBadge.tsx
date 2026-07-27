@@ -4,13 +4,10 @@ import { useAdpMeta } from "@/hooks/use-draft-api";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 
 function classifySource(label: string | undefined): {
-  kind: "underdog-personal" | "underdog-curated" | "fantasycalc" | "other";
+  kind: "underdog-curated" | "fantasycalc" | "other";
   pretty: string;
 } {
   const l = (label ?? "").toLowerCase();
-  if (l.includes("your account") || l.includes("personal")) {
-    return { kind: "underdog-personal", pretty: "Underdog Best Ball (your account)" };
-  }
   if (l.includes("underdog")) {
     return { kind: "underdog-curated", pretty: "Underdog Best Ball (shared snapshot)" };
   }
@@ -45,7 +42,7 @@ export function AdpSourceBadge() {
     );
   }
 
-  const { pretty, kind } = classifySource(data.source);
+  const { pretty } = classifySource(data.source);
   const ageText = formatAge(data.updatedAt);
   const stale = data.stale;
 
@@ -81,10 +78,6 @@ export function AdpSourceBadge() {
           </p>
           <ul className="text-muted-foreground space-y-1 pl-3 list-disc">
             <li>
-              <span className="text-foreground font-medium">Underdog Best Ball (your account)</span>:
-              your real ADP, pulled live from Underdog.
-            </li>
-            <li>
               <span className="text-foreground font-medium">Underdog Best Ball (shared snapshot)</span>:
               a curated Underdog snapshot we refresh server-side.
             </li>
@@ -93,29 +86,10 @@ export function AdpSourceBadge() {
               cross-platform consensus blend, useful as a sanity check.
             </li>
           </ul>
-          {kind !== "underdog-personal" && (
-            <p className="pt-1 border-t border-border/40">
-              Want your <span className="text-foreground font-medium">real Underdog ADP</span>?{" "}
-              <Link
-                href="/account"
-                className="text-primary hover:underline font-medium"
-                data-testid="link-connect-underdog-from-badge"
-              >
-                Connect your Underdog account
-              </Link>
-              .
-            </p>
-          )}
           {stale && (
             <p className="pt-1 border-t border-amber-500/30 text-amber-300/90">
               This snapshot is more than {data.staleThresholdDays} days old.{" "}
-              {kind === "underdog-personal" ? (
-                <Link href="/account" className="underline font-medium" data-testid="link-refresh-adp">
-                  Refresh it from your Account page
-                </Link>
-              ) : (
-                "A fresh server-side snapshot is overdue."
-              )}
+              A fresh server-side snapshot is overdue.
             </p>
           )}
         </div>

@@ -25,11 +25,10 @@ import { existsSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { normalizeFantasyCalc, normalizeUnderdog, computeMovers } from "./parseAdpSource.mjs";
+import { normalizeFantasyCalc, computeMovers } from "./parseAdpSource.mjs";
 
 const NORMALIZERS = {
   fantasycalc: normalizeFantasyCalc,
-  underdog: normalizeUnderdog,
 };
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -45,7 +44,13 @@ const DEFAULT_SOURCE_FORMAT = "fantasycalc";
 
 const SOURCE_URL = process.env.ADP_SOURCE_URL ?? DEFAULT_SOURCE_URL;
 const SOURCE_LABEL = process.env.ADP_SOURCE_LABEL ?? DEFAULT_SOURCE_LABEL;
-const SOURCE_FORMAT = (process.env.ADP_SOURCE_FORMAT ?? DEFAULT_SOURCE_FORMAT).toLowerCase();
+let SOURCE_FORMAT = (process.env.ADP_SOURCE_FORMAT ?? DEFAULT_SOURCE_FORMAT).toLowerCase();
+// Legacy guard: the "underdog" format was removed along with the Underdog
+// API integration. Fall back to FantasyCalc instead of failing the update.
+if (SOURCE_FORMAT === "underdog") {
+  console.warn('[adp] ADP_SOURCE_FORMAT="underdog" is no longer supported (Underdog integration removed); falling back to "fantasycalc"');
+  SOURCE_FORMAT = DEFAULT_SOURCE_FORMAT;
+}
 const MOVER_THRESHOLD = Number(process.env.ADP_MOVER_THRESHOLD ?? 5);
 const LIMIT = Number(process.env.ADP_LIMIT ?? 250);
 
