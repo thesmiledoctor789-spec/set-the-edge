@@ -1,0 +1,83 @@
+import type { League } from "@/lib/league";
+
+// ── Player ─────────────────────────────────────────────────────────────────────
+
+export const positions = ["QB", "RB", "WR", "TE"] as const;
+export type Position = (typeof positions)[number];
+
+/** Raw seed row used by the mock player database. */
+export interface PlayerSeed {
+  playerId: string;
+  name: string;
+  position: string;
+  nflTeam: string;
+  projectedPoints: number;
+  adp: number;
+  byeWeek: number;
+}
+
+export interface Player extends PlayerSeed {
+  /** Team that drafted this player, or null while available. */
+  draftedByTeamId: string | null;
+}
+
+// ── Team ───────────────────────────────────────────────────────────────────────
+
+export interface Team {
+  id: string;
+  name: string;
+  /** 1-based snake draft slot. */
+  draftSlot: number;
+  roster: Player[];
+  isUserTeam: boolean;
+}
+
+// ── Draft ──────────────────────────────────────────────────────────────────────
+
+export type DraftDirection = "forward" | "reverse";
+
+export interface DraftPick {
+  overallPick: number;
+  round: number;
+  /** Pick number within the round (1-based). */
+  pickInRound: number;
+  teamId: string;
+  player: Player;
+}
+
+export interface Draft {
+  leagueSettings: League;
+  /** 1-based current round. */
+  currentRound: number;
+  /** 1-based pick within the current round. */
+  currentPick: number;
+  /** 1-based overall pick number. */
+  currentOverallPick: number;
+  /** Team id currently on the clock (null once the draft is complete). */
+  currentTeamOnClock: string | null;
+  draftDirection: DraftDirection;
+  draftComplete: boolean;
+  teams: Team[];
+  /** Sorted by ADP ascending. */
+  availablePlayers: Player[];
+  draftedPlayers: Player[];
+  draftHistory: DraftPick[];
+}
+
+/** Total roster spots each team drafts (starters + bench). */
+export function rosterSpotsPerTeam(league: League): number {
+  return (
+    league.qbSlots +
+    league.rbSlots +
+    league.wrSlots +
+    league.teSlots +
+    league.flexSlots +
+    (league.superflex ? 1 : 0) +
+    league.benchSpots
+  );
+}
+
+/** Total number of picks in the draft. */
+export function totalPicks(league: League): number {
+  return rosterSpotsPerTeam(league) * league.size;
+}

@@ -5,10 +5,16 @@ import { LeagueProviderGrid, Provider } from "@/components/league/LeagueProvider
 import { LeagueSetupForm } from "@/components/league/LeagueSetupForm";
 import { LeagueSummary } from "@/components/league/LeagueSummary";
 import { League } from "@/lib/league";
+import { createDraft, draftPlayer, undoLastPick } from "@/lib/draft/engine";
+import { MOCK_PLAYERS } from "@/lib/draft/mockPlayers";
+import { Draft } from "@/lib/draft/models";
+import { DraftBoard } from "@/components/draft/DraftBoard";
+import { Button } from "@/components/ui/button";
 
 function App() {
   const [provider, setProvider] = useState<Provider | null>(null);
   const [savedLeague, setSavedLeague] = useState<League | null>(null);
+  const [draft, setDraft] = useState<Draft | null>(null);
 
   const handleProviderSelect = (selected: Provider) => {
     setProvider(selected);
@@ -20,15 +26,75 @@ function App() {
   const handleCreateLeague = (league: League) => {
     console.log("Created League:", league);
     setSavedLeague(league);
-    // In the future: API call to save league and start draft process
-    // window.scrollTo({ top: document.body.scrollHeight, behavior: 'smooth' });
+    // User can manually start draft from the summary
   };
 
   const handleReset = () => {
     setSavedLeague(null);
     setProvider(null);
+    setDraft(null);
   };
 
+  const handleStartDraft = () => {
+    if (!savedLeague) return;
+    const newDraft = createDraft(savedLeague, MOCK_PLAYERS);
+    setDraft(newDraft);
+  };
+
+  const handleDraftPlayer = (playerId: string) => {
+    setDraft((prev) => {
+      if (!prev) return prev;
+      try {
+        return draftPlayer(prev, playerId);
+      } catch (e) {
+        console.error(e);
+        return prev;
+      }
+    });
+  };
+
+  const handleUndoPick = () => {
+    setDraft((prev) => (prev ? undoLastPick(prev) : prev));
+  };
+
+  // If drafting, render Draft Room
+  if (draft) {
+    return (
+      <div className="h-[100dvh] bg-background flex flex-col selection:bg-primary/30 overflow-hidden">
+        <header className="shrink-0 sticky top-0 z-50 w-full border-b border-border/50 bg-background/90 backdrop-blur-xl">
+          <div className="flex h-14 items-center justify-between px-4 sm:px-6">
+            <div className="flex items-center gap-2.5">
+              <BrandLogo className="h-7 w-7 shrink-0" />
+              <BrandWordmark className="font-display font-extrabold text-lg tracking-tight text-foreground" />
+            </div>
+            <Button
+              variant="ghost"
+              size="sm"
+              data-testid="exit-draft"
+              onClick={() => {
+                if(confirm("Are you sure you want to exit the draft? All progress will be lost.")) {
+                  setDraft(null);
+                }
+              }}
+              className="text-muted-foreground hover:text-foreground"
+            >
+              <ArrowLeft className="h-4 w-4 mr-2" />
+              <span className="hidden sm:inline">Exit Draft</span>
+            </Button>
+          </div>
+        </header>
+        <main className="flex-1 min-h-0 w-full max-w-[1600px] mx-auto overflow-hidden">
+          <DraftBoard 
+            draft={draft} 
+            onDraftPlayer={handleDraftPlayer} 
+            onUndoPick={handleUndoPick} 
+          />
+        </main>
+      </div>
+    );
+  }
+
+  // Otherwise render Setup UI
   return (
     <div className="min-h-screen bg-background flex flex-col selection:bg-primary/30">
       <header className="sticky top-0 z-50 w-full border-b border-border/50 bg-background/90 backdrop-blur-xl">
@@ -73,7 +139,7 @@ function App() {
             />
           </div>
 
-          {provider === "manual" && (
+          {provider === "manual" && !savedLeague && (
             <div className="w-full max-w-3xl">
               <LeagueSetupForm onSubmit={handleCreateLeague} />
             </div>
@@ -81,8 +147,16 @@ function App() {
 
           {/* Saved League Summary Underneath */}
           {savedLeague && (
-            <div className="w-full max-w-3xl mt-8">
+            <div className="w-full max-w-3xl mt-8 flex flex-col gap-6 animate-in fade-in slide-in-from-bottom-8 duration-700">
               <LeagueSummary league={savedLeague} onReset={handleReset} />
+              
+              <Button 
+                size="lg" 
+                onClick={handleStartDraft}
+                className="w-full h-16 text-xl font-display font-bold shadow-[0_0_20px_rgba(var(--primary),0.3)] hover:shadow-[0_0_30px_rgba(var(--primary),0.5)] transition-all"
+              >
+                Enter Draft Room
+              </Button>
             </div>
           )}
           
