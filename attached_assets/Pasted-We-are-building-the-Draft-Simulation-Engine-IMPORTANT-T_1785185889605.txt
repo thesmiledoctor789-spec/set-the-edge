@@ -1,0 +1,191 @@
+We are building the Draft Simulation Engine.
+
+IMPORTANT:
+
+This engine is NOT the recommendation engine.
+
+The goal is NOT to draft the best fantasy team.
+
+The goal is to realistically emulate how an average fantasy football league drafts so that DraftIQu can accurately estimate player availability later in the draft.
+
+====================================================
+ARCHITECTURE
+====================================================
+
+Create a new Simulation Engine.
+
+The Simulation Engine must remain completely independent from:
+
+- Projection Engine
+- Player Value Engine
+- Recommendation Engine
+- Draft Engine
+
+The Draft Engine should simply ask:
+
+simulateNextPick(draftState)
+
+and receive a player selection.
+
+====================================================
+CPU DRAFT PHILOSOPHY
+====================================================
+
+CPU teams should draft similarly to real fantasy managers.
+
+They should NOT optimize projected fantasy points.
+
+They should primarily draft based on market expectations.
+
+====================================================
+PLAYER DATA
+====================================================
+
+Expand the Player model to distinguish between two concepts:
+
+Market Value
+- ADP
+- Future ADP variance
+- Draft trend metadata (future)
+
+Fantasy Value
+- Fantasy points
+- Overall ranking
+- Positional ranking
+- Future VORP and scarcity metrics
+
+The Simulation Engine should ONLY use Market Value.
+
+The Recommendation Engine (future) will use Fantasy Value.
+
+====================================================
+VERSION 1 CPU LOGIC
+====================================================
+
+For every CPU pick:
+
+1. Start with the remaining player pool.
+
+2. Build a candidate pool using ADP.
+
+Players should generally be selected near their ADP, but never deterministically.
+
+Introduce controlled randomness.
+
+Example behavior:
+
+- Sometimes a player goes several picks early.
+- Sometimes they fall several picks.
+- Top players should still usually leave the board near their ADP.
+
+Every simulation should be slightly different.
+
+====================================================
+ROSTER AWARENESS
+====================================================
+
+CPU teams should make reasonable roster decisions.
+
+Examples:
+
+- Fill starting RB/WR positions before loading the bench.
+- Do not draft backup QB or TE extremely early in normal leagues.
+- Respect Superflex leagues.
+- Respect league roster requirements.
+- Avoid impossible roster construction.
+
+Keep these heuristics intentionally simple.
+
+====================================================
+SIMULATION CONTROLS
+====================================================
+
+Add three controls:
+
+Simulate Next Pick
+
+Simulate Until My Pick
+
+Simulate Entire Draft
+
+All simulated picks should use the Simulation Engine.
+
+====================================================
+DEBUG PANEL
+====================================================
+
+Create a collapsible Developer Debug panel.
+
+For every simulated pick display:
+
+Team
+
+Player Selected
+
+ADP
+
+Current Overall Pick
+
+ADP Difference
+(example: drafted 7 picks ahead of ADP)
+
+Reason
+
+Examples:
+
+"Highest ADP remaining."
+
+"Filled starting RB slot."
+
+"WR value near ADP."
+
+This panel is only for development and tuning.
+
+====================================================
+IMPORTANT DESIGN REQUIREMENTS
+====================================================
+
+The Simulation Engine should NOT know about:
+
+- VORP
+- Scarcity
+- Custom projections
+- Recommendation scores
+- Player tiers
+- DraftIQu rankings
+
+It should only emulate realistic drafting behavior.
+
+====================================================
+FUTURE READY
+====================================================
+
+Design the Simulation Engine so future versions can incorporate:
+
+- Platform-specific ADP
+- Sleeper ADP
+- ESPN ADP
+- Yahoo ADP
+- Positional runs
+- Team tendencies
+- Risk tolerance
+- ADP distributions
+- Monte Carlo simulations
+
+without changing the Draft Engine.
+
+====================================================
+DO NOT BUILD
+====================================================
+
+Do not build recommendations.
+
+Do not build Monte Carlo simulations.
+
+Do not calculate player availability percentages.
+
+Do not build VORP.
+
+Do not use fantasy points to determine CPU selections.
+
+The objective is to create a reusable market simulation engine that behaves similarly to real fantasy football drafts and can later power player availability projections.

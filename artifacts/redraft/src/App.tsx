@@ -6,6 +6,10 @@ import { LeagueSetupForm } from "@/components/league/LeagueSetupForm";
 import { LeagueSummary } from "@/components/league/LeagueSummary";
 import { League } from "@/lib/league";
 import { createDraft, draftPlayer, undoLastPick } from "@/lib/draft/engine";
+import {
+  SimulatedPickDebug,
+  simulateNextPick,
+} from "@/lib/simulation/simulationEngine";
 import { MOCK_PLAYERS } from "@/lib/draft/mockPlayers";
 import { Draft } from "@/lib/draft/models";
 import { DraftBoard } from "@/components/draft/DraftBoard";
@@ -22,6 +26,7 @@ function App() {
   const [savedLeague, setSavedLeague] = useState<League | null>(null);
   const [draftSetup, setDraftSetup] = useState<DraftSetup | null>(null);
   const [draft, setDraft] = useState<Draft | null>(null);
+  const [simLog, setSimLog] = useState<SimulatedPickDebug[]>([]);
 
   const handleProviderSelect = (selected: Provider) => {
     setProvider(selected);
@@ -63,7 +68,54 @@ function App() {
         })),
     });
     setDraft(newDraft);
+    setSimLog([]);
   };
+
+  /**
+   * Runs simulated picks through the Simulation Engine, applying each via
+   * the Draft Engine. `shouldContinue` decides when to stop.
+   */
+  const runSimulation = (shouldContinue: (d: Draft) => boolean) => {
+    setDraft((prev) => {
+      if (!prev) return prev;
+      let current = prev;
+      const entries: SimulatedPickDebug[] = [];
+      try {
+        while (
+          !current.draftComplete &&
+          current.availablePlayers.length > 0 &&
+          shouldContinue(current)
+        ) {
+          const { playerId, debug } = simulateNextPick(current);
+          current = draftPlayer(current, playerId);
+          entries.push(debug);
+        }
+      } catch (e) {
+        console.error(e);
+      }
+      if (entries.length > 0) {
+        setSimLog((log) => [...log, ...entries]);
+      }
+      return current;
+    });
+  };
+
+  const isUserOnClock = (d: Draft) =>
+    d.teams.find((t) => t.id === d.currentTeamOnClock)?.isUserTeam ?? false;
+
+  const handleSimulateNextPick = () => {
+    let simulatedOne = false;
+    runSimulation(() => {
+      if (simulatedOne) return false;
+      simulatedOne = true;
+      return true;
+    });
+  };
+
+  const handleSimulateUntilMyPick = () =>
+    runSimulation((d) => !isUserOnClock(d));
+
+  const handleSimulateEntireDraft = () => runSimulation(() => true);
 
   const handleDraftPlayer = (playerId: string) => {
     setDraft((prev) => {
@@ -78,7 +130,15 @@ function App() {
   };
 
   const handleUndoPick = () => {
-    setDraft((prev) => (prev ? undoLastPick(prev) : prev));
+    setDraft((prev) => {
+      if (!prev) return prev;
+      const next = undoLastPick(prev);
+      // Drop debug entries for picks that no longer exist.
+      setSimLog((log) =>
+        log.filter((e) => e.overallPick < next.currentOverallPick),
+      );
+      return next;
+    });
   };
 
   // If drafting, render Draft Room
@@ -98,6 +158,7 @@ function App() {
               onClick={() => {
                 if(confirm("Are you sure you want to exit the draft? All progress will be lost.")) {
                   setDraft(null);
+                  setSimLog([]);
                 }
               }}
               className="text-muted-foreground hover:text-foreground"
@@ -112,6 +173,10 @@ function App() {
             draft={draft} 
             onDraftPlayer={handleDraftPlayer} 
             onUndoPick={handleUndoPick} 
+            onSimulateNextPick={handleSimulateNextPick}
+            onSimulateUntilMyPick={handleSimulateUntilMyPick}
+            onSimulateEntireDraft={handleSimulateEntireDraft}
+            simLog={simLog}
           />
         </main>
       </div>

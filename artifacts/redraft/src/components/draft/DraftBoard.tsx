@@ -4,16 +4,30 @@ import { computePlayerValues } from "@/lib/values/playerValueService";
 import { AvailablePlayers } from "./AvailablePlayers";
 import { DraftHistory } from "./DraftHistory";
 import { TeamRosters } from "./TeamRosters";
+import { SimulatedPickDebug } from "@/lib/simulation/simulationEngine";
+import { SimulationDebugPanel } from "./SimulationDebugPanel";
 import { Button } from "@/components/ui/button";
-import { Undo2, Trophy, Clock } from "lucide-react";
+import { Undo2, Trophy, Clock, Play, FastForward, SkipForward } from "lucide-react";
 
 interface DraftBoardProps {
   draft: Draft;
   onDraftPlayer: (playerId: string) => void;
   onUndoPick: () => void;
+  onSimulateNextPick: () => void;
+  onSimulateUntilMyPick: () => void;
+  onSimulateEntireDraft: () => void;
+  simLog: SimulatedPickDebug[];
 }
 
-export function DraftBoard({ draft, onDraftPlayer, onUndoPick }: DraftBoardProps) {
+export function DraftBoard({
+  draft,
+  onDraftPlayer,
+  onUndoPick,
+  onSimulateNextPick,
+  onSimulateUntilMyPick,
+  onSimulateEntireDraft,
+  simLog,
+}: DraftBoardProps) {
   const currentTeam = draft.teams.find(t => t.id === draft.currentTeamOnClock);
   const isUserTurn = currentTeam?.isUserTeam ?? false;
 
@@ -74,7 +88,40 @@ export function DraftBoard({ draft, onDraftPlayer, onUndoPick }: DraftBoardProps
           )}
         </div>
 
-        <div className="flex items-center gap-3 z-10">
+        <div className="flex items-center gap-3 z-10 flex-wrap justify-center">
+          <Button
+            variant="secondary"
+            size="sm"
+            data-testid="simulate-next-pick"
+            onClick={onSimulateNextPick}
+            disabled={draft.draftComplete}
+            className="font-bold"
+          >
+            <Play className="w-4 h-4 mr-2" />
+            Simulate Next Pick
+          </Button>
+          <Button
+            variant="secondary"
+            size="sm"
+            data-testid="simulate-until-my-pick"
+            onClick={onSimulateUntilMyPick}
+            disabled={draft.draftComplete || isUserTurn}
+            className="font-bold"
+          >
+            <SkipForward className="w-4 h-4 mr-2" />
+            Simulate Until My Pick
+          </Button>
+          <Button
+            variant="secondary"
+            size="sm"
+            data-testid="simulate-entire-draft"
+            onClick={onSimulateEntireDraft}
+            disabled={draft.draftComplete}
+            className="font-bold"
+          >
+            <FastForward className="w-4 h-4 mr-2" />
+            Simulate Entire Draft
+          </Button>
           <Button 
             variant="outline" 
             size="sm" 
@@ -120,6 +167,9 @@ export function DraftBoard({ draft, onDraftPlayer, onUndoPick }: DraftBoardProps
         </div>
         
       </div>
+
+      {/* Developer Debug (simulation tuning only) */}
+      <SimulationDebugPanel log={simLog} />
     </div>
   );
 }
