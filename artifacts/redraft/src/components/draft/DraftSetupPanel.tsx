@@ -1,17 +1,23 @@
-import { useMemo } from "react";
-import { ArrowDown, ArrowUp, Plus, Trash2 } from "lucide-react";
+import { useMemo, useState } from "react";
+import { ArrowDown, ArrowUp, Check, ChevronDown, Plus, Trash2 } from "lucide-react";
 import { League } from "@/lib/league";
 import { PlayerSeed, rosterSpotsPerTeam } from "@/lib/draft/models";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
+  Command,
+  CommandEmpty,
+  CommandInput,
+  CommandItem,
+  CommandList,
+} from "@/components/ui/command";
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover";
+import { cn } from "@/lib/utils";
 
 // ── Setup state ────────────────────────────────────────────────────────────────
 
@@ -71,6 +77,110 @@ export function validateDraftSetup(setup: DraftSetup, league: League): string[] 
   return errors;
 }
 
+// ── Searchable dropdown ────────────────────────────────────────────────────────
+
+interface SearchOption {
+  value: string;
+  label: string;
+  disabled?: boolean;
+}
+
+interface SearchableSelectProps {
+  options: SearchOption[];
+  value: string | null;
+  onSelect: (value: string) => void;
+  placeholder: string;
+  searchPlaceholder: string;
+  testId?: string;
+}
+
+/**
+ * Combobox that always drops DOWN, with a search box and a scrollable list.
+ * Options are rendered in the order given (players are pre-sorted by ADP).
+ */
+function SearchableSelect({
+  options,
+  value,
+  onSelect,
+  placeholder,
+  searchPlaceholder,
+  testId,
+}: SearchableSelectProps) {
+  const [open, setOpen] = useState(false);
+  const [query, setQuery] = useState("");
+
+  const selected = options.find((o) => o.value === value) ?? null;
+  const filtered = query.trim()
+    ? options.filter((o) =>
+        o.label.toLowerCase().includes(query.trim().toLowerCase()),
+      )
+    : options;
+
+  return (
+    <Popover
+      open={open}
+      onOpenChange={(next) => {
+        setOpen(next);
+        if (!next) setQuery("");
+      }}
+    >
+      <PopoverTrigger asChild>
+        <Button
+          type="button"
+          variant="outline"
+          role="combobox"
+          aria-expanded={open}
+          className="h-9 w-full justify-between font-normal"
+          data-testid={testId}
+        >
+          <span className={cn("truncate", !selected && "text-muted-foreground")}>
+            {selected ? selected.label : placeholder}
+          </span>
+          <ChevronDown className="h-4 w-4 shrink-0 opacity-50" />
+        </Button>
+      </PopoverTrigger>
+      <PopoverContent
+        className="w-[--radix-popover-trigger-width] min-w-[260px] p-0"
+        align="start"
+        side="bottom"
+        avoidCollisions={false}
+      >
+        <Command shouldFilter={false}>
+          <CommandInput
+            placeholder={searchPlaceholder}
+            value={query}
+            onValueChange={setQuery}
+            data-testid={testId ? `${testId}-search` : undefined}
+          />
+          <CommandList className="max-h-[260px]">
+            <CommandEmpty>No matches.</CommandEmpty>
+            {filtered.map((option) => (
+              <CommandItem
+                key={option.value}
+                value={option.value}
+                disabled={option.disabled}
+                onSelect={() => {
+                  onSelect(option.value);
+                  setOpen(false);
+                  setQuery("");
+                }}
+              >
+                <Check
+                  className={cn(
+                    "h-4 w-4 shrink-0",
+                    option.value === value ? "opacity-100" : "opacity-0",
+                  )}
+                />
+                <span className="truncate">{option.label}</span>
+              </CommandItem>
+            ))}
+          </CommandList>
+        </Command>
+      </PopoverContent>
+    </Popover>
+  );
+}
+
 // ── Component ──────────────────────────────────────────────────────────────────
 
 interface DraftSetupPanelProps {
@@ -124,6 +234,11 @@ export function DraftSetupPanel({
   const keptPlayerIds = new Set(
     setup.keepers.map((k) => k.playerId).filter(Boolean) as string[],
   );
+
+  const teamOptions: SearchOption[] = setup.teamNames.map((name, ti) => ({
+    value: String(ti + 1),
+    label: `${name || `Team ${ti + 1}`} (slot ${ti + 1})`,
+  }));
 
   return (
     <div className="w-full flex flex-col gap-8 rounded-xl border border-border/50 glass-panel p-6">
@@ -242,46 +357,31 @@ export function DraftSetupPanel({
               >
                 <div className="flex flex-col gap-1 min-w-[160px] flex-1">
                   <Label className="text-xs text-muted-foreground">Team</Label>
-                  <Select
+                  <SearchableSelect
+                    options={teamOptions}
                     value={String(keeper.slot)}
-                    onValueChange={(v) => updateKeeper(i, { slot: Number(v) })}
-                  >
-                    <SelectTrigger className="h-9" data-testid={`keeper-team-${i}`}>
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {setup.teamNames.map((name, ti) => (
-                        <SelectItem key={ti} value={String(ti + 1)}>
-                          {name || `Team ${ti + 1}`} (slot {ti + 1})
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
+                    onSelect={(v) => updateKeeper(i, { slot: Number(v) })}
+                    placeholder="Select team…"
+                    searchPlaceholder="Search teams…"
+                    testId={`keeper-team-${i}`}
+                  />
                 </div>
                 <div className="flex flex-col gap-1 min-w-[220px] flex-[2]">
                   <Label className="text-xs text-muted-foreground">Player</Label>
-                  <Select
-                    value={keeper.playerId ?? ""}
-                    onValueChange={(v) => updateKeeper(i, { playerId: v })}
-                  >
-                    <SelectTrigger className="h-9" data-testid={`keeper-player-${i}`}>
-                      <SelectValue placeholder="Select player…" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {sortedPlayers.map((p) => (
-                        <SelectItem
-                          key={p.playerId}
-                          value={p.playerId}
-                          disabled={
-                            keptPlayerIds.has(p.playerId) &&
-                            keeper.playerId !== p.playerId
-                          }
-                        >
-                          {p.name} · {p.position} {p.nflTeam} · ADP {p.adp.toFixed(1)}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
+                  <SearchableSelect
+                    options={sortedPlayers.map((p) => ({
+                      value: p.playerId,
+                      label: `${p.name} · ${p.position} ${p.nflTeam} · ADP ${p.adp.toFixed(1)}`,
+                      disabled:
+                        keptPlayerIds.has(p.playerId) &&
+                        keeper.playerId !== p.playerId,
+                    }))}
+                    value={keeper.playerId}
+                    onSelect={(v) => updateKeeper(i, { playerId: v })}
+                    placeholder="Select player…"
+                    searchPlaceholder="Search players…"
+                    testId={`keeper-player-${i}`}
+                  />
                 </div>
                 <div className="flex flex-col gap-1 w-24">
                   <Label className="text-xs text-muted-foreground">Round</Label>
