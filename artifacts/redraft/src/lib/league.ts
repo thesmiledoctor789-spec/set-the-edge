@@ -27,6 +27,8 @@ export const leagueFormSchema = z.object({
   rushYards: z.coerce.number(),
   receivingYards: z.coerce.number(),
   receptionPoints: z.coerce.number(),
+  tePremium: z.boolean(),
+  tePremiumBonus: z.coerce.number().min(0),
 });
 
 export type League = z.infer<typeof leagueFormSchema>;
@@ -47,4 +49,6 @@ export const defaultLeague: League = {
   rushYards: 10,
   receivingYards: 10,
   receptionPoints: 0.5,
+  tePremium: false,
+  tePremiumBonus: 0.5,
 };

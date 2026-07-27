@@ -36,6 +36,7 @@ export function LeagueSetupForm({ onSubmit }: LeagueSetupFormProps) {
   });
 
   const scoring = form.watch("scoring");
+  const tePremium = form.watch("tePremium");
   
   // Track if user manually touched receptionPoints to avoid overriding their manual edit
   // The simplest rule requested: changing Scoring resets it.
@@ -327,6 +328,51 @@ export function LeagueSetupForm({ onSubmit }: LeagueSetupFormProps) {
                   </FormItem>
                 )}
               />
+            </div>
+
+            <Separator className="my-6 bg-border/50" />
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 items-center">
+              <FormField
+                control={form.control}
+                name="tePremium"
+                render={({ field }) => (
+                  <FormItem className="flex flex-row items-center justify-between rounded-lg border border-border/50 bg-background/50 p-4 shadow-sm">
+                    <div className="space-y-0.5">
+                      <FormLabel className="text-base font-semibold">TE Premium</FormLabel>
+                      <FormDescription>
+                        Bonus points per TE reception
+                      </FormDescription>
+                    </div>
+                    <FormControl>
+                      <Switch
+                        checked={field.value}
+                        onCheckedChange={field.onChange}
+                      />
+                    </FormControl>
+                  </FormItem>
+                )}
+              />
+
+              {tePremium && (
+                <FormField
+                  control={form.control}
+                  name="tePremiumBonus"
+                  render={({ field }) => (
+                    <FormItem className="flex flex-row items-center gap-4 rounded-lg border border-primary/30 bg-primary/5 p-4 shadow-sm animate-in fade-in slide-in-from-left-2 duration-300">
+                      <div className="flex-1 space-y-0.5">
+                        <FormLabel className="text-base font-semibold">TE Bonus / Reception</FormLabel>
+                        <FormDescription>
+                          Added on top of Pts / Reception
+                        </FormDescription>
+                      </div>
+                      <FormControl>
+                        <Input type="number" step="0.5" min={0} {...field} className="w-20 text-center" />
+                      </FormControl>
+                    </FormItem>
+                  )}
+                />
+              )}
             </div>
           </CardContent>
         </Card>

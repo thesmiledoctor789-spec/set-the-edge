@@ -128,6 +128,14 @@ export function LeagueSummary({ league, onReset }: LeagueSummaryProps) {
                 <div className="text-muted-foreground text-xs uppercase tracking-wider mb-1">Per Rec</div>
                 <div className="font-semibold">{league.receptionPoints} pts</div>
               </div>
+              {league.tePremium && (
+                <div>
+                  <div className="text-muted-foreground text-xs uppercase tracking-wider mb-1">TE Per Rec</div>
+                  <div className="font-semibold text-primary">
+                    {league.receptionPoints + league.tePremiumBonus} pts
+                  </div>
+                </div>
+              )}
             </div>
           </div>
           
