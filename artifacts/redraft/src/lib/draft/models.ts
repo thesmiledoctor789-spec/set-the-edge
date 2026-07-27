@@ -43,6 +43,14 @@ export interface DraftPick {
   pickInRound: number;
   teamId: string;
   player: Player;
+  /** True when this pick was a pre-assigned keeper (auto-applied). */
+  isKeeper: boolean;
+}
+
+/** A keeper waiting to be auto-applied at its scheduled overall pick. */
+export interface PendingKeeper {
+  teamId: string;
+  player: Player;
 }
 
 export interface Draft {
@@ -62,6 +70,8 @@ export interface Draft {
   availablePlayers: Player[];
   draftedPlayers: Player[];
   draftHistory: DraftPick[];
+  /** Keepers not yet applied, keyed by their scheduled overall pick. */
+  pendingKeepers: Record<number, PendingKeeper>;
 }
 
 /** Total roster spots each team drafts (starters + bench). */

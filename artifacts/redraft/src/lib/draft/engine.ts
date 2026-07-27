@@ -6,19 +6,32 @@ import {
   Draft,
   DraftDirection,
   DraftPick,
+  PendingKeeper,
   Player,
   PlayerSeed,
   Team,
+  rosterSpotsPerTeam,
   totalPicks,
 } from "./models";
 
 // ── Setup ──────────────────────────────────────────────────────────────────────
+
+/** A keeper assignment made before the draft starts. */
+export interface KeeperAssignment {
+  /** 1-based draft slot of the team keeping the player. */
+  draftSlot: number;
+  playerId: string;
+  /** 1-based round whose pick this keeper consumes (snake order). */
+  round: number;
+}
 
 export interface CreateDraftOptions {
   /** 1-based draft slot for the user's team. Defaults to 1 for now. */
   userDraftSlot?: number;
   /** Custom team names keyed by draft slot. */
   teamNames?: Partial<Record<number, string>>;
+  /** Keepers auto-applied at their scheduled picks. */
+  keepers?: KeeperAssignment[];
 }
 
 export function createTeams(league: League, options: CreateDraftOptions = {}): Team[] {
@@ -37,17 +50,61 @@ export function createTeams(league: League, options: CreateDraftOptions = {}): T
   });
 }
 
+/** Overall pick number for a draft slot in a given round (snake order). */
+export function overallPickForSlot(
+  league: League,
+  draftSlot: number,
+  round: number,
+): number {
+  const pickInRound =
+    directionForRound(round) === "forward"
+      ? draftSlot
+      : league.size - draftSlot + 1;
+  return (round - 1) * league.size + pickInRound;
+}
+
 export function createDraft(
   league: League,
   playerPool: PlayerSeed[],
   options: CreateDraftOptions = {},
 ): Draft {
   const teams = createTeams(league, options);
-  const availablePlayers: Player[] = [...playerPool]
+  let availablePlayers: Player[] = [...playerPool]
     .sort((a, b) => a.adp - b.adp)
     .map((p) => ({ ...p, draftedByTeamId: null }));
 
-  return {
+  // Reserve keeper players out of the pool so no one else can draft them.
+  const pendingKeepers: Record<number, PendingKeeper> = {};
+  const maxRound = rosterSpotsPerTeam(league);
+  const seenPlayers = new Set<string>();
+  for (const keeper of options.keepers ?? []) {
+    if (keeper.draftSlot < 1 || keeper.draftSlot > league.size) {
+      throw new Error(`Keeper draft slot ${keeper.draftSlot} is out of range.`);
+    }
+    if (!Number.isInteger(keeper.round) || keeper.round < 1 || keeper.round > maxRound) {
+      throw new Error(`Keeper round ${keeper.round} is out of range.`);
+    }
+    if (seenPlayers.has(keeper.playerId)) {
+      throw new Error(`Player ${keeper.playerId} is kept more than once.`);
+    }
+    seenPlayers.add(keeper.playerId);
+    const player = availablePlayers.find((p) => p.playerId === keeper.playerId);
+    if (!player) {
+      throw new Error(`Keeper player ${keeper.playerId} is not in the pool.`);
+    }
+    const overall = overallPickForSlot(league, keeper.draftSlot, keeper.round);
+    if (pendingKeepers[overall]) {
+      throw new Error(
+        `Two keepers are assigned to overall pick ${overall}.`,
+      );
+    }
+    availablePlayers = availablePlayers.filter(
+      (p) => p.playerId !== keeper.playerId,
+    );
+    pendingKeepers[overall] = { teamId: `team-${keeper.draftSlot}`, player };
+  }
+
+  const draft: Draft = {
     leagueSettings: league,
     currentRound: 1,
     currentPick: 1,
@@ -59,7 +116,10 @@ export function createDraft(
     availablePlayers,
     draftedPlayers: [],
     draftHistory: [],
+    pendingKeepers,
   };
+
+  return applyKeepers(draft);
 }
 
 // ── Clock math ─────────────────────────────────────────────────────────────────
@@ -84,44 +144,43 @@ export function directionForRound(round: number): DraftDirection {
 
 // ── Drafting ───────────────────────────────────────────────────────────────────
 
-export function draftPlayer(draft: Draft, playerId: string): Draft {
-  if (draft.draftComplete || draft.currentTeamOnClock === null) {
+/** Records a pick for the team on the clock and advances the clock. */
+function commitPick(draft: Draft, player: Player, isKeeper: boolean): Draft {
+  const teamId = draft.currentTeamOnClock;
+  if (draft.draftComplete || teamId === null) {
     throw new Error("The draft is complete — no more picks can be made.");
   }
-  const playerIndex = draft.availablePlayers.findIndex(
-    (p) => p.playerId === playerId,
-  );
-  if (playerIndex === -1) {
-    throw new Error(`Player ${playerId} is not available.`);
-  }
 
-  const teamId = draft.currentTeamOnClock;
-  const player: Player = {
-    ...draft.availablePlayers[playerIndex],
-    draftedByTeamId: teamId,
-  };
+  const drafted: Player = { ...player, draftedByTeamId: teamId };
 
   const pick: DraftPick = {
     overallPick: draft.currentOverallPick,
     round: draft.currentRound,
     pickInRound: draft.currentPick,
     teamId,
-    player,
+    player: drafted,
+    isKeeper,
   };
 
   const teams = draft.teams.map((t) =>
-    t.id === teamId ? { ...t, roster: [...t.roster, player] } : t,
+    t.id === teamId ? { ...t, roster: [...t.roster, drafted] } : t,
   );
-  const availablePlayers = draft.availablePlayers.filter(
-    (p) => p.playerId !== playerId,
-  );
+  const availablePlayers = isKeeper
+    ? draft.availablePlayers
+    : draft.availablePlayers.filter((p) => p.playerId !== player.playerId);
+  let pendingKeepers = draft.pendingKeepers;
+  if (isKeeper) {
+    pendingKeepers = { ...pendingKeepers };
+    delete pendingKeepers[draft.currentOverallPick];
+  }
 
   // Advance the clock. The draft ends when every roster spot is filled or the
-  // player pool is exhausted (whichever comes first).
+  // player pool (including pending keepers) is exhausted.
   const nextOverall = draft.currentOverallPick + 1;
   const complete =
     nextOverall > totalPicks(draft.leagueSettings) ||
-    availablePlayers.length === 0;
+    (availablePlayers.length === 0 &&
+      Object.keys(pendingKeepers).length === 0);
 
   let nextRound = draft.currentRound;
   let nextPick = draft.currentPick + 1;
@@ -135,7 +194,8 @@ export function draftPlayer(draft: Draft, playerId: string): Draft {
     ...draft,
     teams,
     availablePlayers,
-    draftedPlayers: [...draft.draftedPlayers, player],
+    pendingKeepers,
+    draftedPlayers: [...draft.draftedPlayers, drafted],
     draftHistory: [...draft.draftHistory, pick],
     currentRound: complete ? draft.currentRound : nextRound,
     currentPick: complete ? draft.currentPick : nextPick,
@@ -148,44 +208,151 @@ export function draftPlayer(draft: Draft, playerId: string): Draft {
   };
 }
 
+/**
+ * Auto-applies any keeper scheduled at the current pick, repeating until the
+ * clock rests on a normal pick (or the draft completes). If the free-agent
+ * pool empties while keepers remain, the remaining keepers are flushed to
+ * their rosters at their scheduled picks and the draft completes.
+ */
+function applyKeepers(draft: Draft): Draft {
+  let current = draft;
+  while (!current.draftComplete) {
+    const keeper = current.pendingKeepers[current.currentOverallPick];
+    if (keeper) {
+      current = commitPick(current, keeper.player, true);
+      continue;
+    }
+    if (
+      current.availablePlayers.length === 0 &&
+      Object.keys(current.pendingKeepers).length > 0
+    ) {
+      current = flushRemainingKeepers(current);
+    }
+    break;
+  }
+  return current;
+}
+
+/** Pool exhausted: place remaining keepers at their scheduled picks, then end. */
+function flushRemainingKeepers(draft: Draft): Draft {
+  const size = draft.leagueSettings.size;
+  const entries = Object.entries(draft.pendingKeepers)
+    .map(([overall, keeper]) => ({ overall: Number(overall), keeper }))
+    .sort((a, b) => a.overall - b.overall);
+
+  let teams = draft.teams;
+  const history = [...draft.draftHistory];
+  const draftedPlayers = [...draft.draftedPlayers];
+
+  for (const { overall, keeper } of entries) {
+    const drafted: Player = { ...keeper.player, draftedByTeamId: keeper.teamId };
+    const round = Math.ceil(overall / size);
+    teams = teams.map((t) =>
+      t.id === keeper.teamId ? { ...t, roster: [...t.roster, drafted] } : t,
+    );
+    history.push({
+      overallPick: overall,
+      round,
+      pickInRound: overall - (round - 1) * size,
+      teamId: keeper.teamId,
+      player: drafted,
+      isKeeper: true,
+    });
+    draftedPlayers.push(drafted);
+  }
+
+  return {
+    ...draft,
+    teams,
+    draftHistory: history,
+    draftedPlayers,
+    pendingKeepers: {},
+    currentTeamOnClock: null,
+    draftComplete: true,
+  };
+}
+
+export function draftPlayer(draft: Draft, playerId: string): Draft {
+  if (draft.draftComplete || draft.currentTeamOnClock === null) {
+    throw new Error("The draft is complete — no more picks can be made.");
+  }
+  const player = draft.availablePlayers.find((p) => p.playerId === playerId);
+  if (!player) {
+    throw new Error(`Player ${playerId} is not available.`);
+  }
+  return applyKeepers(commitPick(draft, player, false));
+}
+
 // ── Undo ───────────────────────────────────────────────────────────────────────
 
+/**
+ * Undoes the last *manual* pick. Keeper picks made after it are returned to
+ * the pending pool (they re-apply automatically when the clock reaches them
+ * again). If only keeper picks exist, nothing is undone.
+ */
 export function undoLastPick(draft: Draft): Draft {
-  const lastPick = draft.draftHistory[draft.draftHistory.length - 1];
-  if (!lastPick) return draft;
+  const lastManualIndex = findLastManualPickIndex(draft.draftHistory);
+  if (lastManualIndex === -1) return draft;
 
+  let teams = draft.teams;
+  let draftedPlayers = draft.draftedPlayers;
+  const pendingKeepers = { ...draft.pendingKeepers };
+
+  // Return any keeper picks made after the last manual pick to pending.
+  for (let i = draft.draftHistory.length - 1; i > lastManualIndex; i--) {
+    const pick = draft.draftHistory[i];
+    teams = removeFromRoster(teams, pick.teamId, pick.player.playerId);
+    draftedPlayers = draftedPlayers.filter(
+      (p) => p.playerId !== pick.player.playerId,
+    );
+    pendingKeepers[pick.overallPick] = {
+      teamId: pick.teamId,
+      player: { ...pick.player, draftedByTeamId: null },
+    };
+  }
+
+  const lastPick = draft.draftHistory[lastManualIndex];
   const restored: Player = { ...lastPick.player, draftedByTeamId: null };
-
-  const teams = draft.teams.map((t) =>
-    t.id === lastPick.teamId
-      ? {
-          ...t,
-          roster: t.roster.filter(
-            (p) => p.playerId !== lastPick.player.playerId,
-          ),
-        }
-      : t,
+  teams = removeFromRoster(teams, lastPick.teamId, lastPick.player.playerId);
+  draftedPlayers = draftedPlayers.filter(
+    (p) => p.playerId !== lastPick.player.playerId,
   );
 
   const availablePlayers = [...draft.availablePlayers, restored].sort(
     (a, b) => a.adp - b.adp,
   );
 
-  const direction = directionForRound(lastPick.round);
-
   return {
     ...draft,
     teams,
     availablePlayers,
-    draftedPlayers: draft.draftedPlayers.filter(
-      (p) => p.playerId !== lastPick.player.playerId,
-    ),
-    draftHistory: draft.draftHistory.slice(0, -1),
+    draftedPlayers,
+    pendingKeepers,
+    draftHistory: draft.draftHistory.slice(0, lastManualIndex),
     currentRound: lastPick.round,
     currentPick: lastPick.pickInRound,
     currentOverallPick: lastPick.overallPick,
-    draftDirection: direction,
+    draftDirection: directionForRound(lastPick.round),
     currentTeamOnClock: lastPick.teamId,
     draftComplete: false,
   };
+}
+
+function findLastManualPickIndex(history: DraftPick[]): number {
+  for (let i = history.length - 1; i >= 0; i--) {
+    if (!history[i].isKeeper) return i;
+  }
+  return -1;
+}
+
+function removeFromRoster(
+  teams: Team[],
+  teamId: string,
+  playerId: string,
+): Team[] {
+  return teams.map((t) =>
+    t.id === teamId
+      ? { ...t, roster: t.roster.filter((p) => p.playerId !== playerId) }
+      : t,
+  );
 }

@@ -9,11 +9,18 @@ import { createDraft, draftPlayer, undoLastPick } from "@/lib/draft/engine";
 import { MOCK_PLAYERS } from "@/lib/draft/mockPlayers";
 import { Draft } from "@/lib/draft/models";
 import { DraftBoard } from "@/components/draft/DraftBoard";
+import {
+  DraftSetup,
+  DraftSetupPanel,
+  defaultDraftSetup,
+  validateDraftSetup,
+} from "@/components/draft/DraftSetupPanel";
 import { Button } from "@/components/ui/button";
 
 function App() {
   const [provider, setProvider] = useState<Provider | null>(null);
   const [savedLeague, setSavedLeague] = useState<League | null>(null);
+  const [draftSetup, setDraftSetup] = useState<DraftSetup | null>(null);
   const [draft, setDraft] = useState<Draft | null>(null);
 
   const handleProviderSelect = (selected: Provider) => {
@@ -26,18 +33,35 @@ function App() {
   const handleCreateLeague = (league: League) => {
     console.log("Created League:", league);
     setSavedLeague(league);
+    setDraftSetup(defaultDraftSetup(league));
     // User can manually start draft from the summary
   };
 
   const handleReset = () => {
     setSavedLeague(null);
+    setDraftSetup(null);
     setProvider(null);
     setDraft(null);
   };
 
   const handleStartDraft = () => {
-    if (!savedLeague) return;
-    const newDraft = createDraft(savedLeague, MOCK_PLAYERS);
+    if (!savedLeague || !draftSetup) return;
+    if (validateDraftSetup(draftSetup, savedLeague).length > 0) return;
+    const teamNames: Partial<Record<number, string>> = {};
+    draftSetup.teamNames.forEach((name, i) => {
+      if (name.trim()) teamNames[i + 1] = name.trim();
+    });
+    const newDraft = createDraft(savedLeague, MOCK_PLAYERS, {
+      userDraftSlot: draftSetup.userSlot,
+      teamNames,
+      keepers: draftSetup.keepers
+        .filter((k) => k.playerId !== null)
+        .map((k) => ({
+          draftSlot: k.slot,
+          playerId: k.playerId as string,
+          round: k.round,
+        })),
+    });
     setDraft(newDraft);
   };
 
@@ -146,13 +170,21 @@ function App() {
           )}
 
           {/* Saved League Summary Underneath */}
-          {savedLeague && (
+          {savedLeague && draftSetup && (
             <div className="w-full max-w-3xl mt-8 flex flex-col gap-6 animate-in fade-in slide-in-from-bottom-8 duration-700">
               <LeagueSummary league={savedLeague} onReset={handleReset} />
-              
+
+              <DraftSetupPanel
+                league={savedLeague}
+                players={MOCK_PLAYERS}
+                setup={draftSetup}
+                onChange={setDraftSetup}
+              />
+
               <Button 
                 size="lg" 
                 onClick={handleStartDraft}
+                disabled={validateDraftSetup(draftSetup, savedLeague).length > 0}
                 className="w-full h-16 text-xl font-display font-bold shadow-[0_0_20px_rgba(var(--primary),0.3)] hover:shadow-[0_0_30px_rgba(var(--primary),0.5)] transition-all"
               >
                 Enter Draft Room

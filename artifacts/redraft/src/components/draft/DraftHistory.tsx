@@ -65,7 +65,17 @@ export function DraftHistory({ history, teamNames }: DraftHistoryProps) {
                     {teamNames?.[pick.teamId] ?? `Team ${pick.teamId.replace('team-', '')}`}
                   </TableCell>
                   <TableCell>
-                    <div className="font-bold text-sm truncate">{pick.player.name}</div>
+                    <div className="flex items-center gap-1.5">
+                      <span className="font-bold text-sm truncate">{pick.player.name}</span>
+                      {pick.isKeeper && (
+                        <span
+                          className="shrink-0 rounded bg-primary/15 px-1 py-0.5 text-[10px] font-bold uppercase tracking-wide text-primary"
+                          title="Keeper"
+                        >
+                          K
+                        </span>
+                      )}
+                    </div>
                   </TableCell>
                   <TableCell>
                     <span className={`text-xs font-semibold uppercase tracking-wide ${getPositionColor(pick.player.position)}`}>
