@@ -41,6 +41,25 @@ export interface SimulationConfig {
   starterUrgencyBuffer: number;
   /** Rounds from the end where backup QB/TE picks become acceptable. */
   backupTailRounds: number;
+  /**
+   * Weight multiplier for a pure depth pick (fills no starting slot) while
+   * the team still has unfilled starters. Keeps managers from stacking one
+   * position while other starting spots sit empty.
+   */
+  depthPickPenalty: number;
+  /**
+   * Weight multiplier for a pick that only fills a flex/superflex slot while
+   * dedicated starting slots at other positions remain unfilled (e.g. a 3rd
+   * RB before any WR). Milder than depthPickPenalty — flexing early is
+   * common, but real managers still diversify.
+   */
+  flexOverStarterPenalty: number;
+  /**
+   * Chance that a team even considers a flex-only pick (e.g. a 3rd RB)
+   * while dedicated starting slots at other positions remain unfilled.
+   * Most real managers diversify; a few stack early — this models that mix.
+   */
+  flexOnlyChance: number;
   /** Random source — inject for deterministic tests / future Monte Carlo. */
   rng: () => number;
 }
@@ -50,6 +69,9 @@ export const defaultSimulationConfig: SimulationConfig = {
   weightDecay: 0.55,
   starterUrgencyBuffer: 1,
   backupTailRounds: 5,
+  depthPickPenalty: 0.12,
+  flexOverStarterPenalty: 0.35,
+  flexOnlyChance: 0.1,
   rng: Math.random,
 };
 
@@ -82,6 +104,8 @@ interface RosterNeeds {
   /** Unfilled flex/superflex starting slots. */
   flexNeeds: number;
   superflexNeeds: number;
+  /** Players rostered beyond the dedicated starting slots, per position. */
+  positionSurplus: Record<string, number>;
   /** Positions at their useful roster cap (hard-excluded). */
   cappedPositions: Set<string>;
   /** Positions where a backup would be premature (soft-excluded until late). */
@@ -171,8 +195,14 @@ function assessRoster(
     flexNeeds +
     superflexNeeds;
 
+  const positionSurplus: Record<string, number> = {};
+  for (const pos of ["QB", "RB", "WR", "TE"]) {
+    positionSurplus[pos] = Math.max(0, (counts[pos] ?? 0) - starterSlots[pos]);
+  }
+
   return {
     starterNeeds,
+    positionSurplus,
     flexNeeds,
     superflexNeeds,
     cappedPositions,
@@ -232,25 +262,87 @@ export function simulateNextPick(
     needs.totalStarterNeeds > 0 &&
     needs.remainingPicks <= needs.totalStarterNeeds + cfg.starterUrgencyBuffer;
 
+  // Does this position fill a dedicated slot (incl. superflex for QBs)?
+  const fillsDedicated = (pos: string) =>
+    needs.starterNeeds[pos] > 0 ||
+    (pos === "QB" && needs.superflexNeeds > 0);
+  const dedicatedElsewhereRemain = Object.values(needs.starterNeeds).some(
+    (n) => n > 0,
+  ) || needs.superflexNeeds > 0;
+  // Occasionally a manager stacks a flex early; usually they diversify.
+  const allowFlexOnly =
+    !dedicatedElsewhereRemain || cfg.rng() < cfg.flexOnlyChance;
+
   const eligible = pool.filter((p) => {
     if (needs.cappedPositions.has(p.position)) return false;
     if (needs.backupPositions.has(p.position)) return false;
     if (mustFillStarters && !fillsStarter(p.position, needs)) return false;
+    // No pure depth picks while starting slots sit empty — real managers
+    // don't take a 4th RB/WR before rostering their other starters.
+    if (needs.totalStarterNeeds > 0 && !fillsStarter(p.position, needs)) {
+      return false;
+    }
+    // Flex-only picks (position's dedicated slots already full) are gated
+    // while dedicated starters at other positions remain unfilled.
+    if (
+      !allowFlexOnly &&
+      dedicatedElsewhereRemain &&
+      needs.totalStarterNeeds > 0 &&
+      !fillsDedicated(p.position)
+    ) {
+      return false;
+    }
     return true;
   });
-  // Graceful degradation: never dead-end, relax filters in order.
-  const candidatesBase =
-    eligible.length > 0
-      ? eligible
-      : pool.filter((p) => !needs.cappedPositions.has(p.position));
-  const candidates = (candidatesBase.length > 0 ? candidatesBase : pool).slice(
-    0,
-    cfg.candidatePoolSize,
+  // Graceful degradation: never dead-end, relaxing filters in order while
+  // preserving the no-depth-before-starters invariant as long as ANY
+  // starter-filling option exists. Full pool is a last-resort emergency.
+  const relaxationTiers: MarketPlayer[][] = [
+    eligible,
+    // Drop the flex gate and backup suppression, keep caps + starter rule.
+    pool.filter(
+      (p) =>
+        !needs.cappedPositions.has(p.position) &&
+        (needs.totalStarterNeeds === 0 || fillsStarter(p.position, needs)),
+    ),
+    // Keep the starter rule even past caps (caps only guard hoarding).
+    pool.filter(
+      (p) => needs.totalStarterNeeds === 0 || fillsStarter(p.position, needs),
+    ),
+    // Emergency: anything not capped, then anything at all.
+    pool.filter((p) => !needs.cappedPositions.has(p.position)),
+    pool,
+  ];
+  const candidatesBase = relaxationTiers.find((tier) => tier.length > 0)!;
+  const candidates = candidatesBase.slice(0, cfg.candidatePoolSize);
+
+  // Positional balance: downweight picks that stack a position while other
+  // starting slots sit empty (prevents e.g. 4 RBs before anything else).
+  const dedicatedNeedsRemain = Object.values(needs.starterNeeds).some(
+    (n) => n > 0,
   );
+  const balanceFactor = (pos: string): number => {
+    if (fillsDedicated(pos)) return 1; // dedicated slot (incl. superflex QB)
+    const surplus = needs.positionSurplus[pos] ?? 0;
+    if (fillsStarter(pos, needs)) {
+      // Only fills flex/superflex — penalize while dedicated slots elsewhere
+      // are still open, escalating with every extra player already stacked
+      // at this position (2nd surplus RB is much less likely than the 1st).
+      return dedicatedNeedsRemain
+        ? Math.pow(cfg.flexOverStarterPenalty, surplus + 1)
+        : 1;
+    }
+    // Pure depth pick — heavily penalize while any starter is unfilled.
+    return needs.totalStarterNeeds > 0
+      ? cfg.depthPickPenalty * Math.pow(cfg.flexOverStarterPenalty, surplus)
+      : 1;
+  };
 
   // Weighted random selection, geometrically favoring the best ADP so top
   // players usually leave near their ADP but never deterministically.
-  const weights = candidates.map((_, i) => Math.pow(cfg.weightDecay, i));
+  const weights = candidates.map(
+    (p, i) => Math.pow(cfg.weightDecay, i) * balanceFactor(p.position),
+  );
   const total = weights.reduce((s, w) => s + w, 0);
   let roll = cfg.rng() * total;
   let chosenIndex = 0;
