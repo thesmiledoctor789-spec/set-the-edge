@@ -60,6 +60,13 @@ export interface SimulationConfig {
    * Most real managers diversify; a few stack early — this models that mix.
    */
   flexOnlyChance: number;
+  /**
+   * Max picks past best market value a team will reach to fill a dedicated
+   * slot instead of a gated flex pick. If diversifying (e.g. jumping to a
+   * TE/QB) costs more ADP than this, the flex gate is waived — real managers
+   * take the best player, they don't reach 40 picks for a onesie.
+   */
+  maxDedicatedReach: number;
   /** Random source — inject for deterministic tests / future Monte Carlo. */
   rng: () => number;
 }
@@ -72,6 +79,7 @@ export const defaultSimulationConfig: SimulationConfig = {
   depthPickPenalty: 0.12,
   flexOverStarterPenalty: 0.35,
   flexOnlyChance: 0.1,
+  maxDedicatedReach: 6,
   rng: Math.random,
 };
 
@@ -273,27 +281,68 @@ export function simulateNextPick(
   const allowFlexOnly =
     !dedicatedElsewhereRemain || cfg.rng() < cfg.flexOnlyChance;
 
-  const eligible = pool.filter((p) => {
+  // Baseline eligibility: caps, backup suppression, and the late-draft
+  // legality forcing (mustFillStarters) are never value-waived.
+  // Hoarding cap — never value-waived; this is what makes extreme early
+  // stacks impossible. While any starting slot is unfilled, a position may
+  // not exceed its dedicated slots + flex capacity + 1 bench player (e.g.
+  // max 4 RBs in a 2RB/1FLEX league until starters are covered). Zero-RB
+  // style builds stay possible; pure position hoarding does not.
+  // The superflex slot counts toward QB appetite only — in practice it is
+  // a QB slot, so it must not raise the RB/WR/TE stacking ceiling.
+  const flexCapacityFor = (pos: string): number =>
+    draft.leagueSettings.flexSlots +
+    (draft.leagueSettings.superflex && pos === "QB" ? 1 : 0);
+  const hoardCapOk = (pos: string): boolean =>
+    needs.totalStarterNeeds === 0 ||
+    (needs.positionSurplus[pos] ?? 0) < flexCapacityFor(pos) + 1;
+  // No manager opens a draft with 4 straight picks of one position: once a
+  // roster is 3+ players deep in a single position and nothing else, that
+  // position is blocked until the roster diversifies. Never waived.
+  const monoPosition =
+    team.roster.length >= 3 &&
+    team.roster.every(
+      (p) => p.position.toUpperCase() === team.roster[0].position.toUpperCase(),
+    )
+      ? team.roster[0].position.toUpperCase()
+      : null;
+  const isBaseEligible = (p: MarketPlayer): boolean => {
     if (needs.cappedPositions.has(p.position)) return false;
     if (needs.backupPositions.has(p.position)) return false;
+    if (!hoardCapOk(p.position)) return false;
+    if (monoPosition !== null && p.position === monoPosition) return false;
     if (mustFillStarters && !fillsStarter(p.position, needs)) return false;
-    // No pure depth picks while starting slots sit empty — real managers
-    // don't take a 4th RB/WR before rostering their other starters.
-    if (needs.totalStarterNeeds > 0 && !fillsStarter(p.position, needs)) {
-      return false;
-    }
-    // Flex-only picks (position's dedicated slots already full) are gated
-    // while dedicated starters at other positions remain unfilled.
-    if (
-      !allowFlexOnly &&
-      dedicatedElsewhereRemain &&
-      needs.totalStarterNeeds > 0 &&
-      !fillsDedicated(p.position)
-    ) {
-      return false;
-    }
     return true;
-  });
+  };
+  // No pure depth picks while starting slots sit empty — real managers
+  // don't take a 4th RB/WR before rostering their other starters.
+  const passesDepthRule = (p: MarketPlayer): boolean =>
+    needs.totalStarterNeeds === 0 || fillsStarter(p.position, needs);
+  // Flex-only picks (position's dedicated slots already full) are gated
+  // while dedicated starters at other positions remain unfilled.
+  const passesFlexGate = (p: MarketPlayer): boolean =>
+    allowFlexOnly ||
+    !dedicatedElsewhereRemain ||
+    needs.totalStarterNeeds === 0 ||
+    fillsDedicated(p.position);
+
+  // Value guard: balance rules must not force a market reach. Pick the
+  // strictest rule tier whose best option is within maxDedicatedReach picks
+  // of ADP versus the best baseline-eligible player — if diversifying (e.g.
+  // jumping 30 picks for the next TE) costs more than that, relax the rule
+  // and let the weight penalties handle balance instead.
+  const baseEligible = pool.filter(isBaseEligible);
+  const eligibilityTiers: MarketPlayer[][] = [
+    baseEligible.filter((p) => passesDepthRule(p) && passesFlexGate(p)),
+    baseEligible.filter(passesDepthRule),
+    baseEligible,
+  ];
+  const maxReach = Math.max(0, cfg.maxDedicatedReach);
+  const bestBaseAdp = baseEligible[0]?.adp ?? Number.POSITIVE_INFINITY;
+  const eligible =
+    eligibilityTiers.find(
+      (tier) => tier.length > 0 && tier[0].adp - bestBaseAdp <= maxReach,
+    ) ?? baseEligible;
   // Graceful degradation: never dead-end, relaxing filters in order while
   // preserving the no-depth-before-starters invariant as long as ANY
   // starter-filling option exists. Full pool is a last-resort emergency.

@@ -2,4 +2,5 @@
 - [Live advisor confidence signal](live-advisor-confidence-signal.md) — per-pick confidence is sample-size based but forced low in the thin-cohort regime; auto-lock to one build is rare and must defer to manual locks.
 - [Composite lib .d.ts refresh](composite-lib-dts-refresh.md) — after editing a shared composite lib or running codegen, run root `tsc --build` (typecheck:libs) to refresh dist *.d.ts before app typecheck, or apps see stale exports.
 - [html2canvas image/text alignment](html2canvas-logo-alignment.md) — canvas exports draw text ~3px lower than the browser; nudge images down in export-only DOM and verify via inline debug render.
+- [Market sim eligibility guards](market-sim-eligibility-guards.md) — hard balance gates in ADP simulators must be value-guarded or they force reaches; balance needs a few never-waived caps.
 - [The Odds API season win totals](odds-api-win-totals.md) — NFL season win totals not offered by The Odds API (Jul 2026); pipeline auto-discovers the seasonal sport key and skips gracefully until it appears.
