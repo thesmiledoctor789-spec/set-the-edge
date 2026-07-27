@@ -328,6 +328,54 @@ export function LeagueSetupForm({ onSubmit }: LeagueSetupFormProps) {
                   </FormItem>
                 )}
               />
+              <FormField
+                control={form.control}
+                name="rushingTds"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel className="text-xs">Rush TD Points</FormLabel>
+                    <FormControl>
+                      <Input type="number" step="0.5" {...field} />
+                    </FormControl>
+                  </FormItem>
+                )}
+              />
+              <FormField
+                control={form.control}
+                name="receivingTds"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel className="text-xs">Rec TD Points</FormLabel>
+                    <FormControl>
+                      <Input type="number" step="0.5" {...field} />
+                    </FormControl>
+                  </FormItem>
+                )}
+              />
+              <FormField
+                control={form.control}
+                name="interceptions"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel className="text-xs">INT Points</FormLabel>
+                    <FormControl>
+                      <Input type="number" step="0.5" {...field} />
+                    </FormControl>
+                  </FormItem>
+                )}
+              />
+              <FormField
+                control={form.control}
+                name="fumblesLost"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel className="text-xs">Fumble Lost Points</FormLabel>
+                    <FormControl>
+                      <Input type="number" step="0.5" {...field} />
+                    </FormControl>
+                  </FormItem>
+                )}
+              />
             </div>
 
             <Separator className="my-6 bg-border/50" />

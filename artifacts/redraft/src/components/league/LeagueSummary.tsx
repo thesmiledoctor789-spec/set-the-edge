@@ -128,6 +128,22 @@ export function LeagueSummary({ league, onReset }: LeagueSummaryProps) {
                 <div className="text-muted-foreground text-xs uppercase tracking-wider mb-1">Per Rec</div>
                 <div className="font-semibold">{league.receptionPoints} pts</div>
               </div>
+              <div>
+                <div className="text-muted-foreground text-xs uppercase tracking-wider mb-1">Rush TD</div>
+                <div className="font-semibold">{league.rushingTds} pts</div>
+              </div>
+              <div>
+                <div className="text-muted-foreground text-xs uppercase tracking-wider mb-1">Rec TD</div>
+                <div className="font-semibold">{league.receivingTds} pts</div>
+              </div>
+              <div>
+                <div className="text-muted-foreground text-xs uppercase tracking-wider mb-1">INT</div>
+                <div className="font-semibold">{league.interceptions} pts</div>
+              </div>
+              <div>
+                <div className="text-muted-foreground text-xs uppercase tracking-wider mb-1">Fum Lost</div>
+                <div className="font-semibold">{league.fumblesLost} pts</div>
+              </div>
               {league.tePremium && (
                 <div>
                   <div className="text-muted-foreground text-xs uppercase tracking-wider mb-1">TE Per Rec</div>

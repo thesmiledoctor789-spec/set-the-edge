@@ -71,7 +71,12 @@ export function createDraft(
   const teams = createTeams(league, options);
   let availablePlayers: Player[] = [...playerPool]
     .sort((a, b) => a.adp - b.adp)
-    .map((p) => ({ ...p, draftedByTeamId: null }));
+    .map((p) => ({
+      ...p,
+      draftedByTeamId: null,
+      customProjection: null,
+      activeProjection: p.defaultProjection,
+    }));
 
   // Reserve keeper players out of the pool so no one else can draft them.
   const pendingKeepers: Record<number, PendingKeeper> = {};

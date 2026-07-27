@@ -1,4 +1,5 @@
 import type { League } from "@/lib/league";
+import type { ProjectionSource } from "@/lib/projections/types";
 
 // ── Player ─────────────────────────────────────────────────────────────────────
 
@@ -11,14 +12,20 @@ export interface PlayerSeed {
   name: string;
   position: string;
   nflTeam: string;
-  projectedPoints: number;
   adp: number;
   byeWeek: number;
+  /** Projection from the default provider (raw stats, not fantasy points). */
+  defaultProjection: ProjectionSource;
 }
 
 export interface Player extends PlayerSeed {
   /** Team that drafted this player, or null while available. */
   draftedByTeamId: string | null;
+  /** User-edited projection override, if any (future editing UI). */
+  customProjection: ProjectionSource | null;
+  /** The projection in effect — custom when present, otherwise default.
+   *  Keep in sync via the projection resolver (withCustomProjection). */
+  activeProjection: ProjectionSource;
 }
 
 // ── Team ───────────────────────────────────────────────────────────────────────

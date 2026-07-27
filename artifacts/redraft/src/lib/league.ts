@@ -27,6 +27,12 @@ export const leagueFormSchema = z.object({
   rushYards: z.coerce.number(),
   receivingYards: z.coerce.number(),
   receptionPoints: z.coerce.number(),
+  rushingTds: z.coerce.number(),
+  receivingTds: z.coerce.number(),
+  /** Points per interception thrown (typically negative). */
+  interceptions: z.coerce.number(),
+  /** Points per fumble lost (typically negative). */
+  fumblesLost: z.coerce.number(),
   tePremium: z.boolean(),
   tePremiumBonus: z.coerce.number().min(0),
 });
@@ -49,6 +55,10 @@ export const defaultLeague: League = {
   rushYards: 10,
   receivingYards: 10,
   receptionPoints: 0.5,
+  rushingTds: 6,
+  receivingTds: 6,
+  interceptions: -2,
+  fumblesLost: -2,
   tePremium: false,
   tePremiumBonus: 0.5,
 };

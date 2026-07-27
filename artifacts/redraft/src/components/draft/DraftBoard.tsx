@@ -1,4 +1,6 @@
+import { useMemo } from "react";
 import { Draft, DraftDirection } from "@/lib/draft/models";
+import { computePlayerValues } from "@/lib/values/playerValueService";
 import { AvailablePlayers } from "./AvailablePlayers";
 import { DraftHistory } from "./DraftHistory";
 import { TeamRosters } from "./TeamRosters";
@@ -14,6 +16,17 @@ interface DraftBoardProps {
 export function DraftBoard({ draft, onDraftPlayer, onUndoPick }: DraftBoardProps) {
   const currentTeam = draft.teams.find(t => t.id === draft.currentTeamOnClock);
   const isUserTurn = currentTeam?.isUserTeam ?? false;
+
+  // Player values (fantasy points + ranks) over the FULL pool — drafted
+  // players keep their ranks — recomputed whenever league scoring changes.
+  const playerValues = useMemo(
+    () =>
+      computePlayerValues(
+        [...draft.availablePlayers, ...draft.draftedPlayers],
+        draft.leagueSettings,
+      ),
+    [draft.availablePlayers, draft.draftedPlayers, draft.leagueSettings],
+  );
 
   return (
     <div className="w-full h-full p-4 flex flex-col gap-4 animate-in fade-in zoom-in-95 duration-500">
@@ -83,6 +96,7 @@ export function DraftBoard({ draft, onDraftPlayer, onUndoPick }: DraftBoardProps
         <div className="lg:col-span-5 h-full min-h-[400px]">
           <AvailablePlayers 
             players={draft.availablePlayers} 
+            values={playerValues}
             onDraft={onDraftPlayer} 
             disabled={draft.draftComplete}
           />
