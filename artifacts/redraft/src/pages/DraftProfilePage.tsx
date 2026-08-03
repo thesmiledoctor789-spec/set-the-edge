@@ -3,7 +3,18 @@
 // Preference Strength slider. Every change writes straight to the shared
 // User Draft Profile store, so all tools see it immediately.
 import { useMemo, useRef, useState } from "react";
-import { ArrowLeft, GripVertical, RotateCcw, Search, Star, TrendingDown } from "lucide-react";
+import {
+  ArrowLeft,
+  Download,
+  GripVertical,
+  LayoutList,
+  Rows3,
+  RotateCcw,
+  Save,
+  Search,
+  Star,
+  TrendingDown,
+} from "lucide-react";
 import { BrandLogo, BrandWordmark } from "@workspace/brand";
 import { MOCK_PLAYERS } from "@/lib/draft/mockPlayers";
 import {
@@ -12,12 +23,25 @@ import {
   PREFERENCE_STRENGTH_LABELS,
 } from "@/lib/profile/draftProfileModels";
 import {
+  deleteProfileTemplate,
+  getProfileForLeague,
+  importProfile,
+  leaguesWithProfiles,
+  saveProfileTemplate,
   setPlayerPreference,
   setPreferenceStrength,
   setRankOverrides,
   updateDraftProfile,
   useDraftProfile,
+  useProfileTemplates,
 } from "@/lib/profile/draftProfileStore";
+import {
+  getSavedLeague,
+  setActiveLeagueId,
+  useActiveLeagueId,
+  useSavedLeagues,
+} from "@/lib/league/leagueStore";
+import { TierListView } from "@/components/profile/TierListView";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
@@ -25,6 +49,10 @@ const TIER_OPTIONS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
 
 export default function DraftProfilePage() {
   const profile = useDraftProfile();
+  const activeLeagueId = useActiveLeagueId();
+  const savedLeagues = useSavedLeagues();
+  const templates = useProfileTemplates();
+  const [view, setView] = useState<"list" | "tiers">("list");
   const [query, setQuery] = useState("");
   const [dragId, setDragId] = useState<string | null>(null);
   const [dropTargetId, setDropTargetId] = useState<string | null>(null);
@@ -45,6 +73,8 @@ export default function DraftProfilePage() {
       }),
     };
   }, [profile.players]);
+
+  const overrideCount = Object.keys(profile.players).length;
 
   const filtered = query.trim()
     ? ordered.players.filter((p) =>
@@ -70,8 +100,6 @@ export default function DraftProfilePage() {
     });
     setRankOverrides(overrides);
   };
-
-  const overrideCount = Object.keys(profile.players).length;
 
   return (
     <div className="min-h-screen bg-background selection:bg-primary/30">
@@ -100,6 +128,122 @@ export default function DraftProfilePage() {
             Your personal rankings, tiers, favorites, and fades — used by
             DraftIQu recommendations everywhere, never by CPU drafting.
           </p>
+        </div>
+
+        {/* League context + save/import */}
+        <div
+          className="rounded-xl border border-border/50 bg-card p-4 flex flex-wrap items-center gap-3"
+          data-testid="profile-context"
+        >
+          <label className="flex items-center gap-2 text-sm">
+            <span className="text-xs uppercase tracking-wider font-bold text-muted-foreground">
+              Profile for
+            </span>
+            <select
+              className="h-9 rounded-md border border-border bg-background px-2 text-sm"
+              data-testid="profile-league-select"
+              value={activeLeagueId ?? ""}
+              onChange={(e) => setActiveLeagueId(e.target.value || null)}
+            >
+              <option value="">Default (no league)</option>
+              {savedLeagues.map((l) => (
+                <option key={l.id} value={l.id}>
+                  {l.league.name}
+                </option>
+              ))}
+            </select>
+          </label>
+          <div className="flex-1" />
+          <Button
+            variant="outline"
+            size="sm"
+            data-testid="profile-save-template"
+            disabled={overrideCount === 0}
+            onClick={() => {
+              const name = prompt(
+                'Save this profile as a template (e.g. "TE premium", "PPR"):',
+              );
+              if (name?.trim()) saveProfileTemplate(name);
+            }}
+          >
+            <Save className="h-3.5 w-3.5 mr-1.5" /> Save as template
+          </Button>
+          <label className="flex items-center gap-1.5 text-sm">
+            <Download className="h-3.5 w-3.5 text-muted-foreground" />
+            <select
+              className="h-9 rounded-md border border-border bg-background px-2 text-sm"
+              data-testid="profile-import-select"
+              value=""
+              onChange={(e) => {
+                const v = e.target.value;
+                if (!v) return;
+                const [kind, id] = [v.slice(0, v.indexOf(":")), v.slice(v.indexOf(":") + 1)];
+                const source =
+                  kind === "tpl"
+                    ? templates.find((t) => t.id === id)?.profile
+                    : getProfileForLeague(id);
+                const label =
+                  kind === "tpl"
+                    ? `template "${templates.find((t) => t.id === id)?.name}"`
+                    : `the profile from "${getSavedLeague(id)?.league.name ?? "that league"}"`;
+                if (
+                  source &&
+                  confirm(
+                    `Import ${label}? This replaces the current profile's rankings, tiers, favorites, fades, and notes.`,
+                  )
+                ) {
+                  importProfile(source);
+                }
+                e.target.value = "";
+              }}
+            >
+              <option value="">Import from…</option>
+              {templates.length > 0 && (
+                <optgroup label="Saved templates">
+                  {templates.map((t) => (
+                    <option key={t.id} value={`tpl:${t.id}`}>
+                      {t.name}
+                    </option>
+                  ))}
+                </optgroup>
+              )}
+              {leaguesWithProfiles().filter((id) => getSavedLeague(id)).length >
+                0 && (
+                <optgroup label="Other leagues">
+                  {leaguesWithProfiles()
+                    .filter((id) => getSavedLeague(id))
+                    .map((id) => (
+                      <option key={id} value={`lg:${id}`}>
+                        {getSavedLeague(id)!.league.name}
+                      </option>
+                    ))}
+                </optgroup>
+              )}
+            </select>
+          </label>
+          {templates.length > 0 && (
+            <Button
+              variant="ghost"
+              size="sm"
+              className="text-xs text-muted-foreground"
+              data-testid="profile-manage-templates"
+              onClick={() => {
+                const names = templates
+                  .map((t, i) => `${i + 1}. ${t.name}`)
+                  .join("\n");
+                const pick = prompt(
+                  `Delete which template? Enter a number:\n${names}`,
+                );
+                const idx = pick ? Number(pick) - 1 : -1;
+                if (idx >= 0 && idx < templates.length) {
+                  if (confirm(`Delete template "${templates[idx].name}"?`))
+                    deleteProfileTemplate(templates[idx].id);
+                }
+              }}
+            >
+              Manage templates ({templates.length})
+            </Button>
+          )}
         </div>
 
         {/* Preference strength */}
@@ -132,8 +276,51 @@ export default function DraftProfilePage() {
           </div>
         </div>
 
+        {/* View toggle */}
+        <div className="flex items-center gap-1 rounded-lg bg-secondary/40 p-1 w-fit">
+          <button
+            data-testid="view-standard"
+            onClick={() => setView("list")}
+            className={cn(
+              "flex items-center gap-1.5 rounded-md px-3 py-1.5 text-sm font-bold transition-colors",
+              view === "list"
+                ? "bg-primary text-primary-foreground shadow"
+                : "text-muted-foreground hover:text-foreground",
+            )}
+          >
+            <LayoutList className="h-3.5 w-3.5" /> Standard List
+          </button>
+          <button
+            data-testid="view-tiers"
+            onClick={() => setView("tiers")}
+            className={cn(
+              "flex items-center gap-1.5 rounded-md px-3 py-1.5 text-sm font-bold transition-colors",
+              view === "tiers"
+                ? "bg-primary text-primary-foreground shadow"
+                : "text-muted-foreground hover:text-foreground",
+            )}
+          >
+            <Rows3 className="h-3.5 w-3.5" /> Tier List
+          </button>
+        </div>
+
+        {view === "tiers" && (
+          <TierListView
+            orderedPlayers={ordered.players}
+            profile={profile}
+            onSetTier={(playerId, tier) =>
+              setPlayerPreference(playerId, { tier })
+            }
+          />
+        )}
+
         {/* Player list */}
-        <div className="rounded-xl border border-border/50 bg-card">
+        <div
+          className={cn(
+            "rounded-xl border border-border/50 bg-card",
+            view !== "list" && "hidden",
+          )}
+        >
           <div className="flex items-center gap-3 p-4 border-b border-border/50 flex-wrap">
             <div className="relative flex-1 min-w-56">
               <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />

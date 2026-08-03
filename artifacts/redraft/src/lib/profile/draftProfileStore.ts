@@ -1,8 +1,11 @@
-// User Draft Profile v1.0 — persistence + React binding.
+// User Draft Profiles v2 — persistence + React binding.
 //
-// localStorage-backed store with a subscription so every tool sees profile
-// edits immediately (useSyncExternalStore). The market selection store
-// lives here too — same pattern, independent key.
+// Every saved league owns its OWN Draft Profile (keyed by league id; the
+// "default" slot backs the no-league context). Users can also save named
+// profile templates ("TE premium", "PPR", ...) and import a template or
+// another league's profile into the active league.
+//
+// The market selection store lives here too — same pattern, own key.
 import { useSyncExternalStore } from "react";
 import {
   PREFERENCE_STRENGTHS,
@@ -18,53 +21,35 @@ import {
   defaultMarketSelection,
   type MarketSelection,
 } from "@/lib/market/marketModels";
+import { createLocalStore } from "@/lib/storage/localStore";
+import {
+  getActiveLeagueId,
+  subscribeActiveLeague,
+} from "@/lib/league/leagueStore";
 
-const PROFILE_KEY = "draftiqu.draftProfile.v1";
+const LEGACY_PROFILE_KEY = "draftiqu.draftProfile.v1";
+const LIBRARY_KEY = "draftiqu.draftProfiles.v2";
 const SELECTION_KEY = "draftiqu.marketSelection.v1";
 
-// ── Generic tiny store ─────────────────────────────────────────────────────────
+/** Library slot used when no saved league is active. */
+export const DEFAULT_PROFILE_SLOT = "default";
 
-function createStore<T>(
-  storageKey: string,
-  fallback: () => T,
-  sanitize?: (loaded: T) => T,
-) {
-  let cache: T | null = null;
-  const listeners = new Set<() => void>();
-
-  const read = (): T => {
-    if (cache !== null) return cache;
-    try {
-      const raw = localStorage.getItem(storageKey);
-      const merged = raw
-        ? { ...fallback(), ...(JSON.parse(raw) as T) }
-        : fallback();
-      cache = sanitize ? sanitize(merged) : merged;
-    } catch {
-      cache = fallback();
-    }
-    return cache;
-  };
-
-  const write = (next: T): void => {
-    cache = next;
-    try {
-      localStorage.setItem(storageKey, JSON.stringify(next));
-    } catch {
-      // Storage full/unavailable — keep the in-memory copy.
-    }
-    listeners.forEach((l) => l());
-  };
-
-  const subscribe = (listener: () => void): (() => void) => {
-    listeners.add(listener);
-    return () => listeners.delete(listener);
-  };
-
-  return { read, write, subscribe };
+export interface SavedProfileTemplate {
+  id: string;
+  name: string;
+  savedAt: string;
+  profile: UserDraftProfile;
 }
 
-// ── Draft profile ──────────────────────────────────────────────────────────────
+interface ProfileLibrary {
+  version: 2;
+  /** Per-league profiles, keyed by league id (or DEFAULT_PROFILE_SLOT). */
+  byLeague: Record<string, UserDraftProfile>;
+  /** Named reusable templates. */
+  saved: Record<string, SavedProfileTemplate>;
+}
+
+// ── Sanitizing ─────────────────────────────────────────────────────────────────
 
 const VALID_STRENGTHS: readonly string[] = PREFERENCE_STRENGTHS;
 
@@ -73,7 +58,7 @@ const VALID_STRENGTHS: readonly string[] = PREFERENCE_STRENGTHS;
 function sanitizeProfile(loaded: UserDraftProfile): UserDraftProfile {
   const base = emptyDraftProfile();
   const players: Record<string, PlayerPreference> = {};
-  if (loaded.players && typeof loaded.players === "object") {
+  if (loaded?.players && typeof loaded.players === "object") {
     for (const [id, pref] of Object.entries(loaded.players)) {
       if (!pref || typeof pref !== "object") continue;
       const clean: PlayerPreference = {};
@@ -90,29 +75,91 @@ function sanitizeProfile(loaded: UserDraftProfile): UserDraftProfile {
   }
   return {
     version: base.version,
-    updatedAt: typeof loaded.updatedAt === "string" ? loaded.updatedAt : base.updatedAt,
-    preferenceStrength: VALID_STRENGTHS.includes(loaded.preferenceStrength)
+    updatedAt:
+      typeof loaded?.updatedAt === "string" ? loaded.updatedAt : base.updatedAt,
+    preferenceStrength: VALID_STRENGTHS.includes(loaded?.preferenceStrength)
       ? loaded.preferenceStrength
       : base.preferenceStrength,
     players,
   };
 }
 
-const profileStore = createStore<UserDraftProfile>(
-  PROFILE_KEY,
-  emptyDraftProfile,
-  sanitizeProfile,
+function sanitizeLibrary(loaded: ProfileLibrary): ProfileLibrary {
+  const byLeague: Record<string, UserDraftProfile> = {};
+  if (loaded.byLeague && typeof loaded.byLeague === "object") {
+    for (const [key, profile] of Object.entries(loaded.byLeague)) {
+      byLeague[key] = sanitizeProfile(profile);
+    }
+  }
+  const saved: Record<string, SavedProfileTemplate> = {};
+  if (loaded.saved && typeof loaded.saved === "object") {
+    for (const [id, tpl] of Object.entries(loaded.saved)) {
+      if (!tpl || typeof tpl !== "object" || typeof tpl.name !== "string")
+        continue;
+      saved[id] = {
+        id,
+        name: tpl.name,
+        savedAt:
+          typeof tpl.savedAt === "string"
+            ? tpl.savedAt
+            : new Date(0).toISOString(),
+        profile: sanitizeProfile(tpl.profile),
+      };
+    }
+  }
+  return { version: 2, byLeague, saved };
+}
+
+function initialLibrary(): ProfileLibrary {
+  // One-time migration: the pre-league single profile becomes the default
+  // slot so nothing the user set up is lost.
+  let legacy: UserDraftProfile | null = null;
+  try {
+    const raw = localStorage.getItem(LEGACY_PROFILE_KEY);
+    if (raw) legacy = sanitizeProfile(JSON.parse(raw) as UserDraftProfile);
+  } catch {
+    legacy = null;
+  }
+  return {
+    version: 2,
+    byLeague: legacy ? { [DEFAULT_PROFILE_SLOT]: legacy } : {},
+    saved: {},
+  };
+}
+
+const libraryStore = createLocalStore<ProfileLibrary>(
+  LIBRARY_KEY,
+  initialLibrary,
+  sanitizeLibrary,
 );
 
+// ── Active profile (per league) ────────────────────────────────────────────────
+
+function activeSlot(): string {
+  return getActiveLeagueId() ?? DEFAULT_PROFILE_SLOT;
+}
+
+// Stable fallback snapshot — useSyncExternalStore needs referential
+// stability when the slot has no profile yet.
+const EMPTY_PROFILE: UserDraftProfile = emptyDraftProfile();
+
 export function getDraftProfile(): UserDraftProfile {
-  return profileStore.read();
+  return libraryStore.read().byLeague[activeSlot()] ?? EMPTY_PROFILE;
 }
 
 export function updateDraftProfile(
   mutate: (profile: UserDraftProfile) => UserDraftProfile,
 ): void {
-  const next = mutate(profileStore.read());
-  profileStore.write({ ...next, updatedAt: new Date().toISOString() });
+  const lib = libraryStore.read();
+  const slot = activeSlot();
+  const next = mutate(lib.byLeague[slot] ?? emptyDraftProfile());
+  libraryStore.write({
+    ...lib,
+    byLeague: {
+      ...lib.byLeague,
+      [slot]: { ...next, updatedAt: new Date().toISOString() },
+    },
+  });
 }
 
 export function setPlayerPreference(
@@ -160,8 +207,101 @@ export function setRankOverrides(ranks: ReadonlyMap<string, number>): void {
   });
 }
 
+function subscribeProfile(listener: () => void): () => void {
+  // The active profile changes when the library OR the active league does.
+  const a = libraryStore.subscribe(listener);
+  const b = subscribeActiveLeague(listener);
+  return () => {
+    a();
+    b();
+  };
+}
+
 export function useDraftProfile(): UserDraftProfile {
-  return useSyncExternalStore(profileStore.subscribe, profileStore.read);
+  return useSyncExternalStore(subscribeProfile, getDraftProfile);
+}
+
+// ── Profiles of other leagues (for import) ─────────────────────────────────────
+
+export function getProfileForLeague(leagueId: string): UserDraftProfile | null {
+  return libraryStore.read().byLeague[leagueId] ?? null;
+}
+
+/** Leagues (by id) that actually have a non-empty profile to import. */
+export function leaguesWithProfiles(): string[] {
+  return Object.entries(libraryStore.read().byLeague)
+    .filter(
+      ([id, p]) =>
+        id !== activeSlot() && Object.keys(p.players).length > 0,
+    )
+    .map(([id]) => id);
+}
+
+export function deleteProfileForLeague(leagueId: string): void {
+  const lib = libraryStore.read();
+  if (!(leagueId in lib.byLeague)) return;
+  const byLeague = { ...lib.byLeague };
+  delete byLeague[leagueId];
+  libraryStore.write({ ...lib, byLeague });
+}
+
+/** Replace the ACTIVE league's profile with a copy of another profile. */
+export function importProfile(source: UserDraftProfile): void {
+  updateDraftProfile(() => ({
+    ...sanitizeProfile(source),
+    updatedAt: new Date().toISOString(),
+  }));
+}
+
+// ── Saved profile templates ────────────────────────────────────────────────────
+
+export function listProfileTemplates(): SavedProfileTemplate[] {
+  return Object.values(libraryStore.read().saved).sort((a, b) =>
+    a.name.localeCompare(b.name),
+  );
+}
+
+/** Save a snapshot of the active profile as a named template. */
+export function saveProfileTemplate(name: string): void {
+  const id = `pt_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 8)}`;
+  const lib = libraryStore.read();
+  libraryStore.write({
+    ...lib,
+    saved: {
+      ...lib.saved,
+      [id]: {
+        id,
+        name: name.trim(),
+        savedAt: new Date().toISOString(),
+        profile: getDraftProfile(),
+      },
+    },
+  });
+}
+
+export function deleteProfileTemplate(id: string): void {
+  const lib = libraryStore.read();
+  if (!(id in lib.saved)) return;
+  const saved = { ...lib.saved };
+  delete saved[id];
+  libraryStore.write({ ...lib, saved });
+}
+
+export function useProfileTemplates(): SavedProfileTemplate[] {
+  return useSyncExternalStore(libraryStore.subscribe, () => {
+    // Stable reference for React: recompute only when the store changes.
+    return cachedTemplates();
+  });
+}
+
+let templatesCache: { lib: ProfileLibrary; list: SavedProfileTemplate[] } | null =
+  null;
+function cachedTemplates(): SavedProfileTemplate[] {
+  const lib = libraryStore.read();
+  if (!templatesCache || templatesCache.lib !== lib) {
+    templatesCache = { lib, list: listProfileTemplates() };
+  }
+  return templatesCache.list;
 }
 
 // ── Market selection ───────────────────────────────────────────────────────────
@@ -169,7 +309,7 @@ export function useDraftProfile(): UserDraftProfile {
 const VALID_PROVIDERS: readonly string[] = MARKET_PROVIDER_IDS;
 const VALID_FORMATS: readonly string[] = LEAGUE_FORMATS;
 
-const selectionStore = createStore<MarketSelection>(
+const selectionStore = createLocalStore<MarketSelection>(
   SELECTION_KEY,
   () => ({ ...defaultMarketSelection }),
   (loaded) => ({

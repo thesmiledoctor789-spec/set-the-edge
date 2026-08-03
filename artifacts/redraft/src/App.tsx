@@ -1,4 +1,12 @@
 import { useMemo, useState } from "react";
+import {
+  getSavedLeague,
+  saveLeague,
+  setActiveLeagueId,
+  useActiveLeagueId,
+  type SavedLeague,
+} from "@/lib/league/leagueStore";
+import { SavedLeaguesList } from "@/components/league/SavedLeaguesList";
 import { ArrowLeft } from "lucide-react";
 import { BrandLogo, BrandWordmark } from "@workspace/brand";
 import { LeagueProviderGrid, Provider } from "@/components/league/LeagueProviderGrid";
@@ -29,10 +37,20 @@ import {
 import { Button } from "@/components/ui/button";
 
 function App() {
-  const [provider, setProvider] = useState<Provider | null>(null);
+  const activeLeagueId = useActiveLeagueId();
+  const [provider, setProvider] = useState<Provider | null>(() =>
+    activeLeagueId ? "manual" : null,
+  );
   const marketSelection = useMarketSelection();
-  const [savedLeague, setSavedLeague] = useState<League | null>(null);
-  const [draftSetup, setDraftSetup] = useState<DraftSetup | null>(null);
+  // Resume the active saved league across visits.
+  const [savedLeague, setSavedLeague] = useState<League | null>(
+    () => (activeLeagueId ? getSavedLeague(activeLeagueId)?.league : null) ?? null,
+  );
+  const [draftSetup, setDraftSetup] = useState<DraftSetup | null>(() =>
+    activeLeagueId && getSavedLeague(activeLeagueId)
+      ? defaultDraftSetup(getSavedLeague(activeLeagueId)!.league)
+      : null,
+  );
   const [draft, setDraft] = useState<Draft | null>(null);
   const [simLog, setSimLog] = useState<SimulatedPickDebug[]>([]);
 
@@ -63,13 +81,24 @@ function App() {
   };
 
   const handleCreateLeague = (league: League) => {
-    console.log("Created League:", league);
+    // Persist to the league library and make it active (its Draft Profile
+    // is keyed by this league id).
+    saveLeague(league);
     setSavedLeague(league);
     setDraftSetup(defaultDraftSetup(league));
     // User can manually start draft from the summary
   };
 
+  const handleOpenSavedLeague = (saved: SavedLeague) => {
+    setActiveLeagueId(saved.id);
+    setProvider("manual");
+    setSavedLeague(saved.league);
+    setDraftSetup(defaultDraftSetup(saved.league));
+  };
+
   const handleReset = () => {
+    // Back to the league list — the league itself stays saved.
+    setActiveLeagueId(null);
     setSavedLeague(null);
     setDraftSetup(null);
     setProvider(null);
@@ -265,6 +294,10 @@ function App() {
               onSelectProvider={handleProviderSelect} 
             />
           </div>
+
+          {!savedLeague && (
+            <SavedLeaguesList onOpen={handleOpenSavedLeague} />
+          )}
 
           {provider === "manual" && !savedLeague && (
             <div className="w-full max-w-3xl">
