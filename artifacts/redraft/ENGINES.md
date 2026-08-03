@@ -12,7 +12,7 @@ public interface changes, and record what changed here.
 | ProjectionEngine | 1.0.0 | `src/lib/projections/projectionService.ts` | `PROJECTION_ENGINE_VERSION` |
 | PlayerValueEngine | 1.0.0 | `src/lib/values/playerValueService.ts` | `PLAYER_VALUE_ENGINE_VERSION` |
 | DraftForecastEngine | 1.0.0 | `src/lib/forecast/draftForecastEngine.ts` | `DRAFT_FORECAST_ENGINE_VERSION` |
-| DecisionEngine | 0.1.0 | `src/lib/decision/decisionEngine.ts` | `DECISION_ENGINE_VERSION` |
+| DecisionEngine | 0.2.0 | `src/lib/decision/decisionEngine.ts` | `DECISION_ENGINE_VERSION` |
 
 ## Responsibilities & dependencies
 
@@ -87,8 +87,11 @@ A reusable EVALUATION layer (deliberately named "Decision", not
 start-sit / dynasty / best-ball decision products — given the current
 state and objectives, score every option). `evaluateDecisions(draft,
 league, forecast, config)` scores every available player with weighted
-additive components: Player Value (PlayerValueEngine, min-max normalized
-over the pool), Forecast Urgency (DraftForecastEngine: chance drafted
+additive components: Player Value (value over replacement: PlayerValueEngine
+points above the replacement level set by the league's REMAINING starter
+demand — flex appetite approximated as an even RB/WR/TE split — and, for
+players who are pure depth for the user's roster, above the user's weakest
+incumbent at the position; normalized over the pool), Forecast Urgency (DraftForecastEngine: chance drafted
 before the user's next pick), Roster Fit (a tunable
 composition of the MarketBehaviorEngine's own need/starter/flex/balance
 component outputs — no roster policy of its own), and Market Pressure
@@ -109,6 +112,9 @@ MarketBehaviorEngine, DraftForecastEngine (a Forecast is an input).
 decision products.
 - v0.1 — developer milestone: scoring architecture + Decision Lab; not
   user-facing, weights untuned.
+- v0.2 — value became user-conditioned value-over-replacement (fixes raw
+  fantasy points inflating backup QB/TE value over real roster needs);
+  rosterFitMix gained the engine's premature-backup timing signal.
 
 ## Versioning policy
 - **Patch** (1.0.x): bug fixes with no intended behavior change.

@@ -44,7 +44,7 @@ import {
   marketPressureScore,
 } from "./decisionScoring";
 
-export const DECISION_ENGINE_VERSION = "0.1.0";
+export const DECISION_ENGINE_VERSION = "0.2.0";
 
 /** How many factors each explanation side keeps. */
 const TOP_FACTORS = 3;
@@ -84,8 +84,13 @@ export function computeDecisionInputs(
   const userTeam = draft.teams.find((t) => t.isUserTeam);
   if (!userTeam) throw new Error("No user team in this draft.");
 
-  const values = computePlayerValues(draft.availablePlayers, league);
-  const valueScoreOf = buildValueScorer(draft.availablePlayers, values);
+  // Include the user's rostered players so depth baselines can reference
+  // the incumbent starters they would displace.
+  const values = computePlayerValues(
+    [...draft.availablePlayers, ...userTeam.roster],
+    league,
+  );
+  const valueScoreOf = buildValueScorer(draft, userTeam, values);
   const rosterFitOf = buildRosterFitScorer(draft, userTeam, cfg);
   const opponentDemandOf = buildOpponentDemandScorer(
     draft,

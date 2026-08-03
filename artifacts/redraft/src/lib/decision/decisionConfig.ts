@@ -13,7 +13,7 @@ export interface DecisionConfig {
    * component outputs for the user's team. Tunable — the Decision Engine
    * adds no roster policy of its own.
    */
-  rosterFitMix: { starter: number; flex: number; need: number; balance: number };
+  rosterFitMix: { starter: number; flex: number; need: number; balance: number; timing: number };
   /** Market Pressure = blend of forecast earliness and opponent demand. */
   marketPressureMix: { earliness: number; demand: number };
 }
@@ -31,7 +31,7 @@ export const defaultDecisionConfig: DecisionConfig = {
     byeWeek: 0,
     risk: 0,
   },
-  rosterFitMix: { starter: 0.4, flex: 0.2, need: 0.2, balance: 0.2 },
+  rosterFitMix: { starter: 0.4, flex: 0.2, need: 0.2, balance: 0.2, timing: 0.4 },
   marketPressureMix: { earliness: 0.7, demand: 0.3 },
 };
 

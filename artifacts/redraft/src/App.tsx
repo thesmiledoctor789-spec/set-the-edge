@@ -168,7 +168,7 @@ function App() {
             </Button>
           </div>
         </header>
-        <main className="flex-1 min-h-0 w-full max-w-[1600px] mx-auto overflow-hidden">
+        <main className="flex-1 min-h-0 w-full max-w-[1600px] mx-auto overflow-y-auto custom-scrollbar">
           <DraftBoard 
             draft={draft} 
             onDraftPlayer={handleDraftPlayer} 

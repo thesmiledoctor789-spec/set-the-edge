@@ -10,6 +10,7 @@ import type { PlayerForecast, Forecast } from "@/lib/forecast/forecastModels";
 import {
   assessRoster,
   evaluateCandidate,
+  fillsStarter,
   defaultMarketBehaviorConfig,
 } from "@/lib/simulation/marketBehaviorEngine";
 import type { DecisionConfig } from "./decisionConfig";
@@ -17,25 +18,96 @@ import type { DecisionConfig } from "./decisionConfig";
 const clamp01 = (x: number) => Math.min(1, Math.max(0, x));
 
 // ── Player Value Score ─────────────────────────────────────────────────────────
-// PlayerValueEngine output (fantasy points under this league's scoring),
-// min-max normalized across the currently available pool.
+// Value over replacement: a player is worth his PlayerValueEngine points
+// ABOVE the replacement-level player at his position — where replacement
+// level is set by the league's REMAINING starter demand (unfilled dedicated
+// slots plus flex/superflex appetite across every roster, via the
+// MarketBehaviorEngine's own roster assessment). Points a roster can never
+// start are worth nothing: in a 1-QB league, once most teams have their
+// starter, the QB baseline sits right below the top remaining QBs and a
+// backup QB's raw points stop inflating his value. No caps or rules — a
+// smooth consequence of roster construction.
 
 export function buildValueScorer(
-  availablePlayers: readonly Player[],
+  draft: Draft,
+  userTeam: Team,
   values: ReadonlyMap<string, PlayerValue>,
 ): (playerId: string) => number {
-  let min = Infinity;
-  let max = -Infinity;
-  for (const p of availablePlayers) {
-    const fp = values.get(p.playerId)?.fantasyPoints ?? 0;
-    min = Math.min(min, fp);
-    max = Math.max(max, fp);
+  // League-wide remaining demand per position.
+  const demand: Record<string, number> = { QB: 0, RB: 0, WR: 0, TE: 0 };
+  let flexDemand = 0;
+  for (const team of draft.teams) {
+    const needs = assessRoster(
+      draft,
+      team,
+      defaultMarketBehaviorConfig.backupTailRounds,
+    );
+    for (const pos of ["QB", "RB", "WR", "TE"]) {
+      demand[pos] += needs.starterNeeds[pos] ?? 0;
+    }
+    flexDemand += needs.flexNeeds;
+    demand.QB += needs.superflexNeeds;
   }
-  const range = max - min;
-  return (playerId) => {
+  // Flex appetite is shared by the flex-eligible positions.
+  for (const pos of ["RB", "WR", "TE"]) demand[pos] += flexDemand / 3;
+
+  // Replacement baseline per position: the FP of the first available
+  // player BEYOND the remaining demand at that position.
+  const byPosition = new Map<string, number[]>();
+  for (const p of draft.availablePlayers) {
+    const pos = p.position.toUpperCase();
+    const list = byPosition.get(pos) ?? [];
+    list.push(values.get(p.playerId)?.fantasyPoints ?? 0);
+    byPosition.set(pos, list);
+  }
+  const baseline = new Map<string, number>();
+  for (const [pos, list] of byPosition) {
+    list.sort((a, b) => b - a);
+    const n = Math.round(demand[pos] ?? 0);
+    // With no remaining demand there is no replacement to consume —
+    // baseline 0 (the user-conditioned incumbent floor still applies for
+    // pure depth). When demand exhausts the pool, replacement level is
+    // "nothing available": baseline 0 as well.
+    baseline.set(pos, n > 0 && n < list.length ? list[n] : 0);
+  }
+
+  // User-conditioned depth baseline: when the user's appetite at a
+  // position is already filled, a new player at that position only plays
+  // by displacing the user's weakest rostered player there.
+  const userNeeds = assessRoster(
+    draft,
+    userTeam,
+    defaultMarketBehaviorConfig.backupTailRounds,
+  );
+  const weakestRostered = new Map<string, number>();
+  for (const p of userTeam.roster) {
+    const pos = p.position.toUpperCase();
+    const fp = values.get(p.playerId)?.fantasyPoints ?? 0;
+    const prev = weakestRostered.get(pos);
+    if (prev === undefined || fp < prev) weakestRostered.set(pos, fp);
+  }
+
+  // Normalize value-over-replacement across the pool.
+  const positionOf = new Map(
+    draft.availablePlayers.map((p) => [p.playerId, p.position.toUpperCase()]),
+  );
+  const vorOf = (playerId: string) => {
+    const pos = positionOf.get(playerId) ?? "";
     const fp = values.get(playerId)?.fantasyPoints ?? 0;
-    return range > 0 ? clamp01((fp - min) / range) : 0.5;
+    let base = baseline.get(pos) ?? 0;
+    if (!fillsStarter(pos, userNeeds)) {
+      // Pure depth for THIS roster — must beat the user's weakest player
+      // at the position to ever see the lineup.
+      base = Math.max(base, weakestRostered.get(pos) ?? base);
+    }
+    return Math.max(0, fp - base);
   };
+  let maxVor = 0;
+  for (const p of draft.availablePlayers) {
+    maxVor = Math.max(maxVor, vorOf(p.playerId));
+  }
+  return (playerId) =>
+    maxVor > 0 ? clamp01(vorOf(playerId) / maxVor) : 0;
 }
 
 // ── Forecast Score ─────────────────────────────────────────────────────────────
@@ -71,7 +143,7 @@ export function buildRosterFitScorer(
   );
   const mix = config.rosterFitMix;
   const mixTotal =
-    mix.starter + mix.flex + mix.need + mix.balance || 1;
+    mix.starter + mix.flex + mix.need + mix.balance + mix.timing || 1;
 
   return (player) => {
     const { componentScores } = evaluateCandidate(
@@ -83,11 +155,16 @@ export function buildRosterFitScorer(
       {},
       { needs, rank: 0 },
     );
+    // Timing: the engine's premature-backup signal (QB/TE) — 1 unless
+    // this pick would be an early backup at a onesie position.
+    const timingScore =
+      componentScores.qbTimingScore * componentScores.teTimingScore;
     const score = clamp01(
       (mix.starter * componentScores.starterScore +
         mix.flex * componentScores.flexScore +
         mix.need * componentScores.needScore +
-        mix.balance * componentScores.balanceScore) /
+        mix.balance * componentScores.balanceScore +
+        mix.timing * timingScore) /
         mixTotal,
     );
     const kind: RosterFitResult["kind"] =

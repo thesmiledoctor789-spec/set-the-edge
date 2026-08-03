@@ -18,8 +18,8 @@ interface AvailablePlayersProps {
 
 export function AvailablePlayers({ players, values, onDraft, disabled }: AvailablePlayersProps) {
   const [search, setSearch] = useState("");
-  const [sortKey, setSortKey] = useState<SortKey>("points");
-  const [ascending, setAscending] = useState(false);
+  const [sortKey, setSortKey] = useState<SortKey>("adp");
+  const [ascending, setAscending] = useState(true);
 
   const getPositionColor = (pos: string) => {
     switch(pos.toUpperCase()) {
