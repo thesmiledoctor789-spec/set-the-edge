@@ -1,0 +1,209 @@
+We are building the first user-facing version of the DraftIQu Redraft Assistant.
+
+IMPORTANT
+
+Do NOT rewrite or modify any existing engine logic.
+
+The Decision Engine, Forecast Engine, Simulation Engine, Projection Engine, and Draft Engine should remain unchanged.
+
+This milestone is focused entirely on presenting the existing engine outputs in a clean, understandable interface.
+
+====================================================
+GOAL
+====================================================
+
+Create the Recommendation Panel that appears during a draft.
+
+The panel should consume the existing Decision Engine outputs.
+
+It should never calculate recommendations itself.
+
+====================================================
+LAYOUT
+====================================================
+
+When the user is on the clock, display a Recommendation Panel above the Available Players table.
+
+When it is not the user's turn, replace it with:
+
+"Waiting for Team X to pick..."
+
+and display a button:
+
+Simulate Until My Pick
+
+====================================================
+PRIMARY RECOMMENDATION
+====================================================
+
+Display one featured recommendation.
+
+Include:
+
+Player Name
+
+Position
+
+NFL Team
+
+Overall Recommendation Score
+
+Confidence (derived from score normalization)
+
+Projected Fantasy Points
+
+Chance Available At Next Pick
+
+Market ADP
+
+Current ADP Difference
+
+====================================================
+TOP ALTERNATIVES
+====================================================
+
+Display the next four highest evaluated players.
+
+For each display:
+
+Player
+
+Position
+
+Decision Score
+
+Forecast %
+
+Fantasy Points
+
+====================================================
+WHY THIS PLAYER
+====================================================
+
+Consume the structured explanation object already produced by the Decision Engine.
+
+Display:
+
+Top Positive Factors
+
+Top Negative Factors
+
+Examples:
+
+✓ Elite remaining player value
+
+✓ Very unlikely to survive until your next pick
+
+✓ Excellent fit with current roster
+
+⚠ Similar value likely available later
+
+Do NOT generate new explanations.
+
+Use existing engine output only.
+
+====================================================
+ENGINE TRANSPARENCY
+====================================================
+
+Include a collapsible section:
+
+"Why did DraftIQu recommend this?"
+
+Display:
+
+Player Value Score
+
+Forecast Score
+
+Roster Fit Score
+
+Market Pressure Score
+
+Overall Score
+
+Users should be able to see that the recommendation comes from multiple factors.
+
+====================================================
+WHAT IF?
+====================================================
+
+For the Top 5 players add a button:
+
+Preview
+
+When clicked:
+
+Display:
+
+Chance player survives
+
+Forecast urgency
+
+Current market pressure
+
+This should use existing Forecast Engine data only.
+
+Do NOT simulate anything new yet.
+
+====================================================
+CONFIGURATION
+====================================================
+
+Add a settings button.
+
+For now include:
+
+Show engine scores
+
+Show confidence
+
+Show explanations
+
+These are presentation settings only.
+
+====================================================
+DESIGN
+====================================================
+
+Follow the existing DraftIQu styling.
+
+Recommendation should be the visual focal point of the draft room.
+
+Avoid excessive colors.
+
+Use confidence bars instead of large numeric scores where appropriate.
+
+====================================================
+DO NOT BUILD
+====================================================
+
+Do not add favorites.
+
+Do not add custom rankings.
+
+Do not add tiers.
+
+Do not add fades.
+
+Do not edit projections.
+
+Do not modify any engine.
+
+This milestone is only about exposing the existing Decision Engine to the user through a polished recommendation interface.
+
+====================================================
+SUCCESS CRITERIA
+====================================================
+
+A user should be able to begin a draft and immediately understand:
+
+Who DraftIQu recommends.
+
+How confident the engine is.
+
+Why that player is recommended.
+
+What the best alternatives are.
+
+Without needing to understand the underlying engines.

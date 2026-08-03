@@ -6,6 +6,8 @@ import { DraftHistory } from "./DraftHistory";
 import { TeamRosters } from "./TeamRosters";
 import { SimulatedPickDebug } from "@/lib/simulation/simulationEngine";
 import { SimulationDebugPanel } from "./SimulationDebugPanel";
+import { RecommendationPanel } from "./RecommendationPanel";
+import { useRecommendations } from "./useRecommendations";
 import { Button } from "@/components/ui/button";
 import { Undo2, Trophy, Clock, Play, FastForward, SkipForward } from "lucide-react";
 
@@ -30,6 +32,10 @@ export function DraftBoard({
 }: DraftBoardProps) {
   const currentTeam = draft.teams.find(t => t.id === draft.currentTeamOnClock);
   const isUserTurn = currentTeam?.isUserTeam ?? false;
+
+  // Recommendation data (Forecast → Decision engines) — only computed when
+  // the user is on the clock; presentation layer never calculates anything.
+  const recommendations = useRecommendations(draft, isUserTurn && !draft.draftComplete);
 
   // Player values (fantasy points + ranks) over the FULL pool — drafted
   // players keep their ranks — recomputed whenever league scoring changes.
@@ -135,6 +141,18 @@ export function DraftBoard({
           </Button>
         </div>
       </div>
+
+      {/* Recommendation Panel (above Available Players) */}
+      {!draft.draftComplete && (
+        <RecommendationPanel
+          draft={draft}
+          data={recommendations}
+          isUserTurn={isUserTurn}
+          waitingTeamName={currentTeam?.name ?? "the next team"}
+          onDraftPlayer={onDraftPlayer}
+          onSimulateUntilMyPick={onSimulateUntilMyPick}
+        />
+      )}
 
       {/* Main Board Area */}
       <div className="flex-1 min-h-0 grid grid-cols-1 lg:grid-cols-12 gap-4">
