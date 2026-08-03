@@ -2,6 +2,7 @@ import { League } from "@/lib/league";
 import { PlayerSeed } from "@/lib/draft/models";
 import { createDraft, draftPlayer } from "@/lib/draft/engine";
 import { simulateNextPick } from "@/lib/simulation/simulationEngine";
+import type { ComponentScores } from "@/lib/simulation/marketBehaviorEngine";
 
 /**
  * SimulationAnalyticsService — runs full simulated drafts using ONLY the
@@ -17,6 +18,10 @@ export interface PickRecord {
   teamIndex: number;
   playerId: string;
   position: string;
+  /** MarketBehaviorEngine total score for the selected player. */
+  totalScore: number;
+  /** MarketBehaviorEngine component scores for the selected player. */
+  componentScores: ComponentScores;
 }
 
 export interface StudyResult {
@@ -77,6 +82,8 @@ export async function runSimulationStudy(
         teamIndex: teamIndexById.get(debug.teamId) ?? -1,
         playerId,
         position: debug.position,
+        totalScore: debug.totalScore,
+        componentScores: debug.componentScores,
       });
       draft = draftPlayer(draft, playerId);
     }

@@ -1,4 +1,4 @@
-// Draft Simulation Engine — emulates how an average fantasy league drafts.
+// SimulationEngine v1.1 — emulates how an average fantasy league drafts.
 //
 // This is NOT the recommendation engine. It never optimizes fantasy points;
 // CPU picks are driven purely by MARKET VALUE (ADP) plus simple roster
@@ -12,20 +12,28 @@
 // - Future versions (platform-specific ADP, positional runs, team
 //   tendencies, risk tolerance, ADP distributions, Monte Carlo) plug in via
 //   SimulationConfig without any Draft Engine changes.
-import type { League } from "@/lib/league";
-import type { Draft, Team } from "@/lib/draft/models";
-import { rosterSpotsPerTeam } from "@/lib/draft/models";
+// v1.1: candidate SCORING is delegated to the MarketBehaviorEngine
+// (marketBehaviorEngine.ts). This engine still owns simulation flow,
+// candidate selection (eligibility tiers), randomness, and drafting.
+import type { Draft } from "@/lib/draft/models";
+import {
+  assessRoster,
+  defaultMarketBehaviorConfig,
+  evaluateCandidate,
+  fillsDedicated as mbFillsDedicated,
+  fillsStarter,
+  type ComponentScores,
+  type MarketBehaviorConfig,
+  type MarketCandidate,
+} from "@/lib/simulation/marketBehaviorEngine";
+
+export const SIMULATION_ENGINE_VERSION = "1.1.0";
 
 // ── Market value view ──────────────────────────────────────────────────────────
 
-/** The ONLY player fields the simulation engine is allowed to read. */
-interface MarketPlayer {
-  playerId: string;
-  name: string;
-  position: string;
-  adp: number;
-  // Future market metadata: ADP variance, platform ADPs, draft trends.
-}
+/** The ONLY player fields the simulation engine reads (shared with the
+ *  MarketBehaviorEngine). */
+type MarketPlayer = MarketCandidate;
 
 // ── Config ─────────────────────────────────────────────────────────────────────
 
@@ -69,6 +77,11 @@ export interface SimulationConfig {
   maxDedicatedReach: number;
   /** Random source — inject for deterministic tests / future Monte Carlo. */
   rng: () => number;
+  /**
+   * Optional MarketBehaviorEngine overrides. By default the market config is
+   * derived from this simulation config so the two engines stay calibrated.
+   */
+  market?: Partial<MarketBehaviorConfig>;
 }
 
 export const defaultSimulationConfig: SimulationConfig = {
@@ -97,6 +110,10 @@ export interface SimulatedPickDebug {
   /** Positive = drafted ahead of ADP, negative = fell past ADP. */
   adpDiff: number;
   reason: string;
+  /** MarketBehaviorEngine total score for the selected player. */
+  totalScore: number;
+  /** Every MarketBehaviorEngine component score for the selected player. */
+  componentScores: ComponentScores;
 }
 
 export interface SimulatedPick {
@@ -104,129 +121,9 @@ export interface SimulatedPick {
   debug: SimulatedPickDebug;
 }
 
-// ── Roster awareness helpers ───────────────────────────────────────────────────
-
-interface RosterNeeds {
-  /** Unfilled dedicated starting slots per position. */
-  starterNeeds: Record<string, number>;
-  /** Unfilled flex/superflex starting slots. */
-  flexNeeds: number;
-  superflexNeeds: number;
-  /** Players rostered beyond the dedicated starting slots, per position. */
-  positionSurplus: Record<string, number>;
-  /** Positions at their useful roster cap (hard-excluded). */
-  cappedPositions: Set<string>;
-  /** Positions where a backup would be premature (soft-excluded until late). */
-  backupPositions: Set<string>;
-  /** Picks this team still gets to make (excluding pending keepers). */
-  remainingPicks: number;
-  totalStarterNeeds: number;
-}
-
-function countByPosition(team: Team): Record<string, number> {
-  const counts: Record<string, number> = {};
-  for (const p of team.roster) {
-    const pos = p.position.toUpperCase();
-    counts[pos] = (counts[pos] ?? 0) + 1;
-  }
-  return counts;
-}
-
-function assessRoster(
-  draft: Draft,
-  team: Team,
-  backupTailRounds: number,
-): RosterNeeds {
-  const league: League = draft.leagueSettings;
-  const counts = countByPosition(team);
-  const starterSlots: Record<string, number> = {
-    QB: league.qbSlots,
-    RB: league.rbSlots,
-    WR: league.wrSlots,
-    TE: league.teSlots,
-  };
-
-  // Fill dedicated slots first, overflow spills into flex, then superflex.
-  const starterNeeds: Record<string, number> = {};
-  let flexUsed = 0;
-  let superflexUsed = 0;
-  for (const pos of ["RB", "WR", "TE", "QB"]) {
-    const have = counts[pos] ?? 0;
-    const dedicated = starterSlots[pos];
-    starterNeeds[pos] = Math.max(0, dedicated - have);
-    let overflow = Math.max(0, have - dedicated);
-    if (pos !== "QB") {
-      const toFlex = Math.min(overflow, league.flexSlots - flexUsed);
-      flexUsed += toFlex;
-      overflow -= toFlex;
-    }
-    if (league.superflex && overflow > 0) {
-      superflexUsed += Math.min(overflow, 1 - superflexUsed);
-    }
-  }
-  const flexNeeds = Math.max(0, league.flexSlots - flexUsed);
-  const superflexNeeds = league.superflex ? Math.max(0, 1 - superflexUsed) : 0;
-
-  // Pending keepers still consume this team's future picks.
-  const pendingKeeperCount = Object.values(draft.pendingKeepers).filter(
-    (k) => k.teamId === team.id,
-  ).length;
-  const remainingPicks =
-    rosterSpotsPerTeam(league) - team.roster.length - pendingKeeperCount;
-
-  // Useful roster caps — real managers don't hoard onesie positions.
-  const caps: Record<string, number> = {
-    QB: league.qbSlots + (league.superflex ? 2 : 1),
-    TE: league.teSlots + 1 + (league.flexSlots > 0 ? 1 : 0),
-    RB: Number.POSITIVE_INFINITY,
-    WR: Number.POSITIVE_INFINITY,
-  };
-  const cappedPositions = new Set<string>();
-  const backupPositions = new Set<string>();
-  const totalRounds = rosterSpotsPerTeam(league);
-  const lateDraft = draft.currentRound > totalRounds - backupTailRounds;
-  for (const pos of ["QB", "TE"]) {
-    const have = counts[pos] ?? 0;
-    if (have >= caps[pos]) cappedPositions.add(pos);
-    // Starters filled (incl. superflex appetite for QBs) → it's a backup.
-    const starterAppetite =
-      starterSlots[pos] +
-      (pos === "QB" && league.superflex ? 1 : 0);
-    if (have >= starterAppetite && !lateDraft) backupPositions.add(pos);
-  }
-
-  const totalStarterNeeds =
-    starterNeeds.QB +
-    starterNeeds.RB +
-    starterNeeds.WR +
-    starterNeeds.TE +
-    flexNeeds +
-    superflexNeeds;
-
-  const positionSurplus: Record<string, number> = {};
-  for (const pos of ["QB", "RB", "WR", "TE"]) {
-    positionSurplus[pos] = Math.max(0, (counts[pos] ?? 0) - starterSlots[pos]);
-  }
-
-  return {
-    starterNeeds,
-    positionSurplus,
-    flexNeeds,
-    superflexNeeds,
-    cappedPositions,
-    backupPositions,
-    remainingPicks,
-    totalStarterNeeds,
-  };
-}
-
-/** Does drafting this position fill an unfilled starting slot? */
-function fillsStarter(pos: string, needs: RosterNeeds): boolean {
-  if (needs.starterNeeds[pos] > 0) return true;
-  if (pos !== "QB" && needs.flexNeeds > 0) return true;
-  if (needs.superflexNeeds > 0) return true;
-  return false;
-}
+// ── Roster awareness ───────────────────────────────────────────────────────────
+// RosterNeeds/assessRoster/fillsStarter moved to the MarketBehaviorEngine in
+// v1.1 (shared between eligibility here and scoring there).
 
 // ── Core simulation ────────────────────────────────────────────────────────────
 
@@ -271,9 +168,7 @@ export function simulateNextPick(
     needs.remainingPicks <= needs.totalStarterNeeds + cfg.starterUrgencyBuffer;
 
   // Does this position fill a dedicated slot (incl. superflex for QBs)?
-  const fillsDedicated = (pos: string) =>
-    needs.starterNeeds[pos] > 0 ||
-    (pos === "QB" && needs.superflexNeeds > 0);
+  const fillsDedicated = (pos: string) => mbFillsDedicated(pos, needs);
   const dedicatedElsewhereRemain = Object.values(needs.starterNeeds).some(
     (n) => n > 0,
   ) || needs.superflexNeeds > 0;
@@ -365,33 +260,30 @@ export function simulateNextPick(
   const candidatesBase = relaxationTiers.find((tier) => tier.length > 0)!;
   const candidates = candidatesBase.slice(0, cfg.candidatePoolSize);
 
-  // Positional balance: downweight picks that stack a position while other
-  // starting slots sit empty (prevents e.g. 4 RBs before anything else).
-  const dedicatedNeedsRemain = Object.values(needs.starterNeeds).some(
-    (n) => n > 0,
-  );
-  const balanceFactor = (pos: string): number => {
-    if (fillsDedicated(pos)) return 1; // dedicated slot (incl. superflex QB)
-    const surplus = needs.positionSurplus[pos] ?? 0;
-    if (fillsStarter(pos, needs)) {
-      // Only fills flex/superflex — penalize while dedicated slots elsewhere
-      // are still open, escalating with every extra player already stacked
-      // at this position (2nd surplus RB is much less likely than the 1st).
-      return dedicatedNeedsRemain
-        ? Math.pow(cfg.flexOverStarterPenalty, surplus + 1)
-        : 1;
-    }
-    // Pure depth pick — heavily penalize while any starter is unfilled.
-    return needs.totalStarterNeeds > 0
-      ? cfg.depthPickPenalty * Math.pow(cfg.flexOverStarterPenalty, surplus)
-      : 1;
+  // Scoring is delegated to the MarketBehaviorEngine. The market config is
+  // derived from this simulation config so exp(totalScore) reproduces the
+  // v1 selection weights (geometric ADP-rank decay × balance factor); any
+  // field can be overridden via cfg.market for tuning.
+  const marketCfg: Partial<MarketBehaviorConfig> = {
+    ...defaultMarketBehaviorConfig,
+    adpWeight:
+      Math.log(1 / cfg.weightDecay) * Math.max(1, cfg.candidatePoolSize - 1),
+    adpRankSpan: Math.max(1, cfg.candidatePoolSize - 1),
+    depthPickPenalty: cfg.depthPickPenalty,
+    flexOverStarterPenalty: cfg.flexOverStarterPenalty,
+    backupTailRounds: cfg.backupTailRounds,
+    rng: cfg.rng,
+    ...cfg.market,
   };
-
-  // Weighted random selection, geometrically favoring the best ADP so top
-  // players usually leave near their ADP but never deterministically.
-  const weights = candidates.map(
-    (p, i) => Math.pow(cfg.weightDecay, i) * balanceFactor(p.position),
+  const evaluations = candidates.map((p, i) =>
+    evaluateCandidate(draft, team, p, marketCfg, { needs, rank: i }),
   );
+
+  // Weighted random selection. exp() turns the additive market score into a
+  // multiplicative selection weight, geometrically favoring the best ADP so
+  // top players usually leave near their ADP but never deterministically.
+  const maxScore = Math.max(...evaluations.map((e) => e.totalScore));
+  const weights = evaluations.map((e) => Math.exp(e.totalScore - maxScore));
   const total = weights.reduce((s, w) => s + w, 0);
   let roll = cfg.rng() * total;
   let chosenIndex = 0;
@@ -430,6 +322,8 @@ export function simulateNextPick(
       overallPick: draft.currentOverallPick,
       adpDiff: Math.round(chosen.adp - draft.currentOverallPick),
       reason,
+      totalScore: evaluations[chosenIndex].totalScore,
+      componentScores: evaluations[chosenIndex].componentScores,
     },
   };
 }

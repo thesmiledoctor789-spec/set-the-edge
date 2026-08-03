@@ -1,4 +1,4 @@
-// Projection Service — supplies default projections from a provider.
+// ProjectionEngine v1.0 — supplies default projections from a provider.
 //
 // The current provider is a deterministic mock that generates plausible raw
 // season stats from a player's position and positional draft rank. Swapping
@@ -8,6 +8,8 @@
 // resolver for the active projection.
 import type { ProjectionSource, ProjectionStats } from "./types";
 import { EMPTY_PROJECTION_STATS } from "./types";
+
+export const PROJECTION_ENGINE_VERSION = "1.0.0";
 
 export const MOCK_PROJECTION_SOURCE = "DraftIQu Mock";
 

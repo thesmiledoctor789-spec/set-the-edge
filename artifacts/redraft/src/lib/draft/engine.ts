@@ -1,4 +1,4 @@
-// Pure snake draft engine. No UI concerns — every function takes a Draft and
+// DraftEngine v1.0 — pure snake draft engine. No UI concerns — every function takes a Draft and
 // returns a new Draft (immutably), so React state, undo, and future
 // recommendation logic can all consume the same object.
 import type { League } from "@/lib/league";
@@ -17,6 +17,8 @@ import {
 // ── Setup ──────────────────────────────────────────────────────────────────────
 
 /** A keeper assignment made before the draft starts. */
+export const DRAFT_ENGINE_VERSION = "1.0.0";
+
 export interface KeeperAssignment {
   /** 1-based draft slot of the team keeping the player. */
   draftSlot: number;

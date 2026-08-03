@@ -59,7 +59,13 @@ import {
   buildPositionAnalytics,
   buildRosterConstruction,
 } from "@/lib/simlab/positionAnalyticsService";
+import {
+  EngineDiagnostics,
+  buildEngineDiagnostics,
+} from "@/lib/simlab/engineDiagnosticsService";
 import { toCsv, downloadCsv } from "@/lib/simlab/csvExport";
+import { SIMULATION_ENGINE_VERSION } from "@/lib/simulation/simulationEngine";
+import { MARKET_BEHAVIOR_ENGINE_VERSION } from "@/lib/simulation/marketBehaviorEngine";
 
 const SCORING_OPTIONS = ["Standard", "Half PPR", "Full PPR"] as const;
 const POSITION_COLORS: Record<string, string> = {
@@ -85,6 +91,7 @@ interface Analytics {
   marketRows: MarketComparisonRow[];
   position: ReturnType<typeof buildPositionAnalytics>;
   roster: ReturnType<typeof buildRosterConstruction>;
+  diagnostics: EngineDiagnostics;
 }
 
 export default function SimulationLab() {
@@ -138,6 +145,7 @@ export default function SimulationLab() {
         marketRows: buildMarketComparison(playerRows),
         position: buildPositionAnalytics(study),
         roster: buildRosterConstruction(study),
+        diagnostics: buildEngineDiagnostics(study.records),
       });
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
@@ -316,6 +324,9 @@ export default function SimulationLab() {
               <TabsTrigger value="charts" data-testid="tab-charts">
                 Charts
               </TabsTrigger>
+              <TabsTrigger value="diagnostics" data-testid="tab-diagnostics">
+                Engine Diagnostics
+              </TabsTrigger>
             </TabsList>
             <TabsContent value="players">
               <PlayerAnalyticsTable analytics={analytics} />
@@ -334,6 +345,9 @@ export default function SimulationLab() {
             </TabsContent>
             <TabsContent value="charts">
               <ChartsView analytics={analytics} />
+            </TabsContent>
+            <TabsContent value="diagnostics">
+              <EngineDiagnosticsView analytics={analytics} />
             </TabsContent>
           </Tabs>
         )}
@@ -972,5 +986,116 @@ function ExportButton({
       <Download className="mr-2 h-4 w-4" />
       Export CSV
     </Button>
+  );
+}
+
+// ---------------------------------------------------------- Engine Diagnostics
+
+function EngineDiagnosticsView({ analytics }: { analytics: Analytics }) {
+  const { diagnostics } = analytics;
+
+  const exportCsv = () => {
+    downloadCsv(
+      "engine-diagnostics.csv",
+      toCsv(
+        ["Component", "Avg Score", "Weight", "Avg Contribution", "Contribution %"],
+        diagnostics.components.map((c) => [
+          c.label,
+          c.avgScore.toFixed(4),
+          c.weight.toFixed(4),
+          c.avgContribution.toFixed(4),
+          c.contributionPct.toFixed(1),
+        ]),
+      ),
+    );
+  };
+
+  return (
+    <div className="space-y-4">
+      <Card>
+        <CardHeader className="flex flex-row items-center justify-between">
+          <CardTitle className="text-base">
+            Engine Diagnostics — average component contribution
+          </CardTitle>
+          <div className="flex items-center gap-3">
+            <span className="text-xs text-muted-foreground">
+              SimulationEngine v{SIMULATION_ENGINE_VERSION} ·
+              MarketBehaviorEngine v{MARKET_BEHAVIOR_ENGINE_VERSION}
+            </span>
+            <Button variant="outline" size="sm" onClick={exportCsv} data-testid="export-diagnostics">
+              <Download className="mr-1 h-3.5 w-3.5" /> CSV
+            </Button>
+          </div>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          <p className="text-sm text-muted-foreground">
+            Averages across {diagnostics.picks.toLocaleString()} simulated
+            picks. Avg Total Market Score:{" "}
+            <span className="font-mono font-semibold text-foreground">
+              {diagnostics.avgTotalScore.toFixed(3)}
+            </span>
+            . Component scores are normalized 0–1; contribution = score ×
+            weight. Weights come from the MarketBehaviorEngine default config
+            (v1.0 is calibrated to preserve SimulationEngine v1 behavior:
+            ADP and Balance carry the selection weight, the rest are
+            diagnostic-only until tuned).
+          </p>
+          <Table data-testid="diagnostics-table">
+            <TableHeader>
+              <TableRow>
+                <TableHead>Component</TableHead>
+                <TableHead className="text-right">Avg Score</TableHead>
+                <TableHead className="text-right">Weight</TableHead>
+                <TableHead className="text-right">Avg Contribution</TableHead>
+                <TableHead className="text-right">Contribution %</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {diagnostics.components.map((c) => (
+                <TableRow key={c.key} data-testid={`diag-${c.key}`}>
+                  <TableCell className="font-semibold">{c.label}</TableCell>
+                  <TableCell className="text-right font-mono">
+                    {c.avgScore.toFixed(3)}
+                  </TableCell>
+                  <TableCell className="text-right font-mono">
+                    {c.weight.toFixed(2)}
+                  </TableCell>
+                  <TableCell className="text-right font-mono">
+                    {c.avgContribution.toFixed(3)}
+                  </TableCell>
+                  <TableCell className="text-right font-mono">
+                    {c.contributionPct.toFixed(1)}%
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        </CardContent>
+      </Card>
+      <Card>
+        <CardHeader>
+          <CardTitle className="text-base">
+            Average total market score by round
+          </CardTitle>
+        </CardHeader>
+        <CardContent className="h-64">
+          <ResponsiveContainer width="100%" height="100%">
+            <LineChart data={diagnostics.avgTotalByRound}>
+              <CartesianGrid strokeDasharray="3 3" />
+              <XAxis dataKey="round" />
+              <YAxis />
+              <RechartsTooltip />
+              <Line
+                type="monotone"
+                dataKey="avgTotal"
+                name="Avg Total Score"
+                stroke="#2563eb"
+                dot={false}
+              />
+            </LineChart>
+          </ResponsiveContainer>
+        </CardContent>
+      </Card>
+    </div>
   );
 }

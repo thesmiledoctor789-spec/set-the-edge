@@ -1,4 +1,4 @@
-// Player Value Service — turns projections + league scoring into fantasy
+// PlayerValueEngine v1.0 — turns projections + league scoring into fantasy
 // points and ranks. Pure and league-driven: recompute with a different
 // League object and every value updates. Consumes the ACTIVE projection via
 // the projection resolver, never the default projection directly.
@@ -8,6 +8,8 @@ import {
   type HasProjections,
 } from "@/lib/projections/projectionResolver";
 import { calculateFantasyPoints } from "@/lib/scoring/fantasyPoints";
+
+export const PLAYER_VALUE_ENGINE_VERSION = "1.0.0";
 
 /** Minimal player shape the value service needs. */
 export interface ValueInput extends HasProjections {
