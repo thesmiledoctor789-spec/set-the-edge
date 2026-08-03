@@ -1,0 +1,149 @@
+// Live Draft Engine — folds provider pick events into the existing Draft
+// Engine. Pure functions only; no timers, no recommendation logic.
+//
+// Responsibilities:
+//  * map provider picks to local pool players (name+position matching)
+//  * dedupe / order events (late + duplicate events are expected)
+//  * apply new picks via the Draft Engine's own `draftPlayer`
+//  * detect conflicts between local and provider state — never overwrite
+import { draftPlayer } from "@/lib/draft/engine";
+import type { Draft, PlayerSeed } from "@/lib/draft/models";
+import type { LiveConflict, LivePick } from "./liveDraftModels";
+
+export const LIVE_DRAFT_ENGINE_VERSION = "1.0.0";
+
+// ── Player matching ────────────────────────────────────────────────────────────
+
+function normalizeName(name: string): string {
+  return name
+    .toLowerCase()
+    .replace(/\b(jr|sr|ii|iii|iv|v)\.?$/g, "")
+    .replace(/[^a-z]/g, "");
+}
+
+export interface PlayerMatcher {
+  /** Resolve a provider pick to a local pool playerId, or null. */
+  match(pick: LivePick): string | null;
+}
+
+/** Build a matcher over the local player pool. Exact name+position first,
+ *  then name-only — never position-only (too ambiguous). */
+export function buildPlayerMatcher(pool: readonly PlayerSeed[]): PlayerMatcher {
+  const byNamePos = new Map<string, string>();
+  const byName = new Map<string, string | null>(); // null = ambiguous
+  for (const p of pool) {
+    const name = normalizeName(p.name);
+    byNamePos.set(`${name}|${p.position.toUpperCase()}`, p.playerId);
+    byName.set(name, byName.has(name) ? null : p.playerId);
+  }
+  return {
+    match(pick: LivePick): string | null {
+      const name = normalizeName(pick.playerName);
+      return (
+        byNamePos.get(`${name}|${pick.position.toUpperCase()}`) ??
+        byName.get(name) ??
+        null
+      );
+    },
+  };
+}
+
+// ── Event folding ──────────────────────────────────────────────────────────────
+
+export interface SyncResult {
+  draft: Draft;
+  /** Picks newly applied to the local draft this round. */
+  applied: LivePick[];
+  /** Provider picks that matched no local pool player (skipped). */
+  unmatched: LivePick[];
+  /** Local vs provider disagreements. Sync must pause on these. */
+  conflicts: LiveConflict[];
+}
+
+/**
+ * Reconcile the provider's pick list with the local draft.
+ *
+ * `providerPicks` may contain duplicates and gaps (late events). Picks are
+ * applied strictly in overall-pick order and only while they agree with —
+ * or extend — local history. Any disagreement is reported as a conflict and
+ * NOTHING past it is applied (never silently overwrite).
+ *
+ * `resolvedThroughPick`: overall picks at/below this number were already
+ * reconciled by the user ("Keep Local") and must not re-conflict.
+ */
+export function syncProviderPicks(
+  draft: Draft,
+  providerPicks: readonly LivePick[],
+  matcher: PlayerMatcher,
+  resolvedThroughPick = 0,
+): SyncResult {
+  // Dedupe by overall pick, keep first occurrence, order ascending.
+  const byOverall = new Map<number, LivePick>();
+  for (const p of providerPicks) {
+    if (!byOverall.has(p.overallPick)) byOverall.set(p.overallPick, p);
+  }
+  const ordered = [...byOverall.values()].sort(
+    (a, b) => a.overallPick - b.overallPick,
+  );
+
+  const localByOverall = new Map<number, string>(); // overall -> playerId
+  const localNameByOverall = new Map<number, string>();
+  for (const pick of draft.draftHistory) {
+    localByOverall.set(pick.overallPick, pick.player.playerId);
+    localNameByOverall.set(pick.overallPick, pick.player.name);
+  }
+
+  let next = draft;
+  const applied: LivePick[] = [];
+  const unmatched: LivePick[] = [];
+  const conflicts: LiveConflict[] = [];
+
+  for (const pick of ordered) {
+    const localPlayerId = localByOverall.get(pick.overallPick);
+    const matchedId = matcher.match(pick);
+
+    if (localPlayerId !== undefined) {
+      // Local already has this slot — verify agreement.
+      if (
+        pick.overallPick > resolvedThroughPick &&
+        matchedId !== null &&
+        matchedId !== localPlayerId
+      ) {
+        conflicts.push({
+          overallPick: pick.overallPick,
+          localPlayerName:
+            localNameByOverall.get(pick.overallPick) ?? "Unknown",
+          providerPlayerName: pick.playerName,
+        });
+      }
+      continue;
+    }
+
+    // Stop applying the moment a conflict exists — order matters.
+    if (conflicts.length > 0) break;
+
+    if (matchedId === null) {
+      unmatched.push(pick);
+      continue;
+    }
+
+    // Only apply the pick that is actually on the clock; a gap in the
+    // provider list (late event) pauses application until it fills.
+    if (pick.overallPick !== next.currentOverallPick) continue;
+    if (next.draftComplete) break;
+    if (!next.availablePlayers.some((p) => p.playerId === matchedId)) {
+      unmatched.push(pick);
+      continue;
+    }
+    next = draftPlayer(next, matchedId);
+    applied.push(pick);
+  }
+
+  return { draft: next, applied, unmatched, conflicts };
+}
+
+/** Rebuild helper for "Accept Sleeper": how many trailing local picks must
+ *  be undone so provider history can replace them. */
+export function firstConflictPick(conflicts: readonly LiveConflict[]): number {
+  return Math.min(...conflicts.map((c) => c.overallPick));
+}

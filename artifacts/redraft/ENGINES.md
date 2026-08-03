@@ -142,6 +142,35 @@ consumed by the Decision Engine's User Preference component and surfaced
 in the Recommendation Panel (badges + "your rankings say" disagreement
 note). Future: projection overrides, draft strategy.
 
+## Live Draft Layer v1.0 (src/lib/live/)
+
+Synchronizes an external platform draft (Sleeper v1) with the Draft Engine.
+Contains NO recommendation logic — it only maps provider pick events onto
+the existing draft state.
+
+- `liveDraftModels.ts` — provider-agnostic interface (`LiveDraftProvider`:
+  connect / disconnect / subscribe / fetchLeagues / fetchLeague / fetchDraft),
+  `LivePick`, sync status, league import payload. ESPN/Yahoo can be added by
+  implementing the interface only.
+- `liveDraftProvider.ts` — `SleeperProvider` (public REST polling, 3s with
+  backoff; reconnecting ≥1 failure, disconnected ≥3) and `MockSleeperProvider`
+  (scripted picks, dropped connection + reconnect, late and duplicate events).
+- `liveDraftEngine.ts` — pure `syncProviderPicks`: dedupes by overall pick,
+  applies only the pick on the clock (gaps/late events wait), matches players
+  by normalized name+position then unique name, reports unmatched picks as
+  warnings, detects conflicts vs local history and applies nothing past one;
+  `resolvedThroughPick` implements "Keep Local".
+- `liveDraftSync.ts` — `LiveDraftSession`: connection lifecycle, feed, pause
+  on conflict, Accept Provider (undo back across keepers, re-apply) / Keep
+  Local. Talks to React through a `DraftHost` (getDraft/setDraft) so no side
+  effects ever run inside React state updaters.
+- `mockScript.ts` — demo league + full-draft pick script precomputed via the
+  Simulation Engine (engines untouched during live sync).
+
+Recommendations still recompute only via the existing revision key
+(currentOverallPick + history length) — the live layer adds no extra
+recomputation.
+
 ## Versioning policy
 - **Patch** (1.0.x): bug fixes with no intended behavior change.
 - **Minor** (1.x.0): new capability or internal restructuring that preserves

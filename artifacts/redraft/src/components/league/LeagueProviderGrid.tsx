@@ -13,7 +13,7 @@ export function LeagueProviderGrid({ selectedProvider, onSelectProvider }: Leagu
     {
       id: "sleeper" as const,
       name: "Sleeper",
-      comingSoon: true,
+      comingSoon: false,
       color: "bg-[#00ceb8]/10 border-[#00ceb8]/30 text-[#00ceb8]",
     },
     {

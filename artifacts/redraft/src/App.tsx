@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   getSavedLeague,
   saveLeague,
@@ -35,6 +35,13 @@ import {
   validateDraftSetup,
 } from "@/components/draft/DraftSetupPanel";
 import { Button } from "@/components/ui/button";
+import {
+  SleeperConnectPanel,
+  type LiveImportResult,
+} from "@/components/live/SleeperConnectPanel";
+import { LiveDraftBanner } from "@/components/live/LiveDraftBanner";
+import { LiveDraftSession } from "@/lib/live/liveDraftSync";
+import { buildPlayerMatcher } from "@/lib/live/liveDraftEngine";
 
 function App() {
   const activeLeagueId = useActiveLeagueId();
@@ -52,12 +59,19 @@ function App() {
       : null,
   );
   const [draft, setDraft] = useState<Draft | null>(null);
+  const draftRef = useRef<Draft | null>(null);
+  draftRef.current = draft;
   const [simLog, setSimLog] = useState<SimulatedPickDebug[]>([]);
+  // Live Draft Mode: provider + import from a connected platform draft.
+  const [liveImport, setLiveImport] = useState<LiveImportResult | null>(null);
+  const [liveSession, setLiveSession] = useState<LiveDraftSession | null>(null);
+  const liveSessionRef = useRef<LiveDraftSession | null>(null);
 
-  // Platform of a linked league — none can link yet ("coming soon"), but
-  // the resolver already honors it (market resolution rule 1).
+  // Platform of the linked league — set once a Sleeper league is imported.
+  // The market resolver then prefers Sleeper ADP/projections IF such
+  // datasets exist, falling back per-source otherwise.
   const linkedPlatform =
-    provider && provider !== "manual" ? provider : null;
+    liveImport ? "sleeper" : provider && provider !== "manual" ? provider : null;
 
   // Resolve market data (ADP and projections INDEPENDENTLY) and build the
   // draft player pool. Simulation keeps using market ADP only — user
@@ -78,6 +92,23 @@ function App() {
     if (savedLeague) {
       setSavedLeague(null);
     }
+    if (liveImport) {
+      liveImport.provider.disconnect();
+      setLiveImport(null);
+    }
+  };
+
+  const handleLiveImported = (result: LiveImportResult) => {
+    // Import league settings, save it to the library, and prefill the draft
+    // setup with the provider's draft order / team names / user slot.
+    setLiveImport(result);
+    saveLeague(result.league);
+    setSavedLeague(result.league);
+    const setup = defaultDraftSetup(result.league);
+    setup.teamNames = result.imported.teamNames.slice(0, result.league.size);
+    if (result.imported.userDraftSlot)
+      setup.userSlot = result.imported.userDraftSlot;
+    setDraftSetup(setup);
   };
 
   const handleCreateLeague = (league: League) => {
@@ -98,6 +129,13 @@ function App() {
 
   const handleReset = () => {
     // Back to the league list — the league itself stays saved.
+    liveSessionRef.current?.stop();
+    liveSessionRef.current = null;
+    setLiveSession(null);
+    if (liveImport) {
+      liveImport.provider.disconnect();
+      setLiveImport(null);
+    }
     setActiveLeagueId(null);
     setSavedLeague(null);
     setDraftSetup(null);
@@ -126,7 +164,50 @@ function App() {
     });
     setDraft(newDraft);
     setSimLog([]);
+
+    // Live Draft Mode: start synchronizing provider picks with the draft.
+    liveSessionRef.current?.stop();
+    liveSessionRef.current = null;
+    setLiveSession(null);
+    if (liveImport) {
+      draftRef.current = newDraft;
+      const session = new LiveDraftSession({
+        provider: liveImport.provider,
+        draftId: liveImport.imported.draftId,
+        pool: playerPool,
+        host: {
+          getDraft: () => draftRef.current,
+          setDraft: (next) => {
+            draftRef.current = next;
+            setDraft(next);
+          },
+        },
+      });
+      session.start();
+      liveSessionRef.current = session;
+      setLiveSession(session);
+    }
   };
+
+  // Map imported keepers onto the local pool once both are available.
+  useEffect(() => {
+    if (!liveImport || !playerPool || liveImport.imported.keepers.length === 0)
+      return;
+    const matcher = buildPlayerMatcher(playerPool);
+    setDraftSetup((prev) => {
+      if (!prev || prev.keepers.length > 0) return prev;
+      const keepers = liveImport.imported.keepers.flatMap((k) => {
+        const playerId = matcher.match(k);
+        return playerId
+          ? [{ slot: k.draftSlot, playerId, round: k.round }]
+          : [];
+      });
+      return keepers.length > 0 ? { ...prev, keepers } : prev;
+    });
+  }, [liveImport, playerPool]);
+
+  // Stop live sync when leaving the app.
+  useEffect(() => () => liveSessionRef.current?.stop(), []);
 
   /**
    * Runs simulated picks through the Simulation Engine, applying each via
@@ -214,6 +295,9 @@ function App() {
               data-testid="exit-draft"
               onClick={() => {
                 if(confirm("Are you sure you want to exit the draft? All progress will be lost.")) {
+                  liveSessionRef.current?.stop();
+                  liveSessionRef.current = null;
+                  setLiveSession(null);
                   setDraft(null);
                   setSimLog([]);
                 }
@@ -225,6 +309,7 @@ function App() {
             </Button>
           </div>
         </header>
+        {liveSession && <LiveDraftBanner session={liveSession} />}
         <main className="flex-1 min-h-0 w-full max-w-[1600px] mx-auto overflow-y-auto custom-scrollbar">
           <DraftBoard 
             draft={draft} 
@@ -303,6 +388,10 @@ function App() {
             <div className="w-full max-w-3xl">
               <LeagueSetupForm onSubmit={handleCreateLeague} />
             </div>
+          )}
+
+          {provider === "sleeper" && !savedLeague && (
+            <SleeperConnectPanel onImported={handleLiveImported} />
           )}
 
           {/* Saved League Summary Underneath */}

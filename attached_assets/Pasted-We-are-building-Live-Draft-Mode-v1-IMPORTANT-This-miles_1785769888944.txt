@@ -1,0 +1,267 @@
+We are building Live Draft Mode v1.
+
+IMPORTANT
+
+This milestone is focused on the live draft experience.
+
+Do NOT modify the Decision Engine, Forecast Engine, Simulation Engine, Projection Engine, or Draft Engine.
+
+The objective is to synchronize the existing draft experience with a live Sleeper draft while preserving manual drafting as a fallback.
+
+==========================================================
+GOAL
+==========================================================
+
+Create a Live Draft Mode.
+
+Users should be able to connect a Sleeper league.
+
+Once connected, DraftIQu should automatically keep the draft board synchronized with Sleeper.
+
+The Recommendation Panel should update automatically after every pick.
+
+==========================================================
+ARCHITECTURE
+==========================================================
+
+Create:
+
+src/lib/live/
+
+liveDraftEngine.ts
+
+liveDraftModels.ts
+
+liveDraftProvider.ts
+
+liveDraftSync.ts
+
+The Live Draft Engine should consume provider events and update the existing Draft Engine.
+
+It should never contain recommendation logic.
+
+==========================================================
+LIVE DRAFT PROVIDERS
+==========================================================
+
+Create a provider interface.
+
+Example:
+
+interface LiveDraftProvider {
+
+connect()
+
+disconnect()
+
+subscribe()
+
+fetchLeague()
+
+fetchDraft()
+
+}
+
+Implement:
+
+SleeperProvider v1
+
+Design the interface so ESPN and Yahoo can be added later without changing the rest of the application.
+
+==========================================================
+LEAGUE IMPORT
+==========================================================
+
+Allow the user to:
+
+Connect Sleeper
+
+View available leagues
+
+Select one
+
+Import:
+
+League settings
+
+Roster settings
+
+Scoring
+
+Draft order
+
+Keeper information (if available)
+
+Team names
+
+Manager names
+
+Market provider should automatically switch to:
+
+Sleeper ADP
+
+Sleeper projections (if configured)
+
+==========================================================
+LIVE DRAFT SYNC
+==========================================================
+
+While a draft is active:
+
+Automatically detect new picks.
+
+Update:
+
+Draft board
+
+Available players
+
+Rosters
+
+Draft history
+
+Recommendation Panel
+
+Decision scores
+
+Forecasts
+
+Do not require page refreshes.
+
+==========================================================
+MANUAL FALLBACK
+==========================================================
+
+If synchronization fails:
+
+Allow:
+
+Reconnect
+
+Manual pick entry
+
+Resume synchronization
+
+The draft should never become unusable because of provider issues.
+
+==========================================================
+SYNC STATUS
+==========================================================
+
+Display:
+
+Connected
+
+Connecting
+
+Reconnecting
+
+Disconnected
+
+Last synchronized timestamp
+
+Provider
+
+==========================================================
+CONFLICT HANDLING
+==========================================================
+
+If DraftIQu and Sleeper differ:
+
+Notify the user.
+
+Offer:
+
+Accept Sleeper
+
+Keep Local
+
+Review Differences
+
+Never silently overwrite draft state.
+
+==========================================================
+USER EXPERIENCE
+==========================================================
+
+Add a Live Draft banner.
+
+Examples:
+
+Connected to Sleeper
+
+Draft synchronized
+
+Pick 48 just completed
+
+Recommendation updated
+
+==========================================================
+PERFORMANCE
+==========================================================
+
+Recommendation recalculation should occur only when draft state changes.
+
+Avoid unnecessary simulations.
+
+==========================================================
+TESTING
+==========================================================
+
+Create a mock Sleeper provider.
+
+It should simulate:
+
+Draft picks
+
+Reconnects
+
+Dropped connection
+
+Late events
+
+Duplicate events
+
+This allows Live Draft Mode to be fully tested without an active Sleeper draft.
+
+==========================================================
+ARCHITECTURE
+==========================================================
+
+The Live Draft Engine should never calculate recommendations.
+
+It should only synchronize provider events with the existing Draft Engine.
+
+Every other engine should continue functioning exactly as before.
+
+==========================================================
+DO NOT BUILD
+==========================================================
+
+Do not add ESPN.
+
+Do not add Yahoo.
+
+Do not modify the Decision Engine.
+
+Do not modify Forecast calculations.
+
+Do not change Recommendation logic.
+
+This milestone is solely about making the existing DraftIQu experience work seamlessly with live Sleeper drafts.
+
+==========================================================
+SUCCESS CRITERIA
+==========================================================
+
+A user should be able to:
+
+Connect a Sleeper league.
+
+Import the league.
+
+Watch picks synchronize automatically.
+
+Receive updated recommendations after every pick.
+
+Continue drafting even if synchronization temporarily fails.
