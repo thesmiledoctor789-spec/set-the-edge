@@ -3,6 +3,7 @@ import { Route, Router, Switch } from "wouter";
 import App from "./App";
 import SimulationLab from "./pages/SimulationLab";
 import DraftForecastLab from "./pages/DraftForecastLab";
+import DecisionLab from "./pages/DecisionLab";
 import "./index.css";
 
 const base = import.meta.env.BASE_URL.replace(/\/$/, "");
@@ -14,6 +15,8 @@ createRoot(document.getElementById("root")!).render(
       <Route path="/lab" component={SimulationLab} />
       {/* Developer-only tool for the Draft Forecast Engine. */}
       <Route path="/forecast" component={DraftForecastLab} />
+      {/* Developer-only tool for the Decision Engine. */}
+      <Route path="/decisions" component={DecisionLab} />
       <Route component={App} />
     </Switch>
   </Router>,

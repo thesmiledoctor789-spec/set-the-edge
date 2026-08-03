@@ -12,6 +12,7 @@ public interface changes, and record what changed here.
 | ProjectionEngine | 1.0.0 | `src/lib/projections/projectionService.ts` | `PROJECTION_ENGINE_VERSION` |
 | PlayerValueEngine | 1.0.0 | `src/lib/values/playerValueService.ts` | `PLAYER_VALUE_ENGINE_VERSION` |
 | DraftForecastEngine | 1.0.0 | `src/lib/forecast/draftForecastEngine.ts` | `DRAFT_FORECAST_ENGINE_VERSION` |
+| DecisionEngine | 0.1.0 | `src/lib/decision/decisionEngine.ts` | `DECISION_ENGINE_VERSION` |
 
 ## Responsibilities & dependencies
 
@@ -79,6 +80,35 @@ Explicitly NOT a recommendation engine: no VORP, no scarcity, no advice.
 **Depends on:** SimulationEngine (CPU picks), DraftEngine (state).
 **Depended on by:** Draft Forecast Lab (`/forecast`), future
 recommendation features.
+
+### DecisionEngine v0.1
+A reusable EVALUATION layer (deliberately named "Decision", not
+"Recommendation": the same pattern will serve future trade / waiver /
+start-sit / dynasty / best-ball decision products — given the current
+state and objectives, score every option). `evaluateDecisions(draft,
+league, forecast, config)` scores every available player with weighted
+additive components: Player Value (PlayerValueEngine, min-max normalized
+over the pool), Forecast Urgency (DraftForecastEngine: chance drafted
+before the user's next pick), Roster Fit (a tunable
+composition of the MarketBehaviorEngine's own need/starter/flex/balance
+component outputs — no roster policy of its own), and Market Pressure
+(earliness-weighted draft probability blended with demand from only the
+opponents actually picking inside the forecast window; blend tunable).
+Two-phase API: computeDecisionInputs() gathers engine outputs once;
+combineDecisions() recombines cached scores under new weights instantly.
+Weight keys are an open map, so
+future components (scarcity, tier break, replacement value, bye week,
+risk — reserved at weight 0) plug in without interface changes.
+Re-weighting is a pure recomputation — no simulations re-run.
+Explanations are STRUCTURED factor objects (deviation from pool-average
+contribution), never natural language. It never knows HOW a metric was
+produced, never recalculates one, never highlights a best player.
+**Depends on:** League settings, DraftEngine state, PlayerValueEngine,
+MarketBehaviorEngine, DraftForecastEngine (a Forecast is an input).
+**Depended on by:** Decision Lab (`/decisions`); future user-facing
+decision products.
+- v0.1 — developer milestone: scoring architecture + Decision Lab; not
+  user-facing, weights untuned.
 
 ## Versioning policy
 - **Patch** (1.0.x): bug fixes with no intended behavior change.
