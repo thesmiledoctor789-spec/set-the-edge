@@ -11,6 +11,7 @@ public interface changes, and record what changed here.
 | MarketBehaviorEngine | 1.0.0 | `src/lib/simulation/marketBehaviorEngine.ts` | `MARKET_BEHAVIOR_ENGINE_VERSION` |
 | ProjectionEngine | 1.0.0 | `src/lib/projections/projectionService.ts` | `PROJECTION_ENGINE_VERSION` |
 | PlayerValueEngine | 1.0.0 | `src/lib/values/playerValueService.ts` | `PLAYER_VALUE_ENGINE_VERSION` |
+| DraftForecastEngine | 1.0.0 | `src/lib/forecast/draftForecastEngine.ts` | `DRAFT_FORECAST_ENGINE_VERSION` |
 
 ## Responsibilities & dependencies
 
@@ -61,6 +62,23 @@ rank, and positional rank. Pure and league-driven. **Depends on:**
 ProjectionEngine (active projection), scoring rules. **Depended on by:**
 player value UI. Never consulted by the SimulationEngine (market-only
 contract).
+
+### DraftForecastEngine v1.0
+Forecasts what is likely to happen between the user's current pick and
+their next pick: clones the current draft (free — DraftEngine state is
+immutable), advances each clone with the SimulationEngine, stops
+immediately before the user's next pick, and aggregates many runs into
+probability data — player availability/distributions, positional outlook
+(expected remaining, runs), and opponent roster constructions. Contains no
+draft logic and never modifies the production draft. If the user is on the
+clock, their current pick is simulated with market behavior as a proxy
+(flagged via `userProxyPickIncluded`). The Forecast object is a set of
+independent products so future outputs (tier survival, position cliffs,
+market pressure, ...) are added as new fields without changing the API.
+Explicitly NOT a recommendation engine: no VORP, no scarcity, no advice.
+**Depends on:** SimulationEngine (CPU picks), DraftEngine (state).
+**Depended on by:** Draft Forecast Lab (`/forecast`), future
+recommendation features.
 
 ## Versioning policy
 - **Patch** (1.0.x): bug fixes with no intended behavior change.

@@ -2,6 +2,7 @@ import { createRoot } from "react-dom/client";
 import { Route, Router, Switch } from "wouter";
 import App from "./App";
 import SimulationLab from "./pages/SimulationLab";
+import DraftForecastLab from "./pages/DraftForecastLab";
 import "./index.css";
 
 const base = import.meta.env.BASE_URL.replace(/\/$/, "");
@@ -11,6 +12,8 @@ createRoot(document.getElementById("root")!).render(
     <Switch>
       {/* Developer-only tool for validating the Draft Simulation Engine. */}
       <Route path="/lab" component={SimulationLab} />
+      {/* Developer-only tool for the Draft Forecast Engine. */}
+      <Route path="/forecast" component={DraftForecastLab} />
       <Route component={App} />
     </Switch>
   </Router>,
