@@ -12,6 +12,8 @@ import {
   computeDecisionInputs,
 } from "@/lib/decision/decisionEngine";
 import type { DecisionEvaluation } from "@/lib/decision/decisionModels";
+import { PREFERENCE_STRENGTH_WEIGHTS } from "@/lib/decision/decisionConfig";
+import { useDraftProfile } from "@/lib/profile/draftProfileStore";
 
 /** Simulations per forecast — enough for stable percentages, fast enough
  *  to feel instant in the draft room. */
@@ -34,6 +36,7 @@ export function useRecommendations(
     forecast: null,
   });
   const runIdRef = useRef(0);
+  const profile = useDraftProfile();
 
   const pick = draft.currentOverallPick;
   // Revision key: every mutation (pick OR undo) changes history length, so
@@ -54,8 +57,23 @@ export function useRecommendations(
         seed: pick * 7919 + 17,
       });
       if (cancelled || runId !== runIdRef.current) return;
+      // Strength slider drives ONLY the outer weight of the user
+      // preference component; "off" fully ignores the profile.
+      const config = {
+        weights: {
+          userPreference:
+            PREFERENCE_STRENGTH_WEIGHTS[profile.preferenceStrength] ?? 0,
+        },
+      };
       const evaluations = combineDecisions(
-        computeDecisionInputs(draft, draft.leagueSettings, forecast),
+        computeDecisionInputs(
+          draft,
+          draft.leagueSettings,
+          forecast,
+          config,
+          profile,
+        ),
+        config,
       ).sort((a, b) => b.overallScore - a.overallScore);
       setData({ status: "ready", evaluations, forecast });
     })();
@@ -63,7 +81,7 @@ export function useRecommendations(
       cancelled = true;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [enabled, revision, draft.draftComplete]);
+  }, [enabled, revision, draft.draftComplete, profile.updatedAt]);
 
   return data;
 }

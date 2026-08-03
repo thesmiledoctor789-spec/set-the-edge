@@ -12,7 +12,7 @@ public interface changes, and record what changed here.
 | ProjectionEngine | 1.0.0 | `src/lib/projections/projectionService.ts` | `PROJECTION_ENGINE_VERSION` |
 | PlayerValueEngine | 1.0.0 | `src/lib/values/playerValueService.ts` | `PLAYER_VALUE_ENGINE_VERSION` |
 | DraftForecastEngine | 1.0.0 | `src/lib/forecast/draftForecastEngine.ts` | `DRAFT_FORECAST_ENGINE_VERSION` |
-| DecisionEngine | 0.2.0 | `src/lib/decision/decisionEngine.ts` | `DECISION_ENGINE_VERSION` |
+| DecisionEngine | 0.3.0 | `src/lib/decision/decisionEngine.ts` | `DECISION_ENGINE_VERSION` |
 
 ## Responsibilities & dependencies
 
@@ -115,6 +115,32 @@ decision products.
 - v0.2 — value became user-conditioned value-over-replacement (fixes raw
   fantasy points inflating backup QB/TE value over real roster needs);
   rosterFitMix gained the engine's premature-backup timing signal.
+- v0.3 — new User Preference component (configurable userPreferenceMix of
+  rank/tier/favorite/fade signals from the User Draft Profile; only signals
+  the user actually set are blended). Outer weight is driven by the User
+  Preference Strength slider (off/light/balanced/strong/absolute — see
+  PREFERENCE_STRENGTH_WEIGHTS). Preferences influence recommendations,
+  never CPU drafting, simulations, or forecasts.
+
+## Market Data Layer v1.0 (src/lib/market/)
+
+ADP and projections are INDEPENDENT datasets per provider (DraftIQu
+Default, Sleeper, ESPN, Yahoo; future Underdog/FFPC) and league format
+(Standard / Half PPR / Full PPR / Superflex). The resolver
+(marketDataProvider.ts) resolves each source independently: linked league
+platform → manual selection → DraftIQu Default. buildPlayerPool() emits an
+ordinary PlayerSeed[] so every engine consumes resolved values without
+knowing their origin; the Simulation Engine keeps using market ADP only.
+Platform datasets are imported via the admin-only /admin/market page
+(CSV → preview → replace, localStorage). DraftIQu Default is built in.
+
+## User Draft Profile v1.0 (src/lib/profile/)
+
+Reusable, persistent (localStorage) profile: rank overrides, tiers,
+favorites, fades, notes, and preference strength. Edited at /profile;
+consumed by the Decision Engine's User Preference component and surfaced
+in the Recommendation Panel (badges + "your rankings say" disagreement
+note). Future: projection overrides, draft strategy.
 
 ## Versioning policy
 - **Patch** (1.0.x): bug fixes with no intended behavior change.

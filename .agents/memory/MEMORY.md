@@ -4,4 +4,5 @@
 - [html2canvas image/text alignment](html2canvas-logo-alignment.md) — canvas exports draw text ~3px lower than the browser; nudge images down in export-only DOM and verify via inline debug render.
 - [Decision Engine value = user-conditioned VOR](decision-value-vor.md) — recommendation value must be value-over-replacement conditioned on the user's startable slots; raw points inflate backup QB/TE.
 - [Market sim eligibility guards](market-sim-eligibility-guards.md) — hard balance gates in ADP simulators must be value-guarded or they force reaches; balance needs a few never-waived caps.
+- [User preference scoring](user-preference-scoring.md) — blend only set signals; rank is ordinal; persist only deviations; prefs never touch sim/forecast/pool.
 - [The Odds API season win totals](odds-api-win-totals.md) — NFL season win totals not offered by The Odds API (Jul 2026); pipeline auto-discovers the seasonal sport key and skips gracefully until it appears.

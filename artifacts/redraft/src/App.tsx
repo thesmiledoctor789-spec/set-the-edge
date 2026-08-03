@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { ArrowLeft } from "lucide-react";
 import { BrandLogo, BrandWordmark } from "@workspace/brand";
 import { LeagueProviderGrid, Provider } from "@/components/league/LeagueProviderGrid";
@@ -10,7 +10,14 @@ import {
   SimulatedPickDebug,
   simulateNextPick,
 } from "@/lib/simulation/simulationEngine";
-import { MOCK_PLAYERS } from "@/lib/draft/mockPlayers";
+import {
+  buildPlayerPool,
+  formatFromLeague,
+  resolveMarketData,
+} from "@/lib/market/marketDataProvider";
+import { MarketSourcePanel } from "@/components/league/MarketSourcePanel";
+import { useMarketSelection } from "@/lib/profile/draftProfileStore";
+import { UserRound } from "lucide-react";
 import { Draft } from "@/lib/draft/models";
 import { DraftBoard } from "@/components/draft/DraftBoard";
 import {
@@ -23,10 +30,30 @@ import { Button } from "@/components/ui/button";
 
 function App() {
   const [provider, setProvider] = useState<Provider | null>(null);
+  const marketSelection = useMarketSelection();
   const [savedLeague, setSavedLeague] = useState<League | null>(null);
   const [draftSetup, setDraftSetup] = useState<DraftSetup | null>(null);
   const [draft, setDraft] = useState<Draft | null>(null);
   const [simLog, setSimLog] = useState<SimulatedPickDebug[]>([]);
+
+  // Platform of a linked league — none can link yet ("coming soon"), but
+  // the resolver already honors it (market resolution rule 1).
+  const linkedPlatform =
+    provider && provider !== "manual" ? provider : null;
+
+  // Resolve market data (ADP and projections INDEPENDENTLY) and build the
+  // draft player pool. Simulation keeps using market ADP only — user
+  // preferences never enter here.
+  const playerPool = useMemo(() => {
+    if (!savedLeague) return null;
+    return buildPlayerPool(
+      resolveMarketData({
+        linkedPlatform,
+        selection: marketSelection,
+        format: formatFromLeague(savedLeague),
+      }),
+    );
+  }, [savedLeague, linkedPlatform, marketSelection]);
 
   const handleProviderSelect = (selected: Provider) => {
     setProvider(selected);
@@ -56,7 +83,8 @@ function App() {
     draftSetup.teamNames.forEach((name, i) => {
       if (name.trim()) teamNames[i + 1] = name.trim();
     });
-    const newDraft = createDraft(savedLeague, MOCK_PLAYERS, {
+    if (!playerPool) return;
+    const newDraft = createDraft(savedLeague, playerPool, {
       userDraftSlot: draftSetup.userSlot,
       teamNames,
       keepers: draftSetup.keepers
@@ -192,13 +220,23 @@ function App() {
             <BrandLogo className="h-9 w-9 shrink-0" />
             <BrandWordmark className="font-display font-extrabold text-xl tracking-tight text-foreground" />
           </a>
-          <a
-            href="/"
-            className="flex items-center gap-2 rounded-md px-3 py-2 text-sm font-medium text-muted-foreground transition-colors hover:bg-secondary/50 hover:text-foreground"
-          >
-            <ArrowLeft className="h-4 w-4" />
-            <span className="hidden sm:inline">All tools</span>
-          </a>
+          <div className="flex items-center gap-1">
+            <a
+              href={`${import.meta.env.BASE_URL}profile`}
+              data-testid="nav-profile"
+              className="flex items-center gap-2 rounded-md px-3 py-2 text-sm font-medium text-muted-foreground transition-colors hover:bg-secondary/50 hover:text-foreground"
+            >
+              <UserRound className="h-4 w-4" />
+              <span className="hidden sm:inline">Draft Profile</span>
+            </a>
+            <a
+              href="/"
+              className="flex items-center gap-2 rounded-md px-3 py-2 text-sm font-medium text-muted-foreground transition-colors hover:bg-secondary/50 hover:text-foreground"
+            >
+              <ArrowLeft className="h-4 w-4" />
+              <span className="hidden sm:inline">All tools</span>
+            </a>
+          </div>
         </div>
       </header>
 
@@ -239,9 +277,14 @@ function App() {
             <div className="w-full max-w-3xl mt-8 flex flex-col gap-6 animate-in fade-in slide-in-from-bottom-8 duration-700">
               <LeagueSummary league={savedLeague} onReset={handleReset} />
 
+              <MarketSourcePanel
+                league={savedLeague}
+                linkedPlatform={linkedPlatform}
+              />
+
               <DraftSetupPanel
                 league={savedLeague}
-                players={MOCK_PLAYERS}
+                players={playerPool ?? []}
                 setup={draftSetup}
                 onChange={setDraftSetup}
               />

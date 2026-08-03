@@ -10,6 +10,11 @@ import type {
 import type { Forecast, PlayerForecast } from "@/lib/forecast/forecastModels";
 import type { RecommendationData } from "./useRecommendations";
 import { Button } from "@/components/ui/button";
+import { useDraftProfile } from "@/lib/profile/draftProfileStore";
+import type {
+  PlayerPreference,
+  UserDraftProfile,
+} from "@/lib/profile/draftProfileModels";
 import { Progress } from "@/components/ui/progress";
 import {
   Collapsible,
@@ -62,6 +67,10 @@ const FACTOR_LABELS: Record<string, { positive: string; negative: string }> = {
     positive: "Heavy market demand right now",
     negative: "Little market pressure on this player",
   },
+  userPreference: {
+    positive: "You rate this player highly",
+    negative: "Your rankings are lower on this player",
+  },
 };
 
 function factorLabel(factor: DecisionFactor): string {
@@ -85,6 +94,93 @@ function confidenceFrom(evaluations: DecisionEvaluation[]): number {
 }
 
 const pct = (x: number) => `${Math.round(x * 100)}%`;
+
+// ── User preference surfacing (presentation only) ──────────────────────────────
+// Badges rendered straight from the User Draft Profile; consensus rank is
+// the market ADP order over the remaining pool.
+
+function PreferenceBadges({
+  pref,
+  consensusRank,
+  className = "",
+}: {
+  pref: PlayerPreference | undefined;
+  consensusRank: number | undefined;
+  className?: string;
+}) {
+  if (!pref) return null;
+  const badges: { key: string; text: string; tone: string }[] = [];
+  if (pref.favorite)
+    badges.push({
+      key: "favorite",
+      text: "⭐ One of your favorites",
+      tone: "text-primary border-primary/40 bg-primary/10",
+    });
+  if (pref.fade)
+    badges.push({
+      key: "fade",
+      text: "▼ You have faded this player",
+      tone: "text-destructive border-destructive/40 bg-destructive/10",
+    });
+  if (
+    pref.rankOverride !== undefined &&
+    consensusRank !== undefined &&
+    pref.rankOverride !== consensusRank
+  ) {
+    const delta = consensusRank - pref.rankOverride;
+    badges.push(
+      delta > 0
+        ? {
+            key: "rank",
+            text: `▲ Ranked ${delta} spot${delta === 1 ? "" : "s"} above consensus`,
+            tone: "text-success border-success/40 bg-success/10",
+          }
+        : {
+            key: "rank",
+            text: `▼ Ranked ${-delta} spot${delta === -1 ? "" : "s"} below consensus`,
+            tone: "text-muted-foreground border-border bg-secondary/40",
+          },
+    );
+  }
+  if (pref.tier !== undefined)
+    badges.push({
+      key: "tier",
+      text: `Tier ${pref.tier}`,
+      tone: "text-foreground border-border bg-secondary/40",
+    });
+  if (badges.length === 0) return null;
+  return (
+    <div
+      className={`flex flex-wrap gap-1.5 ${className}`}
+      data-testid="rec-preference-badges"
+    >
+      {badges.map((b) => (
+        <span
+          key={b.key}
+          className={`text-[11px] font-bold rounded-full border px-2 py-0.5 ${b.tone}`}
+        >
+          {b.text}
+        </span>
+      ))}
+    </div>
+  );
+}
+
+/** The user's own top-ranked available player, when their profile ranks
+ *  disagree with the engine's recommendation. */
+function userTopChoice(
+  profile: UserDraftProfile,
+  draft: Draft,
+): { playerId: string; name: string } | null {
+  let best: { playerId: string; name: string; rank: number } | null = null;
+  for (const p of draft.availablePlayers) {
+    const rank = profile.players[p.playerId]?.rankOverride;
+    if (rank !== undefined && (!best || rank < best.rank)) {
+      best = { playerId: p.playerId, name: p.name, rank };
+    }
+  }
+  return best;
+}
 
 // ── Panel ──────────────────────────────────────────────────────────────────────
 
@@ -111,6 +207,19 @@ export function RecommendationPanel({
     showExplanations: true,
   });
   const [previewId, setPreviewId] = useState<string | null>(null);
+  const profile = useDraftProfile();
+  const preferencesActive = profile.preferenceStrength !== "off";
+
+  // Consensus rank = ADP order over the FULL pool (drafted included) so
+  // badge deltas stay stable as the draft progresses and match the ranks
+  // the user set on the profile page.
+  const consensusRankById = useMemo(() => {
+    const m = new Map<string, number>();
+    [...draft.availablePlayers, ...draft.draftedPlayers]
+      .sort((a, b) => a.adp - b.adp)
+      .forEach((p, i) => m.set(p.playerId, i + 1));
+    return m;
+  }, [draft.availablePlayers, draft.draftedPlayers]);
 
   const nflTeamById = useMemo(
     () =>
@@ -287,6 +396,13 @@ export function RecommendationPanel({
                   )}
                 </span>
               </div>
+              {preferencesActive && (
+                <PreferenceBadges
+                  pref={profile.players[top.playerId]}
+                  consensusRank={consensusRankById.get(top.playerId)}
+                  className="mt-2"
+                />
+              )}
             </div>
             <Button
               className="font-bold shrink-0"
@@ -308,6 +424,37 @@ export function RecommendationPanel({
               <Progress value={confidence * 100} className="h-2" />
             </div>
           )}
+
+          {preferencesActive &&
+            (() => {
+              const yours = userTopChoice(profile, draft);
+              if (!yours || yours.playerId === top.playerId) return null;
+              const yoursFc = forecastById.get(yours.playerId);
+              const topFc = forecastById.get(top.playerId);
+              return (
+                <div
+                  className="rounded-lg border border-border/50 bg-secondary/30 px-3 py-2 text-sm"
+                  data-testid="rec-rankings-disagreement"
+                >
+                  <span className="text-xs uppercase tracking-wider font-bold text-muted-foreground">
+                    Your rankings say
+                  </span>
+                  <p className="mt-0.5">
+                    <span className="font-bold">{yours.name}</span> is your
+                    top-ranked player available.
+                    {topFc && yoursFc && (
+                      <span className="text-muted-foreground">
+                        {" "}
+                        DraftIQu leans {top.name.split(" ").slice(-1)[0]}:
+                        only {pct(topFc.chanceAvailable)} chance he reaches
+                        your next pick, vs {pct(yoursFc.chanceAvailable)} for{" "}
+                        {yours.name.split(" ").slice(-1)[0]}.
+                      </span>
+                    )}
+                  </p>
+                </div>
+              );
+            })()}
 
           {settings.showExplanations && (
             <div className="space-y-1" data-testid="rec-explanations">
@@ -394,6 +541,8 @@ export function RecommendationPanel({
               <AlternativeRow
                 key={e.playerId}
                 evaluation={e}
+                pref={preferencesActive ? profile.players[e.playerId] : undefined}
+                consensusRank={consensusRankById.get(e.playerId)}
                 showScore={settings.showEngineScores}
                 previewOpen={previewId === e.playerId}
                 onTogglePreview={() =>
@@ -439,6 +588,8 @@ export function RecommendationPanel({
 
 function AlternativeRow({
   evaluation: e,
+  pref,
+  consensusRank,
   showScore,
   previewOpen,
   onTogglePreview,
@@ -446,6 +597,8 @@ function AlternativeRow({
   onDraft,
 }: {
   evaluation: DecisionEvaluation;
+  pref: PlayerPreference | undefined;
+  consensusRank: number | undefined;
   showScore: boolean;
   previewOpen: boolean;
   onTogglePreview: () => void;
@@ -463,6 +616,18 @@ function AlternativeRow({
           >
             {e.position}
           </span>
+          {pref?.favorite && <span className="ml-1.5 text-xs">⭐</span>}
+          {pref?.fade && (
+            <span className="ml-1.5 text-xs text-destructive">▼ fade</span>
+          )}
+          {pref?.rankOverride !== undefined &&
+            consensusRank !== undefined &&
+            pref.rankOverride !== consensusRank && (
+              <span className="ml-1.5 text-[11px] text-muted-foreground font-mono">
+                {consensusRank - pref.rankOverride > 0 ? "▲" : "▼"}
+                {Math.abs(consensusRank - pref.rankOverride)}
+              </span>
+            )}
         </div>
         {showScore && (
           <div className="flex items-center gap-2 w-28 shrink-0">

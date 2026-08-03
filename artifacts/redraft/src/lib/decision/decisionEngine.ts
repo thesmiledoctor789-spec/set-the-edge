@@ -35,16 +35,19 @@ import {
   DECISION_COMPONENT_LABELS,
   defaultDecisionConfig,
   type DecisionConfig,
+  type DecisionConfigInput,
 } from "./decisionConfig";
 import {
   buildOpponentDemandScorer,
   buildRosterFitScorer,
+  buildUserPreferenceScorer,
   buildValueScorer,
   forecastScore,
   marketPressureScore,
 } from "./decisionScoring";
+import type { UserDraftProfile } from "@/lib/profile/draftProfileModels";
 
-export const DECISION_ENGINE_VERSION = "0.2.0";
+export const DECISION_ENGINE_VERSION = "0.3.0";
 
 /** How many factors each explanation side keeps. */
 const TOP_FACTORS = 3;
@@ -64,12 +67,17 @@ export interface DecisionInputs {
   }[];
 }
 
-function mergeConfig(config: Partial<DecisionConfig>): DecisionConfig {
+function mergeConfig(config: DecisionConfigInput): DecisionConfig {
   return {
-    weights: { ...defaultDecisionConfig.weights, ...config.weights },
+    weights: {
+      ...defaultDecisionConfig.weights,
+      ...(config.weights as Record<string, number> | undefined),
+    },
     rosterFitMix: config.rosterFitMix ?? defaultDecisionConfig.rosterFitMix,
     marketPressureMix:
       config.marketPressureMix ?? defaultDecisionConfig.marketPressureMix,
+    userPreferenceMix:
+      config.userPreferenceMix ?? defaultDecisionConfig.userPreferenceMix,
   };
 }
 
@@ -78,7 +86,10 @@ export function computeDecisionInputs(
   draft: Draft,
   league: League,
   forecast: Forecast,
-  config: Partial<DecisionConfig> = {},
+  config: DecisionConfigInput = {},
+  // The User Draft Profile — the engine consumes it without knowing where
+  // it originated. Preferences never touch CPU drafting or forecasts.
+  profile?: UserDraftProfile | null,
 ): DecisionInputs {
   const cfg = mergeConfig(config);
   const userTeam = draft.teams.find((t) => t.isUserTeam);
@@ -98,6 +109,7 @@ export function computeDecisionInputs(
     forecast,
   );
   const forecastById = new Map(forecast.players.map((p) => [p.playerId, p]));
+  const userPreferenceOf = buildUserPreferenceScorer(draft, profile, cfg);
 
   return {
     players: draft.availablePlayers.map((player) => {
@@ -115,6 +127,7 @@ export function computeDecisionInputs(
           forecast: forecastScore(pf),
           rosterFit: fit.score,
           marketPressure: marketPressureScore(pf, forecast, demand, cfg),
+          userPreference: userPreferenceOf(player.playerId),
         },
         inputs: {
           fantasyPoints: value?.fantasyPoints ?? 0,
@@ -134,7 +147,7 @@ export function computeDecisionInputs(
 /** Phase 2 — pure recombination of cached scores under the given weights. */
 export function combineDecisions(
   inputs: DecisionInputs,
-  config: Partial<DecisionConfig> = {},
+  config: DecisionConfigInput = {},
 ): DecisionEvaluation[] {
   const cfg = mergeConfig(config);
   const evaluations = inputs.players.map((p) => {
@@ -170,10 +183,11 @@ export function evaluateDecisions(
   draft: Draft,
   league: League,
   forecast: Forecast,
-  config: Partial<DecisionConfig> = {},
+  config: DecisionConfigInput = {},
+  profile?: UserDraftProfile | null,
 ): DecisionEvaluation[] {
   return combineDecisions(
-    computeDecisionInputs(draft, league, forecast, config),
+    computeDecisionInputs(draft, league, forecast, config, profile),
     config,
   );
 }

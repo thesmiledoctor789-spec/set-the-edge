@@ -1,0 +1,312 @@
+// Draft Profile page — the user's reusable draft preferences: personal
+// rankings (drag-and-drop), tiers, favorites, fades, notes, and the User
+// Preference Strength slider. Every change writes straight to the shared
+// User Draft Profile store, so all tools see it immediately.
+import { useMemo, useRef, useState } from "react";
+import { ArrowLeft, GripVertical, RotateCcw, Search, Star, TrendingDown } from "lucide-react";
+import { BrandLogo, BrandWordmark } from "@workspace/brand";
+import { MOCK_PLAYERS } from "@/lib/draft/mockPlayers";
+import {
+  PREFERENCE_STRENGTHS,
+  PREFERENCE_STRENGTH_DESCRIPTIONS,
+  PREFERENCE_STRENGTH_LABELS,
+} from "@/lib/profile/draftProfileModels";
+import {
+  setPlayerPreference,
+  setPreferenceStrength,
+  setRankOverrides,
+  updateDraftProfile,
+  useDraftProfile,
+} from "@/lib/profile/draftProfileStore";
+import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
+
+const TIER_OPTIONS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
+
+export default function DraftProfilePage() {
+  const profile = useDraftProfile();
+  const [query, setQuery] = useState("");
+  const [dragId, setDragId] = useState<string | null>(null);
+  const [dropTargetId, setDropTargetId] = useState<string | null>(null);
+  // Note editors keep local state; commit on blur.
+  const noteRef = useRef<Record<string, string>>({});
+
+  // Consensus order = base pool ADP order; effective order applies the
+  // user's rank overrides.
+  const ordered = useMemo(() => {
+    const base = [...MOCK_PLAYERS].sort((a, b) => a.adp - b.adp);
+    const consensus = new Map(base.map((p, i) => [p.playerId, i + 1]));
+    return {
+      consensus,
+      players: [...base].sort((a, b) => {
+        const ra = profile.players[a.playerId]?.rankOverride ?? consensus.get(a.playerId)!;
+        const rb = profile.players[b.playerId]?.rankOverride ?? consensus.get(b.playerId)!;
+        return ra - rb || consensus.get(a.playerId)! - consensus.get(b.playerId)!;
+      }),
+    };
+  }, [profile.players]);
+
+  const filtered = query.trim()
+    ? ordered.players.filter((p) =>
+        `${p.name} ${p.position} ${p.nflTeam}`
+          .toLowerCase()
+          .includes(query.trim().toLowerCase()),
+      )
+    : ordered.players;
+  const dndEnabled = !query.trim();
+
+  const handleDrop = (targetId: string) => {
+    if (!dragId || dragId === targetId) return;
+    const ids = ordered.players.map((p) => p.playerId);
+    const from = ids.indexOf(dragId);
+    const to = ids.indexOf(targetId);
+    ids.splice(from, 1);
+    ids.splice(to, 0, dragId);
+    // Persist ONLY meaningful deviations: players still sitting at their
+    // consensus spot keep no override (and stay neutral in the engine).
+    const overrides = new Map<string, number>();
+    ids.forEach((id, i) => {
+      if (i + 1 !== ordered.consensus.get(id)) overrides.set(id, i + 1);
+    });
+    setRankOverrides(overrides);
+  };
+
+  const overrideCount = Object.keys(profile.players).length;
+
+  return (
+    <div className="min-h-screen bg-background selection:bg-primary/30">
+      <header className="sticky top-0 z-50 w-full border-b border-border/50 bg-background/90 backdrop-blur-xl">
+        <div className="flex h-14 items-center justify-between px-4 sm:px-6 max-w-5xl mx-auto">
+          <a href={import.meta.env.BASE_URL} className="flex items-center gap-2.5">
+            <BrandLogo className="h-7 w-7 shrink-0" />
+            <BrandWordmark className="font-display font-extrabold text-lg tracking-tight text-foreground" />
+          </a>
+          <a
+            href={import.meta.env.BASE_URL}
+            className="flex items-center gap-2 rounded-md px-3 py-2 text-sm font-medium text-muted-foreground transition-colors hover:bg-secondary/50 hover:text-foreground"
+          >
+            <ArrowLeft className="h-4 w-4" />
+            Back to Draft Assistant
+          </a>
+        </div>
+      </header>
+
+      <main className="max-w-5xl mx-auto px-4 py-8 space-y-6">
+        <div>
+          <h1 className="font-display text-3xl font-extrabold tracking-tight text-glow">
+            Draft Profile
+          </h1>
+          <p className="text-muted-foreground mt-1">
+            Your personal rankings, tiers, favorites, and fades — used by
+            DraftIQu recommendations everywhere, never by CPU drafting.
+          </p>
+        </div>
+
+        {/* Preference strength */}
+        <div
+          className="rounded-xl border border-border/50 bg-card p-5 space-y-3"
+          data-testid="preference-strength"
+        >
+          <div className="flex items-center justify-between flex-wrap gap-2">
+            <h2 className="font-display font-bold">User Preference Strength</h2>
+            <span className="text-sm text-muted-foreground">
+              {PREFERENCE_STRENGTH_DESCRIPTIONS[profile.preferenceStrength]}
+            </span>
+          </div>
+          <div className="grid grid-cols-5 gap-1 rounded-lg bg-secondary/40 p-1">
+            {PREFERENCE_STRENGTHS.map((s) => (
+              <button
+                key={s}
+                data-testid={`strength-${s}`}
+                onClick={() => setPreferenceStrength(s)}
+                className={cn(
+                  "rounded-md py-2 text-sm font-bold transition-colors",
+                  profile.preferenceStrength === s
+                    ? "bg-primary text-primary-foreground shadow"
+                    : "text-muted-foreground hover:text-foreground",
+                )}
+              >
+                {PREFERENCE_STRENGTH_LABELS[s]}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        {/* Player list */}
+        <div className="rounded-xl border border-border/50 bg-card">
+          <div className="flex items-center gap-3 p-4 border-b border-border/50 flex-wrap">
+            <div className="relative flex-1 min-w-56">
+              <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
+              <input
+                data-testid="profile-search"
+                className="w-full h-9 rounded-md border border-border bg-background pl-8 pr-3 text-sm"
+                placeholder="Search players..."
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+              />
+            </div>
+            <span className="text-xs text-muted-foreground">
+              {overrideCount} player{overrideCount === 1 ? "" : "s"} with
+              preferences
+            </span>
+            <Button
+              variant="ghost"
+              size="sm"
+              data-testid="profile-reset"
+              disabled={overrideCount === 0}
+              onClick={() => {
+                if (confirm("Clear ALL rankings, tiers, favorites, fades, and notes?"))
+                  updateDraftProfile((p) => ({ ...p, players: {} }));
+              }}
+            >
+              <RotateCcw className="h-3.5 w-3.5 mr-1.5" /> Reset all
+            </Button>
+          </div>
+          {!dndEnabled && (
+            <p className="px-4 pt-3 text-xs text-muted-foreground">
+              Clear the search to reorder rankings by drag-and-drop.
+            </p>
+          )}
+          <div className="divide-y divide-border/40" data-testid="profile-player-list">
+            {filtered.slice(0, 250).map((p) => {
+              const pref = profile.players[p.playerId] ?? {};
+              const consensus = ordered.consensus.get(p.playerId)!;
+              const effective = pref.rankOverride ?? consensus;
+              const delta = consensus - effective;
+              return (
+                <div
+                  key={p.playerId}
+                  data-testid={`profile-row-${p.playerId}`}
+                  draggable={dndEnabled}
+                  onDragStart={() => setDragId(p.playerId)}
+                  onDragEnd={() => {
+                    setDragId(null);
+                    setDropTargetId(null);
+                  }}
+                  onDragOver={(e) => {
+                    if (dndEnabled && dragId) {
+                      e.preventDefault();
+                      setDropTargetId(p.playerId);
+                    }
+                  }}
+                  onDrop={(e) => {
+                    e.preventDefault();
+                    handleDrop(p.playerId);
+                    setDragId(null);
+                    setDropTargetId(null);
+                  }}
+                  className={cn(
+                    "flex items-center gap-2 px-3 py-2 text-sm",
+                    pref.fade && "opacity-60",
+                    dropTargetId === p.playerId && dragId !== p.playerId &&
+                      "border-t-2 border-t-primary",
+                    dragId === p.playerId && "opacity-40",
+                  )}
+                >
+                  <GripVertical
+                    className={cn(
+                      "h-4 w-4 shrink-0 text-muted-foreground/50",
+                      dndEnabled ? "cursor-grab" : "opacity-30",
+                    )}
+                  />
+                  <span className="w-10 shrink-0 font-mono font-bold text-right">
+                    {effective}
+                  </span>
+                  <span className="w-12 shrink-0 text-xs font-mono text-muted-foreground text-right">
+                    {delta > 0 ? (
+                      <span className="text-success">▲{delta}</span>
+                    ) : delta < 0 ? (
+                      <span className="text-destructive">▼{-delta}</span>
+                    ) : (
+                      "—"
+                    )}
+                  </span>
+                  <div className="flex-1 min-w-0 flex items-baseline gap-2">
+                    <span className="font-bold truncate">{p.name}</span>
+                    <span className={`text-xs font-bold uppercase shrink-0 text-pos-${p.position.toLowerCase()}`}>
+                      {p.position}
+                    </span>
+                    <span className="text-xs text-muted-foreground shrink-0">
+                      {p.nflTeam} · ADP {p.adp}
+                    </span>
+                  </div>
+                  <select
+                    data-testid={`profile-tier-${p.playerId}`}
+                    className="h-7 rounded-md border border-border bg-background px-1 text-xs shrink-0"
+                    value={pref.tier ?? ""}
+                    onChange={(e) =>
+                      setPlayerPreference(p.playerId, {
+                        tier: e.target.value ? Number(e.target.value) : undefined,
+                      })
+                    }
+                  >
+                    <option value="">Tier</option>
+                    {TIER_OPTIONS.map((t) => (
+                      <option key={t} value={t}>
+                        Tier {t}
+                      </option>
+                    ))}
+                  </select>
+                  <button
+                    data-testid={`profile-favorite-${p.playerId}`}
+                    title="Favorite"
+                    onClick={() =>
+                      setPlayerPreference(p.playerId, {
+                        favorite: !pref.favorite || undefined,
+                        fade: pref.favorite ? pref.fade : undefined,
+                      })
+                    }
+                    className="shrink-0 p-1"
+                  >
+                    <Star
+                      className={cn(
+                        "h-4 w-4",
+                        pref.favorite
+                          ? "fill-primary text-primary"
+                          : "text-muted-foreground/50 hover:text-foreground",
+                      )}
+                    />
+                  </button>
+                  <button
+                    data-testid={`profile-fade-${p.playerId}`}
+                    title="Fade"
+                    onClick={() =>
+                      setPlayerPreference(p.playerId, {
+                        fade: !pref.fade || undefined,
+                        favorite: pref.fade ? pref.favorite : undefined,
+                      })
+                    }
+                    className="shrink-0 p-1"
+                  >
+                    <TrendingDown
+                      className={cn(
+                        "h-4 w-4",
+                        pref.fade
+                          ? "text-destructive"
+                          : "text-muted-foreground/50 hover:text-foreground",
+                      )}
+                    />
+                  </button>
+                  <input
+                    data-testid={`profile-note-${p.playerId}`}
+                    className="w-40 h-7 rounded-md border border-border bg-background px-2 text-xs shrink-0 hidden md:block"
+                    placeholder="Note..."
+                    defaultValue={pref.note ?? ""}
+                    onChange={(e) => (noteRef.current[p.playerId] = e.target.value)}
+                    onBlur={() => {
+                      const v = noteRef.current[p.playerId];
+                      if (v !== undefined)
+                        setPlayerPreference(p.playerId, {
+                          note: v.trim() || undefined,
+                        });
+                    }}
+                  />
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      </main>
+    </div>
+  );
+}

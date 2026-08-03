@@ -1,0 +1,399 @@
+We are building User Draft Profiles and the Market Data Layer.
+
+IMPORTANT
+
+This is a major architecture milestone.
+
+Do NOT modify the existing engine logic.
+
+Instead, introduce new data layers that existing engines can consume.
+
+The goal is to separate:
+
+1. Market data
+2. League provider data
+3. User preferences
+
+==========================================================
+PART 1
+MARKET DATA LAYER
+==========================================================
+
+Create a Market Data layer.
+
+The application should no longer assume there is one universal ADP or projection source.
+
+Create:
+
+src/lib/market/
+
+marketDataProvider.ts
+
+marketModels.ts
+
+marketRegistry.ts
+
+==========================================================
+MARKET PROVIDERS
+==========================================================
+
+Support providers:
+
+DraftIQu Default
+
+Sleeper
+
+ESPN
+
+Yahoo
+
+Future:
+
+Underdog
+
+FFPC
+
+Every provider should expose:
+
+Player ID
+
+Player Name
+
+Platform ADP
+
+Platform Projection
+
+Last Updated
+
+League Format
+
+Examples:
+
+Standard
+
+Half PPR
+
+Full PPR
+
+Superflex
+
+Future providers should plug in without changing engine logic.
+
+==========================================================
+MARKET DATA RESOLUTION
+==========================================================
+
+Create a Market Data Resolver.
+
+Priority order:
+
+1.
+
+If a linked league exists:
+
+Use that platform's ADP and projections.
+
+Examples:
+
+Sleeper league
+
+↓
+
+Sleeper ADP
+
+Sleeper projections
+
+ESPN league
+
+↓
+
+ESPN ADP
+
+ESPN projections
+
+----------------------------------------------------------
+
+2.
+
+If NO linked league exists:
+
+Allow the user to manually select:
+
+Platform
+
+League Format
+
+Use the stored DraftIQu market data for that platform.
+
+Example:
+
+Yahoo
+
+Half PPR
+
+↓
+
+Yahoo Half PPR ADP
+
+Yahoo Half PPR projections
+
+----------------------------------------------------------
+
+3.
+
+If no platform is selected:
+
+Use DraftIQu Default.
+
+==========================================================
+ADMIN MARKET DATA
+==========================================================
+
+Create a developer/admin-only interface.
+
+Purpose:
+
+Update market data every few days.
+
+Support:
+
+Import CSV
+
+Replace existing records
+
+Preview changes
+
+Show:
+
+Provider
+
+League Format
+
+Player Count
+
+Last Updated
+
+Validation
+
+The interface should never be exposed to normal users.
+
+==========================================================
+PART 2
+USER DRAFT PROFILE
+==========================================================
+
+Create a reusable User Draft Profile.
+
+Every profile stores:
+
+Personal Rankings
+
+Personal Tiers
+
+Favorite Players
+
+Faded Players
+
+Future:
+
+Projection Overrides
+
+Notes
+
+Draft Strategy
+
+This profile should be reusable across every DraftIQu tool.
+
+==========================================================
+PLAYER PREFERENCES
+==========================================================
+
+Every player should support:
+
+Overall Rank Override
+
+Tier Override
+
+Favorite
+
+Fade
+
+Optional Note
+
+Do NOT edit projections yet.
+
+==========================================================
+DECISION ENGINE
+==========================================================
+
+Add a new Decision component:
+
+User Preference Score
+
+This should be entirely configurable.
+
+Suggested inputs:
+
+Ranking adjustment
+
+Tier adjustment
+
+Favorite bonus
+
+Fade penalty
+
+Do NOT override the engine.
+
+User preferences should influence recommendations rather than replace them.
+
+==========================================================
+STRICTNESS
+==========================================================
+
+Add a User Preference Strength slider.
+
+Options:
+
+Off
+
+Light
+
+Balanced
+
+Strong
+
+Absolute
+
+The slider should control the weight of User Preference Score.
+
+Example:
+
+Off
+
+Ignore preferences.
+
+Light
+
+Break close decisions.
+
+Balanced
+
+Noticeably influence recommendations.
+
+Strong
+
+Usually follow user preferences.
+
+Absolute
+
+Behave as a personalized cheat sheet.
+
+==========================================================
+USER INTERFACE
+==========================================================
+
+Create a new Draft Profile page.
+
+Users should be able to:
+
+Search players.
+
+Adjust rankings via drag-and-drop.
+
+Assign tiers.
+
+Star favorites.
+
+Mark fades.
+
+Add notes.
+
+Changes should immediately update the User Draft Profile.
+
+==========================================================
+RECOMMENDATION PANEL
+==========================================================
+
+When user preferences affect a recommendation, surface that information.
+
+Examples:
+
+⭐ One of your favorite players.
+
+▲ Ranked 7 spots above consensus.
+
+▼ You have faded this player.
+
+Tier 2.
+
+If DraftIQu recommends against the user's rankings, acknowledge it.
+
+Example:
+
+DraftIQu Recommendation
+
+James Cook
+
+Your Rankings
+
+Joe Mixon
+
+Reason:
+
+James Cook has only a 14% chance of reaching your next pick.
+
+Joe Mixon has a 79% chance.
+
+==========================================================
+ARCHITECTURE
+==========================================================
+
+The Decision Engine should consume:
+
+Market Data Resolver
+
+User Draft Profile
+
+without knowing where either originated.
+
+The Simulation Engine should continue using market ADP only.
+
+User preferences must NEVER affect CPU drafting.
+
+==========================================================
+DO NOT BUILD
+==========================================================
+
+Do not edit player projections yet.
+
+Do not build projection override UI.
+
+Do not modify Simulation Engine behavior.
+
+Do not change Forecast Engine calculations.
+
+Do not expose admin tools to normal users.
+
+==========================================================
+SUCCESS CRITERIA
+==========================================================
+
+DraftIQu should now support:
+
+Different ADPs and projections by platform.
+
+Automatic platform selection when leagues are linked.
+
+Manual platform selection when leagues are not linked.
+
+Persistent user rankings.
+
+Persistent tiers.
+
+Favorites.
+
+Fades.
+
+A configurable Decision Engine that respects user preferences while preserving objective recommendations.
+
+The architecture should be ready for future projection editing without requiring further refactoring.

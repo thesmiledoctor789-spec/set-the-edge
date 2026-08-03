@@ -4,6 +4,8 @@ import App from "./App";
 import SimulationLab from "./pages/SimulationLab";
 import DraftForecastLab from "./pages/DraftForecastLab";
 import DecisionLab from "./pages/DecisionLab";
+import DraftProfilePage from "./pages/DraftProfilePage";
+import AdminMarketData from "./pages/AdminMarketData";
 import "./index.css";
 
 const base = import.meta.env.BASE_URL.replace(/\/$/, "");
@@ -17,6 +19,12 @@ createRoot(document.getElementById("root")!).render(
       <Route path="/forecast" component={DraftForecastLab} />
       {/* Developer-only tool for the Decision Engine. */}
       <Route path="/decisions" component={DecisionLab} />
+      {/* User Draft Profile — rankings, tiers, favorites, fades. */}
+      <Route path="/profile" component={DraftProfilePage} />
+      {/* Developer/admin-only market data importer — dev builds only. */}
+      {import.meta.env.DEV && (
+        <Route path="/admin/market" component={AdminMarketData} />
+      )}
       <Route component={App} />
     </Switch>
   </Router>,

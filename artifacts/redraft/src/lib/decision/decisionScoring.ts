@@ -14,6 +14,7 @@ import {
   defaultMarketBehaviorConfig,
 } from "@/lib/simulation/marketBehaviorEngine";
 import type { DecisionConfig } from "./decisionConfig";
+import type { UserDraftProfile } from "@/lib/profile/draftProfileModels";
 
 const clamp01 = (x: number) => Math.min(1, Math.max(0, x));
 
@@ -247,4 +248,70 @@ export function marketPressureScore(
   return clamp01(
     (earliness * earlinessWeighted + demand * opponentDemand) / total,
   );
+}
+
+// ── User Preference Score ──────────────────────────────────────────────────────
+// The User Draft Profile's signals blended under a configurable mix. Every
+// sub-signal is neutral at 0.5 so players the user has no opinion about
+// are unaffected. Preferences INFLUENCE recommendations — the component
+// never overrides the engine; the strength slider only scales its outer
+// weight.
+
+/** How many user-rank spots behind their best available pick it takes for
+ *  the rank signal to fully fade. */
+const RANK_DELTA_SPAN = 24;
+/** Tiers at or past this count as fully faded tier signal. */
+const TIER_SPAN = 10;
+
+export function buildUserPreferenceScorer(
+  draft: Draft,
+  profile: UserDraftProfile | null | undefined,
+  config: DecisionConfig,
+): (playerId: string) => number {
+  const mix = config.userPreferenceMix;
+  if (!profile || Object.keys(profile.players).length === 0) {
+    return () => 0.5;
+  }
+
+  // The rank signal is ORDINAL: the user's best-ranked AVAILABLE player
+  // scores 1.0 and the signal fades over RANK_DELTA_SPAN spots of their
+  // own ranking — a cheat sheet is about the user's order, not about how
+  // far it deviates from consensus.
+  let minUserRank = Infinity;
+  for (const p of draft.availablePlayers) {
+    const r = profile.players[p.playerId]?.rankOverride;
+    if (r !== undefined && r < minUserRank) minUserRank = r;
+  }
+
+  return (playerId) => {
+    const pref = profile.players[playerId];
+    if (!pref) return 0.5;
+
+    // Blend ONLY the signals the user actually set — unset signals are
+    // absent, not averaged in as neutral, so a lone fade or favorite is
+    // never diluted to near-neutrality.
+    let num = 0;
+    let den = 0;
+    if (pref.rankOverride !== undefined && Number.isFinite(minUserRank)) {
+      num +=
+        mix.rank *
+        clamp01(1 - (pref.rankOverride - minUserRank) / RANK_DELTA_SPAN);
+      den += mix.rank;
+    }
+    if (pref.tier !== undefined) {
+      num += mix.tier * clamp01(1 - (pref.tier - 1) / TIER_SPAN);
+      den += mix.tier;
+    }
+    if (pref.favorite) {
+      // Slightly below a #1 rank so an explicit top ranking always beats
+      // a bare star in cheat-sheet (absolute) mode.
+      num += mix.favorite * 0.9;
+      den += mix.favorite;
+    }
+    if (pref.fade) {
+      num += mix.fade * 0;
+      den += mix.fade;
+    }
+    return den > 0 ? clamp01(num / den) : 0.5;
+  };
 }

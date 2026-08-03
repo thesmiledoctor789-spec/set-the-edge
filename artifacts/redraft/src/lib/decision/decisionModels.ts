@@ -16,6 +16,7 @@ export type DecisionComponentKey =
   | "forecast"
   | "rosterFit"
   | "marketPressure"
+  | "userPreference"
   | (string & {});
 
 /** One scored component of an evaluation. */
