@@ -3,7 +3,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { build as esbuild } from "esbuild";
 import esbuildPluginPino from "esbuild-plugin-pino";
-import { rm, copyFile } from "node:fs/promises";
+import { rm, copyFile, cp } from "node:fs/promises";
 
 // Plugins (e.g. 'esbuild-plugin-pino') may use `require` to resolve dependencies
 globalThis.require = createRequire(import.meta.url);
@@ -150,7 +150,20 @@ async function copyDataFiles() {
   }
 }
 
-buildAll().then(copyDataFiles).catch((err) => {
+async function copyStripeMigrations() {
+  // stripe-replit-sync is bundled into dist/index.mjs, so at runtime its
+  // runMigrations() resolves `./migrations` relative to dist/. Without this
+  // copy, migrations are silently skipped ("directory not found") and the
+  // stripe schema stays empty in production.
+  const require2 = createRequire(import.meta.url);
+  const pkgEntry = require2.resolve("stripe-replit-sync");
+  const migrationsSrc = path.resolve(path.dirname(pkgEntry), "migrations");
+  const migrationsDest = path.resolve(artifactDir, "dist", "migrations");
+  await cp(migrationsSrc, migrationsDest, { recursive: true });
+  console.log("✓ Copied stripe-replit-sync migrations to dist/migrations");
+}
+
+buildAll().then(copyDataFiles).then(copyStripeMigrations).catch((err) => {
   console.error(err);
   process.exit(1);
 });

@@ -6,6 +6,8 @@ description: Non-obvious behaviors of the Stripe Replit connector and stripe-rep
 - The Replit Stripe connector's settings payload uses keys `secret` and `publishable` (NOT `secret_key`/`publishable_key` as some skill templates show). Read `settings.secret ?? settings.secret_key` defensively.
 - `stripeSync.syncBackfill()` with no args syncs NOTHING and resolves to `{}`. You must pass `{ object: "all" }` to backfill products/prices/customers/subscriptions.
 - `runMigrations({ databaseUrl })` takes no `schema` option; it creates the `stripe` schema itself.
+- If the server is bundled (esbuild), runMigrations resolves `./migrations` relative to the bundle's dist dir and SILENTLY skips when missing — result: `stripe` schema exists but has zero tables in production. Fix: build step must copy the package's `dist/migrations` folder into the app's `dist/migrations`.
+- The Stripe connector serves per-environment keys: dev container gets the development (test-mode) key; the deployment identity fetches the production (live) key. Live-mode data/webhooks can only be verified against the published app, not from the workspace.
 - **Why:** these mismatches fail silently (empty synced tables, spurious "not connected" errors) and are hard to diagnose.
 - **How to apply:** any time wiring Stripe via the Replit connector + stripe-replit-sync in this project.
 
