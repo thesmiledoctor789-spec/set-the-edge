@@ -264,7 +264,7 @@ router.get("/", requireAuth, requireAdmin, async (_req, res) => {
     const { rows } = await pool.query(
       `SELECT f.id, f.clerk_user_id, f.email, f.message, f.rating, f.category,
               f.page, f.browser, f.app_version, f.screenshot_url, f.submitted_at,
-              u.first_name, u.last_name
+              f.reviewed, u.first_name, u.last_name
        FROM feedback f
        LEFT JOIN users u ON u.clerk_user_id = f.clerk_user_id
        ORDER BY f.submitted_at DESC`
@@ -273,6 +273,30 @@ router.get("/", requireAuth, requireAdmin, async (_req, res) => {
   } catch (err) {
     console.error("[feedback] GET error:", err);
     res.status(500).json({ error: "Failed to fetch feedback" });
+  }
+});
+
+// PATCH /api/feedback/:id — update triage state (admin only). Currently just
+// the reviewed flag.
+router.patch("/:id", requireAuth, requireAdmin, async (req, res) => {
+  try {
+    const id = Number(req.params.id);
+    if (!Number.isInteger(id) || id <= 0) {
+      return res.status(400).json({ error: "Invalid feedback id" });
+    }
+    const { reviewed } = req.body ?? {};
+    if (typeof reviewed !== "boolean") {
+      return res.status(400).json({ error: "reviewed must be a boolean" });
+    }
+    const { rowCount } = await pool.query(
+      `UPDATE feedback SET reviewed = $1 WHERE id = $2`,
+      [reviewed, id]
+    );
+    if (rowCount === 0) return res.status(404).json({ error: "Feedback not found" });
+    return res.json({ ok: true });
+  } catch (err) {
+    console.error("[feedback] PATCH error:", err);
+    return res.status(500).json({ error: "Failed to update feedback" });
   }
 });
 
