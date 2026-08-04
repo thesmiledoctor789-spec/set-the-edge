@@ -32,7 +32,7 @@ const TOOLS: Tool[] = [
     description: "Season-long redraft guidance with live pick recommendations tuned for head-to-head and points leagues.",
     icon: ClipboardList,
     href: "/redraft/",
-    available: false,
+    available: true,
   },
   {
     name: "Vegas Value",
