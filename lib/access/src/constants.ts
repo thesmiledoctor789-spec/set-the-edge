@@ -15,8 +15,8 @@ export const URLS = {
 } as const;
 
 export const PRICING = {
-  monthly: { label: "$12.99", amount: 1299, per: "month" },
-  annual: { label: "$69.99", amount: 6999, per: "year" },
+  monthly: { label: "$12", amount: 1200, per: "month" },
+  annual: { label: "$60", amount: 6000, per: "year" },
 } as const;
 
 /** Premium capabilities (free plan is otherwise unlimited). */

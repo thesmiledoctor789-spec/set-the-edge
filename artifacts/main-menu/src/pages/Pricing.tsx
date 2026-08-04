@@ -84,7 +84,7 @@ export function Pricing() {
         </div>
       )}
 
-      {(!isSignedIn || isFree) && !showFounderOffer && (
+      {(!isSignedIn || isFree) && (
         <div className="flex justify-center mb-12">
           <div className="flex items-center rounded-full border border-border/50 bg-secondary/30 p-1">
             <button
@@ -148,11 +148,11 @@ export function Pricing() {
           
           <div className="mt-6 mb-8 flex flex-col">
             <div className="flex items-baseline text-5xl font-extrabold">
-              {billingCycle === "annual" ? "$69.99" : "$12.99"}
+              {billingCycle === "annual" ? "$60" : "$12"}
               <span className="ml-1 text-xl font-medium text-muted-foreground">/{billingCycle === "annual" ? "yr" : "mo"}</span>
             </div>
             {billingCycle === "annual" && (
-              <span className="text-sm font-medium text-primary mt-1">Works out to ~$5.83 / mo</span>
+              <span className="text-sm font-medium text-primary mt-1">Works out to $5 / mo</span>
             )}
           </div>
 

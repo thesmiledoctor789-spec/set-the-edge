@@ -38,7 +38,7 @@ export function FAQ() {
         <section className="rounded-2xl border border-border/50 bg-secondary/10 p-6 sm:p-8">
           <h3 className="text-xl font-bold text-foreground mb-3">How does billing work?</h3>
           <p className="text-muted-foreground leading-relaxed">
-            Premium subscriptions are processed securely via Stripe. You can choose between a monthly plan ($12.99/mo) or our annual plan ($69.99/yr). You can manage your subscription, update payment methods, or cancel at any time through the <a href={URLS.account} className="text-primary hover:underline">Account dashboard</a>.
+            Premium subscriptions are processed securely via Stripe. You can choose between a monthly plan ($12/mo) or our annual plan ($60/yr). You can manage your subscription, update payment methods, or cancel at any time through the <a href={URLS.account} className="text-primary hover:underline">Account dashboard</a>.
           </p>
         </section>
 
