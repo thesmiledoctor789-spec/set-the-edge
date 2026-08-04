@@ -1,6 +1,6 @@
 import { Link, useLocation } from "wouter";
 import { BrandLogo, BrandWordmark } from "@workspace/brand";
-import { BetaBadge } from "@workspace/access";
+import { BetaBadge, FeedbackButton } from "@workspace/access";
 import { Button } from "@/components/ui/button";
 import {
   AlertDialog,
@@ -90,6 +90,8 @@ export function Layout({ children }: { children: React.ReactNode }) {
       <main className="flex-1 flex flex-col overflow-hidden relative">
         {children}
       </main>
+      {/* No ClerkProvider in this app — feedback is submitted anonymously. */}
+      <FeedbackButton withAuth={false} />
     </div>
   );
 }

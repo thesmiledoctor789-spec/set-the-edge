@@ -6,6 +6,7 @@ import {
   useQueryClient,
 } from "@tanstack/react-query";
 import { ClerkProvider, useClerk } from "@clerk/react";
+import { FeedbackButton } from "@workspace/access";
 import { publishableKeyFromHost } from "@clerk/react/internal";
 import { shadcn } from "@clerk/themes";
 
@@ -128,6 +129,7 @@ export function AppProviders({ children }: { children: ReactNode }) {
       <QueryClientProvider client={queryClient}>
         <ClerkQueryClientCacheInvalidator />
         {children}
+        <FeedbackButton />
       </QueryClientProvider>
     </ClerkProvider>
   );

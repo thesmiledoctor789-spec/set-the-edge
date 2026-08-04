@@ -1,7 +1,7 @@
 import { useEffect } from "react";
 import { motion } from "framer-motion";
 import { Target, ClipboardList, LineChart, Trophy, Sparkles, ArrowRight, Lock } from "lucide-react";
-import { track, founderWindowOpen } from "@workspace/access";
+import { track, founderWindowOpen, ShareDraftIQu } from "@workspace/access";
 import { FounderModal } from "../components/FounderModal";
 
 type Tool = {
@@ -145,6 +145,15 @@ export function Home() {
         {TOOLS.map((tool) => (
           <ToolCard key={tool.name} tool={tool} />
         ))}
+      </motion.div>
+
+      <motion.div
+        initial={{ opacity: 0, y: 12 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.35, delay: 0.1 }}
+        className="mt-10"
+      >
+        <ShareDraftIQu />
       </motion.div>
     </div>
   );

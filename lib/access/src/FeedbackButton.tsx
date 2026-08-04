@@ -1,0 +1,260 @@
+import { useEffect, useState } from "react";
+import { useAuth, useUser } from "@clerk/react";
+import { track } from "./analytics";
+import { APP_VERSION } from "./constants";
+
+const CATEGORIES = [
+  { value: "general", label: "General Feedback" },
+  { value: "bug", label: "Bug Report" },
+  { value: "suggestion", label: "Suggestion" },
+  { value: "feature", label: "Feature Request" },
+] as const;
+
+type Category = (typeof CATEGORIES)[number]["value"];
+
+interface Identity {
+  isSignedIn: boolean;
+  getToken: () => Promise<string | null>;
+  email: string | null;
+  firstName: string | null;
+  lastName: string | null;
+}
+
+interface FeedbackButtonProps {
+  /** Tailwind position classes for the floating trigger (override to avoid app chrome). */
+  buttonClassName?: string;
+  /** Set false in apps that don't mount a ClerkProvider — submissions are anonymous. */
+  withAuth?: boolean;
+}
+
+/**
+ * Shared floating Feedback button + modal. Mounted once per app so every
+ * DraftIQu tool (and future tools) inherits the same feedback entry point.
+ * Signed-in submissions are attributed; logged-out visitors submit anonymously.
+ */
+export function FeedbackButton({ buttonClassName, withAuth = true }: FeedbackButtonProps = {}) {
+  if (withAuth) return <ClerkFeedbackButton buttonClassName={buttonClassName} />;
+  return <FeedbackCore buttonClassName={buttonClassName} identity={null} />;
+}
+
+function ClerkFeedbackButton({ buttonClassName }: { buttonClassName?: string }) {
+  const { getToken, isSignedIn } = useAuth();
+  const { user } = useUser();
+  return (
+    <FeedbackCore
+      buttonClassName={buttonClassName}
+      identity={{
+        isSignedIn: !!isSignedIn,
+        getToken,
+        email: user?.primaryEmailAddress?.emailAddress ?? null,
+        firstName: user?.firstName ?? null,
+        lastName: user?.lastName ?? null,
+      }}
+    />
+  );
+}
+
+function FeedbackCore({
+  buttonClassName = "bottom-4 right-4",
+  identity,
+}: {
+  buttonClassName?: string;
+  identity: Identity | null;
+}) {
+  const [open, setOpen] = useState(false);
+  const [rating, setRating] = useState(0);
+  const [hoverRating, setHoverRating] = useState(0);
+  const [category, setCategory] = useState<Category>("general");
+  const [message, setMessage] = useState("");
+  const [status, setStatus] = useState<"idle" | "sending" | "sent" | "error">("idle");
+  const [errorText, setErrorText] = useState("");
+  const isSignedIn = !!identity?.isSignedIn;
+
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setOpen(false);
+    };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [open]);
+
+  function reset() {
+    setRating(0);
+    setCategory("general");
+    setMessage("");
+    setStatus("idle");
+    setErrorText("");
+  }
+
+  async function submit() {
+    if (!message.trim()) {
+      setErrorText("Add a comment before sending.");
+      return;
+    }
+    setStatus("sending");
+    setErrorText("");
+    try {
+      const headers: Record<string, string> = { "Content-Type": "application/json" };
+      if (isSignedIn && identity) {
+        const token = await identity.getToken();
+        if (token) headers.Authorization = `Bearer ${token}`;
+      }
+      const res = await fetch("/api/feedback", {
+        method: "POST",
+        headers,
+        body: JSON.stringify({
+          message: message.trim(),
+          rating: rating || undefined,
+          category,
+          page: window.location.pathname,
+          browser: navigator.userAgent,
+          version: APP_VERSION,
+          email: identity?.email ?? undefined,
+          firstName: identity?.firstName ?? undefined,
+          lastName: identity?.lastName ?? undefined,
+        }),
+      });
+      if (!res.ok) {
+        const body = await res.json().catch(() => null);
+        throw new Error(body?.error ?? "Could not send feedback");
+      }
+      track("feedback_submitted", { category, rating: rating || null });
+      setStatus("sent");
+    } catch (err: any) {
+      setStatus("error");
+      setErrorText(err?.message ?? "Could not send feedback. Try again.");
+    }
+  }
+
+  return (
+    <>
+      <button
+        onClick={() => {
+          reset();
+          setOpen(true);
+        }}
+        className={`fixed ${buttonClassName} z-[90] rounded-full border border-border/60 bg-background/95 px-4 py-2 text-sm font-semibold text-foreground shadow-lg backdrop-blur transition-colors hover:bg-secondary/60`}
+        aria-label="Send feedback"
+      >
+        Feedback
+      </button>
+
+      {open && (
+        <div
+          className="fixed inset-0 z-[100] flex items-center justify-center p-4"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Send feedback"
+        >
+          <div
+            className="absolute inset-0 bg-black/70 backdrop-blur-sm"
+            onClick={() => setOpen(false)}
+          />
+          <div className="relative w-full max-w-md rounded-2xl border border-border/60 bg-background p-6 shadow-2xl">
+            {status === "sent" ? (
+              <div className="text-center">
+                <h2 className="font-display text-xl font-extrabold text-foreground">
+                  Thanks for helping improve DraftIQu.
+                </h2>
+                <p className="mt-2 text-sm text-muted-foreground">
+                  Every suggestion helps shape future releases.
+                </p>
+                <button
+                  onClick={() => setOpen(false)}
+                  className="mt-6 w-full rounded-lg bg-primary px-4 py-2.5 text-sm font-bold text-background transition-colors hover:bg-primary/90"
+                >
+                  Close
+                </button>
+              </div>
+            ) : (
+              <>
+                <h2 className="font-display text-xl font-extrabold text-foreground">Feedback</h2>
+                {!isSignedIn && (
+                  <p className="mt-1 text-xs text-muted-foreground">
+                    You're not signed in, so this is sent anonymously.
+                  </p>
+                )}
+
+                <div className="mt-4">
+                  <label className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                    Overall rating
+                  </label>
+                  <div className="mt-1 flex gap-1">
+                    {[1, 2, 3, 4, 5].map((n) => (
+                      <button
+                        key={n}
+                        onClick={() => setRating(n === rating ? 0 : n)}
+                        onMouseEnter={() => setHoverRating(n)}
+                        onMouseLeave={() => setHoverRating(0)}
+                        className={`text-2xl leading-none transition-colors ${
+                          n <= (hoverRating || rating) ? "text-primary" : "text-muted-foreground/40"
+                        }`}
+                        aria-label={`${n} star${n > 1 ? "s" : ""}`}
+                      >
+                        ★
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="mt-4">
+                  <label className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                    Category
+                  </label>
+                  <div className="mt-1 grid grid-cols-2 gap-2">
+                    {CATEGORIES.map((c) => (
+                      <button
+                        key={c.value}
+                        onClick={() => setCategory(c.value)}
+                        className={`rounded-lg border px-3 py-2 text-xs font-medium transition-colors ${
+                          category === c.value
+                            ? "border-primary bg-primary/15 text-primary"
+                            : "border-border/60 text-muted-foreground hover:bg-secondary/40"
+                        }`}
+                      >
+                        {c.label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="mt-4">
+                  <label className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                    Comments
+                  </label>
+                  <textarea
+                    value={message}
+                    onChange={(e) => setMessage(e.target.value)}
+                    rows={4}
+                    maxLength={5000}
+                    placeholder="What's working? What's broken? What should we build?"
+                    className="mt-1 w-full rounded-lg border border-border/60 bg-background p-3 text-sm text-foreground outline-none focus:border-primary"
+                  />
+                </div>
+
+                {errorText && <p className="mt-2 text-sm text-red-500">{errorText}</p>}
+
+                <div className="mt-4 flex gap-2">
+                  <button
+                    onClick={submit}
+                    disabled={status === "sending"}
+                    className="flex-1 rounded-lg bg-primary px-4 py-2.5 text-sm font-bold text-background transition-colors hover:bg-primary/90 disabled:opacity-60"
+                  >
+                    {status === "sending" ? "Sending…" : "Send feedback"}
+                  </button>
+                  <button
+                    onClick={() => setOpen(false)}
+                    className="rounded-lg border border-border/60 px-4 py-2.5 text-sm font-medium text-muted-foreground transition-colors hover:bg-secondary/40"
+                  >
+                    Cancel
+                  </button>
+                </div>
+              </>
+            )}
+          </div>
+        </div>
+      )}
+    </>
+  );
+}

@@ -1,11 +1,19 @@
-import { ReactNode } from "react";
+import { ReactNode, useEffect } from "react";
 import { Link } from "wouter";
 import { useUser } from "@clerk/react";
 import { User } from "lucide-react";
 import { BrandLogo, BrandWordmark } from "@workspace/brand";
-import { FounderCountdown, BetaBadge } from "@workspace/access";
+import {
+  FounderCountdown,
+  BetaBadge,
+  FeedbackButton,
+  trackReferralLanding,
+} from "@workspace/access";
 
 export function Layout({ children }: { children: ReactNode }) {
+  useEffect(() => {
+    trackReferralLanding();
+  }, []);
   const { user, isSignedIn } = useUser();
   const initial = isSignedIn
     ? (user?.firstName?.[0] ?? user?.primaryEmailAddress?.emailAddress?.[0] ?? "?").toUpperCase()
@@ -61,6 +69,8 @@ export function Layout({ children }: { children: ReactNode }) {
       </header>
       
       <main className="flex-1 w-full flex flex-col">{children}</main>
+
+      <FeedbackButton />
       
       <footer className="border-t border-border/50 py-8 text-center text-sm text-muted-foreground">
         <div className="flex items-center justify-center gap-6">

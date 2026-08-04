@@ -40,6 +40,34 @@ export async function initAppDb(): Promise<void> {
 
       CREATE INDEX IF NOT EXISTS idx_analytics_events_event_created
         ON analytics_events (event, created_at);
+
+      CREATE TABLE IF NOT EXISTS feedback (
+        id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+        clerk_user_id TEXT,
+        email TEXT,
+        message TEXT NOT NULL,
+        submitted_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+      );
+
+      ALTER TABLE feedback ADD COLUMN IF NOT EXISTS rating SMALLINT;
+      ALTER TABLE feedback ADD COLUMN IF NOT EXISTS category TEXT;
+      ALTER TABLE feedback ADD COLUMN IF NOT EXISTS page TEXT;
+      ALTER TABLE feedback ADD COLUMN IF NOT EXISTS browser TEXT;
+      ALTER TABLE feedback ADD COLUMN IF NOT EXISTS app_version TEXT;
+      ALTER TABLE feedback ALTER COLUMN clerk_user_id DROP NOT NULL;
+
+      CREATE TABLE IF NOT EXISTS email_campaigns (
+        id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+        subject TEXT NOT NULL,
+        body_html TEXT NOT NULL,
+        audience TEXT NOT NULL,
+        status TEXT NOT NULL DEFAULT 'draft',
+        recipient_count INT NOT NULL DEFAULT 0,
+        sent_count INT NOT NULL DEFAULT 0,
+        error TEXT,
+        created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+        sent_at TIMESTAMPTZ
+      );
     `);
     logger.info("App schema migration complete");
   } finally {

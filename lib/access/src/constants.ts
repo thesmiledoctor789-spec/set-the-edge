@@ -5,6 +5,9 @@ export function founderWindowOpen(now: Date = new Date()): boolean {
   return now.getTime() < FOUNDER_DEADLINE.getTime();
 }
 
+/** App version reported with feedback submissions. */
+export const APP_VERSION = "1.0.0-beta";
+
 /** Marketing/auth URLs shared across all DraftIQu apps (absolute paths). */
 export const URLS = {
   home: "/",

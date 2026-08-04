@@ -6,6 +6,7 @@ import feedbackRouter from "./feedback";
 import seasonWinOddsRouter from "./seasonWinOdds";
 import meRouter from "./me";
 import billingRouter from "./billing";
+import adminEmailRouter from "./adminEmail";
 
 const router: IRouter = Router();
 
@@ -15,6 +16,7 @@ router.use("/billing", billingRouter);
 router.use("/draft", draftRouter);
 router.use("/user/drafts", userDraftsRouter);
 router.use("/feedback", feedbackRouter);
+router.use("/admin/email", adminEmailRouter);
 router.use("/season-win-odds", seasonWinOddsRouter);
 
 export default router;

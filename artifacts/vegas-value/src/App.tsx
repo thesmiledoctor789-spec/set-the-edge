@@ -1,5 +1,6 @@
 import { LineChart, ArrowLeft } from "lucide-react";
 import { BrandLogo, BrandWordmark } from "@workspace/brand";
+import { FeedbackButton } from "@workspace/access";
 
 function App() {
   return (
@@ -41,6 +42,8 @@ function App() {
           Back to all tools
         </a>
       </main>
+
+      <FeedbackButton />
     </div>
   );
 }
