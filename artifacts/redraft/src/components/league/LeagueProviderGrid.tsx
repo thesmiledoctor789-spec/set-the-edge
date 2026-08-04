@@ -1,7 +1,9 @@
 import { cn } from "@/lib/utils";
 import { Settings, Lock } from "lucide-react";
+import sleeperLogo from "@/assets/sleeper-logo.jpg";
+import espnLogo from "@/assets/espn-logo.png";
 
-export type Provider = "sleeper" | "espn" | "yahoo" | "manual";
+export type Provider = "sleeper" | "espn" | "manual";
 
 interface LeagueProviderGridProps {
   selectedProvider: Provider | null;
@@ -14,31 +16,26 @@ export function LeagueProviderGrid({ selectedProvider, onSelectProvider }: Leagu
       id: "sleeper" as const,
       name: "Sleeper",
       comingSoon: false,
-      color: "bg-[#00ceb8]/10 border-[#00ceb8]/30 text-[#00ceb8]",
+      logo: sleeperLogo,
+      logoClass: "rounded-xl",
     },
     {
       id: "espn" as const,
       name: "ESPN",
       comingSoon: false,
-      color: "bg-[#dd0000]/10 border-[#dd0000]/30 text-[#dd0000]",
-    },
-    {
-      id: "yahoo" as const,
-      name: "Yahoo!",
-      comingSoon: false,
-      color: "bg-[#400090]/10 border-[#400090]/30 text-[#9070f0]",
+      logo: espnLogo,
+      logoClass: "w-16 object-contain",
     },
     {
       id: "manual" as const,
       name: "Manual Setup",
       comingSoon: false,
-      color: "bg-primary/10 border-primary/30 text-primary",
       icon: <Settings className="h-6 w-6 mb-2" />,
     },
   ];
 
   return (
-    <div className="grid grid-cols-2 md:grid-cols-4 gap-4 w-full">
+    <div className="grid grid-cols-2 md:grid-cols-3 gap-4 w-full">
       {providers.map((p) => {
         const isSelected = selectedProvider === p.id;
         
@@ -65,16 +62,15 @@ export function LeagueProviderGrid({ selectedProvider, onSelectProvider }: Leagu
               </div>
             )}
             
-            {p.icon ? (
+            {"logo" in p && p.logo ? (
+              <img
+                src={p.logo}
+                alt={`${p.name} logo`}
+                className={cn("h-10 w-10 mb-2", p.logoClass)}
+              />
+            ) : (
               <div className={cn("mb-1 transition-colors", isSelected ? "text-primary" : "text-muted-foreground")}>
                 {p.icon}
-              </div>
-            ) : (
-              <div className={cn(
-                "h-10 w-10 mb-2 rounded-full flex items-center justify-center text-lg font-bold font-display",
-                p.comingSoon ? "bg-muted text-muted-foreground" : p.color
-              )}>
-                {p.name.charAt(0)}
               </div>
             )}
             
