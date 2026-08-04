@@ -53,7 +53,7 @@ router.get("/config", async (_req, res) => {
       `SELECT pr.id, pr.unit_amount, pr.currency, pr.recurring->>'interval' AS interval
        FROM stripe.prices pr
        JOIN stripe.products p ON p.id = pr.product
-       WHERE p.name = $1 AND pr.active = true AND p.active = true`,
+       WHERE p.name LIKE $1 || '%' AND pr.active = true AND p.active = true`,
       [PREMIUM_PRODUCT_NAME],
     );
     const monthly = rows.find((r) => r.interval === "month") ?? null;
@@ -99,7 +99,7 @@ router.post("/checkout", requireAuth, async (req: any, res) => {
     const { rows: priceRows } = await pool.query(
       `SELECT pr.id FROM stripe.prices pr
        JOIN stripe.products p ON p.id = pr.product
-       WHERE pr.id = $1 AND p.name = $2 AND pr.active = true`,
+       WHERE pr.id = $1 AND p.name LIKE $2 || '%' AND pr.active = true`,
       [priceId, PREMIUM_PRODUCT_NAME],
     );
     if (!priceRows.length) {
