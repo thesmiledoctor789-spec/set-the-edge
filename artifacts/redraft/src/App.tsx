@@ -25,7 +25,9 @@ import {
 } from "@/lib/market/marketDataProvider";
 import { syncSleeperMarketData } from "@/lib/live/sleeperMarketData";
 import { syncEspnMarketData } from "@/lib/live/espnMarketData";
+import { syncYahooMarketData } from "@/lib/live/yahooMarketData";
 import { EspnConnectPanel } from "@/components/live/EspnConnectPanel";
+import { YahooConnectPanel } from "@/components/live/YahooConnectPanel";
 import { MarketSourcePanel } from "@/components/league/MarketSourcePanel";
 import { useMarketSelection } from "@/lib/profile/draftProfileStore";
 import { UserRound } from "lucide-react";
@@ -48,9 +50,12 @@ import { buildPlayerMatcher } from "@/lib/live/liveDraftEngine";
 
 function App() {
   const activeLeagueId = useActiveLeagueId();
-  const [provider, setProvider] = useState<Provider | null>(() =>
-    activeLeagueId ? "manual" : null,
-  );
+  const [provider, setProvider] = useState<Provider | null>(() => {
+    // Returning from the Yahoo OAuth redirect re-opens the Yahoo panel.
+    if (new URLSearchParams(window.location.search).get("provider") === "yahoo")
+      return "yahoo";
+    return activeLeagueId ? "manual" : null;
+  });
   const marketSelection = useMarketSelection();
   // Resume the active saved league across visits.
   const [savedLeague, setSavedLeague] = useState<League | null>(
@@ -76,7 +81,9 @@ function App() {
   const linkedPlatform = liveImport
     ? liveImport.provider.id === "espn"
       ? "espn"
-      : "sleeper"
+      : liveImport.provider.id === "yahoo"
+        ? "yahoo"
+        : "sleeper"
     : provider && provider !== "manual"
       ? provider
       : null;
@@ -133,9 +140,17 @@ function App() {
     // leave the existing fallback chain in place.
     const gen = ++marketSyncGenRef.current;
     const isActive = () => marketSyncGenRef.current === gen;
+    const format = formatFromLeague(result.league);
     const sync =
-      result.provider.id === "espn" ? syncEspnMarketData : syncSleeperMarketData;
-    sync(formatFromLeague(result.league), { isActive })
+      result.provider.id === "yahoo"
+        ? syncYahooMarketData(format, {
+            isActive,
+            leagueKey: result.imported.leagueId,
+          })
+        : result.provider.id === "espn"
+          ? syncEspnMarketData(format, { isActive })
+          : syncSleeperMarketData(format, { isActive });
+    sync
       .then(() => {
         if (isActive()) setMarketVersion((v) => v + 1);
       })
@@ -432,6 +447,10 @@ function App() {
 
           {provider === "espn" && !savedLeague && (
             <EspnConnectPanel onImported={handleLiveImported} />
+          )}
+
+          {provider === "yahoo" && !savedLeague && (
+            <YahooConnectPanel onImported={handleLiveImported} />
           )}
 
           {/* Saved League Summary Underneath */}

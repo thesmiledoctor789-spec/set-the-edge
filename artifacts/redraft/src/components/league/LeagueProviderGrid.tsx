@@ -25,7 +25,7 @@ export function LeagueProviderGrid({ selectedProvider, onSelectProvider }: Leagu
     {
       id: "yahoo" as const,
       name: "Yahoo!",
-      comingSoon: true,
+      comingSoon: false,
       color: "bg-[#400090]/10 border-[#400090]/30 text-[#9070f0]",
     },
     {
