@@ -1,0 +1,401 @@
+
+Players
+Quiz
+
+Upgrade
+
+Picture
+2026 Fantasy Football ADP
+Scoring
+PPR
+Format
+Redraft
+QB
+1 QB
+#	Player	Consensus	Sleeper	ESPN	Yahoo	Underdog	FantasyPros
+1	Jahmyr GibbsDET	2.0	1.6	1.0	—	—	3.4
+2	Bijan RobinsonATL	2.4	1.8	2.0	—	—	3.3
+3	Ja'Marr ChaseCIN	3.1	3.4	4.0	—	—	1.8
+4	Puka NacuaLAR	3.7	4.9	3.0	—	—	3.1
+5	Christian McCaffreySF	6.6	5.0	6.0	—	—	8.7
+6	Jaxon Smith-NjigbaSEA	4.9	5.4	5.0	—	—	4.4
+7	Jonathan TaylorIND	8.9	7.7	7.0	—	—	12.1
+8	Amon-Ra St. BrownDET	7.4	8.1	8.0	—	—	6.0
+9	CeeDee LambDAL	9.5	10.6	9.0	—	—	8.8
+10	Justin JeffersonMIN	10.8	12.4	11.0	—	—	9.0
+11	De'Von AchaneMIA	14.5	12.5	10.0	—	—	20.9
+12	James CookBUF	14.6	12.7	12.0	—	—	19.2
+13	Drake LondonATL	13.5	14.1	14.0	—	—	12.4
+14	Ashton JeantyLV	15.8	15.4	15.0	—	—	16.9
+15	Saquon BarkleyPHI	20.2	16.6	19.0	—	—	24.9
+16	Trey McBrideARI	18.3	18.7	17.0	—	—	19.3
+17	Omarion HamptonLAC	20.5	18.8	18.0	—	—	24.6
+18	Chase BrownCIN	19.7	19.0	21.0	—	—	19.0
+19	A.J. BrownNE	20.6	19.4	27.0	—	—	15.4
+20	Jeremiyah LoveARI	29.1	19.7	—	—	—	38.4
+21	Brock BowersLV	21.4	20.2	24.0	—	—	20.1
+22	Rashee RiceKC	19.4	22.7	16.0	—	—	19.5
+23	Kenneth Walker IIIKC	25.0	22.9	22.0	—	—	30.2
+24	George PickensDAL	23.8	23.1	29.0	—	—	19.4
+25	Derrick HenryBAL	27.5	24.6	20.0	—	—	38.0
+26	Nico CollinsHOU	22.2	25.2	25.0	—	—	16.4
+27	Chris OlaveNO	25.3	26.4	28.0	—	—	21.4
+28	Malik NabersNYG	31.6	27.3	32.0	—	—	35.5
+29	Josh JacobsGB	31.6	27.6	23.0	—	—	44.1
+30	Josh AllenBUF	30.0	28.2	36.0	—	—	25.8
+31	Kyren WilliamsLAR	47.8	32.2	69.0	—	—	42.2
+32	Breece HallNYJ	34.3	32.3	30.0	—	—	40.5
+33	Bucky IrvingTB	55.7	34.4	73.0	—	—	59.8
+34	Tee HigginsCIN	49.5	35.5	78.0	—	—	35.1
+35	Travis Etienne Jr.NO	52.0	36.7	70.0	—	—	49.3
+36	Tetairoa McMillanCAR	34.4	37.3	33.0	—	—	32.8
+37	Lamar JacksonBAL	52.8	37.9	88.0	—	—	32.4
+38	Javonte WilliamsDAL	38.5	38.3	31.0	—	—	46.2
+39	Garrett WilsonNYJ	32.3	40.9	26.0	—	—	30.1
+40	Luther Burden IIICHI	57.6	41.1	85.0	—	—	46.8
+41	Colston LovelandCHI	53.3	41.2	81.0	—	—	37.6
+42	Ladd McConkeyLAC	51.3	41.9	76.0	—	—	36.1
+43	Zay FlowersBAL	36.1	43.8	34.0	—	—	30.4
+44	DeVonta SmithPHI	34.6	44.9	35.0	—	—	23.8
+45	Emeka EgbukaTB	52.5	45.8	74.0	—	—	37.6
+46	Jaylen WaddleDEN	54.5	46.2	79.0	—	—	38.2
+47	Davante AdamsLAR	56.8	46.9	75.0	—	—	48.5
+48	TreVeyon HendersonNE	67.4	47.8	91.0	—	—	63.5
+49	Cam SkatteboNYG	57.8	48.7	71.0	—	—	53.6
+50	Tyler WarrenIND	62.0	50.1	82.0	—	—	54.0
+51	Drake MayeNE	59.3	51.2	89.0	—	—	37.7
+52	Jameson WilliamsDET	62.5	51.6	80.0	—	—	55.9
+53	Quinshon JudkinsCLE	62.5	55.0	72.0	—	—	60.6
+54	David MontgomeryHOU	71.5	56.3	95.0	—	—	63.3
+55	Terry McLaurinWSH	58.8	56.6	77.0	—	—	42.8
+56	Joe BurrowCIN	70.0	57.1	108.0	—	—	44.9
+57	Mike EvansSF	73.1	57.8	112.0	—	—	49.6
+58	DJ MooreBUF	66.6	59.3	86.0	—	—	54.6
+59	Jayden DanielsWSH	66.9	62.1	87.0	—	—	51.7
+60	Harold Fannin Jr.CLE	81.4	62.6	106.0	—	—	75.5
+61	Carnell TateTEN	64.2	62.9	—	—	—	65.6
+62	Rome OdunzeCHI	68.9	64.2	84.0	—	—	58.4
+63	D'Andre SwiftCHI	73.4	65.1	94.0	—	—	61.0
+64	Jalen HurtsPHI	71.9	67.2	90.0	—	—	58.4
+65	Tucker KraftGB	95.1	67.3	142.0	—	—	75.9
+66	Christian WatsonGB	79.8	68.4	114.0	—	—	57.0
+67	RJ HarveyDEN	104.2	68.4	150.0	—	—	94.1
+68	Jordyn TysonNO	78.9	69.0	—	—	—	88.8
+69	Brian Thomas Jr.JAX	88.3	69.6	117.0	—	—	78.3
+70	Kyle Pitts Sr.ATL	85.6	71.3	105.0	—	—	80.6
+71	DK MetcalfPIT	85.3	74.4	103.0	—	—	78.5
+72	Jaylen WarrenPIT	95.0	74.8	134.0	—	—	76.2
+73	Chuba HubbardCAR	99.4	74.9	138.0	—	—	85.2
+74	Marvin Harrison Jr.ARI	82.6	75.8	102.0	—	—	70.0
+75	Sam LaPortaDET	89.4	76.4	107.0	—	—	84.8
+76	Makai LemonPHI	88.5	76.6	—	—	—	100.3
+77	Courtland SuttonDEN	86.2	77.9	99.0	—	—	81.6
+78	Michael WilsonARI	95.1	80.2	116.0	—	—	89.0
+79	Jadarian PriceSEA	78.5	80.3	—	—	—	76.7
+80	Jaxson DartNYG	94.9	80.6	111.0	—	—	93.2
+81	Rhamondre StevensonNE	100.2	82.7	135.0	—	—	83.0
+82	Caleb WilliamsCHI	91.7	82.9	124.0	—	—	68.2
+83	Parker WashingtonJAX	92.2	83.2	113.0	—	—	80.3
+84	Alec PierceIND	88.8	83.6	101.0	—	—	81.8
+85	Justin HerbertLAC	94.8	83.7	131.0	—	—	69.6
+86	Tony PollardTEN	88.9	85.6	97.0	—	—	84.2
+87	Jakobi MeyersJAX	103.1	87.6	125.0	—	—	96.6
+88	Rico DowdlePIT	104.2	88.1	136.0	—	—	88.5
+89	Kyle MonangaiCHI	117.8	89.5	161.0	—	—	102.8
+90	Dak PrescottDAL	96.5	90.3	119.0	—	—	80.3
+91	Trevor LawrenceJAX	95.7	92.3	118.0	—	—	76.9
+92	J.K. DobbinsDEN	114.5	92.5	149.0	—	—	102.0
+93	Chris GodwinTB	115.8	92.6	175.0	—	—	80.0
+94	Oronde Gadsden IILAC	211.1	94.7	370.0	—	—	168.5
+95	Dalton KincaidBUF	125.1	97.1	164.0	—	—	114.3
+96	George KittleSF	115.0	97.4	141.0	—	—	106.6
+97	Blake CorumLAR	125.1	98.3	168.0	—	—	109.1
+98	Patrick MahomesKC	110.9	100.1	132.0	—	—	100.6
+99	Jordan AddisonMIN	112.0	100.7	130.0	—	—	105.3
+100	Quentin JohnstonLAC	124.2	102.6	171.0	—	—	99.1
+101	Michael Pittman Jr.PIT	95.2	102.9	100.0	—	—	82.6
+102	Wan'Dale RobinsonTEN	106.0	103.0	126.0	—	—	89.0
+103	Brock PurdySF	106.2	103.5	121.0	—	—	94.1
+104	Jake FergusonDAL	121.7	104.0	151.0	—	—	110.0
+105	Hunter HenryNE	145.0	106.2	165.0	—	—	163.8
+106	Kenneth GainwellTB	114.5	106.9	137.0	—	—	99.7
+107	Travis KelceKC	116.6	107.1	144.0	—	—	98.7
+108	Aaron Jones Sr.MIN	119.5	108.8	139.0	—	—	110.8
+109	Dallas GoedertPHI	124.0	109.1	143.0	—	—	120.0
+110	Mark AndrewsBAL	130.3	110.7	152.0	—	—	128.3
+111	Jacory Croskey-MerrittWSH	135.9	114.9	167.0	—	—	125.7
+112	Matthew StaffordLAR	114.1	115.2	123.0	—	—	104.1
+113	Romeo DoubsNE	140.6	115.3	176.0	—	—	130.5
+114	Jayden ReedGB	127.8	116.0	157.0	—	—	110.4
+115	Isaiah LikelyNYG	134.6	117.3	163.0	—	—	123.5
+116	Kenyon SadiqNYJ	164.4	118.2	—	—	—	210.5
+117	Bo NixDEN	113.4	118.7	120.0	—	—	101.4
+118	Jared GoffDET	139.0	122.0	186.0	—	—	108.9
+119	Brian Robinson Jr.ATL	163.1	123.8	194.0	—	—	171.3
+120	Jordan LoveGB	176.1	124.8	284.0	—	—	119.5
+121	Josh DownsIND	114.8	125.1	129.0	—	—	90.2
+122	Zach CharbonnetSEA	147.5	125.8	170.0	—	—	146.7
+123	Stefon Diggs	196.2	125.9	295.0	—	—	167.8
+124	Rachaad WhiteWSH	127.4	127.2	147.0	—	—	108.0
+125	Brenton StrangeJAX	186.1	128.8	274.0	—	—	155.6
+126	Jordan MasonMIN	148.1	130.5	188.0	—	—	125.8
+127	Jayden HigginsHOU	143.3	131.1	177.0	—	—	121.8
+128	Tyler AllgeierARI	163.3	132.5	216.0	—	—	141.5
+129	Khalil ShakirBUF	137.0	133.8	156.0	—	—	121.2
+130	Matthew GoldenGB	128.5	134.1	115.0	—	—	136.3
+131	Xavier WorthyKC	138.5	134.9	158.0	—	—	122.6
+132	Juwan JohnsonNO	168.4	135.3	221.0	—	—	148.9
+133	Jalen CokerCAR	148.1	136.3	179.0	—	—	129.0
+134	Dalton SchultzHOU	207.0	137.0	305.0	—	—	178.9
+135	Malik WillisMIA	158.9	137.8	206.0	—	—	132.8
+136	Jonathon BrooksCAR	135.4	138.0	148.0	—	—	120.3
+137	Baker MayfieldTB	154.4	140.9	204.0	—	—	118.2
+138	Woody MarksHOU	150.1	141.2	169.0	—	—	140.2
+139	T.J. HockensonMIN	162.3	141.2	155.0	—	—	190.6
+140	Chris Rodriguez Jr.JAX	159.9	141.6	193.0	—	—	145.0
+141	Kyler MurrayMIN	145.3	142.2	182.0	—	—	111.8
+142	K.C. ConcepcionCLE	138.1	143.2	—	—	—	132.9
+143	Tyler ShoughNO	149.5	144.4	183.0	—	—	121.3
+144	Jonah ColemanDEN	154.1	145.0	—	—	—	163.1
+145	Tyrone Tracy Jr.NYG	164.9	145.3	214.0	—	—	135.5
+146	Chig OkonkwoWSH	206.1	146.2	319.0	—	—	153.1
+147	Jauan JenningsMIN	175.8	146.3	226.0	—	—	155.3
+148	Denzel BostonCLE	154.4	147.5	—	—	—	161.2
+149	Omar Cooper Jr.NYJ	156.7	149.3	—	—	—	164.1
+150	Emmett JohnsonKC	172.8	149.7	—	—	—	195.9
+151	AJ BarnerSEA	226.0	150.1	320.0	—	—	207.8
+152	Tyjae SpearsTEN	175.4	151.9	231.0	—	—	143.4
+153	Rashid ShaheedSEA	160.4	152.2	181.0	—	—	148.0
+154	James ConnerARI	205.0	152.2	276.0	—	—	186.7
+155	Alvin KamaraNO	164.4	157.7	189.0	—	—	146.4
+156	Terrance FergusonLAR	206.6	158.7	218.0	—	—	243.1
+157	Travis HunterJAX	153.3	160.2	127.0	—	—	172.8
+158	Cade OttonTB	259.6	162.7	373.0	—	—	243.2
+159	C.J. StroudHOU	198.1	163.4	290.0	—	—	140.8
+160	Jalen McMillanTB	176.5	163.7	196.0	—	—	169.8
+161	Deebo Samuel	166.0	164.3	174.0	—	—	159.7
+162	Keaton MitchellLAC	185.3	164.9	233.0	—	—	157.9
+163	Sam DarnoldSEA	209.5	165.3	321.0	—	—	142.3
+164	Cameron WardTEN	201.3	165.9	286.0	—	—	152.1
+165	Dylan SampsonCLE	176.9	166.4	217.0	—	—	147.2
+166	Jalen NailorLV	195.6	166.5	223.0	—	—	197.3
+167	Isiah PachecoDET	169.3	167.2	190.0	—	—	150.8
+168	Antonio WilliamsWSH	183.1	168.1	—	—	—	198.1
+169	Fernando MendozaLV	214.0	169.5	—	—	—	258.6
+170	David NjokuLAC	278.6	172.4	417.0	—	—	246.3
+171	Jerry JeudyCLE	170.1	173.5	180.0	—	—	156.8
+172	Eli StowersPHI	221.1	173.9	—	—	—	268.3
+173	Tyreek Hill	206.1	174.0	—	—	—	238.1
+174	Braelon AllenNYJ	194.9	174.1	232.0	—	—	178.7
+175	Nicholas SingletonTEN	197.7	176.4	—	—	—	219.0
+176	Adonai MitchellNYJ	181.8	177.9	202.0	—	—	165.4
+177	Kayshon BoutteNE	235.6	178.7	335.0	—	—	193.0
+178	Mike Washington Jr.LV	193.0	179.1	—	—	—	206.8
+179	Zachariah BranchATL	205.5	180.4	—	—	—	230.6
+180	Kimani VidalLAC	234.7	181.1	326.0	—	—	197.1
+181	Kaytron AllenWSH	201.4	181.2	—	—	—	221.5
+182	Trey BensonARI	219.8	182.2	—	—	—	257.4
+183	Troy FranklinDEN	454.3	184.7	986.0	—	—	192.3
+184	Tank BigsbyPHI	184.6	187.7	195.0	—	—	171.2
+185	Brandon AiyukSF	248.9	190.2	336.0	—	—	220.4
+186	Jake TongesSF	299.9	191.4	419.0	—	—	289.3
+187	Sean TuckerTB	253.1	192.8	360.0	—	—	206.4
+188	Bryce YoungCAR	226.8	194.2	322.0	—	—	164.2
+189	Tre HarrisLAC	224.5	194.5	298.0	—	—	181.0
+190	Daniel JonesIND	180.0	195.1	187.0	—	—	158.0
+191	Ja'Kobi LaneBAL	244.6	197.8	—	—	—	291.4
+192	Isaac TeSlaaDET	237.6	198.6	313.0	—	—	201.1
+193	Elic AyomanorTEN	221.3	199.8	—	—	—	242.8
+194	Colby ParkinsonLAR	299.8	200.2	442.0	—	—	257.3
+195	Gunnar HelmTEN	245.8	200.8	318.0	—	—	218.7
+196	Jacoby BrissettARI	260.2	200.9	388.0	—	—	191.8
+197	Emanuel WilsonSEA	265.0	203.3	383.0	—	—	208.8
+198	Joe Mixon	248.8	204.6	—	—	—	292.9
+199	Tank DellHOU	219.7	206.7	230.0	—	—	222.3
+200	Tre TuckerLV	197.8	207.2	210.0	—	—	176.2
+201	Ray DavisBUF	207.4	208.6	211.0	—	—	202.5
+202	Devin NealNO	237.9	211.9	—	—	—	263.8
+203	Najee Harris	246.2	212.3	—	—	—	280.1
+204	Jaylin NoelHOU	238.1	213.7	307.0	—	—	193.6
+205	Jaylen WrightMIA	258.4	215.1	329.0	—	—	231.2
+206	Kaleb JohnsonPIT	306.3	217.5	431.0	—	—	270.5
+207	Demond ClaiborneMIN	235.5	218.3	—	—	—	252.8
+208	Marvin Mims Jr.DEN	299.7	219.5	420.0	—	—	259.5
+209	Germie BernardPIT	225.6	220.8	—	—	—	230.4
+210	Darnell MooneyNYG	239.9	221.1	293.0	—	—	205.7
+211	Kyle WilliamsNE	246.2	222.1	—	—	—	270.4
+212	Pat BryantDEN	269.2	222.5	375.0	—	—	210.2
+213	Ted HurstTB	238.8	223.5	—	—	—	254.2
+214	J.J. McCarthyMIN	329.4	224.2	448.0	—	—	316.1
+215	Mason TaylorNYJ	319.6	224.3	464.0	—	—	270.4
+216	Kendre MillerNO	301.0	224.8	405.0	—	—	273.3
+217	Shedeur SandersCLE	316.8	225.8	429.0	—	—	295.7
+218	Brashard SmithKC	313.4	226.3	435.0	—	—	278.9
+219	Ryan FlournoyDAL	238.4	227.6	300.0	—	—	187.6
+220	Calvin RidleyTEN	208.4	227.7	197.0	—	—	200.5
+221	Michael Penix Jr.ATL	317.8	227.9	440.0	—	—	285.6
+222	Tory HortonSEA	286.8	228.7	376.0	—	—	255.6
+223	Elijah SarrattBAL	240.1	229.2	—	—	—	251.0
+224	Chimere DikeTEN	228.7	229.4	—	—	—	228.1
+225	Chris Brazzell IICAR	253.7	230.8	—	—	—	276.6
+226	Chris BellMIA	234.9	231.4	—	—	—	238.4
+227	Theo JohnsonNYG	322.8	232.2	465.0	—	—	271.1
+228	Rashod BatemanBAL	228.2	232.7	225.0	—	—	226.8
+229	Keenan Allen	251.2	233.2	—	—	—	269.3
+230	Keon ColemanBUF	280.2	234.8	362.0	—	—	243.9
+231	Cooper KuppSEA	263.7	235.2	333.0	—	—	223.0
+232	Tua TagovailoaATL	308.1	236.5	423.0	—	—	264.8
+233	Jaydon BlueDAL	276.1	236.6	350.0	—	—	241.7
+234	Audric EstimeNO	271.5	237.4	—	—	—	305.6
+235	Jack BechLV	263.3	238.2	312.0	—	—	239.8
+236	Devaughn VeleNO	496.6	239.8	980.0	—	—	270.1
+237	Jarquez HunterLAR	274.1	240.6	—	—	—	307.6
+238	Christian KirkSF	248.0	241.7	—	—	—	254.4
+239	Ty SimpsonLAR	293.4	241.8	—	—	—	344.9
+240	Malachi FieldsNYG	247.4	242.4	—	—	—	252.3
+241	Max KlareLAR	281.2	248.8	—	—	—	313.6
+242	Michael TriggDAL	249.7	249.7	—	—	—	—
+243	Ricky PearsallSF	345.5	400.0	291.0	—	—	—
+244	Bhayshul TutenJAX	82.0	—	93.0	—	—	71.0
+245	De'Zhaun Stribling	204.8	—	—	—	—	204.8
+246	Justice HillBAL	258.2	—	278.0	—	—	238.3
+247	Malik WashingtonMIA	269.3	—	331.0	—	—	207.7
+248	Jordan JamesSF	269.8	—	271.0	—	—	268.6
+249	Mack HollinsNE	270.6	—	—	—	—	270.6
+250	Kaelon Black	270.9	—	—	—	—	270.9
+251	Pat FreiermuthPIT	272.4	—	303.0	—	—	241.8
+252	Skyler BellBUF	282.7	—	—	—	—	282.7
+253	Jerome FordWSH	283.4	—	—	—	—	283.4
+254	Xavier LegetteCAR	284.5	—	310.0	—	—	259.0
+255	Dontayvion WicksPHI	285.0	—	363.0	—	—	207.1
+256	Ollie Gordon IIMIA	286.1	—	330.0	—	—	242.1
+257	Greg DulcichMIA	289.3	—	371.0	—	—	207.6
+258	Jaleel McLaughlinDEN	289.9	—	—	—	—	289.9
+259	Adam RandallBAL	290.5	—	—	—	—	290.5
+260	Seth McGowan	290.6	—	—	—	—	290.6
+261	MarShawn LloydGB	291.5	—	349.0	—	—	233.9
+262	Cyrus Allen	292.3	—	—	—	—	292.3
+263	Isaiah BondCLE	292.4	—	—	—	—	292.4
+264	Konata MumpfieldLAR	294.7	—	—	—	—	294.7
+265	Caleb DouglasMIA	294.9	—	—	—	—	294.9
+266	Cedric TillmanCLE	300.4	—	—	—	—	300.4
+267	Oscar DelpNO	301.8	—	—	—	—	301.8
+268	Isaiah DavisNYJ	304.1	—	356.0	—	—	252.2
+269	Aaron RodgersPIT	304.4	—	387.0	—	—	221.8
+270	George Holani	304.6	—	351.0	—	—	258.2
+271	Ty JohnsonBUF	305.1	—	353.0	—	—	257.1
+272	Tez JohnsonTB	305.7	—	—	—	—	305.7
+273	LeQuint Allen Jr.JAX	306.4	—	348.0	—	—	264.8
+274	Geno SmithNYJ	307.0	—	384.0	—	—	230.1
+275	Olamide ZaccheausATL	307.5	—	—	—	—	307.5
+276	Kareem Hunt	307.9	—	—	—	—	307.9
+277	Jalen TolbertMIA	308.0	—	332.0	—	—	284.0
+278	Samaje PerineCIN	308.5	—	346.0	—	—	270.9
+279	Jalen RoyalsKC	308.5	—	—	—	—	308.5
+280	Calvin Austin IIINYG	310.6	—	—	—	—	310.6
+281	Raheim SandersCLE	310.8	—	—	—	—	310.8
+282	Chris BrooksGB	311.1	—	358.0	—	—	264.3
+283	Bryce Lance	312.2	—	—	—	—	312.2
+284	Phil MafahDAL	313.3	—	—	—	—	313.3
+285	DJ GiddensIND	313.5	—	361.0	—	—	265.9
+286	Eli Heidenreich	314.4	—	—	—	—	314.4
+287	Nick Chubb	316.3	—	—	—	—	316.3
+288	Michael CarterTEN	316.3	—	—	—	—	316.3
+289	Dont'e Thornton Jr.LV	319.8	—	—	—	—	319.8
+290	John Metchie IIICAR	320.9	—	—	—	—	320.9
+291	Emari DemercadoKC	321.0	—	355.0	—	—	287.0
+292	Austin Ekeler	325.3	—	—	—	—	325.3
+293	Brenen ThompsonLAC	327.7	—	—	—	—	327.7
+294	Darius SlaytonNYG	327.9	—	392.0	—	—	263.8
+295	Malik DavisDAL	328.8	—	379.0	—	—	278.6
+296	Tyquan ThorntonKC	328.9	—	394.0	—	—	263.8
+297	Kevin Coleman Jr.MIA	330.0	—	—	—	—	330.0
+298	J'Mari TaylorJAX	330.6	—	—	—	—	330.6
+299	Andrei IosivasCIN	333.0	—	396.0	—	—	270.0
+300	Carson BeckARI	333.0	—	—	—	—	333.0
+301	Evan EngramDEN	334.4	—	414.0	—	—	254.8
+302	Justin JolyDEN	336.1	—	—	—	—	336.1
+303	Deshaun WatsonCLE	337.3	—	389.0	—	—	285.6
+304	Dameon PiercePHI	338.2	—	—	—	—	338.2
+305	Mike GesickiCIN	341.0	—	413.0	—	—	269.0
+306	Eli Raridon	341.5	—	—	—	—	341.5
+307	Devin SingletaryNYG	344.1	—	398.0	—	—	290.1
+308	Deion BurksIND	345.4	—	—	—	—	345.4
+309	Jahan DotsonATL	346.7	—	407.0	—	—	286.5
+310	Luke MusgraveGB	348.7	—	—	—	—	348.7
+311	Treylon BurksWSH	350.1	—	393.0	—	—	307.3
+312	Tahj BrooksCIN	350.4	—	400.0	—	—	300.8
+313	Ben SinnottWSH	351.5	—	—	—	—	351.5
+314	Trevor EtienneCAR	354.9	—	403.0	—	—	306.8
+315	Will ShipleyPHI	355.1	—	397.0	—	—	313.3
+316	Jawhar JordanHOU	359.7	—	406.0	—	—	313.4
+317	Kirk CousinsLV	360.1	—	430.0	—	—	290.1
+318	Savion WilliamsGB	362.3	—	374.0	—	—	350.6
+319	Michael MayerLV	365.2	—	418.0	—	—	312.5
+320	KaVontae TurpinDAL	366.4	—	422.0	—	—	310.9
+321	Isaac GuerendoSF	366.7	—	434.0	—	—	299.4
+322	Darnell WashingtonPIT	368.7	—	443.0	—	—	294.4
+323	Bam KnightARI	369.6	—	436.0	—	—	303.1
+324	Ja'Tavion SandersCAR	378.5	—	441.0	—	—	316.0
+325	Dawson KnoxBUF	386.1	—	445.0	—	—	327.2
+326	Elijah ArroyoSEA	386.7	—	459.0	—	—	314.5
+327	Tyler HigbeeLAR	387.3	—	466.0	—	—	308.7
+328	Dyami BrownWSH	391.0	—	391.0	—	—	—
+329	Cole KmetCHI	395.4	—	470.0	—	—	320.8
+330	Noah GrayKC	395.8	—	469.0	—	—	322.5
+331	Mac JonesSF	396.3	—	455.0	—	—	337.6
+332	Justin FieldsKC	397.5	—	452.0	—	—	343.0
+333	Tyler BadieDEN	399.0	—	399.0	—	—	—
+334	Noah FantNO	406.3	—	471.0	—	—	341.6
+335	Anthony Richardson Sr.IND	407.8	—	478.0	—	—	337.5
+336	Tommy TrembleCAR	408.9	—	468.0	—	—	349.8
+337	Kene NwangwuNYJ	432.0	—	432.0	—	—	—
+338	Dylan LaubeLV	437.0	—	437.0	—	—	—
+339	Rasheen AliBAL	438.0	—	438.0	—	—	—
+340	Joe FlaccoCIN	454.0	—	454.0	—	—	—
+341	Jacob SaylorsDET	456.0	—	456.0	—	—	—
+342	DeeJay DallasJAX	457.0	—	457.0	—	—	—
+343	Josh WilliamsTB	458.0	—	458.0	—	—	—
+344	Austin HooperATL	472.0	—	472.0	—	—	—
+345	Elijah HigginsARI	473.0	—	473.0	—	—	—
+346	Jameis WinstonNYG	474.0	—	474.0	—	—	—
+347	Jarrett StidhamDEN	479.0	—	479.0	—	—	—
+348	Nick MullensJAX	480.0	—	480.0	—	—	—
+349	Jake BrowningTB	482.0	—	482.0	—	—	—
+350	Tommy DeVitoNE	483.0	—	483.0	—	—	—
+351	Marcus MariotaWSH	484.0	—	484.0	—	—	—
+352	Tyson BagentCHI	485.0	—	485.0	—	—	—
+353	Sam HowellDAL	486.0	—	486.0	—	—	—
+354	Hollywood BrownPHI	632.2	—	985.0	—	—	279.5
+355	Kendrick BourneARI	644.8	—	987.0	—	—	302.6
+356	Joshua PalmerBUF	647.1	—	1001.0	—	—	293.2
+357	Luke McCaffreyWSH	651.0	—	996.0	—	—	305.9
+358	DeMario DouglasNE	651.1	—	979.0	—	—	323.2
+359	Kalif RaymondCHI	653.8	—	988.0	—	—	319.5
+360	Nick Westbrook-IkhineIND	654.3	—	981.0	—	—	327.6
+361	Tutu AtwellMIA	654.8	—	983.0	—	—	326.6
+362	Jaylin LaneWSH	662.2	—	978.0	—	—	346.5
+363	Erick All Jr.CIN	674.4	—	1017.0	—	—	331.9
+364	Jordan WhittingtonLAR	681.0	—	1014.0	—	—	348.0
+365	John BatesWSH	682.1	—	1040.0	—	—	324.2
+366	Xavier HutchinsonHOU	685.0	—	1044.0	—	—	326.0
+367	Ashton DulinIND	982.0	—	982.0	—	—	—
+368	Drew SampleCIN	1023.0	—	1023.0	—	—	—
+369	Josh OliverMIN	1024.0	—	1024.0	—	—	—
+370	Charlie KolarLAC	1030.0	—	1030.0	—	—	—
+371	Devontez WalkerBAL	1037.0	—	1037.0	—	—	—
+372	Mitchell EvansCAR	1038.0	—	1038.0	—	—	—
+373	Cade StoverHOU	1039.0	—	1039.0	—	—	—
+
+BeatADP
+admin@beatadp.com
+Socials:
+Useful Links
+Home
+Pricing
+Contact
+Copyright BeatADP LLC
+
+Privacy Policy
+Terms of Service
+Fantasy Football ADP Comparison 2026 | Sleeper, ESPN, Yahoo, Underdog & FantasyPros | BeatADP

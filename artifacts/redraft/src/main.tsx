@@ -1,3 +1,7 @@
+// Must run before any store module reads localStorage.
+import { runPoolMigration } from "@/lib/storage/poolMigration";
+runPoolMigration();
+
 import { createRoot } from "react-dom/client";
 import { Route, Router, Switch } from "wouter";
 import App from "./App";

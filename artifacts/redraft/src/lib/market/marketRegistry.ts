@@ -17,6 +17,7 @@ import type {
   ProjectionDataset,
 } from "./marketModels";
 import { LEAGUE_FORMATS } from "./marketModels";
+import { SEEDED_SLEEPER_ADP, SEEDED_ESPN_ADP } from "./seededAdp";
 
 export const MARKET_DATA_VERSION = "1.0.0";
 
@@ -117,6 +118,29 @@ function builtInProjections(format: LeagueFormat): ProjectionDataset {
   };
 }
 
+/** Seeded platform ADP snapshots — used as fallbacks when the user hasn't
+ *  synced or imported a dataset for that provider. */
+const SEEDED_ADP: Partial<Record<MarketProviderId, typeof SEEDED_SLEEPER_ADP>> =
+  {
+    sleeper: SEEDED_SLEEPER_ADP,
+    espn: SEEDED_ESPN_ADP,
+  };
+
+function seededAdp(
+  providerId: MarketProviderId,
+  format: LeagueFormat,
+): AdpDataset | null {
+  const entries = SEEDED_ADP[providerId];
+  if (!entries || entries.length === 0) return null;
+  return {
+    kind: "adp",
+    providerId,
+    format,
+    lastUpdated: BUILT_IN_UPDATED,
+    entries,
+  };
+}
+
 // ── Registry API ───────────────────────────────────────────────────────────────
 
 export function getAdpDataset(
@@ -125,9 +149,9 @@ export function getAdpDataset(
 ): AdpDataset | null {
   if (providerId === "draftiqu") return builtInAdp(format);
   const stored = readStore()[datasetKey("adp", providerId, format)];
-  return stored && stored.kind === "adp" && stored.entries.length > 0
-    ? stored
-    : null;
+  if (stored && stored.kind === "adp" && stored.entries.length > 0)
+    return stored;
+  return seededAdp(providerId, format);
 }
 
 export function getProjectionDataset(
@@ -188,11 +212,18 @@ export function datasetMeta(dataset: MarketDataset): MarketDatasetMeta {
  *  admin table and the source pickers. */
 export function listDatasets(): MarketDatasetMeta[] {
   const metas: MarketDatasetMeta[] = [];
+  const store = readStore();
   for (const format of LEAGUE_FORMATS) {
     metas.push(datasetMeta(builtInAdp(format)));
     metas.push(datasetMeta(builtInProjections(format)));
+    for (const providerId of Object.keys(SEEDED_ADP) as MarketProviderId[]) {
+      const stored = store[datasetKey("adp", providerId, format)];
+      if (stored && stored.entries.length > 0) continue;
+      const seeded = seededAdp(providerId, format);
+      if (seeded) metas.push(datasetMeta(seeded));
+    }
   }
-  for (const stored of Object.values(readStore())) {
+  for (const stored of Object.values(store)) {
     if (stored.entries.length > 0) metas.push(datasetMeta(stored));
   }
   return metas;
