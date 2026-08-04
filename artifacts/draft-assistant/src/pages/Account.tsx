@@ -402,17 +402,6 @@ function StacksTab({ stacks, totalDrafts }: { stacks: StackEntry[]; totalDrafts:
 
 // ── Admin Inbox ────────────────────────────────────────────────────────────────
 
-type FeedbackRow = {
-  id: number;
-  clerk_user_id: string;
-  email: string | null;
-  first_name: string | null;
-  last_name: string | null;
-  message: string;
-  screenshot_url: string | null;
-  submitted_at: string;
-};
-
 type UserRow = {
   clerk_user_id: string;
   email: string | null;
@@ -425,56 +414,10 @@ type UserRow = {
 
 const BASE_ADMIN = "";
 
-/** Screenshot thumbnails are served admin-only, so fetch with the Clerk token
- *  and render from a blob URL (plain <img src> can't send Authorization). */
-function AdminScreenshot({
-  path,
-  getToken,
-}: {
-  path: string;
-  getToken: () => Promise<string | null>;
-}) {
-  const [src, setSrc] = useState<string | null>(null);
-  useEffect(() => {
-    let cancelled = false;
-    let objectUrl: string | null = null;
-    (async () => {
-      const token = await getToken();
-      if (!token) return;
-      const res = await fetch(
-        `${BASE_ADMIN}/api/feedback/screenshots${path.replace(/^\/objects/, "")}`,
-        { headers: { Authorization: `Bearer ${token}` } }
-      );
-      if (!res.ok) return;
-      const blob = await res.blob();
-      objectUrl = URL.createObjectURL(blob);
-      if (!cancelled) setSrc(objectUrl);
-    })().catch(() => {});
-    return () => {
-      cancelled = true;
-      if (objectUrl) URL.revokeObjectURL(objectUrl);
-    };
-  }, [path]);
-
-  if (!src) return null;
-  return (
-    <a href={src} target="_blank" rel="noreferrer" className="block w-fit">
-      <img
-        src={src}
-        alt="Attached screenshot"
-        className="max-h-24 rounded-lg border border-border/30"
-        loading="lazy"
-      />
-    </a>
-  );
-}
-
 function AdminInbox() {
   const { getToken, userId } = useAuth();
   const [isAdmin, setIsAdmin] = useState<boolean | null>(null);
-  const [feedback, setFeedback] = useState<FeedbackRow[]>([]);
   const [users, setUsers] = useState<UserRow[]>([]);
-  const [view, setView] = useState<"feedback" | "users">("feedback");
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -488,17 +431,15 @@ function AdminInbox() {
         if (!token && i < 2) await new Promise(r => setTimeout(r, 500));
       }
       if (!token) { setIsAdmin(false); setLoading(false); return; }
-      const [fbRes, usersRes] = await Promise.all([
-        fetch(`${BASE_ADMIN}/api/feedback`, { cache: 'no-store', headers: { Authorization: `Bearer ${token}` } }),
-        fetch(`${BASE_ADMIN}/api/feedback/users`, { cache: 'no-store', headers: { Authorization: `Bearer ${token}` } }),
-      ]);
+      const usersRes = await fetch(`${BASE_ADMIN}/api/feedback/users`, {
+        cache: 'no-store',
+        headers: { Authorization: `Bearer ${token}` },
+      });
       if (cancelled) return;
-      if (fbRes.status === 403 || fbRes.status === 401) { setIsAdmin(false); setLoading(false); return; }
+      if (usersRes.status === 403 || usersRes.status === 401) { setIsAdmin(false); setLoading(false); return; }
       setIsAdmin(true);
-      const fbData = await fbRes.json();
       const usersData = usersRes.ok ? await usersRes.json() : { users: [] };
       if (!cancelled) {
-        setFeedback(fbData.feedback ?? []);
         setUsers(usersData.users ?? []);
         setLoading(false);
       }
@@ -516,49 +457,17 @@ function AdminInbox() {
           <MessageSquare className="w-4 h-4 text-primary" />
           Admin
         </h2>
-        <div className="flex gap-1">
-          {(["feedback", "users"] as const).map(v => (
-            <button
-              key={v}
-              onClick={() => setView(v)}
-              className={`px-3 py-1 rounded-md text-xs font-medium capitalize transition-colors ${
-                view === v ? "bg-primary/15 text-primary" : "text-muted-foreground hover:text-foreground"
-              }`}
-            >
-              {v === "feedback" ? `Feedback (${feedback.length})` : `Users (${users.length})`}
-            </button>
-          ))}
-        </div>
+        <a
+          href="/admin/feedback"
+          className="px-3 py-1 rounded-md text-xs font-medium text-primary bg-primary/15 hover:bg-primary/25 transition-colors"
+          data-testid="link-admin-feedback"
+        >
+          Open feedback inbox →
+        </a>
       </div>
 
       <div className="p-4 space-y-3 max-h-96 overflow-y-auto">
-        {view === "feedback" && (
-          feedback.length === 0 ? (
-            <p className="text-center text-sm text-muted-foreground/50 py-6">No feedback yet.</p>
-          ) : (
-            feedback.map(fb => (
-              <div key={fb.id} className="border border-border/30 rounded-xl p-3 space-y-1.5">
-                <div className="flex items-center justify-between gap-2">
-                  <span className="text-xs font-medium text-foreground/70">
-                    {fb.first_name || fb.last_name
-                      ? `${fb.first_name ?? ""} ${fb.last_name ?? ""}`.trim()
-                      : fb.email ?? fb.clerk_user_id.slice(0, 12)}
-                  </span>
-                  <span className="text-[10px] text-muted-foreground/40 shrink-0">
-                    {new Date(fb.submitted_at).toLocaleDateString()}
-                  </span>
-                </div>
-                <p className="text-sm text-foreground/90 leading-relaxed">{fb.message}</p>
-                {fb.screenshot_url && (
-                  <AdminScreenshot path={fb.screenshot_url} getToken={getToken} />
-                )}
-                {fb.email && <p className="text-[10px] text-muted-foreground/40">{fb.email}</p>}
-              </div>
-            ))
-          )
-        )}
-
-        {view === "users" && (
+        {(
           users.length === 0 ? (
             <p className="text-center text-sm text-muted-foreground/50 py-6">No registered users yet.</p>
           ) : (
