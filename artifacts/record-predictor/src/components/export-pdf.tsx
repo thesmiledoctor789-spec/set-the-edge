@@ -57,7 +57,7 @@ export function ExportPdfButton() {
       pdf?.save("draftiqu-season-prediction.pdf");
     } catch (err) {
       console.error("PDF export failed", err);
-      alert("Sorry, the PDF export failed. Please try again.");
+      alert("The PDF export didn't finish. Please try again.");
     } finally {
       setExporting(false);
     }
@@ -79,7 +79,7 @@ export function ExportPdfButton() {
         onClick={handleClick}
         disabled={exporting}
         className="flex border-border hover:bg-primary/10 hover:text-primary hover:border-primary/40 gap-1.5 px-2.5 sm:px-3"
-        title="Save your standings and playoff results as a PDF"
+        title="Save your standings and playoff results as a PDF."
         data-testid="button-export-pdf"
       >
         {exporting ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Download className="w-3.5 h-3.5" />}
@@ -127,7 +127,7 @@ function DivisionsPage({ picks }: { picks: Record<string, string> }) {
           <DivisionCards key={i} left={afc[i]} right={nfc[i]} records={records} index={i} />
         ))}
       </div>
-      <div className="pb-5 text-center text-xs text-[#8a8f9c]">DraftIQu — Season Record Predictor</div>
+      <div className="pb-5 text-center text-xs text-[#8a8f9c]">DraftIQu Season Record Predictor</div>
     </div>
   );
 }
@@ -264,7 +264,7 @@ function PlayoffsPage({ picks, playoffPicks }: { picks: Record<string, string>; 
           </div>
         )}
       </div>
-      <div className="pb-5 text-center text-xs text-[#8a8f9c]">DraftIQu — Season Record Predictor</div>
+      <div className="pb-5 text-center text-xs text-[#8a8f9c]">DraftIQu Season Record Predictor</div>
     </div>
   );
 }

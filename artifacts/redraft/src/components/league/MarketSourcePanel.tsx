@@ -77,7 +77,7 @@ export function MarketSourcePanel({
       ) : (
         <>
           <p className="text-sm text-muted-foreground">
-            ADP and projections are independent — mix sources however you
+            ADP and projections are independent, so mix sources however you
             like. Unavailable sources fall back to DraftIQu Default.
           </p>
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
@@ -161,9 +161,9 @@ export function MarketSourcePanel({
         className="text-xs text-muted-foreground font-mono"
         data-testid="market-resolved-summary"
       >
-        Resolved: ADP — {resolved.adpSource.providerLabel} (
+        Resolved: ADP {resolved.adpSource.providerLabel} (
         {resolved.adpSource.format}, {resolved.adpSource.playerCount} players)
-        · Projections — {resolved.projectionSource.providerLabel} (
+        · Projections {resolved.projectionSource.providerLabel} (
         {resolved.projectionSource.format},{" "}
         {resolved.projectionSource.playerCount} players)
       </p>

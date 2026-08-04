@@ -32,16 +32,16 @@ export function Playoffs() {
           {!allRegularSeasonPicked && (
             <Alert variant="default" className="mb-6 shrink-0 bg-warning/10 border-warning/50 text-warning-foreground">
               <Info className="h-4 w-4 text-warning" />
-              <AlertTitle>Incomplete Regular Season</AlertTitle>
+              <AlertTitle>Regular season not finished</AlertTitle>
               <AlertDescription className="text-xs opacity-80">
-                You haven't picked all 272 regular season games yet. The playoff bracket is based on current projected standings, but might not be completely accurate.
+                You haven't picked all 272 regular season games yet. The bracket uses your current projected standings, so it may change as you finish your picks.
               </AlertDescription>
             </Alert>
           )}
 
           <div className="text-center mb-10">
             <h1 className="text-3xl md:text-4xl font-display font-black text-primary tracking-tight">Playoff Bracket</h1>
-            <p className="text-sm md:text-base text-muted-foreground mt-2">Select the teams which are likely to win their respective rounds.</p>
+            <p className="text-sm md:text-base text-muted-foreground mt-2">Pick a winner for each matchup to build your bracket.</p>
           </div>
 
           <div className="flex flex-col gap-8 md:gap-10">

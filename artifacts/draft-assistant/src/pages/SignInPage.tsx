@@ -14,9 +14,9 @@ export function SignInPage() {
           >
             <FounderBadge size="md" className="shrink-0 mt-0.5" />
             <p className="text-sm text-foreground/90 leading-relaxed">
-              New here? Sign up now to become a{" "}
-              <span className="font-semibold text-foreground">Founding Member</span> — lifetime
-              Premium, never billed.
+              New here? Sign up to become a{" "}
+              <span className="font-semibold text-foreground">Founding Member</span> and get
+              lifetime Premium, never billed.
             </p>
           </div>
         )}

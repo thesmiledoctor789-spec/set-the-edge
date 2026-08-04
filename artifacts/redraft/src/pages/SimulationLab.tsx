@@ -752,7 +752,7 @@ function OutliersView({ analytics }: { analytics: Analytics }) {
     <Card>
       <CardHeader className="flex flex-row items-center justify-between gap-4">
         <CardTitle className="text-base">
-          Outliers — engine vs market divergence
+          Outliers: engine vs market divergence
         </CardTitle>
         <div className="flex items-center gap-2">
           <Select value={threshold} onValueChange={setThreshold}>
@@ -939,7 +939,7 @@ function ChartsView({ analytics }: { analytics: Analytics }) {
       <Card>
         <CardHeader className="flex flex-row items-center justify-between gap-4">
           <CardTitle className="text-base">
-            Pick distribution — {selectedPlayer?.name ?? "select a player"}
+            Pick distribution: {selectedPlayer?.name ?? "select a player"}
           </CardTitle>
           <Select value={selectedPlayerId} onValueChange={setSelectedPlayerId}>
             <SelectTrigger className="w-56" data-testid="select-dist-player">
@@ -1015,7 +1015,7 @@ function EngineDiagnosticsView({ analytics }: { analytics: Analytics }) {
       <Card>
         <CardHeader className="flex flex-row items-center justify-between">
           <CardTitle className="text-base">
-            Engine Diagnostics — average component contribution
+            Engine Diagnostics: average component contribution
           </CardTitle>
           <div className="flex items-center gap-3">
             <span className="text-xs text-muted-foreground">

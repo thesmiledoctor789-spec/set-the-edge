@@ -608,7 +608,7 @@ function FreePlanCard() {
         const { url } = (await res.json()) as { url: string };
         window.location.href = url;
       } catch (err) {
-        setError(err instanceof Error ? err.message : "Something went wrong.");
+        setError(err instanceof Error ? err.message : "Couldn't start checkout. Please try again.");
         setBusy(null);
       }
     },
@@ -730,7 +730,7 @@ function PremiumPlanCard({
       const { url } = (await res.json()) as { url: string };
       window.location.href = url;
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Something went wrong.");
+      setError(err instanceof Error ? err.message : "Couldn't open billing portal. Please try again.");
       setPortalBusy(false);
     }
   }, [getToken]);

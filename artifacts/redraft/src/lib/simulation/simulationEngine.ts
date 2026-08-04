@@ -142,12 +142,12 @@ export function simulateNextPick(
   cfg.candidatePoolSize = Math.max(1, Math.floor(cfg.candidatePoolSize));
   cfg.weightDecay = Math.min(1, Math.max(0.01, cfg.weightDecay));
   if (draft.draftComplete || draft.currentTeamOnClock === null) {
-    throw new Error("Cannot simulate a pick — the draft is complete.");
+    throw new Error("Cannot simulate a pick because the draft is complete.");
   }
   const team = draft.teams.find((t) => t.id === draft.currentTeamOnClock);
   if (!team) throw new Error("Team on the clock not found.");
   if (draft.availablePlayers.length === 0) {
-    throw new Error("Cannot simulate a pick — no players are available.");
+    throw new Error("Cannot simulate a pick because no players are available.");
   }
 
   const pool: MarketPlayer[] = draft.availablePlayers.map((p) => ({

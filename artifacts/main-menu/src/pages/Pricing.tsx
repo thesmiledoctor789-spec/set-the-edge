@@ -55,7 +55,7 @@ export function Pricing() {
       window.location.href = url;
     } catch (e) {
       console.error(e);
-      alert("Something went wrong. Please try again.");
+      alert("Couldn't start checkout. Please try again.");
     } finally {
       setIsCheckingOut(false);
     }
@@ -67,10 +67,10 @@ export function Pricing() {
     <div className="w-full max-w-5xl mx-auto px-4 py-16 sm:px-6 sm:py-24">
       <div className="text-center mb-16">
         <h1 className="font-display text-4xl font-extrabold tracking-tight sm:text-5xl">
-          Simple, transparent pricing
+          Pricing
         </h1>
         <p className="mt-4 text-lg text-muted-foreground max-w-2xl mx-auto">
-          Start for free, upgrade when you need live sync and advanced tools.
+          Start for free and upgrade when you need live sync and advanced tools.
         </p>
       </div>
 

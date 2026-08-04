@@ -46,7 +46,7 @@ export function UpgradeModal({
           {feature ? `${feature} is a Premium feature` : "This is a Premium feature"}
         </h2>
         <p className="mt-1.5 text-sm text-muted-foreground">
-          Upgrade to unlock it — along with everything else Premium includes:
+          Upgrade to get it, along with everything else Premium includes:
         </p>
         <ul className="mt-4 space-y-2">
           {PREMIUM_FEATURES.map((f) => (
@@ -62,7 +62,7 @@ export function UpgradeModal({
             onClick={() => track("upgrade_clicked", { source: feature ?? "upgrade_modal" })}
             className="w-full rounded-lg bg-primary px-4 py-2.5 text-center text-sm font-bold text-background transition-colors hover:bg-primary/90"
           >
-            Upgrade to Premium — {PRICING.monthly.label}/mo or {PRICING.annual.label}/yr
+            Upgrade to Premium: {PRICING.monthly.label}/mo or {PRICING.annual.label}/yr
           </a>
           <button
             onClick={onClose}

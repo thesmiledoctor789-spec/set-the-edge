@@ -12,7 +12,8 @@ export default function NotFound() {
           </div>
 
           <p className="mt-4 text-sm text-gray-600">
-            Did you forget to add the page to the router?
+            We couldn't find that page. Check the URL, or head back to the
+            draft assistant.
           </p>
         </CardContent>
       </Card>

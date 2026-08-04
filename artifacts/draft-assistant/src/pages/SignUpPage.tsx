@@ -14,8 +14,8 @@ export function SignUpPage() {
           >
             <FounderBadge size="md" className="shrink-0 mt-0.5" />
             <p className="text-sm text-foreground/90 leading-relaxed">
-              Create your account now to become a{" "}
-              <span className="font-semibold text-foreground">Founding Member</span> — you'll get
+              Create your account to become a{" "}
+              <span className="font-semibold text-foreground">Founding Member</span>. You'll get
               lifetime Premium and never be billed.
             </p>
           </div>

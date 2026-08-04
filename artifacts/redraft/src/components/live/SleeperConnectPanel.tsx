@@ -61,7 +61,7 @@ export function SleeperConnectPanel({ onImported }: SleeperConnectPanelProps) {
       if (found.length === 0)
         setError("No leagues found for this Sleeper account this season.");
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Could not reach Sleeper");
+      setError(e instanceof Error ? e.message : "Couldn't reach Sleeper.");
     } finally {
       setBusy(null);
     }
@@ -179,8 +179,8 @@ export function SleeperConnectPanel({ onImported }: SleeperConnectPanelProps) {
 
       <div className="pt-2 border-t border-border/40 flex items-center justify-between gap-3 flex-wrap">
         <p className="text-xs text-muted-foreground">
-          No live draft right now? Try the demo — a simulated Sleeper draft
-          with live picks, a dropped connection, and messy events.
+          No live draft right now? Try the demo. It's a simulated Sleeper
+          draft with live picks, a dropped connection, and messy events.
         </p>
         <Button
           size="sm"

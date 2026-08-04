@@ -112,7 +112,7 @@ export function whyNotRecommended(
     return [
       {
         key: "overall",
-        text: `Very close decision — ${top.name} scores slightly higher overall.`,
+        text: `Very close decision. ${top.name} scores slightly higher overall.`,
       },
     ];
   }

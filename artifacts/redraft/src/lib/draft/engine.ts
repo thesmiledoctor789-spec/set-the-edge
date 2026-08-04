@@ -155,7 +155,7 @@ export function directionForRound(round: number): DraftDirection {
 function commitPick(draft: Draft, player: Player, isKeeper: boolean): Draft {
   const teamId = draft.currentTeamOnClock;
   if (draft.draftComplete || teamId === null) {
-    throw new Error("The draft is complete — no more picks can be made.");
+    throw new Error("The draft is complete, so no more picks can be made.");
   }
 
   const drafted: Player = { ...player, draftedByTeamId: teamId };
@@ -281,7 +281,7 @@ function flushRemainingKeepers(draft: Draft): Draft {
 
 export function draftPlayer(draft: Draft, playerId: string): Draft {
   if (draft.draftComplete || draft.currentTeamOnClock === null) {
-    throw new Error("The draft is complete — no more picks can be made.");
+    throw new Error("The draft is complete, so no more picks can be made.");
   }
   const player = draft.availablePlayers.find((p) => p.playerId === playerId);
   if (!player) {

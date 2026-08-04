@@ -291,7 +291,7 @@ export default function AdminMarketData() {
                 <div className="text-xs font-mono text-muted-foreground">
                   {parsed.entries.slice(0, 5).map((e) => (
                     <div key={e.playerId}>
-                      {e.name} —{" "}
+                      {e.name}:{" "}
                       {"adp" in e
                         ? `ADP ${e.adp}`
                         : STAT_COLUMNS.filter((s) => e.stats[s] > 0)

@@ -166,7 +166,7 @@ export function TierListView({
         {...zoneProps(0)}
       >
         <p className="text-xs uppercase tracking-wider font-bold text-muted-foreground mb-2">
-          Unassigned — drag onto a tier (drop here to remove a tier)
+          Unassigned. Drag onto a tier, or drop here to remove a tier.
         </p>
         <div className="flex flex-wrap gap-2 max-h-72 overflow-y-auto custom-scrollbar">
           {unassigned.map(card)}

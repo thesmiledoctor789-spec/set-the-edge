@@ -105,13 +105,13 @@ async function espnGet<T>(
   } catch {
     // Network/CORS failure (ESPN drops CORS headers on some error paths).
     throw new Error(
-      "Couldn't reach ESPN for that league ID — double-check the ID from your league URL and try again.",
+      "Couldn't reach ESPN for that league ID. Double-check the ID from your league URL and try again.",
     );
   }
   if (res.status === 401 || res.status === 403) {
     throw new Error(
-      "This ESPN league is private. Only public leagues can be linked — " +
-        "ask your league manager to set viewability to Public, or use manual setup.",
+      "This ESPN league is private. Only public leagues can be linked. " +
+        "Ask your league manager to set viewability to Public, or use manual setup.",
     );
   }
   if (res.status === 404) throw new Error("ESPN league not found");
@@ -220,7 +220,7 @@ export class EspnProvider implements LiveDraftProvider {
     // refuse the import up front rather than half-working.
     if (count(17) > 0 || count(16) > 0) {
       throw new Error(
-        "This ESPN league drafts K or D/ST slots, which DraftIQu doesn't support yet — live sync would fall out of step. Use manual setup for now.",
+        "This ESPN league drafts K or D/ST slots, which DraftIQu doesn't support yet, so live sync would fall out of step. Use manual setup for now.",
       );
     }
 

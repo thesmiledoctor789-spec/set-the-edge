@@ -179,8 +179,8 @@ export function RecommendationPanel({
               className="text-sm text-primary/90 rounded-lg border border-primary/30 bg-primary/5 px-3 py-2"
               data-testid="rec-close-decision-note"
             >
-              This one's close — several players score nearly the same. Trust
-              your own rankings if you prefer someone else.
+              This one's close. Several players score nearly the same, so
+              trust your own rankings if you prefer someone else.
             </p>
           )}
 

@@ -31,7 +31,7 @@ function App() {
           Vegas Value
         </h1>
         <p className="mt-3 max-w-md text-base text-muted-foreground">
-          Projects fantasy outcomes using Vegas season-long markets to surface the biggest projection edges. We're building it now — check back soon.
+          Projects fantasy outcomes using Vegas season-long markets to surface the biggest projection edges. We're building it now, so check back soon.
         </p>
         <a
           href="/"

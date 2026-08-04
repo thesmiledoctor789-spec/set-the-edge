@@ -31,7 +31,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
     <div className="min-h-[100dvh] flex flex-col bg-background text-foreground">
       <header className="sticky top-0 z-50 w-full border-b border-border bg-card/80 backdrop-blur-md">
         <div className="container mx-auto flex h-16 items-center justify-between px-4">
-          <a href="/" className="flex items-center gap-2 hover:opacity-80 transition-opacity" title="Back to All Tools">
+          <a href="/" className="flex items-center gap-2 hover:opacity-80 transition-opacity" title="Back to all tools">
             <BrandLogo className="h-8 w-8" />
             <BrandWordmark className="text-xl hidden sm:inline-block" />
             <BetaBadge className="hidden sm:inline-flex" />
@@ -55,7 +55,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
               onClick={() => setAllPicks(simulateRemainingSeason(picks))}
               disabled={picked === TOTAL_GAMES}
               className="hidden sm:flex border-border hover:bg-primary/10 hover:text-primary hover:border-primary/40 gap-1.5"
-              title="Simulate all remaining regular-season games (your existing picks are kept)"
+              title="Fill in every remaining regular-season game. Your existing picks are kept."
             >
               <Dices className="w-3.5 h-3.5" />
               Simulate

@@ -26,7 +26,7 @@ export function SimulationDebugPanel({ log }: { log: SimulatedPickDebug[] }) {
       >
         <span className="flex items-center gap-2">
           <Bug className="h-4 w-4" />
-          Developer Debug — Simulated Picks ({log.length})
+          Developer Debug: Simulated Picks ({log.length})
         </span>
         {open ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
       </Button>

@@ -57,7 +57,7 @@ export function RoomSettingsMenu() {
           </div>
         ))}
         <p className="text-[11px] text-muted-foreground">
-          Display preferences only — recommendations are unaffected.
+          Display preferences only. Recommendations are unaffected.
         </p>
       </PopoverContent>
     </Popover>

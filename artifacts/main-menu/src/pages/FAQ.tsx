@@ -17,21 +17,21 @@ export function FAQ() {
         <section className="rounded-2xl border border-border/50 bg-secondary/10 p-6 sm:p-8">
           <h3 className="text-xl font-bold text-foreground mb-3">What's included in the Free tier?</h3>
           <p className="text-muted-foreground leading-relaxed">
-            The free tier is extremely generous. You get unlimited access to core tools: unlimited leagues, draft profiles, rankings, favorites, and tier management. We believe the basics of draft prep should be accessible to everyone.
+            The free tier covers the core tools with no limits: unlimited leagues, draft profiles, rankings, favorites, and tier management. We think the basics of draft prep should be available to everyone.
           </p>
         </section>
 
         <section className="rounded-2xl border border-border/50 bg-secondary/10 p-6 sm:p-8">
           <h3 className="text-xl font-bold text-foreground mb-3">What do I get with Premium?</h3>
           <p className="text-muted-foreground leading-relaxed">
-            Premium unlocks advanced power-user features. This includes live sync with Sleeper and ESPN (so your draft board updates automatically as picks are made), custom projection editing, the Player Compare tool, PDF cheat sheet exports, and every future premium tool we build.
+            Premium adds live sync with Sleeper and ESPN, so your draft board updates automatically as picks are made. It also includes custom projection editing, the Player Compare tool, PDF cheat sheet exports, and every future premium tool we build.
           </p>
         </section>
 
         <section className="rounded-2xl border border-primary/30 bg-primary/5 p-6 sm:p-8">
           <h3 className="text-xl font-bold text-foreground mb-3">What is a Founding Member?</h3>
           <p className="text-muted-foreground leading-relaxed">
-            As a thank you to our earliest supporters, anyone who creates a free account before August 17, 2026 automatically becomes a Founding Member. Founders receive lifetime Premium status and will never be billed for DraftIQu tools. Once the deadline passes, this offer is gone forever.
+            As a thank you to our earliest supporters, anyone who creates a free account before August 17, 2026 automatically becomes a Founding Member. Founders receive lifetime Premium status and will never be billed for DraftIQu tools. Once the deadline passes, the offer closes for good.
           </p>
         </section>
 

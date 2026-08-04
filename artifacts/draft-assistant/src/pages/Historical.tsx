@@ -74,7 +74,7 @@ export function Historical() {
             Historical Best Ball Data
           </h1>
           <p className="text-muted-foreground mt-2 max-w-2xl">
-            Real playoff rates from 1.96M Underdog Best Ball Mania teams (BBM II 2021 through BBM V 2024).
+            Real playoff rates from 1.96M Underdog Best Ball Mania teams (BBM II in 2021 through BBM V in 2024).
           </p>
         </div>
 
@@ -126,7 +126,7 @@ export function Historical() {
                 {isLoading ? "Loading..." : (
                   <>
                     <strong className="text-foreground">{totalTeams?.toLocaleString() ?? " "} teams</strong> from
-                    Underdog's BBM II V public data. On average, <strong className="text-foreground">1 in 6 teams</strong> makes the playoffs (16.67%).
+                    Underdog's BBM II to V public data. On average, <strong className="text-foreground">1 in 6 teams</strong> makes the playoffs (16.67%).
                   </>
                 )}
               </p>
@@ -141,8 +141,8 @@ export function Historical() {
           ) : isError || !data ? (
             <div className="glass-panel p-12 rounded-2xl flex flex-col items-center justify-center text-destructive border-destructive/20 bg-destructive/5">
               <Database className="w-12 h-12 mb-4" />
-              <h3 className="text-xl font-bold">Failed to load data</h3>
-              <p className="text-muted-foreground">The historical data endpoint is currently unavailable.</p>
+              <h3 className="text-xl font-bold">Couldn't load historical data</h3>
+              <p className="text-muted-foreground">The data is unavailable right now. Please try again in a moment.</p>
             </div>
           ) : (
             <div className="space-y-8">
@@ -169,7 +169,7 @@ export function Historical() {
                   ))}
                 </div>
                 <p className="text-xs text-muted-foreground mt-2 max-w-2xl">
-                  Source: Underdog Best Ball Mania public data (BBM II V, 2021 2024).
+                  Source: Underdog Best Ball Mania public data (BBM II to V, 2021 to 2024).
                 </p>
               </div>
 
@@ -212,7 +212,7 @@ export function Historical() {
                       <Target className="w-5 h-5 text-accent" /> Playoff Rate by Position and Round
                     </CardTitle>
                     <CardDescription>
-                      {isAllSelected ? "Combined BBM II V" : selectedSeasons.map(k => ({ BBM2: "BBM II", BBM3: "BBM III", BBM4: "BBM IV", BBM5: "BBM V" }[k])).join(" + ")}. Shows what % of teams that picked each position in a given round made the playoffs.
+                      {isAllSelected ? "Combined BBM II to V" : selectedSeasons.map(k => ({ BBM2: "BBM II", BBM3: "BBM III", BBM4: "BBM IV", BBM5: "BBM V" }[k])).join(" + ")}. Shows what % of teams that picked each position in a given round made the playoffs.
                       {selectedSeasons.length > 1 && " (weighted average across selected seasons)"}
                     </CardDescription>
                   </CardHeader>

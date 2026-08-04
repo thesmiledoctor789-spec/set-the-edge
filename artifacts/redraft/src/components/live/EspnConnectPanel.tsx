@@ -41,7 +41,7 @@ export function EspnConnectPanel({ onImported }: EspnConnectPanelProps) {
       setProvider(p);
       setLeagues(await p.fetchLeagues());
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Could not reach ESPN");
+      setError(e instanceof Error ? e.message : "Couldn't reach ESPN.");
     } finally {
       setBusy(null);
     }
@@ -72,8 +72,8 @@ export function EspnConnectPanel({ onImported }: EspnConnectPanelProps) {
       </div>
       <p className="text-sm text-muted-foreground">
         Enter your ESPN league ID (or paste your league URL) to import the
-        league and sync your draft live. The league must be set to Public —
-        private ESPN leagues can&apos;t be linked.
+        league and sync your draft live. The league must be set to Public.
+        Private ESPN leagues can&apos;t be linked.
       </p>
 
       <div className="flex gap-2">

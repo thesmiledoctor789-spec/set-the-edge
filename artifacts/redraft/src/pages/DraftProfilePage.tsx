@@ -125,8 +125,8 @@ export default function DraftProfilePage() {
             Draft Profile
           </h1>
           <p className="text-muted-foreground mt-1">
-            Your personal rankings, tiers, favorites, and fades — used by
-            DraftIQu recommendations everywhere, never by CPU drafting.
+            Your personal rankings, tiers, favorites, and fades. These feed
+            DraftIQu recommendations everywhere, but never CPU drafting.
           </p>
         </div>
 

@@ -136,7 +136,7 @@ export class LiveDraftSession {
             "status",
           );
         if (event.status === "reconnecting")
-          this.pushFeed(event.detail ?? "Connection lost — reconnecting", "warning");
+          this.pushFeed(event.detail ?? "Connection lost. Reconnecting.", "warning");
         if (event.status === "disconnected")
           this.pushFeed(
             "Disconnected. You can keep drafting manually and reconnect anytime.",
@@ -176,7 +176,7 @@ export class LiveDraftSession {
     if (result.draft !== draft) this.host.setDraft(result.draft);
     for (const pick of result.applied) {
       this.pushFeed(
-        `Pick ${pick.overallPick}: ${pick.playerName} (${pick.position})${pick.pickedBy ? ` — ${pick.pickedBy}` : ""}`,
+        `Pick ${pick.overallPick}: ${pick.playerName} (${pick.position})${pick.pickedBy ? ` by ${pick.pickedBy}` : ""}`,
         "pick",
       );
     }
@@ -184,7 +184,7 @@ export class LiveDraftSession {
       if (!this.unmatchedSeen.has(pick.overallPick)) {
         this.unmatchedSeen.add(pick.overallPick);
         this.pushFeed(
-          `Pick ${pick.overallPick}: ${pick.playerName} isn't in the player pool — enter it manually if needed.`,
+          `Pick ${pick.overallPick}: ${pick.playerName} isn't in the player pool. Enter it manually if needed.`,
           "warning",
         );
       }
@@ -198,7 +198,7 @@ export class LiveDraftSession {
       this.setState({ conflicts: result.conflicts, paused: true });
       if (isNew)
         this.pushFeed(
-          `Draft state differs from ${this.provider.label} at pick ${firstConflictPick(result.conflicts)} — review needed.`,
+          `Draft state differs from ${this.provider.label} at pick ${firstConflictPick(result.conflicts)}. Review needed.`,
           "warning",
         );
     }

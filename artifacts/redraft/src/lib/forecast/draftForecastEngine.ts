@@ -53,7 +53,7 @@ export async function forecastNextPick(
   const userTeam = currentDraft.teams.find((t) => t.isUserTeam);
   if (!userTeam) throw new Error("No user team in this draft.");
   if (currentDraft.draftComplete) {
-    throw new Error("Cannot forecast — the draft is complete.");
+    throw new Error("Cannot forecast because the draft is complete.");
   }
 
   // If the user is on the clock right now, their CURRENT pick must be

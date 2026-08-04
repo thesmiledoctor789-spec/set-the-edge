@@ -38,10 +38,10 @@ export function Vegas() {
           {!isComplete && (
              <Alert className="mb-6 bg-secondary border-border">
                <Info className="h-4 w-4 text-primary" />
-               <AlertTitle className="text-primary font-bold">Incomplete Data</AlertTitle>
+               <AlertTitle className="text-primary font-bold">Predictions not complete</AlertTitle>
                <AlertDescription className="text-sm text-muted-foreground">
-                 You have only completed predictions for {completeCount} out of 32 teams. 
-                 Verdicts are only shown for teams whose 17 games are fully picked.
+                 You've finished predictions for {completeCount} of 32 teams.
+                 A verdict shows once all 17 of a team's games are picked.
                </AlertDescription>
              </Alert>
           )}

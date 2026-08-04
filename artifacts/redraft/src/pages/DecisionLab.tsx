@@ -368,7 +368,7 @@ function WeightControls({
     <Card>
       <CardHeader className="flex flex-row items-center justify-between">
         <CardTitle className="text-base">
-          Component Weights — changes recalculate instantly (no new
+          Component Weights (changes recalculate instantly, no new
           simulations)
         </CardTitle>
         <Button
@@ -708,7 +708,7 @@ function DiagnosticsView({
       <Card>
         <CardHeader>
           <CardTitle className="text-base">
-            Component diagnostics — {diagnostics.players} players, avg
+            Component diagnostics: {diagnostics.players} players, avg
             overall score{" "}
             <span className="font-mono">
               {diagnostics.avgOverallScore.toFixed(3)}

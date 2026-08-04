@@ -28,7 +28,7 @@ export function Tiers() {
           <div className="mb-10 text-center">
             <h1 className="text-4xl font-display font-black text-primary mb-3 tracking-tight">Season Tiers</h1>
             <p className="text-muted-foreground text-lg max-w-2xl mx-auto">
-              Your projected NFL hierarchy. Teams grouped by their final win totals.
+              Teams grouped by their projected final win totals.
             </p>
           </div>
           

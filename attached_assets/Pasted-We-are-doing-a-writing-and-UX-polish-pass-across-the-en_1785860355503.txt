@@ -1,0 +1,267 @@
+We are doing a writing and UX polish pass across the entire DraftIQu application.
+
+IMPORTANT
+
+This is NOT a feature update.
+
+Do NOT modify any application logic.
+
+Do NOT modify any engines.
+
+Do NOT modify any calculations.
+
+Do NOT change functionality.
+
+This is a copywriting and UI text cleanup only.
+
+==================================================
+GOAL
+==================================================
+
+Make all user-facing text sound like it was written by a human product designer rather than an AI.
+
+==================================================
+EM DASHES
+==================================================
+
+Search the entire project for em dashes (—).
+
+Replace them with more natural alternatives where appropriate.
+
+Examples:
+
+Instead of:
+
+"Create your account today — you'll receive lifetime access."
+
+Use:
+
+"Create your account today and you'll receive lifetime access."
+
+or
+
+"Create your account today. You'll receive lifetime access."
+
+or
+
+"Create your account today to receive lifetime access."
+
+Do NOT mechanically replace every em dash with a hyphen.
+
+Rewrite the sentence naturally.
+
+==================================================
+SPARKLE EMOJIS
+==================================================
+
+Remove sparkle emojis and other overly "AI sounding" decorative emojis.
+
+Examples:
+
+✨
+
+💫
+
+🌟
+
+🎉 (unless genuinely appropriate)
+
+Replace with:
+
+Nothing
+
+Simple icons already used in the design
+
+or plain text.
+
+==================================================
+COPY STYLE
+==================================================
+
+Rewrite text where necessary to sound:
+
+Professional
+
+Confident
+
+Concise
+
+Natural
+
+Avoid marketing clichés.
+
+Avoid exaggerated claims.
+
+Avoid AI-style enthusiasm.
+
+==================================================
+REMOVE AI WRITING PATTERNS
+==================================================
+
+Look for phrases like:
+
+"Unlock"
+
+"Elevate"
+
+"Seamlessly"
+
+"Effortlessly"
+
+"Powerful"
+
+"Game-changing"
+
+"Leverage"
+
+"Simply"
+
+"The ultimate"
+
+"Revolutionary"
+
+"Next-level"
+
+"Comprehensive"
+
+"Intelligent insights"
+
+"Designed to"
+
+Rewrite them into straightforward product language.
+
+==================================================
+REMOVE AI RHYTHM
+==================================================
+
+Avoid repetitive sentence structures like:
+
+"Fast. Powerful. Easy."
+
+or
+
+"Create. Customize. Dominate."
+
+Prefer natural sentences.
+
+==================================================
+BUTTONS
+==================================================
+
+Make button labels short and practical.
+
+Examples:
+
+Save
+
+Import
+
+Export
+
+Upgrade
+
+Compare
+
+Draft
+
+Continue
+
+Back
+
+Avoid long marketing labels.
+
+==================================================
+HEADINGS
+==================================================
+
+Use simple headings.
+
+Examples:
+
+Pricing
+
+Draft Profile
+
+League Settings
+
+Recommendation
+
+Trade Calculator
+
+Avoid marketing headlines where unnecessary.
+
+==================================================
+ERROR MESSAGES
+==================================================
+
+Ensure errors are direct.
+
+Instead of:
+
+"Oops! Something went wrong."
+
+Prefer:
+
+"Couldn't connect to Sleeper."
+
+or
+
+"Payment failed."
+
+Tell the user what happened and what they can do next.
+
+==================================================
+EMPTY STATES
+==================================================
+
+Make empty states useful.
+
+Example:
+
+"No saved leagues yet."
+
+Button:
+
+Create League
+
+==================================================
+CONSISTENCY
+==================================================
+
+Standardize terminology across the application.
+
+Always use the same wording for:
+
+League
+
+Draft Profile
+
+Template
+
+Recommendation
+
+Favorites
+
+Fades
+
+Tier
+
+Rank
+
+Projection
+
+ADP
+
+Avoid using multiple names for the same concept.
+
+==================================================
+SUCCESS
+==================================================
+
+Review every visible string in the application.
+
+Replace AI-sounding copy with concise, human product copy.
+
+Do not change functionality.
+
+Provide a summary of every screen where wording was improved.
