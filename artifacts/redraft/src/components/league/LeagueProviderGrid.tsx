@@ -1,6 +1,6 @@
 import { cn } from "@/lib/utils";
 import { Settings, Lock } from "lucide-react";
-import sleeperLogo from "@/assets/sleeper-logo.jpg";
+import sleeperLogo from "@/assets/sleeper-logo.png";
 import espnLogo from "@/assets/espn-logo.png";
 
 export type Provider = "sleeper" | "espn" | "manual";
