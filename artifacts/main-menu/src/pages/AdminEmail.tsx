@@ -48,7 +48,7 @@ export function AdminEmail() {
   const [subject, setSubject] = useState("");
   const [html, setHtml] = useState("");
   const [campaigns, setCampaigns] = useState<Campaign[]>([]);
-  const [busy, setBusy] = useState<"" | "test" | "send">("");
+  const [busy, setBusy] = useState<"" | "test" | "send" | "backfill">("");
   const [notice, setNotice] = useState<{ kind: "ok" | "err"; text: string } | null>(null);
   const [showPreview, setShowPreview] = useState(true);
   const [confirmSend, setConfirmSend] = useState(false);
@@ -287,9 +287,31 @@ export function AdminEmail() {
 
       {/* Users */}
       <section className="mt-8 rounded-2xl border border-border/60 p-5">
-        <h2 className="font-display text-lg font-bold text-foreground">
-          Users <span className="text-sm font-normal text-muted-foreground">({audienceLabel})</span>
-        </h2>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h2 className="font-display text-lg font-bold text-foreground">
+            Users <span className="text-sm font-normal text-muted-foreground">({audienceLabel})</span>
+          </h2>
+          <button
+            disabled={busy !== ""}
+            onClick={async () => {
+              if (!window.confirm("Grant Founder status to ALL existing accounts? This cannot be undone from this page.")) return;
+              setBusy("backfill");
+              try {
+                const b = await api("/founders/backfill", { method: "POST" });
+                setNotice({ kind: "ok", text: `Granted founder to ${b.granted} account${b.granted === 1 ? "" : "s"} (${b.totalFounders} founders total).` });
+                const refreshed = await api(`/users?audience=${audience}`);
+                setUsers(refreshed.users);
+              } catch (e: any) {
+                setNotice({ kind: "err", text: e.message ?? "Backfill failed" });
+              } finally {
+                setBusy("");
+              }
+            }}
+            className="rounded-full border border-primary/30 bg-primary/10 px-4 py-1.5 text-xs font-semibold text-primary transition-colors hover:bg-primary/20 disabled:opacity-50"
+          >
+            {busy === "backfill" ? "Granting…" : "Make all accounts Founders"}
+          </button>
+        </div>
         <div className="mt-3 overflow-x-auto">
           <table className="w-full text-left text-sm">
             <thead>

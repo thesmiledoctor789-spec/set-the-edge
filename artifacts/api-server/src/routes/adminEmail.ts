@@ -36,6 +36,24 @@ function audienceWhere(audience: Audience): { where: string; params: unknown[] }
   }
 }
 
+// POST /founders/backfill — grant founder status to every existing account.
+// One-off admin action for making all prior signups founders.
+router.post("/founders/backfill", async (_req: any, res) => {
+  try {
+    const { rowCount } = await pool.query(
+      `UPDATE users SET is_founder = TRUE, founder_granted_at = NOW() WHERE is_founder = FALSE`,
+    );
+    const { rows } = await pool.query(
+      `SELECT COUNT(*)::int AS total FROM users WHERE is_founder = TRUE`,
+    );
+    logger.info({ granted: rowCount }, "[admin-email] founder backfill");
+    return res.json({ ok: true, granted: rowCount ?? 0, totalFounders: rows[0].total });
+  } catch (err) {
+    logger.error({ err }, "[admin-email] founder backfill error");
+    return res.status(500).json({ error: "Backfill failed" });
+  }
+});
+
 // GET /users — registered users for the admin table (optionally filtered)
 router.get("/users", async (req: any, res) => {
   try {
