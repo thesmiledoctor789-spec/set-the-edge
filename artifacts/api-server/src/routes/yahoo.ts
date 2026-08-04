@@ -135,6 +135,9 @@ router.get("/login", (req, res) => {
   url.searchParams.set("client_id", creds.clientId);
   url.searchParams.set("redirect_uri", redirectUri(req));
   url.searchParams.set("response_type", "code");
+  // Explicitly request Fantasy Sports read scope — without it Yahoo may
+  // issue a token lacking Fantasy access (additional_authorization_required).
+  url.searchParams.set("scope", "fspt-r");
   url.searchParams.set("state", state);
   res.redirect(url.toString());
 });
