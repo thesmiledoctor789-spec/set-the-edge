@@ -24,6 +24,8 @@ import {
   resolveMarketData,
 } from "@/lib/market/marketDataProvider";
 import { syncSleeperMarketData } from "@/lib/live/sleeperMarketData";
+import { syncEspnMarketData } from "@/lib/live/espnMarketData";
+import { EspnConnectPanel } from "@/components/live/EspnConnectPanel";
 import { MarketSourcePanel } from "@/components/league/MarketSourcePanel";
 import { useMarketSelection } from "@/lib/profile/draftProfileStore";
 import { UserRound } from "lucide-react";
@@ -71,8 +73,13 @@ function App() {
   // Platform of the linked league — set once a Sleeper league is imported.
   // The market resolver then prefers Sleeper ADP/projections IF such
   // datasets exist, falling back per-source otherwise.
-  const linkedPlatform =
-    liveImport ? "sleeper" : provider && provider !== "manual" ? provider : null;
+  const linkedPlatform = liveImport
+    ? liveImport.provider.id === "espn"
+      ? "espn"
+      : "sleeper"
+    : provider && provider !== "manual"
+      ? provider
+      : null;
 
   // Bumped after a linked-platform market sync so the pool memo re-reads
   // the freshly saved datasets from the registry.
@@ -126,12 +133,14 @@ function App() {
     // leave the existing fallback chain in place.
     const gen = ++marketSyncGenRef.current;
     const isActive = () => marketSyncGenRef.current === gen;
-    syncSleeperMarketData(formatFromLeague(result.league), { isActive })
+    const sync =
+      result.provider.id === "espn" ? syncEspnMarketData : syncSleeperMarketData;
+    sync(formatFromLeague(result.league), { isActive })
       .then(() => {
         if (isActive()) setMarketVersion((v) => v + 1);
       })
       .catch((err) =>
-        console.warn("Sleeper market data sync failed:", err),
+        console.warn(`${result.provider.label} market data sync failed:`, err),
       );
   };
 
@@ -419,6 +428,10 @@ function App() {
 
           {provider === "sleeper" && !savedLeague && (
             <SleeperConnectPanel onImported={handleLiveImported} />
+          )}
+
+          {provider === "espn" && !savedLeague && (
+            <EspnConnectPanel onImported={handleLiveImported} />
           )}
 
           {/* Saved League Summary Underneath */}

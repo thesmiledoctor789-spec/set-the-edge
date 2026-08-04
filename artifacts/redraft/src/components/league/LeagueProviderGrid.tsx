@@ -19,7 +19,7 @@ export function LeagueProviderGrid({ selectedProvider, onSelectProvider }: Leagu
     {
       id: "espn" as const,
       name: "ESPN",
-      comingSoon: true,
+      comingSoon: false,
       color: "bg-[#dd0000]/10 border-[#dd0000]/30 text-[#dd0000]",
     },
     {

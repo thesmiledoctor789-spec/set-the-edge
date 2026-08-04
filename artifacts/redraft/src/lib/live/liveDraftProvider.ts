@@ -181,9 +181,14 @@ export class SleeperProvider implements LiveDraftProvider {
       },
       scoringSettings: {
         passingTds: s.pass_td ?? 4,
-        passingYards: s.pass_yd ? Math.round(1 / s.pass_yd) : 25,
-        rushYards: s.rush_yd ? Math.round(1 / s.rush_yd) : 10,
-        receivingYards: s.rec_yd ? Math.round(1 / s.rec_yd) : 10,
+        // Explicit 0 = category disabled (our scorer treats 0 yards-per-point
+        // as "scores nothing"); only a missing setting uses the fallback.
+        passingYards:
+          s.pass_yd === undefined ? 25 : s.pass_yd > 0 ? Math.round(1 / s.pass_yd) : 0,
+        rushYards:
+          s.rush_yd === undefined ? 10 : s.rush_yd > 0 ? Math.round(1 / s.rush_yd) : 0,
+        receivingYards:
+          s.rec_yd === undefined ? 10 : s.rec_yd > 0 ? Math.round(1 / s.rec_yd) : 0,
         receptionPoints: s.rec ?? 0,
         rushingTds: s.rush_td ?? 6,
         receivingTds: s.rec_td ?? 6,

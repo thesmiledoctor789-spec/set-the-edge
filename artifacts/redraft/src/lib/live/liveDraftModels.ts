@@ -6,7 +6,7 @@
 
 export const LIVE_DRAFT_VERSION = "1.0.0";
 
-export type LiveProviderId = "sleeper" | "mock-sleeper";
+export type LiveProviderId = "sleeper" | "espn" | "mock-sleeper";
 
 export type SyncStatus =
   | "connecting"
