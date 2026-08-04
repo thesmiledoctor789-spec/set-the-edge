@@ -18,6 +18,7 @@ interface AdminUser {
   last_name: string | null;
   plan: string;
   is_founder: boolean;
+  comp_premium: boolean;
   subscription_status: string | null;
   first_seen_at: string;
   last_seen_at: string;
@@ -90,6 +91,24 @@ export function AdminEmail() {
     () => AUDIENCES.find((a) => a.value === audience)?.label ?? audience,
     [audience],
   );
+
+  async function planAction(u: AdminUser, action: string, confirmText: string) {
+    if (!window.confirm(confirmText)) return;
+    setBusy("backfill");
+    try {
+      await api(`/users/${u.clerk_user_id}/plan`, {
+        method: "POST",
+        body: JSON.stringify({ action }),
+      });
+      const refreshed = await api(`/users?audience=${audience}`);
+      setUsers(refreshed.users);
+      setNotice({ kind: "ok", text: `Updated ${u.email}.` });
+    } catch (e: any) {
+      setNotice({ kind: "err", text: e.message ?? "Update failed" });
+    } finally {
+      setBusy("");
+    }
+  }
 
   async function loadLaunchTemplate() {
     try {
@@ -321,7 +340,8 @@ export function AdminEmail() {
                 <th className="py-2 pr-4">Plan</th>
                 <th className="py-2 pr-4">Founder</th>
                 <th className="py-2 pr-4">Signed up</th>
-                <th className="py-2">Last seen</th>
+                <th className="py-2 pr-4">Last seen</th>
+                <th className="py-2">Actions</th>
               </tr>
             </thead>
             <tbody>
@@ -331,15 +351,52 @@ export function AdminEmail() {
                   <td className="py-2 pr-4">
                     {[u.first_name, u.last_name].filter(Boolean).join(" ") || "—"}
                   </td>
-                  <td className="py-2 pr-4 capitalize">{u.plan}</td>
+                  <td className="py-2 pr-4 capitalize">
+                    {u.plan}
+                    {u.comp_premium && !u.is_founder && (
+                      <span className="ml-1.5 rounded-full bg-primary/10 px-1.5 py-0.5 text-[10px] font-semibold text-primary">
+                        comped
+                      </span>
+                    )}
+                  </td>
                   <td className="py-2 pr-4">{u.is_founder ? "Yes" : "—"}</td>
                   <td className="py-2 pr-4">{new Date(u.first_seen_at).toLocaleDateString()}</td>
-                  <td className="py-2">{new Date(u.last_seen_at).toLocaleDateString()}</td>
+                  <td className="py-2 pr-4">{new Date(u.last_seen_at).toLocaleDateString()}</td>
+                  <td className="py-2 whitespace-nowrap">
+                    {!u.is_founder && (
+                      <button
+                        disabled={busy !== ""}
+                        onClick={() => planAction(u, "grant_founder", `Make ${u.email} a Founder (permanent lifetime Premium)?`)}
+                        className="mr-2 rounded-full border border-border/60 px-2.5 py-0.5 text-xs font-medium text-foreground transition-colors hover:border-primary/50 hover:text-primary disabled:opacity-50"
+                      >
+                        Make Founder
+                      </button>
+                    )}
+                    {!u.is_founder && !u.comp_premium && (
+                      <button
+                        disabled={busy !== ""}
+                        onClick={() => planAction(u, "grant_premium", `Give ${u.email} free Premium? (revocable)`)}
+                        className="rounded-full border border-border/60 px-2.5 py-0.5 text-xs font-medium text-foreground transition-colors hover:border-primary/50 hover:text-primary disabled:opacity-50"
+                      >
+                        Comp Premium
+                      </button>
+                    )}
+                    {!u.is_founder && u.comp_premium && (
+                      <button
+                        disabled={busy !== ""}
+                        onClick={() => planAction(u, "revoke_premium", `Remove ${u.email}'s comped Premium?`)}
+                        className="rounded-full border border-border/60 px-2.5 py-0.5 text-xs font-medium text-muted-foreground transition-colors hover:border-destructive/50 hover:text-destructive disabled:opacity-50"
+                      >
+                        Revoke comp
+                      </button>
+                    )}
+                    {u.is_founder && <span className="text-xs text-muted-foreground">Lifetime Premium</span>}
+                  </td>
                 </tr>
               ))}
               {users.length === 0 && (
                 <tr>
-                  <td colSpan={6} className="py-4 text-center text-muted-foreground">
+                  <td colSpan={7} className="py-4 text-center text-muted-foreground">
                     No users in this segment.
                   </td>
                 </tr>

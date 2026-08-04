@@ -41,8 +41,11 @@ function audienceWhere(audience: Audience): { where: string; params: unknown[] }
 router.post("/founders/backfill", async (_req: any, res) => {
   try {
     const { rowCount } = await pool.query(
-      `UPDATE users SET is_founder = TRUE, founder_granted_at = NOW() WHERE is_founder = FALSE`,
+      `UPDATE users SET is_founder = TRUE, founder_granted_at = NOW(), plan = 'founder'
+       WHERE is_founder = FALSE`,
     );
+    // Repair the plan label for any founders still cached as 'free'.
+    await pool.query(`UPDATE users SET plan = 'founder' WHERE is_founder = TRUE AND plan <> 'founder'`);
     const { rows } = await pool.query(
       `SELECT COUNT(*)::int AS total FROM users WHERE is_founder = TRUE`,
     );
@@ -51,6 +54,49 @@ router.post("/founders/backfill", async (_req: any, res) => {
   } catch (err) {
     logger.error({ err }, "[admin-email] founder backfill error");
     return res.status(500).json({ error: "Backfill failed" });
+  }
+});
+
+// POST /users/:clerkUserId/plan — per-account plan management.
+// Actions: grant_founder (permanent lifetime premium), grant_premium (comped
+// premium, revocable), revoke_premium (remove the comp; Stripe subs unaffected).
+router.post("/users/:clerkUserId/plan", async (req: any, res) => {
+  const { clerkUserId } = req.params;
+  const action = req.body?.action as string;
+  try {
+    let result;
+    if (action === "grant_founder") {
+      result = await pool.query(
+        `UPDATE users SET is_founder = TRUE, plan = 'founder',
+                founder_granted_at = COALESCE(founder_granted_at, NOW())
+         WHERE clerk_user_id = $1 RETURNING clerk_user_id`,
+        [clerkUserId],
+      );
+    } else if (action === "grant_premium") {
+      result = await pool.query(
+        `UPDATE users SET comp_premium = TRUE,
+                plan = CASE WHEN is_founder THEN 'founder' ELSE 'premium' END
+         WHERE clerk_user_id = $1 RETURNING clerk_user_id`,
+        [clerkUserId],
+      );
+    } else if (action === "revoke_premium") {
+      result = await pool.query(
+        `UPDATE users SET comp_premium = FALSE,
+                plan = CASE WHEN is_founder THEN 'founder'
+                            WHEN subscription_status IN ('active','trialing','past_due') THEN 'premium'
+                            ELSE 'free' END
+         WHERE clerk_user_id = $1 RETURNING clerk_user_id`,
+        [clerkUserId],
+      );
+    } else {
+      return res.status(400).json({ error: "Unknown action" });
+    }
+    if (!result.rowCount) return res.status(404).json({ error: "User not found" });
+    logger.info({ clerkUserId, action }, "[admin-email] plan change");
+    return res.json({ ok: true });
+  } catch (err) {
+    logger.error({ err, clerkUserId, action }, "[admin-email] plan change error");
+    return res.status(500).json({ error: "Plan change failed" });
   }
 });
 
@@ -63,7 +109,7 @@ router.get("/users", async (req: any, res) => {
     }
     const { where, params } = audienceWhere(audience as Audience);
     const { rows } = await pool.query(
-      `SELECT clerk_user_id, email, first_name, last_name, plan, is_founder,
+      `SELECT clerk_user_id, email, first_name, last_name, plan, is_founder, comp_premium,
               subscription_status, first_seen_at, last_seen_at
        FROM users
        WHERE ${where}

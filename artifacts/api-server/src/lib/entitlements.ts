@@ -147,7 +147,7 @@ export async function getEntitlements(
 ): Promise<Entitlements> {
   const { rows } = await pool.query(
     `SELECT is_founder, founder_granted_at, stripe_customer_id, stripe_subscription_id,
-            subscription_status, current_period_end, cancel_at_period_end
+            subscription_status, current_period_end, cancel_at_period_end, comp_premium
      FROM users WHERE clerk_user_id = $1 LIMIT 1`,
     [clerkUserId],
   );
@@ -179,6 +179,16 @@ export async function getEntitlements(
       founderGrantedAt: user.founder_granted_at
         ? new Date(user.founder_granted_at).toISOString()
         : null,
+      stripeCustomerId: user.stripe_customer_id ?? null,
+    };
+  }
+
+  // Admin-comped Premium: full premium access without a Stripe subscription.
+  if (user.comp_premium) {
+    return {
+      ...base,
+      plan: "premium",
+      isPremium: true,
       stripeCustomerId: user.stripe_customer_id ?? null,
     };
   }
