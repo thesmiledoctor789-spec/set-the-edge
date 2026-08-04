@@ -27,6 +27,9 @@ import {
 interface MarketSourcePanelProps {
   league: League;
   linkedPlatform: MarketProviderId | null;
+  /** Bumped when linked-platform datasets are (re)synced, so the resolved
+   *  summary re-reads the registry. */
+  marketVersion?: number;
 }
 
 const selectClass =
@@ -35,6 +38,7 @@ const selectClass =
 export function MarketSourcePanel({
   league,
   linkedPlatform,
+  marketVersion = 0,
 }: MarketSourcePanelProps) {
   const selection = useMarketSelection();
   const leagueFormat = formatFromLeague(league);
@@ -47,7 +51,8 @@ export function MarketSourcePanel({
         selection,
         format: leagueFormat,
       }),
-    [linkedPlatform, selection, leagueFormat],
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [linkedPlatform, selection, leagueFormat, marketVersion],
   );
 
   const optionsFor = (kind: "adp" | "projections") =>

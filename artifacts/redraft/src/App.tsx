@@ -23,6 +23,7 @@ import {
   formatFromLeague,
   resolveMarketData,
 } from "@/lib/market/marketDataProvider";
+import { syncSleeperMarketData } from "@/lib/live/sleeperMarketData";
 import { MarketSourcePanel } from "@/components/league/MarketSourcePanel";
 import { useMarketSelection } from "@/lib/profile/draftProfileStore";
 import { UserRound } from "lucide-react";
@@ -73,6 +74,14 @@ function App() {
   const linkedPlatform =
     liveImport ? "sleeper" : provider && provider !== "manual" ? provider : null;
 
+  // Bumped after a linked-platform market sync so the pool memo re-reads
+  // the freshly saved datasets from the registry.
+  const [marketVersion, setMarketVersion] = useState(0);
+  // Generation counter guarding in-flight Sleeper market syncs: bumped on
+  // every import/reset/provider change so a stale response never saves
+  // datasets or bumps marketVersion for a no-longer-active import.
+  const marketSyncGenRef = useRef(0);
+
   // Resolve market data (ADP and projections INDEPENDENTLY) and build the
   // draft player pool. Simulation keeps using market ADP only — user
   // preferences never enter here.
@@ -85,9 +94,12 @@ function App() {
         format: formatFromLeague(savedLeague),
       }),
     );
-  }, [savedLeague, linkedPlatform, marketSelection]);
+    // marketVersion re-resolves after a linked-platform data sync.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [savedLeague, linkedPlatform, marketSelection, marketVersion]);
 
   const handleProviderSelect = (selected: Provider) => {
+    marketSyncGenRef.current++;
     setProvider(selected);
     if (savedLeague) {
       setSavedLeague(null);
@@ -109,9 +121,22 @@ function App() {
     if (result.imported.userDraftSlot)
       setup.userSlot = result.imported.userDraftSlot;
     setDraftSetup(setup);
+    // Pull live Sleeper ADP + projections for this league's format. The
+    // resolver prefers them (linkedPlatform) once saved; failures simply
+    // leave the existing fallback chain in place.
+    const gen = ++marketSyncGenRef.current;
+    const isActive = () => marketSyncGenRef.current === gen;
+    syncSleeperMarketData(formatFromLeague(result.league), { isActive })
+      .then(() => {
+        if (isActive()) setMarketVersion((v) => v + 1);
+      })
+      .catch((err) =>
+        console.warn("Sleeper market data sync failed:", err),
+      );
   };
 
   const handleCreateLeague = (league: League) => {
+    marketSyncGenRef.current++;
     // Persist to the league library and make it active (its Draft Profile
     // is keyed by this league id).
     saveLeague(league);
@@ -121,6 +146,7 @@ function App() {
   };
 
   const handleOpenSavedLeague = (saved: SavedLeague) => {
+    marketSyncGenRef.current++;
     setActiveLeagueId(saved.id);
     setProvider("manual");
     setSavedLeague(saved.league);
@@ -129,6 +155,7 @@ function App() {
 
   const handleReset = () => {
     // Back to the league list — the league itself stays saved.
+    marketSyncGenRef.current++;
     liveSessionRef.current?.stop();
     liveSessionRef.current = null;
     setLiveSession(null);
@@ -400,6 +427,7 @@ function App() {
               <LeagueSummary league={savedLeague} onReset={handleReset} />
 
               <MarketSourcePanel
+                marketVersion={marketVersion}
                 league={savedLeague}
                 linkedPlatform={linkedPlatform}
               />

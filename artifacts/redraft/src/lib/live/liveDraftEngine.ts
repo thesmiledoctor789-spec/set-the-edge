@@ -14,7 +14,7 @@ export const LIVE_DRAFT_ENGINE_VERSION = "1.0.0";
 
 // ── Player matching ────────────────────────────────────────────────────────────
 
-function normalizeName(name: string): string {
+export function normalizeName(name: string): string {
   return name
     .toLowerCase()
     .replace(/\b(jr|sr|ii|iii|iv|v)\.?$/g, "")
