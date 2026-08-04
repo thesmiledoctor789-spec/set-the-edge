@@ -17,7 +17,7 @@ export function LeagueProviderGrid({ selectedProvider, onSelectProvider }: Leagu
       name: "Sleeper",
       comingSoon: false,
       logo: sleeperLogo,
-      logoClass: "rounded-xl",
+      logoClass: "rounded-full",
     },
     {
       id: "espn" as const,
