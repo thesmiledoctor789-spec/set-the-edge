@@ -54,3 +54,9 @@ packages = ["cairo", "ffmpeg-full", "freetype", "ghostscript", "glibcLocales", "
 
 [userenv.shared]
 ADMIN_USER_ID = "user_3DWE2fAr4kg0ihmNbUSXd56d7Im"
+
+[userenv.development]
+EMAIL_FROM = "DraftIQu <joe@draftiqu.com>"
+
+[userenv.production]
+EMAIL_FROM = "DraftIQu <joe@draftiqu.com>"
