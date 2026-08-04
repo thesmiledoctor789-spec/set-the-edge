@@ -7,6 +7,7 @@ import {
   ObjectNotFoundError,
   objectStorageClient,
 } from "../lib/objectStorage";
+import { ensureUser } from "../lib/entitlements";
 
 const pool = new Pool({ connectionString: process.env.DATABASE_URL });
 const router = Router();
@@ -320,20 +321,13 @@ router.get("/users", requireAuth, requireAdmin, async (_req, res) => {
   }
 });
 
-// POST /api/feedback/register — upsert user record on sign-in (auth required)
+// POST /api/feedback/register — upsert user record on sign-in (auth required).
+// Uses ensureUser so the Founder grant applies here too: accounts created
+// before the founder deadline become Founders, later ones start free.
 router.post("/register", requireAuth, async (req: any, res) => {
   try {
     const { email, firstName, lastName } = req.body;
-    await pool.query(
-      `INSERT INTO users (clerk_user_id, email, first_name, last_name, first_seen_at, last_seen_at)
-       VALUES ($1, $2, $3, $4, NOW(), NOW())
-       ON CONFLICT (clerk_user_id) DO UPDATE
-       SET email = COALESCE(EXCLUDED.email, users.email),
-           first_name = COALESCE(EXCLUDED.first_name, users.first_name),
-           last_name = COALESCE(EXCLUDED.last_name, users.last_name),
-           last_seen_at = NOW()`,
-      [req.userId, email || null, firstName || null, lastName || null]
-    );
+    await ensureUser(req.userId, email, firstName, lastName);
     res.json({ ok: true });
   } catch (err) {
     console.error("[feedback] register error:", err);
