@@ -245,6 +245,10 @@ router.get("/fantasy", async (req, res) => {
 
     let upstream = await call(s.accessToken);
     if (upstream.status === 401) {
+      logger.warn(
+        { body: (await upstream.clone().text()).slice(0, 500) },
+        "[yahoo] fantasy API rejected access token",
+      );
       const refreshed = await tokenRequest({
         grant_type: "refresh_token",
         refresh_token: s.refreshToken,
@@ -259,6 +263,12 @@ router.get("/fantasy", async (req, res) => {
     }
 
     const body = await upstream.text();
+    if (upstream.status >= 400) {
+      logger.warn(
+        { status: upstream.status, path, body: body.slice(0, 500) },
+        "[yahoo] fantasy API error response",
+      );
+    }
     res
       .status(upstream.status)
       .type(upstream.headers.get("content-type") ?? "application/json")
