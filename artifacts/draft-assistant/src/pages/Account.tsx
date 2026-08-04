@@ -409,6 +409,7 @@ type FeedbackRow = {
   first_name: string | null;
   last_name: string | null;
   message: string;
+  screenshot_url: string | null;
   submitted_at: string;
 };
 
@@ -423,6 +424,50 @@ type UserRow = {
 };
 
 const BASE_ADMIN = "";
+
+/** Screenshot thumbnails are served admin-only, so fetch with the Clerk token
+ *  and render from a blob URL (plain <img src> can't send Authorization). */
+function AdminScreenshot({
+  path,
+  getToken,
+}: {
+  path: string;
+  getToken: () => Promise<string | null>;
+}) {
+  const [src, setSrc] = useState<string | null>(null);
+  useEffect(() => {
+    let cancelled = false;
+    let objectUrl: string | null = null;
+    (async () => {
+      const token = await getToken();
+      if (!token) return;
+      const res = await fetch(
+        `${BASE_ADMIN}/api/feedback/screenshots${path.replace(/^\/objects/, "")}`,
+        { headers: { Authorization: `Bearer ${token}` } }
+      );
+      if (!res.ok) return;
+      const blob = await res.blob();
+      objectUrl = URL.createObjectURL(blob);
+      if (!cancelled) setSrc(objectUrl);
+    })().catch(() => {});
+    return () => {
+      cancelled = true;
+      if (objectUrl) URL.revokeObjectURL(objectUrl);
+    };
+  }, [path]);
+
+  if (!src) return null;
+  return (
+    <a href={src} target="_blank" rel="noreferrer" className="block w-fit">
+      <img
+        src={src}
+        alt="Attached screenshot"
+        className="max-h-24 rounded-lg border border-border/30"
+        loading="lazy"
+      />
+    </a>
+  );
+}
 
 function AdminInbox() {
   const { getToken, userId } = useAuth();
@@ -504,6 +549,9 @@ function AdminInbox() {
                   </span>
                 </div>
                 <p className="text-sm text-foreground/90 leading-relaxed">{fb.message}</p>
+                {fb.screenshot_url && (
+                  <AdminScreenshot path={fb.screenshot_url} getToken={getToken} />
+                )}
                 {fb.email && <p className="text-[10px] text-muted-foreground/40">{fb.email}</p>}
               </div>
             ))
