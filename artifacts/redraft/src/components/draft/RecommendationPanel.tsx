@@ -1,188 +1,35 @@
 // Recommendation Panel — the first user-facing surface of the Decision
 // Engine. PRESENTATION ONLY: it renders existing engine outputs and never
 // calculates a recommendation, explanation, or forecast of its own.
+//
+// Launch-readiness philosophy: answer "Who should I draft next?" at a
+// glance. Advanced data (engine scores, component weights, forecast
+// detail) lives behind "See Full Analysis".
 import { useMemo, useState } from "react";
 import type { Draft } from "@/lib/draft/models";
-import type {
-  DecisionEvaluation,
-  DecisionFactor,
-} from "@/lib/decision/decisionModels";
-import type { Forecast, PlayerForecast } from "@/lib/forecast/forecastModels";
+import type { DecisionEvaluation } from "@/lib/decision/decisionModels";
+import type { PlayerForecast } from "@/lib/forecast/forecastModels";
 import type { RecommendationData } from "./useRecommendations";
 import { Button } from "@/components/ui/button";
 import { useDraftProfile } from "@/lib/profile/draftProfileStore";
-import type {
-  PlayerPreference,
-  UserDraftProfile,
-} from "@/lib/profile/draftProfileModels";
+import type { PlayerPreference } from "@/lib/profile/draftProfileModels";
 import { Progress } from "@/components/ui/progress";
 import {
   Collapsible,
   CollapsibleContent,
   CollapsibleTrigger,
 } from "@/components/ui/collapsible";
+import { useRoomSettings } from "@/lib/room/roomSettings";
 import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-} from "@/components/ui/popover";
-import { Switch } from "@/components/ui/switch";
-import { Label } from "@/components/ui/label";
-import {
-  ChevronDown,
-  Eye,
-  Hourglass,
-  Settings2,
-  SkipForward,
-  Sparkles,
-} from "lucide-react";
-
-// ── Presentation settings (display toggles only) ───────────────────────────────
-
-interface PanelSettings {
-  showEngineScores: boolean;
-  showConfidence: boolean;
-  showExplanations: boolean;
-}
-
-// ── Fixed factor labels ────────────────────────────────────────────────────────
-// A static lookup from structured engine factors to display strings — the
-// panel does NOT generate explanations; direction + component come straight
-// from the Decision Engine's explanation object.
-
-const FACTOR_LABELS: Record<string, { positive: string; negative: string }> = {
-  value: {
-    positive: "Elite remaining player value",
-    negative: "Similar value likely available later",
-  },
-  forecast: {
-    positive: "Very unlikely to survive until your next pick",
-    negative: "Likely still available at your next pick",
-  },
-  rosterFit: {
-    positive: "Excellent fit with current roster",
-    negative: "Position already well covered",
-  },
-  marketPressure: {
-    positive: "Heavy market demand right now",
-    negative: "Little market pressure on this player",
-  },
-  userPreference: {
-    positive: "You rate this player highly",
-    negative: "Your rankings are lower on this player",
-  },
-};
-
-function factorLabel(factor: DecisionFactor): string {
-  const entry = FACTOR_LABELS[factor.component];
-  if (!entry) return factor.component;
-  return factor.direction === "positive" ? entry.positive : entry.negative;
-}
-
-// ── Confidence (presentation-layer normalization of engine scores) ─────────────
-// How clearly the top evaluation separates from the rest of the pool:
-// the score margin over the runner-up, normalized by the pool's score
-// spread. Pure display math over existing overallScores.
-
-function confidenceFrom(evaluations: DecisionEvaluation[]): number {
-  if (evaluations.length < 2) return 1;
-  const scores = evaluations.map((e) => e.overallScore);
-  const spread = scores[0] - scores[scores.length - 1];
-  if (spread <= 0) return 0.5;
-  const margin = scores[0] - scores[1];
-  return Math.min(1, Math.max(0.05, (margin / spread) * 6));
-}
+  confidenceCategory,
+  confidenceMargin,
+  CONFIDENCE_TONES,
+  factorLabel,
+  topReasons,
+} from "@/lib/room/presentation";
+import { ChevronDown, Hourglass, SkipForward, Sparkles } from "lucide-react";
 
 const pct = (x: number) => `${Math.round(x * 100)}%`;
-
-// ── User preference surfacing (presentation only) ──────────────────────────────
-// Badges rendered straight from the User Draft Profile; consensus rank is
-// the market ADP order over the remaining pool.
-
-function PreferenceBadges({
-  pref,
-  consensusRank,
-  className = "",
-}: {
-  pref: PlayerPreference | undefined;
-  consensusRank: number | undefined;
-  className?: string;
-}) {
-  if (!pref) return null;
-  const badges: { key: string; text: string; tone: string }[] = [];
-  if (pref.favorite)
-    badges.push({
-      key: "favorite",
-      text: "⭐ One of your favorites",
-      tone: "text-primary border-primary/40 bg-primary/10",
-    });
-  if (pref.fade)
-    badges.push({
-      key: "fade",
-      text: "▼ You have faded this player",
-      tone: "text-destructive border-destructive/40 bg-destructive/10",
-    });
-  if (
-    pref.rankOverride !== undefined &&
-    consensusRank !== undefined &&
-    pref.rankOverride !== consensusRank
-  ) {
-    const delta = consensusRank - pref.rankOverride;
-    badges.push(
-      delta > 0
-        ? {
-            key: "rank",
-            text: `▲ Ranked ${delta} spot${delta === 1 ? "" : "s"} above consensus`,
-            tone: "text-success border-success/40 bg-success/10",
-          }
-        : {
-            key: "rank",
-            text: `▼ Ranked ${-delta} spot${delta === -1 ? "" : "s"} below consensus`,
-            tone: "text-muted-foreground border-border bg-secondary/40",
-          },
-    );
-  }
-  if (pref.tier !== undefined)
-    badges.push({
-      key: "tier",
-      text: `Tier ${pref.tier}`,
-      tone: "text-foreground border-border bg-secondary/40",
-    });
-  if (badges.length === 0) return null;
-  return (
-    <div
-      className={`flex flex-wrap gap-1.5 ${className}`}
-      data-testid="rec-preference-badges"
-    >
-      {badges.map((b) => (
-        <span
-          key={b.key}
-          className={`text-[11px] font-bold rounded-full border px-2 py-0.5 ${b.tone}`}
-        >
-          {b.text}
-        </span>
-      ))}
-    </div>
-  );
-}
-
-/** The user's own top-ranked available player, when their profile ranks
- *  disagree with the engine's recommendation. */
-function userTopChoice(
-  profile: UserDraftProfile,
-  draft: Draft,
-): { playerId: string; name: string } | null {
-  let best: { playerId: string; name: string; rank: number } | null = null;
-  for (const p of draft.availablePlayers) {
-    const rank = profile.players[p.playerId]?.rankOverride;
-    if (rank !== undefined && (!best || rank < best.rank)) {
-      best = { playerId: p.playerId, name: p.name, rank };
-    }
-  }
-  return best;
-}
-
-// ── Panel ──────────────────────────────────────────────────────────────────────
 
 interface RecommendationPanelProps {
   draft: Draft;
@@ -191,6 +38,7 @@ interface RecommendationPanelProps {
   waitingTeamName: string;
   onDraftPlayer: (playerId: string) => void;
   onSimulateUntilMyPick: () => void;
+  onSelectPlayer: (playerId: string) => void;
 }
 
 export function RecommendationPanel({
@@ -200,37 +48,19 @@ export function RecommendationPanel({
   waitingTeamName,
   onDraftPlayer,
   onSimulateUntilMyPick,
+  onSelectPlayer,
 }: RecommendationPanelProps) {
-  const [settings, setSettings] = useState<PanelSettings>({
-    showEngineScores: true,
-    showConfidence: true,
-    showExplanations: true,
-  });
-  const [previewId, setPreviewId] = useState<string | null>(null);
+  const settings = useRoomSettings();
+  const [analysisOpen, setAnalysisOpen] = useState(false);
   const profile = useDraftProfile();
   const preferencesActive = profile.preferenceStrength !== "off";
 
-  // Consensus rank = ADP order over the FULL pool (drafted included) so
-  // badge deltas stay stable as the draft progresses and match the ranks
-  // the user set on the profile page.
-  const consensusRankById = useMemo(() => {
-    const m = new Map<string, number>();
-    [...draft.availablePlayers, ...draft.draftedPlayers]
-      .sort((a, b) => a.adp - b.adp)
-      .forEach((p, i) => m.set(p.playerId, i + 1));
-    return m;
-  }, [draft.availablePlayers, draft.draftedPlayers]);
-
   const nflTeamById = useMemo(
-    () =>
-      new Map(draft.availablePlayers.map((p) => [p.playerId, p.nflTeam])),
+    () => new Map(draft.availablePlayers.map((p) => [p.playerId, p.nflTeam])),
     [draft.availablePlayers],
   );
   const forecastById = useMemo(
-    () =>
-      new Map(
-        (data.forecast?.players ?? []).map((p) => [p.playerId, p]),
-      ),
+    () => new Map((data.forecast?.players ?? []).map((p) => [p.playerId, p])),
     [data.forecast],
   );
 
@@ -280,74 +110,44 @@ export function RecommendationPanel({
 
   const [top, ...rest] = data.evaluations;
   const alternatives = rest.slice(0, 4);
-  const topFive = data.evaluations.slice(0, 5);
-  const confidence = confidenceFrom(data.evaluations);
-  const adpDiff = draft.currentOverallPick - top.adp;
+  const margin = confidenceMargin(data.evaluations);
+  const category = confidenceCategory(margin);
+  const reasons = topReasons(top);
+  const topForecast = forecastById.get(top.playerId);
+  const pad = settings.compactMode ? "p-3" : "p-4";
 
   return (
     <div
       className="w-full bg-background border border-primary/40 rounded-xl glass-panel shadow-md overflow-hidden"
       data-testid="recommendation-panel"
     >
-      {/* Header */}
-      <div className="flex items-center justify-between px-4 pt-3 pb-2 border-b border-border/50">
-        <div className="flex items-center gap-2">
-          <Sparkles className="w-4 h-4 text-primary" />
-          <span className="text-xs uppercase tracking-wider font-bold text-primary">
-            DraftIQu Recommends
-          </span>
-        </div>
-        <Popover>
-          <PopoverTrigger asChild>
-            <Button
-              variant="ghost"
-              size="sm"
-              className="h-7 px-2"
-              data-testid="rec-settings"
-            >
-              <Settings2 className="w-4 h-4" />
-            </Button>
-          </PopoverTrigger>
-          <PopoverContent align="end" className="w-64 space-y-3">
-            <p className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
-              Display Settings
-            </p>
-            {(
-              [
-                ["showEngineScores", "Show engine scores"],
-                ["showConfidence", "Show confidence"],
-                ["showExplanations", "Show explanations"],
-              ] as const
-            ).map(([key, label]) => (
-              <div key={key} className="flex items-center justify-between">
-                <Label htmlFor={`rec-${key}`} className="text-sm">
-                  {label}
-                </Label>
-                <Switch
-                  id={`rec-${key}`}
-                  checked={settings[key]}
-                  onCheckedChange={(checked) =>
-                    setSettings((s) => ({ ...s, [key]: checked }))
-                  }
-                />
-              </div>
-            ))}
-          </PopoverContent>
-        </Popover>
-      </div>
-
-      <div className="p-4 grid grid-cols-1 xl:grid-cols-12 gap-4">
+      <div className={`${pad} grid grid-cols-1 xl:grid-cols-12 gap-4`}>
         {/* Primary recommendation */}
         <div className="xl:col-span-5 flex flex-col gap-3">
+          <div className="flex items-center gap-2">
+            <Sparkles className="w-4 h-4 text-primary" />
+            <span className="text-xs uppercase tracking-wider font-bold text-primary">
+              DraftIQu Recommends
+            </span>
+            {settings.showConfidence && (
+              <span
+                className={`ml-auto text-[11px] font-bold rounded-full border px-2 py-0.5 ${CONFIDENCE_TONES[category]}`}
+                data-testid="rec-confidence"
+              >
+                {category}
+              </span>
+            )}
+          </div>
           <div className="flex items-start justify-between gap-3">
             <div>
               <div className="flex items-baseline gap-2 flex-wrap">
-                <span
-                  className="text-2xl font-display font-extrabold text-foreground"
+                <button
+                  className="text-3xl font-display font-extrabold text-foreground hover:text-primary transition-colors text-left"
                   data-testid="rec-primary-name"
+                  onClick={() => onSelectPlayer(top.playerId)}
                 >
                   {top.name}
-                </span>
+                </button>
                 <span
                   className={`text-sm font-bold uppercase text-pos-${top.position.toLowerCase()}`}
                 >
@@ -357,55 +157,16 @@ export function RecommendationPanel({
                   {nflTeamById.get(top.playerId) ?? ""}
                 </span>
               </div>
-              <div className="flex items-center gap-4 mt-1 text-sm text-muted-foreground flex-wrap">
-                <span>
-                  <span className="font-mono font-bold text-foreground">
-                    {top.inputs.fantasyPoints.toFixed(1)}
-                  </span>{" "}
-                  proj pts
-                </span>
-                <span>
-                  <span className="font-mono font-bold text-foreground">
-                    {pct(top.inputs.chanceAvailable)}
-                  </span>{" "}
-                  available at your next pick
-                </span>
+              <div className="mt-1 text-sm text-muted-foreground">
+                <span className="font-mono font-bold text-foreground">
+                  {pct(top.inputs.chanceAvailable)}
+                </span>{" "}
+                chance available at your next pick
               </div>
-              <div className="flex items-center gap-4 mt-1 text-sm text-muted-foreground flex-wrap">
-                <span>
-                  ADP{" "}
-                  <span className="font-mono font-bold text-foreground">
-                    {top.adp}
-                  </span>
-                </span>
-                <span data-testid="rec-adp-diff">
-                  {adpDiff >= 0 ? (
-                    <>
-                      <span className="font-mono font-bold text-success">
-                        +{adpDiff}
-                      </span>{" "}
-                      picks past ADP
-                    </>
-                  ) : (
-                    <>
-                      <span className="font-mono font-bold text-foreground">
-                        {adpDiff}
-                      </span>{" "}
-                      picks before ADP
-                    </>
-                  )}
-                </span>
-              </div>
-              {preferencesActive && (
-                <PreferenceBadges
-                  pref={profile.players[top.playerId]}
-                  consensusRank={consensusRankById.get(top.playerId)}
-                  className="mt-2"
-                />
-              )}
             </div>
             <Button
-              className="font-bold shrink-0"
+              size="lg"
+              className="font-bold shrink-0 min-h-11 px-6 text-base"
               data-testid="rec-draft-primary"
               onClick={() => onDraftPlayer(top.playerId)}
             >
@@ -413,122 +174,63 @@ export function RecommendationPanel({
             </Button>
           </div>
 
-          {settings.showConfidence && (
-            <div className="space-y-1" data-testid="rec-confidence">
-              <div className="flex items-center justify-between text-xs text-muted-foreground">
-                <span className="uppercase tracking-wider font-bold">
-                  Confidence
-                </span>
-                <span className="font-mono">{pct(confidence)}</span>
-              </div>
-              <Progress value={confidence * 100} className="h-2" />
-            </div>
+          {category === "Close Decision" && (
+            <p
+              className="text-sm text-primary/90 rounded-lg border border-primary/30 bg-primary/5 px-3 py-2"
+              data-testid="rec-close-decision-note"
+            >
+              This one's close — several players score nearly the same. Trust
+              your own rankings if you prefer someone else.
+            </p>
           )}
 
-          {preferencesActive &&
-            (() => {
-              const yours = userTopChoice(profile, draft);
-              if (!yours || yours.playerId === top.playerId) return null;
-              const yoursFc = forecastById.get(yours.playerId);
-              const topFc = forecastById.get(top.playerId);
-              return (
-                <div
-                  className="rounded-lg border border-border/50 bg-secondary/30 px-3 py-2 text-sm"
-                  data-testid="rec-rankings-disagreement"
-                >
-                  <span className="text-xs uppercase tracking-wider font-bold text-muted-foreground">
-                    Your rankings say
-                  </span>
-                  <p className="mt-0.5">
-                    <span className="font-bold">{yours.name}</span> is your
-                    top-ranked player available.
-                    {topFc && yoursFc && (
-                      <span className="text-muted-foreground">
-                        {" "}
-                        DraftIQu leans {top.name.split(" ").slice(-1)[0]}:
-                        only {pct(topFc.chanceAvailable)} chance he reaches
-                        your next pick, vs {pct(yoursFc.chanceAvailable)} for{" "}
-                        {yours.name.split(" ").slice(-1)[0]}.
-                      </span>
-                    )}
-                  </p>
-                </div>
-              );
-            })()}
-
-          {settings.showExplanations && (
-            <div className="space-y-1" data-testid="rec-explanations">
-              <span className="text-xs uppercase tracking-wider font-bold text-muted-foreground">
-                Why {top.name.split(" ").slice(-1)[0]}?
-              </span>
-              <ul className="space-y-0.5 text-sm">
-                {top.explanation.topPositiveFactors.map((f) => (
-                  <li key={`p-${f.component}`} className="flex gap-2">
-                    <span className="text-success">✓</span>
-                    <span>{factorLabel(f)}</span>
-                  </li>
-                ))}
-                {top.explanation.topNegativeFactors.map((f) => (
-                  <li
-                    key={`n-${f.component}`}
-                    className="flex gap-2 text-muted-foreground"
+          {settings.showReasons && (
+            <ul className="space-y-1 text-sm" data-testid="rec-explanations">
+              {reasons.map((f, i) => (
+                <li key={`${f.component}-${i}`} className="flex gap-2">
+                  <span
+                    className={
+                      f.direction === "positive"
+                        ? "text-success"
+                        : "text-muted-foreground"
+                    }
                   >
-                    <span>⚠</span>
-                    <span>{factorLabel(f)}</span>
-                  </li>
-                ))}
-              </ul>
-            </div>
+                    {f.direction === "positive" ? "✓" : "⚠"}
+                  </span>
+                  <span
+                    className={
+                      f.direction === "positive" ? "" : "text-muted-foreground"
+                    }
+                  >
+                    {factorLabel(f)}
+                  </span>
+                </li>
+              ))}
+            </ul>
           )}
 
-          {settings.showEngineScores && (
-            <Collapsible>
-              <CollapsibleTrigger asChild>
-                <button
-                  className="flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground transition-colors"
-                  data-testid="rec-transparency-toggle"
-                >
-                  <ChevronDown className="w-3 h-3" />
-                  Why did DraftIQu recommend this?
-                </button>
-              </CollapsibleTrigger>
-              <CollapsibleContent>
-                <div
-                  className="mt-2 space-y-1.5"
-                  data-testid="rec-transparency"
-                >
-                  {top.components
-                    .filter((c) => c.weight !== 0)
-                    .map((c) => (
-                      <div key={c.key} className="flex items-center gap-2">
-                        <span className="text-xs text-muted-foreground w-32 shrink-0">
-                          {c.label}
-                        </span>
-                        <Progress
-                          value={c.score * 100}
-                          className="h-1.5 flex-1"
-                        />
-                        <span className="text-xs font-mono text-muted-foreground w-9 text-right">
-                          {c.score.toFixed(2)}
-                        </span>
-                      </div>
-                    ))}
-                  <div className="flex items-center gap-2 pt-1 border-t border-border/50">
-                    <span className="text-xs font-bold w-32 shrink-0">
-                      Overall Score
-                    </span>
-                    <span className="text-xs font-mono font-bold">
-                      {top.overallScore.toFixed(2)}
-                    </span>
-                  </div>
-                  <p className="text-[11px] text-muted-foreground pt-1">
-                    Recommendations combine player value, availability
-                    forecasts, roster fit, and market pressure.
-                  </p>
-                </div>
-              </CollapsibleContent>
-            </Collapsible>
-          )}
+          {/* Everything deeper lives behind Full Analysis */}
+          <Collapsible open={analysisOpen} onOpenChange={setAnalysisOpen}>
+            <CollapsibleTrigger asChild>
+              <button
+                className="flex items-center gap-1 text-xs font-bold text-muted-foreground hover:text-foreground transition-colors py-1"
+                data-testid="rec-full-analysis-toggle"
+              >
+                <ChevronDown
+                  className={`w-3.5 h-3.5 transition-transform ${analysisOpen ? "rotate-180" : ""}`}
+                />
+                See Full Analysis
+              </button>
+            </CollapsibleTrigger>
+            <CollapsibleContent>
+              <FullAnalysis
+                draft={draft}
+                evaluation={top}
+                forecast={topForecast}
+                showEngineScores={settings.showEngineScores}
+              />
+            </CollapsibleContent>
+          </Collapsible>
         </div>
 
         {/* Top alternatives */}
@@ -541,45 +243,104 @@ export function RecommendationPanel({
               <AlternativeRow
                 key={e.playerId}
                 evaluation={e}
-                pref={preferencesActive ? profile.players[e.playerId] : undefined}
-                consensusRank={consensusRankById.get(e.playerId)}
-                showScore={settings.showEngineScores}
-                previewOpen={previewId === e.playerId}
-                onTogglePreview={() =>
-                  setPreviewId((id) =>
-                    id === e.playerId ? null : e.playerId,
-                  )
+                pref={
+                  preferencesActive ? profile.players[e.playerId] : undefined
                 }
-                forecast={forecastById.get(e.playerId)}
-                fullForecast={data.forecast}
+                compact={settings.compactMode}
+                onDetails={() => onSelectPlayer(e.playerId)}
                 onDraft={() => onDraftPlayer(e.playerId)}
               />
             ))}
           </div>
-          {/* Preview also available on the primary recommendation */}
-          {topFive[0] && (
-            <div className="mt-2">
-              <button
-                className="text-xs text-muted-foreground hover:text-foreground transition-colors flex items-center gap-1"
-                data-testid="rec-preview-primary"
-                onClick={() =>
-                  setPreviewId((id) =>
-                    id === top.playerId ? null : top.playerId,
-                  )
-                }
-              >
-                <Eye className="w-3 h-3" /> Preview {top.name}
-              </button>
-              {previewId === top.playerId && (
-                <PreviewDetails
-                  evaluation={top}
-                  forecast={forecastById.get(top.playerId)}
-                />
-              )}
-            </div>
-          )}
         </div>
       </div>
+    </div>
+  );
+}
+
+// ── Full Analysis (collapsed by default) ───────────────────────────────────────
+
+function FullAnalysis({
+  draft,
+  evaluation: e,
+  forecast,
+  showEngineScores,
+}: {
+  draft: Draft;
+  evaluation: DecisionEvaluation;
+  forecast: PlayerForecast | undefined;
+  showEngineScores: boolean;
+}) {
+  const adpDiff = draft.currentOverallPick - e.adp;
+  return (
+    <div className="mt-2 space-y-3" data-testid="rec-full-analysis">
+      <div className="grid grid-cols-2 gap-x-6 gap-y-1 text-sm">
+        <Stat label="Projected points" value={e.inputs.fantasyPoints.toFixed(1)} />
+        <Stat label="Market ADP" value={e.adp.toFixed(1)} />
+        <Stat
+          label="vs current pick"
+          value={
+            adpDiff >= 0 ? `+${adpDiff} past ADP` : `${adpDiff} before ADP`
+          }
+        />
+        <Stat
+          label="Avg simulated pick"
+          value={
+            forecast?.avgPick != null ? forecast.avgPick.toFixed(1) : "—"
+          }
+        />
+        <Stat label="Overall rank" value={`#${e.inputs.overallRank}`} />
+        <Stat
+          label="Position rank"
+          value={`${e.position}${e.inputs.positionalRank}`}
+        />
+      </div>
+      {showEngineScores && (
+        <div className="space-y-1.5" data-testid="rec-transparency">
+          <span className="text-xs uppercase tracking-wider font-bold text-muted-foreground">
+            Engine Scores
+          </span>
+          {e.components
+            .filter((c) => c.weight !== 0)
+            .map((c) => (
+              <div key={c.key} className="flex items-center gap-2">
+                <span className="text-xs text-muted-foreground w-32 shrink-0">
+                  {c.label}
+                </span>
+                <Progress value={c.score * 100} className="h-1.5 flex-1" />
+                <span className="text-xs font-mono text-muted-foreground w-9 text-right">
+                  {c.score.toFixed(2)}
+                </span>
+                <span className="text-[10px] font-mono text-muted-foreground/70 w-10 text-right">
+                  ×{c.weight.toFixed(2)}
+                </span>
+              </div>
+            ))}
+          <div className="flex items-center gap-2 pt-1 border-t border-border/50">
+            <span className="text-xs font-bold w-32 shrink-0">
+              Overall Score
+            </span>
+            <span className="text-xs font-mono font-bold">
+              {e.overallScore.toFixed(2)}
+            </span>
+          </div>
+        </div>
+      )}
+      <p className="text-[11px] text-muted-foreground">
+        Recommendations combine player value, availability forecasts, roster
+        fit, market pressure, and your personal rankings.
+      </p>
+    </div>
+  );
+}
+
+function Stat({ label, value }: { label: string; value: string }) {
+  return (
+    <div className="flex items-baseline justify-between gap-2">
+      <span className="text-xs text-muted-foreground">{label}</span>
+      <span className="font-mono font-bold text-foreground text-sm">
+        {value}
+      </span>
     </div>
   );
 }
@@ -589,28 +350,29 @@ export function RecommendationPanel({
 function AlternativeRow({
   evaluation: e,
   pref,
-  consensusRank,
-  showScore,
-  previewOpen,
-  onTogglePreview,
-  forecast,
+  compact,
+  onDetails,
   onDraft,
 }: {
   evaluation: DecisionEvaluation;
   pref: PlayerPreference | undefined;
-  consensusRank: number | undefined;
-  showScore: boolean;
-  previewOpen: boolean;
-  onTogglePreview: () => void;
-  forecast: PlayerForecast | undefined;
-  fullForecast: Forecast | null;
+  compact: boolean;
+  onDetails: () => void;
   onDraft: () => void;
 }) {
   return (
     <div className="rounded-lg border border-border/50 bg-secondary/30">
-      <div className="flex items-center gap-3 px-3 py-2">
-        <div className="flex-1 min-w-0">
-          <span className="font-bold text-sm truncate">{e.name}</span>
+      <div
+        className={`flex items-center gap-3 px-3 ${compact ? "py-1.5" : "py-2.5"}`}
+      >
+        <button
+          className="flex-1 min-w-0 text-left group"
+          data-testid={`rec-preview-${e.playerId}`}
+          onClick={onDetails}
+        >
+          <span className="font-bold text-sm truncate group-hover:text-primary transition-colors">
+            {e.name}
+          </span>
           <span
             className={`ml-2 text-xs font-bold uppercase text-pos-${e.position.toLowerCase()}`}
           >
@@ -620,94 +382,23 @@ function AlternativeRow({
           {pref?.fade && (
             <span className="ml-1.5 text-xs text-destructive">▼ fade</span>
           )}
-          {pref?.rankOverride !== undefined &&
-            consensusRank !== undefined &&
-            pref.rankOverride !== consensusRank && (
-              <span className="ml-1.5 text-[11px] text-muted-foreground font-mono">
-                {consensusRank - pref.rankOverride > 0 ? "▲" : "▼"}
-                {Math.abs(consensusRank - pref.rankOverride)}
-              </span>
-            )}
-        </div>
-        {showScore && (
-          <div className="flex items-center gap-2 w-28 shrink-0">
-            <Progress
-              value={Math.min(100, e.overallScore * 35)}
-              className="h-1.5 flex-1"
-            />
-            <span className="text-xs font-mono text-muted-foreground">
-              {e.overallScore.toFixed(2)}
-            </span>
-          </div>
-        )}
+        </button>
         <span className="text-xs font-mono text-muted-foreground w-16 text-right shrink-0">
           {pct(e.inputs.chanceAvailable)} avail
         </span>
-        <span className="text-xs font-mono text-muted-foreground w-14 text-right shrink-0">
+        <span className="hidden sm:inline text-xs font-mono text-muted-foreground w-14 text-right shrink-0">
           {e.inputs.fantasyPoints.toFixed(0)} pts
         </span>
         <Button
-          variant="ghost"
-          size="sm"
-          className="h-7 px-2 text-xs"
-          data-testid={`rec-preview-${e.playerId}`}
-          onClick={onTogglePreview}
-        >
-          <Eye className="w-3 h-3 mr-1" />
-          Preview
-        </Button>
-        <Button
           variant="secondary"
           size="sm"
-          className="h-7 px-3 text-xs font-bold"
+          className="h-9 px-4 text-xs font-bold"
           data-testid={`rec-draft-${e.playerId}`}
           onClick={onDraft}
         >
           Draft
         </Button>
       </div>
-      {previewOpen && (
-        <PreviewDetails evaluation={e} forecast={forecast} />
-      )}
-    </div>
-  );
-}
-
-// ── What-if preview (existing forecast data only) ──────────────────────────────
-
-function PreviewDetails({
-  evaluation: e,
-  forecast,
-}: {
-  evaluation: DecisionEvaluation;
-  forecast: PlayerForecast | undefined;
-}) {
-  const urgency = e.components.find((c) => c.key === "forecast")?.score ?? 0;
-  const pressure =
-    e.components.find((c) => c.key === "marketPressure")?.score ?? 0;
-  const survives = forecast?.chanceAvailable ?? e.inputs.chanceAvailable;
-  return (
-    <div
-      className="px-3 pb-3 pt-1 grid grid-cols-3 gap-3 border-t border-border/50"
-      data-testid={`rec-preview-details-${e.playerId}`}
-    >
-      {(
-        [
-          ["Chance Survives", survives],
-          ["Forecast Urgency", urgency],
-          ["Market Pressure", pressure],
-        ] as const
-      ).map(([label, value]) => (
-        <div key={label} className="space-y-1">
-          <div className="flex items-center justify-between text-[11px] text-muted-foreground">
-            <span className="uppercase tracking-wider font-bold">
-              {label}
-            </span>
-            <span className="font-mono">{pct(value)}</span>
-          </div>
-          <Progress value={value * 100} className="h-1.5" />
-        </div>
-      ))}
     </div>
   );
 }

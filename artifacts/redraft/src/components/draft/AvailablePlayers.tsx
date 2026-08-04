@@ -1,33 +1,89 @@
-import { useMemo, useState } from "react";
+// Available Players — optimized for speed under the pick clock.
+// Columns: Player, Pos, Tier, Your Rank, ADP (+ optional Decision Score).
+// Keyboard: "/" focuses search, arrows navigate, Enter drafts highlighted.
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Player } from "@/lib/draft/models";
 import { PlayerValue } from "@/lib/values/playerValueService";
+import type { DecisionEvaluation } from "@/lib/decision/decisionModels";
+import type { UserDraftProfile } from "@/lib/profile/draftProfileModels";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
-import { ArrowDown, ArrowUp, Search } from "lucide-react";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { Kbd } from "@/components/ui/kbd";
+import { ArrowDown, ArrowUp, ListPlus, Search } from "lucide-react";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
 
-type SortKey = "points" | "overall" | "pos" | "adp";
+type SortKey = "adp" | "tier" | "rank" | "score";
+type PosFilter = "ALL" | "QB" | "RB" | "WR" | "TE" | "FAV" | "FADE";
+
+const FILTERS: { key: PosFilter; label: string }[] = [
+  { key: "ALL", label: "All" },
+  { key: "QB", label: "QB" },
+  { key: "RB", label: "RB" },
+  { key: "WR", label: "WR" },
+  { key: "TE", label: "TE" },
+  { key: "FAV", label: "⭐ Favorites" },
+  { key: "FADE", label: "▼ Fades" },
+];
 
 interface AvailablePlayersProps {
   players: Player[];
   /** Player values keyed by playerId (from the Player Value Service). */
   values: Map<string, PlayerValue>;
+  /** Current Decision Engine evaluations (only while user is on the clock). */
+  evaluations: ReadonlyMap<string, DecisionEvaluation>;
+  profile: UserDraftProfile;
+  showDecisionScore: boolean;
+  compact: boolean;
+  queuedIds: ReadonlySet<string>;
+  onToggleQueue: (playerId: string) => void;
+  onSelectPlayer: (playerId: string) => void;
   onDraft: (playerId: string) => void;
   disabled: boolean;
 }
 
-export function AvailablePlayers({ players, values, onDraft, disabled }: AvailablePlayersProps) {
+export function AvailablePlayers({
+  players,
+  values,
+  evaluations,
+  profile,
+  showDecisionScore,
+  compact,
+  queuedIds,
+  onToggleQueue,
+  onSelectPlayer,
+  onDraft,
+  disabled,
+}: AvailablePlayersProps) {
   const [search, setSearch] = useState("");
+  const [posFilter, setPosFilter] = useState<PosFilter>("ALL");
+  const [tierFilter, setTierFilter] = useState<string>("all");
   const [sortKey, setSortKey] = useState<SortKey>("adp");
   const [ascending, setAscending] = useState(true);
+  const [highlightIdx, setHighlightIdx] = useState(0);
+  const searchRef = useRef<HTMLInputElement>(null);
+  const listRef = useRef<HTMLDivElement>(null);
 
   const getPositionColor = (pos: string) => {
-    switch(pos.toUpperCase()) {
-      case 'QB': return 'text-pos-qb';
-      case 'RB': return 'text-pos-rb';
-      case 'WR': return 'text-pos-wr';
-      case 'TE': return 'text-pos-te';
-      default: return 'text-muted-foreground';
+    switch (pos.toUpperCase()) {
+      case "QB": return "text-pos-qb";
+      case "RB": return "text-pos-rb";
+      case "WR": return "text-pos-wr";
+      case "TE": return "text-pos-te";
+      default: return "text-muted-foreground";
     }
   };
 
@@ -36,29 +92,102 @@ export function AvailablePlayers({ players, values, onDraft, disabled }: Availab
       setAscending((a) => !a);
     } else {
       setSortKey(key);
-      // Points read best descending; ranks and ADP read best ascending.
-      setAscending(key !== "points");
+      // Score reads best descending; ranks / ADP / tier read best ascending.
+      setAscending(key !== "score");
     }
   };
 
   const sortedPlayers = useMemo(() => {
+    const BIG = Number.MAX_SAFE_INTEGER;
     const metric = (p: Player): number => {
-      const v = values.get(p.playerId);
       switch (sortKey) {
-        case "points": return v?.fantasyPoints ?? 0;
-        case "overall": return v?.overallRank ?? Number.MAX_SAFE_INTEGER;
-        case "pos": return v?.positionalRank ?? Number.MAX_SAFE_INTEGER;
         case "adp": return p.adp;
+        case "tier": return profile.players[p.playerId]?.tier ?? BIG;
+        case "rank": return profile.players[p.playerId]?.rankOverride ?? BIG;
+        case "score": return evaluations.get(p.playerId)?.overallScore ?? -1;
       }
     };
-    const filtered = players.filter(p =>
-      p.name.toLowerCase().includes(search.toLowerCase())
-    );
+    const q = search.trim().toLowerCase();
+    const filtered = players.filter((p) => {
+      if (q && !p.name.toLowerCase().includes(q)) return false;
+      const pref = profile.players[p.playerId];
+      if (posFilter === "FAV" && !pref?.favorite) return false;
+      if (posFilter === "FADE" && !pref?.fade) return false;
+      if (
+        posFilter !== "ALL" && posFilter !== "FAV" && posFilter !== "FADE" &&
+        p.position.toUpperCase() !== posFilter
+      )
+        return false;
+      if (tierFilter !== "all" && pref?.tier !== Number(tierFilter))
+        return false;
+      return true;
+    });
     return filtered.sort((a, b) => {
       const diff = metric(a) - metric(b);
       return (ascending ? diff : -diff) || a.adp - b.adp;
     });
-  }, [players, values, search, sortKey, ascending]);
+  }, [players, profile, evaluations, search, posFilter, tierFilter, sortKey, ascending]);
+
+  // Keep the keyboard highlight inside the filtered list.
+  useEffect(() => {
+    setHighlightIdx((i) => Math.min(i, Math.max(0, sortedPlayers.length - 1)));
+  }, [sortedPlayers.length]);
+
+  // ── Keyboard shortcuts ── "/" focuses search from anywhere; arrows move
+  // the highlight; Enter drafts the highlighted player.
+  useEffect(() => {
+    // Any open Radix overlay (dialog, sheet, popover, select menu) takes
+    // full keyboard priority — shortcuts must never fire underneath it.
+    const overlayOpen = () =>
+      !!document.querySelector(
+        '[role="dialog"][data-state="open"], [data-radix-popper-content-wrapper]',
+      );
+    const onKey = (ev: KeyboardEvent) => {
+      if (overlayOpen()) return;
+      const target = ev.target as HTMLElement | null;
+      const typing =
+        target &&
+        (target.tagName === "INPUT" ||
+          target.tagName === "TEXTAREA" ||
+          target.isContentEditable);
+      if (ev.key === "/" && !typing) {
+        ev.preventDefault();
+        searchRef.current?.focus();
+        searchRef.current?.select();
+        return;
+      }
+      // Arrow/Enter only apply in the draft-table context: the search box
+      // focused (the core flow: type → arrow → Enter) or nothing focused
+      // at all. A focused button/select/link keeps its native behavior.
+      const inSearch = target === searchRef.current;
+      const unfocused =
+        !target || target === document.body || target === listRef.current;
+      if (!inSearch && !unfocused) return;
+      if (ev.key === "ArrowDown" || ev.key === "ArrowUp") {
+        ev.preventDefault();
+        setHighlightIdx((i) => {
+          const next =
+            ev.key === "ArrowDown"
+              ? Math.min(i + 1, sortedPlayers.length - 1)
+              : Math.max(i - 1, 0);
+          const row = listRef.current?.querySelector(`[data-row-idx="${next}"]`);
+          row?.scrollIntoView({ block: "nearest" });
+          return next;
+        });
+      } else if (ev.key === "Enter") {
+        const player = sortedPlayers[highlightIdx];
+        if (player && !disabled) {
+          ev.preventDefault();
+          onDraft(player.playerId);
+          setSearch("");
+        }
+      } else if (ev.key === "Escape" && inSearch) {
+        searchRef.current?.blur();
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [sortedPlayers, highlightIdx, disabled, onDraft]);
 
   const SortHeader = ({ label, k, className }: { label: string; k: SortKey; className?: string }) => (
     <TableHead className={className}>
@@ -71,87 +200,175 @@ export function AvailablePlayers({ players, values, onDraft, disabled }: Availab
         }`}
       >
         {label}
-        {sortKey === k && (ascending
-          ? <ArrowUp className="h-3 w-3" />
-          : <ArrowDown className="h-3 w-3" />)}
+        {sortKey === k &&
+          (ascending ? <ArrowUp className="h-3 w-3" /> : <ArrowDown className="h-3 w-3" />)}
       </button>
     </TableHead>
   );
 
+  const rowPad = compact ? "py-1" : "py-2";
+
   return (
     <div className="flex flex-col h-full bg-background border border-border/50 rounded-xl overflow-hidden glass-panel">
-      <div className="p-4 border-b border-border/50 bg-background/50 flex flex-col gap-4">
-        <h3 className="font-display font-bold text-lg">Available Players</h3>
-        <div className="relative">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-          <Input 
-            placeholder="Search players..." 
-            value={search}
-            onChange={e => setSearch(e.target.value)}
-            className="pl-9"
-          />
+      <div className={`${compact ? "p-3" : "p-4"} border-b border-border/50 bg-background/50 flex flex-col gap-3`}>
+        <div className="flex items-center justify-between gap-2">
+          <h3 className="font-display font-bold text-lg">Available Players</h3>
+          <span className="hidden md:flex items-center gap-1 text-[11px] text-muted-foreground">
+            <Kbd>/</Kbd> search · <Kbd>↑↓</Kbd> move · <Kbd>↵</Kbd> draft
+          </span>
+        </div>
+        <div className="flex gap-2">
+          <div className="relative flex-1">
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+            <Input
+              ref={searchRef}
+              placeholder="Search players... ( / )"
+              value={search}
+              onChange={(e) => {
+                setSearch(e.target.value);
+                setHighlightIdx(0);
+              }}
+              className="pl-9"
+              data-testid="player-search"
+            />
+          </div>
+          <Select value={tierFilter} onValueChange={setTierFilter}>
+            <SelectTrigger className="w-[110px]" data-testid="filter-tier">
+              <SelectValue placeholder="Tier" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">Any tier</SelectItem>
+              {Array.from({ length: 10 }, (_, i) => i + 1).map((t) => (
+                <SelectItem key={t} value={String(t)}>
+                  Tier {t}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
+        <div className="flex flex-wrap gap-1.5" data-testid="position-filters">
+          {FILTERS.map((f) => (
+            <button
+              key={f.key}
+              onClick={() => setPosFilter(f.key)}
+              data-testid={`filter-${f.key.toLowerCase()}`}
+              className={`text-xs font-bold rounded-full border px-3 py-1.5 transition-colors ${
+                posFilter === f.key
+                  ? "border-primary/60 bg-primary/15 text-primary"
+                  : "border-border/60 bg-secondary/30 text-muted-foreground hover:text-foreground"
+              }`}
+            >
+              {f.label}
+            </button>
+          ))}
         </div>
       </div>
-      
-      <div className="flex-1 overflow-auto custom-scrollbar">
+
+      <div className="flex-1 overflow-auto custom-scrollbar" ref={listRef}>
         <Table className="overflow-visible">
           <TableHeader className="sticky top-0 bg-background z-10 shadow-sm shadow-border/50">
             <TableRow>
               <TableHead>Player</TableHead>
-              <TableHead className="w-[52px]">Pos</TableHead>
-              <SortHeader label="FP" k="points" className="w-[64px]" />
-              <SortHeader label="Ovr" k="overall" className="w-[56px]" />
-              <SortHeader label="Pos#" k="pos" className="w-[60px]" />
-              <SortHeader label="ADP" k="adp" className="w-[64px]" />
-              <TableHead className="w-[72px] text-right">Action</TableHead>
+              <TableHead className="w-[48px]">Pos</TableHead>
+              <SortHeader label="Tier" k="tier" className="w-[52px]" />
+              <SortHeader label="Rank" k="rank" className="w-[56px]" />
+              <SortHeader label="ADP" k="adp" className="w-[60px]" />
+              {showDecisionScore && (
+                <SortHeader label="Score" k="score" className="w-[60px]" />
+              )}
+              <TableHead className="w-[104px] text-right">Action</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
             {sortedPlayers.length === 0 ? (
               <TableRow>
-                <TableCell colSpan={7} className="text-center h-24 text-muted-foreground">
+                <TableCell colSpan={showDecisionScore ? 7 : 6} className="text-center h-24 text-muted-foreground">
                   No players found
                 </TableCell>
               </TableRow>
             ) : (
-              sortedPlayers.map((player) => {
-                const value = values.get(player.playerId);
+              sortedPlayers.map((player, idx) => {
+                const pref = profile.players[player.playerId];
+                const evaluation = evaluations.get(player.playerId);
+                const highlighted = idx === highlightIdx;
                 return (
-                  <TableRow key={player.playerId} className="hover:bg-secondary/20">
-                    <TableCell>
-                      <div className="font-bold text-sm">{player.name}</div>
-                      <div className="text-xs text-muted-foreground mt-0.5">
-                        {player.nflTeam} · Bye {player.byeWeek}
+                  <TableRow
+                    key={player.playerId}
+                    data-row-idx={idx}
+                    onClick={() => onSelectPlayer(player.playerId)}
+                    className={`cursor-pointer ${
+                      highlighted
+                        ? "bg-primary/10 hover:bg-primary/15"
+                        : "hover:bg-secondary/20"
+                    } ${pref?.fade ? "opacity-60" : ""}`}
+                    data-testid={`player-row-${player.playerId}`}
+                  >
+                    <TableCell className={rowPad}>
+                      <div className="font-bold text-sm">
+                        {player.name}
+                        {pref?.favorite && <span className="ml-1.5">⭐</span>}
+                        {pref?.fade && (
+                          <span className="ml-1.5 text-xs text-destructive font-normal">▼</span>
+                        )}
                       </div>
+                      {!compact && (
+                        <div className="text-xs text-muted-foreground mt-0.5">
+                          {player.nflTeam} · Bye {player.byeWeek}
+                        </div>
+                      )}
                     </TableCell>
-                    <TableCell>
+                    <TableCell className={rowPad}>
                       <span className={`text-xs font-semibold uppercase tracking-wide ${getPositionColor(player.position)}`}>
                         {player.position}
                       </span>
                     </TableCell>
-                    <TableCell className="font-mono text-xs font-semibold">
-                      {value ? value.fantasyPoints.toFixed(1) : "—"}
+                    <TableCell className={`font-mono text-xs text-muted-foreground ${rowPad}`}>
+                      {pref?.tier !== undefined ? `T${pref.tier}` : "—"}
                     </TableCell>
-                    <TableCell className="font-mono text-xs text-muted-foreground">
-                      {value ? value.overallRank : "—"}
+                    <TableCell className={`font-mono text-xs text-muted-foreground ${rowPad}`}>
+                      {pref?.rankOverride ?? "—"}
                     </TableCell>
-                    <TableCell className="font-mono text-xs text-muted-foreground">
-                      {value ? `${player.position}${value.positionalRank}` : "—"}
-                    </TableCell>
-                    <TableCell className="font-mono text-xs text-muted-foreground">
+                    <TableCell className={`font-mono text-xs text-muted-foreground ${rowPad}`}>
                       {player.adp.toFixed(1)}
                     </TableCell>
-                    <TableCell className="text-right">
-                      <Button 
-                        size="sm" 
-                        variant="secondary" 
-                        className="font-bold text-xs"
-                        data-testid={`draft-${player.playerId}`}
-                        onClick={() => onDraft(player.playerId)}
-                        disabled={disabled}
-                      >
-                        Draft
-                      </Button>
+                    {showDecisionScore && (
+                      <TableCell className={`font-mono text-xs ${rowPad}`} data-testid={`score-${player.playerId}`}>
+                        {evaluation ? evaluation.overallScore.toFixed(2) : "—"}
+                      </TableCell>
+                    )}
+                    <TableCell className={`text-right ${rowPad}`}>
+                      <div className="inline-flex items-center gap-1">
+                        <Button
+                          size="sm"
+                          variant="ghost"
+                          className={`h-9 w-9 p-0 ${queuedIds.has(player.playerId) ? "text-primary" : "text-muted-foreground"}`}
+                          data-testid={`queue-toggle-${player.playerId}`}
+                          aria-label={
+                            queuedIds.has(player.playerId)
+                              ? `Remove ${player.name} from queue`
+                              : `Queue ${player.name}`
+                          }
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            onToggleQueue(player.playerId);
+                          }}
+                        >
+                          <ListPlus className="w-4 h-4" />
+                        </Button>
+                        <Button
+                          size="sm"
+                          variant="secondary"
+                          className="font-bold text-xs h-9"
+                          data-testid={`draft-${player.playerId}`}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            onDraft(player.playerId);
+                          }}
+                          disabled={disabled}
+                        >
+                          Draft
+                        </Button>
+                      </div>
                     </TableCell>
                   </TableRow>
                 );
