@@ -3,6 +3,7 @@ import html2canvas from "html2canvas-pro";
 import { jsPDF } from "jspdf";
 import { Button } from "@/components/ui/button";
 import { Download, Loader2 } from "lucide-react";
+import { useEntitlements, UpgradeModal, track } from "@workspace/access";
 import { usePicks } from "@/hooks/use-picks";
 import {
   computeRecords,
@@ -23,12 +24,15 @@ const WIN_BORDER = "#34a860";
 
 export function ExportPdfButton() {
   const { picks, playoffPicks } = usePicks();
+  const { isPremium } = useEntitlements();
   const [exporting, setExporting] = useState(false);
+  const [showUpgrade, setShowUpgrade] = useState(false);
   const page1Ref = useRef<HTMLDivElement>(null);
   const page2Ref = useRef<HTMLDivElement>(null);
 
   const handleExport = useCallback(async () => {
     if (exporting) return;
+    track("season_predictor_used", { action: "export_pdf" });
     const nodes = [page1Ref.current, page2Ref.current].filter(Boolean) as HTMLDivElement[];
     if (nodes.length === 0) return;
     setExporting(true);
@@ -59,19 +63,29 @@ export function ExportPdfButton() {
     }
   }, [exporting]);
 
+  const handleClick = useCallback(() => {
+    if (!isPremium) {
+      setShowUpgrade(true);
+      return;
+    }
+    void handleExport();
+  }, [isPremium, handleExport]);
+
   return (
     <>
       <Button
         variant="outline"
         size="sm"
-        onClick={handleExport}
+        onClick={handleClick}
         disabled={exporting}
         className="flex border-border hover:bg-primary/10 hover:text-primary hover:border-primary/40 gap-1.5 px-2.5 sm:px-3"
         title="Save your standings and playoff results as a PDF"
+        data-testid="button-export-pdf"
       >
         {exporting ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Download className="w-3.5 h-3.5" />}
         PDF
       </Button>
+      <UpgradeModal open={showUpgrade} onClose={() => setShowUpgrade(false)} feature="PDF export" />
       {/* Off-screen report pages rendered only for export capture */}
       <div className="fixed top-0 -left-[3000px] pointer-events-none" aria-hidden="true">
         <div ref={page1Ref}>

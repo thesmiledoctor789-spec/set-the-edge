@@ -1,5 +1,6 @@
 @layer theme, base, clerk, components, utilities;
 @import "tailwindcss";
+@source "../../../lib/access/src";
 @import "tw-animate-css";
 @plugin "@tailwindcss/typography";
 @import "@workspace/brand/theme.css";

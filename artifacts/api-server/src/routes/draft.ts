@@ -606,7 +606,16 @@ function buildStrategyWindows(
   priority: "now" | "soon" | "mid" | "late";
   note: string;
 }> {
-  type StrategyWindow = typeof windows[number];
+  type StrategyWindow = {
+    position: Position;
+    occurrence: number;
+    idealRound: number;
+    roundStart: number;
+    roundEnd: number;
+    label: string;
+    priority: "now" | "soon" | "mid" | "late";
+    note: string;
+  };
   const windows: StrategyWindow[] = [];
   const occurrenceCount: Record<Position, number> = { QB: 0, RB: 0, WR: 0, TE: 0 };
 
@@ -909,7 +918,7 @@ router.post("/top-compositions", (req, res) => {
     QB: c.QB, RB: c.RB, WR: c.WR, TE: c.TE,
     build: `${c.QB}-${c.RB}-${c.WR}-${c.TE}`,
     advanceRate: c.r1_advance_rate,
-    teams: c.total_teams,
+    teams: (c as { total_teams?: number }).total_teams,
   }));
   res.json({ topCompositions: top3, currentCombo: combo });
 });

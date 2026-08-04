@@ -45,8 +45,14 @@ import {
 import { LiveDraftBanner } from "@/components/live/LiveDraftBanner";
 import { LiveDraftSession } from "@/lib/live/liveDraftSync";
 import { buildPlayerMatcher } from "@/lib/live/liveDraftEngine";
+import { BetaBadge, track } from "@workspace/access";
 
 function App() {
+  // Fire once when the tool mounts.
+  useEffect(() => {
+    track("tool_opened", { tool: "redraft" });
+  }, []);
+
   const activeLeagueId = useActiveLeagueId();
   const [provider, setProvider] = useState<Provider | null>(() =>
     activeLeagueId ? "manual" : null,
@@ -203,6 +209,7 @@ function App() {
     });
     setDraft(newDraft);
     setSimLog([]);
+    track("draft_started", { tool: "redraft" });
 
     // Live Draft Mode: start synchronizing provider picks with the draft.
     liveSessionRef.current?.stop();
@@ -244,6 +251,16 @@ function App() {
       return keepers.length > 0 ? { ...prev, keepers } : prev;
     });
   }, [liveImport, playerPool]);
+
+  // Fire draft_completed once when the draft finishes.
+  const draftCompleteReportedRef = useRef(false);
+  useEffect(() => {
+    if (draft?.draftComplete && !draftCompleteReportedRef.current) {
+      draftCompleteReportedRef.current = true;
+      track("draft_completed", { tool: "redraft" });
+    }
+    if (!draft) draftCompleteReportedRef.current = false;
+  }, [draft]);
 
   // Stop live sync when leaving the app.
   useEffect(() => () => liveSessionRef.current?.stop(), []);
@@ -327,6 +344,7 @@ function App() {
             <div className="flex items-center gap-2.5">
               <BrandLogo className="h-7 w-7 shrink-0" />
               <BrandWordmark className="font-display font-extrabold text-lg tracking-tight text-foreground" />
+              <BetaBadge />
             </div>
             <Button
               variant="ghost"
@@ -369,10 +387,13 @@ function App() {
     <div className="min-h-screen bg-background flex flex-col selection:bg-primary/30">
       <header className="sticky top-0 z-50 w-full border-b border-border/50 bg-background/90 backdrop-blur-xl">
         <div className="flex h-16 items-center justify-between px-4 sm:px-6">
-          <a href="/" className="flex items-center gap-2.5">
-            <BrandLogo className="h-9 w-9 shrink-0" />
-            <BrandWordmark className="font-display font-extrabold text-xl tracking-tight text-foreground" />
-          </a>
+          <div className="flex items-center gap-2.5">
+            <a href="/" className="flex items-center gap-2.5">
+              <BrandLogo className="h-9 w-9 shrink-0" />
+              <BrandWordmark className="font-display font-extrabold text-xl tracking-tight text-foreground" />
+            </a>
+            <BetaBadge />
+          </div>
           <div className="flex items-center gap-1">
             <a
               href={`${import.meta.env.BASE_URL}profile`}

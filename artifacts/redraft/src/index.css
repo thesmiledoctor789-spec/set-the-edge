@@ -3,3 +3,4 @@
 @import "tw-animate-css";
 @plugin "@tailwindcss/typography";
 @import "@workspace/brand/theme.css";
+@source "../../../lib/access/src";

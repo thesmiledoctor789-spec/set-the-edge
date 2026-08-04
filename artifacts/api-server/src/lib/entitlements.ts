@@ -1,0 +1,335 @@
+import { Pool } from "pg";
+import { clerkClient } from "@clerk/express";
+import { logger } from "./logger";
+
+/**
+ * Founder program deadline: Aug 17, 2026 @ 12:00 PM ET (EDT = UTC-4).
+ * Accounts first seen before this instant get lifetime Premium (Founder).
+ */
+export const FOUNDER_DEADLINE = new Date("2026-08-17T16:00:00.000Z");
+
+const pool = new Pool({ connectionString: process.env.DATABASE_URL });
+
+export type Plan = "free" | "premium" | "founder";
+
+export interface Entitlements {
+  plan: Plan;
+  isFounder: boolean;
+  isPremium: boolean;
+  founderGrantedAt: string | null;
+  subscriptionStatus: string | null;
+  currentPeriodEnd: string | null;
+  cancelAtPeriodEnd: boolean;
+  stripeCustomerId: string | null;
+  stripeSubscriptionId: string | null;
+  founderDeadline: string;
+  founderWindowOpen: boolean;
+}
+
+/**
+ * Founder eligibility is anchored to the Clerk account creation time — the
+ * authoritative "first seen" instant — not to when the user first hits the
+ * API. This way accounts created before the deadline still get Founder even
+ * if they first open a tool after it, and delayed traffic can't create
+ * founders retroactively. Falls back to the stored first_seen_at, then to
+ * the wall clock, if Clerk is unreachable.
+ */
+async function isFounderEligible(clerkUserId: string): Promise<boolean> {
+  try {
+    const user = await clerkClient.users.getUser(clerkUserId);
+    return user.createdAt < FOUNDER_DEADLINE.getTime();
+  } catch (err) {
+    logger.warn({ err, clerkUserId }, "Clerk lookup failed; using fallback founder check");
+    const { rows } = await pool.query(
+      `SELECT first_seen_at FROM users WHERE clerk_user_id = $1`,
+      [clerkUserId],
+    );
+    const firstSeen = rows[0]?.first_seen_at
+      ? new Date(rows[0].first_seen_at).getTime()
+      : Date.now();
+    return firstSeen < FOUNDER_DEADLINE.getTime();
+  }
+}
+
+/**
+ * Upsert the user row and grant Founder status when the Clerk account was
+ * created before the founder deadline. Founder status, once granted, is
+ * permanent.
+ */
+export async function ensureUser(
+  clerkUserId: string,
+  email?: string | null,
+  firstName?: string | null,
+  lastName?: string | null,
+): Promise<void> {
+  // Skip the Clerk round-trip when the user is already a founder.
+  const { rows: existing } = await pool.query(
+    `SELECT is_founder FROM users WHERE clerk_user_id = $1`,
+    [clerkUserId],
+  );
+  const beforeDeadline = existing[0]?.is_founder
+    ? true
+    : await isFounderEligible(clerkUserId);
+  const { rows } = await pool.query(
+    `INSERT INTO users (clerk_user_id, email, first_name, last_name, first_seen_at, last_seen_at,
+                        is_founder, founder_granted_at, plan)
+     VALUES ($1, $2, $3, $4, NOW(), NOW(), $5, CASE WHEN $5 THEN NOW() END,
+             CASE WHEN $5 THEN 'founder' ELSE 'free' END)
+     ON CONFLICT (clerk_user_id) DO UPDATE
+     SET email = COALESCE(EXCLUDED.email, users.email),
+         first_name = COALESCE(EXCLUDED.first_name, users.first_name),
+         last_name = COALESCE(EXCLUDED.last_name, users.last_name),
+         last_seen_at = NOW(),
+         is_founder = users.is_founder OR $5,
+         founder_granted_at = COALESCE(users.founder_granted_at, CASE WHEN $5 THEN NOW() END),
+         plan = CASE WHEN users.is_founder OR $5 THEN 'founder' ELSE users.plan END
+     RETURNING is_founder, founder_granted_at,
+               (founder_granted_at IS NOT NULL AND founder_granted_at > NOW() - interval '5 seconds') AS just_granted`,
+    [clerkUserId, email || null, firstName || null, lastName || null, beforeDeadline],
+  );
+  if (rows[0]?.is_founder && rows[0]?.just_granted) {
+    await recordAnalyticsEvent("founder_granted", clerkUserId, {});
+  }
+}
+
+interface LiveSubscription {
+  id: string;
+  status: string;
+  currentPeriodEnd: string | null;
+  cancelAtPeriodEnd: boolean;
+}
+
+/** Read the newest relevant subscription from the synced stripe schema. */
+async function getLiveSubscription(
+  stripeCustomerId: string,
+): Promise<LiveSubscription | null> {
+  try {
+    const { rows } = await pool.query(
+      `SELECT id, status, current_period_end, cancel_at_period_end
+       FROM stripe.subscriptions
+       WHERE customer = $1
+       ORDER BY created DESC NULLS LAST
+       LIMIT 1`,
+      [stripeCustomerId],
+    );
+    if (!rows.length) return null;
+    const row = rows[0];
+    let periodEnd: string | null = null;
+    const raw = row.current_period_end;
+    if (raw != null) {
+      periodEnd =
+        typeof raw === "number"
+          ? new Date(raw * 1000).toISOString()
+          : new Date(raw).toISOString();
+    }
+    return {
+      id: row.id,
+      status: row.status ?? null,
+      currentPeriodEnd: periodEnd,
+      cancelAtPeriodEnd: !!row.cancel_at_period_end,
+    };
+  } catch (err) {
+    // stripe schema may not exist yet (before first init) — treat as no sub
+    logger.warn({ err }, "entitlements: failed reading stripe.subscriptions");
+    return null;
+  }
+}
+
+const PREMIUM_STATUSES = new Set(["active", "trialing", "past_due"]);
+
+/**
+ * Single source of truth for a user's entitlements. Reads the users row plus
+ * the live synced Stripe subscription, caches the subscription snapshot back
+ * onto the users row, and records analytics on status transitions.
+ */
+export async function getEntitlements(
+  clerkUserId: string,
+): Promise<Entitlements> {
+  const { rows } = await pool.query(
+    `SELECT is_founder, founder_granted_at, stripe_customer_id, stripe_subscription_id,
+            subscription_status, current_period_end, cancel_at_period_end
+     FROM users WHERE clerk_user_id = $1 LIMIT 1`,
+    [clerkUserId],
+  );
+  const user = rows[0];
+  const founderWindowOpen = Date.now() < FOUNDER_DEADLINE.getTime();
+
+  const base: Entitlements = {
+    plan: "free",
+    isFounder: false,
+    isPremium: false,
+    founderGrantedAt: null,
+    subscriptionStatus: null,
+    currentPeriodEnd: null,
+    cancelAtPeriodEnd: false,
+    stripeCustomerId: null,
+    stripeSubscriptionId: null,
+    founderDeadline: FOUNDER_DEADLINE.toISOString(),
+    founderWindowOpen,
+  };
+
+  if (!user) return base;
+
+  if (user.is_founder) {
+    return {
+      ...base,
+      plan: "founder",
+      isFounder: true,
+      isPremium: true,
+      founderGrantedAt: user.founder_granted_at
+        ? new Date(user.founder_granted_at).toISOString()
+        : null,
+      stripeCustomerId: user.stripe_customer_id ?? null,
+    };
+  }
+
+  let customerId: string | null = user.stripe_customer_id ?? null;
+  if (!customerId) {
+    // Self-heal a missing mapping (e.g. row recreated) from customer metadata.
+    customerId = await recoverStripeCustomerId(clerkUserId);
+  }
+  let sub: LiveSubscription | null = null;
+  if (customerId) {
+    sub = await getLiveSubscription(customerId);
+  }
+
+  const isPremium = !!sub && PREMIUM_STATUSES.has(sub.status);
+  const plan: Plan = isPremium ? "premium" : "free";
+
+  // Opportunistically cache the snapshot + record transitions.
+  const prevStatus: string | null = user.subscription_status ?? null;
+  const newStatus = sub?.status ?? null;
+  if (
+    prevStatus !== newStatus ||
+    (user.stripe_subscription_id ?? null) !== (sub?.id ?? null) ||
+    !!user.cancel_at_period_end !== !!sub?.cancelAtPeriodEnd
+  ) {
+    await pool.query(
+      `UPDATE users SET stripe_subscription_id = $2, subscription_status = $3,
+              current_period_end = $4, cancel_at_period_end = $5, plan = $6
+       WHERE clerk_user_id = $1`,
+      [
+        clerkUserId,
+        sub?.id ?? null,
+        newStatus,
+        sub?.currentPeriodEnd ?? null,
+        sub?.cancelAtPeriodEnd ?? false,
+        plan,
+      ],
+    );
+    if (prevStatus !== newStatus) {
+      const event =
+        newStatus === "active" && (!prevStatus || prevStatus === "incomplete")
+          ? "subscription_started"
+          : newStatus === "canceled"
+            ? "subscription_cancelled"
+            : newStatus === "active" && prevStatus === "past_due"
+              ? "subscription_renewed"
+              : null;
+      if (event) await recordAnalyticsEvent(event, clerkUserId, { status: newStatus });
+    }
+  }
+
+  return {
+    ...base,
+    plan,
+    isPremium,
+    subscriptionStatus: newStatus,
+    currentPeriodEnd: sub?.currentPeriodEnd ?? null,
+    cancelAtPeriodEnd: sub?.cancelAtPeriodEnd ?? false,
+    stripeCustomerId: customerId,
+    stripeSubscriptionId: sub?.id ?? null,
+  };
+}
+
+/**
+ * Recover a lost/missing users.stripe_customer_id from the synced
+ * stripe.customers table via customer metadata (set at checkout time).
+ */
+export async function recoverStripeCustomerId(
+  clerkUserId: string,
+): Promise<string | null> {
+  try {
+    const { rows } = await pool.query(
+      `SELECT id FROM stripe.customers
+       WHERE metadata->>'clerkUserId' = $1
+       ORDER BY created DESC NULLS LAST LIMIT 1`,
+      [clerkUserId],
+    );
+    if (!rows.length) return null;
+    await setStripeCustomerId(clerkUserId, rows[0].id);
+    return rows[0].id;
+  } catch (err) {
+    logger.warn({ err, clerkUserId }, "failed to recover stripe customer id");
+    return null;
+  }
+}
+
+/**
+ * Webhook-driven reconciliation: given a Stripe customer id (and an optional
+ * clerkUserId hint from subscription/customer metadata), link the customer to
+ * its user and refresh the cached subscription snapshot immediately, rather
+ * than waiting for the next /me/entitlements read.
+ */
+export async function reconcileCustomer(
+  stripeCustomerId: string,
+  clerkUserIdHint?: string | null,
+): Promise<void> {
+  let clerkUserId: string | null = null;
+  const { rows } = await pool.query(
+    `SELECT clerk_user_id FROM users WHERE stripe_customer_id = $1 LIMIT 1`,
+    [stripeCustomerId],
+  );
+  if (rows.length) {
+    clerkUserId = rows[0].clerk_user_id;
+  } else if (clerkUserIdHint) {
+    const upd = await pool.query(
+      `UPDATE users SET stripe_customer_id = $2
+       WHERE clerk_user_id = $1 AND stripe_customer_id IS NULL
+       RETURNING clerk_user_id`,
+      [clerkUserIdHint, stripeCustomerId],
+    );
+    if (upd.rows.length) clerkUserId = clerkUserIdHint;
+  }
+  if (!clerkUserId) {
+    logger.warn({ stripeCustomerId }, "webhook reconcile: no user found for customer");
+    return;
+  }
+  // Refresh the cached snapshot (also records status-transition analytics).
+  await getEntitlements(clerkUserId);
+}
+
+export async function setStripeCustomerId(
+  clerkUserId: string,
+  stripeCustomerId: string,
+): Promise<void> {
+  await pool.query(
+    `UPDATE users SET stripe_customer_id = $2 WHERE clerk_user_id = $1`,
+    [clerkUserId, stripeCustomerId],
+  );
+}
+
+export async function getUserRow(clerkUserId: string) {
+  const { rows } = await pool.query(
+    `SELECT * FROM users WHERE clerk_user_id = $1 LIMIT 1`,
+    [clerkUserId],
+  );
+  return rows[0] ?? null;
+}
+
+/** Provider-agnostic analytics sink: structured log + analytics_events table. */
+export async function recordAnalyticsEvent(
+  event: string,
+  clerkUserId: string | null,
+  props: Record<string, unknown>,
+): Promise<void> {
+  try {
+    logger.info({ analytics: { event, userId: clerkUserId, props } }, "analytics_event");
+    await pool.query(
+      `INSERT INTO analytics_events (event, clerk_user_id, props) VALUES ($1, $2, $3)`,
+      [event, clerkUserId, JSON.stringify(props ?? {})],
+    );
+  } catch (err) {
+    logger.warn({ err, event }, "failed to record analytics event");
+  }
+}

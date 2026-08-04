@@ -9,11 +9,28 @@ import { LiveAdvisorPanel } from "@/components/draft/LiveAdvisorPanel";
 import { DraftSummary } from "@/components/draft/DraftSummary";
 import { useDraftSync } from "@/hooks/use-draft-sync";
 import { motion } from "framer-motion";
+import { useEffect, useRef } from "react";
+import { track } from "@workspace/access";
 
 export function Assistant() {
   const { isStarted, state } = useDraft();
   useDraftSync();
   const isComplete = state.picks.length >= state.totalRounds;
+
+  // Fire tool_opened once on mount.
+  useEffect(() => {
+    track("tool_opened", { tool: "best-ball" });
+  }, []);
+
+  // Fire draft_completed once when the draft first reaches completion.
+  const completedFiredRef = useRef(false);
+  useEffect(() => {
+    if (isStarted && isComplete && !completedFiredRef.current) {
+      completedFiredRef.current = true;
+      track("draft_completed", { tool: "best-ball" });
+    }
+    if (!isStarted) completedFiredRef.current = false;
+  }, [isStarted, isComplete]);
 
   return (
     <div className="min-h-screen bg-background flex flex-col selection:bg-primary/30">

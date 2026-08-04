@@ -57,10 +57,10 @@ router.post("/", requireAuth, async (req: any, res) => {
       [req.userId, email || null, message.trim()]
     );
 
-    res.json({ ok: true });
+    return res.json({ ok: true });
   } catch (err) {
     console.error("[feedback] POST error:", err);
-    res.status(500).json({ error: "Failed to submit feedback" });
+    return res.status(500).json({ error: "Failed to submit feedback" });
   }
 });
 

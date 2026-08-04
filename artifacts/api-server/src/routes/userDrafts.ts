@@ -23,9 +23,9 @@ router.get("/", requireAuth, async (req: any, res) => {
       `SELECT ${cols} FROM user_drafts WHERE user_id = $1 ORDER BY updated_at DESC LIMIT 150`,
       [req.userId]
     );
-    res.json({ drafts: rows });
+    return res.json({ drafts: rows });
   } catch (err) {
-    res.status(500).json({ error: "Database error" });
+    return res.status(500).json({ error: "Database error" });
   }
 });
 
@@ -36,9 +36,9 @@ router.get("/:id", requireAuth, async (req: any, res) => {
       [req.params.id, req.userId]
     );
     if (!rows.length) return res.status(404).json({ error: "Not found" });
-    res.json(rows[0]);
+    return res.json(rows[0]);
   } catch {
-    res.status(500).json({ error: "Database error" });
+    return res.status(500).json({ error: "Database error" });
   }
 });
 

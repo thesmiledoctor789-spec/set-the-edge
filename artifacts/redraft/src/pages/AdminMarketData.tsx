@@ -25,6 +25,7 @@ import {
   type ProjectionStats,
 } from "@/lib/projections/types";
 import { Button } from "@/components/ui/button";
+import { UpgradeModal, useEntitlements } from "@workspace/access";
 
 const STAT_COLUMNS = Object.keys(EMPTY_PROJECTION_STATS) as (keyof ProjectionStats)[];
 
@@ -122,6 +123,8 @@ export default function AdminMarketData() {
   const [csv, setCsv] = useState("");
   const [savedAt, setSavedAt] = useState<string | null>(null);
   const [refresh, setRefresh] = useState(0);
+  const { isPremium } = useEntitlements();
+  const [showUpgrade, setShowUpgrade] = useState(false);
 
   const datasets = useMemo(() => listDatasets(), [refresh, savedAt]);
   const parsed = useMemo(
@@ -133,6 +136,11 @@ export default function AdminMarketData() {
 
   const handleImport = () => {
     if (!parsed || !canImport) return;
+    // Projection editing/import is a Premium feature — intercept the action.
+    if (!isPremium) {
+      setShowUpgrade(true);
+      return;
+    }
     const dataset = {
       kind,
       providerId,
@@ -312,6 +320,11 @@ export default function AdminMarketData() {
           )}
         </div>
       </main>
+      <UpgradeModal
+        open={showUpgrade}
+        onClose={() => setShowUpgrade(false)}
+        feature="Projection editing"
+      />
     </div>
   );
 }

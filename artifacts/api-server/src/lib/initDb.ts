@@ -1,0 +1,48 @@
+import { Pool } from "pg";
+import { logger } from "./logger";
+
+/**
+ * Idempotent application-schema migration for accounts/founders/billing.
+ * Runs on every server start (dev and production), so deploys converge the
+ * schema without manual SQL. Uses IF NOT EXISTS everywhere — safe to re-run.
+ */
+export async function initAppDb(): Promise<void> {
+  const pool = new Pool({ connectionString: process.env.DATABASE_URL });
+  try {
+    await pool.query(`
+      CREATE TABLE IF NOT EXISTS users (
+        clerk_user_id TEXT PRIMARY KEY,
+        email TEXT,
+        first_name TEXT,
+        last_name TEXT,
+        first_seen_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+        last_seen_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+      );
+
+      ALTER TABLE users ADD COLUMN IF NOT EXISTS plan TEXT NOT NULL DEFAULT 'free';
+      ALTER TABLE users ADD COLUMN IF NOT EXISTS is_founder BOOLEAN NOT NULL DEFAULT FALSE;
+      ALTER TABLE users ADD COLUMN IF NOT EXISTS founder_granted_at TIMESTAMPTZ;
+      ALTER TABLE users ADD COLUMN IF NOT EXISTS stripe_customer_id TEXT;
+      ALTER TABLE users ADD COLUMN IF NOT EXISTS stripe_subscription_id TEXT;
+      ALTER TABLE users ADD COLUMN IF NOT EXISTS subscription_status TEXT;
+      ALTER TABLE users ADD COLUMN IF NOT EXISTS current_period_end TIMESTAMPTZ;
+      ALTER TABLE users ADD COLUMN IF NOT EXISTS cancel_at_period_end BOOLEAN NOT NULL DEFAULT FALSE;
+
+      CREATE INDEX IF NOT EXISTS idx_users_stripe_customer_id ON users (stripe_customer_id);
+
+      CREATE TABLE IF NOT EXISTS analytics_events (
+        id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+        event TEXT NOT NULL,
+        clerk_user_id TEXT,
+        props JSONB NOT NULL DEFAULT '{}'::jsonb,
+        created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+      );
+
+      CREATE INDEX IF NOT EXISTS idx_analytics_events_event_created
+        ON analytics_events (event, created_at);
+    `);
+    logger.info("App schema migration complete");
+  } finally {
+    await pool.end();
+  }
+}

@@ -4,10 +4,14 @@ import draftRouter from "./draft";
 import userDraftsRouter from "./userDrafts";
 import feedbackRouter from "./feedback";
 import seasonWinOddsRouter from "./seasonWinOdds";
+import meRouter from "./me";
+import billingRouter from "./billing";
 
 const router: IRouter = Router();
 
 router.use(healthRouter);
+router.use("/me", meRouter);
+router.use("/billing", billingRouter);
 router.use("/draft", draftRouter);
 router.use("/user/drafts", userDraftsRouter);
 router.use("/feedback", feedbackRouter);

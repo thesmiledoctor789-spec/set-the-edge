@@ -11,6 +11,7 @@ import {
   leagueFromImport,
   type LiveImportResult,
 } from "@/components/live/SleeperConnectPanel";
+import { UpgradeModal, useEntitlements } from "@workspace/access";
 
 interface EspnConnectPanelProps {
   onImported: (result: LiveImportResult) => void;
@@ -22,9 +23,16 @@ export function EspnConnectPanel({ onImported }: EspnConnectPanelProps) {
   const [leagues, setLeagues] = useState<LiveLeagueSummary[] | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const { isPremium } = useEntitlements();
+  const [showUpgrade, setShowUpgrade] = useState(false);
 
   const connect = async () => {
     if (!leagueInput.trim()) return;
+    // Live league sync is a Premium feature — intercept before connecting.
+    if (!isPremium) {
+      setShowUpgrade(true);
+      return;
+    }
     setBusy("connect");
     setError(null);
     try {
@@ -127,6 +135,12 @@ export function EspnConnectPanel({ onImported }: EspnConnectPanelProps) {
           ))}
         </div>
       )}
+
+      <UpgradeModal
+        open={showUpgrade}
+        onClose={() => setShowUpgrade(false)}
+        feature="Live league sync"
+      />
     </div>
   );
 }

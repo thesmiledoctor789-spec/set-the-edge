@@ -10,6 +10,7 @@ import type {
 import { SleeperProvider } from "@/lib/live/liveDraftProvider";
 import { createDemoProvider, DEMO_LEAGUE_IMPORT } from "@/lib/live/mockScript";
 import { defaultLeague, leagueFormSchema, type League } from "@/lib/league";
+import { UpgradeModal, useEntitlements } from "@workspace/access";
 
 export interface LiveImportResult {
   provider: LiveDraftProvider;
@@ -39,9 +40,16 @@ export function SleeperConnectPanel({ onImported }: SleeperConnectPanelProps) {
   const [leagues, setLeagues] = useState<LiveLeagueSummary[] | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const { isPremium } = useEntitlements();
+  const [showUpgrade, setShowUpgrade] = useState(false);
 
   const connect = async () => {
     if (!username.trim()) return;
+    // Live league sync is a Premium feature — intercept before connecting.
+    if (!isPremium) {
+      setShowUpgrade(true);
+      return;
+    }
     setBusy("connect");
     setError(null);
     try {
@@ -78,6 +86,10 @@ export function SleeperConnectPanel({ onImported }: SleeperConnectPanelProps) {
   };
 
   const startDemo = () => {
+    if (!isPremium) {
+      setShowUpgrade(true);
+      return;
+    }
     const league = leagueFromImport(DEMO_LEAGUE_IMPORT);
     onImported({
       provider: createDemoProvider(league),
@@ -179,6 +191,12 @@ export function SleeperConnectPanel({ onImported }: SleeperConnectPanelProps) {
           <Zap className="h-3.5 w-3.5 mr-1.5" /> Try demo draft
         </Button>
       </div>
+
+      <UpgradeModal
+        open={showUpgrade}
+        onClose={() => setShowUpgrade(false)}
+        feature="Live league sync"
+      />
     </div>
   );
 }

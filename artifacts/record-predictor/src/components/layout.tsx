@@ -1,5 +1,6 @@
 import { Link, useLocation } from "wouter";
 import { BrandLogo, BrandWordmark } from "@workspace/brand";
+import { BetaBadge } from "@workspace/access";
 import { Button } from "@/components/ui/button";
 import {
   AlertDialog,
@@ -33,6 +34,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
           <a href="/" className="flex items-center gap-2 hover:opacity-80 transition-opacity" title="Back to All Tools">
             <BrandLogo className="h-8 w-8" />
             <BrandWordmark className="text-xl hidden sm:inline-block" />
+            <BetaBadge className="hidden sm:inline-flex" />
           </a>
           
           <nav className="flex items-center gap-1 sm:gap-2 overflow-x-auto no-scrollbar mx-4">

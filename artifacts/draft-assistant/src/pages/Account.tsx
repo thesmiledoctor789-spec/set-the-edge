@@ -5,7 +5,9 @@ import { motion, AnimatePresence } from "framer-motion";
 import {
   User, Mail, Lock, ChevronRight, LogIn,
   CloudUpload, BarChart2, Users, TrendingUp, RefreshCw, MessageSquare, Trash2,
+  CreditCard, Sparkles, Check, ExternalLink, CheckCircle2,
 } from "lucide-react";
+import { useEntitlements, FounderBadge, track, PREMIUM_FEATURES, PRICING } from "@workspace/access";
 import { useAdpData, useAdpMeta, type AdpPlayer } from "@/hooks/use-draft-api";
 import { getDraftHistory, deleteDraftFromHistory, restoreDraftToHistory, formatDraftAge, type DraftHistoryEntry } from "@/lib/draftHistory";
 import { useToast } from "@/hooks/use-toast";
@@ -536,6 +538,335 @@ function AdminInbox() {
   );
 }
 
+// ── Plan & Billing Section ───────────────────────────────────────────────────
+
+type BillingConfig = {
+  product: string;
+  monthly: { priceId: string; amount: number };
+  annual: { priceId: string; amount: number };
+};
+
+type Invoice = {
+  id: string;
+  number: string | null;
+  status: string;
+  amountPaid: number;
+  currency: string;
+  /** ISO 8601 date string from the API (serialized server-side), or null. */
+  created: string | null;
+  hostedInvoiceUrl: string | null;
+};
+
+function formatCurrency(amountMinor: number, currency: string): string {
+  try {
+    return new Intl.NumberFormat(undefined, {
+      style: "currency",
+      currency: (currency || "usd").toUpperCase(),
+    }).format(amountMinor / 100);
+  } catch {
+    return `$${(amountMinor / 100).toFixed(2)}`;
+  }
+}
+
+function formatDate(input: string | number | null | undefined): string {
+  if (input == null) return "—";
+  // Numbers are Unix seconds (Stripe convention); strings are ISO 8601.
+  const d = typeof input === "number" ? new Date(input * 1000) : new Date(input);
+  if (isNaN(d.getTime())) return "—";
+  return d.toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" });
+}
+
+/** Free-tier view: what Premium unlocks + upgrade buttons. */
+function FreePlanCard() {
+  const { getToken } = useAuth();
+  const [busy, setBusy] = useState<"monthly" | "annual" | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  const startCheckout = useCallback(
+    async (tier: "monthly" | "annual") => {
+      track("upgrade_clicked", { source: "account" });
+      setError(null);
+      setBusy(tier);
+      try {
+        const cfgRes = await fetch("/api/billing/config");
+        if (!cfgRes.ok) throw new Error("Couldn't load pricing.");
+        const cfg = (await cfgRes.json()) as BillingConfig;
+        const priceId = tier === "monthly" ? cfg.monthly.priceId : cfg.annual.priceId;
+
+        const token = await getToken();
+        const res = await fetch("/api/billing/checkout", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            ...(token ? { Authorization: `Bearer ${token}` } : {}),
+          },
+          body: JSON.stringify({ priceId, returnPath: "/best-ball/account" }),
+        });
+        if (res.status === 403) throw new Error("Founders already have lifetime Premium.");
+        if (res.status === 409) throw new Error("You're already on Premium.");
+        if (!res.ok) throw new Error("Couldn't start checkout. Please try again.");
+        const { url } = (await res.json()) as { url: string };
+        window.location.href = url;
+      } catch (err) {
+        setError(err instanceof Error ? err.message : "Something went wrong.");
+        setBusy(null);
+      }
+    },
+    [getToken]
+  );
+
+  return (
+    <div className="glass-panel rounded-2xl p-5 space-y-4" data-testid="section-billing">
+      <div className="flex items-center justify-between gap-2">
+        <h2 className="text-base font-display font-bold text-foreground flex items-center gap-2">
+          <CreditCard className="w-4 h-4 text-primary" /> Plan &amp; Billing
+        </h2>
+        <span className="text-xs font-medium text-muted-foreground/70" data-testid="text-current-plan">
+          Free plan
+        </span>
+      </div>
+
+      <div className="rounded-xl border border-primary/20 bg-primary/5 p-4 space-y-3">
+        <div className="flex items-center gap-2">
+          <Sparkles className="w-4 h-4 text-primary" />
+          <p className="text-sm font-semibold text-foreground">Upgrade to Premium</p>
+        </div>
+        <ul className="space-y-1.5">
+          {PREMIUM_FEATURES.map((feature) => (
+            <li key={feature} className="flex items-center gap-2 text-xs text-muted-foreground/80">
+              <Check className="w-3.5 h-3.5 text-primary shrink-0" />
+              <span>{feature}</span>
+            </li>
+          ))}
+        </ul>
+      </div>
+
+      {error && (
+        <p className="text-xs text-destructive" data-testid="text-billing-error">{error}</p>
+      )}
+
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <button
+          onClick={() => startCheckout("monthly")}
+          disabled={busy !== null}
+          data-testid="button-upgrade-monthly"
+          className="flex flex-col items-center justify-center gap-0.5 px-4 py-3 rounded-xl bg-secondary/60 hover:bg-secondary transition-colors text-foreground font-medium disabled:opacity-50"
+        >
+          <span className="text-sm font-bold">{PRICING.monthly.label}<span className="text-xs font-medium text-muted-foreground/70">/mo</span></span>
+          <span className="text-[11px] text-muted-foreground/60">
+            {busy === "monthly" ? "Redirecting…" : "Monthly"}
+          </span>
+        </button>
+        <button
+          onClick={() => startCheckout("annual")}
+          disabled={busy !== null}
+          data-testid="button-upgrade-annual"
+          className="relative flex flex-col items-center justify-center gap-0.5 px-4 py-3 rounded-xl bg-primary text-primary-foreground hover:bg-primary/90 transition-colors font-medium disabled:opacity-50"
+        >
+          <span className="absolute -top-2 right-2 text-[9px] font-bold uppercase tracking-wider bg-primary-foreground/90 text-primary px-1.5 py-0.5 rounded-full">
+            Best Value
+          </span>
+          <span className="text-sm font-bold">{PRICING.annual.label}<span className="text-xs font-medium text-primary-foreground/70">/yr</span></span>
+          <span className="text-[11px] text-primary-foreground/80">
+            {busy === "annual" ? "Redirecting…" : "Annual"}
+          </span>
+        </button>
+      </div>
+    </div>
+  );
+}
+
+/** Premium-tier view: renewal info, manage billing, invoices. */
+function PremiumPlanCard({
+  currentPeriodEnd,
+  cancelAtPeriodEnd,
+}: {
+  currentPeriodEnd: string | null;
+  cancelAtPeriodEnd: boolean;
+}) {
+  const { getToken } = useAuth();
+  const [portalBusy, setPortalBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [invoices, setInvoices] = useState<Invoice[]>([]);
+  const [invoicesLoading, setInvoicesLoading] = useState(true);
+
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      try {
+        const token = await getToken();
+        const res = await fetch("/api/billing/invoices", {
+          headers: token ? { Authorization: `Bearer ${token}` } : undefined,
+          cache: "no-store",
+        });
+        if (!res.ok) throw new Error();
+        const data = (await res.json()) as { invoices: Invoice[] };
+        if (!cancelled) setInvoices(data.invoices ?? []);
+      } catch {
+        /* ignore — invoices are best-effort */
+      } finally {
+        if (!cancelled) setInvoicesLoading(false);
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [getToken]);
+
+  const openPortal = useCallback(async () => {
+    setError(null);
+    setPortalBusy(true);
+    try {
+      const token = await getToken();
+      const res = await fetch("/api/billing/portal", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        },
+        body: JSON.stringify({ returnPath: "/best-ball/account" }),
+      });
+      if (!res.ok) throw new Error("Couldn't open billing portal. Please try again.");
+      const { url } = (await res.json()) as { url: string };
+      window.location.href = url;
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Something went wrong.");
+      setPortalBusy(false);
+    }
+  }, [getToken]);
+
+  return (
+    <div className="glass-panel rounded-2xl p-5 space-y-4" data-testid="section-billing">
+      <div className="flex items-center justify-between gap-2">
+        <h2 className="text-base font-display font-bold text-foreground flex items-center gap-2">
+          <CreditCard className="w-4 h-4 text-primary" /> Plan &amp; Billing
+        </h2>
+        <span className="text-xs font-bold text-primary bg-primary/10 px-2 py-0.5 rounded-full" data-testid="text-current-plan">
+          Premium
+        </span>
+      </div>
+
+      <div className="rounded-xl bg-secondary/40 p-4 space-y-1">
+        {currentPeriodEnd && (
+          <p className="text-sm text-foreground" data-testid="text-renewal">
+            {cancelAtPeriodEnd ? "Access ends" : "Renews"} on{" "}
+            <span className="font-semibold">{formatDate(currentPeriodEnd)}</span>
+          </p>
+        )}
+        {cancelAtPeriodEnd && (
+          <p className="text-xs text-amber-400/90" data-testid="text-cancel-note">
+            Your subscription is set to cancel at the end of the current period.
+          </p>
+        )}
+      </div>
+
+      {error && (
+        <p className="text-xs text-destructive" data-testid="text-billing-error">{error}</p>
+      )}
+
+      <button
+        onClick={openPortal}
+        disabled={portalBusy}
+        data-testid="button-manage-billing"
+        className="flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-secondary/60 hover:bg-secondary transition-colors text-sm text-foreground font-medium disabled:opacity-50"
+      >
+        <CreditCard className="w-4 h-4 text-muted-foreground" />
+        {portalBusy ? "Opening…" : "Manage Billing"}
+      </button>
+
+      <div className="space-y-2">
+        <p className="text-xs font-semibold text-muted-foreground/70 uppercase tracking-wider">Invoices</p>
+        {invoicesLoading ? (
+          <div className="flex items-center gap-2 text-xs text-muted-foreground/50 py-2">
+            <RefreshCw className="w-3.5 h-3.5 animate-spin" /> Loading invoices…
+          </div>
+        ) : invoices.length === 0 ? (
+          <p className="text-xs text-muted-foreground/50 py-2">No invoices yet.</p>
+        ) : (
+          <div className="space-y-1">
+            {invoices.map((inv) => (
+              <div
+                key={inv.id}
+                data-testid={`row-invoice-${inv.id}`}
+                className="flex items-center gap-3 px-3 py-2 rounded-lg hover:bg-secondary/30 transition-colors"
+              >
+                <div className="flex-1 min-w-0">
+                  <p className="text-sm font-medium text-foreground truncate">
+                    {inv.number ?? inv.id}
+                  </p>
+                  <p className="text-[11px] text-muted-foreground/50">
+                    {formatDate(inv.created)} · {inv.status}
+                  </p>
+                </div>
+                <span className="text-sm font-semibold text-foreground shrink-0">
+                  {formatCurrency(inv.amountPaid, inv.currency)}
+                </span>
+                {inv.hostedInvoiceUrl && (
+                  <a
+                    href={inv.hostedInvoiceUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                    data-testid={`link-invoice-${inv.id}`}
+                    className="shrink-0 text-muted-foreground/50 hover:text-primary transition-colors"
+                    title="View invoice"
+                  >
+                    <ExternalLink className="w-3.5 h-3.5" />
+                  </a>
+                )}
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+/** Founder-tier view: lifetime premium, no billing. */
+function FounderPlanCard() {
+  return (
+    <div className="glass-panel rounded-2xl p-5 space-y-3" data-testid="section-billing">
+      <h2 className="text-base font-display font-bold text-foreground flex items-center gap-2">
+        <CreditCard className="w-4 h-4 text-primary" /> Plan &amp; Billing
+      </h2>
+      <div className="rounded-xl border border-primary/25 bg-gradient-to-r from-primary/10 to-transparent p-4 space-y-2">
+        <FounderBadge size="md" />
+        <p className="text-sm font-semibold text-foreground" data-testid="text-current-plan">
+          Founding Member • Lifetime Premium
+        </p>
+        <p className="text-xs text-muted-foreground/70">You'll never be billed.</p>
+      </div>
+    </div>
+  );
+}
+
+function PlanBillingSection() {
+  const { entitlements, isLoading } = useEntitlements();
+
+  if (isLoading) {
+    return (
+      <div className="glass-panel rounded-2xl p-5" data-testid="section-billing">
+        <div className="flex items-center gap-2 text-sm text-muted-foreground/50">
+          <RefreshCw className="w-4 h-4 animate-spin" /> Loading plan…
+        </div>
+      </div>
+    );
+  }
+
+  if (!entitlements) return null;
+
+  if (entitlements.isFounder) return <FounderPlanCard />;
+  if (entitlements.isPremium) {
+    return (
+      <PremiumPlanCard
+        currentPeriodEnd={entitlements.currentPeriodEnd}
+        cancelAtPeriodEnd={entitlements.cancelAtPeriodEnd}
+      />
+    );
+  }
+  return <FreePlanCard />;
+}
+
 // ── Profile Section ────────────────────────────────────────────────────────────
 
 function ProfileSection() {
@@ -631,6 +962,8 @@ function loadLocalDrafts(): LoadedDraft[] {
 
 export function Account() {
   const { isLoaded, isSignedIn } = useAuth();
+  const { refetch: refetchEntitlements } = useEntitlements();
+  const [billingNotice, setBillingNotice] = useState<"success" | "cancelled" | null>(null);
   const [, setLocation] = useLocation();
   const { data: adpResponse } = useAdpData();
   const { data: adpMeta } = useAdpMeta();
@@ -720,6 +1053,26 @@ export function Account() {
     return () => ctrl.abort();
   }, [isSignedIn]);
 
+  // Handle Stripe redirect return (?billing=success|cancelled): show a note,
+  // refetch entitlements on success, then strip the param from the URL.
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const billing = params.get("billing");
+    if (billing !== "success" && billing !== "cancelled") return;
+
+    setBillingNotice(billing);
+    if (billing === "success") {
+      void refetchEntitlements();
+    }
+    params.delete("billing");
+    const query = params.toString();
+    window.history.replaceState(
+      null,
+      "",
+      `${window.location.pathname}${query ? `?${query}` : ""}`,
+    );
+  }, [refetchEntitlements]);
+
   const TABS = [
     { id: "exposure" as const, label: "Exposure", icon: BarChart2 },
     { id: "stacks" as const, label: "Stacks", icon: Users },
@@ -750,8 +1103,40 @@ export function Account() {
           )}
         </div>
 
+        {/* Billing return notice */}
+        {billingNotice === "success" && (
+          <div
+            className="glass-panel rounded-2xl p-4 border border-primary/25 flex items-center gap-3"
+            data-testid="notice-billing-success"
+          >
+            <CheckCircle2 className="w-5 h-5 text-primary shrink-0" />
+            <div className="flex-1 min-w-0">
+              <p className="text-sm font-semibold text-foreground">You're all set</p>
+              <p className="text-xs text-muted-foreground/70">
+                Your Premium plan is now active. Thanks for the support.
+              </p>
+            </div>
+          </div>
+        )}
+        {billingNotice === "cancelled" && (
+          <div
+            className="glass-panel rounded-2xl p-4 border border-border/40 flex items-center gap-3"
+            data-testid="notice-billing-cancelled"
+          >
+            <div className="flex-1 min-w-0">
+              <p className="text-sm font-semibold text-foreground">Checkout cancelled</p>
+              <p className="text-xs text-muted-foreground/70">
+                No changes were made. You can upgrade any time.
+              </p>
+            </div>
+          </div>
+        )}
+
         {/* Profile (signed-in only) */}
         {isSignedIn && <ProfileSection />}
+
+        {/* Plan & Billing (signed-in only) */}
+        {isSignedIn && <PlanBillingSection />}
 
         {/* Admin inbox — visible only when ADMIN_USER_ID matches signed-in user */}
         {isSignedIn && <AdminInbox />}

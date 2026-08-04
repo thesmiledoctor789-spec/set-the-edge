@@ -75,6 +75,8 @@
     "zod": "catalog:"
   },
   "dependencies": {
-    "@workspace/brand": "workspace:*"
+    "@workspace/brand": "workspace:*",
+    "@workspace/access": "workspace:*",
+    "@clerk/react": "^6.6.1"
   }
 }

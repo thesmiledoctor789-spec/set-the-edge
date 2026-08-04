@@ -7,4 +7,5 @@
 - [User preference scoring](user-preference-scoring.md) — blend only set signals; rank is ordinal; persist only deviations; prefs never touch sim/forecast/pool.
 - [External sync vs React updaters](live-sync-react-side-effects.md) — sync sessions must use a getDraft/setDraft host bridge; never run side effects inside setState updaters.
 - [Global hotkeys overlay gating](global-hotkeys-overlay-gating.md) — document-level shortcuts with side effects must bail when an overlay is open or a control is focused.
+- [stripe-replit-sync quirks](stripe-replit-sync-quirks.md) — connector settings key is `secret`; syncBackfill needs `{object:"all"}`; billing/founder architecture decisions.
 - [The Odds API season win totals](odds-api-win-totals.md) — NFL season win totals not offered by The Odds API (Jul 2026); pipeline auto-discovers the seasonal sport key and skips gracefully until it appears.

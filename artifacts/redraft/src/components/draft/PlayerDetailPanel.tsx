@@ -26,6 +26,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { GitCompareArrows, Sparkles, Star, TrendingDown } from "lucide-react";
+import { UpgradeModal, useEntitlements } from "@workspace/access";
 
 const pct = (x: number) => `${Math.round(x * 100)}%`;
 
@@ -58,6 +59,8 @@ export function PlayerDetailPanel({
   onDraft,
   canDraft,
 }: PlayerDetailPanelProps) {
+  const { isPremium } = useEntitlements();
+  const [showUpgrade, setShowUpgrade] = useState(false);
   const pref = player ? profile.players[player.playerId] : undefined;
   const [note, setNote] = useState(pref?.note ?? "");
   useEffect(() => {
@@ -74,6 +77,7 @@ export function PlayerDetailPanel({
       : [];
 
   return (
+    <>
     <Sheet open={!!player} onOpenChange={(open) => !open && onClose()}>
       <SheetContent
         aria-describedby={undefined}
@@ -112,7 +116,14 @@ export function PlayerDetailPanel({
               variant="secondary"
               className="font-bold min-h-11"
               data-testid="detail-compare"
-              onClick={() => onCompare(player.playerId)}
+              onClick={() => {
+                // Player Compare is a Premium feature — intercept the trigger.
+                if (!isPremium) {
+                  setShowUpgrade(true);
+                  return;
+                }
+                onCompare(player.playerId);
+              }}
             >
               <GitCompareArrows className="w-4 h-4 mr-2" />
               Compare
@@ -335,6 +346,12 @@ export function PlayerDetailPanel({
         </div>
       </SheetContent>
     </Sheet>
+    <UpgradeModal
+      open={showUpgrade}
+      onClose={() => setShowUpgrade(false)}
+      feature="Player Compare"
+    />
+    </>
   );
 }
 

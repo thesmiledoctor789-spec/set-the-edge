@@ -15,6 +15,7 @@ import { SignInPage } from "@/pages/SignInPage";
 import { SignUpPage } from "@/pages/SignUpPage";
 import NotFound from "@/pages/not-found";
 import { BottomBar } from "@/components/layout/BottomBar";
+import { RequireAuth } from "@workspace/access";
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -154,12 +155,18 @@ function AppRoutes() {
         <DraftProvider key={draftId} draftId={draftId} onNewDraft={handleNewDraft} onResumeDraft={handleResumeDraft}>
           <TooltipProvider>
             <Switch>
-              <Route path="/" component={Assistant} />
-              <Route path="/historical" component={Historical} />
-              <Route path="/account" component={Account} />
               <Route path="/sign-in/*?" component={SignInPage} />
               <Route path="/sign-up/*?" component={SignUpPage} />
-              <Route component={NotFound} />
+              <Route>
+                <RequireAuth>
+                  <Switch>
+                    <Route path="/" component={Assistant} />
+                    <Route path="/historical" component={Historical} />
+                    <Route path="/account" component={Account} />
+                    <Route component={NotFound} />
+                  </Switch>
+                </RequireAuth>
+              </Route>
             </Switch>
             <Toaster />
             <BottomBar />

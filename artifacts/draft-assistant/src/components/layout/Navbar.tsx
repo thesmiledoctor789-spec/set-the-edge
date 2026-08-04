@@ -4,6 +4,7 @@ import { useDraft } from "@/context/DraftContext";
 import { useUser } from "@clerk/react";
 import { cn } from "@/lib/utils";
 import { BrandLogo, BrandWordmark } from "@workspace/brand";
+import { BetaBadge } from "@workspace/access";
 
 export function Navbar() {
   const [location, setLocation] = useLocation();
@@ -26,6 +27,7 @@ export function Navbar() {
         <a href="/" className="flex items-center gap-2.5" title="DraftIQu home">
           <BrandLogo className="h-9 w-9 shrink-0" />
           <BrandWordmark className="font-display font-extrabold text-xl tracking-tight hidden sm:inline-block text-foreground" />
+          <BetaBadge className="ml-1" />
         </a>
 
         <div className="flex items-center gap-1 sm:gap-2">
