@@ -50,14 +50,20 @@ function sanitizeReturnPath(p: unknown, fallback: string): string {
 router.get("/config", async (_req, res) => {
   try {
     const { rows } = await pool.query(
-      `SELECT pr.id, pr.unit_amount, pr.currency, pr.recurring->>'interval' AS interval
+      `SELECT pr.id, pr.unit_amount, pr.currency,
+              pr.recurring->>'interval' AS interval,
+              COALESCE((pr.recurring->>'interval_count')::int, 1) AS interval_count
        FROM stripe.prices pr
        JOIN stripe.products p ON p.id = pr.product
        WHERE p.name LIKE $1 || '%' AND pr.active = true AND p.active = true`,
       [PREMIUM_PRODUCT_NAME],
     );
-    const monthly = rows.find((r) => r.interval === "month") ?? null;
-    const annual = rows.find((r) => r.interval === "year") ?? null;
+    // Normalize billing period to months so "every 12 months" and "yearly"
+    // are both treated as annual.
+    const months = (r: any) =>
+      r.interval === "year" ? 12 * r.interval_count : r.interval === "month" ? r.interval_count : 0;
+    const monthly = rows.find((r) => months(r) === 1) ?? null;
+    const annual = rows.find((r) => months(r) === 12) ?? null;
     res.json({
       product: PREMIUM_PRODUCT_NAME,
       monthly: monthly
