@@ -55,6 +55,18 @@ async function getStripeCredentials(): Promise<{
 }
 
 /**
+ * Returns whether the currently connected Stripe key is live-mode or
+ * test-mode. Used at startup to detect account/mode switches so stale sync
+ * cursors and mirrored data from the other mode can be reset.
+ */
+export async function getStripeKeyMode(): Promise<"live" | "test"> {
+  const { secretKey } = await getStripeCredentials();
+  return secretKey.startsWith("sk_live") || secretKey.startsWith("rk_live")
+    ? "live"
+    : "test";
+}
+
+/**
  * Returns a fresh authenticated Stripe client.
  * Not cached -- fetches credentials on every call so rotated keys are picked up.
  */
