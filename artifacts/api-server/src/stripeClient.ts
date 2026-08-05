@@ -38,13 +38,22 @@ async function getStripeCredentials(): Promise<{
   }
 
   const data = (await resp.json()) as any;
-  const settings = data.items?.[0]?.settings;
+  const items: any[] = data.items ?? [];
+  // The API can return BOTH the development and production connections.
+  // Pick the one matching the current runtime environment — items[0] is
+  // not guaranteed to be the right one (it was the dev/test connection
+  // even in deployments, which made production use the test key).
+  // Fail closed: never fall back to another environment's connection —
+  // that could hand a test key to production (and vice versa).
+  const wantEnv = process.env.REPLIT_DEPLOYMENT ? "production" : "development";
+  const item = items.find((it) => it.environment === wantEnv);
+  const settings = item?.settings;
   const secretKey = settings?.secret ?? settings?.secret_key;
 
   if (!secretKey) {
     throw new Error(
-      "Stripe integration not connected or missing secret key. " +
-        "Connect Stripe via the Integrations tab first.",
+      `Stripe integration has no ${wantEnv} connection with a secret key. ` +
+        "Connect Stripe for this environment via the Integrations tab.",
     );
   }
 

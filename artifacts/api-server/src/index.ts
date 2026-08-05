@@ -51,44 +51,54 @@ async function initStripe() {
     // On a mode switch, wipe the cursors (forces a full backfill) and purge
     // mirrored rows from the other mode so billing never reads stale prices.
     const pool = new Pool({ connectionString: databaseUrl });
+    const client = await pool.connect();
     try {
       const mode = await getStripeKeyMode();
       const isLive = mode === "live";
-      await pool.query(
+      await client.query(
         `CREATE TABLE IF NOT EXISTS app_meta (key TEXT PRIMARY KEY, value TEXT)`,
       );
-      const prev =
-        (await pool.query(`SELECT value FROM app_meta WHERE key = 'stripe_key_mode'`))
-          .rows[0]?.value ?? null;
-      let mismatch = prev !== null && prev !== mode;
-      if (!mismatch) {
-        // Data-based fallback for deploys that predate the marker: mirrored
-        // prices exist but none match the current key mode.
-        const { rows } = await pool.query(
-          `SELECT COUNT(*)::int AS total, COUNT(*) FILTER (WHERE livemode = $1)::int AS matching
-           FROM stripe.prices`,
-          [isLive],
-        );
-        mismatch = rows[0].total > 0 && rows[0].matching === 0;
-      }
-      if (mismatch) {
-        logger.warn({ mode, prev }, "Stripe key mode changed — resetting sync cursors and stale mirrored data");
-        await pool.query(`DELETE FROM stripe._sync_status`);
-        for (const table of [
-          "prices", "products", "plans", "customers", "subscriptions",
-          "invoices", "charges", "payment_intents", "checkout_sessions",
-        ]) {
-          await pool
-            .query(`DELETE FROM stripe.${table} WHERE livemode = $1`, [!isLive])
-            .catch(() => {}); // table may not have livemode / may be empty
+      // Single transaction + advisory xact lock: concurrent startups
+      // serialize here, and detection/deletion/marker-update are atomic.
+      await client.query(`BEGIN`);
+      try {
+        await client.query(`SELECT pg_advisory_xact_lock(hashtext('stripe_key_mode_reset'))`);
+        const prev =
+          (await client.query(`SELECT value FROM app_meta WHERE key = 'stripe_key_mode' FOR UPDATE`))
+            .rows[0]?.value ?? null;
+        let mismatch = prev !== null && prev !== mode;
+        if (!mismatch) {
+          // Data-based fallback for deploys that predate the marker: mirrored
+          // prices exist but none match the current key mode.
+          const { rows } = await client.query(
+            `SELECT COUNT(*)::int AS total, COUNT(*) FILTER (WHERE livemode = $1)::int AS matching
+             FROM stripe.prices`,
+            [isLive],
+          );
+          mismatch = rows[0].total > 0 && rows[0].matching === 0;
         }
+        if (mismatch) {
+          logger.warn({ mode, prev }, "Stripe key mode changed — resetting sync cursors and stale mirrored data");
+          await client.query(`DELETE FROM stripe._sync_status`);
+          for (const table of [
+            "prices", "products", "plans", "customers", "subscriptions",
+            "invoices", "charges", "payment_intents", "checkout_sessions",
+          ]) {
+            await client.query(`DELETE FROM stripe.${table} WHERE livemode = $1`, [!isLive]);
+          }
+        }
+        await client.query(
+          `INSERT INTO app_meta (key, value) VALUES ('stripe_key_mode', $1)
+           ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value`,
+          [mode],
+        );
+        await client.query(`COMMIT`);
+      } catch (err) {
+        await client.query(`ROLLBACK`).catch(() => {});
+        throw err;
       }
-      await pool.query(
-        `INSERT INTO app_meta (key, value) VALUES ('stripe_key_mode', $1)
-         ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value`,
-        [mode],
-      );
     } finally {
+      client.release();
       await pool.end();
     }
 
