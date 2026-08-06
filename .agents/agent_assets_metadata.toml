@@ -1,0 +1,9 @@
+uploads = []
+generated = []
+
+[[outputs]]
+id = "s71ZPRaEQitvF26W-gc3j"
+uri = "file://sleeper_projections.csv"
+type = "table"
+title = "Sleeper NFL Season Projections"
+description = "2026 season projections for 3,299 players — 68 columns covering every stat Sleeper exposes."
