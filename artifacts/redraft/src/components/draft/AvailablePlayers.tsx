@@ -3,9 +3,11 @@
 // Keyboard: "/" focuses search, arrows navigate, Enter drafts highlighted.
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Player } from "@/lib/draft/models";
+import { MOCK_PLAYERS } from "@/lib/draft/mockPlayers";
 import { PlayerValue } from "@/lib/values/playerValueService";
 import type { DecisionEvaluation } from "@/lib/decision/decisionModels";
 import type { UserDraftProfile } from "@/lib/profile/draftProfileModels";
+import { completeRankMap } from "@/lib/profile/rankings";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Kbd } from "@/components/ui/kbd";
@@ -97,13 +99,20 @@ export function AvailablePlayers({
     }
   };
 
+  // Complete user rank (playerId → 1-based) reconciled against the full pool.
+  // Every player has a rank, so nothing sorts to the bottom as "unranked".
+  const rankMap = useMemo(
+    () => completeRankMap(profile.rankings, MOCK_PLAYERS),
+    [profile.rankings],
+  );
+
   const sortedPlayers = useMemo(() => {
     const BIG = Number.MAX_SAFE_INTEGER;
     const metric = (p: Player): number => {
       switch (sortKey) {
         case "adp": return p.adp;
         case "tier": return profile.players[p.playerId]?.tier ?? BIG;
-        case "rank": return profile.players[p.playerId]?.rankOverride ?? BIG;
+        case "rank": return rankMap.get(p.playerId) ?? BIG;
         case "score": return evaluations.get(p.playerId)?.overallScore ?? -1;
       }
     };
@@ -126,7 +135,7 @@ export function AvailablePlayers({
       const diff = metric(a) - metric(b);
       return (ascending ? diff : -diff) || a.adp - b.adp;
     });
-  }, [players, profile, evaluations, search, posFilter, tierFilter, sortKey, ascending]);
+  }, [players, profile, rankMap, evaluations, search, posFilter, tierFilter, sortKey, ascending]);
 
   // Keep the keyboard highlight inside the filtered list.
   useEffect(() => {
@@ -326,7 +335,7 @@ export function AvailablePlayers({
                       {pref?.tier !== undefined ? `T${pref.tier}` : "—"}
                     </TableCell>
                     <TableCell className={`font-mono text-xs text-muted-foreground ${rowPad}`}>
-                      {pref?.rankOverride ?? "—"}
+                      {rankMap.get(player.playerId) ?? "—"}
                     </TableCell>
                     <TableCell className={`font-mono text-xs text-muted-foreground ${rowPad}`}>
                       {player.adp.toFixed(1)}

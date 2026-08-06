@@ -1,9 +1,18 @@
-// User Draft Profile v1.0 — shared model types.
+// User Draft Profile v2.0 — shared model types.
 //
 // A reusable, persistent profile of the USER's own player preferences,
 // consumed by every DraftIQu tool. It influences the Decision Engine's
-// User Preference component only — it must NEVER affect CPU drafting,
-// simulations, or forecasts.
+// User Preference component and the resolved projection seam only — it must
+// NEVER affect CPU drafting, simulations, or forecasts.
+//
+// v2 adds two things over v1:
+//  1. `rankings` — the COMPLETE ordered list of playerIds (the user's cheat
+//     sheet). Every known player appears exactly once. `players[id].rankOverride`
+//     is kept in sync as a DERIVED signal (populated only for players whose
+//     ranking position deviates from consensus ADP) so the Decision Engine's
+//     existing rankOverride semantics keep working untouched.
+//  2. `projectionPoints` (per player) — a user-set fantasy-point projection
+//     that short-circuits the stat-based calculation at the value-engine seam.
 
 export const PREFERENCE_STRENGTHS = [
   "off",
@@ -35,30 +44,41 @@ export const PREFERENCE_STRENGTH_DESCRIPTIONS: Record<
 
 /** Per-player preferences. All optional — absence means "no opinion". */
 export interface PlayerPreference {
-  /** User's overall rank override (1 = their favorite overall). */
+  /** User's overall rank override (1 = their favorite overall).
+   *  DERIVED from `rankings`: populated only when the player's position in
+   *  the full ranking differs from consensus ADP order, so the Decision
+   *  Engine keeps treating consensus-position players as neutral. */
   rankOverride?: number;
   /** User tier (1 = best). */
   tier?: number;
   favorite?: boolean;
   fade?: boolean;
   note?: string;
+  /** User-set fantasy-point projection override (season points). When set,
+   *  the value engine uses this number instead of calculating points from
+   *  the provider's projected stats. */
+  projectionPoints?: number;
 }
 
 export interface UserDraftProfile {
-  version: 1;
+  version: 2;
   updatedAt: string;
   preferenceStrength: PreferenceStrength;
   /** Keyed by playerId. */
   players: Record<string, PlayerPreference>;
-  // Future: projection overrides, notes, draft strategy.
+  /** The COMPLETE ordered cheat sheet: every ranked playerId, no duplicates.
+   *  Source of truth for ranking display/sorting. Players discovered in the
+   *  pool but absent here are merged deterministically by consensus ADP. */
+  rankings: string[];
 }
 
 export function emptyDraftProfile(): UserDraftProfile {
   return {
-    version: 1,
+    version: 2,
     updatedAt: new Date().toISOString(),
     preferenceStrength: "balanced",
     players: {},
+    rankings: [],
   };
 }
 
@@ -69,6 +89,7 @@ export function isEmptyPreference(pref: PlayerPreference): boolean {
     pref.tier === undefined &&
     !pref.favorite &&
     !pref.fade &&
-    !pref.note?.trim()
+    !pref.note?.trim() &&
+    pref.projectionPoints === undefined
   );
 }

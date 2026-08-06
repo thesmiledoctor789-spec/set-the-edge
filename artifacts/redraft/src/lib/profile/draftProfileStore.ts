@@ -6,7 +6,7 @@
 // another league's profile into the active league.
 //
 // The market selection store lives here too — same pattern, own key.
-import { useSyncExternalStore } from "react";
+import { useMemo, useSyncExternalStore } from "react";
 import {
   PREFERENCE_STRENGTHS,
   emptyDraftProfile,
@@ -15,6 +15,13 @@ import {
   type PreferenceStrength,
   type UserDraftProfile,
 } from "./draftProfileModels";
+import {
+  completeRanking,
+  completeRankMap,
+  consensusRanks,
+  deriveRankOverrides,
+  type RankablePlayer,
+} from "./rankings";
 import {
   LEAGUE_FORMATS,
   MARKET_PROVIDER_IDS,
@@ -54,7 +61,9 @@ interface ProfileLibrary {
 const VALID_STRENGTHS: readonly string[] = PREFERENCE_STRENGTHS;
 
 /** Coerce any stored value into a structurally valid profile — malformed
- *  or partial records must never crash callers. */
+ *  or partial records must never crash callers. Forward-migrates v1 profiles
+ *  (no `rankings` field) transparently: the complete ranking is rebuilt lazily
+ *  from consensus + any stored rankOverrides the first time it is read. */
 function sanitizeProfile(loaded: UserDraftProfile): UserDraftProfile {
   const base = emptyDraftProfile();
   const players: Record<string, PlayerPreference> = {};
@@ -70,7 +79,39 @@ function sanitizeProfile(loaded: UserDraftProfile): UserDraftProfile {
       if (pref.fade === true) clean.fade = true;
       if (typeof pref.note === "string" && pref.note.trim())
         clean.note = pref.note;
+      if (
+        typeof pref.projectionPoints === "number" &&
+        Number.isFinite(pref.projectionPoints) &&
+        pref.projectionPoints >= 0
+      )
+        clean.projectionPoints = Math.round(pref.projectionPoints * 10) / 10;
       if (!isEmptyPreference(clean)) players[id] = clean;
+    }
+  }
+  // Complete ranking: keep only unique, string ids. It is intentionally NOT
+  // reconciled against the live pool here (the store has no pool reference);
+  // callers reconcile via completeRanking() on read.
+  const rankings: string[] = [];
+  const seen = new Set<string>();
+  if (Array.isArray(loaded?.rankings)) {
+    for (const id of loaded.rankings) {
+      if (typeof id === "string" && id && !seen.has(id)) {
+        seen.add(id);
+        rankings.push(id);
+      }
+    }
+  } else if (Object.keys(players).length > 0) {
+    // v1 → v2 forward migration seed: order the players that carry a
+    // rankOverride by that override so the historical ordering survives the
+    // first reconcile. Un-ranked players get merged by the reader.
+    const withRank = Object.entries(players)
+      .filter(([, p]) => typeof p.rankOverride === "number")
+      .sort((a, b) => a[1].rankOverride! - b[1].rankOverride!);
+    for (const [id] of withRank) {
+      if (!seen.has(id)) {
+        seen.add(id);
+        rankings.push(id);
+      }
     }
   }
   return {
@@ -81,6 +122,7 @@ function sanitizeProfile(loaded: UserDraftProfile): UserDraftProfile {
       ? loaded.preferenceStrength
       : base.preferenceStrength,
     players,
+    rankings,
   };
 }
 
@@ -147,6 +189,42 @@ export function getDraftProfile(): UserDraftProfile {
   return libraryStore.read().byLeague[activeSlot()] ?? EMPTY_PROFILE;
 }
 
+/**
+ * Active-profile projection overrides, keyed by playerId (points). Read by the
+ * player value service at the resolution seam. Returns an empty map when no
+ * overrides exist so callers never special-case null.
+ */
+export function getProjectionOverrides(): Map<string, number> {
+  const profile = getDraftProfile();
+  const out = new Map<string, number>();
+  for (const [id, pref] of Object.entries(profile.players)) {
+    if (pref.projectionPoints !== undefined) out.set(id, pref.projectionPoints);
+  }
+  return out;
+}
+
+/**
+ * COMPLETE user-rank map (playerId → 1-based rank) reconciled against `pool`.
+ * Every pool player has exactly one rank. Draft-room consumers display/sort by
+ * THIS instead of reading `rankOverride` (which, by design, only marks
+ * consensus deviations for the Decision Engine).
+ */
+export function getCompleteRankMap(
+  pool: readonly RankablePlayer[],
+): Map<string, number> {
+  return completeRankMap(getDraftProfile().rankings, pool);
+}
+
+export function useCompleteRankMap(
+  pool: readonly RankablePlayer[],
+): Map<string, number> {
+  const profile = useDraftProfile();
+  return useMemo(
+    () => completeRankMap(profile.rankings, pool),
+    [profile.rankings, pool],
+  );
+}
+
 export function updateDraftProfile(
   mutate: (profile: UserDraftProfile) => UserDraftProfile,
 ): void {
@@ -186,22 +264,73 @@ export function setPreferenceStrength(strength: PreferenceStrength): void {
   }));
 }
 
-/** Replace all rank overrides at once (drag-and-drop reorder commits). */
-export function setRankOverrides(ranks: ReadonlyMap<string, number>): void {
+/**
+ * Commit a COMPLETE ordered ranking (Bug 2). `fullOrder` must already be a
+ * complete, deduped list of playerIds (build it with completeRanking + a
+ * move helper). We persist the full order AND re-derive the per-player
+ * `rankOverride` signal (only deviations from consensus), so the Decision
+ * Engine keeps working unchanged.
+ */
+export function setRanking(
+  fullOrder: readonly string[],
+  pool: readonly RankablePlayer[],
+): void {
+  const consensus = consensusRanks(pool);
+  const overrides = deriveRankOverrides(fullOrder, consensus);
   updateDraftProfile((profile) => {
     const players = { ...profile.players };
-    const touched = new Set<string>();
-    for (const [playerId, rank] of ranks) {
-      touched.add(playerId);
-      players[playerId] = { ...players[playerId], rankOverride: rank };
-    }
-    // Any previous override not in the new map is cleared.
-    for (const [playerId, pref] of Object.entries(players)) {
-      if (pref.rankOverride !== undefined && !touched.has(playerId)) {
-        const { rankOverride: _drop, ...rest } = pref;
-        if (isEmptyPreference(rest)) delete players[playerId];
-        else players[playerId] = rest;
+    // Re-derive rankOverride for every player: set for deviations, clear
+    // otherwise (so a player dragged back to consensus goes neutral again).
+    const ids = new Set([...fullOrder, ...Object.keys(players)]);
+    for (const id of ids) {
+      const rank = overrides.get(id);
+      const existing = players[id];
+      if (rank !== undefined) {
+        players[id] = { ...existing, rankOverride: rank };
+      } else if (existing?.rankOverride !== undefined) {
+        const { rankOverride: _drop, ...rest } = existing;
+        if (isEmptyPreference(rest)) delete players[id];
+        else players[id] = rest;
       }
+    }
+    return { ...profile, players, rankings: [...fullOrder] };
+  });
+}
+
+/**
+ * Reconcile the stored ranking against the live pool and return the COMPLETE
+ * ordered list. If reconciliation changed anything (new/removed players), the
+ * reconciled order (and derived overrides) is persisted so it never drifts.
+ */
+export function resolveRanking(pool: readonly RankablePlayer[]): string[] {
+  const profile = getDraftProfile();
+  const complete = completeRanking(profile.rankings, pool);
+  const changed =
+    complete.length !== profile.rankings.length ||
+    complete.some((id, i) => id !== profile.rankings[i]);
+  if (changed) setRanking(complete, pool);
+  return complete;
+}
+
+/** Set (or clear with undefined) a per-player projection points override. */
+export function setProjectionOverride(
+  playerId: string,
+  points: number | undefined,
+): void {
+  setPlayerPreference(playerId, { projectionPoints: points });
+}
+
+/** Clear every projection override in the active profile. */
+export function clearAllProjectionOverrides(): void {
+  updateDraftProfile((profile) => {
+    const players: Record<string, PlayerPreference> = {};
+    for (const [id, pref] of Object.entries(profile.players)) {
+      if (pref.projectionPoints === undefined) {
+        players[id] = pref;
+        continue;
+      }
+      const { projectionPoints: _drop, ...rest } = pref;
+      if (!isEmptyPreference(rest)) players[id] = rest;
     }
     return { ...profile, players };
   });

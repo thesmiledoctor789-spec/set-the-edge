@@ -4,6 +4,8 @@
 import { useState } from "react";
 import type { Player } from "@/lib/draft/models";
 import type { PlayerPreference } from "@/lib/profile/draftProfileModels";
+import { MOCK_PLAYERS } from "@/lib/draft/mockPlayers";
+import { useCompleteRankMap } from "@/lib/profile/draftProfileStore";
 import { Button } from "@/components/ui/button";
 import { GripVertical, ListPlus, Sparkles, X } from "lucide-react";
 
@@ -33,6 +35,8 @@ export function DraftQueue({
   compact,
 }: DraftQueueProps) {
   const [dragId, setDragId] = useState<string | null>(null);
+  // Complete user rank (every player has one) reconciled against the pool.
+  const rankMap = useCompleteRankMap(MOCK_PLAYERS);
 
   const moveTo = (targetId: string) => {
     if (!dragId || dragId === targetId) return;
@@ -107,10 +111,10 @@ export function DraftQueue({
                 <span className="ml-2 text-[11px] font-mono text-muted-foreground">
                   {pref?.tier !== undefined && `T${pref.tier}`}
                   {pref?.tier !== undefined &&
-                    pref?.rankOverride !== undefined &&
+                    rankMap.get(player.playerId) !== undefined &&
                     " · "}
-                  {pref?.rankOverride !== undefined &&
-                    `Rk ${pref.rankOverride}`}
+                  {rankMap.get(player.playerId) !== undefined &&
+                    `Rk ${rankMap.get(player.playerId)}`}
                 </span>
               </button>
               <Button

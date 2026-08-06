@@ -1,13 +1,15 @@
 // Player Detail side panel — deep information one click away from the
 // table. Renders EXISTING engine outputs (Decision evaluation, Forecast,
 // Player Value, market ADP) plus the user's own profile preferences.
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import type { Draft, Player } from "@/lib/draft/models";
 import type { PlayerValue } from "@/lib/values/playerValueService";
 import type { DecisionEvaluation } from "@/lib/decision/decisionModels";
 import type { PlayerForecast } from "@/lib/forecast/forecastModels";
 import type { UserDraftProfile } from "@/lib/profile/draftProfileModels";
 import { setPlayerPreference } from "@/lib/profile/draftProfileStore";
+import { MOCK_PLAYERS } from "@/lib/draft/mockPlayers";
+import { completeRankMap } from "@/lib/profile/rankings";
 import { factorLabel, whyNotRecommended } from "@/lib/room/presentation";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
@@ -62,6 +64,12 @@ export function PlayerDetailPanel({
   const { isPremium } = useEntitlements();
   const [showUpgrade, setShowUpgrade] = useState(false);
   const pref = player ? profile.players[player.playerId] : undefined;
+  // Complete user rank reconciled against the full pool — every player has one.
+  const rankMap = useMemo(
+    () => completeRankMap(profile.rankings, MOCK_PLAYERS),
+    [profile.rankings],
+  );
+  const userRank = player ? rankMap.get(player.playerId) : undefined;
   const [note, setNote] = useState(pref?.note ?? "");
   useEffect(() => {
     setNote(pref?.note ?? "");
@@ -296,7 +304,7 @@ export function PlayerDetailPanel({
                   Your Rank
                 </span>
                 <p className="font-mono font-bold" data-testid="detail-rank">
-                  {pref?.rankOverride ?? "—"}
+                  {userRank ?? "—"}
                 </p>
               </div>
               <div>

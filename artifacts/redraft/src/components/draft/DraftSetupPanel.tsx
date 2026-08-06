@@ -188,6 +188,10 @@ interface DraftSetupPanelProps {
   players: PlayerSeed[];
   setup: DraftSetup;
   onChange: (setup: DraftSetup) => void;
+  /** Manager display names by draft slot (1-based), from a linked/imported
+   *  platform league. Restored from a saved snapshot on Open League so the
+   *  member mapping survives a reload. */
+  managerNames?: (string | null)[];
 }
 
 export function DraftSetupPanel({
@@ -195,6 +199,7 @@ export function DraftSetupPanel({
   players,
   setup,
   onChange,
+  managerNames,
 }: DraftSetupPanelProps) {
   const maxRound = rosterSpotsPerTeam(league);
   const errors = validateDraftSetup(setup, league);
@@ -266,13 +271,23 @@ export function DraftSetupPanel({
                 <span className="w-8 shrink-0 text-center font-mono text-sm text-muted-foreground">
                   {slot}
                 </span>
-                <Input
-                  value={name}
-                  onChange={(e) => renameTeam(i, e.target.value)}
-                  placeholder={`Team ${slot}`}
-                  className="h-9"
-                  data-testid={`team-name-${slot}`}
-                />
+                <div className="flex flex-1 flex-col gap-0.5">
+                  <Input
+                    value={name}
+                    onChange={(e) => renameTeam(i, e.target.value)}
+                    placeholder={`Team ${slot}`}
+                    className="h-9"
+                    data-testid={`team-name-${slot}`}
+                  />
+                  {managerNames?.[i] && (
+                    <span
+                      className="pl-1 text-[11px] text-muted-foreground truncate"
+                      data-testid={`manager-name-${slot}`}
+                    >
+                      Manager: {managerNames[i]}
+                    </span>
+                  )}
+                </div>
                 <Button
                   type="button"
                   variant={isUser ? "default" : "outline"}

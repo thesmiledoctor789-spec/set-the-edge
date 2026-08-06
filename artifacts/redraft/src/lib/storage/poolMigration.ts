@@ -242,6 +242,29 @@ function remapPlayersRecord(
   return out;
 }
 
+/** Remap an ordered ranking list of playerIds; drop ids no longer in pool. */
+function remapRankings(rankings: unknown, idMap: Map<string, string>): string[] {
+  if (!Array.isArray(rankings)) return [];
+  const out: string[] = [];
+  const seen = new Set<string>();
+  for (const oldId of rankings) {
+    if (typeof oldId !== "string") continue;
+    const newId = idMap.get(oldId);
+    if (newId && !seen.has(newId)) {
+      seen.add(newId);
+      out.push(newId);
+    }
+  }
+  return out;
+}
+
+function migrateProfileRecord(profile: Json, idMap: Map<string, string>): void {
+  profile.players = remapPlayersRecord(profile.players, idMap);
+  if ("rankings" in profile) {
+    profile.rankings = remapRankings(profile.rankings, idMap);
+  }
+}
+
 function migrateProfiles(idMap: Map<string, string>): void {
   const raw = localStorage.getItem(PROFILES_KEY);
   if (!raw) return;
@@ -250,10 +273,7 @@ function migrateProfiles(idMap: Map<string, string>): void {
   if (byLeague && typeof byLeague === "object") {
     for (const profile of Object.values(byLeague)) {
       if (profile && typeof profile === "object") {
-        (profile as Json).players = remapPlayersRecord(
-          (profile as Json).players,
-          idMap,
-        );
+        migrateProfileRecord(profile as Json, idMap);
       }
     }
   }
@@ -262,7 +282,7 @@ function migrateProfiles(idMap: Map<string, string>): void {
     for (const tpl of Object.values(saved)) {
       const profile = (tpl as Json | null)?.profile as Json | undefined;
       if (profile && typeof profile === "object") {
-        profile.players = remapPlayersRecord(profile.players, idMap);
+        migrateProfileRecord(profile, idMap);
       }
     }
   }

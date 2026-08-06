@@ -1,12 +1,20 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
   getSavedLeague,
+  patchSavedLeague,
   saveLeague,
   setActiveLeagueId,
   useActiveLeagueId,
+  useSavedLeagues,
+  type SavedDraftSetup,
   type SavedLeague,
 } from "@/lib/league/leagueStore";
+import { serializeDraft } from "@/lib/draft/serialization";
+import { setMarketSelection } from "@/lib/profile/draftProfileStore";
+import { defaultMarketSelection } from "@/lib/market/marketModels";
+import type { SavedImportedInfo } from "@/lib/league/leagueStore";
 import { SavedLeaguesList } from "@/components/league/SavedLeaguesList";
+import { Plus } from "lucide-react";
 import { ArrowLeft } from "lucide-react";
 import { BrandLogo, BrandWordmark } from "@workspace/brand";
 import { LeagueProviderGrid, Provider } from "@/components/league/LeagueProviderGrid";
@@ -47,6 +55,39 @@ import { LiveDraftSession } from "@/lib/live/liveDraftSync";
 import { buildPlayerMatcher } from "@/lib/live/liveDraftEngine";
 import { BetaBadge, track } from "@workspace/access";
 
+/**
+ * Rebuild a live DraftSetup from a persisted snapshot, defensively clamping
+ * to the current league size (a v1 record has no setup; a stale one may have
+ * a different size). Falls back to the default setup shape when needed.
+ */
+function restoreDraftSetup(saved: SavedDraftSetup, league: League): DraftSetup {
+  const base = defaultDraftSetup(league);
+  const teamNames = base.teamNames.map(
+    (fallback, i) => saved.teamNames[i] ?? fallback,
+  );
+  const userSlot =
+    saved.userSlot >= 1 && saved.userSlot <= league.size
+      ? saved.userSlot
+      : base.userSlot;
+  const keepers = saved.keepers
+    .filter((k) => k.slot >= 1 && k.slot <= league.size)
+    .map((k) => ({ slot: k.slot, playerId: k.playerId, round: k.round }));
+  return { teamNames, userSlot, keepers };
+}
+
+/** DraftSetup → persisted SavedDraftSetup (structurally identical plain data). */
+function toSavedDraftSetup(setup: DraftSetup): SavedDraftSetup {
+  return {
+    teamNames: setup.teamNames,
+    userSlot: setup.userSlot,
+    keepers: setup.keepers.map((k) => ({
+      slot: k.slot,
+      playerId: k.playerId,
+      round: k.round,
+    })),
+  };
+}
+
 function App() {
   // Fire once when the tool mounts.
   useEffect(() => {
@@ -54,20 +95,30 @@ function App() {
   }, []);
 
   const activeLeagueId = useActiveLeagueId();
+  const savedLeagues = useSavedLeagues();
   const [provider, setProvider] = useState<Provider | null>(() =>
     activeLeagueId ? "manual" : null,
   );
+  // Landing view when no league is open: the League Library is primary once
+  // any saved leagues exist; "new" drops the user into provider/Manual Setup.
+  const [landingView, setLandingView] = useState<"library" | "new">("library");
   const marketSelection = useMarketSelection();
   // Resume the active saved league across visits.
   const [savedLeague, setSavedLeague] = useState<League | null>(
     () => (activeLeagueId ? getSavedLeague(activeLeagueId)?.league : null) ?? null,
   );
-  const [draftSetup, setDraftSetup] = useState<DraftSetup | null>(() =>
-    activeLeagueId && getSavedLeague(activeLeagueId)
-      ? defaultDraftSetup(getSavedLeague(activeLeagueId)!.league)
-      : null,
+  const [draftSetup, setDraftSetup] = useState<DraftSetup | null>(() => {
+    if (!activeLeagueId) return null;
+    const saved = getSavedLeague(activeLeagueId);
+    if (!saved) return null;
+    return saved.draftSetup
+      ? restoreDraftSetup(saved.draftSetup, saved.league)
+      : defaultDraftSetup(saved.league);
+  });
+  const [draft, setDraft] = useState<Draft | null>(
+    () =>
+      (activeLeagueId ? getSavedLeague(activeLeagueId)?.draft : null) ?? null,
   );
-  const [draft, setDraft] = useState<Draft | null>(null);
   const draftRef = useRef<Draft | null>(null);
   draftRef.current = draft;
   const [simLog, setSimLog] = useState<SimulatedPickDebug[]>([]);
@@ -75,6 +126,23 @@ function App() {
   const [liveImport, setLiveImport] = useState<LiveImportResult | null>(null);
   const [liveSession, setLiveSession] = useState<LiveDraftSession | null>(null);
   const liveSessionRef = useRef<LiveDraftSession | null>(null);
+
+  // Imported team/member metadata (team names, manager names, user slot) for
+  // the active league. Populated from a fresh platform import AND restored
+  // from a saved snapshot on Open League, so member info survives a reload
+  // even though the live provider connection itself does not.
+  const [restoredImport, setRestoredImport] = useState<SavedImportedInfo | null>(
+    () =>
+      (activeLeagueId ? getSavedLeague(activeLeagueId)?.imported : null) ?? null,
+  );
+
+  // Restore gating: the debounced persistence effects must NOT fire the
+  // transitional write that happens while a freshly opened league is being
+  // restored (otherwise the previous league's still-global market selection
+  // could leak into the newly opened league). Each flag skips exactly the
+  // first effect run after a restore, after which normal auto-persist resumes.
+  const skipSetupPersistRef = useRef(false);
+  const skipDraftPersistRef = useRef(false);
 
   // Platform of the linked league — set once a Sleeper league is imported.
   // The market resolver then prefers Sleeper ADP/projections IF such
@@ -111,9 +179,35 @@ function App() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [savedLeague, linkedPlatform, marketSelection, marketVersion]);
 
+  // The Library is the primary landing screen whenever saved leagues exist
+  // and the user hasn't chosen to create a new one.
+  const showLibrary = landingView === "library" && savedLeagues.length > 0;
+
+  const handleNewLeague = () => {
+    marketSyncGenRef.current++;
+    setLandingView("new");
+    setProvider(null);
+    setRestoredImport(null);
+    if (liveImport) {
+      liveImport.provider.disconnect();
+      setLiveImport(null);
+    }
+  };
+
+  const handleShowLibrary = () => {
+    setLandingView("library");
+    setProvider(null);
+    setRestoredImport(null);
+    if (liveImport) {
+      liveImport.provider.disconnect();
+      setLiveImport(null);
+    }
+  };
+
   const handleProviderSelect = (selected: Provider) => {
     marketSyncGenRef.current++;
     setProvider(selected);
+    setLandingView("new");
     if (savedLeague) {
       setSavedLeague(null);
     }
@@ -127,12 +221,29 @@ function App() {
     // Import league settings, save it to the library, and prefill the draft
     // setup with the provider's draft order / team names / user slot.
     setLiveImport(result);
-    saveLeague(result.league);
-    setSavedLeague(result.league);
     const setup = defaultDraftSetup(result.league);
     setup.teamNames = result.imported.teamNames.slice(0, result.league.size);
     if (result.imported.userDraftSlot)
       setup.userSlot = result.imported.userDraftSlot;
+    const importedInfo: SavedImportedInfo = {
+      teamNames: result.imported.teamNames,
+      managerNames: result.imported.managerNames,
+      userDraftSlot: result.imported.userDraftSlot,
+    };
+    // Hold the member metadata in usable app state (surfaced in setup) and
+    // snapshot it + the re-link identifiers with the league so re-opening it
+    // restores the same linkage context.
+    setRestoredImport(importedInfo);
+    saveLeague(result.league, {
+      draftSetup: setup,
+      imported: importedInfo,
+      link: {
+        provider: result.provider.id === "espn" ? "espn" : "sleeper",
+        leagueId: result.imported.leagueId,
+        draftId: result.imported.draftId,
+      },
+    });
+    setSavedLeague(result.league);
     setDraftSetup(setup);
     // Pull live Sleeper ADP + projections for this league's format. The
     // resolver prefers them (linkedPlatform) once saved; failures simply
@@ -155,20 +266,56 @@ function App() {
 
   const handleCreateLeague = (league: League) => {
     marketSyncGenRef.current++;
+    // A brand-new manual league has no imported members and a DETERMINISTIC
+    // (default) market selection — it must not inherit the previously open
+    // league's selection.
+    setRestoredImport(null);
+    setMarketSelection(defaultMarketSelection);
     // Persist to the league library and make it active (its Draft Profile
-    // is keyed by this league id).
-    saveLeague(league);
+    // is keyed by this league id). Snapshot the default setup + default
+    // selection so re-opening an untouched league restores its setup rather
+    // than Manual Setup.
+    const setup = defaultDraftSetup(league);
+    saveLeague(league, {
+      draftSetup: toSavedDraftSetup(setup),
+      marketSelection: defaultMarketSelection,
+    });
     setSavedLeague(league);
-    setDraftSetup(defaultDraftSetup(league));
+    setDraftSetup(setup);
     // User can manually start draft from the summary
   };
 
   const handleOpenSavedLeague = (saved: SavedLeague) => {
     marketSyncGenRef.current++;
+    // Suppress the first (transitional) auto-persist for both setup and draft
+    // so restoring this league can't write the previous league's state onto
+    // it before restore has fully applied.
+    skipSetupPersistRef.current = true;
+    skipDraftPersistRef.current = true;
     setActiveLeagueId(saved.id);
-    setProvider("manual");
+    // Re-link context: restore the linked platform so the market resolver
+    // prefers its datasets. The live provider itself is not restored (it
+    // requires re-auth); the draft state is restored from the snapshot.
+    setProvider(saved.link ? saved.link.provider : "manual");
+    setLiveImport(null);
+    // Restore the imported team/member metadata into usable app state (or
+    // clear it for a manually-created league) so team/manager/user-slot info
+    // is available exactly where the live import surfaced it.
+    setRestoredImport(saved.imported ?? null);
+    // Market selection is per-league and DETERMINISTIC on open: apply the
+    // league's pinned selection, or explicitly reset to the default when it
+    // has none — never inherit the previously open league's selection.
+    setMarketSelection(saved.marketSelection ?? defaultMarketSelection);
     setSavedLeague(saved.league);
-    setDraftSetup(defaultDraftSetup(saved.league));
+    setDraftSetup(
+      saved.draftSetup
+        ? restoreDraftSetup(saved.draftSetup, saved.league)
+        : defaultDraftSetup(saved.league),
+    );
+    // Land in the draft room when a draft was in progress; otherwise the
+    // setup/summary screen (never Manual Setup).
+    setDraft(saved.draft ?? null);
+    setSimLog([]);
   };
 
   const handleReset = () => {
@@ -186,6 +333,9 @@ function App() {
     setDraftSetup(null);
     setProvider(null);
     setDraft(null);
+    setRestoredImport(null);
+    // Returning to landing without a selected league shows the Library.
+    setLandingView("library");
   };
 
   const handleStartDraft = () => {
@@ -264,6 +414,60 @@ function App() {
 
   // Stop live sync when leaving the app.
   useEffect(() => () => liveSessionRef.current?.stop(), []);
+
+  // On first mount with a resumed active league, deterministically apply that
+  // league's market selection (or the default) and skip the transitional
+  // auto-persist run — same guarantee as Open League, for a page reload.
+  useEffect(() => {
+    if (!activeLeagueId) return;
+    const saved = getSavedLeague(activeLeagueId);
+    if (!saved) return;
+    skipSetupPersistRef.current = true;
+    skipDraftPersistRef.current = true;
+    setMarketSelection(saved.marketSelection ?? defaultMarketSelection);
+    // Run once on mount only.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // ── Auto-persist the saved-league snapshot ─────────────────────────────────
+  // Keep the active league's setup + pinned market selection in sync as the
+  // user edits them (debounced so rapid keystrokes don't thrash storage).
+  useEffect(() => {
+    if (!activeLeagueId || !draftSetup) return;
+    // Skip exactly the transitional run triggered by opening this league so a
+    // stale (previous-league) market selection can never be written onto it.
+    if (skipSetupPersistRef.current) {
+      skipSetupPersistRef.current = false;
+      return;
+    }
+    const handle = setTimeout(() => {
+      patchSavedLeague(activeLeagueId, {
+        draftSetup: toSavedDraftSetup(draftSetup),
+        marketSelection,
+      });
+    }, 400);
+    return () => clearTimeout(handle);
+  }, [activeLeagueId, draftSetup, marketSelection]);
+
+  // Persist the in-progress Draft as it advances so re-opening the league
+  // lands the user back in the draft room exactly where they left off.
+  // Serialized to a JSON-safe snapshot; cleared once no draft is active.
+  useEffect(() => {
+    if (!activeLeagueId) return;
+    // Skip the transitional run from opening this league so restoring its
+    // draft snapshot doesn't immediately rewrite storage with itself (and so
+    // a null-during-transition can't clobber a saved in-progress draft).
+    if (skipDraftPersistRef.current) {
+      skipDraftPersistRef.current = false;
+      return;
+    }
+    const handle = setTimeout(() => {
+      patchSavedLeague(activeLeagueId, {
+        draft: draft ? serializeDraft(draft) : undefined,
+      });
+    }, 300);
+    return () => clearTimeout(handle);
+  }, [activeLeagueId, draft]);
 
   /**
    * Runs simulated picks through the Simulation Engine, applying each via
@@ -427,35 +631,74 @@ function App() {
         </div>
 
         <div className="w-full space-y-12 flex flex-col items-center pb-20">
-          
-          <div className="w-full space-y-6">
-            <div className="flex flex-col items-center space-y-2">
-              <h2 className="text-2xl font-bold font-display">League Setup</h2>
-              <p className="text-muted-foreground">Select your platform to sync settings, or set up manually.</p>
+
+          {/* Landing: League Library is the primary screen when saved leagues
+              exist and no league is open. Manual Setup / provider grid appears
+              only when creating a new league (or when there are none yet). */}
+          {!savedLeague && showLibrary && (
+            <div className="w-full max-w-3xl space-y-6">
+              <div className="flex items-center justify-between gap-4">
+                <div>
+                  <h2 className="text-2xl font-bold font-display">League Library</h2>
+                  <p className="text-muted-foreground">
+                    Pick up a saved league right where you left off.
+                  </p>
+                </div>
+                <Button
+                  onClick={handleNewLeague}
+                  data-testid="new-league"
+                  className="shrink-0 font-display font-bold"
+                >
+                  <Plus className="h-4 w-4 mr-1.5" /> New League
+                </Button>
+              </div>
+              <SavedLeaguesList onOpen={handleOpenSavedLeague} />
             </div>
-            
-            <LeagueProviderGrid 
-              selectedProvider={provider} 
-              onSelectProvider={handleProviderSelect} 
-            />
-          </div>
-
-          {!savedLeague && (
-            <SavedLeaguesList onOpen={handleOpenSavedLeague} />
           )}
 
-          {provider === "manual" && !savedLeague && (
-            <div className="w-full max-w-3xl">
-              <LeagueSetupForm onSubmit={handleCreateLeague} />
-            </div>
-          )}
+          {!savedLeague && !showLibrary && (
+            <>
+              <div className="w-full space-y-6">
+                <div className="flex flex-col items-center space-y-2">
+                  <h2 className="text-2xl font-bold font-display">League Setup</h2>
+                  <p className="text-muted-foreground">Select your platform to sync settings, or set up manually.</p>
+                </div>
 
-          {provider === "sleeper" && !savedLeague && (
-            <SleeperConnectPanel onImported={handleLiveImported} />
-          )}
+                <LeagueProviderGrid
+                  selectedProvider={provider}
+                  onSelectProvider={handleProviderSelect}
+                />
 
-          {provider === "espn" && !savedLeague && (
-            <EspnConnectPanel onImported={handleLiveImported} />
+                {savedLeagues.length > 0 && (
+                  <div className="flex justify-center">
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={handleShowLibrary}
+                      data-testid="back-to-library"
+                      className="text-muted-foreground hover:text-foreground"
+                    >
+                      <ArrowLeft className="h-4 w-4 mr-2" />
+                      Back to League Library
+                    </Button>
+                  </div>
+                )}
+              </div>
+
+              {provider === "manual" && (
+                <div className="w-full max-w-3xl">
+                  <LeagueSetupForm onSubmit={handleCreateLeague} />
+                </div>
+              )}
+
+              {provider === "sleeper" && (
+                <SleeperConnectPanel onImported={handleLiveImported} />
+              )}
+
+              {provider === "espn" && (
+                <EspnConnectPanel onImported={handleLiveImported} />
+              )}
+            </>
           )}
 
           {/* Saved League Summary Underneath */}
@@ -474,6 +717,7 @@ function App() {
                 players={playerPool ?? []}
                 setup={draftSetup}
                 onChange={setDraftSetup}
+                managerNames={restoredImport?.managerNames}
               />
 
               <Button 

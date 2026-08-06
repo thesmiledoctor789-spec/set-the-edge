@@ -2,12 +2,13 @@
 // rankings (drag-and-drop), tiers, favorites, fades, notes, and the User
 // Preference Strength slider. Every change writes straight to the shared
 // User Draft Profile store, so all tools see it immediately.
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   ArrowLeft,
   Download,
   GripVertical,
   LayoutList,
+  LineChart,
   Rows3,
   RotateCcw,
   Save,
@@ -17,30 +18,36 @@ import {
 } from "lucide-react";
 import { BrandLogo, BrandWordmark } from "@workspace/brand";
 import { MOCK_PLAYERS } from "@/lib/draft/mockPlayers";
+import { defaultLeague } from "@/lib/league";
 import {
   PREFERENCE_STRENGTHS,
   PREFERENCE_STRENGTH_DESCRIPTIONS,
   PREFERENCE_STRENGTH_LABELS,
 } from "@/lib/profile/draftProfileModels";
 import {
+  clearAllProjectionOverrides,
   deleteProfileTemplate,
   getProfileForLeague,
   importProfile,
   leaguesWithProfiles,
+  resolveRanking,
   saveProfileTemplate,
   setPlayerPreference,
   setPreferenceStrength,
-  setRankOverrides,
+  setProjectionOverride,
+  setRanking,
   updateDraftProfile,
   useDraftProfile,
   useProfileTemplates,
 } from "@/lib/profile/draftProfileStore";
+import { completeRanking, moveInRanking } from "@/lib/profile/rankings";
 import {
   getSavedLeague,
   setActiveLeagueId,
   useActiveLeagueId,
   useSavedLeagues,
 } from "@/lib/league/leagueStore";
+import { ProjectionOverridesView } from "@/components/profile/ProjectionOverridesView";
 import { TierListView } from "@/components/profile/TierListView";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -52,27 +59,39 @@ export default function DraftProfilePage() {
   const activeLeagueId = useActiveLeagueId();
   const savedLeagues = useSavedLeagues();
   const templates = useProfileTemplates();
-  const [view, setView] = useState<"list" | "tiers">("list");
+  const [view, setView] = useState<"list" | "tiers" | "projections">("list");
   const [query, setQuery] = useState("");
   const [dragId, setDragId] = useState<string | null>(null);
   const [dropTargetId, setDropTargetId] = useState<string | null>(null);
   // Note editors keep local state; commit on blur.
   const noteRef = useRef<Record<string, string>>({});
 
-  // Consensus order = base pool ADP order; effective order applies the
-  // user's rank overrides.
+  // Scoring context for the Projection Editor: the active saved league's
+  // scoring, or the app default when no league is selected.
+  const league = useMemo(() => {
+    const saved = activeLeagueId ? getSavedLeague(activeLeagueId) : null;
+    return saved?.league ?? defaultLeague;
+  }, [activeLeagueId]);
+
+  // Bug 2: the profile now stores the COMPLETE ordered ranking. Materialize
+  // the complete display order purely (merges new players by ADP, drops stale
+  // ids) — no store writes during render.
   const ordered = useMemo(() => {
     const base = [...MOCK_PLAYERS].sort((a, b) => a.adp - b.adp);
     const consensus = new Map(base.map((p, i) => [p.playerId, i + 1]));
-    return {
-      consensus,
-      players: [...base].sort((a, b) => {
-        const ra = profile.players[a.playerId]?.rankOverride ?? consensus.get(a.playerId)!;
-        const rb = profile.players[b.playerId]?.rankOverride ?? consensus.get(b.playerId)!;
-        return ra - rb || consensus.get(a.playerId)! - consensus.get(b.playerId)!;
-      }),
-    };
-  }, [profile.players]);
+    const byId = new Map(base.map((p) => [p.playerId, p]));
+    const rankedIds = completeRanking(profile.rankings, base);
+    const players = rankedIds
+      .map((id) => byId.get(id))
+      .filter((p): p is (typeof base)[number] => p !== undefined);
+    return { consensus, players };
+  }, [profile.rankings]);
+
+  // Persist the reconciled order once when the stored ranking drifts from the
+  // live pool (new/removed players), so it never re-reconciles indefinitely.
+  useEffect(() => {
+    resolveRanking(MOCK_PLAYERS);
+  }, [profile.rankings]);
 
   const overrideCount = Object.keys(profile.players).length;
 
@@ -87,18 +106,12 @@ export default function DraftProfilePage() {
 
   const handleDrop = (targetId: string) => {
     if (!dragId || dragId === targetId) return;
-    const ids = ordered.players.map((p) => p.playerId);
-    const from = ids.indexOf(dragId);
-    const to = ids.indexOf(targetId);
-    ids.splice(from, 1);
-    ids.splice(to, 0, dragId);
-    // Persist ONLY meaningful deviations: players still sitting at their
-    // consensus spot keep no override (and stay neutral in the engine).
-    const overrides = new Map<string, number>();
-    ids.forEach((id, i) => {
-      if (i + 1 !== ordered.consensus.get(id)) overrides.set(id, i + 1);
-    });
-    setRankOverrides(overrides);
+    // Insert semantics on the COMPLETE ranking (moving #5 to #2 → 1,5,2,3,4).
+    // setRanking persists the full order and re-derives rankOverride (only
+    // deviations from consensus) for the Decision Engine.
+    const currentIds = ordered.players.map((p) => p.playerId);
+    const next = moveInRanking(currentIds, dragId, targetId);
+    setRanking(next, MOCK_PLAYERS);
   };
 
   return (
@@ -276,8 +289,11 @@ export default function DraftProfilePage() {
           </div>
         </div>
 
-        {/* View toggle */}
-        <div className="flex items-center gap-1 rounded-lg bg-secondary/40 p-1 w-fit">
+        {/* Tabs: Rankings · Tier Lists · Projection Overrides */}
+        <div
+          className="flex items-center gap-1 rounded-lg bg-secondary/40 p-1 w-fit"
+          data-testid="profile-tabs"
+        >
           <button
             data-testid="view-standard"
             onClick={() => setView("list")}
@@ -288,7 +304,7 @@ export default function DraftProfilePage() {
                 : "text-muted-foreground hover:text-foreground",
             )}
           >
-            <LayoutList className="h-3.5 w-3.5" /> Standard List
+            <LayoutList className="h-3.5 w-3.5" /> Rankings
           </button>
           <button
             data-testid="view-tiers"
@@ -300,7 +316,19 @@ export default function DraftProfilePage() {
                 : "text-muted-foreground hover:text-foreground",
             )}
           >
-            <Rows3 className="h-3.5 w-3.5" /> Tier List
+            <Rows3 className="h-3.5 w-3.5" /> Tier Lists
+          </button>
+          <button
+            data-testid="view-projections"
+            onClick={() => setView("projections")}
+            className={cn(
+              "flex items-center gap-1.5 rounded-md px-3 py-1.5 text-sm font-bold transition-colors",
+              view === "projections"
+                ? "bg-primary text-primary-foreground shadow"
+                : "text-muted-foreground hover:text-foreground",
+            )}
+          >
+            <LineChart className="h-3.5 w-3.5" /> Projection Overrides
           </button>
         </div>
 
@@ -311,6 +339,16 @@ export default function DraftProfilePage() {
             onSetTier={(playerId, tier) =>
               setPlayerPreference(playerId, { tier })
             }
+          />
+        )}
+
+        {view === "projections" && (
+          <ProjectionOverridesView
+            players={ordered.players}
+            league={league}
+            profile={profile}
+            onSetOverride={setProjectionOverride}
+            onResetAll={clearAllProjectionOverrides}
           />
         )}
 
