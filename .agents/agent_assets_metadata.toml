@@ -12,5 +12,5 @@ description = "2026 season projections for 3,299 players — 68 columns covering
 id = "qNG97H-7l-5wQBEy8WTs_"
 uri = "file://season_player_props.xlsx"
 type = "table"
-title = "NFL Season Player Props (FanDuel + DraftKings)"
-description = "244 offensive players, 20 columns — line totals only, FanDuel live + your DraftKings entries, plus award futures odds."
+title = "NFL Season Player Props (FanDuel + DraftKings + Consensus)"
+description = "133 offensive players — FanDuel and DraftKings line totals plus consensus averages; no awards, no odds."

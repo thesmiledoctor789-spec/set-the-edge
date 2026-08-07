@@ -255,7 +255,6 @@ async function main() {
   const errors: Array<Record<string, string>> = [];
   const marketTypesSeen = new Set<string>();
   const lineColumns = new Set<string>();
-  const awardColumns = new Set<string>();
 
   const getRow = (playerName: string): PlayerRow => {
     const key = normName(playerName);
@@ -275,49 +274,15 @@ async function main() {
 
   // ---- FanDuel: per-player Over/Under season markets + award list futures ----
   const ouRe = /^(.+?)\s+Regular Season\s+(.+?)\s+(\d{4}-\d{2})$/;
-  const awardNames = [
-    "AP NFL Regular Season MVP",
-    "AP NFL Offensive Player Of The Year",
-    "AP NFL Offensive Rookie Of The Year",
-    "AP NFL Comeback Player of the Year",
-    "Regular Season MVP",
-  ];
-  // Defensive awards are intentionally excluded (defensive players removed).
-  const skipAwards = ["AP NFL Defensive Player Of The Year", "AP NFL Defensive Rookie Of The Year", "AP NFL Coach of the Year"];
-
+  // Awards and list-style futures are excluded entirely per user request.
   for (const m of Object.values(markets)) {
     const name = m.marketName ?? "";
-    if (skipAwards.some((a) => name.startsWith(a))) continue;
-    const award = awardNames.find((a) => name.startsWith(a));
-    if (award) {
-      marketTypesSeen.add(award);
-      const col = `FanDuel ${award} Odds`;
-      awardColumns.add(col);
-      for (const r of m.runners ?? []) {
-        if (r.runnerStatus !== "ACTIVE") continue;
-        const row = getRow(r.runnerName);
-        row[col] = fmtAmerican(r.winRunnerOdds?.americanDisplayOdds?.americanOdds);
-      }
-      continue;
-    }
     const ou = ouRe.exec(name);
     if (!ou) continue;
     const [, playerName, stat] = ou;
     const runners = m.runners ?? [];
     const isOuMarket = runners.some((r) => /\b(Over|Under)\s+[\d.]+$/.test(r.runnerName));
-    if (!isOuMarket) {
-      // List-style season market (e.g. "Most Regular Season Rookie Receiving Yards").
-      const listLabel = name.replace(/\s+\d{4}-\d{2}$/, "");
-      marketTypesSeen.add(listLabel);
-      const col = `FanDuel ${listLabel} Odds`;
-      awardColumns.add(col);
-      for (const r of runners) {
-        if (r.runnerStatus !== "ACTIVE") continue;
-        const row = getRow(r.runnerName);
-        row[col] = fmtAmerican(r.winRunnerOdds?.americanDisplayOdds?.americanOdds);
-      }
-      continue;
-    }
+    if (!isOuMarket) continue; // list-style market (e.g. "Most ... Rookie Receiving Yards") — skip
     marketTypesSeen.add(`Regular Season ${stat}`);
     const row = getRow(playerName);
     let line: string | number = "";
@@ -381,8 +346,35 @@ async function main() {
     "DraftKings Receiving Yards",
     "DraftKings Receiving TDs",
   ].filter((c) => lineColumns.has(c));
-  const awdCols = [...awardColumns].sort();
-  const header = [...fixedCols, ...fdCols, ...dkCols, ...awdCols];
+  // Consensus columns: average of FanDuel and DK lines where both exist,
+  // otherwise whichever book offers the market.
+  const CONSENSUS_STATS = [
+    "Passing Yards",
+    "Passing TDs",
+    "Rushing Yards",
+    "Rushing TDs",
+    "Receptions",
+    "Receiving Yards",
+    "Receiving TDs",
+  ];
+  const consCols: string[] = [];
+  for (const stat of CONSENSUS_STATS) {
+    const fdCol = `FanDuel ${stat}`;
+    const dkCol = `DraftKings ${stat}`;
+    if (!lineColumns.has(fdCol) && !lineColumns.has(dkCol)) continue;
+    const col = `Consensus ${stat}`;
+    consCols.push(col);
+    for (const row of rows.values()) {
+      const vals = [row[fdCol], row[dkCol]].filter(
+        (v): v is number => typeof v === "number" && Number.isFinite(v)
+      );
+      if (vals.length > 0) {
+        row[col] = vals.reduce((a, b) => a + b, 0) / vals.length;
+      }
+    }
+  }
+
+  const header = [...fixedCols, ...fdCols, ...dkCols, ...consCols];
   const dataRows = [...rows.values()].sort((a, b) =>
     String(a["Player Name"]).localeCompare(String(b["Player Name"]))
   );
@@ -398,7 +390,7 @@ async function main() {
       ["Sportsbooks Downloaded", "FanDuel (live), DraftKings (manual entry)"],
       ["Markets Downloaded", [...marketTypesSeen].sort().join("; ")],
       ["Total Players", rows.size],
-      ["Notes", "Offensive players only; prop line totals only (no O/U odds); award futures show American odds"],
+      ["Notes", "Offensive players only; prop line totals only (no odds, no awards); Consensus = average of FanDuel and DraftKings lines where both exist, otherwise the single available line"],
     ]),
     "Metadata"
   );
