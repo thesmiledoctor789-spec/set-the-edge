@@ -1,0 +1,187 @@
+Create a one-time utility script called:
+
+downloadSeasonProps.ts
+
+This is NOT part of the DraftIQu application.
+
+This is NOT a reusable service.
+
+This is simply a one-time script that downloads NFL season-long player betting props into an Excel spreadsheet for my own analysis.
+
+==================================================
+GOAL
+==================================================
+
+Connect to a sportsbook odds API.
+
+Download every available NFL season-long player prop.
+
+Generate an Excel file called:
+
+season_player_props.xlsx
+
+Nothing else.
+
+==================================================
+API
+==================================================
+
+Use an API capable of returning NFL season futures/player props.
+
+Store the API key in an environment variable:
+
+ODDS_API_KEY
+
+Do not hardcode credentials.
+
+==================================================
+OUTPUT
+==================================================
+
+Generate one worksheet named:
+
+Season Props
+
+Each row should represent one player.
+
+Columns should include:
+
+Player Name
+
+Position
+
+Team
+
+Sportsbook
+
+Passing Attempts
+
+Passing Completions
+
+Passing Yards
+
+Passing TD
+
+Interceptions
+
+Rushing Attempts
+
+Rushing Yards
+
+Rushing TD
+
+Receptions
+
+Receiving Targets
+
+Receiving Yards
+
+Receiving TD
+
+Longest Reception
+
+Longest Rush
+
+Fantasy Points (if available)
+
+Anytime TD Odds
+
+First TD Odds
+
+Last TD Odds
+
+Every season-long market exposed by the API should become its own column.
+
+If a sportsbook does not provide a market for a player, leave the cell blank.
+
+==================================================
+MULTIPLE SPORTSBOOKS
+==================================================
+
+If the API supports multiple sportsbooks:
+
+Include every available sportsbook.
+
+Create separate columns.
+
+Example:
+
+DraftKings Passing Yards
+
+FanDuel Passing Yards
+
+Caesars Passing Yards
+
+BetMGM Passing Yards
+
+Do NOT average them.
+
+I want every sportsbook's line preserved.
+
+==================================================
+MATCHING
+==================================================
+
+Normalize player names.
+
+Handle:
+
+Jr.
+
+Sr.
+
+III
+
+Periods
+
+Extra spaces
+
+Upper/lowercase
+
+Use player name + team whenever possible.
+
+==================================================
+METADATA
+==================================================
+
+Create a second worksheet named:
+
+Metadata
+
+Include:
+
+Export Time
+
+API Used
+
+Sportsbooks Downloaded
+
+Markets Downloaded
+
+Total Players
+
+==================================================
+ERRORS
+==================================================
+
+If players cannot be matched or parsed:
+
+Write them to a worksheet called:
+
+Errors
+
+Do not silently skip them.
+
+==================================================
+SUCCESS
+==================================================
+
+Running:
+
+npm run download-season-props
+
+should produce:
+
+season_player_props.xlsx
+
+ready to open in Excel with every available season-long player betting line from every sportsbook supported by the API.
