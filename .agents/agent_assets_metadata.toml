@@ -7,3 +7,10 @@ uri = "file://sleeper_projections.csv"
 type = "table"
 title = "Sleeper NFL Season Projections"
 description = "2026 season projections for 3,299 players — 68 columns covering every stat Sleeper exposes."
+
+[[outputs]]
+id = "qNG97H-7l-5wQBEy8WTs_"
+uri = "file://season_player_props.xlsx"
+type = "table"
+title = "NFL Season Player Props (FanDuel)"
+description = "545 players, 26 columns — season O/U lines and odds plus award futures, with Metadata and Errors sheets."
