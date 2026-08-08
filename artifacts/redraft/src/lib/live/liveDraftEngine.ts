@@ -6,7 +6,11 @@
 //  * dedupe / order events (late + duplicate events are expected)
 //  * apply new picks via the Draft Engine's own `draftPlayer`
 //  * detect conflicts between local and provider state — never overwrite
-import { draftPlayer } from "@/lib/draft/engine";
+import {
+  draftPlaceholder,
+  draftPlayer,
+  isPlaceholderPlayerId,
+} from "@/lib/draft/engine";
 import type { Draft, PlayerSeed } from "@/lib/draft/models";
 import type { LiveConflict, LivePick } from "./liveDraftModels";
 
@@ -56,6 +60,9 @@ export interface SyncResult {
   applied: LivePick[];
   /** Provider picks that matched no local pool player (skipped). */
   unmatched: LivePick[];
+  /** Unmatched picks applied as placeholders so the clock keeps moving
+   *  (e.g. K/DST outside the pool). Subset of neither applied nor unmatched. */
+  placeholders: LivePick[];
   /** Local vs provider disagreements. Sync must pause on these. */
   conflicts: LiveConflict[];
 }
@@ -96,6 +103,7 @@ export function syncProviderPicks(
   let next = draft;
   const applied: LivePick[] = [];
   const unmatched: LivePick[] = [];
+  const placeholders: LivePick[] = [];
   const conflicts: LiveConflict[] = [];
 
   for (const pick of ordered) {
@@ -103,11 +111,14 @@ export function syncProviderPicks(
     const matchedId = matcher.match(pick);
 
     if (localPlayerId !== undefined) {
-      // Local already has this slot — verify agreement.
+      // Local already has this slot — verify agreement. Placeholder slots
+      // never conflict: they exist precisely because the provider's player
+      // isn't in the local pool.
       if (
         pick.overallPick > resolvedThroughPick &&
         matchedId !== null &&
-        matchedId !== localPlayerId
+        matchedId !== localPlayerId &&
+        !isPlaceholderPlayerId(localPlayerId)
       ) {
         conflicts.push({
           overallPick: pick.overallPick,
@@ -122,24 +133,32 @@ export function syncProviderPicks(
     // Stop applying the moment a conflict exists — order matters.
     if (conflicts.length > 0) break;
 
-    if (matchedId === null) {
-      unmatched.push(pick);
-      continue;
-    }
-
     // Only apply the pick that is actually on the clock; a gap in the
     // provider list (late event) pauses application until it fills.
-    if (pick.overallPick !== next.currentOverallPick) continue;
+    if (pick.overallPick !== next.currentOverallPick) {
+      if (matchedId === null) unmatched.push(pick);
+      continue;
+    }
     if (next.draftComplete) break;
-    if (!next.availablePlayers.some((p) => p.playerId === matchedId)) {
-      unmatched.push(pick);
+
+    // Unmatched (e.g. K/DST outside the pool) or no-longer-available player:
+    // advance the clock with a placeholder instead of stalling the sync.
+    if (
+      matchedId === null ||
+      !next.availablePlayers.some((p) => p.playerId === matchedId)
+    ) {
+      next = draftPlaceholder(next, {
+        name: pick.playerName,
+        position: pick.position,
+      });
+      placeholders.push(pick);
       continue;
     }
     next = draftPlayer(next, matchedId);
     applied.push(pick);
   }
 
-  return { draft: next, applied, unmatched, conflicts };
+  return { draft: next, applied, unmatched, placeholders, conflicts };
 }
 
 /** Rebuild helper for "Accept Sleeper": how many trailing local picks must

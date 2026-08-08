@@ -180,6 +180,12 @@ export class LiveDraftSession {
         "pick",
       );
     }
+    for (const pick of result.placeholders) {
+      this.pushFeed(
+        `Pick ${pick.overallPick}: ${pick.playerName} (${pick.position}) isn't in the player pool — added as a placeholder so sync keeps moving.`,
+        "pick",
+      );
+    }
     for (const pick of result.unmatched) {
       if (!this.unmatchedSeen.has(pick.overallPick)) {
         this.unmatchedSeen.add(pick.overallPick);

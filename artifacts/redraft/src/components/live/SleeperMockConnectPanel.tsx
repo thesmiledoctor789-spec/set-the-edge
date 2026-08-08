@@ -128,10 +128,9 @@ export function SleeperMockConnectPanel({ onImported }: SleeperMockConnectPanelP
             slot 1).
           </p>
           {info.kDefSlots > 0 && (
-            <p className="text-xs text-amber-500">
-              This lobby drafts K/DST. Those picks aren't in our player pool,
-              so live sync pauses once a K/DST pick is on the clock — earlier
-              rounds sync normally.
+            <p className="text-xs text-muted-foreground">
+              This lobby drafts K/DST. Those picks sync as placeholders on the
+              board and are never recommended.
             </p>
           )}
           <Button

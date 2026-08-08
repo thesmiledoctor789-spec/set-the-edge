@@ -2,6 +2,7 @@
 // returns a new Draft (immutably), so React state, undo, and future
 // recommendation logic can all consume the same object.
 import type { League } from "@/lib/league";
+import { EMPTY_PROJECTION_STATS } from "@/lib/projections/types";
 import {
   Draft,
   DraftDirection,
@@ -279,6 +280,41 @@ function flushRemainingKeepers(draft: Draft): Draft {
   };
 }
 
+// ── Placeholder picks ──────────────────────────────────────────────────────────
+// Used by live sync when a provider pick (e.g. K/DST) has no match in the
+// local player pool: the clock still advances, the slot shows the provider's
+// player, and — because the placeholder never enters availablePlayers — it
+// can never be recommended or drafted locally.
+
+export const PLACEHOLDER_PLAYER_PREFIX = "placeholder-";
+
+export function isPlaceholderPlayerId(playerId: string): boolean {
+  return playerId.startsWith(PLACEHOLDER_PLAYER_PREFIX);
+}
+
+/** Commit a synthetic pick for a player outside the local pool. */
+export function draftPlaceholder(
+  draft: Draft,
+  info: { name: string; position: string },
+): Draft {
+  if (draft.draftComplete || draft.currentTeamOnClock === null) {
+    throw new Error("The draft is complete, so no more picks can be made.");
+  }
+  const player: Player = {
+    playerId: `${PLACEHOLDER_PLAYER_PREFIX}${draft.currentOverallPick}`,
+    name: info.name,
+    position: info.position.toUpperCase(),
+    nflTeam: "",
+    adp: Number.MAX_SAFE_INTEGER,
+    byeWeek: 0,
+    defaultProjection: { source: "placeholder", stats: { ...EMPTY_PROJECTION_STATS } },
+    draftedByTeamId: null,
+    customProjection: null,
+    activeProjection: { source: "placeholder", stats: { ...EMPTY_PROJECTION_STATS } },
+  };
+  return applyKeepers(commitPick(draft, player, false));
+}
+
 export function draftPlayer(draft: Draft, playerId: string): Draft {
   if (draft.draftComplete || draft.currentTeamOnClock === null) {
     throw new Error("The draft is complete, so no more picks can be made.");
@@ -325,9 +361,11 @@ export function undoLastPick(draft: Draft): Draft {
     (p) => p.playerId !== lastPick.player.playerId,
   );
 
-  const availablePlayers = [...draft.availablePlayers, restored].sort(
-    (a, b) => a.adp - b.adp,
-  );
+  // Placeholder picks (unmatched live-sync players) never return to the
+  // pool — they don't exist locally and must stay undraftable.
+  const availablePlayers = isPlaceholderPlayerId(restored.playerId)
+    ? draft.availablePlayers
+    : [...draft.availablePlayers, restored].sort((a, b) => a.adp - b.adp);
 
   return {
     ...draft,
