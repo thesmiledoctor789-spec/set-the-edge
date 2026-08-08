@@ -50,6 +50,14 @@ import {
   SleeperConnectPanel,
   type LiveImportResult,
 } from "@/components/live/SleeperConnectPanel";
+import { SleeperMockConnectPanel } from "@/components/live/SleeperMockConnectPanel";
+import { MockDraftPanel } from "@/components/mock/MockDraftPanel";
+import { DraftArchivePanel } from "@/components/archive/DraftArchivePanel";
+import {
+  archiveDraft,
+  useArchivedDrafts,
+  type DraftArchiveSource,
+} from "@/lib/archive/draftArchiveStore";
 import { LiveDraftBanner } from "@/components/live/LiveDraftBanner";
 import { LiveDraftSession } from "@/lib/live/liveDraftSync";
 import { buildPlayerMatcher } from "@/lib/live/liveDraftEngine";
@@ -126,6 +134,14 @@ function App() {
   const [liveImport, setLiveImport] = useState<LiveImportResult | null>(null);
   const [liveSession, setLiveSession] = useState<LiveDraftSession | null>(null);
   const liveSessionRef = useRef<LiveDraftSession | null>(null);
+  // Mock draft mode: a draft with no saved league behind it. "sleeper-mock"
+  // is a linked Sleeper mock lobby; "mock" is a purely local practice draft.
+  // Mock drafts are never written to the League Library — they land in the
+  // Draft Archive when they finish (or are abandoned).
+  const [mockMode, setMockMode] = useState<"sleeper-mock" | "mock" | null>(null);
+  const archivedDrafts = useArchivedDrafts();
+  // Guards against double auto-archiving the same draft (complete + exit).
+  const draftArchivedRef = useRef(false);
 
   // Imported team/member metadata (team names, manager names, user slot) for
   // the active league. Populated from a fresh platform import AND restored
@@ -143,6 +159,12 @@ function App() {
   // first effect run after a restore, after which normal auto-persist resumes.
   const skipSetupPersistRef = useRef(false);
   const skipDraftPersistRef = useRef(false);
+  // Mirrors activeLeagueId synchronously so already-scheduled (debounced)
+  // persistence callbacks can detect the league they captured is no longer
+  // active and bail instead of writing stale state onto it. Updated in
+  // render AND set eagerly by detachActiveLeague (before React re-renders).
+  const activeLeagueIdRef = useRef(activeLeagueId);
+  activeLeagueIdRef.current = activeLeagueId;
 
   // Platform of the linked league — set once a Sleeper league is imported.
   // The market resolver then prefers Sleeper ADP/projections IF such
@@ -151,9 +173,11 @@ function App() {
     ? liveImport.provider.id === "espn"
       ? "espn"
       : "sleeper"
-    : provider && provider !== "manual"
+    : provider === "sleeper" || provider === "espn"
       ? provider
-      : null;
+      : provider === "sleeper-mock"
+        ? "sleeper"
+        : null;
 
   // Bumped after a linked-platform market sync so the pool memo re-reads
   // the freshly saved datasets from the registry.
@@ -181,13 +205,16 @@ function App() {
 
   // The Library is the primary landing screen whenever saved leagues exist
   // and the user hasn't chosen to create a new one.
-  const showLibrary = landingView === "library" && savedLeagues.length > 0;
+  const showLibrary =
+    landingView === "library" &&
+    (savedLeagues.length > 0 || archivedDrafts.length > 0);
 
   const handleNewLeague = () => {
     marketSyncGenRef.current++;
     setLandingView("new");
     setProvider(null);
     setRestoredImport(null);
+    setMockMode(null);
     if (liveImport) {
       liveImport.provider.disconnect();
       setLiveImport(null);
@@ -198,6 +225,7 @@ function App() {
     setLandingView("library");
     setProvider(null);
     setRestoredImport(null);
+    setMockMode(null);
     if (liveImport) {
       liveImport.provider.disconnect();
       setLiveImport(null);
@@ -208,6 +236,7 @@ function App() {
     marketSyncGenRef.current++;
     setProvider(selected);
     setLandingView("new");
+    setMockMode(null);
     if (savedLeague) {
       setSavedLeague(null);
     }
@@ -215,6 +244,64 @@ function App() {
       liveImport.provider.disconnect();
       setLiveImport(null);
     }
+  };
+
+  /** Archive the given draft (once) into the Draft Archive. */
+  const archiveCurrentDraft = (d: Draft | null, source: DraftArchiveSource) => {
+    if (!d || d.draftHistory.length === 0 || draftArchivedRef.current) return;
+    draftArchivedRef.current = true;
+    archiveDraft({ draft: d, source });
+  };
+
+  const currentArchiveSource: DraftArchiveSource = mockMode ?? "league";
+
+  /** A Sleeper mock lobby was linked: set up a live draft WITHOUT saving a
+   *  league to the library. The draft is archived when it ends. */
+  /** Mock flows must never write to the League Library: detach any active
+   *  saved league and suppress the persistence effects' transitional run so
+   *  the mock's setup/draft can't be patched onto a saved league. */
+  const detachActiveLeague = () => {
+    skipSetupPersistRef.current = true;
+    skipDraftPersistRef.current = true;
+    // Eagerly invalidate any debounced persistence callback that is already
+    // scheduled for the outgoing league — it checks this ref when it fires,
+    // so the mock's state can never be patched onto the saved league even
+    // if the timer beats React's cleanup.
+    activeLeagueIdRef.current = null;
+    setActiveLeagueId(null);
+  };
+
+  const handleMockImported = (result: LiveImportResult) => {
+    detachActiveLeague();
+    setLiveImport(result);
+    const setup = defaultDraftSetup(result.league);
+    setup.teamNames = result.imported.teamNames.slice(0, result.league.size);
+    setRestoredImport({
+      teamNames: result.imported.teamNames,
+      managerNames: result.imported.managerNames,
+      userDraftSlot: result.imported.userDraftSlot,
+    });
+    setSavedLeague(result.league);
+    setDraftSetup(setup);
+    setMockMode("sleeper-mock");
+    // Pull live Sleeper ADP + projections for this format (best effort).
+    const gen = ++marketSyncGenRef.current;
+    const isActive = () => marketSyncGenRef.current === gen;
+    syncSleeperMarketData(formatFromLeague(result.league), { isActive })
+      .then(() => {
+        if (isActive()) setMarketVersion((v) => v + 1);
+      })
+      .catch((err) => console.warn("Sleeper market data sync failed:", err));
+  };
+
+  /** Start an in-site mock draft from quick settings — no saved league. */
+  const handleStartMock = (league: League) => {
+    marketSyncGenRef.current++;
+    detachActiveLeague();
+    setRestoredImport(null);
+    setSavedLeague(league);
+    setDraftSetup(defaultDraftSetup(league));
+    setMockMode("mock");
   };
 
   const handleLiveImported = (result: LiveImportResult) => {
@@ -302,6 +389,7 @@ function App() {
     // clear it for a manually-created league) so team/manager/user-slot info
     // is available exactly where the live import surfaced it.
     setRestoredImport(saved.imported ?? null);
+    setMockMode(null);
     // Market selection is per-league and DETERMINISTIC on open: apply the
     // league's pinned selection, or explicitly reset to the default when it
     // has none — never inherit the previously open league's selection.
@@ -334,6 +422,7 @@ function App() {
     setProvider(null);
     setDraft(null);
     setRestoredImport(null);
+    setMockMode(null);
     // Returning to landing without a selected league shows the Library.
     setLandingView("library");
   };
@@ -346,6 +435,9 @@ function App() {
       if (name.trim()) teamNames[i + 1] = name.trim();
     });
     if (!playerPool) return;
+    // A draft with picks being replaced is archived, never silently lost.
+    archiveCurrentDraft(draftRef.current, currentArchiveSource);
+    draftArchivedRef.current = false;
     const newDraft = createDraft(savedLeague, playerPool, {
       userDraftSlot: draftSetup.userSlot,
       teamNames,
@@ -408,8 +500,16 @@ function App() {
     if (draft?.draftComplete && !draftCompleteReportedRef.current) {
       draftCompleteReportedRef.current = true;
       track("draft_completed", { tool: "redraft" });
+      // Auto-archive on completion (duplicate snapshots are rejected by the
+      // store, so re-opening an already-archived draft won't re-add it).
+      archiveCurrentDraft(draft, currentArchiveSource);
     }
-    if (!draft) draftCompleteReportedRef.current = false;
+    if (!draft) {
+      draftCompleteReportedRef.current = false;
+      draftArchivedRef.current = false;
+    }
+    // archiveCurrentDraft/currentArchiveSource are stable per render context.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [draft]);
 
   // Stop live sync when leaving the app.
@@ -441,6 +541,9 @@ function App() {
       return;
     }
     const handle = setTimeout(() => {
+      // The captured league may have been detached (e.g. a mock draft was
+      // started) between scheduling and firing — never write in that case.
+      if (activeLeagueIdRef.current !== activeLeagueId) return;
       patchSavedLeague(activeLeagueId, {
         draftSetup: toSavedDraftSetup(draftSetup),
         marketSelection,
@@ -462,6 +565,9 @@ function App() {
       return;
     }
     const handle = setTimeout(() => {
+      // Same detach guard as the setup effect: a stale timer must never
+      // write a mock (or null) draft onto the previously active league.
+      if (activeLeagueIdRef.current !== activeLeagueId) return;
       patchSavedLeague(activeLeagueId, {
         draft: draft ? serializeDraft(draft) : undefined,
       });
@@ -555,7 +661,12 @@ function App() {
               size="sm"
               data-testid="exit-draft"
               onClick={() => {
-                if(confirm("Are you sure you want to exit the draft? All progress will be lost.")) {
+                const hasPicks = draft.draftHistory.length > 0;
+                const message = hasPicks
+                  ? "Exit the draft? Your picks will be saved to the Draft Archive."
+                  : "Exit the draft?";
+                if (confirm(message)) {
+                  archiveCurrentDraft(draft, currentArchiveSource);
                   liveSessionRef.current?.stop();
                   liveSessionRef.current = null;
                   setLiveSession(null);
@@ -653,6 +764,7 @@ function App() {
                 </Button>
               </div>
               <SavedLeaguesList onOpen={handleOpenSavedLeague} />
+              <DraftArchivePanel />
             </div>
           )}
 
@@ -697,6 +809,14 @@ function App() {
 
               {provider === "espn" && (
                 <EspnConnectPanel onImported={handleLiveImported} />
+              )}
+
+              {provider === "sleeper-mock" && (
+                <SleeperMockConnectPanel onImported={handleMockImported} />
+              )}
+
+              {provider === "mock" && (
+                <MockDraftPanel onStart={handleStartMock} />
               )}
             </>
           )}

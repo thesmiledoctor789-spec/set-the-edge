@@ -1,9 +1,9 @@
 import { cn } from "@/lib/utils";
-import { Settings, Lock } from "lucide-react";
+import { Settings, Lock, Link2, Swords } from "lucide-react";
 import sleeperLogo from "@/assets/sleeper-logo.png";
 import espnLogo from "@/assets/espn-logo.png";
 
-export type Provider = "sleeper" | "espn" | "manual";
+export type Provider = "sleeper" | "espn" | "manual" | "sleeper-mock" | "mock";
 
 interface LeagueProviderGridProps {
   selectedProvider: Provider | null;
@@ -31,6 +31,18 @@ export function LeagueProviderGrid({ selectedProvider, onSelectProvider }: Leagu
       name: "Manual Setup",
       comingSoon: false,
       icon: <Settings className="h-6 w-6 mb-2" />,
+    },
+    {
+      id: "sleeper-mock" as const,
+      name: "Sleeper Mock Link",
+      comingSoon: false,
+      icon: <Link2 className="h-6 w-6 mb-2" />,
+    },
+    {
+      id: "mock" as const,
+      name: "Mock Draft",
+      comingSoon: false,
+      icon: <Swords className="h-6 w-6 mb-2" />,
     },
   ];
 

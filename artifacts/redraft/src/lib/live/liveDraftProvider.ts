@@ -364,3 +364,165 @@ export class MockSleeperProvider implements LiveDraftProvider {
     };
   }
 }
+
+// ── Sleeper mock drafts (link a mock lobby directly by draft id) ───────────────
+
+/** Extract a Sleeper draft id from a pasted link or bare id, else null.
+ *  Accepts https://sleeper.com/draft/nfl/<id> (also sleeper.app) or a raw
+ *  numeric id. */
+export function parseSleeperDraftInput(input: string): string | null {
+  const t = input.trim();
+  const urlMatch = t.match(/sleeper\.(?:com|app)\/draft\/[a-z]+\/(\d+)/i);
+  if (urlMatch) return urlMatch[1];
+  if (/^\d{10,}$/.test(t)) return t;
+  return null;
+}
+
+/** True when the pasted text looks like an ESPN link — ESPN mock drafts are
+ *  not linkable (ESPN exposes no public mock-draft API). */
+export function looksLikeEspnInput(input: string): boolean {
+  return /espn\.com/i.test(input);
+}
+
+interface SleeperDraftRaw {
+  draft_id: string;
+  league_id: string | null;
+  sport?: string;
+  type?: string;
+  status?: string;
+  season?: string;
+  settings?: {
+    teams?: number;
+    rounds?: number;
+    slots_qb?: number;
+    slots_rb?: number;
+    slots_wr?: number;
+    slots_te?: number;
+    slots_flex?: number;
+    slots_super_flex?: number;
+    slots_bn?: number;
+    slots_k?: number;
+    slots_def?: number;
+  };
+  metadata?: { scoring_type?: string; name?: string };
+}
+
+function scoringFromMockType(t: string | undefined): LiveLeagueImport["scoring"] {
+  const s = (t ?? "").toLowerCase();
+  if (s.includes("half")) return "Half PPR";
+  if (s.includes("ppr") || s.includes("2qb")) return "Full PPR";
+  return "Standard";
+}
+
+/** Summary of a connected mock draft, for display before importing. */
+export interface SleeperMockDraftInfo {
+  draftId: string;
+  name: string;
+  status: string;
+  teams: number;
+  rounds: number;
+  /** K/DST roster slots on the lobby — those picks can't sync into our
+   *  QB/RB/WR/TE pool, so sync pauses when one is on the clock. */
+  kDefSlots: number;
+}
+
+/** Sleeper mock-draft provider: connects straight to a draft id (no
+ *  username/league required — mock lobbies have no league). Pick polling and
+ *  subscription behavior are inherited from SleeperProvider. */
+export class SleeperMockDraftProvider extends SleeperProvider {
+  private draftRaw: SleeperDraftRaw | null = null;
+
+  override async connect(draftLinkOrId: string): Promise<void> {
+    const draftId = parseSleeperDraftInput(draftLinkOrId);
+    if (!draftId)
+      throw new Error(
+        "That doesn't look like a Sleeper draft link. Paste a link like sleeper.com/draft/nfl/123…",
+      );
+    const raw = await sleeperGet<SleeperDraftRaw | null>(`/draft/${draftId}`);
+    if (!raw?.draft_id) throw new Error("No Sleeper draft found for that link.");
+    if (raw.sport && raw.sport !== "nfl")
+      throw new Error("Only NFL drafts are supported.");
+    this.draftRaw = raw;
+  }
+
+  override disconnect(): void {
+    this.draftRaw = null;
+    super.disconnect();
+  }
+
+  info(): SleeperMockDraftInfo | null {
+    const raw = this.draftRaw;
+    if (!raw) return null;
+    const st = raw.settings ?? {};
+    return {
+      draftId: raw.draft_id,
+      name: raw.metadata?.name?.trim() || "Sleeper Mock Draft",
+      status: raw.status ?? "unknown",
+      teams: st.teams ?? 12,
+      rounds: st.rounds ?? 15,
+      kDefSlots: (st.slots_k ?? 0) + (st.slots_def ?? 0),
+    };
+  }
+
+  override async fetchLeagues(): Promise<LiveLeagueSummary[]> {
+    const info = this.info();
+    if (!info || !this.draftRaw) throw new Error("Not connected to a Sleeper draft");
+    return [
+      {
+        leagueId: this.draftRaw.league_id ?? `mock:${info.draftId}`,
+        name: info.name,
+        season: this.draftRaw.season ?? new Date().getFullYear().toString(),
+        totalRosters: info.teams,
+        draftId: info.draftId,
+        draftStatus: info.status,
+      },
+    ];
+  }
+
+  override async fetchLeague(_leagueId: string): Promise<LiveLeagueImport> {
+    const raw = this.draftRaw;
+    if (!raw) throw new Error("Not connected to a Sleeper draft");
+    const st = raw.settings ?? {};
+    const size = nearestLeagueSize(st.teams ?? 12);
+    const scoring = scoringFromMockType(raw.metadata?.scoring_type);
+    const receptionPoints =
+      scoring === "Full PPR" ? 1 : scoring === "Half PPR" ? 0.5 : 0;
+    return {
+      leagueId: raw.league_id ?? `mock:${raw.draft_id}`,
+      draftId: raw.draft_id,
+      name: raw.metadata?.name?.trim() || "Sleeper Mock Draft",
+      size,
+      scoring,
+      rosterSlots: {
+        qbSlots: st.slots_qb ?? 1,
+        rbSlots: st.slots_rb ?? 2,
+        wrSlots: st.slots_wr ?? 2,
+        teSlots: st.slots_te ?? 1,
+        flexSlots: st.slots_flex ?? 1,
+        superflex: (st.slots_super_flex ?? 0) > 0,
+        benchSpots: st.slots_bn ?? 6,
+      },
+      // Mock lobbies expose no scoring detail beyond the type — use our
+      // standard defaults with the reception value the type implies.
+      scoringSettings: {
+        passingTds: 4,
+        passingYards: 25,
+        rushYards: 10,
+        receivingYards: 10,
+        receptionPoints,
+        rushingTds: 6,
+        receivingTds: 6,
+        interceptions: -2,
+        fumblesLost: -2,
+        tePremium: false,
+        tePremiumBonus: 0,
+      },
+      // Mock lobbies have anonymous/rotating participants — generic names.
+      teamNames: Array.from({ length: size }, (_, i) => `Team ${i + 1}`),
+      managerNames: Array.from({ length: size }, () => null),
+      userDraftSlot: null,
+      keepers: [],
+      rounds: st.rounds ?? 15,
+    };
+  }
+}

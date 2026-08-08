@@ -114,6 +114,52 @@ export function readRedraftProfiles(): {
   }
 }
 
+// ── Redraft: archived drafts ────────────────────────────────────────────────────
+// Keep in sync with artifacts/redraft/src/lib/archive/draftArchiveStore.ts
+// (draftiqu.draftArchive.v1).
+
+export interface RedraftArchivedDraftSummary {
+  id: string;
+  name: string;
+  source: "sleeper-mock" | "mock" | "league";
+  createdAt: string | null;
+  size: number | null;
+  scoring: string | null;
+  pickCount: number | null;
+  totalPicks: number | null;
+  complete: boolean;
+}
+
+export function readRedraftArchivedDrafts(): RedraftArchivedDraftSummary[] {
+  try {
+    const raw = localStorage.getItem("draftiqu.draftArchive.v1");
+    if (!raw) return [];
+    const lib = JSON.parse(raw) as { drafts?: unknown[] };
+    if (!Array.isArray(lib.drafts)) return [];
+    const out: RedraftArchivedDraftSummary[] = [];
+    for (const item of lib.drafts) {
+      if (!item || typeof item !== "object") continue;
+      const o = item as Record<string, any>;
+      if (typeof o.id !== "string") continue;
+      out.push({
+        id: o.id,
+        name: typeof o.name === "string" && o.name ? o.name : "Archived Draft",
+        source:
+          o.source === "sleeper-mock" || o.source === "mock" ? o.source : "league",
+        createdAt: typeof o.createdAt === "string" ? o.createdAt : null,
+        size: typeof o.size === "number" ? o.size : null,
+        scoring: typeof o.scoring === "string" ? o.scoring : null,
+        pickCount: typeof o.pickCount === "number" ? o.pickCount : null,
+        totalPicks: typeof o.totalPicks === "number" ? o.totalPicks : null,
+        complete: o.complete === true,
+      });
+    }
+    return out.sort((a, b) => (b.createdAt ?? "").localeCompare(a.createdAt ?? ""));
+  } catch {
+    return [];
+  }
+}
+
 // ── Record predictor: season & playoff picks ────────────────────────────────────
 
 export interface SeasonPredictionSummary {

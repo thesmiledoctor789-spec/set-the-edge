@@ -9,7 +9,7 @@ import {
   ClipboardList, Trophy, ArrowUpRight, Star, ThumbsDown, Pencil,
 } from "lucide-react";
 import {
-  readRedraftLeagues, readRedraftProfiles, readSeasonPredictions,
+  readRedraftLeagues, readRedraftProfiles, readRedraftArchivedDrafts, readSeasonPredictions,
   type RedraftLeagueSummary, type RedraftProfileSummary, type RedraftTemplateSummary,
 } from "@/lib/crossAppData";
 import { useEntitlements, FounderBadge, track, PREMIUM_FEATURES, PRICING } from "@workspace/access";
@@ -897,6 +897,7 @@ function useStorageSnapshot<T>(read: () => T): T {
 function DraftProfilesSection() {
   const leagues = useStorageSnapshot(readRedraftLeagues);
   const { profiles, templates } = useStorageSnapshot(readRedraftProfiles);
+  const archivedDrafts = useStorageSnapshot(readRedraftArchivedDrafts);
 
   const profileByLeague = useMemo(() => {
     const m = new Map<string, RedraftProfileSummary>();
@@ -908,7 +909,9 @@ function DraftProfilesSection() {
     (p) => p.leagueId !== "default" && !leagues.some((l) => l.id === p.leagueId)
   );
   const defaultProfile = profileByLeague.get("default");
-  const isEmpty = leagues.length === 0 && profiles.length === 0 && templates.length === 0;
+  const isEmpty =
+    leagues.length === 0 && profiles.length === 0 && templates.length === 0 &&
+    archivedDrafts.length === 0;
 
   return (
     <div className="space-y-4">
@@ -1005,6 +1008,31 @@ function DraftProfilesSection() {
                   {t.savedAt && (
                     <span className="text-[11px] text-muted-foreground/40 shrink-0">{new Date(t.savedAt).toLocaleDateString()}</span>
                   )}
+                </div>
+              ))}
+            </div>
+          )}
+
+          {archivedDrafts.length > 0 && (
+            <div className="space-y-2">
+              <p className="text-xs font-semibold text-muted-foreground/70 uppercase tracking-wider">Draft archive</p>
+              {archivedDrafts.map((d) => (
+                <div key={d.id} className="border border-border/40 rounded-xl px-4 py-3" data-testid={`row-archived-draft-${d.id}`}>
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <span className="text-sm font-semibold text-foreground">{d.name}</span>
+                    <span className="text-[9px] bg-secondary text-muted-foreground px-1.5 py-0.5 rounded font-bold uppercase tracking-wider">
+                      {d.source === "sleeper-mock" ? "Sleeper Mock" : d.source === "mock" ? "Mock" : "League"}
+                    </span>
+                    {d.complete && (
+                      <span className="text-[9px] bg-primary/15 text-primary px-1.5 py-0.5 rounded font-bold uppercase tracking-wider">complete</span>
+                    )}
+                  </div>
+                  <p className="text-[11px] text-muted-foreground/50 mt-0.5">
+                    {d.size ? `${d.size} teams` : "—"}
+                    {d.scoring ? ` · ${d.scoring}` : ""}
+                    {d.pickCount != null && d.totalPicks ? ` · ${d.pickCount}/${d.totalPicks} picks` : ""}
+                    {d.createdAt ? ` · ${new Date(d.createdAt).toLocaleDateString()}` : ""}
+                  </p>
                 </div>
               ))}
             </div>
