@@ -83,8 +83,8 @@ function ArchiveRow({ entry }: { entry: ArchivedDraft }) {
       className="rounded-xl border border-border/50 bg-card px-4 py-3 space-y-3"
       data-testid={`archived-draft-${entry.id}`}
     >
-      <div className="flex items-center gap-3">
-        <div className="flex-1 min-w-0">
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+        <div className="flex-1 min-w-[12rem]">
           {editing ? (
             <div className="flex items-center gap-1.5">
               <input
@@ -101,7 +101,7 @@ function ArchiveRow({ entry }: { entry: ArchivedDraft }) {
               <Button size="icon" variant="ghost" className="h-8 w-8" onClick={commitRename} data-testid={`archive-rename-save-${entry.id}`}>
                 <Check className="h-4 w-4" />
               </Button>
-              <Button size="icon" variant="ghost" className="h-8 w-8" onClick={() => setEditing(false)}>
+              <Button size="icon" variant="ghost" className="h-8 w-8" onClick={() => setEditing(false)} data-testid={`archive-rename-cancel-${entry.id}`}>
                 <X className="h-4 w-4" />
               </Button>
             </div>

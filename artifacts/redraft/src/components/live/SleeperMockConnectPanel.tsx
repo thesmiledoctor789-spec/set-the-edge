@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { Link2, Loader2, PlugZap } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import {
   looksLikeEspnInput,
   SleeperMockDraftProvider,
@@ -80,9 +81,9 @@ export function SleeperMockConnectPanel({ onImported }: SleeperMockConnectPanelP
         sync the lobby's picks here live. No Sleeper username needed.
       </p>
 
-      <div className="flex gap-2">
-        <input
-          className="flex-1 h-11 rounded-md border border-border bg-background px-3 text-sm"
+      <div className="flex flex-col sm:flex-row gap-2">
+        <Input
+          className="flex-1 h-11"
           placeholder="https://sleeper.com/draft/nfl/1234567890…"
           value={link}
           onChange={(e) => setLink(e.target.value)}
@@ -93,7 +94,7 @@ export function SleeperMockConnectPanel({ onImported }: SleeperMockConnectPanelP
           onClick={connect}
           disabled={busy !== null || !link.trim()}
           data-testid="sleeper-mock-connect-button"
-          className="h-11 font-display font-bold"
+          className="h-11"
         >
           {busy === "connect" ? (
             <Loader2 className="h-4 w-4 animate-spin" />

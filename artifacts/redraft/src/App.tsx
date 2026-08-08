@@ -655,6 +655,14 @@ function App() {
               <BrandLogo className="h-7 w-7 shrink-0" />
               <BrandWordmark className="font-display font-extrabold text-lg tracking-tight text-foreground" />
               <BetaBadge />
+              {mockMode && (
+                <span
+                  className="text-[10px] font-bold uppercase tracking-wider text-primary bg-primary/10 border border-primary/30 rounded px-1.5 py-0.5"
+                  data-testid="mock-mode-badge"
+                >
+                  {mockMode === "sleeper-mock" ? "Sleeper Mock" : "Mock Draft"}
+                </span>
+              )}
             </div>
             <Button
               variant="ghost"
@@ -843,6 +851,7 @@ function App() {
               <Button 
                 size="lg" 
                 onClick={handleStartDraft}
+                data-testid="enter-draft-room"
                 disabled={validateDraftSetup(draftSetup, savedLeague).length > 0}
                 className="w-full h-16 text-xl font-display font-bold shadow-[0_0_20px_rgba(var(--primary),0.3)] hover:shadow-[0_0_30px_rgba(var(--primary),0.5)] transition-all"
               >

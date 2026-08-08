@@ -64,7 +64,7 @@ export function MockDraftPanel({ onStart }: MockDraftPanelProps) {
 
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
         <label className="space-y-1.5 text-sm">
-          <span className="text-muted-foreground">Teams</span>
+          <span className="block text-xs font-semibold uppercase tracking-wider text-muted-foreground">Teams</span>
           <select
             className="w-full h-10 rounded-md border border-border bg-background px-2"
             value={size}
@@ -79,7 +79,7 @@ export function MockDraftPanel({ onStart }: MockDraftPanelProps) {
           </select>
         </label>
         <label className="space-y-1.5 text-sm">
-          <span className="text-muted-foreground">Scoring</span>
+          <span className="block text-xs font-semibold uppercase tracking-wider text-muted-foreground">Scoring</span>
           <select
             className="w-full h-10 rounded-md border border-border bg-background px-2"
             value={scoring}
@@ -94,7 +94,7 @@ export function MockDraftPanel({ onStart }: MockDraftPanelProps) {
           </select>
         </label>
         <label className="space-y-1.5 text-sm">
-          <span className="text-muted-foreground">Rounds</span>
+          <span className="block text-xs font-semibold uppercase tracking-wider text-muted-foreground">Rounds</span>
           <input
             type="number"
             min={minRounds}
@@ -105,14 +105,18 @@ export function MockDraftPanel({ onStart }: MockDraftPanelProps) {
             data-testid="mock-rounds"
           />
         </label>
-        <label className="flex items-end gap-2 pb-2.5 text-sm cursor-pointer">
-          <input
-            type="checkbox"
-            checked={superflex}
-            onChange={(e) => setSuperflex(e.target.checked)}
-            data-testid="mock-superflex"
-          />
-          <span>Superflex</span>
+        <label className="space-y-1.5 text-sm cursor-pointer">
+          <span className="block text-xs font-semibold uppercase tracking-wider text-muted-foreground">Superflex</span>
+          <span className="flex h-10 items-center gap-2">
+            <input
+              type="checkbox"
+              className="h-4 w-4 accent-primary"
+              checked={superflex}
+              onChange={(e) => setSuperflex(e.target.checked)}
+              data-testid="mock-superflex"
+            />
+            <span>2nd QB slot</span>
+          </span>
         </label>
       </div>
 
@@ -124,9 +128,14 @@ export function MockDraftPanel({ onStart }: MockDraftPanelProps) {
       >
         Set Up Mock Draft
       </Button>
-      {Number.isFinite(rounds) && rounds < minRounds && (
-        <p className="text-xs text-destructive">
+      {(!Number.isFinite(rounds) || rounds < minRounds) && (
+        <p className="text-xs text-destructive" data-testid="mock-rounds-error">
           At least {minRounds} rounds needed to fill the starting lineup.
+        </p>
+      )}
+      {Number.isFinite(rounds) && rounds > 25 && (
+        <p className="text-xs text-destructive" data-testid="mock-rounds-error">
+          Mock drafts are capped at 25 rounds.
         </p>
       )}
     </div>

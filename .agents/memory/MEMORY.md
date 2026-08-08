@@ -11,3 +11,4 @@
 - [Admin auth uses verified Clerk email](admin-auth-verified-email.md) — never gate admin on DB-stored users.email; it's client-writable via public endpoints.
 - [Anonymous upload hardening](anonymous-upload-hardening.md) — stream uploads through the API with byte limits + magic-byte sniffing and auth-gated serving; bare presigned PUTs fail review.
 - [The Odds API season win totals](odds-api-win-totals.md) — NFL season win totals not offered by The Odds API (Jul 2026); pipeline auto-discovers the seasonal sport key and skips gracefully until it appears.
+- [Vite build env in this monorepo](vite-build-env.md) — artifact vite configs hard-require PORT/BASE_PATH (supplied by artifact.toml services.env); local prod-build checks must set both.

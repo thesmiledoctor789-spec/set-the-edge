@@ -59,6 +59,8 @@ export function LeagueProviderGrid({ selectedProvider, onSelectProvider }: Leagu
             aria-disabled={p.comingSoon}
             aria-label={p.comingSoon ? `${p.name} (coming soon)` : p.name}
             onClick={() => onSelectProvider(p.id)}
+            aria-pressed={isSelected}
+            data-testid={`provider-${p.id}`}
             className={cn(
               "relative flex flex-col items-center justify-center p-6 rounded-xl border-2 transition-all duration-200 text-center",
               p.comingSoon 
