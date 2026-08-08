@@ -6,7 +6,12 @@ import {
   User, Mail, Lock, ChevronRight, LogIn,
   CloudUpload, BarChart2, Users, TrendingUp, RefreshCw, MessageSquare, Trash2,
   CreditCard, Sparkles, Check, ExternalLink, CheckCircle2,
+  ClipboardList, Trophy, ArrowUpRight, Star, ThumbsDown, Pencil,
 } from "lucide-react";
+import {
+  readRedraftLeagues, readRedraftProfiles, readSeasonPredictions,
+  type RedraftLeagueSummary, type RedraftProfileSummary, type RedraftTemplateSummary,
+} from "@/lib/crossAppData";
 import { useEntitlements, FounderBadge, track, PREMIUM_FEATURES, PRICING } from "@workspace/access";
 import { useAdpData, useAdpMeta, type AdpPlayer } from "@/hooks/use-draft-api";
 import { getDraftHistory, deleteDraftFromHistory, restoreDraftToHistory, formatDraftAge, type DraftHistoryEntry } from "@/lib/draftHistory";
@@ -871,6 +876,221 @@ function ProfileSection() {
   );
 }
 
+// ── Redraft Draft Profiles Section ─────────────────────────────────────────────
+
+/** Re-read a localStorage-backed snapshot whenever another tab writes to
+ *  storage or this tab regains focus, so cross-app views don't go stale. */
+function useStorageSnapshot<T>(read: () => T): T {
+  const [value, setValue] = useState<T>(read);
+  useEffect(() => {
+    const refresh = () => setValue(read());
+    window.addEventListener("storage", refresh);
+    window.addEventListener("focus", refresh);
+    return () => {
+      window.removeEventListener("storage", refresh);
+      window.removeEventListener("focus", refresh);
+    };
+  }, [read]);
+  return value;
+}
+
+function DraftProfilesSection() {
+  const leagues = useStorageSnapshot(readRedraftLeagues);
+  const { profiles, templates } = useStorageSnapshot(readRedraftProfiles);
+
+  const profileByLeague = useMemo(() => {
+    const m = new Map<string, RedraftProfileSummary>();
+    for (const p of profiles) m.set(p.leagueId, p);
+    return m;
+  }, [profiles]);
+
+  const orphanProfiles = profiles.filter(
+    (p) => p.leagueId !== "default" && !leagues.some((l) => l.id === p.leagueId)
+  );
+  const defaultProfile = profileByLeague.get("default");
+  const isEmpty = leagues.length === 0 && profiles.length === 0 && templates.length === 0;
+
+  return (
+    <div className="space-y-4">
+      <div className="flex items-center justify-between">
+        <p className="text-xs text-muted-foreground/60">
+          Saved leagues and draft profiles from the Redraft Assistant on this device.
+        </p>
+        <a
+          href="/redraft"
+          className="flex items-center gap-1 text-xs font-medium text-primary hover:text-primary/80 transition-colors shrink-0"
+          data-testid="link-open-redraft"
+        >
+          Open Redraft <ArrowUpRight className="w-3 h-3" />
+        </a>
+      </div>
+
+      {isEmpty ? (
+        <p className="text-center py-10 text-muted-foreground/50 text-sm">
+          No redraft leagues or draft profiles saved yet on this device.
+        </p>
+      ) : (
+        <>
+          {leagues.length > 0 && (
+            <div className="space-y-2">
+              <p className="text-xs font-semibold text-muted-foreground/70 uppercase tracking-wider">Leagues</p>
+              {leagues.map((lg) => {
+                const prof = profileByLeague.get(lg.id);
+                return (
+                  <div key={lg.id} className="border border-border/40 rounded-xl px-4 py-3" data-testid={`row-league-${lg.id}`}>
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <span className="text-sm font-semibold text-foreground">{lg.name}</span>
+                      {lg.draftInProgress && (
+                        <span className="text-[9px] bg-primary/15 text-primary px-1.5 py-0.5 rounded font-bold uppercase tracking-wider">draft in progress</span>
+                      )}
+                      {lg.linkedProvider && (
+                        <span className="text-[9px] bg-secondary text-muted-foreground px-1.5 py-0.5 rounded font-bold uppercase tracking-wider">{lg.linkedProvider}</span>
+                      )}
+                    </div>
+                    <p className="text-[11px] text-muted-foreground/50 mt-0.5">
+                      {lg.size ? `${lg.size} teams` : "—"}
+                      {lg.scoring ? ` · ${lg.scoring}` : ""}
+                      {lg.updatedAt ? ` · updated ${new Date(lg.updatedAt).toLocaleDateString()}` : ""}
+                    </p>
+                    {prof && (
+                      <div className="flex items-center gap-3 mt-2 text-[11px] text-muted-foreground/70 flex-wrap">
+                        {prof.playersWithPrefs > 0 && (
+                          <span className="flex items-center gap-1"><Pencil className="w-3 h-3" /> {prof.playersWithPrefs} player note{prof.playersWithPrefs !== 1 ? "s" : ""}</span>
+                        )}
+                        {prof.favorites > 0 && (
+                          <span className="flex items-center gap-1 text-primary/90"><Star className="w-3 h-3" /> {prof.favorites} favorite{prof.favorites !== 1 ? "s" : ""}</span>
+                        )}
+                        {prof.fades > 0 && (
+                          <span className="flex items-center gap-1"><ThumbsDown className="w-3 h-3" /> {prof.fades} fade{prof.fades !== 1 ? "s" : ""}</span>
+                        )}
+                        {prof.projectionOverrides > 0 && (
+                          <span>{prof.projectionOverrides} projection edit{prof.projectionOverrides !== 1 ? "s" : ""}</span>
+                        )}
+                        {prof.hasCustomRankings && <span>custom rankings</span>}
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          )}
+
+          {(defaultProfile || orphanProfiles.length > 0) && (
+            <div className="space-y-2">
+              <p className="text-xs font-semibold text-muted-foreground/70 uppercase tracking-wider">Other profiles</p>
+              {[...(defaultProfile ? [defaultProfile] : []), ...orphanProfiles].map((p) => (
+                <div key={p.leagueId} className="border border-border/40 rounded-xl px-4 py-3">
+                  <span className="text-sm font-semibold text-foreground">
+                    {p.leagueId === "default" ? "Default profile" : "Unlinked league profile"}
+                  </span>
+                  <p className="text-[11px] text-muted-foreground/50 mt-0.5">
+                    {p.playersWithPrefs} player pref{p.playersWithPrefs !== 1 ? "s" : ""}
+                    {p.favorites > 0 ? ` · ${p.favorites} favorites` : ""}
+                    {p.fades > 0 ? ` · ${p.fades} fades` : ""}
+                    {p.projectionOverrides > 0 ? ` · ${p.projectionOverrides} projection edits` : ""}
+                    {p.hasCustomRankings ? " · custom rankings" : ""}
+                  </p>
+                </div>
+              ))}
+            </div>
+          )}
+
+          {templates.length > 0 && (
+            <div className="space-y-2">
+              <p className="text-xs font-semibold text-muted-foreground/70 uppercase tracking-wider">Saved templates</p>
+              {templates.map((t: RedraftTemplateSummary) => (
+                <div key={t.id} className="flex items-center gap-3 border border-border/40 rounded-xl px-4 py-2.5">
+                  <ClipboardList className="w-4 h-4 text-muted-foreground/50 shrink-0" />
+                  <span className="text-sm font-medium text-foreground flex-1 truncate">{t.name}</span>
+                  {t.savedAt && (
+                    <span className="text-[11px] text-muted-foreground/40 shrink-0">{new Date(t.savedAt).toLocaleDateString()}</span>
+                  )}
+                </div>
+              ))}
+            </div>
+          )}
+        </>
+      )}
+    </div>
+  );
+}
+
+// ── Season Predictions Section ─────────────────────────────────────────────────
+
+const TOTAL_REGULAR_SEASON_GAMES = 272;
+
+function PredictionsSection() {
+  const summary = useStorageSnapshot(readSeasonPredictions);
+  const [showAll, setShowAll] = useState(false);
+  const shown = showAll ? summary.predictedWins : summary.predictedWins.slice(0, 10);
+  const maxWins = summary.predictedWins[0]?.wins ?? 0;
+
+  return (
+    <div className="space-y-4">
+      <div className="flex items-center justify-between">
+        <p className="text-xs text-muted-foreground/60">
+          Your season predictions from the Record Predictor on this device.
+        </p>
+        <a
+          href="/record-predictor"
+          className="flex items-center gap-1 text-xs font-medium text-primary hover:text-primary/80 transition-colors shrink-0"
+          data-testid="link-open-predictor"
+        >
+          Open Predictor <ArrowUpRight className="w-3 h-3" />
+        </a>
+      </div>
+
+      {summary.totalPicks === 0 ? (
+        <p className="text-center py-10 text-muted-foreground/50 text-sm">
+          No season predictions made yet on this device.
+        </p>
+      ) : (
+        <>
+          <div className="grid grid-cols-3 gap-3">
+            <div className="rounded-xl bg-secondary/40 p-3 text-center">
+              <p className="text-lg font-bold font-display text-foreground">{summary.totalPicks}<span className="text-xs font-medium text-muted-foreground/50">/{TOTAL_REGULAR_SEASON_GAMES}</span></p>
+              <p className="text-[10px] text-muted-foreground/50 uppercase tracking-wider mt-0.5">Games picked</p>
+            </div>
+            <div className="rounded-xl bg-secondary/40 p-3 text-center">
+              <p className="text-lg font-bold font-display text-foreground">{summary.playoffPicks}</p>
+              <p className="text-[10px] text-muted-foreground/50 uppercase tracking-wider mt-0.5">Playoff picks</p>
+            </div>
+            <div className="rounded-xl bg-secondary/40 p-3 text-center">
+              <p className="text-lg font-bold font-display text-primary flex items-center justify-center gap-1">
+                {summary.championPick ? (<><Trophy className="w-4 h-4" />{summary.championPick}</>) : "—"}
+              </p>
+              <p className="text-[10px] text-muted-foreground/50 uppercase tracking-wider mt-0.5">SB pick</p>
+            </div>
+          </div>
+
+          {summary.predictedWins.length > 0 && (
+            <div className="space-y-1.5">
+              <p className="text-xs font-semibold text-muted-foreground/70 uppercase tracking-wider">Predicted wins</p>
+              {shown.map((t) => (
+                <div key={t.team} className="flex items-center gap-3 px-3 py-1.5 rounded-lg hover:bg-secondary/30 transition-colors">
+                  <span className="text-xs font-bold text-primary bg-primary/10 px-1.5 py-0.5 rounded uppercase tracking-wider w-12 text-center shrink-0">{t.team}</span>
+                  <div className="flex-1 h-1.5 bg-secondary rounded-full overflow-hidden">
+                    <div className="h-full bg-primary rounded-full" style={{ width: `${maxWins ? (t.wins / maxWins) * 100 : 0}%` }} />
+                  </div>
+                  <span className="text-sm font-bold text-foreground w-8 text-right shrink-0">{t.wins}</span>
+                </div>
+              ))}
+              {summary.predictedWins.length > 10 && (
+                <button
+                  onClick={() => setShowAll(s => !s)}
+                  className="w-full text-xs text-muted-foreground/50 hover:text-muted-foreground py-2 transition-colors"
+                >
+                  {showAll ? "Show less" : `Show all ${summary.predictedWins.length} teams`}
+                </button>
+              )}
+            </div>
+          )}
+        </>
+      )}
+    </div>
+  );
+}
+
 // ── Main Account Page ──────────────────────────────────────────────────────────
 
 const BASE = "";
@@ -924,6 +1144,7 @@ export function Account() {
   const [, setLocation] = useLocation();
   const { data: adpResponse } = useAdpData();
   const { data: adpMeta } = useAdpMeta();
+  const [activeSection, setActiveSection] = useState<"overview" | "bestball" | "profiles" | "predictions">("overview");
   const [activeTab, setActiveTab] = useState<"exposure" | "stacks" | "history">("exposure");
   const [cloudDrafts, setCloudDrafts] = useState<LoadedDraft[]>([]);
   const [cloudLoading, setCloudLoading] = useState(false);
@@ -1036,6 +1257,13 @@ export function Account() {
     { id: "history" as const, label: "Drafts", icon: TrendingUp },
   ];
 
+  const SECTIONS = [
+    { id: "overview" as const, label: "Membership", icon: User },
+    { id: "bestball" as const, label: "Best Ball", icon: BarChart2 },
+    { id: "profiles" as const, label: "Draft Profiles", icon: ClipboardList },
+    { id: "predictions" as const, label: "Predictions", icon: Trophy },
+  ];
+
   return (
     <div className="min-h-screen bg-background flex flex-col selection:bg-primary/30">
       <Navbar />
@@ -1089,15 +1317,68 @@ export function Account() {
           </div>
         )}
 
-        {/* Profile (signed-in only) */}
-        {isSignedIn && <ProfileSection />}
+        {/* Section tabs */}
+        <div className="flex gap-1 p-1 glass-panel rounded-2xl overflow-x-auto" role="tablist" aria-label="Account sections">
+          {SECTIONS.map(section => {
+            const Icon = section.icon;
+            const isActive = activeSection === section.id;
+            return (
+              <button
+                key={section.id}
+                onClick={() => setActiveSection(section.id)}
+                role="tab"
+                aria-selected={isActive}
+                data-testid={`tab-section-${section.id}`}
+                className={`flex-1 flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl text-sm font-medium whitespace-nowrap transition-colors ${
+                  isActive
+                    ? "bg-primary/15 text-primary"
+                    : "text-muted-foreground hover:text-foreground hover:bg-secondary/40"
+                }`}
+              >
+                <Icon className="w-4 h-4" />
+                {section.label}
+              </button>
+            );
+          })}
+        </div>
 
-        {/* Plan & Billing (signed-in only) */}
-        {isSignedIn && <PlanBillingSection />}
+        {activeSection === "overview" && (
+          <>
+            {/* Profile (signed-in only) */}
+            {isSignedIn && <ProfileSection />}
 
-        {/* Admin inbox — visible only when ADMIN_USER_ID matches signed-in user */}
-        {isSignedIn && <AdminInbox />}
+            {/* Plan & Billing (signed-in only) */}
+            {isSignedIn && <PlanBillingSection />}
 
+            {/* Admin inbox — visible only when ADMIN_USER_ID matches signed-in user */}
+            {isSignedIn && <AdminInbox />}
+
+            {!isSignedIn && isLoaded && (
+              <div className="glass-panel rounded-2xl p-4 border border-primary/20 flex items-center gap-3">
+                <CloudUpload className="w-5 h-5 text-primary shrink-0" />
+                <div className="flex-1 min-w-0">
+                  <p className="text-sm font-semibold text-foreground">Sign in to manage your membership</p>
+                  <p className="text-xs text-muted-foreground/60">Create a free account to sync your drafts across devices.</p>
+                </div>
+              </div>
+            )}
+          </>
+        )}
+
+        {activeSection === "profiles" && (
+          <div className="glass-panel rounded-2xl p-4">
+            <DraftProfilesSection />
+          </div>
+        )}
+
+        {activeSection === "predictions" && (
+          <div className="glass-panel rounded-2xl p-4">
+            <PredictionsSection />
+          </div>
+        )}
+
+        {activeSection === "bestball" && (
+          <>
         {/* Not signed in nudge */}
         {!isSignedIn && isLoaded && (
           <div className="glass-panel rounded-2xl p-4 border border-primary/20 flex items-center gap-3">
@@ -1169,6 +1450,8 @@ export function Account() {
             )}
           </div>
         </div>
+          </>
+        )}
 
         {/* ADP freshness indicator — small, unobtrusive footer line. */}
         {adpMeta?.updatedAt && (

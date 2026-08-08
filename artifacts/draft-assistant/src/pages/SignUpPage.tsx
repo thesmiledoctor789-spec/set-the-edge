@@ -1,4 +1,5 @@
 import { SignUp } from "@clerk/react";
+import { authCardAppearance } from "@/App";
 import { founderWindowOpen, FounderBadge } from "@workspace/access";
 
 const basePath = import.meta.env.BASE_URL.replace(/\/$/, "");
@@ -21,6 +22,7 @@ export function SignUpPage() {
           </div>
         )}
         <SignUp
+          appearance={authCardAppearance}
           routing="path"
           path={`${basePath}/sign-up`}
           signInUrl={`${basePath}/sign-in`}

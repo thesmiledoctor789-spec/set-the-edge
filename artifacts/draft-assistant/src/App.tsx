@@ -62,9 +62,12 @@ const clerkAppearance = {
     fontFamily: "'Inter', sans-serif",
     borderRadius: "0.75rem",
   },
+  // NOTE: no width on the shared cardBox — the UserProfile modal needs its
+  // natural wide two-pane layout. Auth cards get their width via the
+  // signIn/signUp scoped appearances below.
   elements: {
     rootBox: "w-full flex justify-center",
-    cardBox: "bg-[#161719] rounded-2xl w-[440px] max-w-full overflow-hidden border border-[#252729]",
+    cardBox: "bg-[#161719] rounded-2xl max-w-full overflow-hidden border border-[#252729]",
     card: "!shadow-none !border-0 !bg-transparent !rounded-none",
     footer: "!shadow-none !border-0 !bg-transparent !rounded-none",
     headerTitle: "text-[#f5f5f5] font-bold",
@@ -88,6 +91,15 @@ const clerkAppearance = {
     otpCodeFieldInput: "bg-[#252729] border-[#333538] text-[#f5f5f5]",
     formFieldRow: "gap-3",
     main: "gap-4",
+  },
+};
+
+/** Extra appearance for the SignIn/SignUp pages only: constrain the auth card
+ *  to 440px. Passed per-component (Clerk merges it with the provider-level
+ *  appearance); the UserProfile modal keeps its natural wide layout. */
+export const authCardAppearance = {
+  elements: {
+    cardBox: "w-[440px]",
   },
 };
 
