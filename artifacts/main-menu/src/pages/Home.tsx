@@ -13,6 +13,15 @@ type Tool = {
 };
 
 const TOOLS: Tool[] = [
+  // Redraft is the flagship tool — always listed first (top of the grid on
+  // mobile, leading card on desktop).
+  {
+    name: "Redraft Draft Assistant",
+    description: "Season-long redraft guidance with live pick recommendations tuned for head-to-head and points leagues.",
+    icon: ClipboardList,
+    href: "/redraft/",
+    available: true,
+  },
   {
     name: "Best Ball Draft Assistant",
     description: "Live pick-by-pick advice powered by ~2M historical Underdog BBM teams. Get real advance-rate data after every pick.",
@@ -25,13 +34,6 @@ const TOOLS: Tool[] = [
     description: "Pick every 2026 NFL game week by week, build the standings live, play out the playoffs, and see how your season stacks up against Vegas win totals.",
     icon: Trophy,
     href: "/record-predictor/",
-    available: true,
-  },
-  {
-    name: "Redraft Draft Assistant",
-    description: "Season-long redraft guidance with live pick recommendations tuned for head-to-head and points leagues.",
-    icon: ClipboardList,
-    href: "/redraft/",
     available: true,
   },
   {
