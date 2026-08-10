@@ -157,7 +157,10 @@ export function DraftBoard({
 
   return (
     <div
-      className={`w-full h-full p-4 flex flex-col ${gap} animate-in fade-in zoom-in-95 duration-500 ${
+      // min-h-full (not h-full): when the recommendation panel expands on the
+      // user's pick, the room grows past the viewport and the page scrolls
+      // instead of crushing the player list / board columns.
+      className={`w-full min-h-full p-4 flex flex-col ${gap} animate-in fade-in zoom-in-95 duration-500 ${
         settings.largeText ? "text-[1.08rem]" : ""
       }`}
       data-testid="draft-room"
