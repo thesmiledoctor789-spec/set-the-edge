@@ -32,7 +32,7 @@ import {
   SkipForward,
   ChevronDown,
 } from "lucide-react";
-import { Maximize2, Minimize2, ExternalLink } from "lucide-react";
+import { Maximize2, Minimize2, ExternalLink, PanelRightOpen } from "lucide-react";
 import { useBoardBroadcast, openBoardPopout } from "@/lib/draft/boardChannel";
 
 interface DraftBoardProps {
@@ -67,6 +67,7 @@ export function DraftBoard({
   const [queueIds, setQueueIds] = useState<string[]>([]);
   const [draftTab, setDraftTab] = useState<"board" | "history">("board");
   const [boardFullscreen, setBoardFullscreen] = useState(false);
+  const [rostersCollapsed, setRostersCollapsed] = useState(false);
 
   // Stream draft state to any pop-out board windows.
   useBoardBroadcast(draft);
@@ -272,8 +273,12 @@ export function DraftBoard({
       {/* Main Board Area */}
       <div className={`flex-1 min-h-0 grid grid-cols-1 lg:grid-cols-12 ${gap}`}>
 
-        {/* Left Column: Draft Board (primary, roomy) */}
-        <div className="lg:col-span-5 h-full min-h-[400px] flex flex-col">
+        {/* Left Column: Draft Board (primary, roomy — grows when rosters collapse) */}
+        <div
+          className={`${
+            rostersCollapsed ? "lg:col-span-7" : "lg:col-span-5"
+          } h-full min-h-[400px] flex flex-col`}
+        >
           <div className="flex-1 min-h-[200px] flex flex-col">
             {/* Board | History tab switcher — Board is the primary view. */}
             <div className="flex items-center gap-1 mb-2 shrink-0">
@@ -338,7 +343,7 @@ export function DraftBoard({
         </div>
 
         {/* Middle Column: Players + Queue */}
-        <div className={`lg:col-span-3 h-full min-h-[400px] flex flex-col ${gap}`}>
+        <div className={`lg:col-span-4 h-full min-h-[400px] flex flex-col ${gap}`}>
           <KdstPicker
             draft={draft}
             isUserTurn={isUserTurn}
@@ -370,14 +375,32 @@ export function DraftBoard({
           </div>
         </div>
 
-        {/* Right Column: Team Rosters */}
-        <div className="lg:col-span-4 h-full min-h-[300px]">
-          <TeamRosters
-            teams={draft.teams}
-            leagueSettings={draft.leagueSettings}
-            currentTeamOnClock={draft.currentTeamOnClock}
-          />
-        </div>
+        {/* Right Column: Team Rosters (collapsible to free room for the board) */}
+        {rostersCollapsed ? (
+          <div className="lg:col-span-1 h-full min-h-0">
+            <button
+              type="button"
+              data-testid="rosters-expand"
+              onClick={() => setRostersCollapsed(false)}
+              title="Show teams"
+              className="w-full lg:h-full flex lg:flex-col items-center justify-center gap-2 rounded-xl border border-border/50 bg-background/60 py-2 lg:py-4 text-muted-foreground hover:text-foreground hover:bg-secondary/40 transition-colors glass-panel"
+            >
+              <PanelRightOpen className="w-4 h-4 shrink-0" />
+              <span className="text-[10px] font-bold uppercase tracking-wider lg:[writing-mode:vertical-rl]">
+                Teams
+              </span>
+            </button>
+          </div>
+        ) : (
+          <div className="lg:col-span-3 h-full min-h-[300px]">
+            <TeamRosters
+              teams={draft.teams}
+              leagueSettings={draft.leagueSettings}
+              currentTeamOnClock={draft.currentTeamOnClock}
+              onCollapse={() => setRostersCollapsed(true)}
+            />
+          </div>
+        )}
 
       </div>
 
@@ -412,7 +435,7 @@ export function DraftBoard({
             </button>
           </div>
           <div className="flex-1 min-h-0">
-            <DraftBoardGrid draft={draft} />
+            <DraftBoardGrid draft={draft} fill />
           </div>
         </div>
       )}

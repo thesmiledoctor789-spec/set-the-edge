@@ -7,6 +7,12 @@ import { useRoomSettings } from "@/lib/room/roomSettings";
 
 interface DraftBoardGridProps {
   draft: Draft;
+  /**
+   * Fullscreen/pop-out mode: team columns stretch to fill the available
+   * width (with a sane minimum so small screens still scroll) instead of
+   * using fixed cell widths.
+   */
+  fill?: boolean;
 }
 
 /** Position accent classes — mirrors the app-wide pos-* color conventions. */
@@ -47,7 +53,7 @@ function positionBorder(pos: string): string {
  * each team in one column while the layout helper reverses pick order on even
  * rounds.
  */
-export function DraftBoardGrid({ draft }: DraftBoardGridProps) {
+export function DraftBoardGrid({ draft, fill = false }: DraftBoardGridProps) {
   const settings = useRoomSettings();
   const compact = settings.compactMode;
 
@@ -130,7 +136,15 @@ export function DraftBoardGrid({ draft }: DraftBoardGridProps) {
   const isUserOnClock = picksUntilUser === 0;
 
   const cellPad = compact ? "p-1" : "p-1.5";
-  const cellW = compact ? "w-[92px]" : "w-[112px]";
+  // In fill mode, columns share the full width equally (min width keeps
+  // cells readable — narrow viewports fall back to horizontal scroll).
+  const cellW = fill
+    ? compact
+      ? "flex-1 min-w-[84px]"
+      : "flex-1 min-w-[100px]"
+    : compact
+      ? "shrink-0 w-[92px]"
+      : "shrink-0 w-[112px]";
   const cellH = compact ? "min-h-[46px]" : "min-h-[54px]";
 
   return (
@@ -171,7 +185,7 @@ export function DraftBoardGrid({ draft }: DraftBoardGridProps) {
               return (
                 <div
                   key={team.id}
-                  className={`shrink-0 ${cellW} ${cellPad} text-center border-r border-border/50 ${
+                  className={`${cellW} ${cellPad} text-center border-r border-border/50 ${
                     isUser ? "bg-primary/10" : ""
                   }`}
                 >
@@ -276,7 +290,7 @@ function Cell({
   cellPad,
   showAdp,
 }: CellProps) {
-  const base = `shrink-0 ${cellW} ${cellH} ${cellPad} border-r border-border/30 relative flex flex-col justify-center`;
+  const base = `${cellW} ${cellH} ${cellPad} border-r border-border/30 relative flex flex-col justify-center`;
   const userBg = isUserColumn ? "bg-primary/5" : "";
 
   // Current pick — strong highlight.

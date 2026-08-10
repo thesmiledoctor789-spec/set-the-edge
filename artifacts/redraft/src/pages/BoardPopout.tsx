@@ -31,7 +31,7 @@ export default function BoardPopout() {
       <main className="flex-1 min-h-0 p-4">
         {draft ? (
           <div className="h-full min-h-0">
-            <DraftBoardGrid draft={draft} />
+            <DraftBoardGrid draft={draft} fill />
           </div>
         ) : (
           <div className="flex h-full flex-col items-center justify-center gap-3 text-center">

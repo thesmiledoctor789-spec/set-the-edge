@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { PanelRightClose } from "lucide-react";
 import { Team } from "@/lib/draft/models";
 import { League } from "@/lib/league";
 import { assignRosterSlots } from "@/lib/room/rosterSlots";
@@ -18,6 +19,8 @@ interface TeamRostersProps {
   teams: Team[];
   leagueSettings: League;
   currentTeamOnClock: string | null;
+  /** When provided, shows a collapse control that hides the panel. */
+  onCollapse?: () => void;
 }
 
 const getPositionColor = (pos: string) => {
@@ -209,14 +212,27 @@ export function TeamRosters(props: TeamRostersProps) {
       <Tabs defaultValue="team" className="flex flex-col h-full">
         <div className="p-3 border-b border-border/50 bg-background/50 flex items-center justify-between gap-2">
           <h3 className="font-display font-bold text-lg">Teams</h3>
-          <TabsList className="h-8">
-            <TabsTrigger value="team" className="text-xs" data-testid="rosters-tab-team">
-              Team
-            </TabsTrigger>
-            <TabsTrigger value="all" className="text-xs" data-testid="rosters-tab-all">
-              All Teams
-            </TabsTrigger>
-          </TabsList>
+          <div className="flex items-center gap-1.5">
+            <TabsList className="h-8">
+              <TabsTrigger value="team" className="text-xs" data-testid="rosters-tab-team">
+                Team
+              </TabsTrigger>
+              <TabsTrigger value="all" className="text-xs" data-testid="rosters-tab-all">
+                All Teams
+              </TabsTrigger>
+            </TabsList>
+            {props.onCollapse && (
+              <button
+                type="button"
+                data-testid="rosters-collapse"
+                title="Collapse teams panel"
+                onClick={props.onCollapse}
+                className="p-1.5 rounded-lg border border-border/50 text-muted-foreground hover:text-foreground hover:bg-secondary/40 transition-colors"
+              >
+                <PanelRightClose className="w-3.5 h-3.5" />
+              </button>
+            )}
+          </div>
         </div>
         <ScrollArea className="flex-1 p-4 custom-scrollbar">
           <TabsContent value="team" className="mt-0">
