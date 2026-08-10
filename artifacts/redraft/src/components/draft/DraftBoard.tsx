@@ -3,6 +3,7 @@ import { Draft } from "@/lib/draft/models";
 import { computePlayerValues } from "@/lib/values/playerValueService";
 import { AvailablePlayers } from "./AvailablePlayers";
 import { DraftHistory } from "./DraftHistory";
+import { DraftBoardGrid } from "./DraftBoardGrid";
 import { TeamRosters } from "./TeamRosters";
 import { SimulatedPickDebug } from "@/lib/simulation/simulationEngine";
 import { SimulationDebugPanel } from "./SimulationDebugPanel";
@@ -62,6 +63,7 @@ export function DraftBoard({
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [compareId, setCompareId] = useState<string | null>(null);
   const [queueIds, setQueueIds] = useState<string[]>([]);
+  const [draftTab, setDraftTab] = useState<"board" | "history">("board");
 
   // Recommendation data (Forecast → Decision engines) — only computed when
   // the user is on the clock; presentation layer never calculates anything.
@@ -280,11 +282,46 @@ export function DraftBoard({
             canDraft={!draft.draftComplete}
             compact={settings.compactMode}
           />
-          <div className="flex-1 min-h-[200px]">
-            <DraftHistory
-              history={draft.draftHistory}
-              teamNames={Object.fromEntries(draft.teams.map(t => [t.id, t.name]))}
-            />
+          <div className="flex-1 min-h-[200px] flex flex-col">
+            {/* Board | History tab switcher — Board is the primary view. */}
+            <div className="flex items-center gap-1 mb-2 shrink-0">
+              <button
+                type="button"
+                data-testid="board-tab"
+                onClick={() => setDraftTab("board")}
+                className={`px-3 py-1 rounded-lg text-xs font-bold uppercase tracking-wider transition-colors border border-border/50 ${
+                  draftTab === "board"
+                    ? "bg-primary/15 text-primary"
+                    : "bg-background text-muted-foreground hover:text-foreground"
+                }`}
+              >
+                Board
+              </button>
+              <button
+                type="button"
+                data-testid="history-tab"
+                onClick={() => setDraftTab("history")}
+                className={`px-3 py-1 rounded-lg text-xs font-bold uppercase tracking-wider transition-colors border border-border/50 ${
+                  draftTab === "history"
+                    ? "bg-primary/15 text-primary"
+                    : "bg-background text-muted-foreground hover:text-foreground"
+                }`}
+              >
+                History
+              </button>
+            </div>
+            <div className="flex-1 min-h-0">
+              {draftTab === "board" ? (
+                <DraftBoardGrid draft={draft} />
+              ) : (
+                <DraftHistory
+                  history={draft.draftHistory}
+                  teamNames={Object.fromEntries(
+                    draft.teams.map((t) => [t.id, t.name]),
+                  )}
+                />
+              )}
+            </div>
           </div>
         </div>
 
