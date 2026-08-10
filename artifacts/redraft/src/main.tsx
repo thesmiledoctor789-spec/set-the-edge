@@ -11,6 +11,7 @@ import DraftForecastLab from "./pages/DraftForecastLab";
 import DecisionLab from "./pages/DecisionLab";
 import DraftProfilePage from "./pages/DraftProfilePage";
 import AdminMarketData from "./pages/AdminMarketData";
+import BoardPopout from "./pages/BoardPopout";
 import { AppProviders } from "./providers/AppProviders";
 import "./index.css";
 
@@ -30,6 +31,8 @@ createRoot(document.getElementById("root")!).render(
           <Route path="/decisions" component={DecisionLab} />
           {/* User Draft Profile — rankings, tiers, favorites, fades. */}
           <Route path="/profile" component={DraftProfilePage} />
+          {/* Pop-out draft board — read-only live view for a second window. */}
+          <Route path="/board" component={BoardPopout} />
           {/* Developer/admin-only market data importer — dev builds only. */}
           {import.meta.env.DEV && (
             <Route path="/admin/market" component={AdminMarketData} />

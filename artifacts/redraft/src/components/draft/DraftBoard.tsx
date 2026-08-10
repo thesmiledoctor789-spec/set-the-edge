@@ -32,6 +32,8 @@ import {
   SkipForward,
   ChevronDown,
 } from "lucide-react";
+import { Maximize2, Minimize2, ExternalLink } from "lucide-react";
+import { useBoardBroadcast, openBoardPopout } from "@/lib/draft/boardChannel";
 
 interface DraftBoardProps {
   draft: Draft;
@@ -64,6 +66,27 @@ export function DraftBoard({
   const [compareId, setCompareId] = useState<string | null>(null);
   const [queueIds, setQueueIds] = useState<string[]>([]);
   const [draftTab, setDraftTab] = useState<"board" | "history">("board");
+  const [boardFullscreen, setBoardFullscreen] = useState(false);
+
+  // Stream draft state to any pop-out board windows.
+  useBoardBroadcast(draft);
+
+  // Escape exits the fullscreen board.
+  useEffect(() => {
+    if (!boardFullscreen) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      // Defer to higher-priority overlays: if a Radix dialog/popover/select is
+      // open above the fullscreen board, let Escape close that one instead.
+      const higherOverlay = document.querySelector(
+        '[role="dialog"][data-state="open"]:not([data-testid="board-fullscreen-overlay"]), [data-radix-popper-content-wrapper]',
+      );
+      if (higherOverlay) return;
+      setBoardFullscreen(false);
+    };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [boardFullscreen]);
 
   // Recommendation data (Forecast → Decision engines) — only computed when
   // the user is on the clock; presentation layer never calculates anything.
@@ -249,39 +272,8 @@ export function DraftBoard({
       {/* Main Board Area */}
       <div className={`flex-1 min-h-0 grid grid-cols-1 lg:grid-cols-12 ${gap}`}>
 
-        {/* Left Column: Available Players */}
-        <div className="lg:col-span-5 h-full min-h-[400px]">
-          <AvailablePlayers
-            players={draft.availablePlayers}
-            values={playerValues}
-            evaluations={evaluationById}
-            profile={profile}
-            showDecisionScore={settings.showDecisionScore}
-            compact={settings.compactMode}
-            queuedIds={new Set(queueIds)}
-            onToggleQueue={toggleQueue}
-            onSelectPlayer={setSelectedId}
-            onDraft={onDraftPlayer}
-            disabled={draft.draftComplete}
-          />
-        </div>
-
-        {/* Middle Column: Queue + Draft History */}
-        <div className={`lg:col-span-3 h-full min-h-[300px] flex flex-col ${gap}`}>
-          <KdstPicker
-            draft={draft}
-            isUserTurn={isUserTurn}
-            onDraftPlaceholder={onDraftPlaceholder}
-          />
-          <DraftQueue
-            entries={queueEntries}
-            onReorder={setQueueIds}
-            onRemove={(id) => setQueueIds((ids) => ids.filter((x) => x !== id))}
-            onDraft={onDraftPlayer}
-            onSelectPlayer={setSelectedId}
-            canDraft={!draft.draftComplete}
-            compact={settings.compactMode}
-          />
+        {/* Left Column: Draft Board (primary, roomy) */}
+        <div className="lg:col-span-5 h-full min-h-[400px] flex flex-col">
           <div className="flex-1 min-h-[200px] flex flex-col">
             {/* Board | History tab switcher — Board is the primary view. */}
             <div className="flex items-center gap-1 mb-2 shrink-0">
@@ -309,6 +301,26 @@ export function DraftBoard({
               >
                 History
               </button>
+              <div className="ml-auto flex items-center gap-1">
+                <button
+                  type="button"
+                  data-testid="board-fullscreen"
+                  title="Fullscreen board"
+                  onClick={() => setBoardFullscreen(true)}
+                  className="p-1.5 rounded-lg border border-border/50 text-muted-foreground hover:text-foreground hover:bg-secondary/40 transition-colors"
+                >
+                  <Maximize2 className="w-3.5 h-3.5" />
+                </button>
+                <button
+                  type="button"
+                  data-testid="board-popout"
+                  title="Pop out board into a new window"
+                  onClick={openBoardPopout}
+                  className="p-1.5 rounded-lg border border-border/50 text-muted-foreground hover:text-foreground hover:bg-secondary/40 transition-colors"
+                >
+                  <ExternalLink className="w-3.5 h-3.5" />
+                </button>
+              </div>
             </div>
             <div className="flex-1 min-h-0">
               {draftTab === "board" ? (
@@ -325,6 +337,39 @@ export function DraftBoard({
           </div>
         </div>
 
+        {/* Middle Column: Players + Queue */}
+        <div className={`lg:col-span-3 h-full min-h-[400px] flex flex-col ${gap}`}>
+          <KdstPicker
+            draft={draft}
+            isUserTurn={isUserTurn}
+            onDraftPlaceholder={onDraftPlaceholder}
+          />
+          <DraftQueue
+            entries={queueEntries}
+            onReorder={setQueueIds}
+            onRemove={(id) => setQueueIds((ids) => ids.filter((x) => x !== id))}
+            onDraft={onDraftPlayer}
+            onSelectPlayer={setSelectedId}
+            canDraft={!draft.draftComplete}
+            compact={settings.compactMode}
+          />
+          <div className="flex-1 min-h-[250px]">
+            <AvailablePlayers
+              players={draft.availablePlayers}
+              values={playerValues}
+              evaluations={evaluationById}
+              profile={profile}
+              showDecisionScore={settings.showDecisionScore}
+              compact={settings.compactMode}
+              queuedIds={new Set(queueIds)}
+              onToggleQueue={toggleQueue}
+              onSelectPlayer={setSelectedId}
+              onDraft={onDraftPlayer}
+              disabled={draft.draftComplete}
+            />
+          </div>
+        </div>
+
         {/* Right Column: Team Rosters */}
         <div className="lg:col-span-4 h-full min-h-[300px]">
           <TeamRosters
@@ -335,6 +380,42 @@ export function DraftBoard({
         </div>
 
       </div>
+
+      {/* Fullscreen board overlay */}
+      {boardFullscreen && (
+        <div
+          className="fixed inset-0 z-[90] bg-background flex flex-col p-4 gap-3"
+          data-testid="board-fullscreen-overlay"
+          // role=dialog + data-state=open makes the existing global-hotkey
+          // overlay gate (AvailablePlayers) treat this like any Radix overlay,
+          // so Enter/arrows can't draft players behind the fullscreen board.
+          role="dialog"
+          data-state="open"
+          aria-label="Fullscreen draft board"
+        >
+          <div className="flex items-center gap-3 shrink-0">
+            <span className="text-xs text-muted-foreground uppercase tracking-wider font-bold">
+              Draft Board
+            </span>
+            <span className="text-sm text-muted-foreground">
+              {draft.draftComplete
+                ? "Draft complete"
+                : `Round ${draft.currentRound} • Pick ${draft.currentPick}`}
+            </span>
+            <button
+              type="button"
+              data-testid="board-fullscreen-close"
+              onClick={() => setBoardFullscreen(false)}
+              className="ml-auto flex items-center gap-1.5 rounded-lg border border-border/50 px-3 py-1.5 text-xs font-bold uppercase tracking-wider text-muted-foreground hover:text-foreground hover:bg-secondary/40 transition-colors"
+            >
+              <Minimize2 className="w-3.5 h-3.5" /> Exit fullscreen
+            </button>
+          </div>
+          <div className="flex-1 min-h-0">
+            <DraftBoardGrid draft={draft} />
+          </div>
+        </div>
+      )}
 
       {/* Developer Debug (advanced, collapsed) */}
       <Collapsible>
