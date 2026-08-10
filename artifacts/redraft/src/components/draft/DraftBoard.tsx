@@ -273,8 +273,15 @@ export function DraftBoard({
         />
       )}
 
-      {/* Main Board Area */}
-      <div className={`flex-1 min-h-0 grid grid-cols-1 lg:grid-cols-12 ${gap}`}>
+      {/* Main Board Area.
+          Desktop: a viewport-based height keeps each column internally
+          scrollable (players list, board, rosters keep their own scroll
+          wheels) while the page itself can still scroll when the
+          recommendation panel expands on the user's pick — best of both.
+          Mobile: columns stack and size to content; the page scrolls. */}
+      <div
+        className={`flex-1 min-h-0 grid grid-cols-1 lg:grid-cols-12 lg:h-[calc(100dvh-16rem)] lg:min-h-[520px] lg:flex-none ${gap}`}
+      >
 
         {/* Left Column: Draft Board (primary, roomy — grows when rosters collapse) */}
         <div
