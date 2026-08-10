@@ -14,8 +14,11 @@ interface FeedbackItem {
   screenshot_url: string | null;
   submitted_at: string;
   reviewed: boolean;
+  reply_message: string | null;
+  replied_at: string | null;
   first_name: string | null;
   last_name: string | null;
+  user_email: string | null;
 }
 
 const CATEGORY_STYLES: Record<string, string> = {
@@ -71,6 +74,10 @@ export function AdminFeedback() {
     "unreviewed",
   );
   const [shot, setShot] = useState<{ id: number; url: string } | null>(null);
+  const [replyTo, setReplyTo] = useState<FeedbackItem | null>(null);
+  const [replyText, setReplyText] = useState("");
+  const [replySending, setReplySending] = useState(false);
+  const [replyError, setReplyError] = useState<string | null>(null);
 
   async function api(path: string, init?: RequestInit) {
     const token = await getToken();
@@ -113,6 +120,31 @@ export function AdminFeedback() {
       setItems((prev) =>
         prev.map((f) => (f.id === item.id ? { ...f, reviewed: item.reviewed } : f)),
       );
+    }
+  }
+
+  async function sendReply() {
+    if (!replyTo || !replyText.trim() || replySending) return;
+    setReplySending(true);
+    setReplyError(null);
+    try {
+      const body = await api(`/${replyTo.id}/reply`, {
+        method: "POST",
+        body: JSON.stringify({ message: replyText.trim() }),
+      });
+      setItems((prev) =>
+        prev.map((f) =>
+          f.id === replyTo.id
+            ? { ...f, reply_message: replyText.trim(), replied_at: body.replied_at ?? new Date().toISOString() }
+            : f,
+        ),
+      );
+      setReplyTo(null);
+      setReplyText("");
+    } catch (e: any) {
+      if (e.message !== "Forbidden") setReplyError(e.message);
+    } finally {
+      setReplySending(false);
     }
   }
 
@@ -282,9 +314,30 @@ export function AdminFeedback() {
                     <span className="text-muted-foreground/50">{"★".repeat(5 - f.rating)}</span>
                   </span>
                 )}
+                {f.replied_at && (
+                  <span
+                    className="rounded-full bg-emerald-500/15 px-2.5 py-0.5 text-xs font-semibold text-emerald-400"
+                    title={f.reply_message ?? undefined}
+                  >
+                    Replied {new Date(f.replied_at).toLocaleDateString()}
+                  </span>
+                )}
                 <span className="ml-auto text-xs text-muted-foreground">
                   {new Date(f.submitted_at).toLocaleString()}
                 </span>
+                {(f.email || f.user_email) && (
+                  <button
+                    data-testid={`feedback-reply-${f.id}`}
+                    onClick={() => {
+                      setReplyTo(f);
+                      setReplyText("");
+                      setReplyError(null);
+                    }}
+                    className="rounded-lg border border-primary/50 px-3 py-1.5 text-xs font-semibold text-primary transition-colors hover:bg-primary/10"
+                  >
+                    {f.replied_at ? "Reply again" : "Reply"}
+                  </button>
+                )}
                 <button
                   onClick={() => toggleReviewed(f)}
                   className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors ${
@@ -318,6 +371,71 @@ export function AdminFeedback() {
           );
         })}
       </div>
+
+      {replyTo && (
+        <div className="fixed inset-0 z-[100] flex items-center justify-center p-4">
+          <div
+            className="absolute inset-0 bg-black/80"
+            onClick={() => !replySending && setReplyTo(null)}
+          />
+          <div
+            className="relative w-full max-w-lg rounded-2xl border border-border/60 bg-background p-6 shadow-2xl"
+            data-testid="feedback-reply-dialog"
+          >
+            <h3 className="font-display text-lg font-bold text-foreground">Reply to feedback</h3>
+            <p className="mt-1 text-xs text-muted-foreground">
+              Sends an email titled “DraftIQu Feedback” to{" "}
+              <span className="font-semibold text-foreground">{replyTo.email || replyTo.user_email}</span>
+            </p>
+
+            <div className="mt-4 max-h-24 overflow-y-auto rounded-lg border border-border/40 bg-secondary/20 p-3">
+              <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Their feedback</p>
+              <p className="mt-1 whitespace-pre-wrap text-xs text-muted-foreground">{replyTo.message}</p>
+            </div>
+
+            <div className="mt-4 rounded-lg border border-border/40 bg-secondary/20 p-3">
+              <p className="text-xs text-muted-foreground italic">
+                Every reply opens with: “Thank you for the feedback! DraftIQu can only get better from
+                people like you leaving real, actionable feedback.”
+              </p>
+            </div>
+
+            <label className="mt-4 block text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+              Your message
+            </label>
+            <textarea
+              value={replyText}
+              onChange={(e) => setReplyText(e.target.value)}
+              rows={5}
+              maxLength={5000}
+              autoFocus
+              placeholder="e.g. Great catch — this has been fixed and is live now."
+              data-testid="feedback-reply-text"
+              className="mt-1 w-full resize-y rounded-lg border border-border/60 bg-background px-3 py-2 text-sm text-foreground outline-none focus:border-primary"
+            />
+
+            {replyError && <p className="mt-2 text-sm text-red-500">{replyError}</p>}
+
+            <div className="mt-4 flex justify-end gap-2">
+              <button
+                onClick={() => setReplyTo(null)}
+                disabled={replySending}
+                className="rounded-lg border border-border/60 px-4 py-2 text-sm font-semibold text-muted-foreground transition-colors hover:bg-secondary/40"
+              >
+                Cancel
+              </button>
+              <button
+                onClick={sendReply}
+                disabled={replySending || !replyText.trim()}
+                data-testid="feedback-reply-send"
+                className="rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-background transition-colors hover:bg-primary/90 disabled:opacity-50"
+              >
+                {replySending ? "Sending…" : "Send email"}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {shot && (
         <div

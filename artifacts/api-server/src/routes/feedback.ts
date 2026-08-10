@@ -8,6 +8,7 @@ import {
   objectStorageClient,
 } from "../lib/objectStorage";
 import { ensureUser } from "../lib/entitlements";
+import { getEmailProvider } from "../lib/email/provider";
 
 const pool = new Pool({ connectionString: process.env.DATABASE_URL });
 const router = Router();
@@ -265,7 +266,8 @@ router.get("/", requireAuth, requireAdmin, async (_req, res) => {
     const { rows } = await pool.query(
       `SELECT f.id, f.clerk_user_id, f.email, f.message, f.rating, f.category,
               f.page, f.browser, f.app_version, f.screenshot_url, f.submitted_at,
-              f.reviewed, u.first_name, u.last_name
+              f.reviewed, f.reply_message, f.replied_at,
+              u.first_name, u.last_name, u.email AS user_email
        FROM feedback f
        LEFT JOIN users u ON u.clerk_user_id = f.clerk_user_id
        ORDER BY f.submitted_at DESC`
@@ -298,6 +300,94 @@ router.patch("/:id", requireAuth, requireAdmin, async (req, res) => {
   } catch (err) {
     console.error("[feedback] PATCH error:", err);
     return res.status(500).json({ error: "Failed to update feedback" });
+  }
+});
+
+// ── Admin reply emails ──────────────────────────────────────────────────────
+
+const REPLY_INTRO =
+  "Thank you for the feedback! DraftIQu can only get better from people like you leaving real, actionable feedback.";
+
+function escapeHtml(s: string): string {
+  return s
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
+function replyEmailHtml(replyMessage: string, originalMessage: string): string {
+  const reply = escapeHtml(replyMessage).replace(/\n/g, "<br/>");
+  const original = escapeHtml(originalMessage).replace(/\n/g, "<br/>");
+  return `<!DOCTYPE html>
+<html>
+  <body style="margin:0;padding:0;background-color:#0d0f12;font-family:Arial,Helvetica,sans-serif;">
+    <div style="max-width:560px;margin:0 auto;padding:32px 24px;">
+      <p style="color:#f5b942;font-size:13px;font-weight:bold;letter-spacing:2px;text-transform:uppercase;margin:0 0 16px;">DraftIQu</p>
+      <p style="color:#e8eaed;font-size:15px;line-height:1.6;margin:0 0 20px;">${escapeHtml(REPLY_INTRO)}</p>
+      <div style="background-color:#16191e;border:1px solid #2a2e35;border-radius:12px;padding:20px;margin:0 0 20px;">
+        <p style="color:#9aa0a6;font-size:11px;font-weight:bold;letter-spacing:1.5px;text-transform:uppercase;margin:0 0 10px;">From the DraftIQu team</p>
+        <p style="color:#e8eaed;font-size:15px;line-height:1.6;margin:0;">${reply}</p>
+      </div>
+      <div style="border-left:3px solid #2a2e35;padding:4px 0 4px 14px;margin:0 0 24px;">
+        <p style="color:#9aa0a6;font-size:11px;font-weight:bold;letter-spacing:1.5px;text-transform:uppercase;margin:0 0 6px;">Your feedback</p>
+        <p style="color:#9aa0a6;font-size:13px;line-height:1.5;margin:0;">${original}</p>
+      </div>
+      <p style="color:#5f6368;font-size:12px;margin:0;">— The DraftIQu team</p>
+    </div>
+  </body>
+</html>`;
+}
+
+// POST /api/feedback/:id/reply — email a response to the user who left the
+// feedback (admin only). Subject is fixed; every email leads with the
+// standard thank-you line, followed by the admin's message.
+router.post("/:id/reply", requireAuth, requireAdmin, async (req, res) => {
+  try {
+    const id = Number(req.params.id);
+    if (!Number.isInteger(id) || id <= 0) {
+      return res.status(400).json({ error: "Invalid feedback id" });
+    }
+    const { message } = req.body ?? {};
+    if (typeof message !== "string" || message.trim().length === 0) {
+      return res.status(400).json({ error: "Reply message is required" });
+    }
+    const replyMessage = message.trim().slice(0, 5000);
+
+    const { rows } = await pool.query(
+      `SELECT f.id, f.email, f.message, f.replied_at, u.email AS user_email
+       FROM feedback f
+       LEFT JOIN users u ON u.clerk_user_id = f.clerk_user_id
+       WHERE f.id = $1`,
+      [id]
+    );
+    const fb = rows[0];
+    if (!fb) return res.status(404).json({ error: "Feedback not found" });
+    const to = fb.email || fb.user_email;
+    if (!to) {
+      return res.status(400).json({ error: "This feedback was left anonymously — no email to reply to" });
+    }
+
+    const result = await getEmailProvider().send({
+      to,
+      subject: "DraftIQu Feedback",
+      html: replyEmailHtml(replyMessage, fb.message),
+    });
+    if (!result.ok) {
+      console.error("[feedback] reply email failed:", result.error);
+      return res.status(502).json({ error: result.error || "Failed to send reply email" });
+    }
+
+    const { rows: updated } = await pool.query(
+      `UPDATE feedback SET reply_message = $1, replied_at = NOW() WHERE id = $2
+       RETURNING replied_at`,
+      [replyMessage, id]
+    );
+    return res.json({ ok: true, replied_at: updated[0]?.replied_at ?? null });
+  } catch (err) {
+    console.error("[feedback] reply error:", err);
+    return res.status(500).json({ error: "Failed to send reply" });
   }
 });
 

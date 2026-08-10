@@ -58,6 +58,8 @@ export async function initAppDb(): Promise<void> {
       ALTER TABLE feedback ALTER COLUMN clerk_user_id DROP NOT NULL;
       ALTER TABLE feedback ADD COLUMN IF NOT EXISTS screenshot_url TEXT;
       ALTER TABLE feedback ADD COLUMN IF NOT EXISTS reviewed BOOLEAN NOT NULL DEFAULT FALSE;
+      ALTER TABLE feedback ADD COLUMN IF NOT EXISTS reply_message TEXT;
+      ALTER TABLE feedback ADD COLUMN IF NOT EXISTS replied_at TIMESTAMPTZ;
 
       CREATE TABLE IF NOT EXISTS email_campaigns (
         id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
