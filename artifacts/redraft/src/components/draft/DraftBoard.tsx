@@ -10,6 +10,8 @@ import { RecommendationPanel } from "./RecommendationPanel";
 import { PlayerDetailPanel } from "./PlayerDetailPanel";
 import { ComparePlayersDialog } from "./ComparePlayersDialog";
 import { DraftQueue } from "./DraftQueue";
+import { KdstPicker } from "./KdstPicker";
+import { DraftGradeCard } from "./DraftGradeCard";
 import { RoomSettingsMenu } from "./RoomSettingsMenu";
 import { useRecommendations } from "./useRecommendations";
 import { useRoomSettings } from "@/lib/room/roomSettings";
@@ -33,6 +35,7 @@ import {
 interface DraftBoardProps {
   draft: Draft;
   onDraftPlayer: (playerId: string) => void;
+  onDraftPlaceholder: (info: { name: string; position: string }) => void;
   onUndoPick: () => void;
   onSimulateNextPick: () => void;
   onSimulateUntilMyPick: () => void;
@@ -43,6 +46,7 @@ interface DraftBoardProps {
 export function DraftBoard({
   draft,
   onDraftPlayer,
+  onDraftPlaceholder,
   onUndoPick,
   onSimulateNextPick,
   onSimulateUntilMyPick,
@@ -224,6 +228,9 @@ export function DraftBoard({
         </div>
       </div>
 
+      {/* Post-draft report card */}
+      {draft.draftComplete && <DraftGradeCard draft={draft} />}
+
       {/* Recommendation Panel (above Available Players) */}
       {!draft.draftComplete && (
         <RecommendationPanel
@@ -259,6 +266,11 @@ export function DraftBoard({
 
         {/* Middle Column: Queue + Draft History */}
         <div className={`lg:col-span-3 h-full min-h-[300px] flex flex-col ${gap}`}>
+          <KdstPicker
+            draft={draft}
+            isUserTurn={isUserTurn}
+            onDraftPlaceholder={onDraftPlaceholder}
+          />
           <DraftQueue
             entries={queueEntries}
             onReorder={setQueueIds}

@@ -20,6 +20,10 @@ export const leagueFormSchema = z.object({
   wrSlots: z.coerce.number().int().min(0),
   teSlots: z.coerce.number().int().min(0),
   flexSlots: z.coerce.number().int().min(0),
+  /** Kicker starting slots. Old saved leagues without this field default to 0. */
+  kSlots: z.coerce.number().int().min(0).max(2).catch(0).default(0),
+  /** Team defense (D/ST) starting slots. Old saved leagues default to 0. */
+  defSlots: z.coerce.number().int().min(0).max(2).catch(0).default(0),
   superflex: z.boolean(),
   benchSpots: z.coerce.number().int().min(0),
   passingTds: z.coerce.number(),
@@ -48,6 +52,8 @@ export const defaultLeague: League = {
   wrSlots: 2,
   teSlots: 1,
   flexSlots: 1,
+  kSlots: 0,
+  defSlots: 0,
   superflex: false,
   benchSpots: 6,
   passingTds: 4,

@@ -21,11 +21,17 @@ import { LeagueProviderGrid, Provider } from "@/components/league/LeagueProvider
 import { LeagueSetupForm } from "@/components/league/LeagueSetupForm";
 import { LeagueSummary } from "@/components/league/LeagueSummary";
 import { League } from "@/lib/league";
-import { createDraft, draftPlayer, undoLastPick } from "@/lib/draft/engine";
+import {
+  createDraft,
+  draftPlaceholder,
+  draftPlayer,
+  undoLastPick,
+} from "@/lib/draft/engine";
 import {
   SimulatedPickDebug,
   simulateNextPick,
 } from "@/lib/simulation/simulationEngine";
+import { chooseKdstPlaceholder } from "@/lib/simulation/kdstSimulation";
 import {
   buildPlayerPool,
   formatFromLeague,
@@ -590,6 +596,13 @@ function App() {
           current.availablePlayers.length > 0 &&
           shouldContinue(current)
         ) {
+          // Sim teams fill K/DST slots via placeholder picks in the final
+          // rounds — the recommendation engine stays QB/RB/WR/TE-only.
+          const kdst = chooseKdstPlaceholder(current);
+          if (kdst) {
+            current = draftPlaceholder(current, kdst);
+            continue;
+          }
           const { playerId, debug } = simulateNextPick(current);
           current = draftPlayer(current, playerId);
           entries.push(debug);
@@ -626,6 +639,18 @@ function App() {
       if (!prev) return prev;
       try {
         return draftPlayer(prev, playerId);
+      } catch (e) {
+        console.error(e);
+        return prev;
+      }
+    });
+  };
+
+  const handleDraftPlaceholder = (info: { name: string; position: string }) => {
+    setDraft((prev) => {
+      if (!prev) return prev;
+      try {
+        return draftPlaceholder(prev, info);
       } catch (e) {
         console.error(e);
         return prev;
@@ -694,6 +719,7 @@ function App() {
           <DraftBoard 
             draft={draft} 
             onDraftPlayer={handleDraftPlayer} 
+            onDraftPlaceholder={handleDraftPlaceholder}
             onUndoPick={handleUndoPick} 
             onSimulateNextPick={handleSimulateNextPick}
             onSimulateUntilMyPick={handleSimulateUntilMyPick}

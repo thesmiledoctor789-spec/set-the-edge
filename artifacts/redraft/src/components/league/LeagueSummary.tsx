@@ -14,7 +14,9 @@ export function LeagueSummary({ league, onReset }: LeagueSummaryProps) {
     league.rbSlots + 
     league.wrSlots + 
     league.teSlots + 
-    league.flexSlots; // Superflex changes flex eligibility (QB allowed); it does not add a slot.
+    league.flexSlots +
+    league.kSlots +
+    league.defSlots; // Superflex changes flex eligibility (QB allowed); it does not add a slot.
   
   const totalRosterSize = activeRosterSize + league.benchSpots;
 
@@ -92,6 +94,16 @@ export function LeagueSummary({ league, onReset }: LeagueSummaryProps) {
               {league.flexSlots > 0 && (
                 <div className="flex items-center gap-1.5 bg-background border border-border rounded-md px-2.5 py-1 text-sm font-semibold">
                   <span className="text-muted-foreground">{league.flexSlots}</span> FLEX
+                </div>
+              )}
+              {league.kSlots > 0 && (
+                <div className="flex items-center gap-1.5 bg-background border border-border rounded-md px-2.5 py-1 text-sm font-semibold">
+                  <span className="text-muted-foreground">{league.kSlots}</span> K
+                </div>
+              )}
+              {league.defSlots > 0 && (
+                <div className="flex items-center gap-1.5 bg-background border border-border rounded-md px-2.5 py-1 text-sm font-semibold">
+                  <span className="text-muted-foreground">{league.defSlots}</span> DST
                 </div>
               )}
               {league.superflex && (

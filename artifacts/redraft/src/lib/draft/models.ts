@@ -89,6 +89,8 @@ export function rosterSpotsPerTeam(league: League): number {
     league.wrSlots +
     league.teSlots +
     league.flexSlots +
+    league.kSlots +
+    league.defSlots +
     (league.superflex ? 1 : 0) +
     league.benchSpots
   );

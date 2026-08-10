@@ -47,6 +47,7 @@ import {
   useActiveLeagueId,
   useSavedLeagues,
 } from "@/lib/league/leagueStore";
+import { ImportRankingsCsvDialog } from "@/components/profile/ImportRankingsCsvDialog";
 import { ProjectionOverridesView } from "@/components/profile/ProjectionOverridesView";
 import { TierListView } from "@/components/profile/TierListView";
 import { Button } from "@/components/ui/button";
@@ -112,6 +113,20 @@ export default function DraftProfilePage() {
     const currentIds = ordered.players.map((p) => p.playerId);
     const next = moveInRanking(currentIds, dragId, targetId);
     setRanking(next, MOCK_PLAYERS);
+  };
+
+  // CSV import: the named players go first in CSV order; every remaining
+  // player follows in its current (stored/consensus) order. completeRanking
+  // fills the tail deterministically, then setRanking persists the full order
+  // and derives rankOverride — identical to a manual reorder.
+  const handleImportCsvRankings = (importedIds: string[]) => {
+    // Imported players lead in CSV order; every player NOT named in the CSV
+    // keeps its position from the profile's CURRENT reconciled order (manual
+    // edits included) — a partial CSV must not reset unrelated rankings.
+    const current = completeRanking(profile.rankings, MOCK_PLAYERS);
+    const imported = new Set(importedIds);
+    const full = [...importedIds, ...current.filter((id) => !imported.has(id))];
+    setRanking(full, MOCK_PLAYERS);
   };
 
   return (
@@ -374,6 +389,7 @@ export default function DraftProfilePage() {
               {overrideCount} player{overrideCount === 1 ? "" : "s"} with
               preferences
             </span>
+            <ImportRankingsCsvDialog onApply={handleImportCsvRankings} />
             <Button
               variant="ghost"
               size="sm"

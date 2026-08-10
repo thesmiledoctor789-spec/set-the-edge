@@ -5,7 +5,16 @@
 import type { Player } from "@/lib/draft/models";
 import type { League } from "@/lib/league";
 
-export type SlotKind = "QB" | "RB" | "WR" | "TE" | "FLX" | "SFLX" | "BN";
+export type SlotKind =
+  | "QB"
+  | "RB"
+  | "WR"
+  | "TE"
+  | "FLX"
+  | "SFLX"
+  | "K"
+  | "DST"
+  | "BN";
 
 export interface RosterSlot {
   /** Display label, e.g. "QB", "RB", "FLX", "BN". */
@@ -17,6 +26,13 @@ export interface RosterSlot {
 
 const FLEX_ELIGIBLE = new Set(["RB", "WR", "TE"]);
 const SUPERFLEX_ELIGIBLE = new Set(["QB", "RB", "WR", "TE"]);
+
+/** Fold D/ST aliases (DEF, D/ST) onto the "DST" slot label. */
+function normalizePosition(position: string): string {
+  const pos = position.toUpperCase();
+  if (pos === "DEF" || pos === "D/ST") return "DST";
+  return pos;
+}
 
 /**
  * Assign a roster (in draft order) to starting slots, then bench.
@@ -39,10 +55,12 @@ export function assignRosterSlots(
   add("TE", league.teSlots);
   add("FLX", league.flexSlots);
   if (league.superflex) add("SFLX", 1);
+  add("K", league.kSlots);
+  add("DST", league.defSlots);
 
   const bench: RosterSlot[] = [];
   for (const player of roster) {
-    const pos = player.position.toUpperCase();
+    const pos = normalizePosition(player.position);
     const slot =
       starters.find((s) => !s.player && s.label === pos) ??
       starters.find(

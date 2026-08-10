@@ -21,7 +21,14 @@ interface MockDraftPanelProps {
 function starterSlots(superflex: boolean): number {
   const d = defaultLeague;
   return (
-    d.qbSlots + d.rbSlots + d.wrSlots + d.teSlots + d.flexSlots + (superflex ? 1 : 0)
+    d.qbSlots +
+    d.rbSlots +
+    d.wrSlots +
+    d.teSlots +
+    d.flexSlots +
+    d.kSlots +
+    d.defSlots +
+    (superflex ? 1 : 0)
   );
 }
 

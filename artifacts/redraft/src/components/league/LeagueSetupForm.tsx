@@ -144,7 +144,7 @@ export function LeagueSetupForm({ onSubmit }: LeagueSetupFormProps) {
             <CardDescription>Number of active slots per position</CardDescription>
           </CardHeader>
           <CardContent className="space-y-6">
-            <div className="grid grid-cols-2 sm:grid-cols-5 gap-4">
+            <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-4">
               <FormField
                 control={form.control}
                 name="qbSlots"
@@ -201,6 +201,30 @@ export function LeagueSetupForm({ onSubmit }: LeagueSetupFormProps) {
                     <FormLabel className="text-muted-foreground text-xs font-bold uppercase tracking-wider">Flex</FormLabel>
                     <FormControl>
                       <Input type="number" min={0} {...field} className="text-center text-lg font-display" />
+                    </FormControl>
+                  </FormItem>
+                )}
+              />
+              <FormField
+                control={form.control}
+                name="kSlots"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel className="text-muted-foreground text-xs font-bold uppercase tracking-wider">K</FormLabel>
+                    <FormControl>
+                      <Input type="number" min={0} max={2} {...field} className="text-center text-lg font-display" />
+                    </FormControl>
+                  </FormItem>
+                )}
+              />
+              <FormField
+                control={form.control}
+                name="defSlots"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel className="text-muted-foreground text-xs font-bold uppercase tracking-wider">DST</FormLabel>
+                    <FormControl>
+                      <Input type="number" min={0} max={2} {...field} className="text-center text-lg font-display" />
                     </FormControl>
                   </FormItem>
                 )}
