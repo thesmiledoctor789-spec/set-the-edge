@@ -119,6 +119,8 @@ function makeSleeperMockResult(): LiveImportResult {
         teSlots: 1,
         flexSlots: 1,
         superflex: false,
+        kSlots: 0,
+        defSlots: 0,
         benchSpots: 6,
       },
       scoringSettings: {
@@ -316,6 +318,7 @@ describe("re-opening a completed league draft does not duplicate its archive", (
         selection: null,
         format: formatFromLeague(savedLeagueSettings),
       }),
+      savedLeagueSettings,
     );
     let d = createDraft(savedLeagueSettings, pool, { userDraftSlot: 1 });
     while (!d.draftComplete) d = draftPlayer(d, d.availablePlayers[0].playerId);

@@ -312,6 +312,33 @@ export function resolveRanking(pool: readonly RankablePlayer[]): string[] {
   return complete;
 }
 
+/**
+ * Reset Order (Bug 1): restore the DEFAULT consensus (ADP) ranking for the
+ * WHOLE pool. We clear the stored `rankings` list (empty array) so
+ * completeRanking rebuilds the pristine ADP order on the next read, and we
+ * clear every derived `rankOverride` in `profile.players` — while PRESERVING
+ * tiers, favorites, fades, notes, and projection overrides. No player can
+ * disappear: an empty rankings list means completeRanking appends the entire
+ * pool by ADP. Distinct from "Reset all", which only clears `players`.
+ */
+export function resetRankingOrder(): void {
+  updateDraftProfile((profile) => {
+    const players: Record<string, PlayerPreference> = {};
+    for (const [id, pref] of Object.entries(profile.players)) {
+      if (pref.rankOverride === undefined) {
+        players[id] = pref;
+        continue;
+      }
+      // Strip the derived rankOverride, keep everything else.
+      const { rankOverride: _drop, ...rest } = pref;
+      if (!isEmptyPreference(rest)) players[id] = rest;
+    }
+    // Empty rankings ⇒ completeRanking rebuilds pristine ADP order for the
+    // full pool (unique, contiguous 1..N ranks via completeRankMap).
+    return { ...profile, players, rankings: [] };
+  });
+}
+
 /** Set (or clear with undefined) a per-player projection points override. */
 export function setProjectionOverride(
   playerId: string,

@@ -25,6 +25,19 @@ export function normalizeName(name: string): string {
     .replace(/[^a-z]/g, "");
 }
 
+/**
+ * Canonicalize a provider position string to the pool's position vocabulary.
+ * Providers spell team defenses several ways (ESPN "D/ST", Sleeper "DEF",
+ * others "D"), while the local pool uses "DST" — normalize so a real defense
+ * pick matches its real pool player instead of falling back to a placeholder.
+ */
+export function normalizePosition(position: string): string {
+  const p = position.toUpperCase().replace(/[^A-Z]/g, "");
+  if (p === "DST" || p === "DEF" || p === "D") return "DST";
+  if (p === "PK") return "K";
+  return p;
+}
+
 export interface PlayerMatcher {
   /** Resolve a provider pick to a local pool playerId, or null. */
   match(pick: LivePick): string | null;
@@ -37,14 +50,14 @@ export function buildPlayerMatcher(pool: readonly PlayerSeed[]): PlayerMatcher {
   const byName = new Map<string, string | null>(); // null = ambiguous
   for (const p of pool) {
     const name = normalizeName(p.name);
-    byNamePos.set(`${name}|${p.position.toUpperCase()}`, p.playerId);
+    byNamePos.set(`${name}|${normalizePosition(p.position)}`, p.playerId);
     byName.set(name, byName.has(name) ? null : p.playerId);
   }
   return {
     match(pick: LivePick): string | null {
       const name = normalizeName(pick.playerName);
       return (
-        byNamePos.get(`${name}|${pick.position.toUpperCase()}`) ??
+        byNamePos.get(`${name}|${normalizePosition(pick.position)}`) ??
         byName.get(name) ??
         null
       );
@@ -149,7 +162,10 @@ export function syncProviderPicks(
     ) {
       next = draftPlaceholder(next, {
         name: pick.playerName,
-        position: pick.position,
+        // Normalize the provider spelling so a placeholder defense/kicker
+        // lands under the pool's position vocabulary (DST/K) and is counted
+        // consistently by roster-slot assignment and the draft grade.
+        position: normalizePosition(pick.position),
       });
       placeholders.push(pick);
       continue;

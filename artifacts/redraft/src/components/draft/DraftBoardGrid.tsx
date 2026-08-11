@@ -26,6 +26,12 @@ function positionText(pos: string): string {
       return "text-pos-wr";
     case "TE":
       return "text-pos-te";
+    case "K":
+      return "text-pos-k";
+    case "DST":
+    case "DEF":
+    case "D/ST":
+      return "text-pos-dst";
     default:
       return "text-muted-foreground";
   }
@@ -41,6 +47,12 @@ function positionBorder(pos: string): string {
       return "border-l-pos-wr";
     case "TE":
       return "border-l-pos-te";
+    case "K":
+      return "border-l-pos-k";
+    case "DST":
+    case "DEF":
+    case "D/ST":
+      return "border-l-pos-dst";
     default:
       return "border-l-border";
   }

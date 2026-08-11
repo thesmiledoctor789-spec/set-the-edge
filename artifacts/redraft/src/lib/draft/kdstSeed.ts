@@ -1,12 +1,17 @@
 // Static K / D-ST seed data for the 2026 season.
 //
-// These are DISPLAY-NAME picks only — the recommendation/forecast/decision
-// engines stay QB/RB/WR/TE-only, so kickers and defenses carry no
-// projections. They exist so leagues that configure K/DST slots can actually
-// draft named K/DST picks via the Draft Engine's placeholder mechanism
-// (draftPlaceholder). Each row carries a rough consensus ordinal rank used
-// only to order the pick lists in the UI and to give sim teams a sensible
-// order to draft from.
+// Bug 3: kickers and team defenses are now REAL first-class draftable players,
+// not display-name placeholders. Each seed row is promoted to a proper
+// PlayerSeed (stable id, position "K"/"DST", team-derived bye, rank-mapped
+// late-round ADP) that flows through the same pool → projections → rankings →
+// draft availability → roster slots → simulation → recommendation → board
+// lifecycle as every QB/RB/WR/TE. The Draft Engine's placeholder mechanism is
+// retained ONLY as a live-sync fallback for provider picks that have no match
+// in the local pool. Each row's rough consensus ordinal rank (1 = best) drives
+// both its ADP and its default projection.
+import type { PlayerSeed } from "@/lib/draft/models";
+import { byeWeekForTeam } from "@/lib/draft/byeWeeks";
+import { buildKdstProjection } from "@/lib/projections/projectionService";
 
 export interface KdstSeed {
   /** Display name, e.g. "Brandon Aubrey" or "49ers D/ST". */
@@ -123,5 +128,55 @@ export function availableKdst(
   takenNames: ReadonlySet<string>,
 ): KdstSeed[] {
   return seedForPosition(position).filter((s) => !takenNames.has(s.name));
+}
+
+// ── Real player seed rows ────────────────────────────────────────────────────
+// K/DST become first-class PlayerSeed rows. Ids are stable and derived from
+// the NFL team ("k-<team>" / "dst-<team>") so a saved ranking or keeper id
+// survives pool rebuilds. ADP maps the seed rank into a realistic late-round
+// band (K/DST come off the board near the end of typical drafts), preserving
+// rank order. Projections come from the same projection service the rest of
+// the pool uses, so no engine ever sees an undefined/NaN projection.
+
+/** Kickers occupy roughly ADP 140–210 in rank order. */
+const KICKER_ADP_BASE = 140;
+const KICKER_ADP_STEP = 2.2;
+/** Defenses occupy roughly ADP 150–220 in rank order. */
+const DST_ADP_BASE = 150;
+const DST_ADP_STEP = 2.2;
+
+function seedToPlayer(
+  seed: KdstSeed,
+  position: string,
+  idPrefix: string,
+  adpBase: number,
+  adpStep: number,
+): PlayerSeed {
+  const teamKey = seed.nflTeam.toLowerCase();
+  return {
+    playerId: `${idPrefix}-${teamKey}`,
+    name: seed.name,
+    position,
+    nflTeam: seed.nflTeam,
+    // Bye is a property of the NFL team — always team-derived.
+    byeWeek: byeWeekForTeam(seed.nflTeam),
+    adp: adpBase + (seed.rank - 1) * adpStep,
+    defaultProjection: buildKdstProjection(position, seed.rank),
+  };
+}
+
+/** All kickers as real, draftable PlayerSeed rows (rank-ordered). */
+export const KICKER_PLAYERS: PlayerSeed[] = KICKER_SEED.map((s) =>
+  seedToPlayer(s, KICKER_POSITION, "k", KICKER_ADP_BASE, KICKER_ADP_STEP),
+);
+
+/** All team defenses as real, draftable PlayerSeed rows (rank-ordered). */
+export const DST_PLAYERS: PlayerSeed[] = DST_SEED.map((s) =>
+  seedToPlayer(s, DST_POSITION, "dst", DST_ADP_BASE, DST_ADP_STEP),
+);
+
+/** True when a playerId belongs to a real K/DST seed row. */
+export function isKdstPlayerId(playerId: string): boolean {
+  return playerId.startsWith("k-") || playerId.startsWith("dst-");
 }
 

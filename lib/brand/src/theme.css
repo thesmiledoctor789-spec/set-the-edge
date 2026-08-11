@@ -43,6 +43,8 @@
   --color-pos-rb: hsl(var(--pos-rb));
   --color-pos-wr: hsl(var(--pos-wr));
   --color-pos-te: hsl(var(--pos-te));
+  --color-pos-k: hsl(var(--pos-k));
+  --color-pos-dst: hsl(var(--pos-dst));
 
   --font-sans: 'Inter', sans-serif;
   --font-display: 'Outfit', sans-serif;
@@ -93,6 +95,8 @@
   --pos-rb: 142 71% 45%;        /* Green — #22c55e */
   --pos-wr: 25 95% 53%;         /* Orange — #f97316 */
   --pos-te: 213 93% 67%;        /* Blue — #60a5fa */
+  --pos-k: 330 75% 63%;         /* Pink — kickers */
+  --pos-dst: 190 70% 50%;       /* Teal — team defenses */
 
   --radius: 0.75rem;
 }

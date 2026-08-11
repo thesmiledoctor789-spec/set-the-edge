@@ -22,6 +22,8 @@ export const DEMO_LEAGUE_IMPORT: LiveLeagueImport = {
     teSlots: 1,
     flexSlots: 1,
     superflex: false,
+    kSlots: 0,
+    defSlots: 0,
     benchSpots: 6,
   },
   scoringSettings: {

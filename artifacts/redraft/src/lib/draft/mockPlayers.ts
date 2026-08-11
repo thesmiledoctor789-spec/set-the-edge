@@ -3,7 +3,10 @@
 // projections come from the mock projection provider (raw stats, scaled by
 // positional rank).
 import type { PlayerSeed } from "@/lib/draft/models";
+import type { League } from "@/lib/league";
+import { byeWeekForTeam } from "@/lib/draft/byeWeeks";
 import { buildMockProjection } from "@/lib/projections/projectionService";
+import { KICKER_PLAYERS, DST_PLAYERS } from "@/lib/draft/kdstSeed";
 
 interface MockPlayerRow {
   playerId: string;
@@ -397,5 +400,27 @@ export const MOCK_PLAYERS: PlayerSeed[] = [...ROWS]
   .map((row) => {
     const rank = (positionRanks.get(row.position) ?? 0) + 1;
     positionRanks.set(row.position, rank);
-    return { ...row, defaultProjection: buildMockProjection(row.position, rank) };
+    // Bye week is a property of the NFL team, not the player: derive it from
+    // the canonical team map and ignore the placeholder row value.
+    return {
+      ...row,
+      byeWeek: byeWeekForTeam(row.nflTeam),
+      defaultProjection: buildMockProjection(row.position, rank),
+    };
   });
+
+/**
+ * League-conditional base player pool — the single choke point for who is
+ * draftable. QB/RB/WR/TE are always present; kickers appear only when the
+ * league has kicker slots (kSlots > 0) and team defenses only when it has
+ * defense slots (defSlots > 0). This keeps standard leagues completely free of
+ * K/DST noise (no pool entries, no roster demand) while making them fully
+ * draftable — through search, queue, board, keepers, CPU sim, and
+ * recommendations — the moment the league configures those slots.
+ */
+export function buildBasePool(league: League): PlayerSeed[] {
+  const pool: PlayerSeed[] = [...MOCK_PLAYERS];
+  if (league.kSlots > 0) pool.push(...KICKER_PLAYERS);
+  if (league.defSlots > 0) pool.push(...DST_PLAYERS);
+  return pool;
+}

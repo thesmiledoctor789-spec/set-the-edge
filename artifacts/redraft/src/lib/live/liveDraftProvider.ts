@@ -177,6 +177,9 @@ export class SleeperProvider implements LiveDraftProvider {
         teSlots: count("TE"),
         flexSlots: count("FLEX") + count("WRRB_FLEX") + count("REC_FLEX"),
         superflex: count("SUPER_FLEX") > 0,
+        // Sleeper uses "K" for kicker and "DEF" for team defense.
+        kSlots: count("K"),
+        defSlots: count("DEF"),
         benchSpots: count("BN"),
       },
       scoringSettings: {
@@ -500,6 +503,8 @@ export class SleeperMockDraftProvider extends SleeperProvider {
         teSlots: st.slots_te ?? 1,
         flexSlots: st.slots_flex ?? 1,
         superflex: (st.slots_super_flex ?? 0) > 0,
+        kSlots: st.slots_k ?? 0,
+        defSlots: st.slots_def ?? 0,
         benchSpots: st.slots_bn ?? 6,
       },
       // Mock lobbies expose no scoring detail beyond the type — use our

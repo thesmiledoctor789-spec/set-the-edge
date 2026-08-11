@@ -215,15 +215,6 @@ export class EspnProvider implements LiveDraftProvider {
       teamNames.push(name || `Team ${slot}`);
     }
 
-    // The draft pool models QB/RB/WR/TE only. A league drafting K or D/ST
-    // would desync live pick sequencing (their picks can't be applied), so
-    // refuse the import up front rather than half-working.
-    if (count(17) > 0 || count(16) > 0) {
-      throw new Error(
-        "This ESPN league drafts K or D/ST slots, which DraftIQu doesn't support yet, so live sync would fall out of step. Use manual setup for now.",
-      );
-    }
-
     const receptionPoints = pts(53, 0);
     const allPicks = await this.fetchDraft(leagueId);
 
@@ -241,6 +232,9 @@ export class EspnProvider implements LiveDraftProvider {
         // FLEX (RB/WR/TE) + RB/WR + WR/TE combo slots.
         flexSlots: count(23) + count(3) + count(5),
         superflex: count(7) > 0, // OP slot
+        // K (17) and D/ST (16) are now first-class draftable slots.
+        kSlots: count(17),
+        defSlots: count(16),
         benchSpots: count(20),
       },
       scoringSettings: {

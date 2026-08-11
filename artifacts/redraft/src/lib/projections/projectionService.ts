@@ -84,3 +84,26 @@ export function buildMockProjection(
 
   return { source: MOCK_PROJECTION_SOURCE, stats };
 }
+
+/**
+ * Projection for a kicker or team defense. The shared ProjectionStats shape
+ * (passing/rushing/receiving) has no category that applies to K/DST, and the
+ * League scoring model carries no K/DST coefficients — so a stat-based
+ * fantasy-point calculation is always 0 for these positions, by construction,
+ * never NaN or undefined. We therefore return an all-zero, fully-populated
+ * stat line so every downstream consumer (value engine, decision engine,
+ * forecast, grade) reads a defined projection and handles K/DST cleanly.
+ *
+ * `rank` is accepted for parity with buildMockProjection (and to leave room
+ * for a future K/DST-aware scoring model) but does not fabricate phantom
+ * production in categories that don't apply to the position.
+ */
+export function buildKdstProjection(
+  _position: string,
+  _rank: number,
+): ProjectionSource {
+  return {
+    source: MOCK_PROJECTION_SOURCE,
+    stats: { ...EMPTY_PROJECTION_STATS },
+  };
+}

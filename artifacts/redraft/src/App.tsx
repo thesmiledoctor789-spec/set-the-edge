@@ -23,7 +23,6 @@ import { LeagueSummary } from "@/components/league/LeagueSummary";
 import { League } from "@/lib/league";
 import {
   createDraft,
-  draftPlaceholder,
   draftPlayer,
   undoLastPick,
 } from "@/lib/draft/engine";
@@ -31,7 +30,6 @@ import {
   SimulatedPickDebug,
   simulateNextPick,
 } from "@/lib/simulation/simulationEngine";
-import { chooseKdstPlaceholder } from "@/lib/simulation/kdstSimulation";
 import {
   buildPlayerPool,
   formatFromLeague,
@@ -204,6 +202,7 @@ function App() {
         selection: marketSelection,
         format: formatFromLeague(savedLeague),
       }),
+      savedLeague,
     );
     // marketVersion re-resolves after a linked-platform data sync.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -596,13 +595,10 @@ function App() {
           current.availablePlayers.length > 0 &&
           shouldContinue(current)
         ) {
-          // Sim teams fill K/DST slots via placeholder picks in the final
-          // rounds — the recommendation engine stays QB/RB/WR/TE-only.
-          const kdst = chooseKdstPlaceholder(current);
-          if (kdst) {
-            current = draftPlaceholder(current, kdst);
-            continue;
-          }
+          // K/DST are now real pool players — CPU teams draft them through the
+          // normal Simulation Engine, driven by the existing roster-demand
+          // architecture (K/DST slots create demand in the late rounds). No
+          // placeholder shortcut, no hard-coded positional rules.
           const { playerId, debug } = simulateNextPick(current);
           current = draftPlayer(current, playerId);
           entries.push(debug);
@@ -639,18 +635,6 @@ function App() {
       if (!prev) return prev;
       try {
         return draftPlayer(prev, playerId);
-      } catch (e) {
-        console.error(e);
-        return prev;
-      }
-    });
-  };
-
-  const handleDraftPlaceholder = (info: { name: string; position: string }) => {
-    setDraft((prev) => {
-      if (!prev) return prev;
-      try {
-        return draftPlaceholder(prev, info);
       } catch (e) {
         console.error(e);
         return prev;
@@ -719,7 +703,6 @@ function App() {
           <DraftBoard 
             draft={draft} 
             onDraftPlayer={handleDraftPlayer} 
-            onDraftPlaceholder={handleDraftPlaceholder}
             onUndoPick={handleUndoPick} 
             onSimulateNextPick={handleSimulateNextPick}
             onSimulateUntilMyPick={handleSimulateUntilMyPick}

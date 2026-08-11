@@ -64,6 +64,8 @@ export interface LiveLeagueImport {
     teSlots: number;
     flexSlots: number;
     superflex: boolean;
+    kSlots: number;
+    defSlots: number;
     benchSpots: number;
   };
   scoringSettings: {

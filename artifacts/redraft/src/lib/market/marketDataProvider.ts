@@ -17,7 +17,8 @@
 // Decision engines keep reading projections off the player pool.
 import type { PlayerSeed } from "@/lib/draft/models";
 import type { League } from "@/lib/league";
-import { MOCK_PLAYERS } from "@/lib/draft/mockPlayers";
+import { buildBasePool } from "@/lib/draft/mockPlayers";
+import { byeWeekForTeam } from "@/lib/draft/byeWeeks";
 import type {
   AdpDataset,
   LeagueFormat,
@@ -100,8 +101,16 @@ export function resolveMarketData(
  * (name, position, NFL team, bye) comes from the curated base pool; ADP
  * and projections come from the independently resolved datasets, falling
  * back per player to the base values when a dataset is missing a player.
+ *
+ * The base pool is LEAGUE-CONDITIONAL: kickers and team defenses are included
+ * only when the league configures K/DST slots (buildBasePool). Callers that
+ * have no league context (legacy/tests) fall back to a slot-free base, which
+ * yields the QB/RB/WR/TE-only pool.
  */
-export function buildPlayerPool(resolved: ResolvedMarketData): PlayerSeed[] {
+export function buildPlayerPool(
+  resolved: ResolvedMarketData,
+  league: League,
+): PlayerSeed[] {
   const adpById = new Map(
     resolved.adp.entries.map((e) => [e.playerId, e.adp]),
   );
@@ -110,8 +119,11 @@ export function buildPlayerPool(resolved: ResolvedMarketData): PlayerSeed[] {
   );
   const projectionSource = providerLabel(resolved.projections.providerId);
 
-  return MOCK_PLAYERS.map((base) => ({
+  return buildBasePool(league).map((base) => ({
     ...base,
+    // Bye week is always team-derived — never trust a per-player value, even
+    // one that flowed in from the base pool or a synced dataset.
+    byeWeek: byeWeekForTeam(base.nflTeam),
     adp: adpById.get(base.playerId) ?? base.adp,
     defaultProjection: statsById.has(base.playerId)
       ? { source: projectionSource, stats: statsById.get(base.playerId)! }

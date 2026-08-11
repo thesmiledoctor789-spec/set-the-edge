@@ -17,6 +17,10 @@ export function DraftHistory({ history, teamNames }: DraftHistoryProps) {
       case 'RB': return 'text-pos-rb';
       case 'WR': return 'text-pos-wr';
       case 'TE': return 'text-pos-te';
+      case 'K': return 'text-pos-k';
+      case 'DST':
+      case 'DEF':
+      case 'D/ST': return 'text-pos-dst';
       default: return 'text-muted-foreground';
     }
   };

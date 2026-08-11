@@ -105,19 +105,34 @@ function letterFor(grade: number): string {
 function constructionScore(team: Team, draft: Draft): { score: number; detail: string } {
   const league = draft.leagueSettings;
   const counts: Record<string, number> = { QB: 0, RB: 0, WR: 0, TE: 0 };
+  // Real K/DST are ordinary rostered players (position "K"/"DST"). Live-sync
+  // fallback picks are placeholders that live only in draftHistory. Count both
+  // — real position match first, placeholder fallback for unmatched sync picks.
+  let k = 0;
+  let dst = 0;
+  const normKdst = (pos: string): "K" | "DST" | null => {
+    const p = pos.toUpperCase();
+    if (p === "K") return "K";
+    if (p === "DST" || p === "DEF" || p === "D/ST") return "DST";
+    return null;
+  };
   for (const p of team.roster) {
     if (isPlaceholderPlayerId(p.playerId)) continue;
     const pos = p.position.toUpperCase();
-    if (pos in counts) counts[pos]++;
+    if (pos in counts) {
+      counts[pos]++;
+      continue;
+    }
+    const kd = normKdst(pos);
+    if (kd === "K") k++;
+    else if (kd === "DST") dst++;
   }
-  // Placeholder K/DST picks live in draftHistory.
-  let k = 0;
-  let dst = 0;
+  // Placeholder K/DST picks (live-sync fallback) live in draftHistory only.
   for (const pick of draft.draftHistory) {
     if (pick.teamId !== team.id || !isPlaceholderPlayerId(pick.player.playerId)) continue;
-    const pos = pick.player.position.toUpperCase();
-    if (pos === "K") k++;
-    else dst++;
+    const kd = normKdst(pick.player.position);
+    if (kd === "K") k++;
+    else if (kd === "DST") dst++;
   }
 
   const required: Array<[string, number, number]> = [

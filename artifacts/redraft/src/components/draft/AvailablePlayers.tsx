@@ -29,14 +29,18 @@ import {
 } from "@/components/ui/table";
 
 type SortKey = "adp" | "tier" | "rank" | "score";
-type PosFilter = "ALL" | "QB" | "RB" | "WR" | "TE" | "FAV" | "FADE";
+type PosFilter = "ALL" | "QB" | "RB" | "WR" | "TE" | "K" | "DST" | "FAV" | "FADE";
 
-const FILTERS: { key: PosFilter; label: string }[] = [
+const POSITION_FILTERS: PosFilter[] = ["QB", "RB", "WR", "TE", "K", "DST"];
+
+const BASE_FILTERS: { key: PosFilter; label: string }[] = [
   { key: "ALL", label: "All" },
   { key: "QB", label: "QB" },
   { key: "RB", label: "RB" },
   { key: "WR", label: "WR" },
   { key: "TE", label: "TE" },
+  { key: "K", label: "K" },
+  { key: "DST", label: "D/ST" },
   { key: "FAV", label: "⭐ Favorites" },
   { key: "FADE", label: "▼ Fades" },
 ];
@@ -85,9 +89,28 @@ export function AvailablePlayers({
       case "RB": return "text-pos-rb";
       case "WR": return "text-pos-wr";
       case "TE": return "text-pos-te";
+      case "K": return "text-pos-k";
+      case "DST":
+      case "DEF":
+      case "D/ST": return "text-pos-dst";
       default: return "text-muted-foreground";
     }
   };
+
+  // Only surface a position tab when that position exists in the pool, so a
+  // standard QB/RB/WR/TE league never shows empty K / D/ST filters.
+  const availablePositions = useMemo(() => {
+    const set = new Set<string>();
+    for (const p of players) set.add(p.position.toUpperCase());
+    return set;
+  }, [players]);
+  const FILTERS = useMemo(
+    () =>
+      BASE_FILTERS.filter(
+        (f) => !POSITION_FILTERS.includes(f.key) || availablePositions.has(f.key),
+      ),
+    [availablePositions],
+  );
 
   const toggleSort = (key: SortKey) => {
     if (key === sortKey) {
@@ -101,9 +124,19 @@ export function AvailablePlayers({
 
   // Complete user rank (playerId → 1-based) reconciled against the full pool.
   // Every player has a rank, so nothing sorts to the bottom as "unranked".
+  // K/DST are real pool players, so union them (by id) into the ranking pool
+  // — otherwise a league with K/DST would show them as "—" (unranked).
+  const rankPool = useMemo(() => {
+    const byId = new Map<string, { playerId: string; adp: number }>();
+    for (const p of MOCK_PLAYERS) byId.set(p.playerId, { playerId: p.playerId, adp: p.adp });
+    for (const p of players) {
+      if (!byId.has(p.playerId)) byId.set(p.playerId, { playerId: p.playerId, adp: p.adp });
+    }
+    return [...byId.values()];
+  }, [players]);
   const rankMap = useMemo(
-    () => completeRankMap(profile.rankings, MOCK_PLAYERS),
-    [profile.rankings],
+    () => completeRankMap(profile.rankings, rankPool),
+    [profile.rankings, rankPool],
   );
 
   const sortedPlayers = useMemo(() => {

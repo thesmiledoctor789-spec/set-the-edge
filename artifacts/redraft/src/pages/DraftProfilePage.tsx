@@ -9,6 +9,7 @@ import {
   GripVertical,
   LayoutList,
   LineChart,
+  ListRestart,
   Rows3,
   RotateCcw,
   Save,
@@ -17,7 +18,7 @@ import {
   TrendingDown,
 } from "lucide-react";
 import { BrandLogo, BrandWordmark } from "@workspace/brand";
-import { MOCK_PLAYERS } from "@/lib/draft/mockPlayers";
+import { buildBasePool } from "@/lib/draft/mockPlayers";
 import { defaultLeague } from "@/lib/league";
 import {
   PREFERENCE_STRENGTHS,
@@ -30,6 +31,7 @@ import {
   getProfileForLeague,
   importProfile,
   leaguesWithProfiles,
+  resetRankingOrder,
   resolveRanking,
   saveProfileTemplate,
   setPlayerPreference,
@@ -74,11 +76,18 @@ export default function DraftProfilePage() {
     return saved?.league ?? defaultLeague;
   }, [activeLeagueId]);
 
+  // League-aware player pool: the profile resolves rankings against the SAME
+  // pool the draft room uses, so a league with K/DST slots keeps kickers and
+  // defenses rankable here (Bug 3, test 6). Switching leagues re-reconciles the
+  // stored ranking against the new pool (completeRanking appends missing rows /
+  // drops stale ones on read; the persisted order is preserved for shared ids).
+  const pool = useMemo(() => buildBasePool(league), [league]);
+
   // Bug 2: the profile now stores the COMPLETE ordered ranking. Materialize
   // the complete display order purely (merges new players by ADP, drops stale
   // ids) — no store writes during render.
   const ordered = useMemo(() => {
-    const base = [...MOCK_PLAYERS].sort((a, b) => a.adp - b.adp);
+    const base = [...pool].sort((a, b) => a.adp - b.adp);
     const consensus = new Map(base.map((p, i) => [p.playerId, i + 1]));
     const byId = new Map(base.map((p) => [p.playerId, p]));
     const rankedIds = completeRanking(profile.rankings, base);
@@ -86,13 +95,13 @@ export default function DraftProfilePage() {
       .map((id) => byId.get(id))
       .filter((p): p is (typeof base)[number] => p !== undefined);
     return { consensus, players };
-  }, [profile.rankings]);
+  }, [profile.rankings, pool]);
 
   // Persist the reconciled order once when the stored ranking drifts from the
   // live pool (new/removed players), so it never re-reconciles indefinitely.
   useEffect(() => {
-    resolveRanking(MOCK_PLAYERS);
-  }, [profile.rankings]);
+    resolveRanking(pool);
+  }, [profile.rankings, pool]);
 
   const overrideCount = Object.keys(profile.players).length;
 
@@ -112,7 +121,7 @@ export default function DraftProfilePage() {
     // deviations from consensus) for the Decision Engine.
     const currentIds = ordered.players.map((p) => p.playerId);
     const next = moveInRanking(currentIds, dragId, targetId);
-    setRanking(next, MOCK_PLAYERS);
+    setRanking(next, pool);
   };
 
   // CSV import: the named players go first in CSV order; every remaining
@@ -123,10 +132,10 @@ export default function DraftProfilePage() {
     // Imported players lead in CSV order; every player NOT named in the CSV
     // keeps its position from the profile's CURRENT reconciled order (manual
     // edits included) — a partial CSV must not reset unrelated rankings.
-    const current = completeRanking(profile.rankings, MOCK_PLAYERS);
+    const current = completeRanking(profile.rankings, pool);
     const imported = new Set(importedIds);
     const full = [...importedIds, ...current.filter((id) => !imported.has(id))];
-    setRanking(full, MOCK_PLAYERS);
+    setRanking(full, pool);
   };
 
   return (
@@ -393,10 +402,31 @@ export default function DraftProfilePage() {
             <Button
               variant="ghost"
               size="sm"
+              data-testid="reset-order"
+              onClick={() => {
+                if (
+                  confirm(
+                    "Reset ranking order to the default consensus (ADP) order for every player? Tiers, favorites, fades, and notes are kept.",
+                  )
+                )
+                  resetRankingOrder();
+              }}
+            >
+              <ListRestart className="h-3.5 w-3.5 mr-1.5" /> Reset order
+            </Button>
+            <Button
+              variant="ghost"
+              size="sm"
               data-testid="profile-reset"
               disabled={overrideCount === 0}
               onClick={() => {
-                if (confirm("Clear ALL rankings, tiers, favorites, fades, and notes?"))
+                // "Reset all" clears per-player preferences (tiers/favorites/
+                // fades/notes/overrides) only. It intentionally does NOT touch
+                // the stored ranking ORDER — use "Reset order" for that. Since
+                // rankOverride is a DERIVED signal, clearing players also drops
+                // any rank deviations, but the ordered `rankings` list is left
+                // intact and every pool player still resolves via completeRanking.
+                if (confirm("Clear ALL tiers, favorites, fades, and notes?"))
                   updateDraftProfile((p) => ({ ...p, players: {} }));
               }}
             >

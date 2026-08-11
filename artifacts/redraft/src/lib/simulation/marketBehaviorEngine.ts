@@ -140,23 +140,29 @@ export function assessRoster(
     RB: league.rbSlots,
     WR: league.wrSlots,
     TE: league.teSlots,
+    // K/DST are dedicated-only starting slots — they never feed FLEX or
+    // superflex. Zero slots ⇒ zero demand (standard leagues), so they never
+    // appear as a roster need or a CPU pick unless the league configures them.
+    K: league.kSlots,
+    DST: league.defSlots,
   };
 
   // Fill dedicated slots first, overflow spills into flex, then superflex.
+  // K/DST are dedicated-only: their overflow never touches flex/superflex.
   const starterNeeds: Record<string, number> = {};
   let flexUsed = 0;
   let superflexUsed = 0;
-  for (const pos of ["RB", "WR", "TE", "QB"]) {
+  for (const pos of ["RB", "WR", "TE", "QB", "K", "DST"]) {
     const have = counts[pos] ?? 0;
     const dedicated = starterSlots[pos];
     starterNeeds[pos] = Math.max(0, dedicated - have);
     let overflow = Math.max(0, have - dedicated);
-    if (pos !== "QB") {
+    if (pos !== "QB" && pos !== "K" && pos !== "DST") {
       const toFlex = Math.min(overflow, league.flexSlots - flexUsed);
       flexUsed += toFlex;
       overflow -= toFlex;
     }
-    if (league.superflex && overflow > 0) {
+    if (league.superflex && pos !== "K" && pos !== "DST" && overflow > 0) {
       superflexUsed += Math.min(overflow, 1 - superflexUsed);
     }
   }
@@ -170,7 +176,16 @@ export function assessRoster(
   const remainingPicks =
     rosterSpotsPerTeam(league) - team.roster.length - pendingKeeperCount;
 
-  // Useful roster caps — real managers don't hoard onesie positions.
+  // Useful roster caps — real managers don't hoard onesie positions. These
+  // are NOT arbitrary positional bans: they only cap HOARDING (a QB/TE stack
+  // beyond a realistic backup), and each still permits the usual backup. K/DST
+  // are deliberately NOT capped here — their scarcity is an emergent property
+  // of the demand/value model, not a categorical rule: a K/DST carries a
+  // zero-stat projection and a late ADP, so once its single dedicated slot is
+  // filled it has ~zero marginal value and the market never reaches for a
+  // second one. This mirrors how every other balance guard in the engine is
+  // value-driven rather than an absolute ban (see the value guard in the
+  // Simulation Engine's eligibility tiers).
   const caps: Record<string, number> = {
     QB: league.qbSlots + (league.superflex ? 2 : 1),
     TE: league.teSlots + 1 + (league.flexSlots > 0 ? 1 : 0),
@@ -195,11 +210,13 @@ export function assessRoster(
     starterNeeds.RB +
     starterNeeds.WR +
     starterNeeds.TE +
+    starterNeeds.K +
+    starterNeeds.DST +
     flexNeeds +
     superflexNeeds;
 
   const positionSurplus: Record<string, number> = {};
-  for (const pos of ["QB", "RB", "WR", "TE"]) {
+  for (const pos of ["QB", "RB", "WR", "TE", "K", "DST"]) {
     positionSurplus[pos] = Math.max(0, (counts[pos] ?? 0) - starterSlots[pos]);
   }
 
@@ -215,11 +232,16 @@ export function assessRoster(
   };
 }
 
+/** Positions eligible for a FLEX slot. K/DST never flex. */
+const FLEX_POSITIONS = new Set(["RB", "WR", "TE"]);
+/** Positions eligible for a superflex slot (QB-only extra). */
+const SUPERFLEX_POSITIONS = new Set(["QB", "RB", "WR", "TE"]);
+
 /** Does drafting this position fill an unfilled starting slot? */
 export function fillsStarter(pos: string, needs: RosterNeeds): boolean {
-  if (needs.starterNeeds[pos] > 0) return true;
-  if (pos !== "QB" && needs.flexNeeds > 0) return true;
-  if (needs.superflexNeeds > 0) return true;
+  if ((needs.starterNeeds[pos] ?? 0) > 0) return true;
+  if (FLEX_POSITIONS.has(pos) && needs.flexNeeds > 0) return true;
+  if (SUPERFLEX_POSITIONS.has(pos) && needs.superflexNeeds > 0) return true;
   return false;
 }
 
@@ -321,6 +343,11 @@ export function evaluateCandidate(
     RB: league.rbSlots,
     WR: league.wrSlots,
     TE: league.teSlots,
+    // K/DST are dedicated-only starters: their unfilled slots generate real
+    // positional need so a team on the clock with an open K/DST slot scores
+    // kickers/defenses correctly (needScore > 0) instead of always 0.
+    K: league.kSlots,
+    DST: league.defSlots,
   };
 
   // ADP Score — best-available scores 1.0, decaying linearly across the
@@ -341,9 +368,16 @@ export function evaluateCandidate(
       ? 0.5
       : 0;
 
-  // Flex Score — does drafting this player keep/open FLEX flexibility?
+  // Flex Score — does drafting this player keep/open FLEX flexibility? Only
+  // FLEX-eligible positions (RB/WR/TE) count toward an open FLEX, and only
+  // superflex-eligible positions (QB/RB/WR/TE) toward superflex. K/DST are
+  // dedicated-only and NEVER flex, so a zero-projection kicker/defense can no
+  // longer be promoted into an open FLEX slot.
   const flexScore =
-    (pos !== "QB" && needs.flexNeeds > 0) || needs.superflexNeeds > 0 ? 1 : 0;
+    (FLEX_POSITIONS.has(pos) && needs.flexNeeds > 0) ||
+    (SUPERFLEX_POSITIONS.has(pos) && needs.superflexNeeds > 0)
+      ? 1
+      : 0;
 
   // Positional Balance Score — log-mapped from the v1 balance factor.
   const bf = balanceFactor(pos, needs, cfg);
