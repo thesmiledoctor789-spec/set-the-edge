@@ -2,7 +2,7 @@
 // with colored tier labels on the left). Cards show the player's effective
 // ranking (#) and are draggable between tier rows; within a row, cards
 // sort by effective rank. Dropping on "Unassigned" clears the tier.
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import type { PlayerSeed } from "@/lib/draft/models";
 import type { UserDraftProfile } from "@/lib/profile/draftProfileModels";
 import { cn } from "@/lib/utils";
@@ -38,6 +38,20 @@ export function TierListView({
 }: TierListViewProps) {
   const [dragId, setDragId] = useState<string | null>(null);
   const [dropZone, setDropZone] = useState<number | 0 | null>(null); // 0 = unassigned
+  // Synchronous drag session: the visual `dragId` update is deferred a tick
+  // (Chrome cancels drags whose source re-renders during dragstart), so a
+  // drag that ends first must invalidate the pending update.
+  const dragRef = useRef<string | null>(null);
+  const dragTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const endDrag = () => {
+    dragRef.current = null;
+    if (dragTimerRef.current !== null) {
+      clearTimeout(dragTimerRef.current);
+      dragTimerRef.current = null;
+    }
+    setDragId(null);
+    setDropZone(null);
+  };
 
   const { tiers, unassigned, rankById } = useMemo(() => {
     const rankById = new Map<string, number>();
@@ -64,23 +78,22 @@ export function TierListView({
     Math.max(MIN_VISIBLE_TIERS, maxUsedTier + 1),
   );
 
-  const handleDrop = (tier: number | 0) => {
-    if (dragId) onSetTier(dragId, tier === 0 ? undefined : tier);
-    setDragId(null);
-    setDropZone(null);
+  const handleDrop = (tier: number | 0, sourceId?: string) => {
+    const moved = sourceId || dragRef.current;
+    if (moved) onSetTier(moved, tier === 0 ? undefined : tier);
+    endDrag();
   };
 
   const zoneProps = (zone: number | 0) => ({
     onDragOver: (e: React.DragEvent) => {
-      if (dragId) {
-        e.preventDefault();
-        setDropZone(zone);
-      }
+      e.preventDefault();
+      e.dataTransfer.dropEffect = "move";
+      setDropZone((z) => (z === zone ? z : zone));
     },
     onDragLeave: () => setDropZone((z) => (z === zone ? null : z)),
     onDrop: (e: React.DragEvent) => {
       e.preventDefault();
-      handleDrop(zone);
+      handleDrop(zone, e.dataTransfer.getData("text/plain"));
     },
   });
 
@@ -89,11 +102,20 @@ export function TierListView({
       key={p.playerId}
       data-testid={`tier-card-${p.playerId}`}
       draggable
-      onDragStart={() => setDragId(p.playerId)}
-      onDragEnd={() => {
-        setDragId(null);
-        setDropZone(null);
+      onDragStart={(e) => {
+        // Firefox requires dataTransfer data during dragstart; Chrome cancels
+        // the drag if the source node re-renders synchronously (opacity class
+        // below), so defer the state update one tick.
+        e.dataTransfer.setData("text/plain", p.playerId);
+        e.dataTransfer.effectAllowed = "move";
+        const id = p.playerId;
+        dragRef.current = id;
+        dragTimerRef.current = setTimeout(() => {
+          dragTimerRef.current = null;
+          if (dragRef.current === id) setDragId(id);
+        }, 0);
       }}
+      onDragEnd={endDrag}
       className={cn(
         "flex flex-col items-center w-24 shrink-0 rounded-lg border border-border/60 bg-secondary/60 px-1.5 py-2 cursor-grab select-none transition-transform hover:scale-[1.04] hover:border-primary/50",
         dragId === p.playerId && "opacity-40",

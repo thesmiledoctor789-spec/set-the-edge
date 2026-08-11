@@ -66,6 +66,21 @@ export default function DraftProfilePage() {
   const [query, setQuery] = useState("");
   const [dragId, setDragId] = useState<string | null>(null);
   const [dropTargetId, setDropTargetId] = useState<string | null>(null);
+  // Synchronous source of truth for the active drag: the visual `dragId`
+  // state update is deferred a tick (Chrome cancels the drag if the source
+  // node re-renders during dragstart), so a drag that ends before that tick
+  // must invalidate the pending update — otherwise a stale id gets restored.
+  const dragRef = useRef<string | null>(null);
+  const dragTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const endDrag = () => {
+    dragRef.current = null;
+    if (dragTimerRef.current !== null) {
+      clearTimeout(dragTimerRef.current);
+      dragTimerRef.current = null;
+    }
+    setDragId(null);
+    setDropTargetId(null);
+  };
   // Note editors keep local state; commit on blur.
   const noteRef = useRef<Record<string, string>>({});
 
@@ -114,13 +129,16 @@ export default function DraftProfilePage() {
     : ordered.players;
   const dndEnabled = !query.trim();
 
-  const handleDrop = (targetId: string) => {
-    if (!dragId || dragId === targetId) return;
+  const handleDrop = (targetId: string, sourceId?: string) => {
+    // Prefer the id carried on the DataTransfer (survives even if React state
+    // was lost mid-drag); fall back to the tracked dragId.
+    const moved = sourceId || dragRef.current;
+    if (!moved || moved === targetId) return;
     // Insert semantics on the COMPLETE ranking (moving #5 to #2 → 1,5,2,3,4).
     // setRanking persists the full order and re-derives rankOverride (only
     // deviations from consensus) for the Decision Engine.
     const currentIds = ordered.players.map((p) => p.playerId);
-    const next = moveInRanking(currentIds, dragId, targetId);
+    const next = moveInRanking(currentIds, moved, targetId);
     setRanking(next, pool);
   };
 
@@ -449,22 +467,36 @@ export default function DraftProfilePage() {
                   key={p.playerId}
                   data-testid={`profile-row-${p.playerId}`}
                   draggable={dndEnabled}
-                  onDragStart={() => setDragId(p.playerId)}
-                  onDragEnd={() => {
-                    setDragId(null);
-                    setDropTargetId(null);
+                  onDragStart={(e) => {
+                    // Native HTML5 DnD requirements:
+                    // 1. Firefox will not start a drag unless dataTransfer has
+                    //    data set during dragstart.
+                    // 2. Chrome cancels the drag if the source node re-renders
+                    //    (class change) synchronously during dragstart — so the
+                    //    React state update MUST be deferred a tick.
+                    e.dataTransfer.setData("text/plain", p.playerId);
+                    e.dataTransfer.effectAllowed = "move";
+                    const id = p.playerId;
+                    dragRef.current = id;
+                    dragTimerRef.current = setTimeout(() => {
+                      dragTimerRef.current = null;
+                      // Only apply if this drag session is still active.
+                      if (dragRef.current === id) setDragId(id);
+                    }, 0);
                   }}
+                  onDragEnd={endDrag}
                   onDragOver={(e) => {
-                    if (dndEnabled && dragId) {
+                    if (dndEnabled) {
                       e.preventDefault();
-                      setDropTargetId(p.playerId);
+                      e.dataTransfer.dropEffect = "move";
+                      if (dropTargetId !== p.playerId)
+                        setDropTargetId(p.playerId);
                     }
                   }}
                   onDrop={(e) => {
                     e.preventDefault();
-                    handleDrop(p.playerId);
-                    setDragId(null);
-                    setDropTargetId(null);
+                    handleDrop(p.playerId, e.dataTransfer.getData("text/plain"));
+                    endDrag();
                   }}
                   className={cn(
                     "flex items-center gap-2 px-3 py-2 text-sm",
