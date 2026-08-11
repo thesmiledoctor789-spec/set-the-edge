@@ -12,4 +12,5 @@
 - [Anonymous upload hardening](anonymous-upload-hardening.md) — stream uploads through the API with byte limits + magic-byte sniffing and auth-gated serving; bare presigned PUTs fail review.
 - [The Odds API season win totals](odds-api-win-totals.md) — NFL season win totals not offered by The Odds API (Jul 2026); pipeline auto-discovers the seasonal sport key and skips gracefully until it appears.
 - [K/DST as real pool players](kdst-real-players.md) — league-conditional pool rows with zero-stat projections; demand-driven, flex-ineligible, no positional caps; byes from the team map.
+- [Clerk-gated browser E2E](clerk-e2e-browser-testing.md) — sign-in-token ticket flow on the stable sign-up page + nix chromium; api-server must run (Clerk proxy); tokens single-use.
 - [Vite build env in this monorepo](vite-build-env.md) — artifact vite configs hard-require PORT/BASE_PATH (supplied by artifact.toml services.env); local prod-build checks must set both.
