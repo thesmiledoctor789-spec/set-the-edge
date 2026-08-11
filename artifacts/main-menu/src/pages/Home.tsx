@@ -107,9 +107,6 @@ function ToolCard({ tool }: { tool: Tool }) {
 }
 
 export function Home() {
-  useEffect(() => {
-    track("tool_opened", { tool: "main-menu" });
-  }, []);
 
   return (
     <div className="w-full max-w-6xl mx-auto px-4 pb-20 pt-10 sm:px-6 sm:pt-14 lg:pt-16">

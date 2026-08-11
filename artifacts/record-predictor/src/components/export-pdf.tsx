@@ -3,7 +3,13 @@ import html2canvas from "html2canvas-pro";
 import { jsPDF } from "jspdf";
 import { Button } from "@/components/ui/button";
 import { Download, Loader2 } from "lucide-react";
-import { useEntitlements, UpgradeModal, track } from "@workspace/access";
+import {
+  AnalyticsEvents,
+  UpgradeModal,
+  track,
+  useAccountGate,
+  useEntitlements,
+} from "@workspace/access";
 import { usePicks } from "@/hooks/use-picks";
 import {
   computeRecords,
@@ -24,7 +30,8 @@ const WIN_BORDER = "#34a860";
 
 export function ExportPdfButton() {
   const { picks, playoffPicks } = usePicks();
-  const { isPremium } = useEntitlements();
+  const { isPremium, isSignedIn } = useEntitlements();
+  const { requireAccount, gateModal } = useAccountGate();
   const [exporting, setExporting] = useState(false);
   const [showUpgrade, setShowUpgrade] = useState(false);
   const page1Ref = useRef<HTMLDivElement>(null);
@@ -32,7 +39,7 @@ export function ExportPdfButton() {
 
   const handleExport = useCallback(async () => {
     if (exporting) return;
-    track("season_predictor_used", { action: "export_pdf" });
+    track(AnalyticsEvents.seasonPredictorUsed, { action: "export_pdf" });
     const nodes = [page1Ref.current, page2Ref.current].filter(Boolean) as HTMLDivElement[];
     if (nodes.length === 0) return;
     setExporting(true);
@@ -64,12 +71,22 @@ export function ExportPdfButton() {
   }, [exporting]);
 
   const handleClick = useCallback(() => {
+    // PDF export is a persistence/premium boundary. Guests must create an
+    // account first (soft gate); signed-in non-premium users get upgrade.
+    if (!isSignedIn) {
+      track(AnalyticsEvents.premiumFeatureClicked, {
+        tool: "season-predictor",
+        feature: "pdf-export",
+      });
+      requireAccount("pdf-export");
+      return;
+    }
     if (!isPremium) {
       setShowUpgrade(true);
       return;
     }
     void handleExport();
-  }, [isPremium, handleExport]);
+  }, [isSignedIn, isPremium, requireAccount, handleExport]);
 
   return (
     <>
@@ -86,6 +103,7 @@ export function ExportPdfButton() {
         PDF
       </Button>
       <UpgradeModal open={showUpgrade} onClose={() => setShowUpgrade(false)} feature="PDF export" />
+      {gateModal}
       {/* Off-screen report pages rendered only for export capture */}
       <div className="fixed top-0 -left-[3000px] pointer-events-none" aria-hidden="true">
         <div ref={page1Ref}>

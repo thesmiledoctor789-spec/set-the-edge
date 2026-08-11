@@ -61,12 +61,14 @@ export async function ensureUser(
   email?: string | null,
   firstName?: string | null,
   lastName?: string | null,
+  ctx: AnalyticsContext = {},
 ): Promise<void> {
   // Skip the Clerk round-trip when the user is already a founder.
   const { rows: existing } = await pool.query(
     `SELECT is_founder FROM users WHERE clerk_user_id = $1`,
     [clerkUserId],
   );
+  const isNewAccount = existing.length === 0;
   const beforeDeadline = existing[0]?.is_founder
     ? true
     : await isFounderEligible(clerkUserId);
@@ -87,8 +89,15 @@ export async function ensureUser(
                (founder_granted_at IS NOT NULL AND founder_granted_at > NOW() - interval '5 seconds') AS just_granted`,
     [clerkUserId, email || null, firstName || null, lastName || null, beforeDeadline],
   );
+  // Record an account_created event exactly once, on the first upsert that
+  // actually inserted a row. Attribution/visitor context is best-effort.
+  if (isNewAccount) {
+    await recordAnalyticsEvent("account_created", clerkUserId, {}, ctx);
+  }
   if (rows[0]?.is_founder && rows[0]?.just_granted) {
-    await recordAnalyticsEvent("founder_granted", clerkUserId, {});
+    await recordAnalyticsEvent("founder_granted", clerkUserId, {}, {
+      anonymousVisitorId: ctx.anonymousVisitorId ?? null,
+    });
   }
 }
 
@@ -327,17 +336,59 @@ export async function getUserRow(clerkUserId: string) {
   return rows[0] ?? null;
 }
 
+/**
+ * Optional attribution/context columns for an analytics event. All fields are
+ * nullable; server-side events supply none of them (or just a visitor id when
+ * a request happens to carry one), client events supply the full envelope.
+ */
+export interface AnalyticsContext {
+  anonymousVisitorId?: string | null;
+  sessionId?: string | null;
+  source?: string | null;
+  medium?: string | null;
+  campaign?: string | null;
+  content?: string | null;
+  term?: string | null;
+  landingPage?: string | null;
+  tool?: string | null;
+  accountState?: string | null;
+  referrerHost?: string | null;
+}
+
 /** Provider-agnostic analytics sink: structured log + analytics_events table. */
 export async function recordAnalyticsEvent(
   event: string,
   clerkUserId: string | null,
   props: Record<string, unknown>,
+  ctx: AnalyticsContext = {},
 ): Promise<void> {
   try {
-    logger.info({ analytics: { event, userId: clerkUserId, props } }, "analytics_event");
+    logger.info(
+      { analytics: { event, userId: clerkUserId, props, ctx } },
+      "analytics_event",
+    );
     await pool.query(
-      `INSERT INTO analytics_events (event, clerk_user_id, props) VALUES ($1, $2, $3)`,
-      [event, clerkUserId, JSON.stringify(props ?? {})],
+      `INSERT INTO analytics_events
+         (event, clerk_user_id, props, anonymous_visitor_id, session_id,
+          source, medium, campaign, content, term, landing_page, tool,
+          account_state, referrer_host)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14)`,
+      [
+        event,
+        clerkUserId,
+        JSON.stringify(props ?? {}),
+        ctx.anonymousVisitorId ?? null,
+        ctx.sessionId ?? null,
+        ctx.source ?? null,
+        ctx.medium ?? null,
+        ctx.campaign ?? null,
+        ctx.content ?? null,
+        ctx.term ?? null,
+        ctx.landingPage ?? null,
+        ctx.tool ?? null,
+        ctx.accountState ?? null,
+        ctx.referrerHost ?? null,
+      ],
     );
   } catch (err) {
     logger.warn({ err, event }, "failed to record analytics event");

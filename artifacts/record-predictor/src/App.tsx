@@ -7,7 +7,17 @@ import { Route, Switch, Router as WouterRouter, useLocation } from 'wouter';
 import { ClerkProvider, useClerk } from '@clerk/react';
 import { publishableKeyFromHost } from '@clerk/react/internal';
 import { shadcn } from '@clerk/themes';
-import { RequireAuth, useEntitlements, track } from '@workspace/access';
+import {
+  AnalyticsEvents,
+  identify,
+  initAnalytics,
+  resolveAccountState,
+  setAnalyticsAccountState,
+  track,
+  trackPageView,
+  useEntitlements,
+} from '@workspace/access';
+import { useUser } from '@clerk/react';
 import { Layout } from '@/components/layout';
 import { RegularSeason } from '@/pages/regular-season';
 import { Playoffs } from '@/pages/playoffs';
@@ -100,16 +110,49 @@ function ClerkQueryClientCacheInvalidator() {
   return null;
 }
 
+const TOOL = 'season-predictor';
+
 function AnalyticsBootstrap() {
-  // Mounting useEntitlements attributes analytics to the signed-in user.
-  useEntitlements();
-  const firedRef = useRef(false);
+  const [location] = useLocation();
+  const { user } = useUser();
+  const { entitlements, isSignedIn, isLoading } = useEntitlements();
+
+  const initedRef = useRef(false);
+  useEffect(() => {
+    if (initedRef.current) return;
+    initedRef.current = true;
+    initAnalytics({ tool: TOOL });
+    trackPageView();
+    track(AnalyticsEvents.toolViewed, { tool: TOOL });
+  }, []);
+
+  const firstLocationRef = useRef(true);
+  useEffect(() => {
+    if (firstLocationRef.current) {
+      firstLocationRef.current = false;
+      return;
+    }
+    trackPageView();
+  }, [location]);
 
   useEffect(() => {
-    if (firedRef.current) return;
-    firedRef.current = true;
-    track('tool_opened', { tool: 'record-predictor' });
-  }, []);
+    if (isLoading) return;
+    setAnalyticsAccountState(
+      resolveAccountState({
+        isSignedIn,
+        isFounder: entitlements?.isFounder,
+        isPremium: entitlements?.isPremium,
+      }),
+    );
+  }, [isLoading, isSignedIn, entitlements?.isFounder, entitlements?.isPremium]);
+
+  const identifiedRef = useRef<string | null>(null);
+  useEffect(() => {
+    if (!isSignedIn || !user?.id) return;
+    if (identifiedRef.current === user.id) return;
+    identifiedRef.current = user.id;
+    identify(user.id);
+  }, [isSignedIn, user?.id]);
 
   return null;
 }
@@ -143,15 +186,14 @@ function AppRoutes() {
     >
       <QueryClientProvider client={queryClient}>
         <ClerkQueryClientCacheInvalidator />
-        <RequireAuth>
-          <AnalyticsBootstrap />
-          <PicksProvider>
-            <TooltipProvider>
-              <Router />
-              <Toaster />
-            </TooltipProvider>
-          </PicksProvider>
-        </RequireAuth>
+        {/* Tool routes are public — guests get full local functionality. */}
+        <AnalyticsBootstrap />
+        <PicksProvider>
+          <TooltipProvider>
+            <Router />
+            <Toaster />
+          </TooltipProvider>
+        </PicksProvider>
       </QueryClientProvider>
     </ClerkProvider>
   );

@@ -1,0 +1,140 @@
+// Unit tests for the analytics envelope validation/normalization helpers.
+//   node --test tests/analytics-envelope.test.mjs
+// The helpers are pure TS with no runtime deps, so we bundle the module on the
+// fly with esbuild and import it.
+
+import test from "node:test";
+import assert from "node:assert/strict";
+import { build } from "esbuild";
+import { fileURLToPath } from "node:url";
+import path from "node:path";
+import { mkdtempSync } from "node:fs";
+import { tmpdir } from "node:os";
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+
+async function loadEnvelope() {
+  const outdir = mkdtempSync(path.join(tmpdir(), "analytics-env-"));
+  const outfile = path.join(outdir, "analyticsEnvelope.mjs");
+  await build({
+    entryPoints: [
+      path.join(__dirname, "..", "src", "lib", "analyticsEnvelope.ts"),
+    ],
+    bundle: true,
+    format: "esm",
+    platform: "node",
+    outfile,
+  });
+  return import(outfile);
+}
+
+const mod = await loadEnvelope();
+
+test("isValidEventName accepts good names, rejects bad ones", () => {
+  const { isValidEventName } = mod;
+  assert.equal(isValidEventName("tool_viewed"), true);
+  assert.equal(isValidEventName("account.created:v2"), true);
+  assert.equal(isValidEventName(""), false);
+  assert.equal(isValidEventName("has space"), false);
+  assert.equal(isValidEventName("a".repeat(65)), false);
+  assert.equal(isValidEventName(42), false);
+  assert.equal(isValidEventName(undefined), false);
+});
+
+test("normalizeAccountState allows only the whitelist", () => {
+  const { normalizeAccountState } = mod;
+  for (const s of ["guest", "free", "founder", "premium"]) {
+    assert.equal(normalizeAccountState(s), s);
+  }
+  assert.equal(normalizeAccountState("GUEST"), "guest");
+  assert.equal(normalizeAccountState("admin"), null);
+  assert.equal(normalizeAccountState(""), null);
+  assert.equal(normalizeAccountState(null), null);
+  assert.equal(normalizeAccountState(123), null);
+});
+
+test("normalizeReferrerHost extracts host from URLs and lowercases", () => {
+  const { normalizeReferrerHost } = mod;
+  assert.equal(normalizeReferrerHost("https://Google.com/search?q=x"), "google.com");
+  assert.equal(normalizeReferrerHost("Reddit.com"), "reddit.com");
+  assert.equal(normalizeReferrerHost("t.co"), "t.co");
+  assert.equal(normalizeReferrerHost(""), null);
+  assert.equal(normalizeReferrerHost(null), null);
+});
+
+test("normalizeEnvelope caps, lowercases and validates fields", () => {
+  const { normalizeEnvelope } = mod;
+  const env = normalizeEnvelope({
+    anonymousVisitorId: "  vid-123  ",
+    sessionId: "sess-9",
+    source: "Reddit",
+    medium: "Social",
+    campaign: "Launch",
+    tool: "Best Ball!!",
+    accountState: "guest",
+    referrerHost: "https://reddit.com/r/x",
+    landingPage: "/best-ball/",
+  });
+  assert.equal(env.anonymousVisitorId, "vid-123");
+  assert.equal(env.sessionId, "sess-9");
+  assert.equal(env.source, "reddit");
+  assert.equal(env.medium, "social");
+  assert.equal(env.campaign, "Launch"); // not lowercased
+  assert.equal(env.tool, "bestball"); // slug: lowercased, non-slug chars dropped
+  assert.equal(env.accountState, "guest");
+  assert.equal(env.referrerHost, "reddit.com");
+  assert.equal(env.landingPage, "/best-ball/");
+});
+
+test("normalizeEnvelope defaults everything to null on empty/garbage input", () => {
+  const { normalizeEnvelope } = mod;
+  for (const input of [undefined, null, 42, "str", []]) {
+    const env = normalizeEnvelope(input);
+    for (const v of Object.values(env)) assert.equal(v, null);
+  }
+});
+
+test("normalizeEnvelope enforces length caps", () => {
+  const { normalizeEnvelope } = mod;
+  const env = normalizeEnvelope({
+    source: "s".repeat(200),
+    landingPage: "p".repeat(1000),
+  });
+  assert.equal(env.source.length, 64);
+  assert.equal(env.landingPage.length, 512);
+});
+
+test("normalizeProps clamps oversized props and rejects non-objects", () => {
+  const { normalizeProps } = mod;
+  assert.deepEqual(normalizeProps({ a: 1 }), { a: 1 });
+  assert.deepEqual(normalizeProps([1, 2, 3]), {});
+  assert.deepEqual(normalizeProps("x"), {});
+  const big = { blob: "x".repeat(4000) };
+  assert.deepEqual(normalizeProps(big), { truncated: true });
+});
+
+test("contextFromHeaders reads visitor + attribution headers defensively", () => {
+  const { contextFromHeaders } = mod;
+  const ctx = contextFromHeaders({
+    "x-draftiqu-visitor": "vid-42",
+    "x-draftiqu-attribution": JSON.stringify({
+      source: "Twitter",
+      campaign: "spring",
+    }),
+  });
+  assert.equal(ctx.anonymousVisitorId, "vid-42");
+  assert.equal(ctx.source, "twitter");
+  assert.equal(ctx.campaign, "spring");
+
+  // Malformed JSON attribution must not throw.
+  const ctx2 = contextFromHeaders({
+    "x-draftiqu-attribution": "{not json",
+    "x-draftiqu-visitor": "vid-7",
+  });
+  assert.equal(ctx2.anonymousVisitorId, "vid-7");
+  assert.equal(ctx2.source, null);
+
+  // Absent headers -> all null.
+  const ctx3 = contextFromHeaders(undefined);
+  for (const v of Object.values(ctx3)) assert.equal(v, null);
+});

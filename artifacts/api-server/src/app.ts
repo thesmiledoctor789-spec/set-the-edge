@@ -14,6 +14,11 @@ import { WebhookHandlers } from "./webhookHandlers";
 
 const app: Express = express();
 
+// Behind Replit's reverse proxy, so the client IP is the last hop recorded in
+// X-Forwarded-For. Trusting one proxy hop makes req.ip resolve to that hop
+// instead of a fully client-spoofable XFF value.
+app.set("trust proxy", 1);
+
 app.use(
   pinoHttp({
     logger,

@@ -39,8 +39,30 @@ export async function initAppDb(): Promise<void> {
         created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
       );
 
+      -- Anonymous visitor analytics / attribution columns. No PII: the
+      -- anonymous_visitor_id is a random client UUID, not a fingerprint.
+      ALTER TABLE analytics_events ADD COLUMN IF NOT EXISTS anonymous_visitor_id TEXT;
+      ALTER TABLE analytics_events ADD COLUMN IF NOT EXISTS session_id TEXT;
+      ALTER TABLE analytics_events ADD COLUMN IF NOT EXISTS source TEXT;
+      ALTER TABLE analytics_events ADD COLUMN IF NOT EXISTS medium TEXT;
+      ALTER TABLE analytics_events ADD COLUMN IF NOT EXISTS campaign TEXT;
+      ALTER TABLE analytics_events ADD COLUMN IF NOT EXISTS content TEXT;
+      ALTER TABLE analytics_events ADD COLUMN IF NOT EXISTS term TEXT;
+      ALTER TABLE analytics_events ADD COLUMN IF NOT EXISTS landing_page TEXT;
+      ALTER TABLE analytics_events ADD COLUMN IF NOT EXISTS tool TEXT;
+      ALTER TABLE analytics_events ADD COLUMN IF NOT EXISTS account_state TEXT;
+      ALTER TABLE analytics_events ADD COLUMN IF NOT EXISTS referrer_host TEXT;
+
       CREATE INDEX IF NOT EXISTS idx_analytics_events_event_created
         ON analytics_events (event, created_at);
+      CREATE INDEX IF NOT EXISTS idx_analytics_events_created
+        ON analytics_events (created_at);
+      CREATE INDEX IF NOT EXISTS idx_analytics_events_event
+        ON analytics_events (event);
+      CREATE INDEX IF NOT EXISTS idx_analytics_events_visitor
+        ON analytics_events (anonymous_visitor_id);
+      CREATE INDEX IF NOT EXISTS idx_analytics_events_source
+        ON analytics_events (source);
 
       CREATE TABLE IF NOT EXISTS feedback (
         id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,

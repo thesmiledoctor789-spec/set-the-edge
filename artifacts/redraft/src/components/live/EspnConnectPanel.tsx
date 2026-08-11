@@ -11,7 +11,13 @@ import {
   leagueFromImport,
   type LiveImportResult,
 } from "@/components/live/SleeperConnectPanel";
-import { UpgradeModal, useEntitlements } from "@workspace/access";
+import {
+  AnalyticsEvents,
+  UpgradeModal,
+  track,
+  useAccountGate,
+  useEntitlements,
+} from "@workspace/access";
 
 interface EspnConnectPanelProps {
   onImported: (result: LiveImportResult) => void;
@@ -23,12 +29,22 @@ export function EspnConnectPanel({ onImported }: EspnConnectPanelProps) {
   const [leagues, setLeagues] = useState<LiveLeagueSummary[] | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const { isPremium } = useEntitlements();
+  const { isPremium, isSignedIn } = useEntitlements();
+  const { requireAccount, gateModal } = useAccountGate();
   const [showUpgrade, setShowUpgrade] = useState(false);
 
   const connect = async () => {
     if (!leagueInput.trim()) return;
-    // Live league sync is a Premium feature — intercept before connecting.
+    // Live league sync is a persistence/premium boundary. Guests must create
+    // an account first (soft gate); signed-in non-premium users get upgrade.
+    if (!isSignedIn) {
+      track(AnalyticsEvents.premiumFeatureClicked, {
+        tool: "redraft",
+        feature: "espn-sync",
+      });
+      requireAccount("espn-sync");
+      return;
+    }
     if (!isPremium) {
       setShowUpgrade(true);
       return;
@@ -141,6 +157,7 @@ export function EspnConnectPanel({ onImported }: EspnConnectPanelProps) {
         onClose={() => setShowUpgrade(false)}
         feature="Live league sync"
       />
+      {gateModal}
     </div>
   );
 }

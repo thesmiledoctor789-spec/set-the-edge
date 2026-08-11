@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Draft } from "@/lib/draft/models";
 import { computePlayerValues } from "@/lib/values/playerValueService";
 import { AvailablePlayers } from "./AvailablePlayers";
@@ -33,6 +33,7 @@ import {
 } from "lucide-react";
 import { Maximize2, Minimize2, ExternalLink, PanelRightOpen } from "lucide-react";
 import { useBoardBroadcast, openBoardPopout } from "@/lib/draft/boardChannel";
+import { AnalyticsEvents, track } from "@workspace/access";
 
 interface DraftBoardProps {
   draft: Draft;
@@ -89,6 +90,17 @@ export function DraftBoard({
   // Recommendation data (Forecast → Decision engines) — only computed when
   // the user is on the clock; presentation layer never calculates anything.
   const recommendations = useRecommendations(draft, isUserTurn && !draft.draftComplete);
+
+  // Analytics: fire recommendation_viewed once per draft-room session, the
+  // first time the panel renders with real recommendations.
+  const recoViewedRef = useRef(false);
+  useEffect(() => {
+    if (recoViewedRef.current) return;
+    if (!draft.draftComplete && recommendations.evaluations.length > 0) {
+      recoViewedRef.current = true;
+      track(AnalyticsEvents.recommendationViewed, { tool: "redraft" });
+    }
+  }, [draft.draftComplete, recommendations.evaluations.length]);
 
   // Player values (fantasy points + ranks) over the FULL pool — drafted
   // players keep their ranks — recomputed whenever league scoring changes.

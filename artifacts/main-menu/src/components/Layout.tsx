@@ -1,6 +1,6 @@
 import { ReactNode, useEffect } from "react";
-import { Link } from "wouter";
-import { useUser } from "@clerk/react";
+import { Link, useLocation } from "wouter";
+import { useAuth, useUser } from "@clerk/react";
 import { User } from "lucide-react";
 import { BrandLogo, BrandWordmark } from "@workspace/brand";
 import {
@@ -8,12 +8,46 @@ import {
   BetaBadge,
   FeedbackButton,
   trackReferralLanding,
+  initAnalytics,
+  trackPageView,
+  identify,
+  setAnalyticsAccountState,
+  resolveAccountState,
+  useEntitlements,
 } from "@workspace/access";
 
 export function Layout({ children }: { children: ReactNode }) {
+  const [location] = useLocation();
+  const { userId } = useAuth();
+  const { entitlements, isSignedIn: entIsSignedIn } = useEntitlements();
+
+  // Initialize analytics once for this artifact (fires visitor_session_started).
   useEffect(() => {
+    initAnalytics({ tool: "main-menu" });
     trackReferralLanding();
   }, []);
+
+  // Fire page_viewed on every route change.
+  useEffect(() => {
+    trackPageView(location);
+  }, [location]);
+
+  // Keep analytics account state in sync with entitlements.
+  useEffect(() => {
+    setAnalyticsAccountState(
+      resolveAccountState({
+        isSignedIn: entIsSignedIn,
+        isFounder: entitlements?.isFounder,
+        isPremium: entitlements?.isPremium,
+      }),
+    );
+  }, [entIsSignedIn, entitlements?.isFounder, entitlements?.isPremium]);
+
+  // Attribute events to the signed-in user once known.
+  useEffect(() => {
+    if (userId) identify(userId);
+  }, [userId]);
+
   const { user, isSignedIn } = useUser();
   const initial = isSignedIn
     ? (user?.firstName?.[0] ?? user?.primaryEmailAddress?.emailAddress?.[0] ?? "?").toUpperCase()

@@ -10,6 +10,7 @@ import { Pricing } from "./pages/Pricing";
 import { FAQ } from "./pages/FAQ";
 import { AdminEmail } from "./pages/AdminEmail";
 import { AdminFeedback } from "./pages/AdminFeedback";
+import { AdminAnalytics } from "./pages/AdminAnalytics";
 
 const queryClient = new QueryClient();
 
@@ -63,6 +64,7 @@ function App() {
             <Route path="/faq" component={FAQ} />
             <Route path="/admin/email" component={AdminEmail} />
             <Route path="/admin/feedback" component={AdminFeedback} />
+            <Route path="/admin/analytics" component={AdminAnalytics} />
             <Route component={NotFound} />
           </Switch>
         </Layout>

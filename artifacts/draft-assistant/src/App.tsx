@@ -15,7 +15,18 @@ import { SignInPage } from "@/pages/SignInPage";
 import { SignUpPage } from "@/pages/SignUpPage";
 import NotFound from "@/pages/not-found";
 import { BottomBar } from "@/components/layout/BottomBar";
-import { RequireAuth } from "@workspace/access";
+import {
+  AnalyticsEvents,
+  identify,
+  initAnalytics,
+  RequireAuth,
+  resolveAccountState,
+  setAnalyticsAccountState,
+  track,
+  trackPageView,
+  useEntitlements,
+} from "@workspace/access";
+import { useUser } from "@clerk/react";
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -133,6 +144,57 @@ function ClerkQueryClientCacheInvalidator() {
   return null;
 }
 
+const TOOL = "best-ball";
+
+/**
+ * Initializes analytics, tracks route changes, resolves account state, and
+ * attributes to the signed-in user. Must mount inside ClerkProvider.
+ */
+function AnalyticsBootstrap() {
+  const [location] = useLocation();
+  const { user } = useUser();
+  const { entitlements, isSignedIn, isLoading } = useEntitlements();
+
+  const initedRef = useRef(false);
+  useEffect(() => {
+    if (initedRef.current) return;
+    initedRef.current = true;
+    initAnalytics({ tool: TOOL });
+    trackPageView();
+    track(AnalyticsEvents.toolViewed, { tool: TOOL });
+  }, []);
+
+  const firstLocationRef = useRef(true);
+  useEffect(() => {
+    if (firstLocationRef.current) {
+      firstLocationRef.current = false;
+      return;
+    }
+    trackPageView();
+  }, [location]);
+
+  useEffect(() => {
+    if (isLoading) return;
+    setAnalyticsAccountState(
+      resolveAccountState({
+        isSignedIn,
+        isFounder: entitlements?.isFounder,
+        isPremium: entitlements?.isPremium,
+      }),
+    );
+  }, [isLoading, isSignedIn, entitlements?.isFounder, entitlements?.isPremium]);
+
+  const identifiedRef = useRef<string | null>(null);
+  useEffect(() => {
+    if (!isSignedIn || !user?.id) return;
+    if (identifiedRef.current === user.id) return;
+    identifiedRef.current = user.id;
+    identify(user.id);
+  }, [isSignedIn, user?.id]);
+
+  return null;
+}
+
 function AppRoutes() {
   const [, setLocation] = useLocation();
   const [draftId, setDraftId] = useState<string>(getDraftId);
@@ -164,21 +226,22 @@ function AppRoutes() {
     >
       <QueryClientProvider client={queryClient}>
         <ClerkQueryClientCacheInvalidator />
+        <AnalyticsBootstrap />
         <DraftProvider key={draftId} draftId={draftId} onNewDraft={handleNewDraft} onResumeDraft={handleResumeDraft}>
           <TooltipProvider>
             <Switch>
               <Route path="/sign-in/*?" component={SignInPage} />
               <Route path="/sign-up/*?" component={SignUpPage} />
-              <Route>
+              {/* Tool routes are public — guests get full local functionality. */}
+              <Route path="/" component={Assistant} />
+              <Route path="/historical" component={Historical} />
+              {/* Account is the dashboard — keep it walled. */}
+              <Route path="/account">
                 <RequireAuth>
-                  <Switch>
-                    <Route path="/" component={Assistant} />
-                    <Route path="/historical" component={Historical} />
-                    <Route path="/account" component={Account} />
-                    <Route component={NotFound} />
-                  </Switch>
+                  <Account />
                 </RequireAuth>
               </Route>
+              <Route component={NotFound} />
             </Switch>
             <Toaster />
             <BottomBar />

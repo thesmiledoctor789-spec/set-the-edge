@@ -1,7 +1,7 @@
 import { useEffect } from "react";
 import { useAuth, useUser } from "@clerk/react";
 import { useQuery } from "@tanstack/react-query";
-import { setAnalyticsTokenGetter } from "./analytics";
+import { getAnalyticsContextHeaders, setAnalyticsTokenGetter } from "./analytics";
 
 export type Plan = "free" | "premium" | "founder";
 
@@ -48,8 +48,12 @@ export function useEntitlements() {
       if (email) params.set("email", email);
       if (user?.firstName) params.set("firstName", user.firstName);
       if (user?.lastName) params.set("lastName", user.lastName);
+      const headers: Record<string, string> = {
+        ...getAnalyticsContextHeaders(),
+      };
+      if (token) headers.Authorization = `Bearer ${token}`;
       const res = await fetch(`/api/me/entitlements?${params}`, {
-        headers: token ? { Authorization: `Bearer ${token}` } : undefined,
+        headers,
         cache: "no-store",
       });
       if (!res.ok) throw new Error("Failed to load entitlements");

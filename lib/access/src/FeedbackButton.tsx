@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { useAuth, useUser } from "@clerk/react";
-import { track } from "./analytics";
+import { AnalyticsEvents, track } from "./analytics";
 import { APP_VERSION } from "./constants";
 
 const CATEGORIES = [
@@ -69,6 +69,7 @@ function FeedbackCore({
   const [hoverRating, setHoverRating] = useState(0);
   const [category, setCategory] = useState<Category>("general");
   const [message, setMessage] = useState("");
+  const [guestEmail, setGuestEmail] = useState("");
   const [status, setStatus] = useState<"idle" | "sending" | "sent" | "error">("idle");
   const [errorText, setErrorText] = useState("");
   const [screenshot, setScreenshot] = useState<File | null>(null);
@@ -88,6 +89,7 @@ function FeedbackCore({
     setRating(0);
     setCategory("general");
     setMessage("");
+    setGuestEmail("");
     setStatus("idle");
     setErrorText("");
     setScreenshot(null);
@@ -149,7 +151,7 @@ function FeedbackCore({
           page: window.location.pathname,
           browser: navigator.userAgent,
           version: APP_VERSION,
-          email: identity?.email ?? undefined,
+          email: (isSignedIn ? identity?.email : guestEmail.trim() || null) ?? undefined,
           firstName: identity?.firstName ?? undefined,
           lastName: identity?.lastName ?? undefined,
           screenshotPath: screenshotPath ?? undefined,
@@ -159,7 +161,7 @@ function FeedbackCore({
         const body = await res.json().catch(() => null);
         throw new Error(body?.error ?? "Could not send feedback");
       }
-      track("feedback_submitted", { category, rating: rating || null });
+      track(AnalyticsEvents.feedbackSubmitted, { category, rating: rating || null });
       setStatus("sent");
     } catch (err: any) {
       setStatus("error");
@@ -214,6 +216,21 @@ function FeedbackCore({
                   <p className="mt-1 text-xs text-muted-foreground">
                     You're not signed in, so this is sent anonymously.
                   </p>
+                )}
+
+                {!isSignedIn && (
+                  <div className="mt-4">
+                    <label className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                      Email <span className="normal-case font-normal">(optional, if you'd like a reply)</span>
+                    </label>
+                    <input
+                      type="email"
+                      value={guestEmail}
+                      onChange={(e) => setGuestEmail(e.target.value)}
+                      placeholder="you@example.com"
+                      className="mt-1 w-full rounded-lg border border-border/60 bg-background p-3 text-sm text-foreground outline-none focus:border-primary"
+                    />
+                  </div>
                 )}
 
                 <div className="mt-4">

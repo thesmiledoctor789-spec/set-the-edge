@@ -65,7 +65,7 @@ import {
 import { LiveDraftBanner } from "@/components/live/LiveDraftBanner";
 import { LiveDraftSession } from "@/lib/live/liveDraftSync";
 import { buildPlayerMatcher } from "@/lib/live/liveDraftEngine";
-import { BetaBadge, track } from "@workspace/access";
+import { AnalyticsEvents, BetaBadge, track } from "@workspace/access";
 
 /**
  * Rebuild a live DraftSetup from a persisted snapshot, defensively clamping
@@ -103,7 +103,6 @@ function toSavedDraftSetup(setup: DraftSetup): SavedDraftSetup {
 function App() {
   // Fire once when the tool mounts.
   useEffect(() => {
-    track("tool_opened", { tool: "redraft" });
   }, []);
 
   const activeLeagueId = useActiveLeagueId();
@@ -456,7 +455,7 @@ function App() {
     });
     setDraft(newDraft);
     setSimLog([]);
-    track("draft_started", { tool: "redraft" });
+    track(AnalyticsEvents.guestDraftStarted, { tool: "redraft" });
 
     // Live Draft Mode: start synchronizing provider picks with the draft.
     liveSessionRef.current?.stop();
@@ -504,7 +503,7 @@ function App() {
   useEffect(() => {
     if (draft?.draftComplete && !draftCompleteReportedRef.current) {
       draftCompleteReportedRef.current = true;
-      track("draft_completed", { tool: "redraft" });
+      track(AnalyticsEvents.guestDraftCompleted, { tool: "redraft" });
       // Auto-archive on completion (duplicate snapshots are rejected by the
       // store, so re-opening an already-archived draft won't re-add it).
       archiveCurrentDraft(draft, currentArchiveSource);

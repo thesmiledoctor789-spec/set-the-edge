@@ -8,6 +8,7 @@ import {
   objectStorageClient,
 } from "../lib/objectStorage";
 import { ensureUser } from "../lib/entitlements";
+import { contextFromHeaders } from "../lib/analyticsEnvelope";
 import { getEmailProvider } from "../lib/email/provider";
 
 const pool = new Pool({ connectionString: process.env.DATABASE_URL });
@@ -417,7 +418,8 @@ router.get("/users", requireAuth, requireAdmin, async (_req, res) => {
 router.post("/register", requireAuth, async (req: any, res) => {
   try {
     const { email, firstName, lastName } = req.body;
-    await ensureUser(req.userId, email, firstName, lastName);
+    const ctx = contextFromHeaders(req.headers);
+    await ensureUser(req.userId, email, firstName, lastName, ctx);
     res.json({ ok: true });
   } catch (err) {
     console.error("[feedback] register error:", err);

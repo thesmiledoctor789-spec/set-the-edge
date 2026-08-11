@@ -28,7 +28,13 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { GitCompareArrows, Sparkles, Star, TrendingDown } from "lucide-react";
-import { UpgradeModal, useEntitlements } from "@workspace/access";
+import {
+  AnalyticsEvents,
+  UpgradeModal,
+  track,
+  useAccountGate,
+  useEntitlements,
+} from "@workspace/access";
 
 const pct = (x: number) => `${Math.round(x * 100)}%`;
 
@@ -61,7 +67,8 @@ export function PlayerDetailPanel({
   onDraft,
   canDraft,
 }: PlayerDetailPanelProps) {
-  const { isPremium } = useEntitlements();
+  const { isPremium, isSignedIn } = useEntitlements();
+  const { requireAccount, gateModal } = useAccountGate();
   const [showUpgrade, setShowUpgrade] = useState(false);
   const pref = player ? profile.players[player.playerId] : undefined;
   // Complete user rank reconciled against the full pool — every player has one.
@@ -126,6 +133,14 @@ export function PlayerDetailPanel({
               data-testid="detail-compare"
               onClick={() => {
                 // Player Compare is a Premium feature — intercept the trigger.
+                if (!isSignedIn) {
+                  track(AnalyticsEvents.premiumFeatureClicked, {
+                    tool: "redraft",
+                    feature: "player-compare",
+                  });
+                  requireAccount("player-compare");
+                  return;
+                }
                 if (!isPremium) {
                   setShowUpgrade(true);
                   return;
@@ -359,6 +374,7 @@ export function PlayerDetailPanel({
       onClose={() => setShowUpgrade(false)}
       feature="Player Compare"
     />
+    {gateModal}
     </>
   );
 }

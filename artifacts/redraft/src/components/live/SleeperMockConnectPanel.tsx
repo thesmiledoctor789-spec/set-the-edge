@@ -10,7 +10,13 @@ import {
   type SleeperMockDraftInfo,
 } from "@/lib/live/liveDraftProvider";
 import { leagueFromImport, type LiveImportResult } from "./SleeperConnectPanel";
-import { UpgradeModal, useEntitlements } from "@workspace/access";
+import {
+  AnalyticsEvents,
+  UpgradeModal,
+  track,
+  useAccountGate,
+  useEntitlements,
+} from "@workspace/access";
 
 interface SleeperMockConnectPanelProps {
   onImported: (result: LiveImportResult) => void;
@@ -22,7 +28,8 @@ export function SleeperMockConnectPanel({ onImported }: SleeperMockConnectPanelP
   const [info, setInfo] = useState<SleeperMockDraftInfo | null>(null);
   const [busy, setBusy] = useState<"connect" | "import" | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const { isPremium } = useEntitlements();
+  const { isPremium, isSignedIn } = useEntitlements();
+  const { requireAccount, gateModal } = useAccountGate();
   const [showUpgrade, setShowUpgrade] = useState(false);
 
   const connect = async () => {
@@ -33,7 +40,16 @@ export function SleeperMockConnectPanel({ onImported }: SleeperMockConnectPanelP
       );
       return;
     }
-    // Live draft sync is a Premium feature — intercept before connecting.
+    // Live draft sync is a persistence/premium boundary. Guests must create
+    // an account first (soft gate); signed-in non-premium users get upgrade.
+    if (!isSignedIn) {
+      track(AnalyticsEvents.premiumFeatureClicked, {
+        tool: "redraft",
+        feature: "sleeper-mock-sync",
+      });
+      requireAccount("mock-sync");
+      return;
+    }
     if (!isPremium) {
       setShowUpgrade(true);
       return;
@@ -154,6 +170,7 @@ export function SleeperMockConnectPanel({ onImported }: SleeperMockConnectPanelP
         onClose={() => setShowUpgrade(false)}
         feature="Live draft sync"
       />
+      {gateModal}
     </div>
   );
 }

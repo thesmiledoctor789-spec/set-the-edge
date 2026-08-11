@@ -10,7 +10,13 @@ import type {
 import { SleeperProvider } from "@/lib/live/liveDraftProvider";
 import { createDemoProvider, DEMO_LEAGUE_IMPORT } from "@/lib/live/mockScript";
 import { defaultLeague, leagueFormSchema, type League } from "@/lib/league";
-import { UpgradeModal, useEntitlements } from "@workspace/access";
+import {
+  AnalyticsEvents,
+  UpgradeModal,
+  track,
+  useAccountGate,
+  useEntitlements,
+} from "@workspace/access";
 
 export interface LiveImportResult {
   provider: LiveDraftProvider;
@@ -40,12 +46,22 @@ export function SleeperConnectPanel({ onImported }: SleeperConnectPanelProps) {
   const [leagues, setLeagues] = useState<LiveLeagueSummary[] | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const { isPremium } = useEntitlements();
+  const { isPremium, isSignedIn } = useEntitlements();
+  const { requireAccount, gateModal } = useAccountGate();
   const [showUpgrade, setShowUpgrade] = useState(false);
 
   const connect = async () => {
     if (!username.trim()) return;
-    // Live league sync is a Premium feature — intercept before connecting.
+    // Live league sync is a persistence/premium boundary. Guests must create
+    // an account first (soft gate); signed-in non-premium users get upgrade.
+    if (!isSignedIn) {
+      track(AnalyticsEvents.premiumFeatureClicked, {
+        tool: "redraft",
+        feature: "sleeper-sync",
+      });
+      requireAccount("sleeper-sync");
+      return;
+    }
     if (!isPremium) {
       setShowUpgrade(true);
       return;
@@ -86,6 +102,14 @@ export function SleeperConnectPanel({ onImported }: SleeperConnectPanelProps) {
   };
 
   const startDemo = () => {
+    if (!isSignedIn) {
+      track(AnalyticsEvents.premiumFeatureClicked, {
+        tool: "redraft",
+        feature: "sleeper-demo",
+      });
+      requireAccount("sleeper-sync");
+      return;
+    }
     if (!isPremium) {
       setShowUpgrade(true);
       return;
@@ -197,6 +221,7 @@ export function SleeperConnectPanel({ onImported }: SleeperConnectPanelProps) {
         onClose={() => setShowUpgrade(false)}
         feature="Live league sync"
       />
+      {gateModal}
     </div>
   );
 }

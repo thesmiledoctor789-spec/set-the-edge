@@ -1,7 +1,7 @@
 import React, { createContext, useContext, useState, useEffect, useRef, ReactNode } from "react";
 import type { DraftStateRequest, DraftPick, DraftPickPosition } from "@workspace/api-client-react/schemas";
 import { upsertDraftHistory, deleteDraftFromHistory } from "@/lib/draftHistory";
-import { track } from "@workspace/access";
+import { AnalyticsEvents, track } from "@workspace/access";
 
 const TOTAL_ROUNDS = 18;
 const TOTAL_TEAMS = 12;
@@ -127,7 +127,7 @@ export function DraftProvider({ children, draftId, onNewDraft, onResumeDraft }: 
     localStorage.setItem(storageKey(draftId), JSON.stringify(fresh));
     setState(fresh);
     setIsStarted(true);
-    track("draft_started", { tool: "best-ball" });
+    track(AnalyticsEvents.guestDraftStarted, { tool: "best-ball" });
   };
 
   const addPick = (position: DraftPickPosition, playerName?: string) => {

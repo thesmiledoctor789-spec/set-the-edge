@@ -5,6 +5,12 @@ import {
   getEntitlements,
   recordAnalyticsEvent,
 } from "../lib/entitlements";
+import {
+  contextFromHeaders,
+  isValidEventName,
+  normalizeEnvelope,
+  normalizeProps,
+} from "../lib/analyticsEnvelope";
 
 const router = Router();
 
@@ -43,7 +49,9 @@ router.get("/entitlements", requireAuth, async (req: any, res) => {
       string,
       string | undefined
     >;
-    await ensureUser(req.userId, email, firstName, lastName);
+    // Best-effort attribution for the account_created event on first sign-in.
+    const ctx = contextFromHeaders(req.headers);
+    await ensureUser(req.userId, email, firstName, lastName, ctx);
     const entitlements = await getEntitlements(req.userId);
     res.json(entitlements);
   } catch (err) {
@@ -63,24 +71,23 @@ router.post("/analytics", async (req: any, res) => {
       (auth?.sessionClaims?.userId as string | undefined) ||
       auth?.userId ||
       null;
-    const { event, props } = req.body ?? {};
-    if (
-      !event ||
-      typeof event !== "string" ||
-      event.length > 64 ||
-      !/^[a-z0-9_.:-]+$/i.test(event)
-    ) {
+    const body = req.body ?? {};
+    const { event, props } = body;
+    if (!isValidEventName(event)) {
       return res.status(400).json({ error: "Invalid event" });
     }
-    const rateKey =
-      userId || (req.headers["x-forwarded-for"] as string)?.split(",")[0]?.trim() || req.ip || "anon";
+    // Accepts both the legacy { event, props } payload and the full envelope;
+    // absent envelope fields normalize to null, so old clients keep working.
+    const ctx = normalizeEnvelope(body);
+    // Rate-limit key: verified user id first, then the trusted last-hop IP
+    // (req.ip, resolved via Express "trust proxy" — not spoofable XFF), then
+    // the anonymous visitor id as a secondary fallback.
+    const rateKey = userId || req.ip || ctx.anonymousVisitorId || "anon";
     if (analyticsRateLimited(String(rateKey))) {
       return res.status(429).json({ error: "Too many events" });
     }
-    let safeProps =
-      props && typeof props === "object" && !Array.isArray(props) ? props : {};
-    if (JSON.stringify(safeProps).length > 2048) safeProps = { truncated: true };
-    await recordAnalyticsEvent(event, userId, safeProps);
+    const safeProps = normalizeProps(props);
+    await recordAnalyticsEvent(event, userId, safeProps, ctx);
     return res.json({ ok: true });
   } catch (err) {
     console.error("[me] analytics error:", err);

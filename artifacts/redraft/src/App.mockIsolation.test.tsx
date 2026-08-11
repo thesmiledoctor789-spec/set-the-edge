@@ -33,6 +33,20 @@ const LEAGUES_KEY = "draftiqu.leagues.v2";
 vi.mock("@workspace/access", () => ({
   track: () => {},
   BetaBadge: () => null,
+  AnalyticsEvents: {
+    guestDraftStarted: "guest_draft_started",
+    guestDraftCompleted: "guest_draft_completed",
+    recommendationViewed: "recommendation_viewed",
+    premiumFeatureClicked: "premium_feature_clicked",
+    toolViewed: "tool_viewed",
+  },
+  UpgradeModal: () => null,
+  useEntitlements: () => ({ isPremium: false, isSignedIn: false }),
+  useAccountGate: () => ({
+    isSignedIn: false,
+    requireAccount: () => false,
+    gateModal: null,
+  }),
 }));
 vi.mock("@/lib/live/sleeperMarketData", () => ({
   syncSleeperMarketData: vi.fn().mockResolvedValue(undefined),

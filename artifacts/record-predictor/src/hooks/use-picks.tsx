@@ -1,5 +1,6 @@
-import { createContext, useContext, useState, useEffect, useCallback, ReactNode } from 'react';
+import { createContext, useContext, useState, useEffect, useCallback, useRef, ReactNode } from 'react';
 import { PickMap, PlayoffPicks, computeSeeding, prunePlayoffPicks, computeRecords } from '@/lib/season';
+import { AnalyticsEvents, track } from '@workspace/access';
 
 interface PicksContextType {
   picks: PickMap;
@@ -57,22 +58,33 @@ export function PicksProvider({ children }: { children: ReactNode }) {
     safeSave(PLAYOFF_STORAGE_KEY, playoffPicks);
   }, [playoffPicks]);
 
+  // Fire season_predictor_used once, on the first meaningful pick interaction.
+  const usedFiredRef = useRef(false);
+  const reportUsedOnce = useCallback(() => {
+    if (usedFiredRef.current) return;
+    usedFiredRef.current = true;
+    track(AnalyticsEvents.seasonPredictorUsed, { tool: 'season-predictor' });
+  }, []);
+
   const setPick = useCallback((gameId: string, winnerAbbr: string) => {
+    reportUsedOnce();
     setPicks((prev) => {
       const next = { ...prev, [gameId]: winnerAbbr };
       setPlayoffPicks((prevPlayoffs) => pruneAgainst(next, prevPlayoffs));
       return next;
     });
-  }, []);
+  }, [reportUsedOnce]);
 
   const setAllPicks = useCallback((next: PickMap) => {
+    reportUsedOnce();
     setPicks(() => {
       setPlayoffPicks((prevPlayoffs) => pruneAgainst(next, prevPlayoffs));
       return next;
     });
-  }, []);
+  }, [reportUsedOnce]);
 
   const setPlayoffPick = useCallback((matchupId: string, winnerAbbr: string) => {
+    reportUsedOnce();
     // Apply the pick, then re-validate the whole bracket so any downstream
     // picks invalidated by this change (e.g. changing a Wild Card winner
     // after picking the Divisional round) are dropped.
@@ -80,7 +92,7 @@ export function PicksProvider({ children }: { children: ReactNode }) {
       setPlayoffPicks((prev) => pruneAgainst(currentPicks, { ...prev, [matchupId]: winnerAbbr }));
       return currentPicks;
     });
-  }, []);
+  }, [reportUsedOnce]);
 
   const resetAll = useCallback(() => {
     setPicks({});
