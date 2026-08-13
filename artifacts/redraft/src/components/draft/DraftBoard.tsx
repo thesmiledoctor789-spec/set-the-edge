@@ -31,7 +31,14 @@ import {
   SkipForward,
   ChevronDown,
 } from "lucide-react";
-import { Maximize2, Minimize2, ExternalLink, PanelRightOpen } from "lucide-react";
+import {
+  Maximize2,
+  Minimize2,
+  ExternalLink,
+  PanelRightOpen,
+  LayoutGrid,
+  X,
+} from "lucide-react";
 import { useBoardBroadcast, openBoardPopout } from "@/lib/draft/boardChannel";
 import { AnalyticsEvents, track } from "@workspace/access";
 
@@ -64,6 +71,10 @@ export function DraftBoard({
   const [compareId, setCompareId] = useState<string | null>(null);
   const [queueIds, setQueueIds] = useState<string[]>([]);
   const [draftTab, setDraftTab] = useState<"board" | "history">("board");
+  // Beta feedback: the board starts hidden so the player list and
+  // recommendations get the full viewport; reopening is lossless because the
+  // grid is a pure render of `draft` and the room UI state lives up here.
+  const [boardOpen, setBoardOpen] = useState(false);
   const [boardFullscreen, setBoardFullscreen] = useState(false);
   const [rostersCollapsed, setRostersCollapsed] = useState(false);
 
@@ -251,6 +262,18 @@ export function DraftBoard({
             <FastForward className="w-4 h-4 mr-2" />
             Entire Draft
           </Button>
+          {!boardOpen && (
+            <Button
+              variant="outline"
+              size="sm"
+              data-testid="board-show"
+              onClick={() => setBoardOpen(true)}
+              className="font-bold border-border/50 hover:bg-secondary"
+            >
+              <LayoutGrid className="w-4 h-4 mr-2" />
+              Show Draft Board
+            </Button>
+          )}
           <Button
             variant="outline"
             size="sm"
@@ -292,7 +315,9 @@ export function DraftBoard({
         className={`flex-1 min-h-0 grid grid-cols-1 lg:grid-cols-12 lg:h-[calc(100dvh-16rem)] lg:min-h-[520px] lg:flex-none ${gap}`}
       >
 
-        {/* Left Column: Draft Board (primary, roomy — grows when rosters collapse) */}
+        {/* Left Column: Draft Board (hidden by default — its rows/columns free
+            up for the player list; grows when rosters collapse) */}
+        {boardOpen && (
         <div
           className={`${
             rostersCollapsed ? "lg:col-span-7" : "lg:col-span-5"
@@ -344,6 +369,15 @@ export function DraftBoard({
                 >
                   <ExternalLink className="w-3.5 h-3.5" />
                 </button>
+                <button
+                  type="button"
+                  data-testid="board-hide"
+                  title="Hide board"
+                  onClick={() => setBoardOpen(false)}
+                  className="p-1.5 rounded-lg border border-border/50 text-muted-foreground hover:text-foreground hover:bg-secondary/40 transition-colors"
+                >
+                  <X className="w-3.5 h-3.5" />
+                </button>
               </div>
             </div>
             <div className="flex-1 min-h-0">
@@ -360,9 +394,18 @@ export function DraftBoard({
             </div>
           </div>
         </div>
+        )}
 
-        {/* Middle Column: Players + Queue */}
-        <div className={`lg:col-span-4 h-full min-h-[400px] flex flex-col ${gap}`}>
+        {/* Middle Column: Players + Queue (fills the board's space when hidden) */}
+        <div
+          className={`${
+            boardOpen
+              ? "lg:col-span-4"
+              : rostersCollapsed
+                ? "lg:col-span-11"
+                : "lg:col-span-9"
+          } h-full min-h-[400px] flex flex-col ${gap}`}
+        >
           <DraftQueue
             entries={queueEntries}
             onReorder={setQueueIds}
