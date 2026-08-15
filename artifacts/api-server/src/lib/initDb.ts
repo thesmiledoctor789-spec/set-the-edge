@@ -95,6 +95,45 @@ export async function initAppDb(): Promise<void> {
         created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
         sent_at TIMESTAMPTZ
       );
+
+      -- Season-long NFL player-prop lines (Vegas Value tool). One row per
+      -- (season, scope, player_key, market, sportsbook); upserted by the
+      -- refresh pipeline / seed / admin CSV upload.
+      CREATE TABLE IF NOT EXISTS player_prop_lines (
+        id SERIAL PRIMARY KEY,
+        season INT NOT NULL,
+        scope TEXT NOT NULL DEFAULT 'season',
+        week INT,
+        event_id TEXT,
+        player_raw_name TEXT NOT NULL,
+        player_key TEXT NOT NULL,
+        display_name TEXT NOT NULL,
+        position TEXT,
+        nfl_team TEXT,
+        market TEXT NOT NULL,
+        sportsbook TEXT NOT NULL,
+        line DOUBLE PRECISION NOT NULL,
+        over_odds INT,
+        under_odds INT,
+        source TEXT NOT NULL,
+        last_updated TIMESTAMPTZ NOT NULL,
+        fetched_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+      );
+
+      CREATE UNIQUE INDEX IF NOT EXISTS player_prop_lines_unique_idx
+        ON player_prop_lines (season, scope, player_key, market, sportsbook);
+
+      -- Provider/upload rows that couldn't be matched to a canonical player.
+      -- Recorded so unmatched data is never silently discarded.
+      CREATE TABLE IF NOT EXISTS player_prop_unmatched (
+        id SERIAL PRIMARY KEY,
+        raw_name TEXT NOT NULL,
+        sportsbook TEXT NOT NULL,
+        market TEXT NOT NULL,
+        season INT NOT NULL,
+        reason TEXT NOT NULL,
+        created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+      );
     `);
     logger.info("App schema migration complete");
   } finally {

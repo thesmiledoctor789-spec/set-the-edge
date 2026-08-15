@@ -1,15 +1,98 @@
-import { LineChart, ArrowLeft } from "lucide-react";
+import { useMemo, useState } from "react";
+import { ArrowLeft } from "lucide-react";
 import { BrandLogo, BrandWordmark } from "@workspace/brand";
 import { FeedbackButton } from "@workspace/access";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Input } from "@/components/ui/input";
+import { Button } from "@/components/ui/button";
+import { Controls } from "@/components/Controls";
+import { PlayerTable, SORT_LABELS, type SortKey } from "@/components/PlayerTable";
+import { PlayerDetail } from "@/components/PlayerDetail";
+import { Disagreements } from "@/components/Disagreements";
+import { NoMarketList } from "@/components/NoMarketList";
+import { DraftProfile } from "@/components/DraftProfile";
+import { useProps } from "@/hooks/useProps";
+import { usePlatformData } from "@/hooks/usePlatformData";
+import { useVegasBoard } from "@/hooks/useVegasBoard";
+import { filterRows, sortRows } from "@/lib/vegas/tableView";
+import {
+  DEFAULT_TIERS,
+  type TierThresholds,
+} from "@/lib/vegas/comparison";
+import { PLATFORMS, type PlatformId } from "@/lib/market/marketModels";
+import type { ScoringOption } from "@/lib/scoring/league";
+import type { BoardPlayer } from "@/lib/vegas/board";
+
+const POSITIONS = ["ALL", "QB", "RB", "WR", "TE"] as const;
+const SORT_CYCLE: SortKey[] = [
+  "vegasRank",
+  "largestValue",
+  "largestOvervaluation",
+  "absDiff",
+  "adp",
+  "fantasyPoints",
+  "position",
+  "name",
+];
 
 function App() {
+  const [scoring, setScoring] = useState<ScoringOption>("Half PPR");
+  const [tePremium, setTePremium] = useState(false);
+  const [focusPlatform, setFocusPlatform] = useState<PlatformId>("sleeper");
+  const [tiers, setTiers] = useState<TierThresholds>(DEFAULT_TIERS);
+  const [positionFilter, setPositionFilter] = useState<string>("ALL");
+  const [search, setSearch] = useState("");
+  const [sortKey, setSortKey] = useState<SortKey>("vegasRank");
+  const [selected, setSelected] = useState<BoardPlayer | null>(null);
+
+  const { data: props, loading, usingFixture } = useProps(2026);
+  const { datasets, refreshAll, syncing } = usePlatformData(scoring);
+
+  const board = useVegasBoard({
+    props,
+    datasets,
+    scoring,
+    tePremium,
+    focusPlatform,
+    tiers,
+  });
+
+  const visibleRows = useMemo(() => {
+    const filtered = filterRows(board.players, {
+      position: positionFilter,
+      search,
+    });
+    return sortRows(filtered, sortKey, focusPlatform);
+  }, [board.players, positionFilter, search, sortKey, focusPlatform]);
+
+  // No-market players (excluded from rankings) matching the current filters.
+  const noMarketRows = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    return board.noMarketPlayers.filter((p) => {
+      if (positionFilter !== "ALL" && p.position !== positionFilter) return false;
+      if (q && !`${p.name} ${p.nflTeam}`.toLowerCase().includes(q)) return false;
+      return true;
+    });
+  }, [board.noMarketPlayers, positionFilter, search]);
+
+  const otherPlatforms = PLATFORMS.filter(
+    (p) => p.available && p.id !== focusPlatform,
+  ).map((p) => p.id);
+
+  const propsByKey = useMemo(
+    () => new Map((props?.players ?? []).map((p) => [p.playerKey, p])),
+    [props],
+  );
+
+  const refreshing = Boolean(syncing.sleeper || syncing.espn);
+
   return (
-    <div className="min-h-screen bg-background flex flex-col selection:bg-primary/30">
+    <div className="flex min-h-screen flex-col bg-background selection:bg-primary/30">
       <header className="sticky top-0 z-50 w-full border-b border-border/50 bg-background/90 backdrop-blur-xl">
         <div className="flex h-16 items-center justify-between px-4 sm:px-6">
           <a href="/" className="flex items-center gap-2.5">
             <BrandLogo className="h-9 w-9 shrink-0" />
-            <BrandWordmark className="font-display font-extrabold text-xl tracking-tight text-foreground" />
+            <BrandWordmark className="font-display text-xl font-extrabold tracking-tight text-foreground" />
           </a>
           <a
             href="/"
@@ -21,27 +104,116 @@ function App() {
         </div>
       </header>
 
-      <main className="flex-1 w-full max-w-2xl mx-auto px-4 flex flex-col items-center justify-center text-center pb-20">
-        <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-primary/15 text-primary">
-          <LineChart className="h-7 w-7" />
+      <Controls
+        scoring={scoring}
+        onScoringChange={setScoring}
+        tePremium={tePremium}
+        onTePremiumChange={setTePremium}
+        focusPlatform={focusPlatform}
+        onFocusPlatformChange={setFocusPlatform}
+        props={props}
+        usingFixture={usingFixture}
+        onRefresh={refreshAll}
+        refreshing={refreshing}
+      />
+
+      <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-5 sm:px-6">
+        <div className="mb-4">
+          <h1 className="font-display text-2xl font-extrabold tracking-tight">
+            Vegas Value
+          </h1>
+          <p className="text-sm text-muted-foreground">
+            Where the betting market disagrees with fantasy ADP — surface
+            targets and fades for your league.
+          </p>
         </div>
-        <span className="mt-6 inline-flex items-center rounded-full border border-border/60 bg-background/60 px-3 py-1 text-[11px] font-bold uppercase tracking-widest text-muted-foreground">
-          Coming soon
-        </span>
-        <h1 className="mt-5 font-display text-3xl font-extrabold tracking-tight text-foreground sm:text-4xl">
-          Vegas Value
-        </h1>
-        <p className="mt-3 max-w-md text-base text-muted-foreground">
-          Projects fantasy outcomes using Vegas season-long markets to surface the biggest projection edges. We're building it now, so check back soon.
-        </p>
-        <a
-          href="/"
-          className="mt-8 inline-flex items-center gap-2 rounded-md bg-primary px-4 py-2.5 text-sm font-semibold text-background transition-colors hover:bg-primary/90"
-        >
-          <ArrowLeft className="h-4 w-4" />
-          Back to all tools
-        </a>
+
+        <Tabs defaultValue="browser" className="w-full">
+          <TabsList>
+            <TabsTrigger value="browser" data-testid="tab-browser">
+              Player Browser
+            </TabsTrigger>
+            <TabsTrigger value="disagreements" data-testid="tab-disagreements">
+              Disagreements
+            </TabsTrigger>
+            <TabsTrigger value="profile" data-testid="tab-profile">
+              Draft Profile
+            </TabsTrigger>
+          </TabsList>
+
+          <TabsContent value="browser" className="mt-4 space-y-3">
+            <div className="flex flex-wrap items-center gap-2">
+              <div className="flex items-center gap-1">
+                {POSITIONS.map((pos) => (
+                  <Button
+                    key={pos}
+                    size="sm"
+                    variant={positionFilter === pos ? "default" : "outline"}
+                    className="h-8 font-bold"
+                    onClick={() => setPositionFilter(pos)}
+                    data-testid={`filter-${pos}`}
+                  >
+                    {pos}
+                  </Button>
+                ))}
+              </div>
+              <Input
+                placeholder="Search player or team…"
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                className="h-8 max-w-xs"
+                data-testid="search-input"
+              />
+              <span className="ml-auto text-xs text-muted-foreground">
+                Sort: <span className="font-bold">{SORT_LABELS[sortKey]}</span>
+              </span>
+            </div>
+
+            {loading ? (
+              <div className="p-10 text-center text-sm text-muted-foreground">
+                Loading market data…
+              </div>
+            ) : (
+              <>
+                <PlayerTable
+                  rows={visibleRows}
+                  focusPlatform={focusPlatform}
+                  otherPlatforms={otherPlatforms}
+                  onRowClick={setSelected}
+                  onSortClick={() =>
+                    setSortKey((k) => {
+                      const idx = SORT_CYCLE.indexOf(k);
+                      return SORT_CYCLE[(idx + 1) % SORT_CYCLE.length];
+                    })
+                  }
+                />
+                <NoMarketList rows={noMarketRows} focusPlatform={focusPlatform} />
+              </>
+            )}
+          </TabsContent>
+
+          <TabsContent value="disagreements" className="mt-4">
+            <Disagreements
+              rows={board.players}
+              focusPlatform={focusPlatform}
+              tiers={tiers}
+              onTiersChange={setTiers}
+              onRowClick={setSelected}
+            />
+          </TabsContent>
+
+          <TabsContent value="profile" className="mt-4">
+            <DraftProfile props={props} datasets={datasets} />
+          </TabsContent>
+        </Tabs>
       </main>
+
+      <PlayerDetail
+        player={selected}
+        propsPlayer={selected ? propsByKey.get(selected.playerKey) : undefined}
+        focusPlatform={focusPlatform}
+        onClose={() => setSelected(null)}
+      />
 
       <FeedbackButton />
     </div>

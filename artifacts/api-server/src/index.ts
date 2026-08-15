@@ -6,6 +6,7 @@ import { Pool } from "pg";
 import { initAppDb } from "./lib/initDb";
 import { startAdpScheduler } from "./lib/adpScheduler";
 import { startWinOddsScheduler } from "./lib/winOdds/scheduler";
+import { startPlayerPropsScheduler } from "./lib/playerProps/scheduler";
 
 const rawPort = process.env["PORT"];
 
@@ -133,4 +134,5 @@ app.listen(port, (err) => {
   logger.info({ port }, "Server listening");
   startAdpScheduler();
   startWinOddsScheduler();
+  startPlayerPropsScheduler();
 });

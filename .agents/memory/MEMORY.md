@@ -11,6 +11,7 @@
 - [Admin auth uses verified Clerk email](admin-auth-verified-email.md) — never gate admin on DB-stored users.email; it's client-writable via public endpoints.
 - [Anonymous upload hardening](anonymous-upload-hardening.md) — stream uploads through the API with byte limits + magic-byte sniffing and auth-gated serving; bare presigned PUTs fail review.
 - [The Odds API season win totals](odds-api-win-totals.md) — NFL season win totals not offered by The Odds API (Jul 2026); pipeline auto-discovers the seasonal sport key and skips gracefully until it appears.
+- [Vegas Value architecture](vegas-value-architecture.md) — stat-level-only fallback (never zero-fill, no player-level fallback), seed/admin props until The Odds API offers season player props.
 - [K/DST as real pool players](kdst-real-players.md) — league-conditional pool rows with zero-stat projections; demand-driven, flex-ineligible, no positional caps; byes from the team map.
 - [Clerk-gated browser E2E](clerk-e2e-browser-testing.md) — sign-in-token ticket flow on the stable sign-up page + nix chromium; api-server must run (Clerk proxy); tokens single-use.
 - [Guest access + analytics architecture](guest-access-analytics.md) — tools are public; account gates only at sync/premium/persistence points; localStorage IS the guest→account migration; identity only from server auth, never props.

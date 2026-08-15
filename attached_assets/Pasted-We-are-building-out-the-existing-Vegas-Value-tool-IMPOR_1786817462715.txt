@@ -1,0 +1,1310 @@
+We are building out the existing Vegas Value tool.
+
+IMPORTANT:
+The attached workbook:
+
+Fantasy Football Betting Props Projector.xlsb.xlsx
+
+is ONLY an example of my current manual methodology.
+
+Do NOT treat the workbook as the complete specification or limit the application to the columns, sportsbooks, calculations, or UI contained in it.
+
+The production Vegas Value tool should VASTLY expand upon the spreadsheet.
+
+The spreadsheet demonstrates the basic concept:
+
+Sportsbook player props
+→ projected player statistics
+→ fantasy points
+
+The product should turn that concept into a live, multi-source fantasy football market-analysis and drafting tool.
+
+==========================================================
+CORE PRODUCT PHILOSOPHY
+==========================================================
+
+Vegas Value is NOT primarily designed to answer:
+
+"Is Sleeper's projection correct?"
+
+It is designed to answer:
+
+"Where does the betting market disagree with fantasy ADP?"
+
+The user's goal is to beat:
+
+- ADP
+- Their league-mates
+- Their fantasy platform's market assumptions
+
+The user is NOT trying to beat Sleeper's projection.
+
+Sleeper, ESPN, Yahoo, etc. are useful because their ADP represents where fantasy managers are actually drafting players.
+
+Vegas-derived projections provide an independent estimate of player value.
+
+Therefore the core workflow should be:
+
+Sportsbook Props
+        ↓
+Vegas Consensus Projection
+        ↓
+Fantasy Value
+        ↓
+Compare Against Platform ADP
+        ↓
+Identify Drafting Opportunities
+
+==========================================================
+EXAMPLE
+==========================================================
+
+Suppose Sleeper ADP ranks RBs:
+
+1. Jahmyr Gibbs
+2. Bijan Robinson
+3. James Cook
+4. Christian McCaffrey
+5. Jonathan Taylor
+
+Vegas-derived fantasy value might rank them:
+
+1. Bijan Robinson
+2. Jahmyr Gibbs
+3. Christian McCaffrey
+4. Jonathan Taylor
+5. James Cook
+
+THIS is the important output.
+
+The tool should highlight:
+
+Bijan Robinson
+Vegas Rank: RB1
+Sleeper ADP: RB2
+
+Gibbs
+Vegas Rank: RB2
+Sleeper ADP: RB1
+
+McCaffrey
+Vegas Rank: RB3
+Sleeper ADP: RB4
+
+Taylor
+Vegas Rank: RB4
+Sleeper ADP: RB5
+
+Cook
+Vegas Rank: RB5
+Sleeper ADP: RB3
+
+The goal is to identify:
+
+"Vegas likes this player more than the market is drafting him."
+
+and:
+
+"Vegas likes this player less than the market is drafting him."
+
+==========================================================
+PLATFORM-SPECIFIC ADP
+==========================================================
+
+ADP must remain completely independent from projections.
+
+Support:
+
+Sleeper ADP
+
+ESPN ADP
+
+Yahoo ADP
+
+DraftIQu ADP
+
+Future:
+
+Underdog
+
+FFPC
+
+Other platforms
+
+A player's Vegas ranking should be compared independently against every platform.
+
+Example:
+
+Player:
+
+Bijan Robinson
+
+Vegas Rank: RB1
+
+Sleeper ADP: RB2
+
+ESPN ADP: RB4
+
+Yahoo ADP: RB3
+
+The tool should show:
+
+Sleeper:
++1 Vegas value
+
+ESPN:
++3 Vegas value
+
+Yahoo:
++2 Vegas value
+
+This is critical because fantasy platforms have different ADPs.
+
+==========================================================
+PART 1
+LIVE SPORTSBOOK DATA
+==========================================================
+
+The production tool should NOT rely on manually entered sportsbook lines.
+
+Build a market-data ingestion system capable of automatically obtaining current season-long NFL player props from sportsbooks wherever technically and legally possible.
+
+Preferred workflow:
+
+Sportsbook APIs / licensed odds providers
+        ↓
+Normalized Market Data
+        ↓
+Player Matching
+        ↓
+Consensus Lines
+        ↓
+Vegas Projection
+
+==========================================================
+DATA SOURCES
+==========================================================
+
+Support sportsbook/odds providers such as:
+
+DraftKings
+
+FanDuel
+
+BetMGM
+
+Caesars
+
+and any additional sportsbooks exposed by the selected API/provider.
+
+Do NOT scrape sportsbooks in ways that violate their terms.
+
+Prefer:
+
+Official APIs
+
+Licensed odds APIs
+
+Aggregators
+
+Publicly available structured endpoints
+
+If a sportsbook cannot legally/reliably be accessed directly, use an appropriate odds aggregation provider instead.
+
+==========================================================
+AUTOMATIC REFRESH
+==========================================================
+
+The system should support automatic market-data refreshes.
+
+Initial target:
+
+Daily refresh
+
+The architecture should also support:
+
+Weekly refresh
+
+Manual refresh
+
+Future higher-frequency updates
+
+The current priority is SEASON-LONG markets.
+
+Do NOT build a full in-season weekly prop product yet.
+
+However, the data model must be capable of supporting future:
+
+Week
+
+Game
+
+Player
+
+Market
+
+Sportsbook
+
+Line
+
+Odds
+
+Timestamp
+
+==========================================================
+DATA FRESHNESS
+==========================================================
+
+Every sportsbook line must retain:
+
+Source
+
+Line
+
+Odds
+
+Timestamp
+
+Market type
+
+Player
+
+Season
+
+The UI should display when market data was last updated.
+
+If a line is stale or unavailable, clearly identify it.
+
+Do not silently present old data as current.
+
+==========================================================
+PART 2
+SPORTSBOOK MARKET NORMALIZATION
+==========================================================
+
+Normalize sportsbook markets into common statistical categories.
+
+Examples:
+
+Passing Yards
+
+Passing TDs
+
+Interceptions
+
+Passing Attempts
+
+Completions
+
+Rushing Attempts
+
+Rushing Yards
+
+Rushing TDs
+
+Receptions
+
+Receiving Targets
+
+Receiving Yards
+
+Receiving TDs
+
+Longest Reception
+
+Longest Rush
+
+Anytime TD
+
+Two Point Conversions
+
+and any other relevant season-long player markets available.
+
+The system should be extensible to additional markets.
+
+==========================================================
+MULTIPLE SPORTSBOOK CONSENSUS
+==========================================================
+
+Preserve every sportsbook's individual line.
+
+Do NOT simply overwrite lines.
+
+For each player/stat calculate:
+
+Best available line
+
+Worst available line
+
+Median / consensus line
+
+Number of sportsbooks
+
+Sportsbook coverage
+
+Where appropriate, use the median as the primary consensus estimate.
+
+The consensus methodology should be configurable.
+
+==========================================================
+PART 3
+PLAYER MATCHING
+==========================================================
+
+Normalize sportsbook player names.
+
+Match using:
+
+Player name
+
+Position
+
+NFL team
+
+Use existing DraftIQu player identifiers whenever possible.
+
+Do not create duplicate players because sportsbooks format names differently.
+
+Examples:
+
+"Christian McCaffrey"
+
+"Christian McCaffrey III"
+
+"C. McCaffrey"
+
+should resolve to the same DraftIQu player when team/position confirms the match.
+
+Unmatched players should be logged for review.
+
+Never silently discard unmatched data.
+
+==========================================================
+PART 4
+VEGAS PROJECTION ENGINE
+==========================================================
+
+Create a reusable Vegas Projection Engine.
+
+For each player:
+
+1. Collect sportsbook consensus lines.
+
+2. Convert those lines into projected statistical outcomes.
+
+3. Calculate fantasy points using the existing DraftIQu scoring engine.
+
+Supported scoring:
+
+Standard
+
+Half PPR
+
+Full PPR
+
+TE Premium
+
+Any existing DraftIQu scoring format
+
+Do NOT hard-code scoring coefficients.
+
+==========================================================
+MISSING MARKET FALLBACK
+==========================================================
+
+This is critical.
+
+If a sportsbook market is missing for a particular statistical category, do NOT treat it as zero.
+
+Use the selected fantasy platform's projected statistic as the fallback.
+
+Example:
+
+Vegas:
+
+Receiving Yards = 1,250
+
+Receptions = unavailable
+
+Receiving TD = 8
+
+Sleeper:
+
+Receptions = 76
+
+Final Vegas projection inputs:
+
+Receiving Yards = 1,250
+
+Receptions = 76
+
+Receiving TD = 8
+
+This fallback occurs at the STAT level.
+
+Never at the player level.
+
+A player can therefore have:
+
+5 Vegas-derived statistics
+
++
+
+3 platform-fallback statistics
+
+==========================================================
+PROJECTION SOURCE TRANSPARENCY
+==========================================================
+
+Every projected statistic should retain its source.
+
+Example:
+
+Receiving Yards:
+VEGAS
+
+Receptions:
+SLEEPER FALLBACK
+
+Receiving TD:
+VEGAS
+
+The UI should make this available in player detail.
+
+==========================================================
+PART 5
+VEGAS FANTASY RANKINGS
+==========================================================
+
+This is one of the most important parts of the tool.
+
+After calculating Vegas fantasy points:
+
+Rank every player by:
+
+Overall Fantasy Value
+
+and:
+
+Positional Fantasy Value
+
+Create:
+
+Vegas Overall Rank
+
+Vegas QB Rank
+
+Vegas RB Rank
+
+Vegas WR Rank
+
+Vegas TE Rank
+
+Vegas K Rank
+
+Vegas DEF Rank
+
+where applicable.
+
+Do NOT use Sleeper rankings to generate these ranks.
+
+The Vegas rankings must be independently generated from the Vegas-derived projections and existing DraftIQu valuation/scarcity methodology.
+
+==========================================================
+PART 6
+VEGAS VS ADP
+==========================================================
+
+Compare Vegas rankings against every platform's ADP.
+
+For each player/platform:
+
+Vegas Rank
+
+Platform ADP
+
+Difference
+
+Absolute Difference
+
+Percentile Difference
+
+Position Rank Difference
+
+Example:
+
+Player:
+
+James Cook
+
+Vegas RB Rank: 5
+
+Sleeper RB ADP: 3
+
+Difference: +2
+
+Interpretation:
+
+Vegas ranks him two spots lower than Sleeper's market.
+
+Example:
+
+Player:
+
+Jonathan Taylor
+
+Vegas RB Rank: 4
+
+Sleeper RB ADP: 7
+
+Difference: -3
+
+Interpretation:
+
+Vegas ranks him three spots higher than Sleeper's market.
+
+==========================================================
+VALUE DIRECTION
+==========================================================
+
+Be extremely clear about direction.
+
+Negative difference:
+
+Vegas ranks player HIGHER than ADP.
+
+Potential value.
+
+Positive difference:
+
+Vegas ranks player LOWER than ADP.
+
+Potentially overpriced.
+
+Use language such as:
+
+"Vegas Value"
+
+"Vegas Higher"
+
+"Vegas Lower"
+
+"Market Disagreement"
+
+Do not claim that Vegas is objectively correct.
+
+==========================================================
+PLATFORM COMPARISON
+==========================================================
+
+Create separate comparisons for:
+
+Sleeper
+
+ESPN
+
+Yahoo
+
+DraftIQu
+
+Future platforms
+
+The same player can have completely different value depending on platform ADP.
+
+==========================================================
+PART 7
+PLAYER BROWSER
+==========================================================
+
+Create a polished player browser.
+
+Primary columns:
+
+Player
+
+Position
+
+Team
+
+Vegas Rank
+
+Sleeper ADP
+
+Sleeper Value
+
+ESPN ADP
+
+ESPN Value
+
+Yahoo ADP
+
+Yahoo Value
+
+Vegas Fantasy Points
+
+Platform Projection
+
+The user should be able to choose which platform they want to focus on.
+
+Example:
+
+Platform:
+
+Sleeper
+
+Then the table emphasizes:
+
+Vegas Rank
+
+Sleeper ADP
+
+Vegas vs Sleeper
+
+==========================================================
+SORTING
+==========================================================
+
+Allow sorting by:
+
+Vegas Rank
+
+ADP
+
+Largest Vegas Value
+
+Largest Overvaluation
+
+Largest Absolute Difference
+
+Fantasy Points
+
+Position
+
+Player
+
+==========================================================
+FILTERS
+==========================================================
+
+Position:
+
+QB
+
+RB
+
+WR
+
+TE
+
+K
+
+DEF
+
+ALL
+
+Platform:
+
+Sleeper
+
+ESPN
+
+Yahoo
+
+DraftIQu
+
+Scoring:
+
+Standard
+
+Half PPR
+
+Full PPR
+
+TE Premium
+
+Search player/team.
+
+==========================================================
+PART 8
+PLAYER DETAIL
+==========================================================
+
+Clicking a player should show:
+
+Player
+
+Position
+
+Team
+
+Vegas Fantasy Points
+
+Vegas Overall Rank
+
+Vegas Position Rank
+
+Platform Fantasy Points
+
+Platform Position Rank
+
+ADP by platform
+
+Vegas vs ADP by platform
+
+Then all underlying betting markets.
+
+Example:
+
+Receiving Yards
+
+DraftKings: 1,250.5
+
+FanDuel: 1,275.5
+
+BetMGM: 1,249.5
+
+Consensus: 1,250.5
+
+Receptions
+
+DraftKings: 82.5
+
+FanDuel: unavailable
+
+Sleeper fallback: 80
+
+Consensus/final input: 82.5
+
+Also show:
+
+Source
+
+Timestamp
+
+Odds
+
+==========================================================
+PART 9
+DISCREPANCY HIGHLIGHTING
+==========================================================
+
+The tool should automatically identify meaningful market disagreements.
+
+Examples:
+
+Vegas Rank: RB2
+
+Sleeper ADP: RB6
+
+Highlight:
+
++4 Vegas Value
+
+Vegas Rank: RB7
+
+Sleeper ADP: RB3
+
+Highlight:
+
+-4 Vegas Value
+
+Allow configurable thresholds.
+
+Example:
+
+0-2:
+
+Minimal
+
+3-5:
+
+Moderate
+
+6-10:
+
+Significant
+
+10+:
+
+Major
+
+These are ranking disagreements, not claims of certainty.
+
+==========================================================
+PART 10
+DRAFTIQU RANKING METHODOLOGY
+==========================================================
+
+The Vegas rankings should not simply be:
+
+Sort by fantasy points.
+
+Use the existing DraftIQu valuation framework where appropriate.
+
+Vegas-derived projections should feed into:
+
+Player Value
+
+Scarcity
+
+Replacement Value
+
+Positional Value
+
+League Settings
+
+ADP
+
+Draft Forecast
+
+Market Behavior
+
+Roster Construction
+
+The objective is to determine:
+
+"How should this player be valued in a real draft given what Vegas expects AND where the market is drafting him?"
+
+Do not create a separate isolated ranking philosophy.
+
+Reuse the existing DraftIQu engines wherever possible.
+
+==========================================================
+PART 11
+VEGAS VALUE DRAFT PROFILE
+==========================================================
+
+This is PREMIUM.
+
+Create:
+
+Vegas Value Draft Profile
+
+The profile should be a DraftIQu Redraft Draft Profile specifically built using Vegas-derived player projections.
+
+The profile should incorporate:
+
+Vegas projections
+
+Vegas fantasy points
+
+League scoring
+
+Scarcity
+
+Replacement value
+
+ADP
+
+Draft Forecast
+
+Roster construction
+
+Market behavior
+
+User rankings
+
+User tiers
+
+Favorites
+
+Fades
+
+All applicable existing Redraft inputs.
+
+The key substitution is:
+
+Platform Projection
+
+↓
+
+VEGAS Projection
+
+Everything else remains consistent with the Redraft system.
+
+==========================================================
+PLATFORM-SPECIFIC PROFILE
+==========================================================
+
+The user must choose:
+
+Fantasy Platform
+
+Sleeper
+
+ESPN
+
+Yahoo
+
+DraftIQu
+
+ADP Source
+
+Scoring
+
+League Settings
+
+The generated profile should then determine where Vegas believes players should be drafted relative to THAT platform's market.
+
+Example:
+
+Sleeper ADP:
+
+RB1 Gibbs
+
+RB2 Bijan
+
+RB3 Cook
+
+RB4 CMC
+
+RB5 Taylor
+
+Vegas:
+
+RB1 Bijan
+
+RB2 Gibbs
+
+RB3 CMC
+
+RB4 Taylor
+
+RB5 Cook
+
+The Vegas Value Draft Profile should reflect that disagreement.
+
+==========================================================
+PART 12
+PROFILE EXPORT
+==========================================================
+
+Premium users can download:
+
+CSV
+
+and import the profile into Redraft Assistant.
+
+CSV should contain:
+
+Rank
+
+Player
+
+Position
+
+Team
+
+Vegas Fantasy Points
+
+Vegas Rank
+
+Platform ADP
+
+ADP Difference
+
+Position Rank
+
+Tier
+
+Scarcity
+
+Value metrics
+
+Any fields required for Redraft import.
+
+==========================================================
+PART 13
+FREE VS PREMIUM
+==========================================================
+
+FREE:
+
+Browse sportsbook props
+
+View Vegas projections
+
+Compare Vegas vs platform ADP
+
+View market disagreements
+
+View player detail
+
+View underlying sportsbook lines
+
+PREMIUM:
+
+Generate Vegas Value Draft Profile
+
+Download Vegas Value rankings
+
+Download CSV
+
+Import Vegas Value Profile into Redraft Assistant
+
+Do not gate the basic research tool.
+
+==========================================================
+PART 14
+DATA ADMINISTRATION
+==========================================================
+
+The existing admin market-data system should be expanded to support:
+
+ADP datasets
+
+Platform projections
+
+Sportsbook props
+
+Vegas projections
+
+Vegas rankings
+
+The current spreadsheet should be treated as an INITIAL DATASET / VALIDATION REFERENCE ONLY.
+
+Do not build the production system around manually uploading this spreadsheet.
+
+The long-term data flow should be:
+
+Sportsbook APIs / Odds Provider
+
++
+
+Sleeper / ESPN / Yahoo projections
+
++
+
+Sleeper / ESPN / Yahoo ADP
+
+↓
+
+Normalized Market Data
+
+↓
+
+Vegas Projection Engine
+
+↓
+
+Vegas Fantasy Rankings
+
+↓
+
+Platform ADP Comparison
+
+↓
+
+Vegas Value Draft Profile
+
+==========================================================
+PART 15
+AUTOMATIC DATA REFRESH
+==========================================================
+
+Build the data layer so market data can be refreshed automatically.
+
+Initial target:
+
+At least once per day.
+
+Prefer daily automated refreshes when the API/provider supports it.
+
+Also support manual refresh.
+
+Do NOT build high-frequency in-season updates yet.
+
+However, preserve:
+
+Timestamp
+
+Source
+
+Season
+
+Market
+
+Player
+
+Sportsbook
+
+Line
+
+Odds
+
+so historical tracking can be added later.
+
+==========================================================
+PART 16
+DATA QUALITY
+==========================================================
+
+Validate:
+
+Player matching
+
+Team matching
+
+Position matching
+
+Duplicate markets
+
+Missing markets
+
+Missing projections
+
+Invalid values
+
+Stale data
+
+Conflicting lines
+
+Unexpected ADP values
+
+Unmatched sportsbook players
+
+Never silently discard bad data.
+
+==========================================================
+PART 17
+FUTURE IN-SEASON SUPPORT
+==========================================================
+
+Do not build weekly/in-season functionality now.
+
+But design the data model so it can eventually support:
+
+Season-long
+
+Weekly
+
+Game-specific
+
+Live
+
+The current UI should default to:
+
+2026 NFL Season
+
+Season-long markets
+
+==========================================================
+PART 18
+TESTING
+==========================================================
+
+Test:
+
+Multiple sportsbooks
+
+Single sportsbook
+
+Missing sportsbook market
+
+Platform fallback
+
+Stat-level fallback
+
+Standard scoring
+
+Half PPR
+
+Full PPR
+
+TE Premium
+
+Sleeper ADP
+
+ESPN ADP
+
+Yahoo ADP
+
+Different ADP rankings
+
+Vegas ranking generation
+
+Vegas vs ADP comparisons
+
+Position-specific rankings
+
+Scarcity
+
+Draft Profile generation
+
+CSV export
+
+Redraft import
+
+Premium gating
+
+Automatic market refresh
+
+Stale data handling
+
+Player matching
+
+==========================================================
+SUCCESS CRITERIA
+==========================================================
+
+A user should be able to open Vegas Value and immediately answer:
+
+"What does the betting market expect this player to produce?"
+
+"Where do sportsbooks disagree?"
+
+"What does Vegas rank this player?"
+
+"Where is Vegas different from Sleeper ADP?"
+
+"Where is Vegas different from ESPN ADP?"
+
+"Where is Vegas different from Yahoo ADP?"
+
+"Which players are being drafted too early relative to Vegas?"
+
+"Which players are being drafted too late relative to Vegas?"
+
+"What players should I target in MY league?"
+
+Then, as a Premium user:
+
+"Can I turn this Vegas-based valuation into a DraftIQu Draft Profile and use it directly in Redraft?"
+
+==========================================================
+FINAL IMPLEMENTATION REQUIREMENT
+==========================================================
+
+Before implementing:
+
+1. Inspect the existing Vegas Value implementation.
+
+2. Inspect the attached workbook.
+
+3. Inspect the existing Market Data Layer.
+
+4. Inspect the existing ADP provider architecture.
+
+5. Inspect the existing Projection Engine.
+
+6. Inspect the Player Value Engine.
+
+7. Inspect the Decision Engine.
+
+8. Inspect the Draft Profile system.
+
+Then provide a short architecture plan explaining:
+
+- What can be reused
+- What needs to be extended
+- How sportsbook data will be refreshed
+- How Vegas projections will be calculated
+- How Vegas rankings will be generated
+- How platform-specific ADP comparisons will work
+- How the Vegas Draft Profile will feed Redraft
+
+Only then implement.
+
+The attached spreadsheet is a reference for methodology, NOT a limitation on the product.
+
+The final Vegas Value tool should be substantially more capable than the spreadsheet.

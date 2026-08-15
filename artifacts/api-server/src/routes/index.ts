@@ -8,6 +8,8 @@ import meRouter from "./me";
 import billingRouter from "./billing";
 import adminEmailRouter from "./adminEmail";
 import adminAnalyticsRouter from "./adminAnalytics";
+import playerPropsRouter from "./playerProps";
+import adminPlayerPropsRouter from "./adminPlayerProps";
 
 const router: IRouter = Router();
 
@@ -19,6 +21,8 @@ router.use("/user/drafts", userDraftsRouter);
 router.use("/feedback", feedbackRouter);
 router.use("/admin/email", adminEmailRouter);
 router.use("/admin/analytics", adminAnalyticsRouter);
+router.use("/admin/player-props", adminPlayerPropsRouter);
 router.use("/season-win-odds", seasonWinOddsRouter);
+router.use("/player-props", playerPropsRouter);
 
 export default router;

@@ -1,0 +1,85 @@
+import {
+  pgTable,
+  serial,
+  text,
+  doublePrecision,
+  integer,
+  timestamp,
+  uniqueIndex,
+} from "drizzle-orm/pg-core";
+import { createInsertSchema } from "drizzle-zod";
+import { z } from "zod/v4";
+
+/**
+ * Cached NFL season-long player-prop lines (over/under) from a sportsbook
+ * provider (The Odds API), a compiled seed set, or an admin CSV upload.
+ * One row per (season, scope, player_key, market, sportsbook); refreshed in
+ * place (upsert). `player_key` is a normalized canonical key so lines survive
+ * even when a raw name cannot be matched to the canonical player list.
+ */
+export const playerPropLinesTable = pgTable(
+  "player_prop_lines",
+  {
+    id: serial("id").primaryKey(),
+    season: integer("season").notNull(),
+    // 'season' for season-long props; per-week / per-event scopes reserved.
+    scope: text("scope").notNull().default("season"),
+    week: integer("week"), // null for season-long
+    eventId: text("event_id"), // null for season-long; for future per-event props
+    playerRawName: text("player_raw_name").notNull(), // name exactly as the book listed it
+    playerKey: text("player_key").notNull(), // normalized "name|team|pos" canonical key
+    displayName: text("display_name").notNull(), // canonical display name (or raw when unmatched)
+    position: text("position"), // QB | RB | WR | TE (null when unmatched)
+    nflTeam: text("nfl_team"), // team abbreviation (null when unmatched)
+    market: text("market").notNull(), // normalized market key, e.g. "rushYds"
+    sportsbook: text("sportsbook").notNull(), // display title, e.g. "DraftKings"
+    line: doublePrecision("line").notNull(),
+    overOdds: integer("over_odds"), // American odds
+    underOdds: integer("under_odds"),
+    source: text("source").notNull(), // 'odds_api' | 'seed' | 'admin_upload'
+    lastUpdated: timestamp("last_updated", { withTimezone: true }).notNull(),
+    fetchedAt: timestamp("fetched_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (t) => [
+    uniqueIndex("player_prop_lines_unique_idx").on(
+      t.season,
+      t.scope,
+      t.playerKey,
+      t.market,
+      t.sportsbook,
+    ),
+  ],
+);
+
+export const insertPlayerPropLineSchema = createInsertSchema(
+  playerPropLinesTable,
+).omit({ id: true, fetchedAt: true });
+export type InsertPlayerPropLine = z.infer<typeof insertPlayerPropLineSchema>;
+export type PlayerPropLine = typeof playerPropLinesTable.$inferSelect;
+
+/**
+ * Rows we received from a provider/upload but could not match to a canonical
+ * player. Recorded so unmatched data is never silently discarded (the raw
+ * line is still stored in player_prop_lines with a raw-derived player_key).
+ */
+export const playerPropUnmatchedTable = pgTable("player_prop_unmatched", {
+  id: serial("id").primaryKey(),
+  rawName: text("raw_name").notNull(),
+  sportsbook: text("sportsbook").notNull(),
+  market: text("market").notNull(),
+  season: integer("season").notNull(),
+  reason: text("reason").notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true })
+    .notNull()
+    .defaultNow(),
+});
+
+export const insertPlayerPropUnmatchedSchema = createInsertSchema(
+  playerPropUnmatchedTable,
+).omit({ id: true, createdAt: true });
+export type InsertPlayerPropUnmatched = z.infer<
+  typeof insertPlayerPropUnmatchedSchema
+>;
+export type PlayerPropUnmatched = typeof playerPropUnmatchedTable.$inferSelect;
