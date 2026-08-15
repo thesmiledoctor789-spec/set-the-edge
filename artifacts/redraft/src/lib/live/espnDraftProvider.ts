@@ -14,10 +14,10 @@ import type {
   LiveLeagueSummary,
   LivePick,
 } from "./liveDraftModels";
+import { PollScheduler, runPollingSubscription } from "./pollScheduler";
 
 const ESPN_API =
   "https://lm-api-reads.fantasy.espn.com/apis/v3/games/ffl";
-const POLL_INTERVAL_MS = 3000;
 
 export const ESPN_POSITION_BY_ID: Record<number, string> = {
   1: "QB",
@@ -313,36 +313,15 @@ export class EspnProvider implements LiveDraftProvider {
     draftId: string,
     onEvent: (event: LiveDraftEvent) => void,
   ): () => void {
-    let stopped = false;
-    let failures = 0;
-    onEvent({ type: "status", status: "connecting" });
-
-    const tick = async () => {
-      if (stopped) return;
-      try {
-        const picks = await this.fetchDraft(draftId);
-        if (stopped) return;
-        failures = 0;
-        onEvent({ type: "status", status: "connected" });
-        onEvent({ type: "picks", picks });
-      } catch (err) {
-        if (stopped) return;
-        failures += 1;
-        onEvent({
-          type: "status",
-          status: failures >= 3 ? "disconnected" : "reconnecting",
-          detail: err instanceof Error ? err.message : String(err),
-        });
-      }
-      if (!stopped) {
-        const delay = Math.min(POLL_INTERVAL_MS * Math.max(1, failures), 15000);
-        timer = window.setTimeout(tick, delay);
-      }
-    };
-    let timer = window.setTimeout(tick, 0);
-    return () => {
-      stopped = true;
-      window.clearTimeout(timer);
-    };
+    // Adaptive polling identical to Sleeper. ESPN's public API only exposes
+    // picks once a league draft COMPLETES, so most live polls are "idle" —
+    // easing off avoids hammering a league that publishes nothing yet.
+    return runPollingSubscription({
+      onEvent,
+      scheduler: new PollScheduler(),
+      fetchPicks: () => this.fetchDraft(draftId),
+      // Stop once ESPN reports the draft finished (nothing more will change).
+      isComplete: () => this.league?.draftDetail?.drafted === true,
+    });
   }
 }

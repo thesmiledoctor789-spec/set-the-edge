@@ -9,11 +9,11 @@ import type {
   LiveLeagueSummary,
   LivePick,
 } from "./liveDraftModels";
+import { PollScheduler, runPollingSubscription } from "./pollScheduler";
 
 // ── Sleeper (public REST API, CORS-enabled, no auth) ───────────────────────────
 
 const SLEEPER_API = "https://api.sleeper.app/v1";
-const POLL_INTERVAL_MS = 3000;
 
 async function sleeperGet<T>(path: string): Promise<T> {
   const res = await fetch(`${SLEEPER_API}${path}`);
@@ -72,6 +72,20 @@ export class SleeperProvider implements LiveDraftProvider {
   readonly label = "Sleeper";
   private userId: string | null = null;
   private managerNames = new Map<string, string>();
+  /** Total picks a completed draft will have (teams × rounds). Captured from
+   *  the league import so polling can stop once the board is full — Sleeper
+   *  keeps returning the same full snapshot forever otherwise. */
+  protected expectedTotalPicks: number | null = null;
+
+  /** True once the draft board is full (or Sleeper reports it complete). Used
+   *  by the polling loop to stop cleanly at completion. */
+  protected isDraftComplete(picks: LivePick[]): boolean {
+    return (
+      this.expectedTotalPicks !== null &&
+      this.expectedTotalPicks > 0 &&
+      picks.length >= this.expectedTotalPicks
+    );
+  }
 
   async connect(account: string): Promise<void> {
     const user = await sleeperGet<{ user_id: string } | null>(
@@ -164,6 +178,10 @@ export class SleeperProvider implements LiveDraftProvider {
 
     const keepers = (await this.fetchDraft(draft.draft_id)).filter((p) => p.isKeeper);
 
+    const rounds = draft.settings?.rounds ?? 15;
+    // Remember the full-board size so polling can stop at completion.
+    this.expectedTotalPicks = size * rounds;
+
     return {
       leagueId,
       draftId: draft.draft_id,
@@ -204,7 +222,7 @@ export class SleeperProvider implements LiveDraftProvider {
       managerNames,
       userDraftSlot,
       keepers,
-      rounds: draft.settings?.rounds ?? 15,
+      rounds,
     };
   }
 
@@ -216,38 +234,16 @@ export class SleeperProvider implements LiveDraftProvider {
   }
 
   subscribe(draftId: string, onEvent: (event: LiveDraftEvent) => void): () => void {
-    let stopped = false;
-    let failures = 0;
-    onEvent({ type: "status", status: "connecting" });
-
-    const tick = async () => {
-      if (stopped) return;
-      try {
-        const picks = await this.fetchDraft(draftId);
-        if (stopped) return;
-        failures = 0;
-        onEvent({ type: "status", status: "connected" });
-        onEvent({ type: "picks", picks });
-      } catch (err) {
-        if (stopped) return;
-        failures += 1;
-        onEvent({
-          type: "status",
-          status: failures >= 3 ? "disconnected" : "reconnecting",
-          detail: err instanceof Error ? err.message : String(err),
-        });
-      }
-      if (!stopped) {
-        // Back off while failing so we don't hammer a broken connection.
-        const delay = Math.min(POLL_INTERVAL_MS * Math.max(1, failures), 15000);
-        timer = window.setTimeout(tick, delay);
-      }
-    };
-    let timer = window.setTimeout(tick, 0);
-    return () => {
-      stopped = true;
-      window.clearTimeout(timer);
-    };
+    // Adaptive polling: fast (3s) while picks flow, easing to ~10s when idle,
+    // linear error backoff to 15s (harder on 429), stop once the draft ends.
+    return runPollingSubscription({
+      onEvent,
+      scheduler: new PollScheduler(),
+      fetchPicks: () => this.fetchDraft(draftId),
+      // Sleeper returns the same full snapshot forever after a draft ends;
+      // stop once the board is full so we don't poll a finished draft.
+      isComplete: (picks) => this.isDraftComplete(picks),
+    });
   }
 }
 
@@ -490,6 +486,9 @@ export class SleeperMockDraftProvider extends SleeperProvider {
     const scoring = scoringFromMockType(raw.metadata?.scoring_type);
     const receptionPoints =
       scoring === "Full PPR" ? 1 : scoring === "Half PPR" ? 0.5 : 0;
+    const rounds = st.rounds ?? 15;
+    // Full-board size so polling stops when the mock draft finishes.
+    this.expectedTotalPicks = size * rounds;
     return {
       leagueId: raw.league_id ?? `mock:${raw.draft_id}`,
       draftId: raw.draft_id,
@@ -527,7 +526,7 @@ export class SleeperMockDraftProvider extends SleeperProvider {
       managerNames: Array.from({ length: size }, () => null),
       userDraftSlot: null,
       keepers: [],
-      rounds: st.rounds ?? 15,
+      rounds,
     };
   }
 }

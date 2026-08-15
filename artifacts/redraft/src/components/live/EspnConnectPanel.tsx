@@ -88,8 +88,18 @@ export function EspnConnectPanel({ onImported }: EspnConnectPanelProps) {
       </div>
       <p className="text-sm text-muted-foreground">
         Enter your ESPN league ID (or paste your league URL) to import the
-        league and sync your draft live. The league must be set to Public.
-        Private ESPN leagues can&apos;t be linked.
+        league and sync your draft. The league must be set to Public. Private
+        ESPN leagues can&apos;t be linked.
+      </p>
+      <p
+        className="text-xs text-muted-foreground rounded-md bg-muted/40 px-3 py-2 leading-relaxed"
+        data-testid="espn-delay-note"
+      >
+        Heads up: ESPN&apos;s public API only publishes league draft results
+        with a delay (often after the draft completes) — it doesn&apos;t expose
+        an in-progress live pick feed. You can draft manually the whole time;
+        DraftIQu will reconcile picks if ESPN later reports them. For
+        fully-automatic live sync, try a Sleeper mock draft instead.
       </p>
 
       <div className="flex gap-2">

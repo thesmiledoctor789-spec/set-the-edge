@@ -14,4 +14,5 @@
 - [K/DST as real pool players](kdst-real-players.md) — league-conditional pool rows with zero-stat projections; demand-driven, flex-ineligible, no positional caps; byes from the team map.
 - [Clerk-gated browser E2E](clerk-e2e-browser-testing.md) — sign-in-token ticket flow on the stable sign-up page + nix chromium; api-server must run (Clerk proxy); tokens single-use.
 - [Guest access + analytics architecture](guest-access-analytics.md) — tools are public; account gates only at sync/premium/persistence points; localStorage IS the guest→account migration; identity only from server auth, never props.
+- [ESPN live/mock draft API limitation](espn-live-draft-api.md) — ESPN's public API has no in-progress picks; mock lobbies have no API; label generically, keep adaptive polling + honest banner note.
 - [Vite build env in this monorepo](vite-build-env.md) — artifact vite configs hard-require PORT/BASE_PATH (supplied by artifact.toml services.env); local prod-build checks must set both.

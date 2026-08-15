@@ -1,10 +1,11 @@
 // Live Draft banner — sync status, last-sync timestamp, event feed, manual
 // reconnect / pause, and conflict resolution (never silent overwrite).
-import { useState, useSyncExternalStore } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import {
   AlertTriangle,
   ChevronDown,
   ChevronUp,
+  Info,
   Pause,
   Play,
   RefreshCw,
@@ -13,7 +14,10 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
-import type { LiveDraftSession } from "@/lib/live/liveDraftSync";
+import type {
+  AppliedPickSummary,
+  LiveDraftSession,
+} from "@/lib/live/liveDraftSync";
 import type { SyncStatus } from "@/lib/live/liveDraftModels";
 
 const STATUS_META: Record<
@@ -46,12 +50,43 @@ function timeAgo(iso: string | null): string {
   return `${Math.floor(s / 60)}m ago`;
 }
 
+/** Format a pick as round.pick with a zero-padded pick, e.g. 1.08. */
+function pickLabel(overall: number, round: number, pickInRound: number): string {
+  return `${round}.${String(pickInRound).padStart(2, "0")} (#${overall})`;
+}
+
+function overallToLabel(overall: number, size: number): string {
+  const round = Math.floor((overall - 1) / size) + 1;
+  const idx = (overall - 1) % size;
+  const pickInRound = round % 2 === 1 ? idx + 1 : size - idx;
+  return `${round}.${String(pickInRound).padStart(2, "0")}`;
+}
+
+function appliedLabel(p: AppliedPickSummary): string {
+  return pickLabel(p.overallPick, p.round, p.pickInRound);
+}
+
 export function LiveDraftBanner({ session }: { session: LiveDraftSession }) {
   const state = useSyncExternalStore(session.subscribe, session.getState);
   const [showFeed, setShowFeed] = useState(false);
+  // Re-render every second so "Last synced Xs ago" ticks even without events.
+  const [, setNow] = useState(0);
+  useEffect(() => {
+    const id = window.setInterval(() => setNow((n) => n + 1), 1000);
+    return () => window.clearInterval(id);
+  }, []);
   const meta = STATUS_META[state.status];
   const latest = state.feed[0];
   const hasConflict = state.conflicts.length > 0;
+  const isEspn = state.providerId === "espn";
+  // ESPN publishes league draft results with a delay; when connected but no
+  // picks have arrived yet, reassure the user rather than looking broken.
+  const espnAwaitingResults =
+    isEspn && state.status === "connected" && state.providerPickCount === 0;
+  const connectedNoData =
+    state.status === "connected" &&
+    state.providerPickCount === 0 &&
+    !hasConflict;
 
   return (
     <div
@@ -66,9 +101,16 @@ export function LiveDraftBanner({ session }: { session: LiveDraftSession }) {
         )}
         <span className="flex items-center gap-1.5 text-sm font-bold">
           <span className={cn("h-2 w-2 rounded-full", meta.dot)} />
-          <span data-testid="live-status">{meta.label}</span>
-          <span className="text-muted-foreground font-normal">
-            · {state.providerLabel}
+          <span data-testid="live-status">
+            {state.status === "connected" && state.providerPickCount > 0
+              ? "Syncing"
+              : meta.label}
+          </span>
+          <span
+            className="text-muted-foreground font-normal"
+            data-testid="live-draft-kind"
+          >
+            · {state.draftKind}
           </span>
         </span>
         <span
@@ -77,10 +119,52 @@ export function LiveDraftBanner({ session }: { session: LiveDraftSession }) {
         >
           Last synced {timeAgo(state.lastSyncAt)}
         </span>
-        {latest && !hasConflict && (
+
+        {/* Draft position readout: latest / current / your pick. */}
+        {state.leagueSize !== null && (
+          <span className="flex items-center gap-2 text-xs flex-wrap">
+            {state.latestAppliedPick && (
+              <span data-testid="live-latest-pick" className="text-muted-foreground">
+                Latest pick:{" "}
+                <span className="text-foreground font-semibold">
+                  {state.latestAppliedPick.playerName}
+                </span>{" "}
+                ({appliedLabel(state.latestAppliedPick)})
+              </span>
+            )}
+            {state.currentPickNumber !== null && (
+              <span data-testid="live-current-pick" className="text-muted-foreground">
+                Current pick:{" "}
+                <span className="text-foreground font-semibold">
+                  {overallToLabel(state.currentPickNumber, state.leagueSize)}
+                </span>
+              </span>
+            )}
+            {state.userNextPickNumber !== null && (
+              <span data-testid="live-your-pick" className="text-muted-foreground">
+                Your pick:{" "}
+                <span className="text-foreground font-semibold">
+                  {overallToLabel(state.userNextPickNumber, state.leagueSize)}
+                </span>
+              </span>
+            )}
+          </span>
+        )}
+
+        {/* Connected but nothing new yet — reassure the user. */}
+        {connectedNoData && (
+          <span
+            className="text-xs text-muted-foreground"
+            data-testid="live-waiting"
+          >
+            Waiting for {state.providerLabel} draft update…
+          </span>
+        )}
+
+        {latest && !hasConflict && !connectedNoData && (
           <span
             className={cn(
-              "text-xs truncate max-w-[40ch]",
+              "text-xs truncate max-w-[36ch]",
               latest.kind === "warning"
                 ? "text-primary"
                 : "text-muted-foreground",
@@ -88,6 +172,15 @@ export function LiveDraftBanner({ session }: { session: LiveDraftSession }) {
             data-testid="live-latest-event"
           >
             {latest.message}
+          </span>
+        )}
+        {state.unmatchedCount > 0 && (
+          <span
+            className="text-xs text-primary"
+            data-testid="live-unmatched-count"
+          >
+            {state.unmatchedCount} unmatched pick
+            {state.unmatchedCount === 1 ? "" : "s"}
           </span>
         )}
         <div className="flex-1" />
@@ -136,6 +229,24 @@ export function LiveDraftBanner({ session }: { session: LiveDraftSession }) {
           )}
         </Button>
       </div>
+
+      {espnAwaitingResults && state.currentPickNumber !== null && !hasConflict && (
+        <div
+          className="flex items-start gap-2 px-4 py-2.5 border-t border-border/40 bg-muted/40"
+          data-testid="live-espn-delay-note"
+        >
+          <Info className="h-4 w-4 text-muted-foreground mt-0.5 shrink-0" />
+          <p className="text-xs text-muted-foreground leading-relaxed">
+            ESPN publishes league draft results with a delay — live picks may
+            not appear here until your draft finishes on ESPN. Keep drafting:{" "}
+            <span className="text-foreground font-medium">
+              manual pick entry stays fully supported
+            </span>
+            , and if ESPN later reports picks, DraftIQu will reconcile any
+            differences automatically.
+          </p>
+        </div>
+      )}
 
       {hasConflict && (
         <div

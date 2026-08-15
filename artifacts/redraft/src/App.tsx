@@ -630,27 +630,38 @@ function App() {
   const handleSimulateEntireDraft = () => runSimulation(() => true);
 
   const handleDraftPlayer = (playerId: string) => {
-    setDraft((prev) => {
-      if (!prev) return prev;
-      try {
-        return draftPlayer(prev, playerId);
-      } catch (e) {
-        console.error(e);
-        return prev;
-      }
-    });
+    const prev = draftRef.current;
+    if (!prev) return;
+    let next: Draft;
+    try {
+      next = draftPlayer(prev, playerId);
+    } catch (e) {
+      console.error(e);
+      return;
+    }
+    if (next === prev) return;
+    // Commit through the same ref+state path the host bridge uses so the live
+    // session sees the manual pick immediately.
+    draftRef.current = next;
+    setDraft(next);
+    // Refresh live-sync status from the committed draft OUTSIDE any React
+    // setState updater (host-bridge pattern) so the banner never goes stale
+    // between provider polls after a manual pick.
+    liveSessionRef.current?.notifyLocalDraftChanged();
   };
 
   const handleUndoPick = () => {
-    setDraft((prev) => {
-      if (!prev) return prev;
-      const next = undoLastPick(prev);
-      // Drop debug entries for picks that no longer exist.
-      setSimLog((log) =>
-        log.filter((e) => e.overallPick < next.currentOverallPick),
-      );
-      return next;
-    });
+    const prev = draftRef.current;
+    if (!prev) return;
+    const next = undoLastPick(prev);
+    if (next === prev) return;
+    // Drop debug entries for picks that no longer exist.
+    setSimLog((log) =>
+      log.filter((e) => e.overallPick < next.currentOverallPick),
+    );
+    draftRef.current = next;
+    setDraft(next);
+    liveSessionRef.current?.notifyLocalDraftChanged();
   };
 
   // If drafting, render Draft Room

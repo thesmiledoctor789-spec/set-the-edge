@@ -4,6 +4,7 @@
 // pausing. Applies picks by handing pure `syncProviderPicks` results to the
 // host via a functional draft updater — it never computes recommendations.
 import { undoLastPick } from "@/lib/draft/engine";
+import { rosterSpotsPerTeam } from "@/lib/draft/models";
 import type { Draft, PlayerSeed } from "@/lib/draft/models";
 import {
   buildPlayerMatcher,
@@ -16,6 +17,7 @@ import type {
   LiveDraftEvent,
   LiveDraftProvider,
   LivePick,
+  LiveProviderId,
   SyncStatus,
 } from "./liveDraftModels";
 
@@ -26,15 +28,60 @@ export interface LiveFeedItem {
   kind: "pick" | "status" | "warning";
 }
 
+/** Human draft kind for the banner. We only claim "mock" when we can verify
+ *  it (Sleeper mock lobbies); ESPN drafts are always labeled as league drafts
+ *  because ESPN's public API can't distinguish a mock from a real league. */
+export type LiveDraftKind =
+  | "Sleeper Mock Draft"
+  | "Sleeper League Draft"
+  | "ESPN Live Draft";
+
+function draftKindFor(id: LiveProviderId): LiveDraftKind {
+  switch (id) {
+    case "mock-sleeper":
+      return "Sleeper Mock Draft";
+    case "espn":
+      // ESPN's public API can't distinguish a mock from a real league draft,
+      // so use a generic label rather than claiming what we can't verify.
+      return "ESPN Live Draft";
+    case "sleeper":
+    default:
+      return "Sleeper League Draft";
+  }
+}
+
+/** A pick displayed in the banner as "<Player> (round.pick)". */
+export interface AppliedPickSummary {
+  playerName: string;
+  round: number;
+  pickInRound: number;
+  overallPick: number;
+}
+
 export interface LiveSyncState {
   status: SyncStatus;
   providerLabel: string;
+  /** Provider id, so presentation can special-case ESPN's delayed feed. */
+  providerId: LiveProviderId;
+  /** Human draft-kind label (never claims mock status we can't verify). */
+  draftKind: LiveDraftKind;
   lastSyncAt: string | null;
   /** Auto-sync paused (conflict or manual pause). Manual picks always work. */
   paused: boolean;
   conflicts: LiveConflict[];
   feed: LiveFeedItem[];
   unmatchedCount: number;
+  /** Most recent pick applied to the local draft (any source), or null. */
+  latestAppliedPick: AppliedPickSummary | null;
+  /** Overall pick currently on the clock (null once complete). */
+  currentPickNumber: number | null;
+  /** The user's next upcoming overall pick (snake order), or null. */
+  userNextPickNumber: number | null;
+  /** League size (teams), so presentation can render overall→round.pick. */
+  leagueSize: number | null;
+  /** How many provider picks have been observed this session (0 = none yet;
+   *  drives ESPN's "results publish with a delay" note). */
+  providerPickCount: number;
 }
 
 /** Host bridge: read the current draft and commit a new one. The session
@@ -72,11 +119,18 @@ export class LiveDraftSession {
     this.state = {
       status: "connecting",
       providerLabel: args.provider.label,
+      providerId: args.provider.id,
+      draftKind: draftKindFor(args.provider.id),
       lastSyncAt: null,
       paused: false,
       conflicts: [],
       feed: [],
       unmatchedCount: 0,
+      latestAppliedPick: null,
+      currentPickNumber: null,
+      userNextPickNumber: null,
+      leagueSize: null,
+      providerPickCount: 0,
     };
   }
 
@@ -125,6 +179,18 @@ export class LiveDraftSession {
     if (!paused) this.applyLatest();
   }
 
+  /**
+   * Notify the session that the LOCAL draft changed outside a provider event
+   * (a manual pick or undo). Recomputes the enriched status (latest applied
+   * pick, current pick, user's next pick) from the host's current draft so the
+   * banner never goes stale between polls. Must be called from the host bridge
+   * AFTER the draft is committed — never inside a React setState updater.
+   */
+  notifyLocalDraftChanged(): void {
+    const draft = this.host.getDraft();
+    if (draft) this.refreshStatus(draft);
+  }
+
   // ── Event intake ─────────────────────────────────────────────────────────
   private onEvent = (event: LiveDraftEvent): void => {
     if (event.type === "status") {
@@ -157,14 +223,62 @@ export class LiveDraftSession {
     this.latestPicks = [...byOverall.values()].sort(
       (a, b) => a.overallPick - b.overallPick,
     );
-    this.setState({ lastSyncAt: new Date().toISOString() });
+    this.setState({
+      lastSyncAt: new Date().toISOString(),
+      providerPickCount: this.latestPicks.length,
+    });
     this.applyLatest();
   };
+
+  /** Compute the user's next upcoming overall pick from snake order + the
+   *  user's draft slot. Returns null when the user's team/slot is unknown or
+   *  the user has no remaining picks. Pure — derives from the current draft. */
+  private computeUserNextPick(draft: Draft): number | null {
+    const userTeam = draft.teams.find((t) => t.isUserTeam);
+    if (!userTeam) return null;
+    const size = draft.leagueSettings.size;
+    const slot = userTeam.draftSlot;
+    const totalRounds = rosterSpotsPerTeam(draft.leagueSettings);
+    const current = draft.draftComplete ? Infinity : draft.currentOverallPick;
+    for (let round = 1; round <= totalRounds; round++) {
+      // Snake: odd rounds run 1..size, even rounds run size..1.
+      const pickInRound = round % 2 === 1 ? slot : size - slot + 1;
+      const overall = (round - 1) * size + pickInRound;
+      if (overall >= current) return overall;
+    }
+    return null;
+  }
+
+  /** Refresh draft-derived status fields (current pick, latest applied pick,
+   *  user's next pick). Called after every apply and after conflict actions. */
+  private refreshStatus(draft: Draft): void {
+    const last = draft.draftHistory[draft.draftHistory.length - 1];
+    const latestAppliedPick: AppliedPickSummary | null = last
+      ? {
+          playerName: last.player.name,
+          round: last.round,
+          pickInRound: last.pickInRound,
+          overallPick: last.overallPick,
+        }
+      : null;
+    this.setState({
+      latestAppliedPick,
+      currentPickNumber: draft.draftComplete ? null : draft.currentOverallPick,
+      userNextPickNumber: this.computeUserNextPick(draft),
+      leagueSize: draft.leagueSettings.size,
+    });
+  }
 
   /** Fold the latest provider snapshot into the local draft. Runs from
    *  timers/event handlers only — never inside a React render. */
   private applyLatest(): void {
-    if (this.state.paused) return;
+    if (this.state.paused) {
+      // Even while paused, keep the "current / your pick" status honest so the
+      // banner reflects manual picks the user makes during the pause.
+      const draft = this.host.getDraft();
+      if (draft) this.refreshStatus(draft);
+      return;
+    }
     const draft = this.host.getDraft();
     if (!draft) return;
     const result = syncProviderPicks(
@@ -174,6 +288,7 @@ export class LiveDraftSession {
       this.resolvedThroughPick,
     );
     if (result.draft !== draft) this.host.setDraft(result.draft);
+    this.refreshStatus(result.draft);
     for (const pick of result.applied) {
       this.pushFeed(
         `Pick ${pick.overallPick}: ${pick.playerName} (${pick.position})${pick.pickedBy ? ` by ${pick.pickedBy}` : ""}`,

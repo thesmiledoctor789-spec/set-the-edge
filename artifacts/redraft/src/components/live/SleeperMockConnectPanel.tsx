@@ -36,7 +36,8 @@ export function SleeperMockConnectPanel({ onImported }: SleeperMockConnectPanelP
     if (!link.trim()) return;
     if (looksLikeEspnInput(link)) {
       setError(
-        "ESPN mock drafts can't be linked — ESPN doesn't expose mock lobbies publicly. Sleeper mock links are supported.",
+        "ESPN doesn't expose mock or live draft feeds publicly, so ESPN links can't be synced here. " +
+          "For fully-automatic sync practice, start a Sleeper mock draft and paste its link (sleeper.com/draft/nfl/…).",
       );
       return;
     }
