@@ -129,11 +129,12 @@ export function SleeperConnectPanel({ onImported }: SleeperConnectPanelProps) {
     >
       <div className="flex items-center gap-2">
         <PlugZap className="h-5 w-5 text-[#00ceb8]" />
-        <h3 className="font-display text-lg font-bold">Connect Sleeper</h3>
+        <h3 className="font-display text-lg font-bold">Sleeper — Live Sync</h3>
       </div>
       <p className="text-sm text-muted-foreground">
-        Enter your Sleeper username to import a league and sync your draft
-        live. Picks made on Sleeper appear here automatically.
+        Connect your Sleeper league to automatically sync picks as the draft
+        happens. DraftIQu will track player availability and update
+        recommendations in real time.
       </p>
 
       <div className="flex gap-2">

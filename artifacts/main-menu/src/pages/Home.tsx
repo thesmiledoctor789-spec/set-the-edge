@@ -1,6 +1,6 @@
 import { useEffect } from "react";
 import { motion } from "framer-motion";
-import { Target, ClipboardList, LineChart, Trophy, Sparkles, ArrowRight, Lock } from "lucide-react";
+import { Target, ClipboardList, LineChart, Trophy, Sparkles, ArrowRight } from "lucide-react";
 import { track, founderWindowOpen, ShareDraftIQu } from "@workspace/access";
 import { FounderModal } from "../components/FounderModal";
 
@@ -74,8 +74,7 @@ function ToolCard({ tool }: { tool: Tool }) {
         </div>
         {tool.available ? (
           <span className="inline-flex items-center gap-1.5 rounded-full border border-border/60 bg-background/60 px-2.5 py-0.5 text-xs font-medium text-muted-foreground">
-            <Lock className="h-3 w-3" />
-            Sign-in required
+            Free
           </span>
         ) : (
           <span className="inline-flex items-center rounded-full border border-border/60 bg-background/60 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-widest text-muted-foreground">

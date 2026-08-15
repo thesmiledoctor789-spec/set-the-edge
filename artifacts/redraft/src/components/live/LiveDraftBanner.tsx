@@ -11,7 +11,10 @@ import {
   RefreshCw,
   Wifi,
   WifiOff,
+  X,
+  Zap,
 } from "lucide-react";
+import { openQuickPick } from "@/lib/draft/quickPickChannel";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import type {
@@ -69,6 +72,25 @@ function appliedLabel(p: AppliedPickSummary): string {
 export function LiveDraftBanner({ session }: { session: LiveDraftSession }) {
   const state = useSyncExternalStore(session.subscribe, session.getState);
   const [showFeed, setShowFeed] = useState(false);
+  // ESPN Quick Pick note dismissal — persisted for the session so it is not
+  // re-shown after the user dismisses it. Keyed by provider so a different
+  // provider connection this session still gets its own note.
+  const espnNoteKey = `draftiqu.espnQuickPickNote.dismissed.${state.providerId}`;
+  const [espnNoteDismissed, setEspnNoteDismissed] = useState<boolean>(() => {
+    try {
+      return sessionStorage.getItem(espnNoteKey) === "1";
+    } catch {
+      return false;
+    }
+  });
+  const dismissEspnNote = () => {
+    setEspnNoteDismissed(true);
+    try {
+      sessionStorage.setItem(espnNoteKey, "1");
+    } catch {
+      /* ignore */
+    }
+  };
   // Re-render every second so "Last synced Xs ago" ticks even without events.
   const [, setNow] = useState(0);
   useEffect(() => {
@@ -79,10 +101,6 @@ export function LiveDraftBanner({ session }: { session: LiveDraftSession }) {
   const latest = state.feed[0];
   const hasConflict = state.conflicts.length > 0;
   const isEspn = state.providerId === "espn";
-  // ESPN publishes league draft results with a delay; when connected but no
-  // picks have arrived yet, reassure the user rather than looking broken.
-  const espnAwaitingResults =
-    isEspn && state.status === "connected" && state.providerPickCount === 0;
   const connectedNoData =
     state.status === "connected" &&
     state.providerPickCount === 0 &&
@@ -230,21 +248,34 @@ export function LiveDraftBanner({ session }: { session: LiveDraftSession }) {
         </Button>
       </div>
 
-      {espnAwaitingResults && state.currentPickNumber !== null && !hasConflict && (
+      {isEspn && !espnNoteDismissed && !hasConflict && (
         <div
           className="flex items-start gap-2 px-4 py-2.5 border-t border-border/40 bg-muted/40"
           data-testid="live-espn-delay-note"
         >
           <Info className="h-4 w-4 text-muted-foreground mt-0.5 shrink-0" />
-          <p className="text-xs text-muted-foreground leading-relaxed">
-            ESPN publishes league draft results with a delay — live picks may
-            not appear here until your draft finishes on ESPN. Keep drafting:{" "}
-            <span className="text-foreground font-medium">
-              manual pick entry stays fully supported
-            </span>
-            , and if ESPN later reports picks, DraftIQu will reconcile any
-            differences automatically.
+          <p className="flex-1 text-xs text-muted-foreground leading-relaxed">
+            ESPN does not provide live pick updates during drafts. Use Quick
+            Pick to keep DraftIQu synchronized.
           </p>
+          <Button
+            size="sm"
+            variant="secondary"
+            className="h-7 px-2 text-xs shrink-0"
+            data-testid="live-espn-quick-pick"
+            onClick={openQuickPick}
+          >
+            <Zap className="h-3 w-3 mr-1" /> Quick Pick
+          </Button>
+          <button
+            type="button"
+            data-testid="live-espn-note-dismiss"
+            aria-label="Dismiss"
+            onClick={dismissEspnNote}
+            className="p-1 rounded-md text-muted-foreground hover:text-foreground hover:bg-secondary/50 transition-colors shrink-0"
+          >
+            <X className="h-3.5 w-3.5" />
+          </button>
         </div>
       )}
 

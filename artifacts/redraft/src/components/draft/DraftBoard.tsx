@@ -13,6 +13,7 @@ import { ComparePlayersDialog } from "./ComparePlayersDialog";
 import { DraftQueue } from "./DraftQueue";
 import { DraftGradeCard } from "./DraftGradeCard";
 import { RoomSettingsMenu } from "./RoomSettingsMenu";
+import { QuickPickPanel } from "./QuickPickPanel";
 import { useRecommendations } from "./useRecommendations";
 import { useRoomSettings } from "@/lib/room/roomSettings";
 import { useDraftProfile } from "@/lib/profile/draftProfileStore";
@@ -50,6 +51,8 @@ interface DraftBoardProps {
   onSimulateUntilMyPick: () => void;
   onSimulateEntireDraft: () => void;
   simLog: SimulatedPickDebug[];
+  /** Connected live-sync provider id (styles Quick Pick prominence). */
+  liveProviderId?: string | null;
 }
 
 export function DraftBoard({
@@ -60,6 +63,7 @@ export function DraftBoard({
   onSimulateUntilMyPick,
   onSimulateEntireDraft,
   simLog,
+  liveProviderId,
 }: DraftBoardProps) {
   const currentTeam = draft.teams.find(t => t.id === draft.currentTeamOnClock);
   const isUserTurn = currentTeam?.isUserTeam ?? false;
@@ -274,6 +278,11 @@ export function DraftBoard({
               Show Draft Board
             </Button>
           )}
+          <QuickPickPanel
+            draft={draft}
+            onDraftPlayer={onDraftPlayer}
+            liveProviderId={liveProviderId}
+          />
           <Button
             variant="outline"
             size="sm"

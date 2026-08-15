@@ -84,22 +84,23 @@ export function EspnConnectPanel({ onImported }: EspnConnectPanelProps) {
     >
       <div className="flex items-center gap-2">
         <PlugZap className="h-5 w-5 text-[#dd0000]" />
-        <h3 className="font-display text-lg font-bold">Connect ESPN</h3>
+        <h3 className="font-display text-lg font-bold">ESPN — Draft Sync</h3>
       </div>
       <p className="text-sm text-muted-foreground">
-        Enter your ESPN league ID (or paste your league URL) to import the
-        league and sync your draft. The league must be set to Public. Private
-        ESPN leagues can&apos;t be linked.
+        Connect your ESPN league to import league settings, teams, draft order,
+        and completed draft results. ESPN does not provide live pick-by-pick
+        data for in-progress mock drafts through its public API. The league must
+        be set to Public. Private ESPN leagues can&apos;t be linked.
       </p>
       <p
         className="text-xs text-muted-foreground rounded-md bg-muted/40 px-3 py-2 leading-relaxed"
         data-testid="espn-delay-note"
       >
-        Heads up: ESPN&apos;s public API only publishes league draft results
-        with a delay (often after the draft completes) — it doesn&apos;t expose
-        an in-progress live pick feed. You can draft manually the whole time;
-        DraftIQu will reconcile picks if ESPN later reports them. For
-        fully-automatic live sync, try a Sleeper mock draft instead.
+        Live pick updates are unavailable during ESPN drafts. Use{" "}
+        <span className="text-foreground font-medium">Quick Pick</span> in the
+        draft room to record opponent picks and keep DraftIQu synchronized. If
+        ESPN later reports picks, DraftIQu reconciles any differences
+        automatically.
       </p>
 
       <div className="flex gap-2">

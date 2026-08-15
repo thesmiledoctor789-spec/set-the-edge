@@ -718,6 +718,7 @@ function App() {
             onSimulateUntilMyPick={handleSimulateUntilMyPick}
             onSimulateEntireDraft={handleSimulateEntireDraft}
             simLog={simLog}
+            liveProviderId={liveImport?.provider.id ?? null}
           />
         </main>
       </div>
