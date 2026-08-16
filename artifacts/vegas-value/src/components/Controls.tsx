@@ -1,6 +1,7 @@
 // Header control bar: season (fixed 2026), scoring format, TE premium toggle,
-// focus-platform selector (Yahoo disabled "Unavailable"), and a market-data
-// freshness indicator with an honest SEED/SAMPLE badge + stale warning.
+// focus-platform selector (Yahoo disabled "Unavailable"), a market-data
+// freshness indicator with an honest SEED/SAMPLE badge + stale warning, and an
+// informational per-book "MARKET DATA" availability strip.
 import { AlertTriangle, RefreshCw } from "lucide-react";
 import {
   Select,
@@ -14,6 +15,8 @@ import { Button } from "@/components/ui/button";
 import { PLATFORMS, type PlatformId } from "@/lib/market/marketModels";
 import { scoringOptions, type ScoringOption } from "@/lib/scoring/league";
 import type { PlayerPropsResponse } from "@/lib/props/propsModels";
+import type { PropsStatusResponse } from "@/lib/props/statusModels";
+import { BookStatusStrip } from "@/components/BookStatusStrip";
 import { isOlderThan, timeAgo } from "@/lib/format";
 
 export interface ControlsProps {
@@ -27,6 +30,9 @@ export interface ControlsProps {
   usingFixture: boolean;
   onRefresh: () => void;
   refreshing: boolean;
+  /** Sportsbook availability (informational MARKET DATA strip). */
+  bookStatus: PropsStatusResponse | null;
+  bookStatusLoading: boolean;
 }
 
 export function Controls({
@@ -40,6 +46,8 @@ export function Controls({
   usingFixture,
   onRefresh,
   refreshing,
+  bookStatus,
+  bookStatusLoading,
 }: ControlsProps) {
   const isSeed = usingFixture || props?.sourceMode === "seed";
   // "Updated X ago" and staleness both use the response's TOP-LEVEL
@@ -151,6 +159,8 @@ export function Controls({
           </span>
         )}
       </div>
+
+      <BookStatusStrip status={bookStatus} loading={bookStatusLoading} />
     </div>
   );
 }

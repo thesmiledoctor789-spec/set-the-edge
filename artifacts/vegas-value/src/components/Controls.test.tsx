@@ -32,6 +32,8 @@ function renderControls(
       usingFixture={usingFixture}
       onRefresh={() => {}}
       refreshing={false}
+      bookStatus={null}
+      bookStatusLoading={false}
     />,
   );
 }

@@ -45,6 +45,7 @@ export interface BookAvailability {
   title: string; // display name
   available: boolean; // has at least one LIVE (odds_api) row this season
   liveRowCount: number; // count of live rows this season
+  livePlayerCount: number; // distinct players with live season odds_api rows
   lastUpdated: string | null; // max last_updated across this book's live rows
   note: string; // human-readable status, e.g. "unavailable until markets appear"
 }
@@ -53,6 +54,7 @@ export interface BookAvailability {
 export interface BookLiveAgg {
   sportsbook: string; // display title
   liveRowCount: number;
+  livePlayerCount: number; // distinct player_key count
   lastUpdated: string | null; // ISO
 }
 
@@ -70,12 +72,14 @@ export function computeBookAvailability(
   return SPORTSBOOKS.map((book) => {
     const hit = byTitle.get(book.title);
     const liveRowCount = hit ? Number(hit.liveRowCount) : 0;
+    const livePlayerCount = hit ? Number(hit.livePlayerCount) : 0;
     const available = liveRowCount > 0;
     return {
       key: book.key,
       title: book.title,
       available,
       liveRowCount,
+      livePlayerCount,
       lastUpdated: hit ? hit.lastUpdated : null,
       note: available
         ? `Live season markets available (${liveRowCount} rows).`
@@ -95,6 +99,7 @@ export async function getBookAvailability(
     .select({
       sportsbook: playerPropLinesTable.sportsbook,
       liveRowCount: sql<number>`count(*)::int`,
+      livePlayerCount: sql<number>`count(distinct ${playerPropLinesTable.playerKey})::int`,
       lastUpdated: sql<Date | null>`max(${playerPropLinesTable.lastUpdated})`,
     })
     .from(playerPropLinesTable)
@@ -114,6 +119,7 @@ export async function getBookAvailability(
     rows.map((r) => ({
       sportsbook: r.sportsbook,
       liveRowCount: Number(r.liveRowCount),
+      livePlayerCount: Number(r.livePlayerCount),
       lastUpdated: r.lastUpdated ? new Date(r.lastUpdated).toISOString() : null,
     })),
   );

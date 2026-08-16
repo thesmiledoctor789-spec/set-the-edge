@@ -12,6 +12,7 @@ import { Disagreements } from "@/components/Disagreements";
 import { NoMarketList } from "@/components/NoMarketList";
 import { DraftProfile } from "@/components/DraftProfile";
 import { useProps } from "@/hooks/useProps";
+import { useBookStatus } from "@/hooks/useBookStatus";
 import { usePlatformData } from "@/hooks/usePlatformData";
 import { useVegasBoard } from "@/hooks/useVegasBoard";
 import { filterRows, sortRows } from "@/lib/vegas/tableView";
@@ -46,6 +47,11 @@ function App() {
   const [selected, setSelected] = useState<BoardPlayer | null>(null);
 
   const { data: props, loading, usingFixture } = useProps(2026);
+  const {
+    data: bookStatus,
+    loading: bookStatusLoading,
+    refetch: refetchBookStatus,
+  } = useBookStatus();
   const { datasets, refreshAll, syncing } = usePlatformData(scoring);
 
   const board = useVegasBoard({
@@ -113,8 +119,13 @@ function App() {
         onFocusPlatformChange={setFocusPlatform}
         props={props}
         usingFixture={usingFixture}
-        onRefresh={refreshAll}
+        onRefresh={() => {
+          refreshAll();
+          refetchBookStatus();
+        }}
         refreshing={refreshing}
+        bookStatus={bookStatus}
+        bookStatusLoading={bookStatusLoading}
       />
 
       <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-5 sm:px-6">

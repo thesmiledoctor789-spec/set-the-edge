@@ -445,9 +445,9 @@ test("computeBookAvailability marks FanDuel unavailable when it has no live rows
   const { computeBookAvailability } = await refreshP;
   // Live rows exist for DK/BetMGM/bet365 but NOT FanDuel.
   const books = computeBookAvailability([
-    { sportsbook: "DraftKings", liveRowCount: 120, lastUpdated: "2026-08-17T05:00:00Z" },
-    { sportsbook: "BetMGM", liveRowCount: 118, lastUpdated: "2026-08-17T05:00:00Z" },
-    { sportsbook: "bet365", liveRowCount: 90, lastUpdated: "2026-08-17T05:00:00Z" },
+    { sportsbook: "DraftKings", liveRowCount: 120, livePlayerCount: 60, lastUpdated: "2026-08-17T05:00:00Z" },
+    { sportsbook: "BetMGM", liveRowCount: 118, livePlayerCount: 59, lastUpdated: "2026-08-17T05:00:00Z" },
+    { sportsbook: "bet365", liveRowCount: 90, livePlayerCount: 45, lastUpdated: "2026-08-17T05:00:00Z" },
   ]);
   // All four registered books are present (FanDuel still shown).
   assert.equal(books.length, 4);
@@ -455,11 +455,15 @@ test("computeBookAvailability marks FanDuel unavailable when it has no live rows
   assert.ok(fd, "FanDuel must remain registered");
   assert.equal(fd.available, false);
   assert.equal(fd.liveRowCount, 0);
+  assert.equal(fd.livePlayerCount, 0);
   assert.equal(fd.lastUpdated, null);
   assert.match(fd.note, /FanDuel — unavailable until markets appear/);
-  // The live books report available.
-  assert.equal(books.find((b) => b.key === "draftkings").available, true);
+  // The live books report available with a distinct-player count.
+  const dk = books.find((b) => b.key === "draftkings");
+  assert.equal(dk.available, true);
+  assert.equal(dk.livePlayerCount, 60);
   assert.equal(books.find((b) => b.key === "bet365").available, true);
+  assert.equal(books.find((b) => b.key === "bet365").livePlayerCount, 45);
 });
 
 test("computeBookAvailability reports every registered book even with zero live data", async () => {
@@ -478,7 +482,7 @@ test("getBookAvailability filters on scope='season' (weekly rows excluded)", asy
   // Simulate the DB returning only the season-long aggregate (the SQL scope
   // predicate already excluded weekly rows server-side).
   globalThis.__availRows = [
-    { sportsbook: "DraftKings", liveRowCount: 100, lastUpdated: new Date("2026-08-17T05:00:00Z") },
+    { sportsbook: "DraftKings", liveRowCount: 100, livePlayerCount: 50, lastUpdated: new Date("2026-08-17T05:00:00Z") },
   ];
   const books = await getBookAvailability(2026);
   // The query must have applied a scope='season' equality predicate.
@@ -489,9 +493,12 @@ test("getBookAvailability filters on scope='season' (weekly rows excluded)", asy
   assert.ok(globalThis.__eqCalls.some((c) => c.col === "source" && c.val === "odds_api"));
   assert.ok(globalThis.__eqCalls.some((c) => c.col === "season" && c.val === 2026));
   // Mapping still works: DraftKings available, FanDuel unavailable.
-  assert.equal(books.find((b) => b.key === "draftkings").available, true);
-  assert.equal(books.find((b) => b.key === "draftkings").liveRowCount, 100);
+  const dk = books.find((b) => b.key === "draftkings");
+  assert.equal(dk.available, true);
+  assert.equal(dk.liveRowCount, 100);
+  assert.equal(dk.livePlayerCount, 50); // distinct-player count surfaced
   assert.equal(books.find((b) => b.key === "fanduel").available, false);
+  assert.equal(books.find((b) => b.key === "fanduel").livePlayerCount, 0);
 });
 
 // ── Per-book ingestion parse (spec 16 items 10–13, 16) ───────────────────────
