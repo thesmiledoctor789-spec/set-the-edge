@@ -1,12 +1,11 @@
-// Fetches sportsbook player props from the api-server. Uses a BASE_URL-prefixed
-// path (matching record-predictor's convention) so the shared proxy routes it.
-// While the live feed is being built, a 404/failure falls back to the local
+// Fetches sportsbook player props from the api-server. Uses the root-relative
+// /api path (monorepo convention — the shared proxy routes /api to the
+// api-server; a BASE_URL-prefixed path hits this SPA's own dev server and
+// returns index.html). If the feed is unavailable, falls back to the local
 // seed fixture so the UI stays functional and HONESTLY badges sample data.
 import { useEffect, useState } from "react";
 import type { PlayerPropsResponse } from "@/lib/props/propsModels";
 import { FIXTURE_RESPONSE } from "@/lib/props/propsFixture";
-
-const basePath = import.meta.env.BASE_URL.replace(/\/$/, "");
 
 export interface UsePropsResult {
   data: PlayerPropsResponse | null;
@@ -27,8 +26,12 @@ export function useProps(season = 2026): UsePropsResult {
     (async () => {
       setLoading(true);
       try {
-        const res = await fetch(`${basePath}/api/player-props?season=${season}`);
+        const res = await fetch(`/api/player-props?season=${season}`);
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const contentType = res.headers.get("content-type") ?? "";
+        if (!contentType.includes("application/json")) {
+          throw new Error(`unexpected content-type: ${contentType}`);
+        }
         const json = (await res.json()) as PlayerPropsResponse;
         if (!cancelled) {
           setData(json);
