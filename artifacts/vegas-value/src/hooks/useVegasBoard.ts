@@ -16,7 +16,7 @@ export interface UseVegasBoardOptions {
   datasets: Partial<Record<PlatformId, PlatformDataset>>;
   scoring: ScoringOption;
   tePremium: boolean;
-  /** Platform used for stat-level fallback. Yahoo has no data → default DraftIQu. */
+  /** Platform used for stat-level fallback. */
   focusPlatform: PlatformId;
   tiers?: TierThresholds;
 }
@@ -26,15 +26,13 @@ export function useVegasBoard(options: UseVegasBoardOptions): VegasValueBoard {
   return useMemo(() => {
     if (!props) return EMPTY_BOARD;
     const league = buildLeague({ scoring, tePremium });
-    // Yahoo (or any platform without projections) can't be a fallback source;
-    // fall back to DraftIQu default projections in that case.
-    const fallback: PlatformId = datasets[focusPlatform]?.projections.length
-      ? focusPlatform
-      : "draftiqu";
+    // Pass the focus platform as the fallback source. When it has no
+    // projections (e.g. Yahoo), the board falls back to the base-pool default
+    // projection at the STAT level — never to a fabricated player projection.
     return buildVegasValueBoard({
       props: props.players,
       datasets,
-      fallbackPlatform: fallback,
+      fallbackPlatform: focusPlatform,
       league,
       tiers,
     });

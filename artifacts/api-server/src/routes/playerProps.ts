@@ -2,13 +2,20 @@ import { Router, type IRouter } from "express";
 import { and, eq, sql } from "drizzle-orm";
 import { db, playerPropLinesTable, playerPropUnmatchedTable } from "@workspace/db";
 import { logger } from "../lib/logger.js";
-import { SEASON, STALE_AFTER_HOURS } from "../lib/playerProps/config.js";
+import {
+  SEASON,
+  STALE_AFTER_HOURS,
+  SPORTSBOOKS,
+} from "../lib/playerProps/config.js";
 import {
   computeConsensus,
   deriveSourceMode,
   type BookLine,
 } from "../lib/playerProps/consensus.js";
-import { getRefreshStatus } from "../lib/playerProps/refresh.js";
+import {
+  getRefreshStatus,
+  getBookAvailability,
+} from "../lib/playerProps/refresh.js";
 
 const router: IRouter = Router();
 
@@ -57,11 +64,9 @@ router.get("/", async (req, res) => {
       markets: Map<string, BookLine[]>;
     }
     const players = new Map<string, PlayerAgg>();
-    const allSources = new Set<string>();
     let maxFetched: Date | null = null;
 
     for (const r of rows) {
-      allSources.add(r.source);
       if (!maxFetched || r.fetchedAt > maxFetched) maxFetched = r.fetchedAt;
 
       let agg = players.get(r.playerKey);
@@ -87,6 +92,12 @@ router.get("/", async (req, res) => {
       agg.markets.set(r.market, books);
     }
 
+    // Aggregate the source tiers ACTUALLY used per player+market (i.e. the
+    // books that survive selectSourceTier inside computeConsensus). Discarded
+    // lower-tier residue (stale seed/admin rows in a live market) must NOT make
+    // a wholly-live response report 'mixed'.
+    const effectiveSources = new Set<string>();
+
     const playersOut = [...players.values()]
       .sort((a, b) => a.name.localeCompare(b.name))
       .map((agg) => {
@@ -95,7 +106,9 @@ router.get("/", async (req, res) => {
           const sorted = [...books].sort((a, b) =>
             a.sportsbook.localeCompare(b.sportsbook),
           );
-          markets[market] = computeConsensus(sorted);
+          const consensus = computeConsensus(sorted);
+          for (const b of consensus.books) effectiveSources.add(b.source);
+          markets[market] = consensus;
         }
         return {
           playerKey: agg.playerKey,
@@ -110,7 +123,7 @@ router.get("/", async (req, res) => {
       season,
       scope: "season",
       lastUpdated: maxFetched ? maxFetched.toISOString() : null,
-      sourceMode: deriveSourceMode(allSources),
+      sourceMode: deriveSourceMode(effectiveSources),
       staleAfterHours: STALE_AFTER_HOURS,
       players: playersOut,
       unmatchedCount,
@@ -121,14 +134,22 @@ router.get("/", async (req, res) => {
   }
 });
 
-// GET /api/player-props/status — public minimal status.
-router.get("/status", async (_req, res) => {
+// GET /api/player-props/status — public status: overall provider availability
+// plus the registered sportsbook list and per-book availability so the UI can
+// show, e.g., "FanDuel — unavailable until markets appear".
+router.get("/status", async (req, res) => {
   try {
+    const season = Number(req.query.season) || SEASON;
     const status = getRefreshStatus();
+    const books = await getBookAvailability(season);
     res.json({
       lastUpdated: status.lastRefreshSuccess,
+      lastRefreshAttempt: status.lastRefreshAttempt,
       providerAvailable: status.providerAvailable,
       providerNote: status.providerNote,
+      // Registered sportsbooks (always shown, even when unavailable).
+      registeredBooks: SPORTSBOOKS.map((b) => ({ key: b.key, title: b.title })),
+      books,
     });
   } catch (err) {
     logger.error({ err }, "[player-props] failed to read status");

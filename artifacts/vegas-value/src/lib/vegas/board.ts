@@ -20,8 +20,6 @@ import {
 } from "@/lib/vegas/comparison";
 
 export interface BoardPlayer extends RankedPlayer {
-  /** DraftIQu consensus ADP for reference. */
-  draftIQuAdp: number | null;
   /** Per-platform comparison (all available platforms). */
   comparisons: Partial<Record<PlatformId, PlatformComparison>>;
 }
@@ -51,7 +49,7 @@ export interface VegasValueBoard {
 
 export interface BuildBoardInput {
   props: PropsPlayer[];
-  /** Platform datasets keyed by platform id (draftiqu always present). */
+  /** Platform datasets keyed by platform id (Sleeper/ESPN when synced). */
   datasets: Partial<Record<PlatformId, PlatformDataset>>;
   /** Platform whose projections are the stat-level fallback source. */
   fallbackPlatform: PlatformId;
@@ -113,8 +111,9 @@ export function buildVegasValueBoard(input: BuildBoardInput): VegasValueBoard {
     }
 
     // Stat-level fallback: the selected platform's GENUINELY-present stats,
-    // else the DraftIQu default projection. Both are partial — missing stats
-    // stay unavailable and are never zero-filled.
+    // else the base-pool default projection (the static reference snapshot,
+    // NOT an ADP source). Both are partial — missing stats stay unavailable
+    // and are never zero-filled.
     const platformStats: PartialProjectionStats =
       platformStatsFor(fallbackDataset, pool.playerKey) ??
       pool.defaultProjection ??
@@ -136,7 +135,6 @@ export function buildVegasValueBoard(input: BuildBoardInput): VegasValueBoard {
   }
 
   const ranked = computeVegasRankings(projections, league);
-  const rankedKeys = new Set(ranked.map((r) => r.playerKey));
 
   // Positional pool sizes for percentile diff.
   const positionPoolSize = new Map<string, number>();
@@ -145,7 +143,8 @@ export function buildVegasValueBoard(input: BuildBoardInput): VegasValueBoard {
     positionPoolSize.set(pos, (positionPoolSize.get(pos) ?? 0) + 1);
   }
 
-  // ADP rank maps per platform.
+  // ADP rank maps per platform, computed over each platform's FULL ADP
+  // dataset ordering (never filtered to the Vegas universe).
   const adpMaps: Partial<
     Record<PlatformId, ReturnType<typeof buildAdpRankMaps>>
   > = {};
@@ -154,10 +153,8 @@ export function buildVegasValueBoard(input: BuildBoardInput): VegasValueBoard {
     PlatformDataset,
   ][]) {
     if (!dataset) continue;
-    adpMaps[platform] = buildAdpRankMaps(dataset.adp, rankedKeys);
+    adpMaps[platform] = buildAdpRankMaps(dataset.adp);
   }
-
-  const draftIQuMaps = adpMaps.draftiqu;
 
   const players = ranked.map((player) => {
     const comparisons: Partial<Record<PlatformId, PlatformComparison>> = {};
@@ -172,7 +169,6 @@ export function buildVegasValueBoard(input: BuildBoardInput): VegasValueBoard {
     }
     return {
       ...player,
-      draftIQuAdp: draftIQuMaps?.adpByKey.get(player.playerKey) ?? null,
       comparisons,
     };
   });

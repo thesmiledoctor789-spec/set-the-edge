@@ -1,6 +1,12 @@
 // Configuration for the season-long player-props pipeline.
 //
-// Sportsbooks are declared here (The Odds API bookmaker key + display title).
+// Sportsbooks are declared here (The Odds API bookmaker key + display title),
+// mirroring the Season Predictor's winOdds config style — same provider (The
+// Odds API), same bookmaker-key filter passed on every fetch. Player props
+// INCLUDE FanDuel (winOdds keeps it commented out); FanDuel stays registered
+// and is surfaced as "unavailable" until it exposes season markets — we never
+// fabricate data for it.
+//
 // Normalized market keys are the fixed public contract shared with the client.
 
 export interface SportsbookConfig {
@@ -10,8 +16,9 @@ export interface SportsbookConfig {
 
 export const SPORTSBOOKS: SportsbookConfig[] = [
   { key: "draftkings", title: "DraftKings" },
-  { key: "fanduel", title: "FanDuel" },
   { key: "betmgm", title: "BetMGM" },
+  { key: "bet365", title: "bet365" },
+  { key: "fanduel", title: "FanDuel" },
 ];
 
 export const ODDS_API_BASE_URL = "https://api.the-odds-api.com/v4";

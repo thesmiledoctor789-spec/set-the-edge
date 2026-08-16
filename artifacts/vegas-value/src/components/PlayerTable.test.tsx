@@ -15,7 +15,7 @@ function cmp(diff: number | null, adp: number | null): PlatformComparison {
     absDifference: diff === null ? null : Math.abs(diff),
     percentileDifference: null,
     overallDifference: diff,
-    direction: diff === null ? "neutral" : diff < 0 ? "value" : "overpriced",
+    direction: diff === null ? "neutral" : diff > 0 ? "value" : "overpriced",
     tier: "minimal",
   };
 }
@@ -34,7 +34,8 @@ function row(name: string, pos: string, overall: number, posRank: number): Board
     replacementBaseline: 0,
     overallRank: overall,
     positionRank: posRank,
-    draftIQuAdp: null,
+    draftValueOverallRank: overall,
+    draftValuePositionRank: posRank,
     comparisons: { sleeper: cmp(overall - posRank, overall) },
   };
 }
@@ -107,6 +108,48 @@ describe("PlayerTable — rendering + interaction", () => {
       />,
     );
     expect(screen.getByText(/No players match/)).toBeTruthy();
+  });
+
+  it("renders explicit 'Unavailable' when the focus platform has no ADP", () => {
+    // A player with a comparison object but null ADP / null positional rank
+    // (spec §3: no valid ADP data → display "Unavailable", never just a dash).
+    const noAdp = row("Ghost WR", "WR", 4, 2);
+    noAdp.comparisons = { sleeper: cmp(null, null) };
+    render(
+      <PlayerTable
+        rows={[noAdp]}
+        focusPlatform="sleeper"
+        otherPlatforms={[]}
+        onRowClick={() => {}}
+        onSortClick={() => {}}
+      />,
+    );
+    const rowEl = screen.getByTestId("player-row-Ghost WR|X|WR");
+    // ADP cell, Pos Rank cell, and value badge all read "Unavailable".
+    const unavailable = within(rowEl).getAllByText(/Unavailable/);
+    expect(unavailable.length).toBeGreaterThanOrEqual(2);
+    // Pos rank cell specifically.
+    expect(
+      within(screen.getByTestId("platform-posrank-Ghost WR|X|WR")).getByText(
+        /Unavailable/,
+      ),
+    ).toBeTruthy();
+  });
+
+  it("also shows 'Unavailable' when the focus platform comparison is entirely absent", () => {
+    const missing = row("Nobody TE", "TE", 5, 1);
+    missing.comparisons = {}; // e.g. Yahoo with no dataset
+    render(
+      <PlayerTable
+        rows={[missing]}
+        focusPlatform="sleeper"
+        otherPlatforms={[]}
+        onRowClick={() => {}}
+        onSortClick={() => {}}
+      />,
+    );
+    const rowEl = screen.getByTestId("player-row-Nobody TE|X|TE");
+    expect(within(rowEl).getAllByText(/Unavailable/).length).toBeGreaterThanOrEqual(2);
   });
 
   it("renders rows in the order provided (sorted upstream)", () => {

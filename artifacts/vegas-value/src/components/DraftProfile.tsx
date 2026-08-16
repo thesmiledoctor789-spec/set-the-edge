@@ -31,7 +31,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { PositionPill } from "@/components/ValueBadge";
+import { PositionPill, Unavailable } from "@/components/ValueBadge";
 import { fmtNumber } from "@/lib/format";
 import { buildLeague, scoringOptions, type ScoringOption } from "@/lib/scoring/league";
 import {
@@ -75,15 +75,17 @@ export function DraftProfile({ props, datasets }: DraftProfileProps) {
       teSlots,
       flexSlots,
     });
-    const fallback: PlatformId = datasets[platform]?.projections.length
-      ? platform
-      : "draftiqu";
+    // The Draft Profile orders by VEGAS DRAFT VALUE (VOR), NOT the pure Vegas
+    // projection rank — this is the "How should I draft?" view, so scarcity /
+    // replacement value intentionally drive the ordering here.
     return buildVegasValueBoard({
       props: props.players,
       datasets,
-      fallbackPlatform: fallback,
+      fallbackPlatform: platform,
       league,
-    }).players.sort((a, b) => a.overallRank - b.overallRank);
+    }).players.sort(
+      (a, b) => a.draftValueOverallRank - b.draftValueOverallRank,
+    );
   }, [props, datasets, platform, scoring, teams, qbSlots, rbSlots, wrSlots, teSlots, flexSlots]);
 
   const handleExport = () => {
@@ -228,17 +230,25 @@ export function DraftProfile({ props, datasets }: DraftProfileProps) {
                   </TableCell>
                   <TableCell className="text-right font-mono">
                     {p.position}
-                    {p.positionRank}
+                    {p.draftValuePositionRank}
                   </TableCell>
                   <TableCell className="text-right font-mono">
-                    {cmp?.platformAdp != null ? fmtNumber(cmp.platformAdp) : "—"}
+                    {cmp?.platformAdp != null ? (
+                      fmtNumber(cmp.platformAdp)
+                    ) : (
+                      <Unavailable />
+                    )}
                   </TableCell>
                   <TableCell className="text-right font-mono">
-                    {cmp?.difference != null
-                      ? cmp.difference > 0
-                        ? `+${cmp.difference}`
-                        : cmp.difference
-                      : "—"}
+                    {cmp?.difference != null ? (
+                      cmp.difference > 0 ? (
+                        `+${cmp.difference}`
+                      ) : (
+                        cmp.difference
+                      )
+                    ) : (
+                      <Unavailable />
+                    )}
                   </TableCell>
                 </TableRow>
               );

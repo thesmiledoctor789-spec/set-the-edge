@@ -34,15 +34,20 @@ function escape(value: string | number | null): string {
 }
 
 /**
- * Serialize a board (already ordered by Vegas overall rank) to CSV rows. The
- * `rank` column is a fresh 1..N sequence in export order so Redraft imports a
- * clean ordering; `platformAdp`/`adpDifference` come from the focus platform.
+ * Serialize a board to CSV rows for the premium Draft Profile. Export order is
+ * VEGAS DRAFT VALUE (VOR) — the "how should I draft?" ordering — not the pure
+ * Vegas projection rank. The `rank` column is a fresh 1..N sequence in that
+ * draft-value order so Redraft imports a clean ordering; the pure Vegas
+ * projection ranks are preserved in the vegasOverallRank/vegasPositionRank
+ * columns. `platformAdp`/`adpDifference` come from the focus platform.
  */
 export function buildRankingsCsv(
   board: BoardPlayer[],
   focusPlatform: PlatformId,
 ): string {
-  const ordered = [...board].sort((a, b) => a.overallRank - b.overallRank);
+  const ordered = [...board].sort(
+    (a, b) => a.draftValueOverallRank - b.draftValueOverallRank,
+  );
   const rows: (string | number | null)[][] = ordered.map((p, i) => {
     const cmp = p.comparisons[focusPlatform];
     return [

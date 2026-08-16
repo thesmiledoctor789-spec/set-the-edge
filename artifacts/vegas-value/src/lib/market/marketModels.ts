@@ -6,7 +6,7 @@ import type { PartialProjectionStats } from "@/lib/scoring/types";
 import type { ScoringOption } from "@/lib/scoring/league";
 
 /** Platforms whose ADP + projections Vegas Value can compare against. */
-export type PlatformId = "sleeper" | "espn" | "draftiqu" | "yahoo";
+export type PlatformId = "sleeper" | "espn" | "yahoo";
 
 export interface PlatformMeta {
   id: PlatformId;
@@ -27,12 +27,6 @@ export interface PlatformMeta {
 export const PLATFORMS: readonly PlatformMeta[] = [
   { id: "sleeper", label: "Sleeper", available: true, liveSync: true },
   { id: "espn", label: "ESPN", available: true, liveSync: true },
-  {
-    id: "draftiqu",
-    label: "DraftIQu",
-    available: true,
-    liveSync: false,
-  },
   {
     id: "yahoo",
     label: "Yahoo",

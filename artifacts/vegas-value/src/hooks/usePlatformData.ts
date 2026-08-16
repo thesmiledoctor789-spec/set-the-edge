@@ -1,12 +1,10 @@
 // Manages platform datasets (ADP + projections) for the selected scoring
-// format. DraftIQu is static (built from the base pool). Sleeper + ESPN are
-// fetched browser-direct, cached in localStorage with a timestamp, and
-// auto-refreshed if stale (>24h). A manual refresh button re-syncs on demand.
-// Yahoo has NO data source — it never syncs.
+// format. Sleeper + ESPN are fetched browser-direct, cached in localStorage
+// with a timestamp, and auto-refreshed if stale (>24h). A manual refresh
+// button re-syncs on demand. Yahoo has NO data source — it never syncs.
 import { useCallback, useEffect, useState } from "react";
 import type { PlatformDataset, PlatformId } from "@/lib/market/marketModels";
 import type { ScoringOption } from "@/lib/scoring/league";
-import { buildDraftIQuDataset } from "@/lib/market/playerPool";
 import { syncSleeperMarketData } from "@/lib/market/sleeperMarketData";
 import { syncEspnMarketData } from "@/lib/market/espnMarketData";
 import {
@@ -68,9 +66,8 @@ export function usePlatformData(scoring: ScoringOption): UsePlatformDataResult {
     [scoring],
   );
 
-  // DraftIQu is always available (static). Sleeper/ESPN sync (cache-first).
+  // Sleeper/ESPN sync (cache-first).
   useEffect(() => {
-    setDatasets((d) => ({ ...d, draftiqu: buildDraftIQuDataset(scoring) }));
     void sync("sleeper", false);
     void sync("espn", false);
   }, [scoring, sync]);

@@ -29,9 +29,12 @@ vi.mock("@/lib/vegas/csvExport", async () => {
 
 import { DraftProfile } from "@/components/DraftProfile";
 import { FIXTURE_RESPONSE } from "@/lib/props/propsFixture";
-import { buildDraftIQuDataset } from "@/lib/market/playerPool";
+import type { PlatformDataset, PlatformId } from "@/lib/market/marketModels";
 
-const datasets = { draftiqu: buildDraftIQuDataset("Half PPR") };
+// No platform datasets wired: the board ranks players from their sportsbook
+// markets and fills missing stats from the base-pool default projection (the
+// stat-level fallback). DraftIQu ADP has been removed entirely.
+const datasets: Partial<Record<PlatformId, PlatformDataset>> = {};
 
 function renderProfile() {
   return render(

@@ -1,9 +1,11 @@
-// DraftIQu default projections — deterministic per-stat projection scaled
-// down from an elite reference season by positional rank. Copied/adapted
-// from artifacts/redraft/src/lib/projections/projectionService.ts
+// Default per-stat projections — deterministic projection scaled down from an
+// elite reference season by positional rank. Copied/adapted from
+// artifacts/redraft/src/lib/projections/projectionService.ts
 // (buildMockProjection + REFERENCE_STATS + DECAY), extended to the wider
 // ProjectionStats shape Vegas Value uses (passing attempts, completions,
-// targets). This is the DraftIQu platform's projection source.
+// targets). This is ONLY the STAT-LEVEL fallback source when a selected
+// platform lacks a projection — it is NOT an ADP source and is never exposed
+// as a comparable platform.
 import type { PartialProjectionStats, ProjectionStats } from "@/lib/scoring/types";
 
 /** Reference stat lines for an elite (rank-1) season at each position. */

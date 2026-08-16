@@ -48,12 +48,12 @@ export function sortRows(
       );
       break;
     case "largestValue":
-      // Most negative difference first (Vegas ranks higher than ADP = value).
-      copy.sort((a, b) => (diff(a) ?? 0) - (diff(b) ?? 0));
+      // Most POSITIVE difference first (Vegas ranks higher than ADP = value).
+      copy.sort((a, b) => (diff(b) ?? 0) - (diff(a) ?? 0));
       break;
     case "largestOvervaluation":
-      // Most positive difference first (Vegas ranks lower than ADP).
-      copy.sort((a, b) => (diff(b) ?? 0) - (diff(a) ?? 0));
+      // Most NEGATIVE difference first (Vegas ranks lower than ADP).
+      copy.sort((a, b) => (diff(a) ?? 0) - (diff(b) ?? 0));
       break;
     case "absDiff":
       copy.sort(

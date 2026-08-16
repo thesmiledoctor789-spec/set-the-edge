@@ -26,6 +26,24 @@ export function formatDiff(diff: number | null): string {
   return diff > 0 ? `+${diff}` : `${diff}`;
 }
 
+/**
+ * Explicit "Unavailable" state for a platform that has no valid ADP data for a
+ * player (spec §3). Muted/subtle so it reads as an absence, not a value.
+ */
+export function Unavailable({ className }: { className?: string }) {
+  return (
+    <span
+      className={cn(
+        "text-xs italic text-muted-foreground/70",
+        className,
+      )}
+      data-testid="adp-unavailable"
+    >
+      Unavailable
+    </span>
+  );
+}
+
 export function ValueBadge({
   comparison,
   className,
@@ -34,10 +52,11 @@ export function ValueBadge({
   className?: string;
 }) {
   if (!comparison || comparison.difference === null) {
-    return <span className="text-xs text-muted-foreground">—</span>;
+    return <Unavailable />;
   }
   const { difference, direction, tier } = comparison;
-  // "value" means Vegas ranks the player HIGHER than ADP (negative diff).
+  // "value" means Vegas ranks the player HIGHER (better) than ADP → POSITIVE
+  // diff (platformRank − vegasRank > 0). "overpriced" → negative diff.
   const color =
     direction === "value"
       ? (VALUE_CLASSES[tier] ?? VALUE_CLASSES.minimal)

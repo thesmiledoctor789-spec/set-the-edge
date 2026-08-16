@@ -3,14 +3,21 @@
 // For each player and each platform, compare the player's Vegas POSITIONAL
 // rank against the platform's POSITIONAL ADP rank.
 //
-// Value Direction (per spec):
-//   difference = vegasPositionRank - platformPositionAdpRank
-//   POSITIVE  → Vegas ranks the player LOWER than ADP → "Vegas Lower /
-//               overpriced" (market drafting him too early).
-//   NEGATIVE  → Vegas ranks the player HIGHER than ADP → "Vegas Higher /
-//               value" (market drafting him too late).
-// Example: James Cook Vegas RB5, Sleeper RB3 → +2 (Vegas lower).
-//          Jonathan Taylor Vegas RB4, Sleeper RB7 → -3 (Vegas higher).
+// Sign convention (per spec section 2):
+//   difference = platformPositionRank - vegasPositionRank
+//   POSITIVE  → Vegas ranks the player HIGHER (better) than the market → the
+//               market is drafting him too late → "Vegas Value".
+//   NEGATIVE  → Vegas ranks the player LOWER than the market → the market is
+//               drafting him too early → "overpriced".
+// Example: Bijan Vegas RB1, Sleeper RB2 → +1 (Vegas value).
+//          Gibbs Vegas RB2, Sleeper RB1 → -1 (overpriced).
+//          Cook  Vegas RB5, Sleeper RB3 → -2 (overpriced).
+//
+// IMPORTANT: platform ADP ranks are computed over the FULL platform ADP
+// dataset ordering (NOT filtered to the Vegas-ranked universe). Filtering the
+// platform pool to the Vegas keys compresses the platform's positional order
+// until it artificially matches Vegas — that produced spurious 0 differences
+// (e.g. Ja'Marr Chase / Trey McBride showing 0). See buildAdpRankMaps.
 //
 // We never claim Vegas is objectively correct — this is market disagreement.
 import type { RankedPlayer } from "@/lib/vegas/rankings";
@@ -53,12 +60,12 @@ export interface PlatformComparison {
   platformOverallRank: number | null;
   /** Raw platform ADP value, or null. */
   platformAdp: number | null;
-  /** vegasPositionRank - platformPositionRank (positive = Vegas lower). */
+  /** platformPositionRank - vegasPositionRank (positive = Vegas higher/value). */
   difference: number | null;
   absDifference: number | null;
   /** difference as a fraction of positional pool size (−1..1). */
   percentileDifference: number | null;
-  /** vegasOverallRank - platformOverallRank. */
+  /** platformOverallRank - vegasOverallRank (positive = Vegas higher/value). */
   overallDifference: number | null;
   direction: ValueDirection;
   tier: DisagreementTier;
@@ -66,20 +73,20 @@ export interface PlatformComparison {
 
 /**
  * Convert a platform's ADP entries into positional + overall rank maps.
- * Only players in the ranked set are ranked (so ADP ranks align with the
- * Vegas positional universe).
+ *
+ * Ranks are computed over the FULL platform ADP dataset ordering — we do NOT
+ * filter to the Vegas-ranked universe. Filtering compresses the platform's
+ * positional order (e.g. if only some WRs have Vegas markets, the platform's
+ * WR2 would be renumbered WR1) until the two rankings artificially agree,
+ * which surfaced as bogus 0 differences. The platform's ADP order is its own
+ * independent dataset and must be preserved exactly as the market drafts.
  */
-export function buildAdpRankMaps(
-  adp: AdpEntry[],
-  rankedKeys: ReadonlySet<string>,
-): {
+export function buildAdpRankMaps(adp: AdpEntry[]): {
   positionRank: Map<string, number>;
   overallRank: Map<string, number>;
   adpByKey: Map<string, number>;
 } {
-  const relevant = adp
-    .filter((e) => rankedKeys.has(e.playerKey))
-    .sort((a, b) => a.adp - b.adp);
+  const relevant = [...adp].sort((a, b) => a.adp - b.adp);
 
   const overallRank = new Map<string, number>();
   const adpByKey = new Map<string, number>();
@@ -127,20 +134,22 @@ export function comparePlayer(
       percentileDifference: null,
       overallDifference:
         platformOverallRank !== null
-          ? player.overallRank - platformOverallRank
+          ? platformOverallRank - player.overallRank
           : null,
       direction: "neutral",
       tier: "minimal",
     };
   }
 
-  const difference = player.positionRank - platformPositionRank;
+  // difference = platform rank − Vegas rank. Positive = Vegas ranks the player
+  // HIGHER (better) than the market → value.
+  const difference = platformPositionRank - player.positionRank;
   const absDifference = Math.abs(difference);
   const poolSize =
     options.positionPoolSize?.get(player.position.toUpperCase()) ?? 0;
   const percentileDifference = poolSize > 0 ? difference / poolSize : null;
   const direction: ValueDirection =
-    difference < 0 ? "value" : difference > 0 ? "overpriced" : "neutral";
+    difference > 0 ? "value" : difference < 0 ? "overpriced" : "neutral";
 
   return {
     platformPositionRank,
@@ -151,7 +160,7 @@ export function comparePlayer(
     percentileDifference,
     overallDifference:
       platformOverallRank !== null
-        ? player.overallRank - platformOverallRank
+        ? platformOverallRank - player.overallRank
         : null,
     direction,
     tier: classifyTier(absDifference, tiers),

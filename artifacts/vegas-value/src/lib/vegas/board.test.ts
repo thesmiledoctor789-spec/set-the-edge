@@ -42,7 +42,7 @@ describe("board — player-level fallback prohibited", () => {
     const { players, noMarketPlayers } = buildVegasValueBoard({
       props,
       datasets: {},
-      fallbackPlatform: "draftiqu",
+      fallbackPlatform: "sleeper",
       league: buildLeague({ scoring: "Half PPR" }),
     });
 
@@ -60,7 +60,7 @@ describe("board — player-level fallback prohibited", () => {
     const { players } = buildVegasValueBoard({
       props,
       datasets: {},
-      fallbackPlatform: "draftiqu",
+      fallbackPlatform: "sleeper",
       league: buildLeague({ scoring: "Half PPR" }),
     });
     // No ranked player is the no-market player.

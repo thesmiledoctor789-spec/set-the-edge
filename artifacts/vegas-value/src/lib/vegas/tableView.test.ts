@@ -8,8 +8,9 @@ function cmp(
   difference: number | null,
   platformAdp: number | null,
 ): PlatformComparison {
+  // Sign convention: POSITIVE difference = value, NEGATIVE = overpriced.
   const direction =
-    difference === null ? "neutral" : difference < 0 ? "value" : difference > 0 ? "overpriced" : "neutral";
+    difference === null ? "neutral" : difference > 0 ? "value" : difference < 0 ? "overpriced" : "neutral";
   return {
     platformPositionRank: null,
     platformOverallRank: null,
@@ -45,15 +46,16 @@ function row(
     replacementBaseline: 0,
     overallRank,
     positionRank,
-    draftIQuAdp: null,
+    draftValueOverallRank: overallRank,
+    draftValuePositionRank: positionRank,
     comparisons: { sleeper },
   };
 }
 
 const rows: BoardPlayer[] = [
-  row("Alpha RB", "RB", "ATL", 3, 2, 220, cmp(-4, 30)), // big value
-  row("Bravo WR", "WR", "BUF", 1, 1, 260, cmp(2, 5)), // overpriced
-  row("Charlie QB", "QB", "CIN", 2, 1, 320, cmp(6, 12)), // biggest overpriced
+  row("Alpha RB", "RB", "ATL", 3, 2, 220, cmp(+4, 30)), // big value (positive)
+  row("Bravo WR", "WR", "BUF", 1, 1, 260, cmp(-2, 5)), // overpriced (negative)
+  row("Charlie QB", "QB", "CIN", 2, 1, 320, cmp(-6, 12)), // biggest overpriced
   row("Delta RB", "RB", "DAL", 4, 3, 180, cmp(null, null)), // no adp
 ];
 
@@ -84,11 +86,11 @@ describe("tableView — sorting", () => {
     ]);
   });
 
-  it("largestValue puts most-negative difference first", () => {
+  it("largestValue puts most-POSITIVE difference first (Vegas higher = value)", () => {
     expect(sortRows(rows, "largestValue", "sleeper")[0].name).toBe("Alpha RB");
   });
 
-  it("largestOvervaluation puts most-positive difference first", () => {
+  it("largestOvervaluation puts most-NEGATIVE difference first (Vegas lower)", () => {
     expect(sortRows(rows, "largestOvervaluation", "sleeper")[0].name).toBe(
       "Charlie QB",
     );

@@ -1,38 +1,53 @@
 // Vegas Fantasy Rankings (pure).
 //
-// Rankings are NOT a raw fantasy-points sort. We rank by VALUE OVER
-// REPLACEMENT (VOR), where the replacement baseline at each position is set
-// by league-wide STARTER DEMAND — the same idea as Redraft's
-// buildValueScorer (decisionScoring.ts), simplified for a draft-free context.
+// TWO DISTINCT, INTENTIONALLY SEPARATE CONCEPTS live here:
 //
-// Methodology
-// -----------
+//   1. VEGAS PROJECTION RANK  (overallRank / positionRank)
+//      A PURE Vegas fantasy-points ranking. Players are sorted by Vegas
+//      fantasy points DESCENDING — nothing else. No ADP, scarcity, VORP,
+//      replacement value, draft value, or user preferences influence it.
+//      This is what the Player Browser's "Vegas Rank" column displays and
+//      answers the question: "What does Vegas project?"
+//
+//   2. VEGAS DRAFT VALUE       (vor / draftValueOverallRank / …)
+//      A VALUE-OVER-REPLACEMENT (VORP) metric where the replacement baseline
+//      at each position is set by league-wide STARTER DEMAND — the same idea
+//      as Redraft's buildValueScorer. This is a SEPARATE metric used ONLY by
+//      the premium Draft Profile ("How should I draft?"). It MUST NEVER
+//      influence the displayed Vegas Projection Rank.
+//
+// VOR methodology (draft value only)
+// ----------------------------------
 // 1. Starter demand per position, league-wide:
 //      dedicated = slots(pos) * teams          (QB/RB/WR/TE dedicated slots)
 //      flex pool = flexSlots * teams            (RB/WR/TE eligible)
 //      superflex = (superflex ? 1 : 0) * teams  (accrues to QB)
 //    Flex demand is allocated COMPETITIVELY: each flex slot goes to whichever
 //    eligible position's next-best available player has the highest fantasy
-//    points above that position's own dedicated baseline (raw points are not
-//    comparable across positions, so we compare over-baseline edges).
+//    points above that position's own dedicated baseline.
 // 2. Replacement baseline = the fantasy points of the first player BEYOND the
-//    total (dedicated + won-flex) demand at his position. Positions with zero
-//    demand get the top player as baseline (a pure bench body ⇒ ~0 VOR).
-// 3. VOR = max(0, fantasyPoints - baseline). Overall rank = VOR desc, ties
-//    broken by raw fantasy points. Positional ranks are computed the same way
-//    within each position.
+//    total (dedicated + won-flex) demand at his position.
+// 3. VOR = max(0, fantasyPoints - baseline). Draft-value ranks = VOR desc,
+//    ties broken by raw fantasy points.
 import type { League } from "@/lib/scoring/league";
 import type { VegasProjection } from "@/lib/vegas/projectionEngine";
 
 export interface RankedPlayer extends VegasProjection {
-  /** Value over replacement (>= 0). */
+  // --- Vegas Projection Rank (PURE fantasy points, displayed as "Vegas Rank") ---
+  /** 1-based overall Vegas rank by Vegas fantasy points DESC (tie-break: name). */
+  overallRank: number;
+  /** 1-based positional Vegas rank by Vegas fantasy points DESC. */
+  positionRank: number;
+
+  // --- Vegas Draft Value (VOR — SEPARATE metric, Draft Profile only) ---
+  /** Value over replacement (>= 0). Never used for the displayed Vegas Rank. */
   vor: number;
   /** Replacement baseline used for this player's position. */
   replacementBaseline: number;
-  /** 1-based overall Vegas rank (by VOR, tie-break FP). */
-  overallRank: number;
-  /** 1-based positional Vegas rank (by VOR, tie-break FP). */
-  positionRank: number;
+  /** 1-based overall draft-value rank (by VOR, tie-break FP). Draft Profile only. */
+  draftValueOverallRank: number;
+  /** 1-based positional draft-value rank (by VOR, tie-break FP). Draft Profile only. */
+  draftValuePositionRank: number;
 }
 
 const FLEX_ELIGIBLE = ["RB", "WR", "TE"];
@@ -116,7 +131,7 @@ export function computeVegasRankings(
     }
   }
 
-  // Attach VOR to every projection.
+  // Attach the VOR draft-value metric to every projection.
   const ranked: RankedPlayer[] = projections
     .filter((p) => RANKABLE.includes(p.position.toUpperCase()))
     .map((p) => {
@@ -129,24 +144,47 @@ export function computeVegasRankings(
         replacementBaseline: base,
         overallRank: 0,
         positionRank: 0,
+        draftValueOverallRank: 0,
+        draftValuePositionRank: 0,
       };
     });
 
-  // Overall rank: VOR desc, tie-break FP desc.
-  const cmp = (a: RankedPlayer, b: RankedPlayer) =>
-    b.vor - a.vor || b.fantasyPoints - a.fantasyPoints;
-  ranked.sort(cmp);
+  // === 1. VEGAS PROJECTION RANK — PURE fantasy points, DESC only. ===
+  // This is the displayed "Vegas Rank". NO VOR / scarcity / ADP influence.
+  // A higher Vegas FP ALWAYS yields a better (lower) rank. Ties are broken by
+  // player name for determinism (never by VOR/position/scarcity).
+  const fpCmp = (a: RankedPlayer, b: RankedPlayer) =>
+    b.fantasyPoints - a.fantasyPoints || a.name.localeCompare(b.name);
+  ranked.sort(fpCmp);
   ranked.forEach((p, i) => {
     p.overallRank = i + 1;
   });
+  // Positional rank: same pure-FP ordering, counted within each position.
+  {
+    const posCounters = new Map<string, number>();
+    for (const p of ranked) {
+      const pos = p.position.toUpperCase();
+      const next = (posCounters.get(pos) ?? 0) + 1;
+      posCounters.set(pos, next);
+      p.positionRank = next;
+    }
+  }
 
-  // Positional rank: same ordering, per position.
-  const posCounters = new Map<string, number>();
-  for (const p of ranked) {
-    const pos = p.position.toUpperCase();
-    const next = (posCounters.get(pos) ?? 0) + 1;
-    posCounters.set(pos, next);
-    p.positionRank = next;
+  // === 2. VEGAS DRAFT VALUE RANK — VOR desc (SEPARATE metric). ===
+  // Computed on a copy so it NEVER reorders the pure Vegas projection ranks
+  // above. Consumed only by the premium Draft Profile.
+  {
+    const vorOrder = [...ranked].sort(
+      (a, b) => b.vor - a.vor || b.fantasyPoints - a.fantasyPoints,
+    );
+    const posCounters = new Map<string, number>();
+    vorOrder.forEach((p, i) => {
+      p.draftValueOverallRank = i + 1;
+      const pos = p.position.toUpperCase();
+      const next = (posCounters.get(pos) ?? 0) + 1;
+      posCounters.set(pos, next);
+      p.draftValuePositionRank = next;
+    });
   }
 
   return ranked;

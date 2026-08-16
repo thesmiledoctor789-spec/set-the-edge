@@ -159,7 +159,8 @@ function boardPlayer(
     replacementBaseline: 0,
     overallRank,
     positionRank,
-    draftIQuAdp: overallRank + 1,
+    draftValueOverallRank: overallRank,
+    draftValuePositionRank: positionRank,
     comparisons: {
       sleeper: {
         platformPositionRank: positionRank + 1,

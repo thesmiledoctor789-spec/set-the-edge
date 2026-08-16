@@ -1,16 +1,13 @@
-// Base player pool assembly. The DraftIQu ADP snapshot (POOL_ROWS) is the
-// canonical roster of players; each player gets a stable playerKey and a
-// DraftIQu default projection scaled by positional ADP rank. This pool is
-// the DraftIQu platform dataset AND the master list every other platform's
-// datasets and the sportsbook props are matched against.
+// Base player pool assembly. POOL_ROWS is the canonical roster of players
+// (a static reference snapshot); each player gets a stable playerKey and a
+// default per-stat projection scaled by positional rank. This pool is the
+// master list every platform's datasets and the sportsbook props are matched
+// against, and its default projection is the STAT-LEVEL fallback source when a
+// selected platform lacks a projection. It is NOT an ADP source and is never
+// exposed as a comparable platform (DraftIQu ADP has been removed entirely).
 import { POOL_ROWS } from "@/lib/market/playerPoolData";
 import { buildDraftIQuProjection } from "@/lib/market/defaultProjection";
-import {
-  makePlayerKey,
-  type AdpEntry,
-  type PlatformDataset,
-  type ProjectionEntry,
-} from "@/lib/market/marketModels";
+import { makePlayerKey } from "@/lib/market/marketModels";
 import type { PartialProjectionStats } from "@/lib/scoring/types";
 
 export interface PoolPlayer {
@@ -18,11 +15,11 @@ export interface PoolPlayer {
   name: string;
   position: string;
   nflTeam: string;
-  /** DraftIQu consensus ADP. */
+  /** Reference ADP from the static pool snapshot (NOT a comparable platform). */
   adp: number;
-  /** Positional rank by ADP (1 = best at the position). */
+  /** Positional rank by reference ADP (1 = best at the position). */
   positionRank: number;
-  /** DraftIQu default per-stat projection (partial — only projected stats). */
+  /** Default per-stat projection (partial — only projected stats). Stat fallback only. */
   defaultProjection: PartialProjectionStats;
 }
 
@@ -59,38 +56,3 @@ export const BASE_POOL: PoolPlayer[] = buildPool();
 export const BASE_POOL_BY_KEY: ReadonlyMap<string, PoolPlayer> = new Map(
   BASE_POOL.map((p) => [p.playerKey, p]),
 );
-
-/**
- * Build the DraftIQu platform dataset (ADP + default projections) from the
- * base pool. DraftIQu ADP does not vary by scoring format, so `scoring` is
- * only recorded for parity with the other providers.
- */
-export function buildDraftIQuDataset(
-  scoring: PlatformDataset["scoring"],
-): PlatformDataset {
-  const adp: AdpEntry[] = [];
-  const projections: ProjectionEntry[] = [];
-  for (const p of BASE_POOL) {
-    adp.push({
-      playerKey: p.playerKey,
-      name: p.name,
-      position: p.position,
-      nflTeam: p.nflTeam,
-      adp: p.adp,
-    });
-    projections.push({
-      playerKey: p.playerKey,
-      name: p.name,
-      position: p.position,
-      nflTeam: p.nflTeam,
-      stats: p.defaultProjection,
-    });
-  }
-  return {
-    platform: "draftiqu",
-    scoring,
-    lastUpdated: "static",
-    adp,
-    projections,
-  };
-}

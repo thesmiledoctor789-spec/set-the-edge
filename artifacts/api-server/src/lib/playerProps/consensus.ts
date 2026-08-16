@@ -31,17 +31,54 @@ export function median(values: number[]): number {
 }
 
 /**
+ * Source-precedence tiers, highest priority first (spec 11): live sportsbook
+ * data wins; the workbook (admin_upload) is only a fallback; seed data is the
+ * last resort. Consensus for a market is built from EXACTLY ONE tier so we
+ * never silently mix stale workbook lines into a market that has live rows,
+ * and workbook lines never override live data.
+ */
+export const SOURCE_PRECEDENCE = ["odds_api", "admin_upload", "seed"] as const;
+export type SourceTier = (typeof SOURCE_PRECEDENCE)[number];
+
+/**
+ * Given all book lines for a single player+market (possibly from multiple
+ * sources), keep only the highest-precedence source that is present. Returns
+ * the surviving book lines and the winning tier. Unknown sources are treated
+ * as the lowest priority (after seed) so they never shadow real data.
+ */
+export function selectSourceTier(books: BookLine[]): {
+  tier: SourceTier | string | null;
+  books: BookLine[];
+} {
+  if (books.length === 0) return { tier: null, books: [] };
+  for (const tier of SOURCE_PRECEDENCE) {
+    const kept = books.filter((b) => b.source === tier);
+    if (kept.length > 0) return { tier, books: kept };
+  }
+  // No recognized tier present: fall back to whatever source appears first so
+  // data is never dropped, but this should not happen in practice.
+  const firstSource = books[0].source;
+  return {
+    tier: firstSource,
+    books: books.filter((b) => b.source === firstSource),
+  };
+}
+
+/**
  * Compute consensus/best/worst/bookCount for a set of book lines on a single
- * market. `books` must be non-empty.
+ * market, AFTER applying source precedence (single-tier only). `books` must be
+ * non-empty. The returned `books` are only those from the winning tier.
  */
 export function computeConsensus(books: BookLine[]): MarketConsensus {
-  const lines = books.map((b) => b.line);
+  const { books: tierBooks } = selectSourceTier(books);
+  const effective = tierBooks.length > 0 ? tierBooks : books;
+  const lines = effective.map((b) => b.line);
   return {
     consensus: median(lines),
     best: Math.max(...lines),
     worst: Math.min(...lines),
-    bookCount: books.length,
-    books,
+    bookCount: effective.length,
+    books: effective,
   };
 }
 

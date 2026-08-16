@@ -51,7 +51,8 @@ const player: BoardPlayer = {
   replacementBaseline: 0,
   overallRank: 5,
   positionRank: 3,
-  draftIQuAdp: 12,
+  draftValueOverallRank: 5,
+  draftValuePositionRank: 3,
   comparisons: {},
 };
 

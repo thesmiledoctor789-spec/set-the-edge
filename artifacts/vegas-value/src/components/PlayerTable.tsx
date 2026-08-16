@@ -1,7 +1,8 @@
-// Player browser table. Columns: Player / Pos / Team / Vegas FP / Vegas Rank
-// (overall + positional) / focus-platform ADP + Value badge / other platforms'
-// value (compact). Sorting + filters live in the parent (VegasValueApp) and
-// are passed in as already-sorted/filtered rows.
+// Player browser table. Columns: Player / Team / Vegas FP / Vegas Rank
+// (overall #N + positional POSn, sorted PURELY by Vegas FP) / focus-platform
+// ADP / focus-platform Positional Rank / Vegas-vs-ADP Value badge / other
+// platforms' value (compact). Sorting + filters live in the parent and are
+// passed in as already-sorted/filtered rows.
 import { ArrowUpDown } from "lucide-react";
 import {
   Table,
@@ -11,7 +12,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { ValueBadge, PositionPill } from "@/components/ValueBadge";
+import { ValueBadge, PositionPill, Unavailable } from "@/components/ValueBadge";
 import { fmtNumber } from "@/lib/format";
 import { platformMeta, type PlatformId } from "@/lib/market/marketModels";
 import type { BoardPlayer } from "@/lib/vegas/board";
@@ -76,6 +77,9 @@ export function PlayerTable({
             <TableHead className="text-right font-bold text-foreground">
               {focusLabel} ADP
             </TableHead>
+            <TableHead className="hidden text-right font-bold text-foreground sm:table-cell">
+              {focusLabel} Pos Rank
+            </TableHead>
             <TableHead className="text-right font-bold text-foreground">
               {focusLabel} Value
             </TableHead>
@@ -119,9 +123,21 @@ export function PlayerTable({
                   </span>
                 </TableCell>
                 <TableCell className="text-right font-mono">
-                  {focus?.platformAdp != null
-                    ? fmtNumber(focus.platformAdp)
-                    : "—"}
+                  {focus?.platformAdp != null ? (
+                    fmtNumber(focus.platformAdp)
+                  ) : (
+                    <Unavailable />
+                  )}
+                </TableCell>
+                <TableCell
+                  className="hidden text-right font-mono sm:table-cell"
+                  data-testid={`platform-posrank-${row.playerKey}`}
+                >
+                  {focus?.platformPositionRank != null ? (
+                    `${row.position}${focus.platformPositionRank}`
+                  ) : (
+                    <Unavailable />
+                  )}
                 </TableCell>
                 <TableCell className="text-right">
                   <ValueBadge comparison={focus} />

@@ -1,0 +1,734 @@
+We need a focused Vegas Value correction/data-integration milestone based on beta testing.
+
+IMPORTANT:
+Do not rebuild the Vegas Value tool.
+
+Fix the ranking/value calculations, remove DraftIQu ADP, and replace the current sportsbook data pipeline with the same sportsbook market infrastructure used by the Season Predictor.
+
+==========================================================
+1. FIX VEGAS RANKING LOGIC
+==========================================================
+
+Current problem:
+
+The Vegas Value player table is showing players ranked below other players despite having MORE projected Vegas fantasy points.
+
+Example:
+
+Ja'Marr Chase:
+Vegas FP = 249.4
+
+He should NOT be ranked below a player with a lower Vegas fantasy projection if the displayed metric is "Vegas Rank."
+
+The current VOR/scarcity/replacement-value methodology appears to be influencing the displayed Vegas Rank.
+
+That is not what we want for the primary Vegas Value player browser.
+
+CHANGE:
+
+"Vegas Rank" should be a PURE projection rank.
+
+For a given league scoring format:
+
+1. Calculate Vegas fantasy points.
+2. Sort players by Vegas fantasy points descending.
+3. Assign Overall Vegas Rank.
+4. Separately sort players within each position by Vegas fantasy points descending.
+5. Assign Vegas Position Rank.
+
+Do NOT use:
+- ADP
+- Scarcity
+- VORP
+- Replacement value
+- Draft value
+- User preferences
+
+to determine the displayed Vegas Overall Rank or Vegas Position Rank.
+
+Example:
+
+Player A = 250 Vegas FP
+Player B = 245 Vegas FP
+Player C = 240 Vegas FP
+
+Ranks must be:
+
+A #1
+B #2
+C #3
+
+regardless of position.
+
+For positional ranks:
+
+If WRs are:
+
+WR A = 250
+WR B = 245
+WR C = 240
+
+then:
+
+A = WR1
+B = WR2
+C = WR3
+
+==========================================================
+IMPORTANT DISTINCTION
+==========================================================
+
+Do NOT remove scarcity/replacement-value methodology from the broader Vegas Value system.
+
+We still want scarcity and draft value available for:
+
+- Vegas Value Draft Profile
+- Draft recommendations
+- Future value metrics
+
+But those should be separate metrics.
+
+The UI should distinguish:
+
+Vegas Projection Rank
+
+from:
+
+Vegas Draft Value
+
+Do not allow the two concepts to be conflated.
+
+==========================================================
+2. FIX VEGAS VS ADP DIFFERENCE
+==========================================================
+
+The current "Vegas Value" differences are incorrect for some players.
+
+Example from testing:
+
+Ja'Marr Chase and Trey McBride are displaying 0 despite obvious differences between their Vegas rankings and platform ADP.
+
+Audit the entire calculation path.
+
+The comparison should be deterministic and transparent.
+
+For each selected platform:
+
+Platform ADP
+
+↓
+
+Convert to platform overall/positional market rank where necessary
+
+↓
+
+Compare against Vegas rank
+
+The primary comparison should be:
+
+Vegas Position Rank vs Platform Position ADP
+
+because the user's actual question is:
+
+"Where does Vegas rank this player within his position compared with where the fantasy market is drafting him?"
+
+Example:
+
+Sleeper:
+
+RB1 = Gibbs
+RB2 = Bijan
+RB3 = Cook
+RB4 = CMC
+RB5 = Taylor
+
+Vegas:
+
+RB1 = Bijan
+RB2 = Gibbs
+RB3 = CMC
+RB4 = Taylor
+RB5 = Cook
+
+The table should show:
+
+Bijan:
+Vegas RB1
+Sleeper RB2
++1 Vegas Value
+
+Gibbs:
+Vegas RB2
+Sleeper RB1
+-1 Vegas Value
+
+CMC:
+Vegas RB3
+Sleeper RB4
++1 Vegas Value
+
+Taylor:
+Vegas RB4
+Sleeper RB5
++1 Vegas Value
+
+Cook:
+Vegas RB5
+Sleeper RB3
+-2 Vegas Value
+
+Define the signed difference consistently:
+
+Positive = Vegas ranks player HIGHER than market
+
+Negative = Vegas ranks player LOWER than market
+
+The UI should make this direction obvious.
+
+==========================================================
+3. DO NOT USE DRAFTIQU ADP
+==========================================================
+
+Remove DraftIQu ADP entirely from Vegas Value.
+
+We do NOT have a DraftIQu ADP dataset.
+
+Do not display:
+
+DraftIQu ADP
+
+DraftIQu Value
+
+DraftIQu ranking comparison
+
+Do not fabricate or derive one.
+
+Platform comparison should currently support:
+
+Sleeper
+
+ESPN
+
+Yahoo, when a real Yahoo ADP source exists
+
+If a platform has no valid ADP data:
+
+Display:
+
+"Unavailable"
+
+Do not show a zero.
+
+==========================================================
+4. PLATFORM-SPECIFIC ADP
+==========================================================
+
+Preserve the distinction between:
+
+Vegas Projection
+
+Platform Projection
+
+Platform ADP
+
+Vegas vs Platform ADP
+
+These are independent datasets.
+
+A player's Vegas ranking should NEVER be derived from Sleeper/ESPN/Yahoo rankings.
+
+The comparison should happen only AFTER Vegas rankings are calculated.
+
+==========================================================
+5. REBUILD THE SPORTSBOOK DATA PIPELINE
+==========================================================
+
+The current Vegas Value tool is still showing:
+
+"Workbook"
+
+"Admin Upload"
+
+and is not automatically pulling the desired sportsbook markets.
+
+This is not acceptable as the long-term production workflow.
+
+I want Vegas Value to use the SAME sportsbook data acquisition infrastructure used by the existing Season Predictor.
+
+Before implementing, inspect exactly how Season Predictor currently obtains sportsbook data.
+
+Reuse that architecture rather than creating a separate sportsbook integration.
+
+==========================================================
+REQUIRED SPORTSBOOKS
+==========================================================
+
+The production sportsbook market layer should support:
+
+BetMGM
+
+DraftKings
+
+bet365
+
+FanDuel
+
+FanDuel should be included now even if we do not currently have weekly player markets.
+
+The architecture must support adding weekly markets later without rebuilding the system.
+
+==========================================================
+IMPORTANT
+==========================================================
+
+Do NOT assume The Odds API's current season-long NFL player-prop availability is sufficient.
+
+The previous implementation determined that The Odds API did not currently expose the season-long player props we need.
+
+The Season Predictor already has the desired sportsbook acquisition methodology.
+
+Use that existing implementation as the source of truth.
+
+If Season Predictor obtains the data through:
+
+- a different API
+- an aggregator
+- provider-specific endpoints
+- normalized sportsbook feeds
+
+reuse the same mechanism.
+
+Do not build a second incompatible sportsbook pipeline.
+
+==========================================================
+6. AUTOMATED REFRESH
+==========================================================
+
+Vegas Value should automatically refresh sportsbook data DAILY.
+
+Target:
+
+Once every 24 hours.
+
+Also retain:
+
+Manual Refresh
+
+Admin Refresh
+
+The automated process should:
+
+1. Fetch current sportsbook data.
+2. Normalize player names.
+3. Match to DraftIQu player IDs.
+4. Store sportsbook-specific markets.
+5. Preserve timestamps.
+6. Replace stale/current data according to the existing market-data rules.
+7. Recalculate consensus.
+8. Recalculate Vegas projections.
+9. Recalculate Vegas rankings.
+10. Recalculate platform ADP comparisons.
+
+The user should never need to manually upload the Excel workbook for normal operation.
+
+==========================================================
+7. SPORTSBOOK DATA MODEL
+==========================================================
+
+Every market should preserve:
+
+Player
+
+Player ID
+
+Position
+
+NFL Team
+
+Sportsbook
+
+Market
+
+Line
+
+Odds
+
+Season
+
+Timestamp
+
+Market Type
+
+Season-long vs weekly
+
+Do NOT collapse sportsbook-specific lines into one number.
+
+We need the underlying data for transparency.
+
+==========================================================
+8. CONSENSUS
+==========================================================
+
+For every statistical market:
+
+BetMGM
+
+DraftKings
+
+bet365
+
+FanDuel
+
+↓
+
+Consensus
+
+Use the existing consensus methodology.
+
+Show:
+
+Consensus
+
+Number of Books
+
+Best Line
+
+Worst Line
+
+Sportsbook-specific lines
+
+If only one sportsbook currently offers the market, clearly display:
+
+Consensus (1 book)
+
+Do not pretend there is broad consensus.
+
+==========================================================
+9. SEASON-LONG FIRST
+==========================================================
+
+The current priority is season-long fantasy player props.
+
+Support:
+
+Passing Yards
+
+Passing TDs
+
+Interceptions where available
+
+Rushing Attempts where available
+
+Rushing Yards
+
+Rushing TDs
+
+Receptions
+
+Receiving Yards
+
+Receiving TDs
+
+and other relevant season-long player markets available through the sportsbook source.
+
+Do NOT build the complete weekly/in-season product yet.
+
+However, the architecture must support:
+
+Season-long
+
+Week
+
+Game
+
+Player
+
+Market
+
+Sportsbook
+
+Line
+
+Odds
+
+Timestamp
+
+so weekly markets can be added later.
+
+==========================================================
+10. FAN DUEL
+==========================================================
+
+Add FanDuel to the sportsbook layer now.
+
+If FanDuel currently has season-long markets:
+
+ingest them.
+
+If FanDuel does not yet have the relevant season-long markets:
+
+still register FanDuel as a supported provider and show it as unavailable until markets appear.
+
+Do not fabricate data.
+
+When weekly player props become available later, FanDuel should be capable of supplying those markets without requiring a new architecture.
+
+==========================================================
+11. WORKBOOK DATA
+==========================================================
+
+The workbook should remain available as a historical/reference dataset.
+
+Do not delete it.
+
+But it should no longer be the primary production market feed once automated sportsbook data is available.
+
+The production priority should be:
+
+Live sportsbook data
+
+↓
+
+Automated daily refresh
+
+↓
+
+Workbook/reference data only as fallback if explicitly configured
+
+Do NOT silently mix stale workbook lines with current sportsbook lines.
+
+Every displayed market must clearly identify its source and timestamp.
+
+==========================================================
+12. FALLBACK BEHAVIOR
+==========================================================
+
+Maintain the existing stat-level projection fallback.
+
+If a specific Vegas statistical market is unavailable:
+
+Use the selected platform's projected statistic.
+
+Example:
+
+Receiving Yards:
+
+Vegas = 1,250
+
+Receptions:
+
+Vegas unavailable
+
+Sleeper = 78
+
+Final projection:
+
+Receiving Yards = Vegas
+
+Receptions = Sleeper fallback
+
+Never treat missing markets as zero.
+
+Display the source of every stat:
+
+VEGAS
+
+or
+
+PLATFORM FALLBACK
+
+==========================================================
+13. VEGAS VALUE VS ADP DISPLAY
+==========================================================
+
+Update the main player table to make the actual value proposition clearer.
+
+For selected platform:
+
+Player
+
+Vegas FP
+
+Vegas Rank
+
+Platform ADP
+
+Platform Positional Rank
+
+Vegas vs ADP
+
+Example:
+
+Ja'Marr Chase
+
+249.4 FP
+
+WR1
+
+ADP 3.8
+
+WR2
+
++1 Vegas Value
+
+The exact UI can remain consistent with the current design.
+
+==========================================================
+14. DRAFT PROFILE
+==========================================================
+
+Do not remove scarcity/replacement value from the Premium Vegas Value Draft Profile.
+
+The Draft Profile can use:
+
+Vegas Projection
+
+Vegas Position Value
+
+Scarcity
+
+Replacement Value
+
+ADP
+
+Draft Forecast
+
+Roster Construction
+
+User Rankings
+
+Tiers
+
+Favorites
+
+Fades
+
+etc.
+
+The distinction is:
+
+PLAYER BROWSER:
+
+"What does Vegas project?"
+
+DRAFT PROFILE:
+
+"How should I use those projections to draft?"
+
+These are different calculations.
+
+==========================================================
+15. DISCREPANCY HIGHLIGHTING
+==========================================================
+
+Fix the discrepancy badges so they are based on the corrected signed rank difference.
+
+Example:
+
+Vegas RB2
+
+Sleeper RB5
+
+→ +3 Vegas Value
+
+Vegas RB6
+
+Sleeper RB2
+
+→ -4 Vegas Value
+
+Use the existing severity thresholds.
+
+Do not display a value of 0 unless the ranks genuinely match.
+
+==========================================================
+16. TESTING
+==========================================================
+
+Add regression tests covering:
+
+1. Higher Vegas FP always produces a better Vegas projection rank within the same ranking pool.
+
+2. Ja'Marr Chase cannot rank below a player with lower Vegas FP solely because of scarcity.
+
+3. Positional ranks are based on Vegas FP.
+
+4. Platform ADP comparison is calculated correctly.
+
+5. A player whose Vegas rank differs from platform ADP cannot incorrectly display 0.
+
+6. Sleeper comparison.
+
+7. ESPN comparison.
+
+8. Yahoo unavailable state.
+
+9. DraftIQu ADP is completely absent.
+
+10. BetMGM ingestion.
+
+11. DraftKings ingestion.
+
+12. bet365 ingestion.
+
+13. FanDuel provider support.
+
+14. Daily refresh scheduling.
+
+15. Manual refresh.
+
+16. Sportsbook timestamps.
+
+17. Multiple sportsbook consensus.
+
+18. One-book market.
+
+19. Missing market fallback.
+
+20. Workbook/reference data does not silently override live sportsbook data.
+
+21. Vegas Draft Profile still uses scarcity/replacement methodology.
+
+22. Existing Redraft behavior remains unchanged.
+
+==========================================================
+FINAL REQUIREMENT
+==========================================================
+
+Before implementing the sportsbook changes:
+
+Inspect the Season Predictor's existing sportsbook integration and identify exactly how it obtains:
+
+BetMGM
+
+DraftKings
+
+bet365
+
+and any other current sportsbook data.
+
+Reuse that system.
+
+Do not invent a new provider architecture if the Season Predictor already solves this problem.
+
+After implementation, report:
+
+1. Root cause of the incorrect Vegas rank/value behavior.
+
+2. Root cause of the McBride/Ja'Marr discrepancy issue.
+
+3. How Vegas Rank is now calculated.
+
+4. How Vegas vs ADP is now calculated.
+
+5. How the Season Predictor sportsbook pipeline was reused.
+
+6. How BetMGM, DraftKings, bet365, and FanDuel are being sourced.
+
+7. Daily refresh schedule.
+
+8. Current market coverage.
+
+9. Tests added/passing.
+
+10. Confirmation that DraftIQu ADP has been completely removed from Vegas Value.

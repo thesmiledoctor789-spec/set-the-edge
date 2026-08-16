@@ -2,7 +2,7 @@
 // Unmatched rows are still stored (keyed by a raw-derived player_key) AND
 // recorded in player_prop_unmatched so data is never silently discarded.
 
-import { sql } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
 import {
   db,
   playerPropLinesTable,
@@ -11,7 +11,7 @@ import {
   type InsertPlayerPropUnmatched,
 } from "@workspace/db";
 import { logger } from "../logger.js";
-import { SEASON } from "./config.js";
+import { SEASON, SPORTSBOOKS } from "./config.js";
 import {
   discoverSeasonPropMarkets,
   fetchSeasonPlayerProps,
@@ -37,6 +37,86 @@ const status: RefreshStatus = {
 
 export function getRefreshStatus(): RefreshStatus {
   return { ...status };
+}
+
+/** Per-registered-book availability for the status endpoint. */
+export interface BookAvailability {
+  key: string; // The Odds API bookmaker key
+  title: string; // display name
+  available: boolean; // has at least one LIVE (odds_api) row this season
+  liveRowCount: number; // count of live rows this season
+  lastUpdated: string | null; // max last_updated across this book's live rows
+  note: string; // human-readable status, e.g. "unavailable until markets appear"
+}
+
+/** One row of the per-book live-count aggregate (from the DB or a test). */
+export interface BookLiveAgg {
+  sportsbook: string; // display title
+  liveRowCount: number;
+  lastUpdated: string | null; // ISO
+}
+
+/**
+ * Pure mapping from the registered sportsbook list + a live-row aggregate into
+ * per-book availability. A registered book is "available" only when it has
+ * LIVE (source='odds_api') rows this season. FanDuel (and any book without
+ * season markets yet) stays registered and is reported as unavailable — we
+ * never fabricate data for it. Seed/admin rows do NOT make a book available.
+ */
+export function computeBookAvailability(
+  liveAgg: BookLiveAgg[],
+): BookAvailability[] {
+  const byTitle = new Map(liveAgg.map((r) => [r.sportsbook, r]));
+  return SPORTSBOOKS.map((book) => {
+    const hit = byTitle.get(book.title);
+    const liveRowCount = hit ? Number(hit.liveRowCount) : 0;
+    const available = liveRowCount > 0;
+    return {
+      key: book.key,
+      title: book.title,
+      available,
+      liveRowCount,
+      lastUpdated: hit ? hit.lastUpdated : null,
+      note: available
+        ? `Live season markets available (${liveRowCount} rows).`
+        : `${book.title} — unavailable until markets appear.`,
+    };
+  });
+}
+
+/**
+ * DB-backed per-book availability: aggregates live rows for the season and
+ * maps them via computeBookAvailability.
+ */
+export async function getBookAvailability(
+  season: number = SEASON,
+): Promise<BookAvailability[]> {
+  const rows = await db
+    .select({
+      sportsbook: playerPropLinesTable.sportsbook,
+      liveRowCount: sql<number>`count(*)::int`,
+      lastUpdated: sql<Date | null>`max(${playerPropLinesTable.lastUpdated})`,
+    })
+    .from(playerPropLinesTable)
+    .where(
+      and(
+        eq(playerPropLinesTable.season, season),
+        // Availability tracks LIVE, SEASON-LONG markets only ("Live season
+        // markets" per the status contract) — weekly rows must not inflate
+        // per-book counts once weekly markets exist.
+        eq(playerPropLinesTable.scope, "season"),
+        eq(playerPropLinesTable.source, "odds_api"),
+      ),
+    )
+    .groupBy(playerPropLinesTable.sportsbook);
+
+  return computeBookAvailability(
+    rows.map((r) => ({
+      sportsbook: r.sportsbook,
+      liveRowCount: Number(r.liveRowCount),
+      lastUpdated: r.lastUpdated ? new Date(r.lastUpdated).toISOString() : null,
+    })),
+  );
 }
 
 /**
