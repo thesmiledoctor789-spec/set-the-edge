@@ -47,6 +47,7 @@ const STAT_LABELS: Record<keyof ProjectionStats, string> = {
 
 /** Human labels for a book's stored source field. */
 const SOURCE_LABELS: Record<string, string> = {
+  sportsgameodds: "SportsGameOdds",
   odds_api: "Odds API",
   seed: "Seed",
   admin_upload: "Admin upload",

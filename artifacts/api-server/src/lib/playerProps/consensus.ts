@@ -31,14 +31,29 @@ export function median(values: number[]): number {
 }
 
 /**
- * Source-precedence tiers, highest priority first (spec 11): live sportsbook
- * data wins; the workbook (admin_upload) is only a fallback; seed data is the
- * last resort. Consensus for a market is built from EXACTLY ONE tier so we
- * never silently mix stale workbook lines into a market that has live rows,
- * and workbook lines never override live data.
+ * Source-precedence tiers, highest priority first: live sportsbook data wins;
+ * the workbook (admin_upload) is only a fallback; seed data is the last resort.
+ * Consensus for a market is built from EXACTLY ONE tier so we never silently
+ * mix stale workbook lines into a market that has live rows, and workbook lines
+ * never override live data.
+ *
+ * SportsGameOdds ('sportsgameodds') is the PRODUCTION live tier and outranks
+ * the (now dormant) Odds API tier. Both are "live" sources.
  */
-export const SOURCE_PRECEDENCE = ["odds_api", "admin_upload", "seed"] as const;
+export const SOURCE_PRECEDENCE = [
+  "sportsgameodds",
+  "odds_api",
+  "admin_upload",
+  "seed",
+] as const;
 export type SourceTier = (typeof SOURCE_PRECEDENCE)[number];
+
+/** Sources considered "live" sportsbook data (not workbook/seed fallback). */
+export const LIVE_SOURCES = ["sportsgameodds", "odds_api"] as const;
+const LIVE_SOURCE_SET = new Set<string>(LIVE_SOURCES);
+export function isLiveSource(source: string): boolean {
+  return LIVE_SOURCE_SET.has(source);
+}
 
 /**
  * Given all book lines for a single player+market (possibly from multiple
@@ -86,14 +101,14 @@ export type SourceMode = "live" | "seed" | "mixed";
 
 /**
  * Derive sourceMode from the set of row sources present:
- *   - only 'seed'                         -> 'seed'
- *   - only 'odds_api'                     -> 'live'
- *   - any 'admin_upload', or a mix        -> 'mixed'
- *   - no rows                             -> 'seed' (nothing live)
+ *   - only live ('sportsgameodds' and/or 'odds_api') -> 'live'
+ *   - only 'seed'                                     -> 'seed'
+ *   - any 'admin_upload', or a live+seed mix          -> 'mixed'
+ *   - no rows                                         -> 'seed' (nothing live)
  */
 export function deriveSourceMode(sources: Iterable<string>): SourceMode {
   const set = new Set(sources);
-  const hasLive = set.has("odds_api");
+  const hasLive = [...set].some((s) => isLiveSource(s));
   const hasSeed = set.has("seed");
   const hasAdmin = set.has("admin_upload");
 

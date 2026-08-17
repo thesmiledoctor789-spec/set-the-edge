@@ -2,7 +2,7 @@
 // Unmatched rows are still stored (keyed by a raw-derived player_key) AND
 // recorded in player_prop_unmatched so data is never silently discarded.
 
-import { and, eq, sql } from "drizzle-orm";
+import { and, eq, inArray, sql } from "drizzle-orm";
 import {
   db,
   playerPropLinesTable,
@@ -11,17 +11,20 @@ import {
   type InsertPlayerPropUnmatched,
 } from "@workspace/db";
 import { logger } from "../logger.js";
-import { SEASON, SPORTSBOOKS } from "./config.js";
+import { SEASON, SPORTSBOOKS, SGO_BUDGET_WARN_RATIO } from "./config.js";
+import { LIVE_SOURCES } from "./consensus.js";
 import {
-  discoverSeasonPropMarkets,
-  fetchSeasonPlayerProps,
-  PROVIDER_UNAVAILABLE_NOTE,
-} from "./oddsApiProvider.js";
-import { parsePropEvents, type RawPropRow } from "./parse.js";
+  fetchSeasonPlayerProps as fetchSgoSeasonPlayerProps,
+  SGO_PROVIDER_NAME,
+  SGO_UNAVAILABLE_NOTE,
+  type SgoPropRow,
+} from "./sportsGameOddsProvider.js";
+import { type RawPropRow } from "./parse.js";
 import { buildPlayerKey, matchPlayer } from "./matching.js";
 
 // In-process status surfaced by the /status route.
 export interface RefreshStatus {
+  providerName: string;
   lastRefreshAttempt: string | null;
   lastRefreshSuccess: string | null;
   providerAvailable: boolean;
@@ -29,14 +32,74 @@ export interface RefreshStatus {
 }
 
 const status: RefreshStatus = {
+  providerName: SGO_PROVIDER_NAME,
   lastRefreshAttempt: null,
   lastRefreshSuccess: null,
   providerAvailable: false,
-  providerNote: PROVIDER_UNAVAILABLE_NOTE,
+  providerNote: SGO_UNAVAILABLE_NOTE,
 };
 
 export function getRefreshStatus(): RefreshStatus {
   return { ...status };
+}
+
+// ── Admin diagnostics: in-memory snapshot of the last SGO refresh. ────────────
+export interface RefreshDiagnostics {
+  providerName: string;
+  status: "idle" | "success" | "skipped_unavailable" | "fetch_failed" | "error";
+  lastRefreshAttempt: string | null;
+  lastSuccessfulFetch: string | null;
+  objectsReturned: number;
+  objectsFiltered: number; // returned - accepted (rejected/deduped)
+  objectsAccepted: number; // rows accepted into the DB
+  rejectedByReason: Record<string, number>;
+  playersMatched: number;
+  playersUnmatched: number;
+  marketsAccepted: string[];
+  booksDetected: string[];
+  apiErrors: string[];
+  rateLimit: {
+    tier: string | null;
+    monthlyEntitiesUsed: number | null;
+    monthlyEntitiesMax: number | null;
+  };
+  liveDataAgeMs: number | null; // age of newest live row at refresh time
+  budgetWarning: boolean; // monthly entity usage > SGO_BUDGET_WARN_RATIO
+}
+
+const diagnostics: RefreshDiagnostics = {
+  providerName: SGO_PROVIDER_NAME,
+  status: "idle",
+  lastRefreshAttempt: null,
+  lastSuccessfulFetch: null,
+  objectsReturned: 0,
+  objectsFiltered: 0,
+  objectsAccepted: 0,
+  rejectedByReason: {},
+  playersMatched: 0,
+  playersUnmatched: 0,
+  marketsAccepted: [],
+  booksDetected: [],
+  apiErrors: [],
+  rateLimit: { tier: null, monthlyEntitiesUsed: null, monthlyEntitiesMax: null },
+  liveDataAgeMs: null,
+  budgetWarning: false,
+};
+
+export function getRefreshDiagnostics(): RefreshDiagnostics {
+  return { ...diagnostics, rejectedByReason: { ...diagnostics.rejectedByReason } };
+}
+
+/**
+ * Pure helper: compute the budget-warning flag from a monthly entity usage
+ * snapshot. Warns when usage exceeds SGO_BUDGET_WARN_RATIO of the max.
+ */
+export function isBudgetWarning(
+  used: number | null,
+  max: number | null,
+): boolean {
+  if (used === null || max === null || max <= 0) return false;
+  return used / max > SGO_BUDGET_WARN_RATIO;
 }
 
 /** Per-registered-book availability for the status endpoint. */
@@ -110,7 +173,9 @@ export async function getBookAvailability(
         // markets" per the status contract) — weekly rows must not inflate
         // per-book counts once weekly markets exist.
         eq(playerPropLinesTable.scope, "season"),
-        eq(playerPropLinesTable.source, "odds_api"),
+        // A book is "available" only when it has LIVE data (production SGO or
+        // the dormant Odds API) — seed/admin rows never mark a book available.
+        inArray(playerPropLinesTable.source, [...LIVE_SOURCES]),
       ),
     )
     .groupBy(playerPropLinesTable.sportsbook);
@@ -146,6 +211,7 @@ export function buildInsertRows(
         week: null,
         eventId: null,
         playerRawName: r.rawName,
+        providerPlayerId: null,
         playerKey: buildPlayerKey(p.name, p.team, p.position),
         displayName: p.name,
         position: p.position,
@@ -167,6 +233,7 @@ export function buildInsertRows(
         week: null,
         eventId: null,
         playerRawName: r.rawName,
+        providerPlayerId: null,
         playerKey: buildPlayerKey(r.rawName, null, null),
         displayName: r.rawName,
         position: null,
@@ -190,6 +257,82 @@ export function buildInsertRows(
   }
 
   return { lines, unmatched };
+}
+
+/**
+ * Build DB insert rows from normalized SportsGameOdds rows (source =
+ * 'sportsgameodds'). Matching uses the PROVIDER PLAYER ID context first —
+ * matchPlayer receives the SGO name plus a team hint derived from the provider
+ * teamID — and stores the provider playerID on every row. Unmatched rows are
+ * still stored (raw-derived key) AND recorded, never silently dropped. Pure.
+ */
+export function buildSgoInsertRows(rows: SgoPropRow[]): {
+  lines: InsertPlayerPropLine[];
+  unmatched: InsertPlayerPropUnmatched[];
+  matchedPlayers: Set<string>;
+  unmatchedPlayers: Set<string>;
+} {
+  const lines: InsertPlayerPropLine[] = [];
+  const unmatched: InsertPlayerPropUnmatched[] = [];
+  const matchedPlayers = new Set<string>();
+  const unmatchedPlayers = new Set<string>();
+
+  for (const r of rows) {
+    const result = matchPlayer(r.rawName, r.teamHint, null);
+    if (result.matched) {
+      const p = result.matched;
+      matchedPlayers.add(r.providerPlayerId);
+      lines.push({
+        season: SEASON,
+        scope: "season", // season-long only; weekly excluded upstream
+        week: null,
+        eventId: r.eventId,
+        playerRawName: r.rawName,
+        providerPlayerId: r.providerPlayerId,
+        playerKey: buildPlayerKey(p.name, p.team, p.position),
+        displayName: p.name,
+        position: p.position,
+        nflTeam: p.team,
+        market: r.market,
+        sportsbook: r.sportsbook,
+        line: r.line,
+        overOdds: r.overOdds,
+        underOdds: r.underOdds,
+        source: "sportsgameodds",
+        lastUpdated: r.lastUpdated,
+      });
+    } else {
+      unmatchedPlayers.add(r.providerPlayerId);
+      lines.push({
+        season: SEASON,
+        scope: "season",
+        week: null,
+        eventId: r.eventId,
+        playerRawName: r.rawName,
+        providerPlayerId: r.providerPlayerId,
+        playerKey: buildPlayerKey(r.rawName, r.teamHint, null),
+        displayName: r.rawName,
+        position: null,
+        nflTeam: r.teamHint,
+        market: r.market,
+        sportsbook: r.sportsbook,
+        line: r.line,
+        overOdds: r.overOdds,
+        underOdds: r.underOdds,
+        source: "sportsgameodds",
+        lastUpdated: r.lastUpdated,
+      });
+      unmatched.push({
+        rawName: r.rawName,
+        sportsbook: r.sportsbook,
+        market: r.market,
+        season: SEASON,
+        reason: result.reason ?? "sgo_no_canonical_match",
+      });
+    }
+  }
+
+  return { lines, unmatched, matchedPlayers, unmatchedPlayers };
 }
 
 /**
@@ -289,6 +432,7 @@ export async function upsertLines(rows: InsertPlayerPropLine[]): Promise<void> {
       ],
       set: {
         playerRawName: sql`excluded.player_raw_name`,
+        providerPlayerId: sql`excluded.provider_player_id`,
         displayName: sql`excluded.display_name`,
         position: sql`excluded.position`,
         nflTeam: sql`excluded.nfl_team`,
@@ -338,41 +482,121 @@ export async function seedIfEmpty(): Promise<number> {
   return lines.length;
 }
 
+/** Newest live-row lastUpdated for the season (for live-data-age diagnostics). */
+async function liveDataAgeMs(): Promise<number | null> {
+  const [row] = await db
+    .select({
+      newest: sql<Date | null>`max(${playerPropLinesTable.lastUpdated})`,
+    })
+    .from(playerPropLinesTable)
+    .where(
+      and(
+        eq(playerPropLinesTable.season, SEASON),
+        eq(playerPropLinesTable.scope, "season"),
+        inArray(playerPropLinesTable.source, [...LIVE_SOURCES]),
+      ),
+    );
+  if (!row?.newest) return null;
+  return Date.now() - new Date(row.newest).getTime();
+}
+
 /**
- * One full refresh cycle: discover the season market, and if available fetch,
- * parse, match, upsert. When the market is not offered, updates status and
- * returns without touching the cached rows (no error spam).
+ * One full refresh cycle against SportsGameOdds (the production live provider).
+ *
+ * Discover → (if season-long props available) fetch → normalize → match →
+ * upsert, and always record a diagnostics snapshot + honest provider note.
+ *
+ * FAILURE/FALLBACK SEMANTICS (spec): on unavailability or fetch failure we do
+ * NOT delete existing rows — upsert-only, so the last successful live dataset
+ * survives with its timestamp. Errors are recorded, never thrown.
  */
 export async function refreshPlayerProps(): Promise<{ rows: number }> {
-  status.lastRefreshAttempt = new Date().toISOString();
-  const discovery = await discoverSeasonPropMarkets();
-  status.providerAvailable = discovery.providerAvailable;
-  status.providerNote = discovery.providerNote;
+  const nowIso = new Date().toISOString();
+  status.lastRefreshAttempt = nowIso;
+  diagnostics.lastRefreshAttempt = nowIso;
 
-  if (!discovery.providerAvailable || !discovery.sportKey) {
-    return { rows: 0 }; // market not offered; keep cache as-is
-  }
-
-  const events = await fetchSeasonPlayerProps(
-    discovery.sportKey,
-    discovery.marketKeys,
-  );
-  const raw = parsePropEvents(events);
-  if (raw.length === 0) {
-    logger.warn(
-      { sportKey: discovery.sportKey, events: events.length },
-      "[player-props] refresh parsed 0 rows",
-    );
+  let outcome;
+  try {
+    outcome = await fetchSgoSeasonPlayerProps();
+  } catch (err) {
+    logger.error({ err }, "[player-props][sgo] refresh threw; keeping cache");
+    status.providerAvailable = false;
+    status.providerNote = SGO_UNAVAILABLE_NOTE;
+    diagnostics.status = "error";
+    diagnostics.apiErrors = [String((err as Error)?.message ?? err)];
     return { rows: 0 };
   }
 
-  const { lines, unmatched } = buildInsertRows(raw, "odds_api");
+  status.providerAvailable = outcome.providerAvailable;
+  status.providerNote = outcome.providerNote;
+
+  // Rate-limit + budget diagnostics (numbers only).
+  const used = outcome.usage?.monthlyEntitiesUsed ?? null;
+  const max = outcome.usage?.monthlyEntitiesMax ?? null;
+  diagnostics.rateLimit = {
+    tier: outcome.usage?.tier ?? null,
+    monthlyEntitiesUsed: used,
+    monthlyEntitiesMax: max,
+  };
+  diagnostics.budgetWarning = isBudgetWarning(used, max);
+  diagnostics.apiErrors = outcome.apiErrors;
+  diagnostics.objectsReturned = outcome.objectsReturned;
+  diagnostics.rejectedByReason = outcome.rejectedByReason;
+  diagnostics.booksDetected = outcome.booksDetected;
+  diagnostics.liveDataAgeMs = await liveDataAgeMs();
+
+  if (!outcome.providerAvailable) {
+    // Distinguish a genuine "no season-long markets yet" from a discovery
+    // fetch failure (HTTP/network/provider error). Both keep the cache as-is,
+    // but only the latter is an error condition with apiErrors populated.
+    diagnostics.status = outcome.fetchFailed
+      ? "fetch_failed"
+      : "skipped_unavailable";
+    diagnostics.objectsAccepted = 0;
+    diagnostics.objectsFiltered = outcome.objectsReturned;
+    diagnostics.playersMatched = 0;
+    diagnostics.playersUnmatched = 0;
+    diagnostics.marketsAccepted = [];
+    if (outcome.fetchFailed) {
+      logger.warn(
+        { apiErrors: outcome.apiErrors },
+        "[player-props][sgo] discovery fetch failed; keeping last live dataset",
+      );
+    }
+    // Keep cache as-is; no error spam.
+    return { rows: 0 };
+  }
+
+  const { lines, unmatched, matchedPlayers, unmatchedPlayers } =
+    buildSgoInsertRows(outcome.rows);
+
+  // Upsert-only: never delete, so a partial/empty fetch preserves prior data.
   await upsertLines(lines);
   await recordUnmatched(unmatched);
+
   status.lastRefreshSuccess = new Date().toISOString();
+  diagnostics.status = "success";
+  diagnostics.lastSuccessfulFetch = status.lastRefreshSuccess;
+  diagnostics.objectsAccepted = lines.length;
+  diagnostics.objectsFiltered = Math.max(0, outcome.objectsReturned - lines.length);
+  diagnostics.playersMatched = matchedPlayers.size;
+  diagnostics.playersUnmatched = unmatchedPlayers.size;
+  diagnostics.marketsAccepted = outcome.marketsAccepted;
+  diagnostics.liveDataAgeMs = await liveDataAgeMs();
+
+  // Spec logging: objects returned / accepted / rejected-by-reason.
   logger.info(
-    { sportKey: discovery.sportKey, rows: lines.length, unmatched: unmatched.length },
-    "[player-props] refresh complete",
+    {
+      objectsReturned: outcome.objectsReturned,
+      objectsAccepted: lines.length,
+      objectsFiltered: diagnostics.objectsFiltered,
+      rejectedByReason: outcome.rejectedByReason,
+      playersMatched: matchedPlayers.size,
+      playersUnmatched: unmatchedPlayers.size,
+      booksDetected: outcome.booksDetected,
+      marketsAccepted: outcome.marketsAccepted,
+    },
+    "[player-props][sgo] refresh complete",
   );
   return { rows: lines.length };
 }

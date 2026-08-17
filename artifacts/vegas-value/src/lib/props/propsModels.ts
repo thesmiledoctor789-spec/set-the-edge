@@ -35,7 +35,7 @@ export const MARKET_LABELS: Record<MarketKey, string> = {
   recTds: "Receiving TDs",
 };
 
-export type PropSource = "odds_api" | "seed" | "admin_upload";
+export type PropSource = "sportsgameodds" | "odds_api" | "seed" | "admin_upload";
 
 export interface BookLine {
   sportsbook: string;

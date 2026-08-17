@@ -31,6 +31,11 @@ export interface PropsStatusResponse {
   lastUpdated?: string | null;
   /** True when the live sportsbook provider is reachable/serving. */
   providerAvailable: boolean;
+  /**
+   * Live provider display name (e.g. "SportsGameOdds"). Optional/defensive —
+   * older responses may omit it, so the UI falls back to a generic label.
+   */
+  providerName?: string | null;
   /** Optional provider-level note (e.g. workbook fallback reason). */
   providerNote?: string | null;
   /** Book keys the backend is configured to poll. */

@@ -120,6 +120,9 @@ export async function initAppDb(): Promise<void> {
         fetched_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
       );
 
+      -- Provider's own player id (e.g. SportsGameOdds playerID). Nullable.
+      ALTER TABLE player_prop_lines ADD COLUMN IF NOT EXISTS provider_player_id TEXT;
+
       CREATE UNIQUE INDEX IF NOT EXISTS player_prop_lines_unique_idx
         ON player_prop_lines (season, scope, player_key, market, sportsbook);
 

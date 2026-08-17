@@ -12,6 +12,7 @@ describe("BookStatusStrip — sportsbook availability", () => {
     const status: PropsStatusResponse = {
       lastUpdated: new Date().toISOString(),
       providerAvailable: true,
+      providerName: "SportsGameOdds",
       registeredBooks: ["betmgm", "draftkings", "bet365", "fanduel"],
       books: [
         {
@@ -54,9 +55,27 @@ describe("BookStatusStrip — sportsbook availability", () => {
     const mgm = screen.getByTestId("book-status-betmgm");
     expect(within(mgm).getByText(/210 players/)).toBeTruthy();
     expect(within(mgm).getByText(/2h ago/)).toBeTruthy();
-    // Source line shown, no workbook notice.
+    // Source line shows the provider name from the API, no workbook notice.
     expect(screen.getByText(/live sportsbook season props/i)).toBeTruthy();
+    expect(screen.getByText(/SportsGameOdds/)).toBeTruthy();
     expect(screen.queryByTestId("workbook-fallback-notice")).toBeNull();
+  });
+
+  it("falls back to a generic provider label when providerName is omitted", () => {
+    const status: PropsStatusResponse = {
+      providerAvailable: true,
+      books: [
+        {
+          key: "betmgm",
+          title: "BetMGM",
+          available: true,
+          livePlayerCount: 100,
+          lastUpdated: new Date().toISOString(),
+        },
+      ],
+    };
+    render(<BookStatusStrip status={status} />);
+    expect(screen.getByText(/via Live sportsbook feed/i)).toBeTruthy();
   });
 
   it("renders an unavailable FanDuel row with a dash + note", () => {

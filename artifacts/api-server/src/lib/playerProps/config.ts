@@ -23,7 +23,47 @@ export const SPORTSBOOKS: SportsbookConfig[] = [
 
 export const ODDS_API_BASE_URL = "https://api.the-odds-api.com/v4";
 
-// Daily refresh (season-long lines move slowly; don't burn quota).
+// SportsGameOdds (SGO) — the PRODUCTION live provider. Base URL + rate-limit
+// facts verified from GET /v2/account/usage on the current "amateur" free tier:
+//   - 10 requests/minute
+//   - 2,500 max-entities PER MONTH  (every returned object counts as one entity)
+// The monthly entity budget — not request rate — is the binding constraint, so
+// we poll DAILY (see REFRESH_INTERVAL_MS), not near the provider's ~10min data
+// refresh. SGO bookmaker keys match our SPORTSBOOK keys (draftkings, betmgm,
+// bet365, fanduel), verified in the /v2/markets support map.
+export const SGO_BASE_URL = "https://api.sportsgameodds.com/v2";
+export const SGO_LEAGUE_ID = "NFL";
+// Minimum spacing between SGO requests to respect 10 req/min (6s + margin).
+// Overridable via SGO_MIN_REQUEST_SPACING_MS env (used by tests to run fast);
+// production leaves it unset and gets the safe 7s default.
+export const SGO_MIN_REQUEST_SPACING_MS = Number(
+  process.env.SGO_MIN_REQUEST_SPACING_MS ?? 7_000,
+);
+// Monthly entity budget + warning threshold surfaced in admin diagnostics.
+export const SGO_MONTHLY_ENTITY_BUDGET = 2_500;
+export const SGO_BUDGET_WARN_RATIO = 0.8;
+
+// Conservative 2026-NFL-season window used to validate returned events by their
+// status.startsAt when the provider carries no explicit season field. The NFL
+// 2026 season (offseason futures through playoffs) falls within this range.
+export const SGO_SEASON_WINDOW_START = new Date("2026-03-01T00:00:00.000Z");
+export const SGO_SEASON_WINDOW_END = new Date("2027-03-01T00:00:00.000Z");
+
+// Explicit ALLOWLIST of season-long / futures period IDs. Verified against the
+// SGO NFL markets catalog: the only non-per-game period offered is "reg"; we
+// also allow "season"/"full" as the natural futures period names in case SGO
+// publishes season-long player props under one of them. Anything NOT in this
+// set (game/quarters/halves AND any new/unknown period) is treated as weekly /
+// non-season and rejected — an allowlist, not a denylist, so an unrecognized
+// provider period can never be silently ingested as season-long.
+export const SGO_SEASON_PERIOD_IDS = new Set<string>([
+  "reg",
+  "season",
+  "full",
+]);
+
+// Daily refresh (season-long lines move slowly; monthly entity budget forbids
+// frequent polling — see SGO notes above).
 export const REFRESH_INTERVAL_MS = 24 * 60 * 60 * 1000; // 24 hours
 
 // The season this pipeline serves.

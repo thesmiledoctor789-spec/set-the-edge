@@ -143,6 +143,7 @@ router.get("/status", async (req, res) => {
     const status = getRefreshStatus();
     const books = await getBookAvailability(season);
     res.json({
+      providerName: status.providerName,
       lastUpdated: status.lastRefreshSuccess,
       lastRefreshAttempt: status.lastRefreshAttempt,
       providerAvailable: status.providerAvailable,

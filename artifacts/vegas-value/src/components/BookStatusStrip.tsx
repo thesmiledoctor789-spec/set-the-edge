@@ -96,10 +96,12 @@ export function BookStatusStrip({ status, loading }: BookStatusStripProps) {
         )}
       </div>
 
-      {/* Source line — honest provenance for the counts above. */}
+      {/* Source line — honest provenance for the counts above. Provider name
+          comes from the API; falls back to a generic label when omitted. */}
       {!fallback && (
         <div className="text-[11px] text-muted-foreground/70">
-          Source: live sportsbook season props via The Odds API
+          Source: live sportsbook season props via{" "}
+          {status?.providerName || "Live sportsbook feed"}
         </div>
       )}
 

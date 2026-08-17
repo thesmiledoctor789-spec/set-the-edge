@@ -1,7 +1,11 @@
-// Daily in-process refresh of season-long player props. Seeds compiled lines
-// on first boot (regardless of provider), then refreshes ~15s after boot and
-// every REFRESH_INTERVAL_MS. Disabled (with a single warning) when
-// ODDS_API_KEY is not set. Failures are logged; the next run still happens.
+// Daily in-process refresh of season-long player props from SportsGameOdds
+// (the production live provider). Seeds compiled lines on first boot
+// (regardless of provider), then refreshes ~15s after boot and every
+// REFRESH_INTERVAL_MS (24h). Daily — NOT near SGO's ~10min data refresh —
+// because the free-tier budget is 2,500 entities/MONTH; frequent polling would
+// exhaust it. Disabled (with a single warning) when SPORTSGAMEODDS_API_KEY is
+// not set. Failures are logged; the next run still happens. The Odds API module
+// remains intact but DORMANT (no scheduled polls).
 
 import { logger } from "../logger.js";
 import { REFRESH_INTERVAL_MS } from "./config.js";
@@ -41,9 +45,9 @@ export function startPlayerPropsScheduler(): void {
     logger.error({ err }, "[player-props] seed-if-empty failed"),
   );
 
-  if (!process.env.ODDS_API_KEY) {
+  if (!process.env.SPORTSGAMEODDS_API_KEY) {
     logger.warn(
-      "[player-props] ODDS_API_KEY not set; player-props scheduler disabled",
+      "[player-props] SPORTSGAMEODDS_API_KEY not set; live refresh disabled (seed/admin only)",
     );
     return;
   }

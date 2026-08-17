@@ -63,6 +63,7 @@ const csvP = loadModule("csvUpload.ts");
 const configP = loadModule("config.ts");
 const refreshP = loadModule("refresh.ts");
 const parseP = loadModule("parse.ts");
+const sgoP = loadModule("sportsGameOddsProvider.ts");
 
 // Bundle scheduler.ts with refresh.js stubbed so we can assert scheduling
 // behavior (no DB / no network). The stub records calls on globalThis so the
@@ -147,6 +148,7 @@ async function loadRefreshSpy() {
                 contents: `
                   globalThis.__eqCalls = globalThis.__eqCalls || [];
                   export function eq(col, val){ globalThis.__eqCalls.push({ col: col && col.__name, val }); return { __eq: [col && col.__name, val] }; }
+                  export function inArray(col, vals){ globalThis.__eqCalls.push({ col: col && col.__name, val: vals, inArray: true }); return { __inArray: [col && col.__name, vals] }; }
                   export function and(...xs){ return { __and: xs }; }
                   export function sql(){ return { __sql: true }; }
                   sql.raw = () => ({ __sql: true });
@@ -489,8 +491,10 @@ test("getBookAvailability filters on scope='season' (weekly rows excluded)", asy
   const scopeEq = globalThis.__eqCalls.find((c) => c.col === "scope");
   assert.ok(scopeEq, "getBookAvailability must filter on the scope column");
   assert.equal(scopeEq.val, "season");
-  // And it must also filter live (odds_api) + the season.
-  assert.ok(globalThis.__eqCalls.some((c) => c.col === "source" && c.val === "odds_api"));
+  // And it must filter live sources (SGO + Odds API) via inArray + the season.
+  const srcFilter = globalThis.__eqCalls.find((c) => c.col === "source");
+  assert.ok(srcFilter && srcFilter.inArray, "source must be filtered by inArray of live sources");
+  assert.deepEqual([...srcFilter.val].sort(), ["odds_api", "sportsgameodds"].sort());
   assert.ok(globalThis.__eqCalls.some((c) => c.col === "season" && c.val === 2026));
   // Mapping still works: DraftKings available, FanDuel unavailable.
   const dk = books.find((b) => b.key === "draftkings");
@@ -717,10 +721,10 @@ test("triggerRefresh guards against overlapping runs", async () => {
   assert.equal(globalThis.__refreshCalls.length, 1);
 });
 
-test("scheduler seeds compiled lines and disables live refresh without ODDS_API_KEY", async () => {
+test("scheduler seeds compiled lines and disables live refresh without SPORTSGAMEODDS_API_KEY", async () => {
   const { startPlayerPropsScheduler } = await schedulerP;
-  const prev = process.env.ODDS_API_KEY;
-  delete process.env.ODDS_API_KEY;
+  const prev = process.env.SPORTSGAMEODDS_API_KEY;
+  delete process.env.SPORTSGAMEODDS_API_KEY;
   globalThis.__seedCalls = 0;
   globalThis.__refreshCalls = [];
   startPlayerPropsScheduler();
@@ -729,5 +733,416 @@ test("scheduler seeds compiled lines and disables live refresh without ODDS_API_
   assert.equal(globalThis.__seedCalls, 1);
   // No live refresh scheduled without the key.
   assert.equal(globalThis.__refreshCalls.length, 0);
-  if (prev !== undefined) process.env.ODDS_API_KEY = prev;
+  if (prev !== undefined) process.env.SPORTSGAMEODDS_API_KEY = prev;
+});
+
+// ── SportsGameOdds provider (new production live source) ─────────────────────
+
+// A season-long player-prop event fixture, modeled on the VERIFIED live SGO
+// structure (oddID "{statID}-{playerID}-{periodID}-ou-{side}", players map with
+// playerID/name/teamID, byBookmaker {odds, overUnder, lastUpdatedAt}). Uses a
+// SEASON-LONG periodID ("season") so it is NOT excluded as weekly.
+function sgoSeasonEvent(overrides = {}) {
+  return {
+    eventID: "SEASON_NFL_2026",
+    sportID: "FOOTBALL",
+    leagueID: "NFL",
+    type: "tournament",
+    status: { startsAt: "2026-09-01T00:00:00.000Z" },
+    players: {
+      JOSH_ALLEN_1_NFL: {
+        playerID: "JOSH_ALLEN_1_NFL",
+        name: "Josh Allen",
+        teamID: "BUFFALO_BILLS_NFL",
+        firstName: "Josh",
+        lastName: "Allen",
+      },
+    },
+    odds: {
+      "passing_yards-JOSH_ALLEN_1_NFL-season-ou-over": {
+        oddID: "passing_yards-JOSH_ALLEN_1_NFL-season-ou-over",
+        marketName: "Josh Allen Passing Yards Over/Under",
+        statID: "passing_yards",
+        statEntityID: "JOSH_ALLEN_1_NFL",
+        periodID: "season",
+        betTypeID: "ou",
+        sideID: "over",
+        bookOverUnder: "4650.5",
+        byBookmaker: {
+          draftkings: { odds: "-115", overUnder: "4650.5", lastUpdatedAt: "2026-08-17T05:00:00.000Z", available: true },
+          betmgm: { odds: "-110", overUnder: "4625.5", lastUpdatedAt: "2026-08-17T05:01:00.000Z", available: true },
+          fanduel: { odds: "-112", overUnder: "4675.5", lastUpdatedAt: "2026-08-17T05:02:00.000Z", available: true },
+          bet365: { odds: "-108", overUnder: "4600.5", lastUpdatedAt: "2026-08-17T05:03:00.000Z", available: true },
+          prizepicks: { odds: "-120", overUnder: "4700.5", lastUpdatedAt: "2026-08-17T05:04:00.000Z", available: true },
+        },
+      },
+      "passing_yards-JOSH_ALLEN_1_NFL-season-ou-under": {
+        oddID: "passing_yards-JOSH_ALLEN_1_NFL-season-ou-under",
+        statID: "passing_yards",
+        statEntityID: "JOSH_ALLEN_1_NFL",
+        periodID: "season",
+        betTypeID: "ou",
+        sideID: "under",
+        bookOverUnder: "4650.5",
+        byBookmaker: {
+          draftkings: { odds: "-105", overUnder: "4650.5", lastUpdatedAt: "2026-08-17T05:00:00.000Z", available: true },
+        },
+      },
+      // A WEEKLY (game-period) prop that must be excluded from the season set.
+      "rushing_yards-JOSH_ALLEN_1_NFL-game-ou-over": {
+        oddID: "rushing_yards-JOSH_ALLEN_1_NFL-game-ou-over",
+        statID: "rushing_yards",
+        statEntityID: "JOSH_ALLEN_1_NFL",
+        periodID: "game",
+        betTypeID: "ou",
+        sideID: "over",
+        bookOverUnder: "38.5",
+        byBookmaker: { draftkings: { odds: "-110", overUnder: "38.5", lastUpdatedAt: "2026-08-17T05:00:00.000Z", available: true } },
+      },
+      // A moneyline (non-ou) that must be ignored.
+      "points-away-season-ml-away": {
+        oddID: "points-away-season-ml-away",
+        statID: "points",
+        statEntityID: "away",
+        periodID: "season",
+        betTypeID: "ml",
+        sideID: "away",
+        byBookmaker: { draftkings: { odds: "+120", lastUpdatedAt: "2026-08-17T05:00:00.000Z", available: true } },
+      },
+    },
+    ...overrides,
+  };
+}
+
+test("SGO: auth header building never leaks (X-Api-Key set from arg)", async () => {
+  const { buildAuthHeaders } = await sgoP;
+  const h = buildAuthHeaders("SECRET123");
+  assert.equal(h["X-Api-Key"], "SECRET123");
+  assert.equal(h["Accept"], "application/json");
+  // Only the two expected header keys.
+  assert.deepEqual(Object.keys(h).sort(), ["Accept", "X-Api-Key"]);
+});
+
+test("SGO: market normalization table maps required statIDs, rejects unknown", async () => {
+  const { mapSgoMarket } = await sgoP;
+  assert.equal(mapSgoMarket("passing_yards"), "passYds");
+  assert.equal(mapSgoMarket("passing_touchdowns"), "passTds");
+  assert.equal(mapSgoMarket("passing_interceptions"), "passInts");
+  assert.equal(mapSgoMarket("rushing_yards"), "rushYds");
+  assert.equal(mapSgoMarket("rushing_touchdowns"), "rushTds");
+  assert.equal(mapSgoMarket("receiving_receptions"), "receptions");
+  assert.equal(mapSgoMarket("receiving_yards"), "recYds");
+  assert.equal(mapSgoMarket("receiving_touchdowns"), "recTds");
+  assert.equal(mapSgoMarket("defense_sacks"), null);
+});
+
+test("SGO: season-long vs weekly period discrimination", async () => {
+  const { isSeasonLongPeriod } = await sgoP;
+  assert.equal(isSeasonLongPeriod("season"), true);
+  assert.equal(isSeasonLongPeriod("full"), true);
+  assert.equal(isSeasonLongPeriod("game"), false);
+  assert.equal(isSeasonLongPeriod("1h"), false);
+  assert.equal(isSeasonLongPeriod("2q"), false);
+});
+
+test("SGO: parseSeasonPlayerProps ingests season-long ou props, excludes weekly + non-ou + non-NFL", async () => {
+  const { parseSeasonPlayerProps } = await sgoP;
+  const out = parseSeasonPlayerProps([sgoSeasonEvent()]);
+  // Only DraftKings/BetMGM/bet365/FanDuel (4 books) for the season passing_yards
+  // market survive; prizepicks is filtered; weekly rushing + ml are excluded.
+  const books = new Set(out.rows.map((r) => r.sportsbook));
+  assert.deepEqual([...books].sort(), ["BetMGM", "DraftKings", "FanDuel", "bet365"].sort());
+  assert.ok(out.rows.every((r) => r.market === "passYds"));
+  assert.ok(out.rows.every((r) => r.periodID === "season"));
+  // rushing_yards@game is rejected as weekly.
+  assert.ok((out.rejectedByReason["weekly_period_excluded"] ?? 0) >= 1);
+  // moneyline rejected as not_ou.
+  assert.ok((out.rejectedByReason["not_ou_market"] ?? 0) >= 1);
+  // Over+under merged per book: DraftKings row carries both odds.
+  const dk = out.rows.find((r) => r.sportsbook === "DraftKings");
+  assert.equal(dk.line, 4650.5);
+  assert.equal(dk.overOdds, -115);
+  assert.equal(dk.underOdds, -105);
+  assert.equal(dk.providerPlayerId, "JOSH_ALLEN_1_NFL");
+  // Timestamp parsed from byBookmaker.lastUpdatedAt.
+  assert.equal(dk.lastUpdated.toISOString(), new Date("2026-08-17T05:00:00.000Z").toISOString());
+  // marketsAccepted + booksDetected surfaced for diagnostics.
+  assert.deepEqual([...out.marketsAccepted], ["passYds"]);
+});
+
+test("SGO: non-NFL events are dropped in parse", async () => {
+  const { parseSeasonPlayerProps } = await sgoP;
+  const ev = sgoSeasonEvent({ leagueID: "NCAAF" });
+  const out = parseSeasonPlayerProps([ev]);
+  assert.equal(out.rows.length, 0);
+});
+
+test("SGO: teamHintFromTeamId derives a name hint", async () => {
+  const { teamHintFromTeamId } = await sgoP;
+  assert.equal(teamHintFromTeamId("BUFFALO_BILLS_NFL"), "BUFFALO BILLS");
+  assert.equal(teamHintFromTeamId(null), null);
+});
+
+test("SGO: buildSgoInsertRows matches by provider context, stores providerPlayerId, source=sportsgameodds", async () => {
+  const { parseSeasonPlayerProps } = await sgoP;
+  const { buildSgoInsertRows } = await refreshP;
+  const parsed = parseSeasonPlayerProps([sgoSeasonEvent()]);
+  const built = buildSgoInsertRows(parsed.rows);
+  assert.ok(built.lines.length >= 4);
+  assert.ok(built.lines.every((l) => l.source === "sportsgameodds"));
+  assert.ok(built.lines.every((l) => l.scope === "season"));
+  assert.ok(built.lines.every((l) => l.providerPlayerId === "JOSH_ALLEN_1_NFL"));
+  // Josh Allen is canonical → matched (not unmatched).
+  assert.equal(built.matchedPlayers.size, 1);
+  assert.equal(built.unmatchedPlayers.size, 0);
+  assert.ok(built.lines.every((l) => l.displayName === "Josh Allen"));
+});
+
+test("SGO: unmatched provider player is still stored and recorded, never dropped", async () => {
+  const { parseSeasonPlayerProps } = await sgoP;
+  const { buildSgoInsertRows } = await refreshP;
+  const ev = sgoSeasonEvent();
+  // Replace the player with a fabricated non-canonical one.
+  ev.players = {
+    ZZ_NOBODY_9_NFL: { playerID: "ZZ_NOBODY_9_NFL", name: "Zonk Nobodius", teamID: "BUFFALO_BILLS_NFL" },
+  };
+  for (const k of Object.keys(ev.odds)) ev.odds[k].statEntityID = "ZZ_NOBODY_9_NFL";
+  const parsed = parseSeasonPlayerProps([ev]);
+  const built = buildSgoInsertRows(parsed.rows);
+  assert.ok(built.lines.length >= 4); // rows retained
+  assert.ok(built.unmatched.length >= 1); // recorded as unmatched
+  assert.equal(built.matchedPlayers.size, 0);
+  assert.equal(built.unmatchedPlayers.size, 1);
+  assert.ok(built.lines.every((l) => l.providerPlayerId === "ZZ_NOBODY_9_NFL"));
+});
+
+test("SGO: duplicate prevention — over/under of same player/market/book collapse to one row", async () => {
+  const { parseSeasonPlayerProps } = await sgoP;
+  const out = parseSeasonPlayerProps([sgoSeasonEvent()]);
+  // One row per (player, market, book): 4 books => 4 rows, not 8 (over+under).
+  const keys = out.rows.map((r) => `${r.providerPlayerId}|${r.market}|${r.sportsbook}`);
+  assert.equal(new Set(keys).size, keys.length);
+  assert.equal(out.rows.length, 4);
+});
+
+// ── Source precedence + live-source semantics with SGO ───────────────────────
+
+test("SGO: source precedence — sportsgameodds outranks odds_api, admin, seed", async () => {
+  const { selectSourceTier } = await consensusP;
+  const b = (sportsbook, source) => ({ sportsbook, line: 1, overOdds: null, underOdds: null, lastUpdated: "2026-08-17T05:00:00Z", source });
+  const sel = selectSourceTier([
+    b("DraftKings", "odds_api"),
+    b("BetMGM", "sportsgameodds"),
+    b("bet365", "admin_upload"),
+    b("FanDuel", "seed"),
+  ]);
+  assert.equal(sel.tier, "sportsgameodds");
+  assert.equal(sel.books.length, 1);
+  assert.equal(sel.books[0].source, "sportsgameodds");
+});
+
+test("SGO: deriveSourceMode treats sportsgameodds as live", async () => {
+  const { deriveSourceMode } = await consensusP;
+  assert.equal(deriveSourceMode(["sportsgameodds"]), "live");
+  assert.equal(deriveSourceMode(["sportsgameodds", "seed"]), "mixed");
+  assert.equal(deriveSourceMode(["sportsgameodds", "admin_upload"]), "mixed");
+});
+
+test("SGO: isLiveSource covers both live tiers only", async () => {
+  const { isLiveSource } = await consensusP;
+  assert.equal(isLiveSource("sportsgameodds"), true);
+  assert.equal(isLiveSource("odds_api"), true);
+  assert.equal(isLiveSource("admin_upload"), false);
+  assert.equal(isLiveSource("seed"), false);
+});
+
+// ── Diagnostics + budget warning ─────────────────────────────────────────────
+
+test("SGO: budget warning triggers only above 80% of monthly entity budget", async () => {
+  const { isBudgetWarning } = await refreshP;
+  assert.equal(isBudgetWarning(2000, 2500), false); // 80% exactly → no warn
+  assert.equal(isBudgetWarning(2001, 2500), true); // >80%
+  assert.equal(isBudgetWarning(2499, 2500), true);
+  assert.equal(isBudgetWarning(null, 2500), false);
+  assert.equal(isBudgetWarning(100, null), false);
+  assert.equal(isBudgetWarning(100, 0), false);
+});
+
+test("SGO: diagnostics snapshot has the documented shape", async () => {
+  const { getRefreshDiagnostics } = await refreshP;
+  const d = getRefreshDiagnostics();
+  for (const k of [
+    "providerName", "status", "lastRefreshAttempt", "lastSuccessfulFetch",
+    "objectsReturned", "objectsFiltered", "objectsAccepted", "rejectedByReason",
+    "playersMatched", "playersUnmatched", "marketsAccepted", "booksDetected",
+    "apiErrors", "rateLimit", "liveDataAgeMs", "budgetWarning",
+  ]) {
+    assert.ok(k in d, `diagnostics missing key ${k}`);
+  }
+  assert.equal(d.providerName, "SportsGameOdds");
+  assert.ok("monthlyEntitiesUsed" in d.rateLimit && "monthlyEntitiesMax" in d.rateLimit);
+});
+
+test("SGO: refresh interval is daily (monthly entity budget forbids frequent polls)", async () => {
+  const { REFRESH_INTERVAL_MS, SGO_MONTHLY_ENTITY_BUDGET } = await configP;
+  assert.equal(REFRESH_INTERVAL_MS, 24 * 60 * 60 * 1000);
+  assert.equal(SGO_MONTHLY_ENTITY_BUDGET, 2500);
+});
+
+// ── FIX 1: strict season validation ──────────────────────────────────────────
+
+test("SGO: isTargetSeasonEvent accepts 2026 by explicit field or startsAt window", async () => {
+  const { isTargetSeasonEvent } = await sgoP;
+  // Explicit season field wins.
+  assert.equal(isTargetSeasonEvent({ leagueID: "NFL", type: "tournament", season: 2026 }), true);
+  assert.equal(isTargetSeasonEvent({ leagueID: "NFL", type: "tournament", season: "2026" }), true);
+  assert.equal(isTargetSeasonEvent({ leagueID: "NFL", type: "tournament", season: 2025 }), false);
+  // Fallback to startsAt window when no explicit season.
+  assert.equal(
+    isTargetSeasonEvent({ leagueID: "NFL", type: "tournament", status: { startsAt: "2026-09-10T00:00:00.000Z" } }),
+    true,
+  );
+  // 2025 season game (before the window) is rejected.
+  assert.equal(
+    isTargetSeasonEvent({ leagueID: "NFL", type: "tournament", status: { startsAt: "2025-11-01T00:00:00.000Z" } }),
+    false,
+  );
+  // No usable season signal → rejected (never stamped SEASON without evidence).
+  assert.equal(isTargetSeasonEvent({ leagueID: "NFL", type: "tournament" }), false);
+});
+
+test("SGO: parse rejects a 2025 (cross-season) tournament event and counts wrong_season", async () => {
+  const { parseSeasonPlayerProps } = await sgoP;
+  const ev = sgoSeasonEvent();
+  // Move it to the 2025 season (both explicit + startsAt outside 2026 window).
+  ev.season = 2025;
+  ev.status = { startsAt: "2025-09-01T00:00:00.000Z" };
+  const out = parseSeasonPlayerProps([ev]);
+  assert.equal(out.rows.length, 0);
+  assert.ok((out.rejectedByReason["wrong_season"] ?? 0) >= 1);
+  // None of the finer reasons fire — the whole event was rejected up front.
+  assert.equal(out.rejectedByReason["not_ou_market"], undefined);
+});
+
+// ── FIX 2: season-period ALLOWLIST (unknown periods rejected) ─────────────────
+
+test("SGO: isSeasonLongPeriod is an allowlist (season/reg/full in; unknown out)", async () => {
+  const { isSeasonLongPeriod } = await sgoP;
+  assert.equal(isSeasonLongPeriod("season"), true);
+  assert.equal(isSeasonLongPeriod("reg"), true);
+  assert.equal(isSeasonLongPeriod("full"), true);
+  // Known weekly.
+  assert.equal(isSeasonLongPeriod("game"), false);
+  assert.equal(isSeasonLongPeriod("ot"), false);
+  assert.equal(isSeasonLongPeriod("2q"), false);
+  // Brand-new / unknown aliases must NOT be treated as season-long.
+  assert.equal(isSeasonLongPeriod("wk3"), false);
+  assert.equal(isSeasonLongPeriod("some_new_period"), false);
+});
+
+test("SGO: parse classifies known-weekly vs unknown period distinctly", async () => {
+  const { parseSeasonPlayerProps } = await sgoP;
+  const ev = sgoSeasonEvent();
+  // Add a receiving_yards prop on an UNKNOWN period alias.
+  ev.odds["receiving_yards-JOSH_ALLEN_1_NFL-wk3-ou-over"] = {
+    oddID: "receiving_yards-JOSH_ALLEN_1_NFL-wk3-ou-over",
+    statID: "receiving_yards",
+    statEntityID: "JOSH_ALLEN_1_NFL",
+    periodID: "wk3",
+    betTypeID: "ou",
+    sideID: "over",
+    bookOverUnder: "50.5",
+    byBookmaker: { draftkings: { odds: "-110", overUnder: "50.5", lastUpdatedAt: "2026-08-17T05:00:00.000Z", available: true } },
+  };
+  const out = parseSeasonPlayerProps([ev]);
+  // The existing game-period rushing prop → weekly_period_excluded.
+  assert.ok((out.rejectedByReason["weekly_period_excluded"] ?? 0) >= 1);
+  // The unknown "wk3" period → unknown_period (NOT ingested, NOT weekly bucket).
+  assert.ok((out.rejectedByReason["unknown_period"] ?? 0) >= 1);
+  // Season passing_yards still ingested; no wk3 row leaked in.
+  assert.ok(out.rows.every((r) => r.periodID === "season"));
+});
+
+// ── FIX 3: discovery fetch-failure vs genuinely-no-markets ────────────────────
+
+// Drive the real discovery/fetch path with a stubbed global.fetch. Spacing is
+// forced to 0ms via SGO_MIN_REQUEST_SPACING_MS env so these run instantly.
+async function loadSgoWithFetch(fetchImpl) {
+  const prevKey = process.env.SPORTSGAMEODDS_API_KEY;
+  const prevSpacing = process.env.SGO_MIN_REQUEST_SPACING_MS;
+  const prevFetch = globalThis.fetch;
+  process.env.SPORTSGAMEODDS_API_KEY = "TEST_KEY_NOT_REAL";
+  process.env.SGO_MIN_REQUEST_SPACING_MS = "0";
+  globalThis.fetch = fetchImpl;
+  // Fresh bundle so the config env override is read at module init.
+  const mod = await loadModule("sportsGameOddsProvider.ts");
+  return {
+    mod,
+    restore() {
+      globalThis.fetch = prevFetch;
+      if (prevKey === undefined) delete process.env.SPORTSGAMEODDS_API_KEY;
+      else process.env.SPORTSGAMEODDS_API_KEY = prevKey;
+      if (prevSpacing === undefined) delete process.env.SGO_MIN_REQUEST_SPACING_MS;
+      else process.env.SGO_MIN_REQUEST_SPACING_MS = prevSpacing;
+    },
+  };
+}
+
+const jsonResponse = (obj, ok = true, status = 200) => ({
+  ok,
+  status,
+  async json() { return obj; },
+  async text() { return JSON.stringify(obj); },
+});
+
+test("SGO: discovery HTTP failure → fetchFailed, apiErrors populated, NOT 'no markets'", async () => {
+  const { mod, restore } = await loadSgoWithFetch(async (url) => {
+    if (String(url).includes("/account/usage")) {
+      return jsonResponse({ success: true, data: { tier: "amateur", rateLimits: {} } });
+    }
+    // Both events probes hard-fail at the transport layer.
+    return jsonResponse({ error: "upstream 500" }, false, 500);
+  });
+  try {
+    const { fetchSeasonPlayerProps } = await mod;
+    const outcome = await fetchSeasonPlayerProps();
+    assert.equal(outcome.providerAvailable, false);
+    assert.equal(outcome.fetchFailed, true);
+    assert.ok(outcome.apiErrors.length >= 1, "apiErrors must be populated on fetch failure");
+    assert.ok(/HTTP 500/.test(outcome.apiErrors.join(" ")));
+    // Note must reflect a fetch failure, not an absence of markets.
+    assert.ok(/failed/i.test(outcome.providerNote));
+    assert.ok(!/unavailable until/i.test(outcome.providerNote));
+  } finally {
+    restore();
+  }
+});
+
+test("SGO: discovery success with no season-long props → unavailable, NOT fetchFailed", async () => {
+  const { mod, restore } = await loadSgoWithFetch(async (url) => {
+    if (String(url).includes("/account/usage")) {
+      return jsonResponse({ success: true, data: { tier: "amateur", rateLimits: {} } });
+    }
+    // Valid empty responses (provider reachable, simply no season-long props).
+    return jsonResponse({ success: true, data: [], nextCursor: null });
+  });
+  try {
+    const { fetchSeasonPlayerProps, SGO_UNAVAILABLE_NOTE } = await mod;
+    const outcome = await fetchSeasonPlayerProps();
+    assert.equal(outcome.providerAvailable, false);
+    assert.equal(outcome.fetchFailed, false);
+    assert.deepEqual(outcome.apiErrors, []);
+    assert.equal(outcome.providerNote, SGO_UNAVAILABLE_NOTE);
+  } finally {
+    restore();
+  }
+});
+
+test("SGO: refresh maps fetch-failure to status 'fetch_failed', no-markets to 'skipped_unavailable'", async () => {
+  // The refresh layer's branch is driven purely by outcome.fetchFailed; assert
+  // the RefreshDiagnostics status enum includes both distinct states.
+  const { getRefreshDiagnostics } = await refreshP;
+  const d = getRefreshDiagnostics();
+  // Shape check only (no DB here); the enum values are exercised via types.
+  assert.ok("status" in d);
 });

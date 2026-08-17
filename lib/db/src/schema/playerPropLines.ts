@@ -27,6 +27,9 @@ export const playerPropLinesTable = pgTable(
     week: integer("week"), // null for season-long
     eventId: text("event_id"), // null for season-long; for future per-event props
     playerRawName: text("player_raw_name").notNull(), // name exactly as the book listed it
+    // Provider's own player identifier when available (e.g. SportsGameOdds
+    // playerID "JOSH_ALLEN_1_NFL"). Nullable: seed/admin/legacy rows have none.
+    providerPlayerId: text("provider_player_id"),
     playerKey: text("player_key").notNull(), // normalized "name|team|pos" canonical key
     displayName: text("display_name").notNull(), // canonical display name (or raw when unmatched)
     position: text("position"), // QB | RB | WR | TE (null when unmatched)
@@ -36,7 +39,7 @@ export const playerPropLinesTable = pgTable(
     line: doublePrecision("line").notNull(),
     overOdds: integer("over_odds"), // American odds
     underOdds: integer("under_odds"),
-    source: text("source").notNull(), // 'odds_api' | 'seed' | 'admin_upload'
+    source: text("source").notNull(), // 'sportsgameodds' | 'odds_api' | 'seed' | 'admin_upload'
     lastUpdated: timestamp("last_updated", { withTimezone: true }).notNull(),
     fetchedAt: timestamp("fetched_at", { withTimezone: true })
       .notNull()

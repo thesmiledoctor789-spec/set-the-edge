@@ -6,6 +6,8 @@ import { SEASON } from "../lib/playerProps/config.js";
 import { parseCsvUpload } from "../lib/playerProps/csvUpload.js";
 import {
   buildAdminInsertRows,
+  getRefreshDiagnostics,
+  getRefreshStatus,
   recordUnmatched,
   upsertLines,
 } from "../lib/playerProps/refresh.js";
@@ -24,6 +26,21 @@ router.post("/refresh", async (_req, res) => {
   } catch (err) {
     logger.error({ err }, "[player-props] admin refresh failed");
     res.status(500).json({ error: "Refresh failed" });
+  }
+});
+
+// GET /api/admin/player-props/diagnostics — SportsGameOdds acquisition
+// diagnostics (last refresh objects/accepted/rejected, players matched/
+// unmatched, markets/books, API errors, rate-limit + budget warning).
+router.get("/diagnostics", (_req, res) => {
+  try {
+    res.json({
+      status: getRefreshStatus(),
+      diagnostics: getRefreshDiagnostics(),
+    });
+  } catch (err) {
+    logger.error({ err }, "[player-props] admin diagnostics failed");
+    res.status(500).json({ error: "Diagnostics failed" });
   }
 });
 
