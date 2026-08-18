@@ -8,8 +8,34 @@ import {
   TYPE_LABELS,
   type DiscrepancyItem,
 } from "@/lib/weekly/discrepancyModels";
+import type { ParlayLegInput } from "@/lib/weekly/parlay/parlayModels";
+import { AddToParlayButton } from "./parlay/AddToParlayButton";
 import { timeAgo } from "@/lib/format";
 import { cn } from "@/lib/utils";
+
+/**
+ * Build a parlay leg from a discrepancy item's BEST available price — the EXACT
+ * book + line shown, NEVER the consensus line.
+ */
+function discrepancyLeg(item: DiscrepancyItem): ParlayLegInput | null {
+  const best = item.bestPrice;
+  if (!best) return null;
+  return {
+    eventId: item.eventId,
+    eventLabel: item.eventLabel,
+    marketKey: item.marketKey,
+    marketLabel: item.marketLabel,
+    isPlayerProp: item.marketClass === "player_prop",
+    providerPlayerId: item.providerPlayerId ?? null,
+    playerName: item.playerName ?? null,
+    selection: item.selection,
+    selectionLabel: item.selectionLabel,
+    line: best.line ?? null,
+    odds: best.odds,
+    book: best.book,
+    lastUpdated: item.lastUpdated ?? null,
+  };
+}
 
 /** Render a best/worst price reference as "FanDuel 80.5 -110" (line optional). */
 function priceRefText(
@@ -31,13 +57,22 @@ export function DiscrepancyCard({
   const title = item.playerName || item.eventLabel;
   const range = item.lineRange;
   const score = Math.round(item.normalizedScore ?? 0);
+  const leg = discrepancyLeg(item);
 
   return (
-    <button
-      type="button"
+    // A div (not a <button>) so the nested "Add to Parlay" button is valid HTML.
+    <div
+      role="button"
+      tabIndex={0}
       onClick={() => onNavigate(item)}
+      onKeyDown={(e) => {
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          onNavigate(item);
+        }
+      }}
       className={cn(
-        "group flex w-full flex-col gap-2 rounded-lg border border-border/60 bg-card p-3 text-left transition-colors hover:border-primary/50 hover:bg-secondary/30",
+        "group flex w-full cursor-pointer flex-col gap-2 rounded-lg border border-border/60 bg-card p-3 text-left transition-colors hover:border-primary/50 hover:bg-secondary/30",
       )}
       data-testid={`discrepancy-card-${item.id}`}
       data-event-id={item.eventId}
@@ -115,9 +150,18 @@ export function DiscrepancyCard({
       {/* Best / worst price */}
       <div className="grid grid-cols-1 gap-2 text-xs sm:grid-cols-2">
         <Stat label="Best available price">
-          <span data-testid={`discrepancy-bestprice-${item.id}`}>
-            {priceRefText(item.bestPrice)}
-          </span>
+          <div className="flex items-center gap-2">
+            <span data-testid={`discrepancy-bestprice-${item.id}`}>
+              {priceRefText(item.bestPrice)}
+            </span>
+            {leg && (
+              <AddToParlayButton
+                leg={leg}
+                size="label"
+                testId={`discrepancy-add-parlay-${item.id}`}
+              />
+            )}
+          </div>
         </Stat>
         <Stat label="Worst available price">
           <span data-testid={`discrepancy-worstprice-${item.id}`}>
@@ -137,7 +181,7 @@ export function DiscrepancyCard({
           Updated {timeAgo(item.lastUpdated)}
         </span>
       </div>
-    </button>
+    </div>
   );
 }
 

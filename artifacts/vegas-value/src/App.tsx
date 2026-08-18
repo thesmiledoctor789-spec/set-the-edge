@@ -15,6 +15,8 @@ import { useProps } from "@/hooks/useProps";
 import { useBookStatus } from "@/hooks/useBookStatus";
 import { useWeeklyBoard } from "@/hooks/useWeeklyBoard";
 import { WeeklyView } from "@/components/weekly/WeeklyView";
+import { ParlaySlip } from "@/components/weekly/parlay/ParlaySlip";
+import { ParlayProvider } from "@/hooks/useParlay";
 import { usePlatformData } from "@/hooks/usePlatformData";
 import { useVegasBoard } from "@/hooks/useVegasBoard";
 import { filterRows, sortRows } from "@/lib/vegas/tableView";
@@ -186,11 +188,14 @@ function App() {
         </div>
 
         {viewMode === "weekly" ? (
-          <WeeklyView
-            board={weeklyBoard}
-            loading={weeklyLoading}
-            error={weeklyError}
-          />
+          <ParlayProvider>
+            <WeeklyView
+              board={weeklyBoard}
+              loading={weeklyLoading}
+              error={weeklyError}
+            />
+            <ParlaySlip board={weeklyBoard} />
+          </ParlayProvider>
         ) : (
         <Tabs defaultValue="browser" className="w-full">
           <TabsList>

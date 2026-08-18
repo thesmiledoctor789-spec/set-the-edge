@@ -11,6 +11,7 @@ import {
   type PropPlayer,
 } from "@/lib/weekly/weeklyModels";
 import { classifySide } from "@/lib/weekly/bestLine";
+import type { ParlayLegInput } from "@/lib/weekly/parlay/parlayModels";
 import { cn } from "@/lib/utils";
 import { MarketSideTable } from "./MarketSideTable";
 
@@ -54,6 +55,9 @@ export function PlayerPropsPanel({
   }, [focus?.playerName]);
 
   const players = data?.players ?? [];
+  const eventId = data?.eventId ?? "";
+  const eventLabel = data ? `${data.awayTeam} @ ${data.homeTeam}` : "";
+  const responseUpdated = data?.lastSuccessfulUpdate ?? null;
 
   // Which categories actually exist (for filter chips).
   const categories = useMemo(() => {
@@ -141,6 +145,9 @@ export function PlayerPropsPanel({
             <PlayerBlock
               key={`${player.playerName}-${player.playerId ?? ""}`}
               player={player}
+              eventId={eventId}
+              eventLabel={eventLabel}
+              responseUpdated={responseUpdated}
               highlightMarketKey={
                 focus && focus.playerName === player.playerName
                   ? focus.marketKey
@@ -156,9 +163,15 @@ export function PlayerPropsPanel({
 
 function PlayerBlock({
   player,
+  eventId,
+  eventLabel,
+  responseUpdated,
   highlightMarketKey = null,
 }: {
   player: PropPlayer;
+  eventId: string;
+  eventLabel: string;
+  responseUpdated: string | null;
   highlightMarketKey?: string | null;
 }) {
   return (
@@ -194,6 +207,21 @@ function PlayerBlock({
                   side={s}
                   kind={classifySide("total", s.side)}
                   label={sideLabel(s)}
+                  legFactory={(price): ParlayLegInput => ({
+                    eventId,
+                    eventLabel,
+                    marketKey: market.marketKey,
+                    marketLabel: market.label,
+                    isPlayerProp: true,
+                    providerPlayerId: player.playerId,
+                    playerName: player.playerName,
+                    selection: s.side,
+                    selectionLabel: `${sideLabel(s)} ${market.label}`,
+                    line: price.line ?? null,
+                    odds: price.odds,
+                    book: String(price.book),
+                    lastUpdated: price.lastUpdated ?? responseUpdated ?? null,
+                  })}
                 />
               ))}
             </div>

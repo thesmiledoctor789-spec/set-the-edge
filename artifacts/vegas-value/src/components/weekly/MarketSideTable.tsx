@@ -6,6 +6,7 @@ import {
   BOOK_LABELS,
   WEEKLY_BOOKS,
   type BookKey,
+  type BookPrice,
   type MarketSide,
 } from "@/lib/weekly/weeklyModels";
 import {
@@ -14,6 +15,8 @@ import {
   formatOdds,
   type SideKind,
 } from "@/lib/weekly/bestLine";
+import type { ParlayLegInput } from "@/lib/weekly/parlay/parlayModels";
+import { AddToParlayButton } from "./parlay/AddToParlayButton";
 import { cn } from "@/lib/utils";
 
 export function MarketSideTable({
@@ -23,6 +26,7 @@ export function MarketSideTable({
   signedLine = false,
   label,
   testId,
+  legFactory,
 }: {
   side: MarketSide;
   kind: SideKind;
@@ -33,6 +37,11 @@ export function MarketSideTable({
   /** Row label (e.g. "CIN", "Over"). */
   label: string;
   testId?: string;
+  /**
+   * When provided, each present-book row shows an "+ Add to Parlay" toggle that
+   * adds the EXACT book+line selection shown in that row.
+   */
+  legFactory?: (price: BookPrice) => ParlayLegInput | null;
 }) {
   const byBook = new Map(
     (side.books ?? []).map((b) => [String(b.book).toLowerCase(), b]),
@@ -54,11 +63,15 @@ export function MarketSideTable({
         {WEEKLY_BOOKS.map((key: BookKey) => {
           const price = byBook.get(key);
           const isBest = price != null && key === best;
+          const leg = price && legFactory ? legFactory(price) : null;
           return (
             <div
               key={key}
               className={cn(
-                "grid grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-2 rounded px-1.5 py-0.5 text-xs",
+                "grid items-center gap-2 rounded px-1.5 py-0.5 text-xs",
+                legFactory
+                  ? "grid-cols-[minmax(0,1fr)_auto_auto_auto]"
+                  : "grid-cols-[minmax(0,1fr)_auto_auto]",
                 isBest && "bg-primary/15 ring-1 ring-primary/40",
               )}
               data-testid={`book-cell-${key}`}
@@ -83,9 +96,24 @@ export function MarketSideTable({
                   <span className="text-right font-mono tabular-nums text-foreground">
                     {formatOdds(price.odds)}
                   </span>
+                  {legFactory ? (
+                    leg ? (
+                      <AddToParlayButton
+                        leg={leg}
+                        testId={`add-parlay-${key}`}
+                      />
+                    ) : (
+                      <span />
+                    )
+                  ) : null}
                 </>
               ) : (
-                <span className="col-span-2 text-right italic text-muted-foreground/60">
+                <span
+                  className={cn(
+                    "text-right italic text-muted-foreground/60",
+                    legFactory ? "col-span-3" : "col-span-2",
+                  )}
+                >
                   Unavailable
                 </span>
               )}

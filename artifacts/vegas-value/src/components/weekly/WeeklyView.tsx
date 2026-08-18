@@ -91,6 +91,7 @@ export function WeeklyView({
               key={event.eventId}
               event={event}
               expanded={expandedId === event.eventId}
+              responseUpdated={board?.lastSuccessfulUpdate ?? null}
               focus={
                 focus && focus.eventId === event.eventId ? focus : null
               }

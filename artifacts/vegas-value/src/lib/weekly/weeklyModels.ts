@@ -45,6 +45,13 @@ export interface BookPrice {
   /** Point/line value; null or absent for moneyline. */
   line?: number | null;
   odds: number;
+  /**
+   * ISO timestamp of when this book's price was last fetched. Additive field
+   * (Milestone 4): consumed defensively — callers fall back to the board/props
+   * response-level lastSuccessfulUpdate when absent, so a legacy response that
+   * omits it never blocks the parlay slip.
+   */
+  lastUpdated?: string | null;
 }
 
 /** One side of a market with its per-book prices + the pre-computed best book. */

@@ -1,10 +1,49 @@
 // Collapsed-row game-level markets: Moneyline, Spread, Total. Each renders its
 // two sides via MarketSideTable. Missing markets show a clear "Not posted"
 // message rather than an empty table.
-import type { BoardEvent, MarketSide } from "@/lib/weekly/weeklyModels";
+import type {
+  BoardEvent,
+  BookPrice,
+  MarketSide,
+} from "@/lib/weekly/weeklyModels";
 import { classifySide } from "@/lib/weekly/bestLine";
+import type { ParlayLegInput } from "@/lib/weekly/parlay/parlayModels";
 import { cn } from "@/lib/utils";
 import { MarketSideTable } from "./MarketSideTable";
+
+/** Build the "AWAY @ HOME" label used on parlay legs. */
+function eventLabelOf(event: BoardEvent): string {
+  return `${event.awayTeam} @ ${event.homeTeam}`;
+}
+
+/**
+ * Factory that turns a single book's price on a game-market side into a parlay
+ * leg input carrying the EXACT book+line shown. Game markets have no player.
+ */
+function gameLegFactory(
+  event: BoardEvent,
+  responseUpdated: string | null | undefined,
+  marketKey: string,
+  marketLabel: string,
+  selection: string,
+  selectionLabel: string,
+): (price: BookPrice) => ParlayLegInput {
+  return (price) => ({
+    eventId: event.eventId,
+    eventLabel: eventLabelOf(event),
+    marketKey,
+    marketLabel,
+    isPlayerProp: false,
+    providerPlayerId: null,
+    playerName: null,
+    selection,
+    selectionLabel,
+    line: price.line ?? null,
+    odds: price.odds,
+    book: String(price.book),
+    lastUpdated: price.lastUpdated ?? responseUpdated ?? null,
+  });
+}
 
 /** Find a side by its `side` key within a market. */
 function pickSide(sides: MarketSide[] | undefined, key: string) {
@@ -53,10 +92,13 @@ function NotPosted() {
 export function GameMarkets({
   event,
   highlightMarket = null,
+  responseUpdated = null,
 }: {
   event: BoardEvent;
   /** 'moneyline' | 'spread' | 'total' to emphasize (from a discrepancy click). */
   highlightMarket?: string | null;
+  /** Board-level lastSuccessfulUpdate — fallback timestamp for parlay legs. */
+  responseUpdated?: string | null;
 }) {
   const away = event.awayTeam;
   const home = event.homeTeam;
@@ -77,10 +119,22 @@ export function GameMarkets({
         {ml && (mlAway || mlHome) ? (
           <div className="flex flex-col gap-2">
             {mlAway && (
-              <MarketSideTable side={mlAway} kind={classifySide("moneyline", "away")} showLine={false} label={away} />
+              <MarketSideTable
+                side={mlAway}
+                kind={classifySide("moneyline", "away")}
+                showLine={false}
+                label={away}
+                legFactory={gameLegFactory(event, responseUpdated, "moneyline", "Moneyline", "away", `${away} ML`)}
+              />
             )}
             {mlHome && (
-              <MarketSideTable side={mlHome} kind={classifySide("moneyline", "home")} showLine={false} label={home} />
+              <MarketSideTable
+                side={mlHome}
+                kind={classifySide("moneyline", "home")}
+                showLine={false}
+                label={home}
+                legFactory={gameLegFactory(event, responseUpdated, "moneyline", "Moneyline", "home", `${home} ML`)}
+              />
             )}
           </div>
         ) : (
@@ -92,10 +146,22 @@ export function GameMarkets({
         {spread && (spAway || spHome) ? (
           <div className="flex flex-col gap-2">
             {spAway && (
-              <MarketSideTable side={spAway} kind={classifySide("spread", "away")} signedLine label={away} />
+              <MarketSideTable
+                side={spAway}
+                kind={classifySide("spread", "away")}
+                signedLine
+                label={away}
+                legFactory={gameLegFactory(event, responseUpdated, "spread", "Spread", "away", `${away} spread`)}
+              />
             )}
             {spHome && (
-              <MarketSideTable side={spHome} kind={classifySide("spread", "home")} signedLine label={home} />
+              <MarketSideTable
+                side={spHome}
+                kind={classifySide("spread", "home")}
+                signedLine
+                label={home}
+                legFactory={gameLegFactory(event, responseUpdated, "spread", "Spread", "home", `${home} spread`)}
+              />
             )}
           </div>
         ) : (
@@ -107,10 +173,20 @@ export function GameMarkets({
         {total && (tOver || tUnder) ? (
           <div className="flex flex-col gap-2">
             {tOver && (
-              <MarketSideTable side={tOver} kind={classifySide("total", "over")} label="Over" />
+              <MarketSideTable
+                side={tOver}
+                kind={classifySide("total", "over")}
+                label="Over"
+                legFactory={gameLegFactory(event, responseUpdated, "total", "Game Total", "over", "Over")}
+              />
             )}
             {tUnder && (
-              <MarketSideTable side={tUnder} kind={classifySide("total", "under")} label="Under" />
+              <MarketSideTable
+                side={tUnder}
+                kind={classifySide("total", "under")}
+                label="Under"
+                legFactory={gameLegFactory(event, responseUpdated, "total", "Game Total", "under", "Under")}
+              />
             )}
           </div>
         ) : (

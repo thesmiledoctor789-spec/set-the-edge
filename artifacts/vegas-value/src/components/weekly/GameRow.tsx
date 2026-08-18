@@ -9,6 +9,7 @@ import type { BoardEvent } from "@/lib/weekly/weeklyModels";
 import type { MarketClass } from "@/lib/weekly/discrepancyModels";
 import { formatKickoff } from "@/lib/weekly/weeklyFormat";
 import { useEventProps } from "@/hooks/useEventProps";
+import { useParlayOptional } from "@/hooks/useParlay";
 import { GameMarkets } from "./GameMarkets";
 import { PlayerPropsPanel } from "./PlayerPropsPanel";
 import { cn } from "@/lib/utils";
@@ -27,15 +28,25 @@ export function GameRow({
   onToggle,
   focus,
   registerRef,
+  responseUpdated = null,
 }: {
   event: BoardEvent;
   expanded: boolean;
   onToggle: () => void;
   focus?: GameFocus | null;
   registerRef?: (id: string, el: HTMLDivElement | null) => void;
+  /** Board-level lastSuccessfulUpdate — fallback timestamp for parlay legs. */
+  responseUpdated?: string | null;
 }) {
   // Only fetch props while this row is expanded.
   const { data, loading, error } = useEventProps(expanded ? event.eventId : null);
+
+  // Retain the fetched props payload in the parlay store so the slip can
+  // re-verify prop legs (line change / removed / stale) without any new fetch.
+  const { recordPropSnapshot } = useParlayOptional();
+  useEffect(() => {
+    if (data) recordPropSnapshot(data);
+  }, [data, recordPropSnapshot]);
 
   const containerRef = useRef<HTMLDivElement | null>(null);
   useEffect(() => {
@@ -91,7 +102,7 @@ export function GameRow({
       </button>
 
       <div className="border-t border-border/40 px-3 py-2">
-        <GameMarkets event={event} highlightMarket={gameMarketFocus} />
+        <GameMarkets event={event} highlightMarket={gameMarketFocus} responseUpdated={responseUpdated} />
       </div>
 
       {expanded && (

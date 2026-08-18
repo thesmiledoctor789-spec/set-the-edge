@@ -431,7 +431,11 @@ export interface BoardEvent {
 export interface BoardMarket {
   sides: {
     side: string;
-    books: { book: string; line?: number; odds: number }[];
+    // Each book entry carries `lastUpdated` (ISO, additive — Milestone 4): the
+    // persisted fetched_at of that specific quote, so a parlay leg built from a
+    // board selection can retain a per-book timestamp and show freshness/stale
+    // warnings WITHOUT any new provider call.
+    books: { book: string; line?: number; odds: number; lastUpdated: string }[];
     bestBook: string | null;
   }[];
 }
@@ -465,7 +469,7 @@ export function buildBoard(
     homeTeam: string;
     awayTeam: string;
     week: number | null;
-    game: Map<string, Map<string, { book: string; line: number | null; odds: number }[]>>;
+    game: Map<string, Map<string, { book: string; line: number | null; odds: number; fetchedAt: Date }[]>>;
     hasPlayerProps: boolean;
   }
   const events = new Map<string, Ev>();
@@ -494,7 +498,7 @@ export function buildBoard(
     // Game market.
     const m = ev.game.get(r.marketKey) ?? new Map();
     const sides = m.get(r.side) ?? [];
-    sides.push({ book: r.sportsbook, line: r.line, odds: r.odds });
+    sides.push({ book: r.sportsbook, line: r.line, odds: r.odds, fetchedAt: r.fetchedAt });
     m.set(r.side, sides);
     ev.game.set(r.marketKey, m);
     bookMarketCount.set(r.sportsbook, (bookMarketCount.get(r.sportsbook) ?? 0) + 1);
@@ -540,7 +544,7 @@ export function buildBoard(
 }
 
 function buildGameMarket(
-  sideMap: Map<string, { book: string; line: number | null; odds: number }[]> | undefined,
+  sideMap: Map<string, { book: string; line: number | null; odds: number; fetchedAt: Date }[]> | undefined,
   marketKey: "moneyline" | "spread" | "total",
 ): BoardMarket | null {
   if (!sideMap || sideMap.size === 0) return null;
@@ -555,8 +559,8 @@ function buildGameMarket(
         .sort((a, b) => a.book.localeCompare(b.book))
         .map((b) =>
           marketKey === "moneyline"
-            ? { book: b.book, odds: b.odds }
-            : { book: b.book, line: b.line ?? 0, odds: b.odds },
+            ? { book: b.book, odds: b.odds, lastUpdated: new Date(b.fetchedAt).toISOString() }
+            : { book: b.book, line: b.line ?? 0, odds: b.odds, lastUpdated: new Date(b.fetchedAt).toISOString() },
         );
       let bestBook: string | null = null;
       if (marketKey === "moneyline") {
@@ -593,7 +597,10 @@ export interface PropsPlayer {
     label: string;
     sides: {
       side: string;
-      books: { book: string; line: number | null; odds: number }[];
+      // `lastUpdated` (ISO) is additive (Milestone 4): the persisted fetched_at
+      // of that book's quote, threaded through so a prop parlay leg keeps a
+      // per-book timestamp with no new provider call.
+      books: { book: string; line: number | null; odds: number; lastUpdated: string }[];
       bestBook: string | null;
     }[];
   }[];
@@ -629,7 +636,7 @@ export function buildEventProps(
     playerName: string;
     playerId: string | null;
     category: string;
-    markets: Map<string, Map<string, { book: string; line: number | null; odds: number }[]>>;
+    markets: Map<string, Map<string, { book: string; line: number | null; odds: number; fetchedAt: Date }[]>>;
   }
   const players = new Map<string, P>();
   for (const r of propRows) {
@@ -646,7 +653,7 @@ export function buildEventProps(
     }
     const m = p.markets.get(r.marketKey) ?? new Map();
     const sides = m.get(r.side) ?? [];
-    sides.push({ book: r.sportsbook, line: r.line, odds: r.odds });
+    sides.push({ book: r.sportsbook, line: r.line, odds: r.odds, fetchedAt: r.fetchedAt });
     m.set(r.side, sides);
     p.markets.set(r.marketKey, m);
   }
@@ -669,7 +676,7 @@ export function buildEventProps(
               const outBooks = books
                 .slice()
                 .sort((a, b) => a.book.localeCompare(b.book))
-                .map((b) => ({ book: b.book, line: b.line, odds: b.odds }));
+                .map((b) => ({ book: b.book, line: b.line, odds: b.odds, lastUpdated: new Date(b.fetchedAt).toISOString() }));
               const lb = books.map((b) => ({ book: b.book, line: b.line ?? 0, odds: b.odds }));
               const bestBook = side === "over" ? bestPropOver(lb) : bestPropUnder(lb);
               return { side, books: outBooks, bestBook };

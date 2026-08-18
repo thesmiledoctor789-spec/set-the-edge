@@ -769,3 +769,54 @@ test("[contract] board exposes the fixed books[] array with all four keys", asyn
   assert.equal(board.status, "unavailable");
   assert.equal(board.eventCount, 0);
 });
+
+// ── Milestone 4 — additive per-book lastUpdated (from fetched_at) ────────────
+// The parlay builder is a PURE FRONTEND engine over already-fetched weekly data;
+// the ONLY backend additions are (a) per-book `lastUpdated` on board + props book
+// entries so a leg keeps a per-book timestamp, and (b) the SGO parlay-quote
+// verdict (NOT supported — no endpoint added). These tests assert (a): the field
+// is present, ISO, derived from fetched_at, and is purely additive.
+
+test("[m4-board-lastUpdated] every board book entry carries an ISO lastUpdated from fetched_at", async () => {
+  const { buildBoard } = await weeklyP;
+  const fa = new Date("2026-10-07T11:30:00Z");
+  const rows = [
+    { providerEventId: "E", season: 2026, week: 5, weekType: "regular", eventStart: new Date("2026-10-08T00:00:00Z"), homeTeam: "KC", awayTeam: "CIN", marketKey: "moneyline", marketClass: "game", side: "home", category: "game", playerName: null, providerPlayerId: "", sportsbook: "draftkings", line: null, odds: -140, available: true, lastUpdated: new Date("2026-10-07T11:00:00Z"), fetchedAt: fa },
+    { providerEventId: "E", season: 2026, week: 5, weekType: "regular", eventStart: new Date("2026-10-08T00:00:00Z"), homeTeam: "KC", awayTeam: "CIN", marketKey: "total", marketClass: "game", side: "over", category: "game", playerName: null, providerPlayerId: "", sportsbook: "fanduel", line: 47.5, odds: -108, available: true, lastUpdated: new Date("2026-10-07T11:00:00Z"), fetchedAt: fa },
+  ];
+  const active = { season: 2026, week: 5, weekType: "regular", weekLabel: "Week 5" };
+  const board = buildBoard(rows, active, "live", null, null);
+  const ml = board.events[0].markets.moneyline.sides[0].books[0];
+  assert.equal(ml.lastUpdated, fa.toISOString()); // ISO string, from fetched_at
+  assert.equal(ml.odds, -140); // pre-existing fields untouched
+  assert.equal(ml.line, undefined); // moneyline still has no line (additive only)
+  const tot = board.events[0].markets.total.sides[0].books[0];
+  assert.equal(tot.lastUpdated, fa.toISOString());
+  assert.equal(tot.line, 47.5);
+  assert.equal(tot.odds, -108);
+});
+
+test("[m4-props-lastUpdated] every props book entry carries an ISO lastUpdated from fetched_at", async () => {
+  const { buildEventProps } = await weeklyP;
+  const fa = new Date("2026-10-07T09:15:00Z");
+  const rows = [
+    { providerEventId: "E1", season: 2026, week: 5, weekType: "regular", eventStart: new Date("2026-10-08T00:00:00Z"), homeTeam: "KC", awayTeam: "CIN", marketKey: "recYds", marketClass: "player_prop", side: "over", category: "receiving", playerName: "Ja'Marr Chase", providerPlayerId: "CHASE_1_NFL", sportsbook: "draftkings", line: 78.5, odds: -110, available: true, lastUpdated: new Date("2026-10-07T09:00:00Z"), fetchedAt: fa },
+  ];
+  const props = buildEventProps(rows, "E1", null);
+  const bk = props.players[0].markets[0].sides[0].books[0];
+  assert.equal(bk.lastUpdated, fa.toISOString());
+  assert.equal(bk.book, "draftkings");
+  assert.equal(bk.line, 78.5); // exact selection line preserved
+  assert.equal(bk.odds, -110);
+});
+
+test("[m4-sgp-verdict] no parlay-quote route is exposed (SGO returns no combined/SGP price)", async () => {
+  // SGO's public API surface is ONLY /v2/leagues, /v2/events (+ /v2/account/usage);
+  // its own docs state it "does not return a single correlation-adjusted SGP
+  // price" and that combined parlay pricing is computed client-side. Per the
+  // spec's IF-NOT-supported branch we add NO endpoint. Guard: the weekly-odds
+  // router source must never register a parlay-quote handler.
+  const src = readFileSync(path.join(__dirname, "..", "src", "routes", "weeklyOdds.ts"), "utf8");
+  assert.ok(!/parlay-quote/.test(src), "no parlay-quote route should exist");
+  assert.ok(!/\.post\(/.test(src), "the read-only weekly-odds router registers no POST handler");
+});
