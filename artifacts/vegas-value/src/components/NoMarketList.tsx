@@ -23,7 +23,7 @@ export function NoMarketList({
       <summary className="cursor-pointer select-none px-4 py-3 text-sm font-bold">
         No Vegas markets{" "}
         <span className="font-normal text-muted-foreground">
-          ({rows.length}) — excluded from Vegas rankings
+          ({rows.length}) · excluded from Vegas rankings
         </span>
       </summary>
       <div className="border-t border-border/50 px-4 py-2">

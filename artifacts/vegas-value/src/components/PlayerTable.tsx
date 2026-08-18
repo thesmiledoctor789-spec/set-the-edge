@@ -72,15 +72,28 @@ export function PlayerTable({
             </TableHead>
             <TableHead>Player</TableHead>
             <TableHead className="hidden sm:table-cell">Team</TableHead>
-            <TableHead className="text-right">Vegas FP</TableHead>
-            <TableHead className="text-right">Vegas Rank</TableHead>
-            <TableHead className="text-right font-bold text-foreground">
+            <TableHead className="text-right" title="Fantasy points projected from betting markets">
+              Vegas FP
+            </TableHead>
+            <TableHead className="text-right" title="Rank by Vegas projected fantasy points">
+              Vegas Rank
+            </TableHead>
+            <TableHead
+              className="text-right font-bold text-foreground"
+              title={`${focusLabel} average draft position`}
+            >
               {focusLabel} ADP
             </TableHead>
-            <TableHead className="hidden text-right font-bold text-foreground sm:table-cell">
+            <TableHead
+              className="hidden text-right font-bold text-foreground sm:table-cell"
+              title={`${focusLabel} positional draft rank`}
+            >
               {focusLabel} Pos Rank
             </TableHead>
-            <TableHead className="text-right font-bold text-foreground">
+            <TableHead
+              className="text-right font-bold text-foreground"
+              title="Spots Vegas ranks the player above (+) or below (-) their ADP"
+            >
               {focusLabel} Value
             </TableHead>
             {otherPlatforms.map((p) => (

@@ -39,7 +39,7 @@ export function AddToParlayButton({
         onClick={handleClick}
         aria-pressed={added}
         aria-label={added ? "Remove from parlay" : "Add to parlay"}
-        title={added ? "Added to parlay — click to remove" : "Add to parlay"}
+        title={added ? "Added to parlay. Click to remove" : "Add to parlay"}
         className={cn("h-6 w-6 shrink-0 p-0", className)}
         data-testid={testId}
         data-added={added ? "true" : "false"}

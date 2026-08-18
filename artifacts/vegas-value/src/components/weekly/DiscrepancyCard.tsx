@@ -73,6 +73,7 @@ export function DiscrepancyCard({
       }}
       className={cn(
         "group flex w-full cursor-pointer flex-col gap-2 rounded-lg border border-border/60 bg-card p-3 text-left transition-colors hover:border-primary/50 hover:bg-secondary/30",
+        "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background",
       )}
       data-testid={`discrepancy-card-${item.id}`}
       data-event-id={item.eventId}
@@ -125,7 +126,7 @@ export function DiscrepancyCard({
           data-testid={`discrepancy-stale-${item.id}`}
         >
           <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
-          <span>Book timestamps differ — compare with caution.</span>
+          <span>Book timestamps differ. Compare with caution.</span>
         </div>
       )}
 

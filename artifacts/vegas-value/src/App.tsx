@@ -129,8 +129,9 @@ function App() {
           <button
             type="button"
             onClick={() => setViewMode("season")}
+            aria-pressed={viewMode === "season"}
             className={
-              "rounded px-3 py-1 text-xs font-bold uppercase tracking-wider transition-colors " +
+              "rounded px-3 py-1 text-xs font-bold uppercase tracking-wider transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring " +
               (viewMode === "season"
                 ? "bg-primary text-primary-foreground"
                 : "text-muted-foreground hover:text-foreground")
@@ -142,8 +143,9 @@ function App() {
           <button
             type="button"
             onClick={() => setViewMode("weekly")}
+            aria-pressed={viewMode === "weekly"}
             className={
-              "rounded px-3 py-1 text-xs font-bold uppercase tracking-wider transition-colors " +
+              "rounded px-3 py-1 text-xs font-bold uppercase tracking-wider transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring " +
               (viewMode === "weekly"
                 ? "bg-primary text-primary-foreground"
                 : "text-muted-foreground hover:text-foreground")
@@ -182,8 +184,8 @@ function App() {
           </h1>
           <p className="text-sm text-muted-foreground">
             {viewMode === "weekly"
-              ? "This week's sportsbook odds board — compare moneyline, spread, total, and player props across books."
-              : "Where the betting market disagrees with fantasy ADP — surface targets and fades for your league."}
+              ? "This week's sportsbook odds board. Compare moneyline, spread, total, and player props across books."
+              : "Where the betting market disagrees with fantasy ADP. Find targets and fades for your league."}
           </p>
         </div>
 
@@ -198,15 +200,18 @@ function App() {
           </ParlayProvider>
         ) : (
         <Tabs defaultValue="browser" className="w-full">
-          <TabsList>
+          <TabsList className="max-w-full overflow-x-auto">
             <TabsTrigger value="browser" data-testid="tab-browser">
               Player Browser
             </TabsTrigger>
             <TabsTrigger value="disagreements" data-testid="tab-disagreements">
               Disagreements
             </TabsTrigger>
-            <TabsTrigger value="profile" data-testid="tab-profile">
+            <TabsTrigger value="profile" data-testid="tab-profile" className="gap-1.5">
               Draft Profile
+              <span className="hidden rounded-full bg-primary/15 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wide text-primary sm:inline">
+                CSV
+              </span>
             </TabsTrigger>
           </TabsList>
 
@@ -237,6 +242,15 @@ function App() {
                 Sort: <span className="font-bold">{SORT_LABELS[sortKey]}</span>
               </span>
             </div>
+
+            <p className="text-xs leading-relaxed text-muted-foreground" data-testid="browser-legend">
+              <span className="font-bold text-foreground">Vegas FP / Rank</span>{" "}
+              come from betting-market projections. The{" "}
+              <span className="font-bold text-success">Value</span> column shows
+              the spots Vegas ranks a player above{" "}
+              <span className="text-success">(green)</span> or below{" "}
+              <span className="text-destructive">(red)</span> their platform ADP.
+            </p>
 
             {loading ? (
               <div className="p-10 text-center text-sm text-muted-foreground">

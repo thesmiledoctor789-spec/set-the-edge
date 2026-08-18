@@ -124,10 +124,10 @@ export function DraftProfile({ props, datasets }: DraftProfileProps) {
           </span>
         </div>
         <p className="mt-1 text-sm text-muted-foreground">
-          Generate a VOR-based Vegas ranking for your exact platform + league
+          Generate a VOR-based Vegas ranking for your exact platform and league
           settings, then download a CSV that imports directly into Redraft
-          Assistant (Vegas projections replace the platform projection —
-          everything else is standard Redraft).
+          Assistant. Vegas projections replace the platform projection;
+          everything else stays standard Redraft.
         </p>
       </div>
 
@@ -191,9 +191,10 @@ export function DraftProfile({ props, datasets }: DraftProfileProps) {
         <span className="font-bold text-foreground">
           How to import into Redraft:
         </span>{" "}
-        In Redraft Assistant, open your Draft Profile → Rankings → “Import CSV”
-        and select this file. The header (<code>rank,name,position,team,…</code>)
-        matches Redraft’s importer, so your Vegas order applies instantly.
+        In Redraft Assistant, open your Draft Profile, go to Rankings, choose
+        "Import CSV", and select this file. The header
+        (<code>rank,name,position,team,...</code>) matches Redraft's importer,
+        so your Vegas order applies instantly.
       </div>
 
       {/* Preview */}

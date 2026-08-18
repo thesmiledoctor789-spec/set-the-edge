@@ -92,8 +92,17 @@ export function PlayerPropsPanel({
 
   if (players.length === 0) {
     return (
-      <div className="py-4 text-center text-xs italic text-muted-foreground/70" data-testid="props-empty">
-        No player props posted for this game yet.
+      <div
+        className="rounded-md border border-border/50 bg-background/40 px-4 py-6 text-center"
+        data-testid="props-empty"
+      >
+        <div className="text-xs font-bold text-foreground">
+          No player props posted yet
+        </div>
+        <p className="mt-1 text-xs text-muted-foreground">
+          Sportsbooks haven't posted player props for this game. Check back
+          closer to kickoff.
+        </p>
       </div>
     );
   }

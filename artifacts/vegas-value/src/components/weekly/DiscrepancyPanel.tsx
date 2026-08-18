@@ -100,7 +100,7 @@ export function DiscrepancyPanel({
             >
               <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
               <span>
-                Some markets have books with differing update times — flagged
+                Some markets have books with differing update times. Flagged
                 items compare data captured at different moments.
               </span>
             </div>
@@ -154,7 +154,7 @@ export function DiscrepancyPanel({
         <EmptyState
           testId="discrepancy-empty"
           title="No discrepancies match these filters"
-          message="Only markets with two or more sportsbooks are ranked. Try widening the filters — some options (like bet365) may have no data this week."
+          message="Only markets with two or more sportsbooks are ranked. Try widening the filters; some options (like bet365) may have no data this week."
         />
       );
     }

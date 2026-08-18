@@ -1,0 +1,80 @@
+Milestone 5: Final UI/UX polish for Vegas Value.
+
+The core functionality is now complete. Do NOT add new features or change any underlying betting, projection, ranking, discrepancy, parlay, or data-source logic.
+
+Do a focused product-quality pass across the entire Vegas Value experience.
+
+Priorities:
+
+1. UI consistency
+- Make Season Long and Weekly feel like one cohesive product.
+- Clean up spacing, typography, cards, buttons, tabs, filters, and hierarchy.
+- Remove unnecessary visual clutter.
+- Keep the existing DraftIQu design language.
+
+2. Season Long
+- Make Vegas Projection, Vegas Rank, Platform ADP, and Vegas vs ADP immediately understandable.
+- Make the current data source clear without making it intrusive.
+- Ensure the Vegas Draft Profile / CSV functionality is easy to find.
+
+3. Weekly
+- Keep the sportsbook-style game board as the primary experience.
+- Games should be easy to scan.
+- Expanded player props should have clear hierarchy.
+- Keep Top 10 Market Discrepancies collapsed by default.
+
+4. Parlay
+- Ensure the slip is unobtrusive when closed.
+- Desktop: existing side panel.
+- Mobile: existing bottom drawer.
+- Make adding/removing legs and comparing sportsbook prices obvious.
+- Do not change the pricing methodology.
+
+5. Loading / empty / error states
+Audit every API-backed component. Users should always understand whether data is:
+- Loading
+- Unavailable
+- Empty
+- Stale
+- Failed to load
+
+Never show blank areas or misleading zeroes.
+
+6. Mobile
+Test the product at approximately 390px width and fix:
+- horizontal overflow
+- clipped controls
+- broken tables
+- unusable filters
+- parlay drawer issues
+- game/prop layout problems
+
+7. Desktop
+Check 1280px+ layouts for excessive empty space, awkward sizing, or unnecessarily constrained content.
+
+8. Copy
+Remove awkward/AI-sounding copy, em dashes, sparkle emojis, excessive technical language, and unnecessary text.
+
+Keep betting language neutral:
+"Best available price", "Market discrepancy", "Calculated parlay price", etc.
+
+9. Accessibility
+Fix obvious keyboard/focus/label issues and any existing accessibility warnings.
+
+10. Performance
+Look for obvious duplicate requests, unnecessary polling, or excessive rerenders. Do not redesign the data architecture.
+
+Important:
+- Inspect the existing implementation before making changes.
+- Reuse existing components and architecture.
+- Do not rebuild working systems.
+- Do not add new features.
+- Do not modify Season Long calculation methodology.
+- Do not modify Weekly ingestion.
+- Do not modify the discrepancy engine.
+- Do not modify the parlay pricing logic.
+- Do not modify BettingPros or SportsGameOdds integrations unless required to fix a UI bug.
+
+Afterward, run the existing test suite, typecheck, build, and a quick desktop/mobile browser pass. Fix any regressions you find.
+
+Give me a concise summary of what you changed and any issues that you intentionally left alone.

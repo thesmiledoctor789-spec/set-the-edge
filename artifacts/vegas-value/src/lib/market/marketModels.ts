@@ -33,7 +33,7 @@ export const PLATFORMS: readonly PlatformMeta[] = [
     available: false,
     liveSync: false,
     unavailableNote:
-      "No Yahoo ADP data source is wired up yet — Yahoo comparisons are unavailable.",
+      "No Yahoo ADP data source is connected. Yahoo comparisons are unavailable.",
   },
 ] as const;
 

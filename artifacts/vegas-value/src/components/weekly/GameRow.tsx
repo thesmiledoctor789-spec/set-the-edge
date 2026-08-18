@@ -118,8 +118,17 @@ export function GameRow({
               focus={propFocus}
             />
           ) : (
-            <div className="py-3 text-center text-xs italic text-muted-foreground/70">
-              No player props available for this game.
+            <div
+              className="rounded-md border border-border/50 bg-background/40 px-4 py-6 text-center"
+              data-testid={`game-props-none-${event.eventId}`}
+            >
+              <div className="text-xs font-bold text-foreground">
+                No player props posted yet
+              </div>
+              <p className="mt-1 text-xs text-muted-foreground">
+                Sportsbooks haven't posted player props for this game. Check back
+                closer to kickoff.
+              </p>
             </div>
           )}
         </div>

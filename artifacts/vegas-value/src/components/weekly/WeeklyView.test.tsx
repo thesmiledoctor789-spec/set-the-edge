@@ -91,6 +91,38 @@ describe("WeeklyView — expansion + props", () => {
     expect(screen.getByTestId("prop-player-Patrick Mahomes")).toBeTruthy();
     expect(screen.queryByTestId("prop-player-Ja'Marr Chase")).toBeNull();
   });
+
+  it("expanding a game with no props posted shows an honest empty state", () => {
+    const board = {
+      season: 2026,
+      week: 2,
+      weekLabel: "Preseason Week 2",
+      status: "live" as const,
+      lastSuccessfulUpdate: null,
+      statusNote: null,
+      books: [],
+      eventCount: 1,
+      events: [
+        {
+          eventId: "e-noprops",
+          startsAt: "2026-08-20T23:00:00.000Z",
+          awayTeam: "AAA",
+          homeTeam: "BBB",
+          week: 2,
+          playerPropsAvailable: false,
+          markets: {},
+        },
+      ],
+    };
+    render(<WeeklyView board={board} loading={false} error={null} />);
+    fireEvent.click(screen.getByTestId("game-toggle-e-noprops"));
+
+    // The expanded game always makes the props situation clear (never blank).
+    const empty = screen.getByTestId("game-props-none-e-noprops");
+    expect(within(empty).getByText(/No player props posted yet/i)).toBeTruthy();
+    // The interactive props panel is not shown when the board reports none.
+    expect(screen.queryByTestId("props-panel")).toBeNull();
+  });
 });
 
 describe("WeeklyView — empty/error states (never zeros)", () => {

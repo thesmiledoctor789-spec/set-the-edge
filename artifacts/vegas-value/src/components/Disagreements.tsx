@@ -63,7 +63,7 @@ export function Disagreements({
       <div className="grid gap-4 md:grid-cols-2">
         <DisagreementCard
           title="Vegas Value Targets"
-          subtitle="Vegas ranks higher than ADP — potential value"
+          subtitle="Vegas ranks these higher than ADP"
           icon={<TrendingUp className="h-4 w-4 text-success" />}
           rows={targets}
           focusPlatform={focusPlatform}
@@ -72,7 +72,7 @@ export function Disagreements({
         />
         <DisagreementCard
           title="Potentially Overpriced"
-          subtitle="Vegas ranks lower than ADP — drafted early"
+          subtitle="Vegas ranks these lower than ADP"
           icon={<TrendingDown className="h-4 w-4 text-destructive" />}
           rows={overpriced}
           focusPlatform={focusPlatform}

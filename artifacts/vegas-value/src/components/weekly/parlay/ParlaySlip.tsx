@@ -95,9 +95,10 @@ export function ParlaySlip({
       <button
         type="button"
         onClick={() => setOpen(true)}
+        aria-label={`Open ${singleLeg ? "selection" : "parlay"} slip, ${legs.length} ${legs.length === 1 ? "leg" : "legs"}`}
         // Docked bottom-LEFT so it never overlaps the bottom-right Feedback
         // button; on mobile it sits above the bottom safe-area.
-        className="fixed bottom-4 left-4 z-50 inline-flex items-center gap-2 rounded-full border border-primary/50 bg-primary px-4 py-2.5 text-sm font-extrabold text-primary-foreground shadow-lg transition-transform hover:scale-105"
+        className="fixed bottom-4 left-4 z-50 inline-flex items-center gap-2 rounded-full border border-primary/50 bg-primary px-4 py-2.5 text-sm font-extrabold text-primary-foreground shadow-lg transition-transform hover:scale-105 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
         data-testid="parlay-indicator"
       >
         {singleLeg ? "Selection" : "Parlay"} ({legs.length})
@@ -284,7 +285,7 @@ export function ParlaySlip({
           >
             Prices are a snapshot; updated {timeAgo(board?.lastSuccessfulUpdate)}.
             {priced.hasWarnings
-              ? " Some legs have changed or aged — review the flags above before betting."
+              ? " Some legs have changed or aged. Review the flags above before betting."
               : ""}
           </p>
         </div>
@@ -350,11 +351,11 @@ function LegBadge({ state }: { state: LegState }) {
     state.status === "unavailable"
       ? "Market no longer available"
       : state.status === "line_changed"
-        ? `Line changed${state.currentLine != null ? ` — now ${formatLine(state.currentLine)} ${formatAmerican(state.currentOdds ?? null)}` : ""}`
+        ? `Line changed${state.currentLine != null ? `. Now ${formatLine(state.currentLine)} ${formatAmerican(state.currentOdds ?? null)}` : ""}`
         : state.status === "stale"
           ? `Line updated ${state.ageMinutes ?? "?"} min ago`
           : state.status === "unverified"
-            ? "Unverified since added — reopen this game to refresh"
+            ? "Unverified since added. Reopen this game to refresh"
             : "";
   if (!text) return null;
   return (
