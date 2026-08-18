@@ -118,7 +118,10 @@ export function buildBoardIndex(
         : teamCount > 0
           ? Math.ceil(pick.overallPick / teamCount)
           : 1;
-    const key = boardCellKey(round, pick.teamId);
+    // Traded picks live in the ORIGINAL slot owner's column (the
+    // chronological slot never moves); the cell renders the actual
+    // picking team. Untraded picks key by their owner as before.
+    const key = boardCellKey(round, pick.originalTeamId ?? pick.teamId);
     if (index.has(key)) {
       conflicts.push(pick);
       continue;

@@ -104,6 +104,17 @@ export function deserializeDraft(value: unknown): Draft | null {
   const direction: DraftDirection =
     value.draftDirection === "reverse" ? "reverse" : "forward";
 
+  // Traded-pick ownership overrides (absent in pre-trade snapshots → empty).
+  const pickOwnerOverrides: Record<number, string> = {};
+  if (isRecord(value.pickOwnerOverrides)) {
+    for (const [k, teamId] of Object.entries(value.pickOwnerOverrides)) {
+      const overall = Number(k);
+      if (Number.isInteger(overall) && overall >= 1 && typeof teamId === "string") {
+        pickOwnerOverrides[overall] = teamId;
+      }
+    }
+  }
+
   const draft: Draft = {
     leagueSettings: league.data,
     currentRound:
@@ -124,6 +135,7 @@ export function deserializeDraft(value: unknown): Draft | null {
     draftedPlayers: value.draftedPlayers as Player[],
     draftHistory: value.draftHistory as DraftPick[],
     pendingKeepers,
+    pickOwnerOverrides,
   };
 
   return draft;

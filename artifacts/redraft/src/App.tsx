@@ -84,7 +84,16 @@ function restoreDraftSetup(saved: SavedDraftSetup, league: League): DraftSetup {
   const keepers = saved.keepers
     .filter((k) => k.slot >= 1 && k.slot <= league.size)
     .map((k) => ({ slot: k.slot, playerId: k.playerId, round: k.round }));
-  return { teamNames, userSlot, keepers };
+  const tradedPicks = (saved.tradedPicks ?? [])
+    .filter(
+      (t) =>
+        t.fromSlot >= 1 &&
+        t.fromSlot <= league.size &&
+        t.toSlot >= 1 &&
+        t.toSlot <= league.size,
+    )
+    .map((t) => ({ round: t.round, fromSlot: t.fromSlot, toSlot: t.toSlot }));
+  return { teamNames, userSlot, keepers, tradedPicks };
 }
 
 /** DraftSetup → persisted SavedDraftSetup (structurally identical plain data). */
@@ -96,6 +105,11 @@ function toSavedDraftSetup(setup: DraftSetup): SavedDraftSetup {
       slot: k.slot,
       playerId: k.playerId,
       round: k.round,
+    })),
+    tradedPicks: (setup.tradedPicks ?? []).map((t) => ({
+      round: t.round,
+      fromSlot: t.fromSlot,
+      toSlot: t.toSlot,
     })),
   };
 }
@@ -452,6 +466,11 @@ function App() {
           playerId: k.playerId as string,
           round: k.round,
         })),
+      tradedPicks: (draftSetup.tradedPicks ?? []).map((t) => ({
+        round: t.round,
+        fromSlot: t.fromSlot,
+        toSlot: t.toSlot,
+      })),
     });
     setDraft(newDraft);
     setSimLog([]);

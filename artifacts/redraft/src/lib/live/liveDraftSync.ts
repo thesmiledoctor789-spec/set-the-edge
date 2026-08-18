@@ -3,7 +3,7 @@
 // Owns connection lifecycle, sync status, the event feed, and conflict
 // pausing. Applies picks by handing pure `syncProviderPicks` results to the
 // host via a functional draft updater — it never computes recommendations.
-import { undoLastPick } from "@/lib/draft/engine";
+import { ownerTeamIdForOverall, undoLastPick } from "@/lib/draft/engine";
 import { rosterSpotsPerTeam } from "@/lib/draft/models";
 import type { Draft, PlayerSeed } from "@/lib/draft/models";
 import {
@@ -230,21 +230,18 @@ export class LiveDraftSession {
     this.applyLatest();
   };
 
-  /** Compute the user's next upcoming overall pick from snake order + the
-   *  user's draft slot. Returns null when the user's team/slot is unknown or
-   *  the user has no remaining picks. Pure — derives from the current draft. */
+  /** Compute the user's next upcoming overall pick from snake order, the
+   *  user's draft slot, and traded-pick ownership overrides. Returns null
+   *  when the user's team/slot is unknown or the user has no remaining
+   *  picks. Pure — derives from the current draft. */
   private computeUserNextPick(draft: Draft): number | null {
     const userTeam = draft.teams.find((t) => t.isUserTeam);
     if (!userTeam) return null;
     const size = draft.leagueSettings.size;
-    const slot = userTeam.draftSlot;
-    const totalRounds = rosterSpotsPerTeam(draft.leagueSettings);
+    const total = rosterSpotsPerTeam(draft.leagueSettings) * size;
     const current = draft.draftComplete ? Infinity : draft.currentOverallPick;
-    for (let round = 1; round <= totalRounds; round++) {
-      // Snake: odd rounds run 1..size, even rounds run size..1.
-      const pickInRound = round % 2 === 1 ? slot : size - slot + 1;
-      const overall = (round - 1) * size + pickInRound;
-      if (overall >= current) return overall;
+    for (let overall = current; overall <= total; overall++) {
+      if (ownerTeamIdForOverall(draft, overall) === userTeam.id) return overall;
     }
     return null;
   }

@@ -1,7 +1,7 @@
 import { useMemo } from "react";
 import { Draft, DraftPick } from "@/lib/draft/models";
 import { rosterSpotsPerTeam } from "@/lib/draft/models";
-import { isPlaceholderPlayerId } from "@/lib/draft/engine";
+import { isPlaceholderPlayerId, ownerTeamIdForOverall } from "@/lib/draft/engine";
 import { boardCellKey, buildBoardIndex, overallPickAt } from "@/lib/draft/boardLayout";
 import { useRoomSettings } from "@/lib/room/roomSettings";
 
@@ -117,25 +117,20 @@ export function DraftBoardGrid({ draft, fill = false }: DraftBoardGridProps) {
     ? -1
     : draft.currentOverallPick;
 
-  // The user's NEXT upcoming pick (>= current, not yet made).
+  // The user's NEXT upcoming pick (>= current, not yet made) — ownership-aware,
+  // so traded-away picks are skipped and received picks count.
   const userNextOverall = useMemo(() => {
     if (!userTeamId || draft.draftComplete) return -1;
-    let best = Infinity;
-    for (let round = 1; round <= rounds; round++) {
-      for (const team of teamsBySlot) {
-        if (team.id !== userTeamId) continue;
-        const overall = overallPickAt(round, team.draftSlot, teamCount);
-        if (overall >= currentOverall && !madeOverall.has(overall)) {
-          if (overall < best) best = overall;
-        }
-      }
+    const total = rounds * teamCount;
+    for (let overall = currentOverall; overall <= total; overall++) {
+      if (madeOverall.has(overall)) continue;
+      if (ownerTeamIdForOverall(draft, overall) === userTeamId) return overall;
     }
-    return best === Infinity ? -1 : best;
+    return -1;
   }, [
     userTeamId,
-    draft.draftComplete,
+    draft,
     rounds,
-    teamsBySlot,
     teamCount,
     currentOverall,
     madeOverall,
@@ -241,13 +236,21 @@ export function DraftBoardGrid({ draft, fill = false }: DraftBoardGridProps) {
                     team.draftSlot,
                     teamCount,
                   );
-                  // Placement by authoritative (round, teamId) ownership.
+                  // Placement by authoritative (round, slot-owner) cell: a
+                  // traded pick still renders in the original slot's column.
                   const pick = pickByCell.get(boardCellKey(round, team.id));
                   const isUser = team.id === userTeamId;
                   const isCurrent = overall === currentOverall;
                   const isUserNext = overall === userNextOverall;
                   const pickInRound =
                     overall - (round - 1) * teamCount;
+                  // Traded slot: someone other than the column team owns it.
+                  const ownerId = ownerTeamIdForOverall(draft, overall);
+                  const ownerName =
+                    ownerId !== team.id
+                      ? (draft.teams.find((t) => t.id === ownerId)?.name ??
+                        ownerId)
+                      : null;
 
                   return (
                     <Cell
@@ -259,6 +262,7 @@ export function DraftBoardGrid({ draft, fill = false }: DraftBoardGridProps) {
                       isUserColumn={isUser}
                       isCurrent={isCurrent}
                       isUserNext={isUserNext}
+                      tradedToName={ownerName}
                       cellW={cellW}
                       cellH={cellH}
                       cellPad={cellPad}
@@ -283,6 +287,9 @@ interface CellProps {
   isUserColumn: boolean;
   isCurrent: boolean;
   isUserNext: boolean;
+  /** Name of the team that owns this slot via trade, when it isn't the
+   *  column's team. Null for untraded slots. */
+  tradedToName: string | null;
   cellW: string;
   cellH: string;
   cellPad: string;
@@ -297,6 +304,7 @@ function Cell({
   isUserColumn,
   isCurrent,
   isUserNext,
+  tradedToName,
   cellW,
   cellH,
   cellPad,
@@ -318,6 +326,14 @@ function Cell({
         <span className="text-[10px] font-bold uppercase tracking-wide text-primary">
           On the clock
         </span>
+        {tradedToName && (
+          <span
+            className="text-[8px] text-muted-foreground truncate"
+            title={`Pick traded to ${tradedToName}`}
+          >
+            → {tradedToName}
+          </span>
+        )}
       </div>
     );
   }
@@ -337,6 +353,15 @@ function Cell({
         {isUserNext && (
           <span className="text-[9px] font-bold uppercase tracking-wide text-primary">
             Your next
+          </span>
+        )}
+        {tradedToName && (
+          <span
+            className="text-[8px] text-muted-foreground/70 truncate"
+            title={`Pick traded to ${tradedToName}`}
+            data-testid={`board-traded-${overall}`}
+          >
+            → {tradedToName}
           </span>
         )}
       </div>
@@ -364,6 +389,15 @@ function Cell({
           {round}.{pickInRound.toString().padStart(2, "0")}
         </span>
         <div className="flex items-center gap-0.5">
+          {pick.originalTeamId && (
+            <span
+              className="rounded bg-accent/60 px-0.5 text-[8px] font-bold uppercase text-muted-foreground"
+              title={`Traded pick — selected by ${tradedToName ?? "another team"}`}
+              data-testid={`board-traded-${overall}`}
+            >
+              via
+            </span>
+          )}
           {pick.isKeeper && (
             <span
               className="rounded bg-primary/15 px-0.5 text-[8px] font-bold uppercase text-primary"

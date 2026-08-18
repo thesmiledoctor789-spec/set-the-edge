@@ -38,11 +38,20 @@ export interface SavedKeeperRow {
   round: number;
 }
 
-/** The draft setup (order / names / user slot / keepers). Mirrors DraftSetup. */
+/** A traded draft pick row. Mirrors DraftSetupPanel's TradedPickRow. */
+export interface SavedTradedPickRow {
+  round: number;
+  fromSlot: number;
+  toSlot: number;
+}
+
+/** The draft setup (order / names / user slot / keepers / traded picks).
+ *  Mirrors DraftSetup. */
 export interface SavedDraftSetup {
   teamNames: string[];
   userSlot: number;
   keepers: SavedKeeperRow[];
+  tradedPicks?: SavedTradedPickRow[];
 }
 
 /** Team / member info imported from a linked platform, enough to redisplay
@@ -113,7 +122,20 @@ function sanitizeDraftSetup(v: unknown): SavedDraftSetup | undefined {
         ];
       })
     : [];
-  return { teamNames, userSlot, keepers };
+  const tradedPicks: SavedTradedPickRow[] = Array.isArray(o.tradedPicks)
+    ? o.tradedPicks.flatMap((t) => {
+        if (!t || typeof t !== "object") return [];
+        const tr = t as Record<string, unknown>;
+        if (
+          typeof tr.round !== "number" ||
+          typeof tr.fromSlot !== "number" ||
+          typeof tr.toSlot !== "number"
+        )
+          return [];
+        return [{ round: tr.round, fromSlot: tr.fromSlot, toSlot: tr.toSlot }];
+      })
+    : [];
+  return { teamNames, userSlot, keepers, tradedPicks };
 }
 
 function sanitizeImported(v: unknown): SavedImportedInfo | undefined {

@@ -48,7 +48,11 @@ export interface DraftPick {
   round: number;
   /** Pick number within the round (1-based). */
   pickInRound: number;
+  /** Team that actually made the selection (owner of the pick). */
   teamId: string;
+  /** When this pick was traded, the team whose ORIGINAL draft slot the pick
+   *  occupies (chronological slot owner). Absent for untraded picks. */
+  originalTeamId?: string;
   player: Player;
   /** True when this pick was a pre-assigned keeper (auto-applied). */
   isKeeper: boolean;
@@ -79,6 +83,10 @@ export interface Draft {
   draftHistory: DraftPick[];
   /** Keepers not yet applied, keyed by their scheduled overall pick. */
   pendingKeepers: Record<number, PendingKeeper>;
+  /** Traded-pick ownership: overall pick → teamId that actually owns/makes
+   *  that selection. A trade changes ownership, never the chronological
+   *  slot. Empty for leagues without traded picks. */
+  pickOwnerOverrides: Record<number, string>;
 }
 
 /** Total roster spots each team drafts (starters + bench). */

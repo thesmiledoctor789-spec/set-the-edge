@@ -28,12 +28,23 @@ export interface KeeperRow {
   round: number;
 }
 
+/** A traded draft pick: the pick originally belonging to `fromSlot` in
+ *  `round` is now owned (and made) by the team at `toSlot`. */
+export interface TradedPickRow {
+  round: number;
+  /** 1-based draft slot of the pick's original owner. */
+  fromSlot: number;
+  /** 1-based draft slot of the team that now owns the pick. */
+  toSlot: number;
+}
+
 export interface DraftSetup {
   /** Team names in draft order (index 0 = slot 1). */
   teamNames: string[];
   /** 1-based draft slot of the user's team. */
   userSlot: number;
   keepers: KeeperRow[];
+  tradedPicks: TradedPickRow[];
 }
 
 export function defaultDraftSetup(league: League): DraftSetup {
@@ -43,6 +54,7 @@ export function defaultDraftSetup(league: League): DraftSetup {
     ),
     userSlot: 1,
     keepers: [],
+    tradedPicks: [],
   };
 }
 
@@ -50,8 +62,50 @@ export function defaultDraftSetup(league: League): DraftSetup {
 export function validateDraftSetup(setup: DraftSetup, league: League): string[] {
   const errors: string[] = [];
   const maxRound = rosterSpotsPerTeam(league);
+
+  // Traded picks: valid rounds/slots, no self-trades, no duplicate source pick.
+  const tradedAway = new Set<string>(); // `${fromSlot}-${round}`
+  const received = new Map<string, number>(); // `${toSlot}-${round}` → count
+  (setup.tradedPicks ?? []).forEach((t, i) => {
+    if (!Number.isInteger(t.round) || t.round < 1 || t.round > maxRound) {
+      errors.push(
+        `Traded pick ${i + 1}: round must be a whole number between 1 and ${maxRound}.`,
+      );
+      return;
+    }
+    if (
+      t.fromSlot < 1 ||
+      t.fromSlot > league.size ||
+      t.toSlot < 1 ||
+      t.toSlot > league.size
+    ) {
+      errors.push(`Traded pick ${i + 1}: select valid teams.`);
+      return;
+    }
+    if (t.fromSlot === t.toSlot) {
+      errors.push(`Traded pick ${i + 1}: a team cannot trade a pick to itself.`);
+      return;
+    }
+    const key = `${t.fromSlot}-${t.round}`;
+    if (tradedAway.has(key)) {
+      errors.push(
+        `Traded pick ${i + 1}: that team's round ${t.round} pick is already traded.`,
+      );
+      return;
+    }
+    tradedAway.add(key);
+    const rKey = `${t.toSlot}-${t.round}`;
+    received.set(rKey, (received.get(rKey) ?? 0) + 1);
+  });
+
+  /** Picks a team owns in a round: its own (unless traded away) + received. */
+  const ownedPicks = (slot: number, round: number): number =>
+    (tradedAway.has(`${slot}-${round}`) ? 0 : 1) +
+    (received.get(`${slot}-${round}`) ?? 0);
+
   const seenPlayers = new Set<string>();
   const seenPicks = new Set<string>();
+  const keeperUse = new Map<string, number>(); // `${slot}-${round}` → keepers
   setup.keepers.forEach((k, i) => {
     if (!k.playerId) {
       errors.push(`Keeper ${i + 1}: select a player.`);
@@ -67,12 +121,17 @@ export function validateDraftSetup(setup: DraftSetup, league: League): string[] 
       );
     }
     const pickKey = `${k.slot}-${k.round}`;
-    if (seenPicks.has(pickKey)) {
+    seenPicks.add(pickKey);
+    const used = (keeperUse.get(pickKey) ?? 0) + 1;
+    keeperUse.set(pickKey, used);
+    const owned = ownedPicks(k.slot, k.round);
+    if (used > owned) {
       errors.push(
-        `Keeper ${i + 1}: that team already uses its round ${k.round} pick for a keeper.`,
+        owned === 0
+          ? `Keeper ${i + 1}: that team's round ${k.round} pick was traded away, so it has no pick to use in that round.`
+          : `Keeper ${i + 1}: that team has no more picks left in round ${k.round} for a keeper.`,
       );
     }
-    seenPicks.add(pickKey);
   });
   return errors;
 }
@@ -220,6 +279,11 @@ export function DraftSetupPanel({
       teamNames,
       userSlot: swapSlot(setup.userSlot),
       keepers: setup.keepers.map((k) => ({ ...k, slot: swapSlot(k.slot) })),
+      tradedPicks: (setup.tradedPicks ?? []).map((t) => ({
+        ...t,
+        fromSlot: swapSlot(t.fromSlot),
+        toSlot: swapSlot(t.toSlot),
+      })),
     });
   };
 
@@ -234,6 +298,16 @@ export function DraftSetupPanel({
       i === index ? { ...k, ...patch } : k,
     );
     onChange({ ...setup, keepers });
+  };
+
+  const tradedPicks = setup.tradedPicks ?? [];
+  const updateTrade = (index: number, patch: Partial<TradedPickRow>) => {
+    onChange({
+      ...setup,
+      tradedPicks: tradedPicks.map((t, i) =>
+        i === index ? { ...t, ...patch } : t,
+      ),
+    });
   };
 
   const keptPlayerIds = new Set(
@@ -428,6 +502,119 @@ export function DraftSetupPanel({
                   }
                   aria-label="Remove keeper"
                   data-testid={`remove-keeper-${i}`}
+                >
+                  <Trash2 className="h-4 w-4" />
+                </Button>
+              </div>
+            ))}
+          </div>
+        )}
+
+      </section>
+
+      {/* Traded picks */}
+      <section className="space-y-4">
+        <div className="flex items-start justify-between gap-4">
+          <div>
+            <h3 className="font-display font-bold text-lg">Traded Picks</h3>
+            <p className="text-sm text-muted-foreground">
+              Record picks that changed hands, e.g. "I don't have my 4th-round
+              pick." The pick stays at its original spot in the draft order —
+              the receiving team makes the selection.
+            </p>
+          </div>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            className="shrink-0"
+            onClick={() =>
+              onChange({
+                ...setup,
+                tradedPicks: [
+                  ...tradedPicks,
+                  {
+                    round: 1,
+                    fromSlot: setup.userSlot,
+                    toSlot: setup.userSlot === 1 ? 2 : 1,
+                  },
+                ],
+              })
+            }
+            data-testid="add-traded-pick"
+          >
+            <Plus className="h-4 w-4 mr-1" /> Add Traded Pick
+          </Button>
+        </div>
+
+        {tradedPicks.length === 0 ? (
+          <p className="text-sm text-muted-foreground italic">
+            No traded picks.
+          </p>
+        ) : (
+          <div className="space-y-2">
+            {tradedPicks.map((trade, i) => (
+              <div
+                key={i}
+                className="flex flex-wrap items-end gap-3 rounded-lg border border-border/50 px-3 py-3"
+                data-testid={`traded-pick-row-${i}`}
+              >
+                <div className="flex flex-col gap-1 w-24">
+                  <Label className="text-xs text-muted-foreground">Round</Label>
+                  <Input
+                    type="number"
+                    min={1}
+                    max={maxRound}
+                    step={1}
+                    value={trade.round}
+                    onChange={(e) =>
+                      updateTrade(i, {
+                        round: Math.trunc(Number(e.target.value)),
+                      })
+                    }
+                    className="h-9"
+                    data-testid={`traded-pick-round-${i}`}
+                  />
+                </div>
+                <div className="flex flex-col gap-1 min-w-[180px] flex-1">
+                  <Label className="text-xs text-muted-foreground">
+                    Original owner
+                  </Label>
+                  <SearchableSelect
+                    options={teamOptions}
+                    value={String(trade.fromSlot)}
+                    onSelect={(v) => updateTrade(i, { fromSlot: Number(v) })}
+                    placeholder="Select team…"
+                    searchPlaceholder="Search teams…"
+                    testId={`traded-pick-from-${i}`}
+                  />
+                </div>
+                <div className="flex flex-col gap-1 min-w-[180px] flex-1">
+                  <Label className="text-xs text-muted-foreground">
+                    Now owned by
+                  </Label>
+                  <SearchableSelect
+                    options={teamOptions}
+                    value={String(trade.toSlot)}
+                    onSelect={(v) => updateTrade(i, { toSlot: Number(v) })}
+                    placeholder="Select team…"
+                    searchPlaceholder="Search teams…"
+                    testId={`traded-pick-to-${i}`}
+                  />
+                </div>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon"
+                  className="h-9 w-9 text-muted-foreground hover:text-destructive"
+                  onClick={() =>
+                    onChange({
+                      ...setup,
+                      tradedPicks: tradedPicks.filter((_, ti) => ti !== i),
+                    })
+                  }
+                  aria-label="Remove traded pick"
+                  data-testid={`remove-traded-pick-${i}`}
                 >
                   <Trash2 className="h-4 w-4" />
                 </Button>

@@ -28,6 +28,18 @@ export interface KeeperAssignment {
   round: number;
 }
 
+/** A draft-pick trade configured before the draft: the pick that ORIGINALLY
+ *  belongs to `fromSlot` in `round` is owned (and made) by the team at
+ *  `toSlot`. The chronological slot never moves — only ownership. */
+export interface TradedPickAssignment {
+  /** 1-based round of the traded pick. */
+  round: number;
+  /** 1-based draft slot of the pick's original owner. */
+  fromSlot: number;
+  /** 1-based draft slot of the team that now owns the pick. */
+  toSlot: number;
+}
+
 export interface CreateDraftOptions {
   /** 1-based draft slot for the user's team. Defaults to 1 for now. */
   userDraftSlot?: number;
@@ -35,6 +47,8 @@ export interface CreateDraftOptions {
   teamNames?: Partial<Record<number, string>>;
   /** Keepers auto-applied at their scheduled picks. */
   keepers?: KeeperAssignment[];
+  /** Traded picks — ownership overrides for specific chronological slots. */
+  tradedPicks?: TradedPickAssignment[];
 }
 
 export function createTeams(league: League, options: CreateDraftOptions = {}): Team[] {
@@ -66,12 +80,75 @@ export function overallPickForSlot(
   return (round - 1) * league.size + pickInRound;
 }
 
+/** 1-based draft slot whose chronological pick a given overall number is. */
+export function slotForOverall(size: number, overall: number): number {
+  const round = Math.ceil(overall / size);
+  const pickInRound = overall - (round - 1) * size;
+  return directionForRound(round) === "forward"
+    ? pickInRound
+    : size - pickInRound + 1;
+}
+
+/** Team id that actually owns (makes) the selection at an overall pick,
+ *  honoring traded-pick ownership overrides. */
+export function ownerTeamIdForOverall(
+  draft: Pick<Draft, "leagueSettings" | "teams" | "pickOwnerOverrides">,
+  overall: number,
+): string {
+  const override = draft.pickOwnerOverrides?.[overall];
+  if (override) return override;
+  const slot = slotForOverall(draft.leagueSettings.size, overall);
+  const team = draft.teams.find((t) => t.draftSlot === slot);
+  if (!team) throw new Error(`No team at draft slot ${slot}`);
+  return team.id;
+}
+
+/** Validate traded picks and build the overall→ownerTeamId override map. */
+function buildPickOwnerOverrides(
+  league: League,
+  tradedPicks: readonly TradedPickAssignment[],
+): Record<number, string> {
+  const overrides: Record<number, string> = {};
+  const maxRound = rosterSpotsPerTeam(league);
+  for (const trade of tradedPicks) {
+    if (
+      !Number.isInteger(trade.round) ||
+      trade.round < 1 ||
+      trade.round > maxRound
+    ) {
+      throw new Error(`Traded pick round ${trade.round} is out of range.`);
+    }
+    for (const slot of [trade.fromSlot, trade.toSlot]) {
+      if (!Number.isInteger(slot) || slot < 1 || slot > league.size) {
+        throw new Error(`Traded pick slot ${slot} is out of range.`);
+      }
+    }
+    if (trade.fromSlot === trade.toSlot) {
+      throw new Error(
+        `Traded pick in round ${trade.round}: a team cannot trade a pick to itself.`,
+      );
+    }
+    const overall = overallPickForSlot(league, trade.fromSlot, trade.round);
+    if (overrides[overall]) {
+      throw new Error(
+        `The round ${trade.round} pick of slot ${trade.fromSlot} is traded more than once.`,
+      );
+    }
+    overrides[overall] = `team-${trade.toSlot}`;
+  }
+  return overrides;
+}
+
 export function createDraft(
   league: League,
   playerPool: PlayerSeed[],
   options: CreateDraftOptions = {},
 ): Draft {
   const teams = createTeams(league, options);
+  const pickOwnerOverrides = buildPickOwnerOverrides(
+    league,
+    options.tradedPicks ?? [],
+  );
   let availablePlayers: Player[] = [...playerPool]
     .sort((a, b) => a.adp - b.adp)
     .map((p) => ({
@@ -100,16 +177,26 @@ export function createDraft(
     if (!player) {
       throw new Error(`Keeper player ${keeper.playerId} is not in the pool.`);
     }
-    const overall = overallPickForSlot(league, keeper.draftSlot, keeper.round);
-    if (pendingKeepers[overall]) {
+    // The keeper consumes a pick its team actually OWNS in that round —
+    // its original slot pick unless traded away, or a received traded pick.
+    const keeperTeamId = `team-${keeper.draftSlot}`;
+    let overall: number | null = null;
+    for (let slot = 1; slot <= league.size; slot++) {
+      const o = overallPickForSlot(league, slot, keeper.round);
+      const owner = pickOwnerOverrides[o] ?? `team-${slot}`;
+      if (owner === keeperTeamId && !pendingKeepers[o]) {
+        if (overall === null || o < overall) overall = o;
+      }
+    }
+    if (overall === null) {
       throw new Error(
-        `Two keepers are assigned to overall pick ${overall}.`,
+        `Keeper for slot ${keeper.draftSlot} round ${keeper.round}: that team owns no available pick in that round (traded away or already used by a keeper).`,
       );
     }
     availablePlayers = availablePlayers.filter(
       (p) => p.playerId !== keeper.playerId,
     );
-    pendingKeepers[overall] = { teamId: `team-${keeper.draftSlot}`, player };
+    pendingKeepers[overall] = { teamId: keeperTeamId, player };
   }
 
   const draft: Draft = {
@@ -117,7 +204,8 @@ export function createDraft(
     currentRound: 1,
     currentPick: 1,
     currentOverallPick: 1,
-    currentTeamOnClock: teamOnClockId(teams, 1, "forward"),
+    currentTeamOnClock:
+      pickOwnerOverrides[1] ?? teamOnClockId(teams, 1, "forward"),
     draftDirection: "forward",
     draftComplete: false,
     teams,
@@ -125,6 +213,7 @@ export function createDraft(
     draftedPlayers: [],
     draftHistory: [],
     pendingKeepers,
+    pickOwnerOverrides,
   };
 
   return applyKeepers(draft);
@@ -161,11 +250,19 @@ function commitPick(draft: Draft, player: Player, isKeeper: boolean): Draft {
 
   const drafted: Player = { ...player, draftedByTeamId: teamId };
 
+  // Chronological slot owner — differs from teamId only for traded picks.
+  const slotTeamId = teamOnClockId(
+    draft.teams,
+    draft.currentPick,
+    draft.draftDirection,
+  );
+
   const pick: DraftPick = {
     overallPick: draft.currentOverallPick,
     round: draft.currentRound,
     pickInRound: draft.currentPick,
     teamId,
+    ...(slotTeamId !== teamId ? { originalTeamId: slotTeamId } : {}),
     player: drafted,
     isKeeper,
   };
@@ -211,7 +308,8 @@ function commitPick(draft: Draft, player: Player, isKeeper: boolean): Draft {
     draftDirection: complete ? draft.draftDirection : nextDirection,
     currentTeamOnClock: complete
       ? null
-      : teamOnClockId(teams, nextPick, nextDirection),
+      : (draft.pickOwnerOverrides?.[nextOverall] ??
+        teamOnClockId(teams, nextPick, nextDirection)),
     draftComplete: complete,
   };
 }
@@ -255,6 +353,7 @@ function flushRemainingKeepers(draft: Draft): Draft {
   for (const { overall, keeper } of entries) {
     const drafted: Player = { ...keeper.player, draftedByTeamId: keeper.teamId };
     const round = Math.ceil(overall / size);
+    const slotTeamId = `team-${slotForOverall(size, overall)}`;
     teams = teams.map((t) =>
       t.id === keeper.teamId ? { ...t, roster: [...t.roster, drafted] } : t,
     );
@@ -263,6 +362,7 @@ function flushRemainingKeepers(draft: Draft): Draft {
       round,
       pickInRound: overall - (round - 1) * size,
       teamId: keeper.teamId,
+      ...(slotTeamId !== keeper.teamId ? { originalTeamId: slotTeamId } : {}),
       player: drafted,
       isKeeper: true,
     });
