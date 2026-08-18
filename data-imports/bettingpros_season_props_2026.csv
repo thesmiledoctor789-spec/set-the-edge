@@ -1,0 +1,1051 @@
+Player,Team,Position,Sportsbook,Market,Side,Line,Odds,Season,Market Scope,Source,Source Timestamp
+Aaron Rodgers,PIT,QB,BetMGM,passing_touchdowns,Over,20.5,-120,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Aaron Rodgers,PIT,QB,BetMGM,passing_touchdowns,Under,20.5,100,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Aaron Rodgers,PIT,QB,DraftKings,passing_touchdowns,Over,21.5,-120,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Aaron Rodgers,PIT,QB,DraftKings,passing_touchdowns,Under,21.5,100,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Baker Mayfield,TB,QB,BetMGM,passing_touchdowns,Over,25.5,105,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Baker Mayfield,TB,QB,BetMGM,passing_touchdowns,Under,25.5,-125,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Baker Mayfield,TB,QB,DraftKings,passing_touchdowns,Over,25.5,110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Baker Mayfield,TB,QB,DraftKings,passing_touchdowns,Under,25.5,-130,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Bo Nix,DEN,QB,BetMGM,passing_touchdowns,Over,24.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Bo Nix,DEN,QB,BetMGM,passing_touchdowns,Under,24.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Bo Nix,DEN,QB,DraftKings,passing_touchdowns,Over,24.5,-105,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Bo Nix,DEN,QB,DraftKings,passing_touchdowns,Under,24.5,-115,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Brock Purdy,SF,QB,BetMGM,passing_touchdowns,Over,27.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Brock Purdy,SF,QB,BetMGM,passing_touchdowns,Under,27.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Brock Purdy,SF,QB,DraftKings,passing_touchdowns,Over,27.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Brock Purdy,SF,QB,DraftKings,passing_touchdowns,Under,27.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Bryce Young,CAR,QB,BetMGM,passing_touchdowns,Over,20.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Bryce Young,CAR,QB,BetMGM,passing_touchdowns,Under,20.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Bryce Young,CAR,QB,DraftKings,passing_touchdowns,Over,20.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Bryce Young,CAR,QB,DraftKings,passing_touchdowns,Under,20.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+C.J. Stroud,HOU,QB,BetMGM,passing_touchdowns,Over,22.5,-118,2026,Season,BettingPros,2026-08-18T00:49:53Z
+C.J. Stroud,HOU,QB,BetMGM,passing_touchdowns,Under,22.5,-102,2026,Season,BettingPros,2026-08-18T00:49:53Z
+C.J. Stroud,HOU,QB,DraftKings,passing_touchdowns,Over,22.5,-115,2026,Season,BettingPros,2026-08-18T00:49:53Z
+C.J. Stroud,HOU,QB,DraftKings,passing_touchdowns,Under,22.5,-105,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Caleb Williams,CHI,QB,BetMGM,passing_touchdowns,Over,24.5,-102,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Caleb Williams,CHI,QB,BetMGM,passing_touchdowns,Under,24.5,-118,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Caleb Williams,CHI,QB,DraftKings,passing_touchdowns,Over,24.5,-115,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Caleb Williams,CHI,QB,DraftKings,passing_touchdowns,Under,24.5,-115,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Cam Ward,TEN,QB,BetMGM,passing_touchdowns,Over,19.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Cam Ward,TEN,QB,BetMGM,passing_touchdowns,Under,19.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Cam Ward,TEN,QB,DraftKings,passing_touchdowns,Over,20.5,-105,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Cam Ward,TEN,QB,DraftKings,passing_touchdowns,Under,20.5,-115,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Dak Prescott,DAL,QB,BetMGM,passing_touchdowns,Over,27.5,-105,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Dak Prescott,DAL,QB,BetMGM,passing_touchdowns,Under,27.5,-115,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Dak Prescott,DAL,QB,DraftKings,passing_touchdowns,Over,27.5,100,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Dak Prescott,DAL,QB,DraftKings,passing_touchdowns,Under,27.5,-120,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Daniel Jones,IND,QB,DraftKings,passing_touchdowns,Over,18.5,105,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Daniel Jones,IND,QB,DraftKings,passing_touchdowns,Under,18.5,-125,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Drake Maye,NE,QB,BetMGM,passing_touchdowns,Over,26.5,-105,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Drake Maye,NE,QB,BetMGM,passing_touchdowns,Under,26.5,-115,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Drake Maye,NE,QB,DraftKings,passing_touchdowns,Over,26.5,-105,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Drake Maye,NE,QB,DraftKings,passing_touchdowns,Under,26.5,-115,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Fernando Mendoza,LV,QB,DraftKings,passing_touchdowns,Over,12.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Fernando Mendoza,LV,QB,DraftKings,passing_touchdowns,Under,12.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Jalen Hurts,PHI,QB,BetMGM,passing_touchdowns,Over,22.5,100,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Jalen Hurts,PHI,QB,BetMGM,passing_touchdowns,Under,22.5,-120,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Jalen Hurts,PHI,QB,DraftKings,passing_touchdowns,Over,22.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Jalen Hurts,PHI,QB,DraftKings,passing_touchdowns,Under,22.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Jared Goff,DET,QB,BetMGM,passing_touchdowns,Over,29.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Jared Goff,DET,QB,BetMGM,passing_touchdowns,Under,29.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Jared Goff,DET,QB,DraftKings,passing_touchdowns,Over,29.5,-115,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Jared Goff,DET,QB,DraftKings,passing_touchdowns,Under,29.5,-105,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Jaxson Dart,NYG,QB,BetMGM,passing_touchdowns,Over,19.5,-115,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Jaxson Dart,NYG,QB,BetMGM,passing_touchdowns,Under,19.5,-105,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Jaxson Dart,NYG,QB,DraftKings,passing_touchdowns,Over,19.5,-115,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Jaxson Dart,NYG,QB,DraftKings,passing_touchdowns,Under,19.5,-105,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Jayden Daniels,WAS,QB,BetMGM,passing_touchdowns,Over,21.5,-102,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Jayden Daniels,WAS,QB,BetMGM,passing_touchdowns,Under,21.5,-118,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Jayden Daniels,WAS,QB,DraftKings,passing_touchdowns,Over,21.5,-105,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Jayden Daniels,WAS,QB,DraftKings,passing_touchdowns,Under,21.5,-115,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Joe Burrow,CIN,QB,BetMGM,passing_touchdowns,Over,32.5,-115,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Joe Burrow,CIN,QB,BetMGM,passing_touchdowns,Under,32.5,-105,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Joe Burrow,CIN,QB,DraftKings,passing_touchdowns,Over,32.5,-115,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Joe Burrow,CIN,QB,DraftKings,passing_touchdowns,Under,32.5,-105,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Jordan Love,GB,QB,BetMGM,passing_touchdowns,Over,24.5,-105,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Jordan Love,GB,QB,BetMGM,passing_touchdowns,Under,24.5,-115,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Jordan Love,GB,QB,DraftKings,passing_touchdowns,Over,24.5,-105,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Jordan Love,GB,QB,DraftKings,passing_touchdowns,Under,24.5,-115,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Josh Allen,BUF,QB,BetMGM,passing_touchdowns,Over,24.5,-115,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Josh Allen,BUF,QB,BetMGM,passing_touchdowns,Under,24.5,-105,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Josh Allen,BUF,QB,DraftKings,passing_touchdowns,Over,24.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Josh Allen,BUF,QB,DraftKings,passing_touchdowns,Under,24.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Justin Herbert,LAC,QB,BetMGM,passing_touchdowns,Over,25.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Justin Herbert,LAC,QB,BetMGM,passing_touchdowns,Under,25.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Justin Herbert,LAC,QB,DraftKings,passing_touchdowns,Over,25.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Justin Herbert,LAC,QB,DraftKings,passing_touchdowns,Under,25.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Kyler Murray,MIN,QB,DraftKings,passing_touchdowns,Over,18.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Kyler Murray,MIN,QB,DraftKings,passing_touchdowns,Under,18.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Lamar Jackson,BAL,QB,BetMGM,passing_touchdowns,Over,24.5,-105,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Lamar Jackson,BAL,QB,BetMGM,passing_touchdowns,Under,24.5,-115,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Lamar Jackson,BAL,QB,DraftKings,passing_touchdowns,Over,24.5,-115,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Lamar Jackson,BAL,QB,DraftKings,passing_touchdowns,Under,24.5,-105,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Malik Willis,MIA,QB,BetMGM,passing_touchdowns,Over,14.5,-102,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Malik Willis,MIA,QB,BetMGM,passing_touchdowns,Under,14.5,-118,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Malik Willis,MIA,QB,DraftKings,passing_touchdowns,Over,14.5,-105,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Malik Willis,MIA,QB,DraftKings,passing_touchdowns,Under,14.5,-115,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Matthew Stafford,LAR,QB,BetMGM,passing_touchdowns,Over,30.5,-105,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Matthew Stafford,LAR,QB,BetMGM,passing_touchdowns,Under,30.5,-115,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Matthew Stafford,LAR,QB,DraftKings,passing_touchdowns,Over,30.5,-105,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Matthew Stafford,LAR,QB,DraftKings,passing_touchdowns,Under,30.5,-115,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Patrick Mahomes II,KC,QB,DraftKings,passing_touchdowns,Over,24.5,-105,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Patrick Mahomes II,KC,QB,DraftKings,passing_touchdowns,Under,24.5,-115,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Sam Darnold,SEA,QB,BetMGM,passing_touchdowns,Over,23.5,-105,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Sam Darnold,SEA,QB,BetMGM,passing_touchdowns,Under,23.5,-115,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Sam Darnold,SEA,QB,DraftKings,passing_touchdowns,Over,23.5,100,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Sam Darnold,SEA,QB,DraftKings,passing_touchdowns,Under,23.5,-120,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Trevor Lawrence,JAC,QB,BetMGM,passing_touchdowns,Over,25.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Trevor Lawrence,JAC,QB,BetMGM,passing_touchdowns,Under,25.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Trevor Lawrence,JAC,QB,DraftKings,passing_touchdowns,Over,25.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Trevor Lawrence,JAC,QB,DraftKings,passing_touchdowns,Under,25.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Tyler Shough,NO,QB,BetMGM,passing_touchdowns,Over,20.5,-120,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Tyler Shough,NO,QB,BetMGM,passing_touchdowns,Under,20.5,100,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Tyler Shough,NO,QB,DraftKings,passing_touchdowns,Over,20.5,-120,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Tyler Shough,NO,QB,DraftKings,passing_touchdowns,Under,20.5,100,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Aaron Rodgers,PIT,QB,BetMGM,passing_yards,Over,3050.5,-120,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Aaron Rodgers,PIT,QB,BetMGM,passing_yards,Under,3050.5,100,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Aaron Rodgers,PIT,QB,DraftKings,passing_yards,Over,3149.5,-105,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Aaron Rodgers,PIT,QB,DraftKings,passing_yards,Under,3149.5,-115,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Baker Mayfield,TB,QB,BetMGM,passing_yards,Over,3550.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Baker Mayfield,TB,QB,BetMGM,passing_yards,Under,3550.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Baker Mayfield,TB,QB,DraftKings,passing_yards,Over,3599.5,100,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Baker Mayfield,TB,QB,DraftKings,passing_yards,Under,3599.5,-120,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Bo Nix,DEN,QB,BetMGM,passing_yards,Over,3475.5,-120,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Bo Nix,DEN,QB,BetMGM,passing_yards,Under,3475.5,100,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Bo Nix,DEN,QB,DraftKings,passing_yards,Over,3499.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Bo Nix,DEN,QB,DraftKings,passing_yards,Under,3499.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Brock Purdy,SF,QB,BetMGM,passing_yards,Over,3775.5,-115,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Brock Purdy,SF,QB,BetMGM,passing_yards,Under,3775.5,-105,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Brock Purdy,SF,QB,DraftKings,passing_yards,Over,3799.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Brock Purdy,SF,QB,DraftKings,passing_yards,Under,3799.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Bryce Young,CAR,QB,BetMGM,passing_yards,Over,2925.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Bryce Young,CAR,QB,BetMGM,passing_yards,Under,2925.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Bryce Young,CAR,QB,DraftKings,passing_yards,Over,2924.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Bryce Young,CAR,QB,DraftKings,passing_yards,Under,2924.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+C.J. Stroud,HOU,QB,BetMGM,passing_yards,Over,3550.5,-115,2026,Season,BettingPros,2026-08-18T00:49:53Z
+C.J. Stroud,HOU,QB,BetMGM,passing_yards,Under,3550.5,-105,2026,Season,BettingPros,2026-08-18T00:49:53Z
+C.J. Stroud,HOU,QB,DraftKings,passing_yards,Over,3549.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+C.J. Stroud,HOU,QB,DraftKings,passing_yards,Under,3549.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Caleb Williams,CHI,QB,BetMGM,passing_yards,Over,3600.5,-115,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Caleb Williams,CHI,QB,BetMGM,passing_yards,Under,3600.5,-105,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Caleb Williams,CHI,QB,DraftKings,passing_yards,Over,3649.5,-120,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Caleb Williams,CHI,QB,DraftKings,passing_yards,Under,3649.5,100,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Cam Ward,TEN,QB,BetMGM,passing_yards,Over,3250.5,-115,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Cam Ward,TEN,QB,BetMGM,passing_yards,Under,3250.5,-105,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Cam Ward,TEN,QB,DraftKings,passing_yards,Over,3299.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Cam Ward,TEN,QB,DraftKings,passing_yards,Under,3299.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Dak Prescott,DAL,QB,BetMGM,passing_yards,Over,4025.5,-105,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Dak Prescott,DAL,QB,BetMGM,passing_yards,Under,4025.5,-115,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Dak Prescott,DAL,QB,DraftKings,passing_yards,Over,3999.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Dak Prescott,DAL,QB,DraftKings,passing_yards,Under,3999.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Daniel Jones,IND,QB,DraftKings,passing_yards,Over,3299.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Daniel Jones,IND,QB,DraftKings,passing_yards,Under,3299.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Drake Maye,NE,QB,BetMGM,passing_yards,Over,3750.5,105,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Drake Maye,NE,QB,BetMGM,passing_yards,Under,3750.5,-125,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Drake Maye,NE,QB,DraftKings,passing_yards,Over,3799.5,-120,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Drake Maye,NE,QB,DraftKings,passing_yards,Under,3799.5,100,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Fernando Mendoza,LV,QB,DraftKings,passing_yards,Over,2199.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Fernando Mendoza,LV,QB,DraftKings,passing_yards,Under,2199.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Jalen Hurts,PHI,QB,BetMGM,passing_yards,Over,3200.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Jalen Hurts,PHI,QB,BetMGM,passing_yards,Under,3200.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Jalen Hurts,PHI,QB,DraftKings,passing_yards,Over,3249.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Jalen Hurts,PHI,QB,DraftKings,passing_yards,Under,3249.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Jared Goff,DET,QB,BetMGM,passing_yards,Over,4050.5,-115,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Jared Goff,DET,QB,BetMGM,passing_yards,Under,4050.5,-105,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Jared Goff,DET,QB,DraftKings,passing_yards,Over,4099.5,100,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Jared Goff,DET,QB,DraftKings,passing_yards,Under,4099.5,-120,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Jaxson Dart,NYG,QB,BetMGM,passing_yards,Over,3100.5,-115,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Jaxson Dart,NYG,QB,BetMGM,passing_yards,Under,3100.5,-105,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Jaxson Dart,NYG,QB,DraftKings,passing_yards,Over,3150.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Jaxson Dart,NYG,QB,DraftKings,passing_yards,Under,3150.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Jayden Daniels,WAS,QB,BetMGM,passing_yards,Over,3250.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Jayden Daniels,WAS,QB,BetMGM,passing_yards,Under,3250.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Jayden Daniels,WAS,QB,DraftKings,passing_yards,Over,3249.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Jayden Daniels,WAS,QB,DraftKings,passing_yards,Under,3249.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Joe Burrow,CIN,QB,BetMGM,passing_yards,Over,4000.5,-105,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Joe Burrow,CIN,QB,BetMGM,passing_yards,Under,4000.5,-115,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Joe Burrow,CIN,QB,DraftKings,passing_yards,Over,3999.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Joe Burrow,CIN,QB,DraftKings,passing_yards,Under,3999.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Jordan Love,GB,QB,DraftKings,passing_yards,Over,3549.5,100,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Jordan Love,GB,QB,DraftKings,passing_yards,Under,3549.5,-120,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Josh Allen,BUF,QB,BetMGM,passing_yards,Over,3600.5,-120,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Josh Allen,BUF,QB,BetMGM,passing_yards,Under,3600.5,100,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Josh Allen,BUF,QB,DraftKings,passing_yards,Over,3624.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Josh Allen,BUF,QB,DraftKings,passing_yards,Under,3624.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Justin Herbert,LAC,QB,BetMGM,passing_yards,Over,3600.5,-120,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Justin Herbert,LAC,QB,BetMGM,passing_yards,Under,3600.5,100,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Justin Herbert,LAC,QB,DraftKings,passing_yards,Over,3650.5,-115,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Justin Herbert,LAC,QB,DraftKings,passing_yards,Under,3650.5,-105,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Kyler Murray,MIN,QB,DraftKings,passing_yards,Over,3049.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Kyler Murray,MIN,QB,DraftKings,passing_yards,Under,3049.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Lamar Jackson,BAL,QB,BetMGM,passing_yards,Over,3150.5,-105,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Lamar Jackson,BAL,QB,BetMGM,passing_yards,Under,3150.5,-115,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Lamar Jackson,BAL,QB,DraftKings,passing_yards,Over,3249.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Lamar Jackson,BAL,QB,DraftKings,passing_yards,Under,3249.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Malik Willis,MIA,QB,BetMGM,passing_yards,Over,2925.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Malik Willis,MIA,QB,BetMGM,passing_yards,Under,2925.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Malik Willis,MIA,QB,DraftKings,passing_yards,Over,2949.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Malik Willis,MIA,QB,DraftKings,passing_yards,Under,2949.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Matthew Stafford,LAR,QB,BetMGM,passing_yards,Over,3900.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Matthew Stafford,LAR,QB,BetMGM,passing_yards,Under,3900.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Matthew Stafford,LAR,QB,DraftKings,passing_yards,Over,3924.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Matthew Stafford,LAR,QB,DraftKings,passing_yards,Under,3924.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Patrick Mahomes II,KC,QB,DraftKings,passing_yards,Over,3649.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Patrick Mahomes II,KC,QB,DraftKings,passing_yards,Under,3649.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Sam Darnold,SEA,QB,BetMGM,passing_yards,Over,3700.5,-105,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Sam Darnold,SEA,QB,BetMGM,passing_yards,Under,3700.5,-115,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Sam Darnold,SEA,QB,DraftKings,passing_yards,Over,3699.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Sam Darnold,SEA,QB,DraftKings,passing_yards,Under,3699.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Trevor Lawrence,JAC,QB,BetMGM,passing_yards,Over,3725.5,-120,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Trevor Lawrence,JAC,QB,BetMGM,passing_yards,Under,3725.5,100,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Trevor Lawrence,JAC,QB,DraftKings,passing_yards,Over,3774.5,-105,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Trevor Lawrence,JAC,QB,DraftKings,passing_yards,Under,3774.5,-115,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Tyler Shough,NO,QB,BetMGM,passing_yards,Over,3500.5,-115,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Tyler Shough,NO,QB,BetMGM,passing_yards,Under,3500.5,-105,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Tyler Shough,NO,QB,DraftKings,passing_yards,Over,3449.5,-120,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Tyler Shough,NO,QB,DraftKings,passing_yards,Under,3449.5,100,2026,Season,BettingPros,2026-08-18T00:49:53Z
+A.J. Brown,NE,WR,BetMGM,receiving_touchdowns,Over,7.5,120,2026,Season,BettingPros,2026-08-18T00:49:53Z
+A.J. Brown,NE,WR,BetMGM,receiving_touchdowns,Under,7.5,-145,2026,Season,BettingPros,2026-08-18T00:49:53Z
+A.J. Brown,NE,WR,DraftKings,receiving_touchdowns,Over,7.5,115,2026,Season,BettingPros,2026-08-18T00:49:53Z
+A.J. Brown,NE,WR,DraftKings,receiving_touchdowns,Under,7.5,-145,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Amon-Ra St. Brown,DET,WR,BetMGM,receiving_touchdowns,Over,9.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Amon-Ra St. Brown,DET,WR,BetMGM,receiving_touchdowns,Under,9.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Amon-Ra St. Brown,DET,WR,DraftKings,receiving_touchdowns,Over,9.5,-115,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Amon-Ra St. Brown,DET,WR,DraftKings,receiving_touchdowns,Under,9.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Bijan Robinson,ATL,RB,BetMGM,receiving_touchdowns,Over,3.5,110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Bijan Robinson,ATL,RB,BetMGM,receiving_touchdowns,Under,3.5,-135,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Bijan Robinson,ATL,RB,DraftKings,receiving_touchdowns,Over,3.5,100,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Bijan Robinson,ATL,RB,DraftKings,receiving_touchdowns,Under,3.5,-125,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Brian Thomas Jr.,JAC,WR,BetMGM,receiving_touchdowns,Over,4.5,105,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Brian Thomas Jr.,JAC,WR,BetMGM,receiving_touchdowns,Under,4.5,-125,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Brian Thomas Jr.,JAC,WR,DraftKings,receiving_touchdowns,Over,4.5,100,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Brian Thomas Jr.,JAC,WR,DraftKings,receiving_touchdowns,Under,4.5,-125,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Brock Bowers,LV,TE,BetMGM,receiving_touchdowns,Over,7.5,115,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Brock Bowers,LV,TE,BetMGM,receiving_touchdowns,Under,7.5,-140,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Brock Bowers,LV,TE,DraftKings,receiving_touchdowns,Over,7.5,130,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Brock Bowers,LV,TE,DraftKings,receiving_touchdowns,Under,7.5,-165,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Calvin Ridley,TEN,WR,BetMGM,receiving_touchdowns,Over,3.5,115,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Calvin Ridley,TEN,WR,BetMGM,receiving_touchdowns,Under,3.5,-140,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Carnell Tate,TEN,WR,BetMGM,receiving_touchdowns,Over,4.5,110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Carnell Tate,TEN,WR,BetMGM,receiving_touchdowns,Under,4.5,-135,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Carnell Tate,TEN,WR,DraftKings,receiving_touchdowns,Over,4.5,120,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Carnell Tate,TEN,WR,DraftKings,receiving_touchdowns,Under,4.5,-145,2026,Season,BettingPros,2026-08-18T00:49:53Z
+CeeDee Lamb,DAL,WR,BetMGM,receiving_touchdowns,Over,7.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+CeeDee Lamb,DAL,WR,BetMGM,receiving_touchdowns,Under,7.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+CeeDee Lamb,DAL,WR,DraftKings,receiving_touchdowns,Over,7.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+CeeDee Lamb,DAL,WR,DraftKings,receiving_touchdowns,Under,7.5,-115,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Chris Godwin Jr.,TB,WR,BetMGM,receiving_touchdowns,Over,4.5,-125,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Chris Godwin Jr.,TB,WR,BetMGM,receiving_touchdowns,Under,4.5,105,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Chris Godwin Jr.,TB,WR,DraftKings,receiving_touchdowns,Over,4.5,-125,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Chris Godwin Jr.,TB,WR,DraftKings,receiving_touchdowns,Under,4.5,100,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Chris Olave,NO,WR,BetMGM,receiving_touchdowns,Over,5.5,-125,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Chris Olave,NO,WR,BetMGM,receiving_touchdowns,Under,5.5,105,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Chris Olave,NO,WR,DraftKings,receiving_touchdowns,Over,5.5,-120,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Chris Olave,NO,WR,DraftKings,receiving_touchdowns,Under,5.5,-105,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Christian McCaffrey,SF,RB,BetMGM,receiving_touchdowns,Over,4.5,110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Christian McCaffrey,SF,RB,BetMGM,receiving_touchdowns,Under,4.5,-135,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Christian McCaffrey,SF,RB,DraftKings,receiving_touchdowns,Over,4.5,115,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Christian McCaffrey,SF,RB,DraftKings,receiving_touchdowns,Under,4.5,-145,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Christian Watson,GB,WR,BetMGM,receiving_touchdowns,Over,6.5,125,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Christian Watson,GB,WR,BetMGM,receiving_touchdowns,Under,6.5,-150,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Christian Watson,GB,WR,DraftKings,receiving_touchdowns,Over,6.5,115,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Christian Watson,GB,WR,DraftKings,receiving_touchdowns,Under,6.5,-145,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Colston Loveland,CHI,TE,BetMGM,receiving_touchdowns,Over,5.5,-125,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Colston Loveland,CHI,TE,BetMGM,receiving_touchdowns,Under,5.5,105,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Colston Loveland,CHI,TE,DraftKings,receiving_touchdowns,Over,5.5,-145,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Colston Loveland,CHI,TE,DraftKings,receiving_touchdowns,Under,5.5,120,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Courtland Sutton,DEN,WR,BetMGM,receiving_touchdowns,Over,6.5,-125,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Courtland Sutton,DEN,WR,BetMGM,receiving_touchdowns,Under,6.5,105,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Courtland Sutton,DEN,WR,DraftKings,receiving_touchdowns,Over,6.5,100,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Courtland Sutton,DEN,WR,DraftKings,receiving_touchdowns,Under,6.5,-125,2026,Season,BettingPros,2026-08-18T00:49:53Z
+DJ Moore,BUF,WR,DraftKings,receiving_touchdowns,Over,6.5,115,2026,Season,BettingPros,2026-08-18T00:49:53Z
+DJ Moore,BUF,WR,DraftKings,receiving_touchdowns,Under,6.5,-145,2026,Season,BettingPros,2026-08-18T00:49:53Z
+DK Metcalf,PIT,WR,BetMGM,receiving_touchdowns,Over,5.5,-105,2026,Season,BettingPros,2026-08-18T00:49:53Z
+DK Metcalf,PIT,WR,BetMGM,receiving_touchdowns,Under,5.5,-115,2026,Season,BettingPros,2026-08-18T00:49:53Z
+DK Metcalf,PIT,WR,DraftKings,receiving_touchdowns,Over,5.5,-105,2026,Season,BettingPros,2026-08-18T00:49:53Z
+DK Metcalf,PIT,WR,DraftKings,receiving_touchdowns,Under,5.5,-120,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Dallas Goedert,PHI,TE,BetMGM,receiving_touchdowns,Over,4.5,-125,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Dallas Goedert,PHI,TE,BetMGM,receiving_touchdowns,Under,4.5,105,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Dallas Goedert,PHI,TE,DraftKings,receiving_touchdowns,Over,4.5,-130,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Dallas Goedert,PHI,TE,DraftKings,receiving_touchdowns,Under,4.5,105,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Dalton Kincaid,BUF,TE,BetMGM,receiving_touchdowns,Over,3.5,-150,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Dalton Kincaid,BUF,TE,BetMGM,receiving_touchdowns,Under,3.5,125,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Dalton Kincaid,BUF,TE,DraftKings,receiving_touchdowns,Over,3.5,-165,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Dalton Kincaid,BUF,TE,DraftKings,receiving_touchdowns,Under,3.5,140,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Davante Adams,LAR,WR,BetMGM,receiving_touchdowns,Over,9.5,-105,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Davante Adams,LAR,WR,BetMGM,receiving_touchdowns,Under,9.5,-120,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Davante Adams,LAR,WR,DraftKings,receiving_touchdowns,Over,9.5,110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Davante Adams,LAR,WR,DraftKings,receiving_touchdowns,Under,9.5,-135,2026,Season,BettingPros,2026-08-18T00:49:53Z
+DeVonta Smith,PHI,WR,BetMGM,receiving_touchdowns,Over,5.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+DeVonta Smith,PHI,WR,BetMGM,receiving_touchdowns,Under,5.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+DeVonta Smith,PHI,WR,DraftKings,receiving_touchdowns,Over,5.5,-115,2026,Season,BettingPros,2026-08-18T00:49:53Z
+DeVonta Smith,PHI,WR,DraftKings,receiving_touchdowns,Under,5.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Drake London,ATL,WR,BetMGM,receiving_touchdowns,Over,7.5,115,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Drake London,ATL,WR,BetMGM,receiving_touchdowns,Under,7.5,-140,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Drake London,ATL,WR,DraftKings,receiving_touchdowns,Over,7.5,110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Drake London,ATL,WR,DraftKings,receiving_touchdowns,Under,7.5,-135,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Emeka Egbuka,TB,WR,BetMGM,receiving_touchdowns,Over,6.5,100,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Emeka Egbuka,TB,WR,BetMGM,receiving_touchdowns,Under,6.5,-120,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Garrett Wilson,NYJ,WR,BetMGM,receiving_touchdowns,Over,4.5,-120,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Garrett Wilson,NYJ,WR,BetMGM,receiving_touchdowns,Under,4.5,100,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Garrett Wilson,NYJ,WR,DraftKings,receiving_touchdowns,Over,4.5,-120,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Garrett Wilson,NYJ,WR,DraftKings,receiving_touchdowns,Under,4.5,-105,2026,Season,BettingPros,2026-08-18T00:49:53Z
+George Kittle,SF,TE,DraftKings,receiving_touchdowns,Over,5.5,-130,2026,Season,BettingPros,2026-08-18T00:49:53Z
+George Kittle,SF,TE,DraftKings,receiving_touchdowns,Under,5.5,105,2026,Season,BettingPros,2026-08-18T00:49:53Z
+George Pickens,DAL,WR,BetMGM,receiving_touchdowns,Over,7.5,125,2026,Season,BettingPros,2026-08-18T00:49:53Z
+George Pickens,DAL,WR,BetMGM,receiving_touchdowns,Under,7.5,-150,2026,Season,BettingPros,2026-08-18T00:49:53Z
+George Pickens,DAL,WR,DraftKings,receiving_touchdowns,Over,6.5,-130,2026,Season,BettingPros,2026-08-18T00:49:53Z
+George Pickens,DAL,WR,DraftKings,receiving_touchdowns,Under,6.5,105,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Harold Fannin Jr.,CLE,TE,DraftKings,receiving_touchdowns,Over,4.5,-135,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Harold Fannin Jr.,CLE,TE,DraftKings,receiving_touchdowns,Under,4.5,110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Hunter Henry,NE,TE,BetMGM,receiving_touchdowns,Over,4.5,120,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Hunter Henry,NE,TE,BetMGM,receiving_touchdowns,Under,4.5,-145,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Isaiah Likely,NYG,TE,BetMGM,receiving_touchdowns,Over,3.5,-120,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Isaiah Likely,NYG,TE,BetMGM,receiving_touchdowns,Under,3.5,100,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Ja'Marr Chase,CIN,WR,BetMGM,receiving_touchdowns,Over,9.5,-125,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Ja'Marr Chase,CIN,WR,BetMGM,receiving_touchdowns,Under,9.5,105,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Ja'Marr Chase,CIN,WR,DraftKings,receiving_touchdowns,Over,10.5,110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Ja'Marr Chase,CIN,WR,DraftKings,receiving_touchdowns,Under,10.5,-135,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Jahmyr Gibbs,DET,RB,BetMGM,receiving_touchdowns,Over,3.5,-135,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Jahmyr Gibbs,DET,RB,BetMGM,receiving_touchdowns,Under,3.5,110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Jahmyr Gibbs,DET,RB,DraftKings,receiving_touchdowns,Over,4.5,155,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Jahmyr Gibbs,DET,RB,DraftKings,receiving_touchdowns,Under,4.5,-185,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Jake Ferguson,DAL,TE,BetMGM,receiving_touchdowns,Over,4.5,-120,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Jake Ferguson,DAL,TE,BetMGM,receiving_touchdowns,Under,4.5,100,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Jake Ferguson,DAL,TE,DraftKings,receiving_touchdowns,Over,4.5,-145,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Jake Ferguson,DAL,TE,DraftKings,receiving_touchdowns,Under,4.5,115,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Jameson Williams,DET,WR,BetMGM,receiving_touchdowns,Over,5.5,-115,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Jameson Williams,DET,WR,BetMGM,receiving_touchdowns,Under,5.5,-105,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Jameson Williams,DET,WR,DraftKings,receiving_touchdowns,Over,5.5,-105,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Jameson Williams,DET,WR,DraftKings,receiving_touchdowns,Under,5.5,-120,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Jaxon Smith-Njigba,SEA,WR,BetMGM,receiving_touchdowns,Over,8.5,100,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Jaxon Smith-Njigba,SEA,WR,BetMGM,receiving_touchdowns,Under,8.5,-120,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Jaxon Smith-Njigba,SEA,WR,DraftKings,receiving_touchdowns,Over,8.5,110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Jaxon Smith-Njigba,SEA,WR,DraftKings,receiving_touchdowns,Under,8.5,-135,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Jaylen Waddle,DEN,WR,BetMGM,receiving_touchdowns,Over,5.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Jaylen Waddle,DEN,WR,BetMGM,receiving_touchdowns,Under,5.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Jaylen Waddle,DEN,WR,DraftKings,receiving_touchdowns,Over,5.5,-105,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Jaylen Waddle,DEN,WR,DraftKings,receiving_touchdowns,Under,5.5,-120,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Jordan Addison,MIN,WR,BetMGM,receiving_touchdowns,Over,4.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Jordan Addison,MIN,WR,BetMGM,receiving_touchdowns,Under,4.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Jordan Addison,MIN,WR,DraftKings,receiving_touchdowns,Over,4.5,110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Jordan Addison,MIN,WR,DraftKings,receiving_touchdowns,Under,4.5,-135,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Justin Jefferson,MIN,WR,BetMGM,receiving_touchdowns,Over,7.5,100,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Justin Jefferson,MIN,WR,BetMGM,receiving_touchdowns,Under,7.5,-120,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Justin Jefferson,MIN,WR,DraftKings,receiving_touchdowns,Over,6.5,-135,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Justin Jefferson,MIN,WR,DraftKings,receiving_touchdowns,Under,6.5,110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Kyle Pitts Sr.,ATL,TE,BetMGM,receiving_touchdowns,Over,3.5,-120,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Kyle Pitts Sr.,ATL,TE,BetMGM,receiving_touchdowns,Under,3.5,100,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Kyle Pitts Sr.,ATL,TE,DraftKings,receiving_touchdowns,Over,4.5,-120,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Kyle Pitts Sr.,ATL,TE,DraftKings,receiving_touchdowns,Under,4.5,-105,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Ladd McConkey,LAC,WR,BetMGM,receiving_touchdowns,Over,5.5,-115,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Ladd McConkey,LAC,WR,BetMGM,receiving_touchdowns,Under,5.5,-105,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Ladd McConkey,LAC,WR,DraftKings,receiving_touchdowns,Over,5.5,-125,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Ladd McConkey,LAC,WR,DraftKings,receiving_touchdowns,Under,5.5,100,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Luther Burden III,CHI,WR,BetMGM,receiving_touchdowns,Over,4.5,-120,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Luther Burden III,CHI,WR,BetMGM,receiving_touchdowns,Under,4.5,100,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Luther Burden III,CHI,WR,DraftKings,receiving_touchdowns,Over,4.5,-105,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Luther Burden III,CHI,WR,DraftKings,receiving_touchdowns,Under,4.5,-120,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Malik Nabers,NYG,WR,DraftKings,receiving_touchdowns,Over,5.5,-145,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Malik Nabers,NYG,WR,DraftKings,receiving_touchdowns,Under,5.5,115,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Mark Andrews,BAL,TE,BetMGM,receiving_touchdowns,Over,5.5,-115,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Mark Andrews,BAL,TE,BetMGM,receiving_touchdowns,Under,5.5,-105,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Mark Andrews,BAL,TE,DraftKings,receiving_touchdowns,Over,6.5,120,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Mark Andrews,BAL,TE,DraftKings,receiving_touchdowns,Under,6.5,-150,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Marvin Harrison Jr.,ARI,WR,BetMGM,receiving_touchdowns,Over,5.5,115,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Marvin Harrison Jr.,ARI,WR,BetMGM,receiving_touchdowns,Under,5.5,-140,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Marvin Harrison Jr.,ARI,WR,DraftKings,receiving_touchdowns,Over,5.5,125,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Marvin Harrison Jr.,ARI,WR,DraftKings,receiving_touchdowns,Under,5.5,-150,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Michael Pittman Jr.,PIT,WR,BetMGM,receiving_touchdowns,Over,3.5,-115,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Michael Pittman Jr.,PIT,WR,BetMGM,receiving_touchdowns,Under,3.5,-105,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Michael Pittman Jr.,PIT,WR,DraftKings,receiving_touchdowns,Over,4.5,110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Michael Pittman Jr.,PIT,WR,DraftKings,receiving_touchdowns,Under,4.5,-135,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Mike Evans,SF,WR,BetMGM,receiving_touchdowns,Over,6.5,100,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Mike Evans,SF,WR,BetMGM,receiving_touchdowns,Under,6.5,-120,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Mike Evans,SF,WR,DraftKings,receiving_touchdowns,Over,6.5,-105,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Mike Evans,SF,WR,DraftKings,receiving_touchdowns,Under,6.5,-120,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Nico Collins,HOU,WR,BetMGM,receiving_touchdowns,Over,6.5,105,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Nico Collins,HOU,WR,BetMGM,receiving_touchdowns,Under,6.5,-125,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Nico Collins,HOU,WR,DraftKings,receiving_touchdowns,Over,6.5,-105,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Nico Collins,HOU,WR,DraftKings,receiving_touchdowns,Under,6.5,-120,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Parker Washington,JAC,WR,BetMGM,receiving_touchdowns,Over,4.5,-105,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Parker Washington,JAC,WR,BetMGM,receiving_touchdowns,Under,4.5,-115,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Parker Washington,JAC,WR,DraftKings,receiving_touchdowns,Over,4.5,-115,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Parker Washington,JAC,WR,DraftKings,receiving_touchdowns,Under,4.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Puka Nacua,LAR,WR,BetMGM,receiving_touchdowns,Over,8.5,105,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Puka Nacua,LAR,WR,BetMGM,receiving_touchdowns,Under,8.5,-125,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Quentin Johnston,LAC,WR,BetMGM,receiving_touchdowns,Over,5.5,-105,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Quentin Johnston,LAC,WR,BetMGM,receiving_touchdowns,Under,5.5,-115,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Quentin Johnston,LAC,WR,DraftKings,receiving_touchdowns,Over,5.5,-120,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Quentin Johnston,LAC,WR,DraftKings,receiving_touchdowns,Under,5.5,-105,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Rashid Shaheed,SEA,WR,BetMGM,receiving_touchdowns,Over,3.5,115,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Rashid Shaheed,SEA,WR,BetMGM,receiving_touchdowns,Under,3.5,-140,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Rome Odunze,CHI,WR,BetMGM,receiving_touchdowns,Over,6.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Rome Odunze,CHI,WR,BetMGM,receiving_touchdowns,Under,6.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Rome Odunze,CHI,WR,DraftKings,receiving_touchdowns,Over,5.5,-145,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Rome Odunze,CHI,WR,DraftKings,receiving_touchdowns,Under,5.5,115,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Romeo Doubs,NE,WR,BetMGM,receiving_touchdowns,Over,4.5,-115,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Romeo Doubs,NE,WR,BetMGM,receiving_touchdowns,Under,4.5,-105,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Romeo Doubs,NE,WR,DraftKings,receiving_touchdowns,Over,4.5,-145,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Romeo Doubs,NE,WR,DraftKings,receiving_touchdowns,Under,4.5,115,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Sam LaPorta,DET,TE,BetMGM,receiving_touchdowns,Over,4.5,-125,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Sam LaPorta,DET,TE,BetMGM,receiving_touchdowns,Under,4.5,105,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Sam LaPorta,DET,TE,DraftKings,receiving_touchdowns,Over,4.5,-130,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Sam LaPorta,DET,TE,DraftKings,receiving_touchdowns,Under,4.5,105,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Stefon Diggs,WAS,WR,DraftKings,receiving_touchdowns,Over,4.5,-125,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Stefon Diggs,WAS,WR,DraftKings,receiving_touchdowns,Under,4.5,100,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Tee Higgins,CIN,WR,BetMGM,receiving_touchdowns,Over,7.5,-120,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Tee Higgins,CIN,WR,BetMGM,receiving_touchdowns,Under,7.5,100,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Tee Higgins,CIN,WR,DraftKings,receiving_touchdowns,Over,8.5,115,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Tee Higgins,CIN,WR,DraftKings,receiving_touchdowns,Under,8.5,-145,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Terry McLaurin,WAS,WR,BetMGM,receiving_touchdowns,Over,5.5,-120,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Terry McLaurin,WAS,WR,BetMGM,receiving_touchdowns,Under,5.5,100,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Terry McLaurin,WAS,WR,DraftKings,receiving_touchdowns,Over,5.5,-125,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Terry McLaurin,WAS,WR,DraftKings,receiving_touchdowns,Under,5.5,100,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Tetairoa McMillan,CAR,WR,BetMGM,receiving_touchdowns,Over,6.5,-105,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Tetairoa McMillan,CAR,WR,BetMGM,receiving_touchdowns,Under,6.5,-115,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Tetairoa McMillan,CAR,WR,DraftKings,receiving_touchdowns,Over,6.5,-105,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Tetairoa McMillan,CAR,WR,DraftKings,receiving_touchdowns,Under,6.5,-120,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Travis Kelce,KC,TE,BetMGM,receiving_touchdowns,Over,4.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Travis Kelce,KC,TE,BetMGM,receiving_touchdowns,Under,4.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Travis Kelce,KC,TE,DraftKings,receiving_touchdowns,Over,4.5,-115,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Travis Kelce,KC,TE,DraftKings,receiving_touchdowns,Under,4.5,-115,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Trey McBride,ARI,TE,BetMGM,receiving_touchdowns,Over,6.5,100,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Trey McBride,ARI,TE,BetMGM,receiving_touchdowns,Under,6.5,-120,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Trey McBride,ARI,TE,DraftKings,receiving_touchdowns,Over,6.5,100,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Trey McBride,ARI,TE,DraftKings,receiving_touchdowns,Under,6.5,-125,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Tucker Kraft,GB,TE,BetMGM,receiving_touchdowns,Over,4.5,-160,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Tucker Kraft,GB,TE,BetMGM,receiving_touchdowns,Under,4.5,135,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Tucker Kraft,GB,TE,DraftKings,receiving_touchdowns,Over,5.5,110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Tucker Kraft,GB,TE,DraftKings,receiving_touchdowns,Under,5.5,-135,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Tyler Warren,IND,TE,BetMGM,receiving_touchdowns,Over,4.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Tyler Warren,IND,TE,BetMGM,receiving_touchdowns,Under,4.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Tyler Warren,IND,TE,DraftKings,receiving_touchdowns,Over,5.5,110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Tyler Warren,IND,TE,DraftKings,receiving_touchdowns,Under,5.5,-135,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Xavier Worthy,KC,WR,BetMGM,receiving_touchdowns,Over,4.5,140,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Xavier Worthy,KC,WR,BetMGM,receiving_touchdowns,Under,4.5,-170,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Zay Flowers,BAL,WR,BetMGM,receiving_touchdowns,Over,5.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Zay Flowers,BAL,WR,BetMGM,receiving_touchdowns,Under,5.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Zay Flowers,BAL,WR,DraftKings,receiving_touchdowns,Over,5.5,-105,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Zay Flowers,BAL,WR,DraftKings,receiving_touchdowns,Under,5.5,-120,2026,Season,BettingPros,2026-08-18T00:49:53Z
+A.J. Brown,NE,WR,DraftKings,receiving_yards,Over,1124.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+A.J. Brown,NE,WR,DraftKings,receiving_yards,Under,1124.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Amon-Ra St. Brown,DET,WR,BetMGM,receiving_yards,Over,1250.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Amon-Ra St. Brown,DET,WR,BetMGM,receiving_yards,Under,1250.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Amon-Ra St. Brown,DET,WR,DraftKings,receiving_yards,Over,1249.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Amon-Ra St. Brown,DET,WR,DraftKings,receiving_yards,Under,1249.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Bijan Robinson,ATL,RB,DraftKings,receiving_yards,Over,574.5,-115,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Bijan Robinson,ATL,RB,DraftKings,receiving_yards,Under,574.5,-105,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Brian Thomas Jr.,JAC,WR,DraftKings,receiving_yards,Over,724.5,-105,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Brian Thomas Jr.,JAC,WR,DraftKings,receiving_yards,Under,724.5,-115,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Brock Bowers,LV,TE,BetMGM,receiving_yards,Over,900.5,-120,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Brock Bowers,LV,TE,BetMGM,receiving_yards,Under,900.5,100,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Brock Bowers,LV,TE,DraftKings,receiving_yards,Over,924.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Brock Bowers,LV,TE,DraftKings,receiving_yards,Under,924.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Carnell Tate,TEN,WR,BetMGM,receiving_yards,Over,775.5,-115,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Carnell Tate,TEN,WR,BetMGM,receiving_yards,Under,775.5,-105,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Carnell Tate,TEN,WR,DraftKings,receiving_yards,Over,774.5,-105,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Carnell Tate,TEN,WR,DraftKings,receiving_yards,Under,774.5,-115,2026,Season,BettingPros,2026-08-18T00:49:53Z
+CeeDee Lamb,DAL,WR,BetMGM,receiving_yards,Over,1175.5,-115,2026,Season,BettingPros,2026-08-18T00:49:53Z
+CeeDee Lamb,DAL,WR,BetMGM,receiving_yards,Under,1175.5,-105,2026,Season,BettingPros,2026-08-18T00:49:53Z
+CeeDee Lamb,DAL,WR,DraftKings,receiving_yards,Over,1199.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+CeeDee Lamb,DAL,WR,DraftKings,receiving_yards,Under,1199.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Chris Godwin Jr.,TB,WR,DraftKings,receiving_yards,Over,699.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Chris Godwin Jr.,TB,WR,DraftKings,receiving_yards,Under,699.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Chris Olave,NO,WR,BetMGM,receiving_yards,Over,1025.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Chris Olave,NO,WR,BetMGM,receiving_yards,Under,1025.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Chris Olave,NO,WR,DraftKings,receiving_yards,Over,1049.5,-115,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Chris Olave,NO,WR,DraftKings,receiving_yards,Under,1049.5,-105,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Christian McCaffrey,SF,RB,DraftKings,receiving_yards,Over,574.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Christian McCaffrey,SF,RB,DraftKings,receiving_yards,Under,574.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Christian Watson,GB,WR,BetMGM,receiving_yards,Over,775.5,-105,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Christian Watson,GB,WR,BetMGM,receiving_yards,Under,775.5,-115,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Christian Watson,GB,WR,DraftKings,receiving_yards,Over,774.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Christian Watson,GB,WR,DraftKings,receiving_yards,Under,774.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Colston Loveland,CHI,TE,BetMGM,receiving_yards,Over,799.5,-115,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Colston Loveland,CHI,TE,BetMGM,receiving_yards,Under,799.5,-105,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Colston Loveland,CHI,TE,DraftKings,receiving_yards,Over,824.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Colston Loveland,CHI,TE,DraftKings,receiving_yards,Under,824.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Courtland Sutton,DEN,WR,DraftKings,receiving_yards,Over,699.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Courtland Sutton,DEN,WR,DraftKings,receiving_yards,Under,699.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+DJ Moore,BUF,WR,BetMGM,receiving_yards,Over,825.5,-115,2026,Season,BettingPros,2026-08-18T00:49:53Z
+DJ Moore,BUF,WR,BetMGM,receiving_yards,Under,825.5,-115,2026,Season,BettingPros,2026-08-18T00:49:53Z
+DJ Moore,BUF,WR,DraftKings,receiving_yards,Over,824.5,-115,2026,Season,BettingPros,2026-08-18T00:49:53Z
+DJ Moore,BUF,WR,DraftKings,receiving_yards,Under,824.5,-105,2026,Season,BettingPros,2026-08-18T00:49:53Z
+DK Metcalf,PIT,WR,DraftKings,receiving_yards,Over,824.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+DK Metcalf,PIT,WR,DraftKings,receiving_yards,Under,824.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Dallas Goedert,PHI,TE,DraftKings,receiving_yards,Over,574.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Dallas Goedert,PHI,TE,DraftKings,receiving_yards,Under,574.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Dalton Kincaid,BUF,TE,DraftKings,receiving_yards,Over,549.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Dalton Kincaid,BUF,TE,DraftKings,receiving_yards,Under,549.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Davante Adams,LAR,WR,BetMGM,receiving_yards,Over,775.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Davante Adams,LAR,WR,BetMGM,receiving_yards,Under,775.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Davante Adams,LAR,WR,DraftKings,receiving_yards,Over,774.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Davante Adams,LAR,WR,DraftKings,receiving_yards,Under,774.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+De'Zhaun Stribling,SF,WR,DraftKings,receiving_yards,Over,574.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+De'Zhaun Stribling,SF,WR,DraftKings,receiving_yards,Under,574.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+DeVonta Smith,PHI,WR,BetMGM,receiving_yards,Over,1000.5,-120,2026,Season,BettingPros,2026-08-18T00:49:53Z
+DeVonta Smith,PHI,WR,BetMGM,receiving_yards,Under,1000.5,100,2026,Season,BettingPros,2026-08-18T00:49:53Z
+DeVonta Smith,PHI,WR,DraftKings,receiving_yards,Over,1049.5,100,2026,Season,BettingPros,2026-08-18T00:49:53Z
+DeVonta Smith,PHI,WR,DraftKings,receiving_yards,Under,1049.5,-120,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Deebo Samuel,SF,WR,DraftKings,receiving_yards,Over,699.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Deebo Samuel,SF,WR,DraftKings,receiving_yards,Under,699.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Denzel Boston,CLE,WR,DraftKings,receiving_yards,Over,499.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Denzel Boston,CLE,WR,DraftKings,receiving_yards,Under,499.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Drake London,ATL,WR,BetMGM,receiving_yards,Over,1150.5,120,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Drake London,ATL,WR,BetMGM,receiving_yards,Under,1150.5,-145,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Drake London,ATL,WR,DraftKings,receiving_yards,Over,1099.5,-105,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Drake London,ATL,WR,DraftKings,receiving_yards,Under,1099.5,-115,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Emeka Egbuka,TB,WR,BetMGM,receiving_yards,Over,900.5,-105,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Emeka Egbuka,TB,WR,BetMGM,receiving_yards,Under,900.5,-115,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Garrett Wilson,NYJ,WR,BetMGM,receiving_yards,Over,975.5,-115,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Garrett Wilson,NYJ,WR,BetMGM,receiving_yards,Under,975.5,-105,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Garrett Wilson,NYJ,WR,DraftKings,receiving_yards,Over,999.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Garrett Wilson,NYJ,WR,DraftKings,receiving_yards,Under,999.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+George Kittle,SF,TE,DraftKings,receiving_yards,Over,699.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+George Kittle,SF,TE,DraftKings,receiving_yards,Under,699.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+George Pickens,DAL,WR,BetMGM,receiving_yards,Over,1050.5,-115,2026,Season,BettingPros,2026-08-18T00:49:53Z
+George Pickens,DAL,WR,BetMGM,receiving_yards,Under,1050.5,-115,2026,Season,BettingPros,2026-08-18T00:49:53Z
+George Pickens,DAL,WR,DraftKings,receiving_yards,Over,999.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+George Pickens,DAL,WR,DraftKings,receiving_yards,Under,999.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Harold Fannin Jr.,CLE,TE,DraftKings,receiving_yards,Over,699.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Harold Fannin Jr.,CLE,TE,DraftKings,receiving_yards,Under,699.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Ja'Marr Chase,CIN,WR,BetMGM,receiving_yards,Over,1300.5,-115,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Ja'Marr Chase,CIN,WR,BetMGM,receiving_yards,Under,1300.5,-105,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Ja'Marr Chase,CIN,WR,DraftKings,receiving_yards,Over,1324.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Ja'Marr Chase,CIN,WR,DraftKings,receiving_yards,Under,1324.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Jahmyr Gibbs,DET,RB,DraftKings,receiving_yards,Over,449.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Jahmyr Gibbs,DET,RB,DraftKings,receiving_yards,Under,449.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Jake Ferguson,DAL,TE,DraftKings,receiving_yards,Over,524.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Jake Ferguson,DAL,TE,DraftKings,receiving_yards,Under,524.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Jakobi Meyers,JAC,WR,BetMGM,receiving_yards,Over,700.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Jakobi Meyers,JAC,WR,BetMGM,receiving_yards,Under,700.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Jakobi Meyers,JAC,WR,DraftKings,receiving_yards,Over,649.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Jakobi Meyers,JAC,WR,DraftKings,receiving_yards,Under,649.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Jameson Williams,DET,WR,BetMGM,receiving_yards,Over,900.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Jameson Williams,DET,WR,BetMGM,receiving_yards,Under,900.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Jameson Williams,DET,WR,DraftKings,receiving_yards,Over,924.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Jameson Williams,DET,WR,DraftKings,receiving_yards,Under,924.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Jaxon Smith-Njigba,SEA,WR,BetMGM,receiving_yards,Over,1325.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Jaxon Smith-Njigba,SEA,WR,BetMGM,receiving_yards,Under,1325.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Jaxon Smith-Njigba,SEA,WR,DraftKings,receiving_yards,Over,1324.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Jaxon Smith-Njigba,SEA,WR,DraftKings,receiving_yards,Under,1324.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Jayden Higgins,HOU,WR,DraftKings,receiving_yards,Over,574.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Jayden Higgins,HOU,WR,DraftKings,receiving_yards,Under,574.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Jayden Reed,GB,WR,DraftKings,receiving_yards,Over,674.5,-115,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Jayden Reed,GB,WR,DraftKings,receiving_yards,Under,674.5,-105,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Jaylen Waddle,DEN,WR,BetMGM,receiving_yards,Over,875.5,-120,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Jaylen Waddle,DEN,WR,BetMGM,receiving_yards,Under,875.5,100,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Jaylen Waddle,DEN,WR,DraftKings,receiving_yards,Over,899.5,-115,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Jaylen Waddle,DEN,WR,DraftKings,receiving_yards,Under,899.5,-105,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Jerry Jeudy,CLE,WR,DraftKings,receiving_yards,Over,549.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Jerry Jeudy,CLE,WR,DraftKings,receiving_yards,Under,549.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Jordan Addison,MIN,WR,DraftKings,receiving_yards,Over,674.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Jordan Addison,MIN,WR,DraftKings,receiving_yards,Under,674.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Josh Downs,IND,WR,DraftKings,receiving_yards,Over,824.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Josh Downs,IND,WR,DraftKings,receiving_yards,Under,824.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Justin Jefferson,MIN,WR,BetMGM,receiving_yards,Over,1150.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Justin Jefferson,MIN,WR,BetMGM,receiving_yards,Under,1150.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Justin Jefferson,MIN,WR,DraftKings,receiving_yards,Over,1149.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Justin Jefferson,MIN,WR,DraftKings,receiving_yards,Under,1149.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Juwan Johnson,NO,TE,DraftKings,receiving_yards,Over,574.5,-115,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Juwan Johnson,NO,TE,DraftKings,receiving_yards,Under,574.5,-105,2026,Season,BettingPros,2026-08-18T00:49:53Z
+KC Concepcion,CLE,WR,BetMGM,receiving_yards,Over,600.5,-120,2026,Season,BettingPros,2026-08-18T00:49:53Z
+KC Concepcion,CLE,WR,BetMGM,receiving_yards,Under,600.5,100,2026,Season,BettingPros,2026-08-18T00:49:53Z
+KC Concepcion,CLE,WR,DraftKings,receiving_yards,Over,599.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+KC Concepcion,CLE,WR,DraftKings,receiving_yards,Under,599.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Khalil Shakir,BUF,WR,DraftKings,receiving_yards,Over,624.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Khalil Shakir,BUF,WR,DraftKings,receiving_yards,Under,624.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Kyle Pitts Sr.,ATL,TE,BetMGM,receiving_yards,Over,750.5,110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Kyle Pitts Sr.,ATL,TE,BetMGM,receiving_yards,Under,750.5,-135,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Kyle Pitts Sr.,ATL,TE,DraftKings,receiving_yards,Over,774.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Kyle Pitts Sr.,ATL,TE,DraftKings,receiving_yards,Under,774.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Ladd McConkey,LAC,WR,BetMGM,receiving_yards,Over,875.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Ladd McConkey,LAC,WR,BetMGM,receiving_yards,Under,875.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Ladd McConkey,LAC,WR,DraftKings,receiving_yards,Over,899.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Ladd McConkey,LAC,WR,DraftKings,receiving_yards,Under,899.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Luther Burden III,CHI,WR,BetMGM,receiving_yards,Over,850.5,-120,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Luther Burden III,CHI,WR,BetMGM,receiving_yards,Under,850.5,100,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Luther Burden III,CHI,WR,DraftKings,receiving_yards,Over,849.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Luther Burden III,CHI,WR,DraftKings,receiving_yards,Under,849.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Makai Lemon,PHI,WR,BetMGM,receiving_yards,Over,575.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Makai Lemon,PHI,WR,BetMGM,receiving_yards,Under,575.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Mark Andrews,BAL,TE,DraftKings,receiving_yards,Over,499.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Mark Andrews,BAL,TE,DraftKings,receiving_yards,Under,499.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Marvin Harrison Jr.,ARI,WR,BetMGM,receiving_yards,Over,825.5,-105,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Marvin Harrison Jr.,ARI,WR,BetMGM,receiving_yards,Under,825.5,-115,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Marvin Harrison Jr.,ARI,WR,DraftKings,receiving_yards,Over,824.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Marvin Harrison Jr.,ARI,WR,DraftKings,receiving_yards,Under,824.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Matthew Golden,GB,WR,DraftKings,receiving_yards,Over,649.5,-115,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Matthew Golden,GB,WR,DraftKings,receiving_yards,Under,649.5,-105,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Michael Pittman Jr.,PIT,WR,BetMGM,receiving_yards,Over,750.5,-105,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Michael Pittman Jr.,PIT,WR,BetMGM,receiving_yards,Under,750.5,-115,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Michael Pittman Jr.,PIT,WR,DraftKings,receiving_yards,Over,749.5,-105,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Michael Pittman Jr.,PIT,WR,DraftKings,receiving_yards,Under,749.5,-115,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Michael Wilson,ARI,WR,DraftKings,receiving_yards,Over,724.5,110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Michael Wilson,ARI,WR,DraftKings,receiving_yards,Under,724.5,-130,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Mike Evans,SF,WR,BetMGM,receiving_yards,Over,799.5,-115,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Mike Evans,SF,WR,BetMGM,receiving_yards,Under,799.5,-115,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Mike Evans,SF,WR,DraftKings,receiving_yards,Over,824.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Mike Evans,SF,WR,DraftKings,receiving_yards,Under,824.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Nico Collins,HOU,WR,BetMGM,receiving_yards,Over,1050.5,-115,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Nico Collins,HOU,WR,BetMGM,receiving_yards,Under,1050.5,-105,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Nico Collins,HOU,WR,DraftKings,receiving_yards,Over,1074.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Nico Collins,HOU,WR,DraftKings,receiving_yards,Under,1074.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Omar Cooper Jr.,NYJ,WR,DraftKings,receiving_yards,Over,449.5,-105,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Omar Cooper Jr.,NYJ,WR,DraftKings,receiving_yards,Under,449.5,-115,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Parker Washington,JAC,WR,DraftKings,receiving_yards,Over,824.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Parker Washington,JAC,WR,DraftKings,receiving_yards,Under,824.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Puka Nacua,LAR,WR,BetMGM,receiving_yards,Over,1350.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Puka Nacua,LAR,WR,BetMGM,receiving_yards,Under,1350.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Quentin Johnston,LAC,WR,DraftKings,receiving_yards,Over,649.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Quentin Johnston,LAC,WR,DraftKings,receiving_yards,Under,649.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Rashid Shaheed,SEA,WR,DraftKings,receiving_yards,Over,574.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Rashid Shaheed,SEA,WR,DraftKings,receiving_yards,Under,574.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Rome Odunze,CHI,WR,BetMGM,receiving_yards,Over,800.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Rome Odunze,CHI,WR,BetMGM,receiving_yards,Under,800.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Rome Odunze,CHI,WR,DraftKings,receiving_yards,Over,824.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Rome Odunze,CHI,WR,DraftKings,receiving_yards,Under,824.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Romeo Doubs,NE,WR,BetMGM,receiving_yards,Over,600.5,-115,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Romeo Doubs,NE,WR,BetMGM,receiving_yards,Under,600.5,-105,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Romeo Doubs,NE,WR,DraftKings,receiving_yards,Over,649.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Romeo Doubs,NE,WR,DraftKings,receiving_yards,Under,649.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Sam LaPorta,DET,TE,DraftKings,receiving_yards,Over,624.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Sam LaPorta,DET,TE,DraftKings,receiving_yards,Under,624.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Stefon Diggs,WAS,WR,DraftKings,receiving_yards,Over,774.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Stefon Diggs,WAS,WR,DraftKings,receiving_yards,Under,774.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Tee Higgins,CIN,WR,BetMGM,receiving_yards,Over,875.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Tee Higgins,CIN,WR,BetMGM,receiving_yards,Under,875.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Tee Higgins,CIN,WR,DraftKings,receiving_yards,Over,874.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Tee Higgins,CIN,WR,DraftKings,receiving_yards,Under,874.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Terry McLaurin,WAS,WR,BetMGM,receiving_yards,Over,900.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Terry McLaurin,WAS,WR,BetMGM,receiving_yards,Under,900.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Terry McLaurin,WAS,WR,DraftKings,receiving_yards,Over,924.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Terry McLaurin,WAS,WR,DraftKings,receiving_yards,Under,924.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Tetairoa McMillan,CAR,WR,BetMGM,receiving_yards,Over,925.5,-115,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Tetairoa McMillan,CAR,WR,BetMGM,receiving_yards,Under,925.5,-105,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Tetairoa McMillan,CAR,WR,DraftKings,receiving_yards,Over,949.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Tetairoa McMillan,CAR,WR,DraftKings,receiving_yards,Under,949.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Travis Kelce,KC,TE,BetMGM,receiving_yards,Over,675.5,-115,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Travis Kelce,KC,TE,BetMGM,receiving_yards,Under,675.5,-105,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Travis Kelce,KC,TE,DraftKings,receiving_yards,Over,674.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Travis Kelce,KC,TE,DraftKings,receiving_yards,Under,674.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Tre Tucker,LV,WR,DraftKings,receiving_yards,Over,574.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Tre Tucker,LV,WR,DraftKings,receiving_yards,Under,574.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Trey McBride,ARI,TE,BetMGM,receiving_yards,Over,950.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Trey McBride,ARI,TE,BetMGM,receiving_yards,Under,950.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Trey McBride,ARI,TE,DraftKings,receiving_yards,Over,999.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Trey McBride,ARI,TE,DraftKings,receiving_yards,Under,999.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Tucker Kraft,GB,TE,DraftKings,receiving_yards,Over,699.5,-105,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Tucker Kraft,GB,TE,DraftKings,receiving_yards,Under,699.5,-115,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Tyler Warren,IND,TE,BetMGM,receiving_yards,Over,750.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Tyler Warren,IND,TE,BetMGM,receiving_yards,Under,750.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Tyler Warren,IND,TE,DraftKings,receiving_yards,Over,774.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Tyler Warren,IND,TE,DraftKings,receiving_yards,Under,774.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Wan'Dale Robinson,TEN,WR,DraftKings,receiving_yards,Over,699.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Wan'Dale Robinson,TEN,WR,DraftKings,receiving_yards,Under,699.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Xavier Worthy,KC,WR,DraftKings,receiving_yards,Over,649.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Xavier Worthy,KC,WR,DraftKings,receiving_yards,Under,649.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Zay Flowers,BAL,WR,BetMGM,receiving_yards,Over,1000.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Zay Flowers,BAL,WR,BetMGM,receiving_yards,Under,1000.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Zay Flowers,BAL,WR,DraftKings,receiving_yards,Over,999.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Zay Flowers,BAL,WR,DraftKings,receiving_yards,Under,999.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+A.J. Brown,NE,WR,DraftKings,receptions,Over,78.5,-115,2026,Season,BettingPros,2026-08-18T00:49:53Z
+A.J. Brown,NE,WR,DraftKings,receptions,Under,78.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Alec Pierce,IND,WR,bet365,receptions,Over,49.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Alec Pierce,IND,WR,bet365,receptions,Under,49.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Amon-Ra St. Brown,DET,WR,DraftKings,receptions,Over,104.5,-115,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Amon-Ra St. Brown,DET,WR,DraftKings,receptions,Under,104.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Amon-Ra St. Brown,DET,WR,bet365,receptions,Over,103.5,-115,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Amon-Ra St. Brown,DET,WR,bet365,receptions,Under,103.5,-105,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Bijan Robinson,ATL,RB,DraftKings,receptions,Over,65.5,-115,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Bijan Robinson,ATL,RB,DraftKings,receptions,Under,65.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Brock Bowers,LV,TE,DraftKings,receptions,Over,82.5,-115,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Brock Bowers,LV,TE,DraftKings,receptions,Under,82.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Carnell Tate,TEN,WR,DraftKings,receptions,Over,61.5,-115,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Carnell Tate,TEN,WR,DraftKings,receptions,Under,61.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+CeeDee Lamb,DAL,WR,DraftKings,receptions,Over,91.5,-115,2026,Season,BettingPros,2026-08-18T00:49:53Z
+CeeDee Lamb,DAL,WR,DraftKings,receptions,Under,91.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+CeeDee Lamb,DAL,WR,bet365,receptions,Over,90.5,-115,2026,Season,BettingPros,2026-08-18T00:49:53Z
+CeeDee Lamb,DAL,WR,bet365,receptions,Under,90.5,-105,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Chris Olave,NO,WR,DraftKings,receptions,Over,84.5,-115,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Chris Olave,NO,WR,DraftKings,receptions,Under,84.5,-105,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Christian McCaffrey,SF,RB,DraftKings,receptions,Over,60.5,-115,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Christian McCaffrey,SF,RB,DraftKings,receptions,Under,60.5,-105,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Christian Watson,GB,WR,DraftKings,receptions,Over,50.5,-115,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Christian Watson,GB,WR,DraftKings,receptions,Under,50.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Colston Loveland,CHI,TE,DraftKings,receptions,Over,69.5,-115,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Colston Loveland,CHI,TE,DraftKings,receptions,Under,69.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Courtland Sutton,DEN,WR,DraftKings,receptions,Over,59.5,100,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Courtland Sutton,DEN,WR,DraftKings,receptions,Under,59.5,-125,2026,Season,BettingPros,2026-08-18T00:49:53Z
+DJ Moore,BUF,WR,DraftKings,receptions,Over,59.5,-115,2026,Season,BettingPros,2026-08-18T00:49:53Z
+DJ Moore,BUF,WR,DraftKings,receptions,Under,59.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+DJ Moore,BUF,WR,bet365,receptions,Over,59.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+DJ Moore,BUF,WR,bet365,receptions,Under,59.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+DK Metcalf,PIT,WR,DraftKings,receptions,Over,58.5,-115,2026,Season,BettingPros,2026-08-18T00:49:53Z
+DK Metcalf,PIT,WR,DraftKings,receptions,Under,58.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Davante Adams,LAR,WR,DraftKings,receptions,Over,60.5,-115,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Davante Adams,LAR,WR,DraftKings,receptions,Under,60.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+De'Von Achane,MIA,RB,DraftKings,receptions,Over,57.5,-115,2026,Season,BettingPros,2026-08-18T00:49:53Z
+De'Von Achane,MIA,RB,DraftKings,receptions,Under,57.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+DeVonta Smith,PHI,WR,DraftKings,receptions,Over,79.5,-115,2026,Season,BettingPros,2026-08-18T00:49:53Z
+DeVonta Smith,PHI,WR,DraftKings,receptions,Under,79.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Deebo Samuel,SF,WR,DraftKings,receptions,Over,63.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Deebo Samuel,SF,WR,DraftKings,receptions,Under,63.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Drake London,ATL,WR,DraftKings,receptions,Over,89.5,-115,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Drake London,ATL,WR,DraftKings,receptions,Under,89.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Garrett Wilson,NYJ,WR,DraftKings,receptions,Over,84.5,-115,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Garrett Wilson,NYJ,WR,DraftKings,receptions,Under,84.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+George Pickens,DAL,WR,DraftKings,receptions,Over,75.5,-115,2026,Season,BettingPros,2026-08-18T00:49:53Z
+George Pickens,DAL,WR,DraftKings,receptions,Under,75.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Harold Fannin Jr.,CLE,TE,DraftKings,receptions,Over,71.5,-115,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Harold Fannin Jr.,CLE,TE,DraftKings,receptions,Under,71.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Ja'Marr Chase,CIN,WR,DraftKings,receptions,Over,108.5,-115,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Ja'Marr Chase,CIN,WR,DraftKings,receptions,Under,108.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Ja'Marr Chase,CIN,WR,bet365,receptions,Over,104.5,-115,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Ja'Marr Chase,CIN,WR,bet365,receptions,Under,104.5,-105,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Jahmyr Gibbs,DET,RB,DraftKings,receptions,Over,60.5,-115,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Jahmyr Gibbs,DET,RB,DraftKings,receptions,Under,60.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Jake Ferguson,DAL,TE,DraftKings,receptions,Over,66.5,-115,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Jake Ferguson,DAL,TE,DraftKings,receptions,Under,66.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Jakobi Meyers,JAC,WR,DraftKings,receptions,Over,64.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Jakobi Meyers,JAC,WR,DraftKings,receptions,Under,64.5,-115,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Jaxon Smith-Njigba,SEA,WR,DraftKings,receptions,Over,101.5,-115,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Jaxon Smith-Njigba,SEA,WR,DraftKings,receptions,Under,101.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Jaxon Smith-Njigba,SEA,WR,bet365,receptions,Over,100.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Jaxon Smith-Njigba,SEA,WR,bet365,receptions,Under,100.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Jaylen Waddle,DEN,WR,DraftKings,receptions,Over,68.5,-115,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Jaylen Waddle,DEN,WR,DraftKings,receptions,Under,68.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Jerry Jeudy,CLE,WR,DraftKings,receptions,Over,49.5,-105,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Jerry Jeudy,CLE,WR,DraftKings,receptions,Under,49.5,-120,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Josh Downs,IND,WR,DraftKings,receptions,Over,67.5,-115,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Josh Downs,IND,WR,DraftKings,receptions,Under,67.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Justin Jefferson,MIN,WR,DraftKings,receptions,Over,92.5,-115,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Justin Jefferson,MIN,WR,DraftKings,receptions,Under,92.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Justin Jefferson,MIN,WR,bet365,receptions,Over,91.5,-130,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Justin Jefferson,MIN,WR,bet365,receptions,Under,91.5,100,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Kenneth Walker III,KC,RB,bet365,receptions,Over,30.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Kenneth Walker III,KC,RB,bet365,receptions,Under,30.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Kyle Pitts Sr.,ATL,TE,DraftKings,receptions,Over,69.5,-115,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Kyle Pitts Sr.,ATL,TE,DraftKings,receptions,Under,69.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Ladd McConkey,LAC,WR,DraftKings,receptions,Over,70.5,-115,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Ladd McConkey,LAC,WR,DraftKings,receptions,Under,70.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Luther Burden III,CHI,WR,DraftKings,receptions,Over,64.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Luther Burden III,CHI,WR,DraftKings,receptions,Under,64.5,-115,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Michael Pittman Jr.,PIT,WR,DraftKings,receptions,Over,70.5,-115,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Michael Pittman Jr.,PIT,WR,DraftKings,receptions,Under,70.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Michael Pittman Jr.,PIT,WR,bet365,receptions,Over,74.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Michael Pittman Jr.,PIT,WR,bet365,receptions,Under,74.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Mike Evans,SF,WR,DraftKings,receptions,Over,59.5,-115,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Mike Evans,SF,WR,DraftKings,receptions,Under,59.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Mike Evans,SF,WR,bet365,receptions,Over,62.5,-115,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Mike Evans,SF,WR,bet365,receptions,Under,62.5,-105,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Nico Collins,HOU,WR,DraftKings,receptions,Over,70.5,-115,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Nico Collins,HOU,WR,DraftKings,receptions,Under,70.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Parker Washington,JAC,WR,DraftKings,receptions,Over,62.5,-115,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Parker Washington,JAC,WR,DraftKings,receptions,Under,62.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Puka Nacua,LAR,WR,bet365,receptions,Over,104.5,-115,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Puka Nacua,LAR,WR,bet365,receptions,Under,104.5,-105,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Romeo Doubs,NE,WR,bet365,receptions,Over,56.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Romeo Doubs,NE,WR,bet365,receptions,Under,56.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Sam LaPorta,DET,TE,DraftKings,receptions,Over,61.5,-115,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Sam LaPorta,DET,TE,DraftKings,receptions,Under,61.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Tee Higgins,CIN,WR,DraftKings,receptions,Over,64.5,-115,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Tee Higgins,CIN,WR,DraftKings,receptions,Under,64.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Terry McLaurin,WAS,WR,DraftKings,receptions,Over,71.5,-115,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Terry McLaurin,WAS,WR,DraftKings,receptions,Under,71.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Tetairoa McMillan,CAR,WR,DraftKings,receptions,Over,72.5,-115,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Tetairoa McMillan,CAR,WR,DraftKings,receptions,Under,72.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Travis Etienne Jr.,NO,RB,bet365,receptions,Over,35.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Travis Etienne Jr.,NO,RB,bet365,receptions,Under,35.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Travis Kelce,KC,TE,DraftKings,receptions,Over,66.5,-115,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Travis Kelce,KC,TE,DraftKings,receptions,Under,66.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Trey McBride,ARI,TE,DraftKings,receptions,Over,97.5,-115,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Trey McBride,ARI,TE,DraftKings,receptions,Under,97.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Tyler Warren,IND,TE,DraftKings,receptions,Over,74.5,-115,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Tyler Warren,IND,TE,DraftKings,receptions,Under,74.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Zay Flowers,BAL,WR,DraftKings,receptions,Over,74.5,-115,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Zay Flowers,BAL,WR,DraftKings,receptions,Under,74.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Ashton Jeanty,LV,RB,BetMGM,rushing_touchdowns,Over,7.5,-105,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Ashton Jeanty,LV,RB,BetMGM,rushing_touchdowns,Under,7.5,-115,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Ashton Jeanty,LV,RB,DraftKings,rushing_touchdowns,Over,7.5,-105,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Ashton Jeanty,LV,RB,DraftKings,rushing_touchdowns,Under,7.5,-120,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Bhayshul Tuten,JAC,RB,BetMGM,rushing_touchdowns,Over,5.5,-115,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Bhayshul Tuten,JAC,RB,BetMGM,rushing_touchdowns,Under,5.5,-105,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Bhayshul Tuten,JAC,RB,DraftKings,rushing_touchdowns,Over,5.5,105,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Bhayshul Tuten,JAC,RB,DraftKings,rushing_touchdowns,Under,5.5,-130,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Bijan Robinson,ATL,RB,BetMGM,rushing_touchdowns,Over,8.5,-125,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Bijan Robinson,ATL,RB,BetMGM,rushing_touchdowns,Under,8.5,100,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Bijan Robinson,ATL,RB,DraftKings,rushing_touchdowns,Over,8.5,-125,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Bijan Robinson,ATL,RB,DraftKings,rushing_touchdowns,Under,8.5,100,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Blake Corum,LAR,RB,BetMGM,rushing_touchdowns,Over,5.5,-115,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Blake Corum,LAR,RB,BetMGM,rushing_touchdowns,Under,5.5,-105,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Bucky Irving,TB,RB,BetMGM,rushing_touchdowns,Over,5.5,125,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Bucky Irving,TB,RB,BetMGM,rushing_touchdowns,Under,5.5,-150,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Bucky Irving,TB,RB,DraftKings,rushing_touchdowns,Over,4.5,-145,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Bucky Irving,TB,RB,DraftKings,rushing_touchdowns,Under,4.5,115,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Cam Skattebo,NYG,RB,DraftKings,rushing_touchdowns,Over,6.5,105,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Cam Skattebo,NYG,RB,DraftKings,rushing_touchdowns,Under,6.5,-130,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Chase Brown,CIN,RB,BetMGM,rushing_touchdowns,Over,5.5,-125,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Chase Brown,CIN,RB,BetMGM,rushing_touchdowns,Under,5.5,100,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Chase Brown,CIN,RB,DraftKings,rushing_touchdowns,Over,5.5,-125,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Chase Brown,CIN,RB,DraftKings,rushing_touchdowns,Under,5.5,100,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Christian McCaffrey,SF,RB,BetMGM,rushing_touchdowns,Over,8.5,-115,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Christian McCaffrey,SF,RB,BetMGM,rushing_touchdowns,Under,8.5,-115,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Christian McCaffrey,SF,RB,DraftKings,rushing_touchdowns,Over,8.5,-115,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Christian McCaffrey,SF,RB,DraftKings,rushing_touchdowns,Under,8.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Chuba Hubbard,CAR,RB,BetMGM,rushing_touchdowns,Over,4.5,105,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Chuba Hubbard,CAR,RB,BetMGM,rushing_touchdowns,Under,4.5,-125,2026,Season,BettingPros,2026-08-18T00:49:53Z
+D'Andre Swift,CHI,RB,BetMGM,rushing_touchdowns,Over,6.5,-125,2026,Season,BettingPros,2026-08-18T00:49:53Z
+D'Andre Swift,CHI,RB,BetMGM,rushing_touchdowns,Under,6.5,100,2026,Season,BettingPros,2026-08-18T00:49:53Z
+D'Andre Swift,CHI,RB,DraftKings,rushing_touchdowns,Over,7.5,130,2026,Season,BettingPros,2026-08-18T00:49:53Z
+D'Andre Swift,CHI,RB,DraftKings,rushing_touchdowns,Under,7.5,-165,2026,Season,BettingPros,2026-08-18T00:49:53Z
+David Montgomery,HOU,RB,BetMGM,rushing_touchdowns,Over,7.5,-115,2026,Season,BettingPros,2026-08-18T00:49:53Z
+David Montgomery,HOU,RB,BetMGM,rushing_touchdowns,Under,7.5,-115,2026,Season,BettingPros,2026-08-18T00:49:53Z
+David Montgomery,HOU,RB,DraftKings,rushing_touchdowns,Over,7.5,-115,2026,Season,BettingPros,2026-08-18T00:49:53Z
+David Montgomery,HOU,RB,DraftKings,rushing_touchdowns,Under,7.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+De'Von Achane,MIA,RB,BetMGM,rushing_touchdowns,Over,5.5,120,2026,Season,BettingPros,2026-08-18T00:49:53Z
+De'Von Achane,MIA,RB,BetMGM,rushing_touchdowns,Under,5.5,-145,2026,Season,BettingPros,2026-08-18T00:49:53Z
+De'Von Achane,MIA,RB,DraftKings,rushing_touchdowns,Over,5.5,130,2026,Season,BettingPros,2026-08-18T00:49:53Z
+De'Von Achane,MIA,RB,DraftKings,rushing_touchdowns,Under,5.5,-155,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Derrick Henry,BAL,RB,BetMGM,rushing_touchdowns,Over,12.5,-105,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Derrick Henry,BAL,RB,BetMGM,rushing_touchdowns,Under,12.5,-115,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Derrick Henry,BAL,RB,DraftKings,rushing_touchdowns,Over,12.5,-105,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Derrick Henry,BAL,RB,DraftKings,rushing_touchdowns,Under,12.5,-120,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Drake Maye,NE,QB,BetMGM,rushing_touchdowns,Over,4.5,140,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Drake Maye,NE,QB,BetMGM,rushing_touchdowns,Under,4.5,-165,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Drake Maye,NE,QB,DraftKings,rushing_touchdowns,Over,3.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Drake Maye,NE,QB,DraftKings,rushing_touchdowns,Under,3.5,-115,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Isiah Pacheco,DET,RB,BetMGM,rushing_touchdowns,Over,4.5,105,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Isiah Pacheco,DET,RB,BetMGM,rushing_touchdowns,Under,4.5,-125,2026,Season,BettingPros,2026-08-18T00:49:53Z
+J.K. Dobbins,DEN,RB,BetMGM,rushing_touchdowns,Over,5.5,135,2026,Season,BettingPros,2026-08-18T00:49:53Z
+J.K. Dobbins,DEN,RB,BetMGM,rushing_touchdowns,Under,5.5,-160,2026,Season,BettingPros,2026-08-18T00:49:53Z
+J.K. Dobbins,DEN,RB,DraftKings,rushing_touchdowns,Over,5.5,105,2026,Season,BettingPros,2026-08-18T00:49:53Z
+J.K. Dobbins,DEN,RB,DraftKings,rushing_touchdowns,Under,5.5,-130,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Jadarian Price,SEA,RB,BetMGM,rushing_touchdowns,Over,6.5,-115,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Jadarian Price,SEA,RB,BetMGM,rushing_touchdowns,Under,6.5,-105,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Jahmyr Gibbs,DET,RB,BetMGM,rushing_touchdowns,Over,12.5,-105,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Jahmyr Gibbs,DET,RB,BetMGM,rushing_touchdowns,Under,12.5,-125,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Jahmyr Gibbs,DET,RB,DraftKings,rushing_touchdowns,Over,12.5,100,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Jahmyr Gibbs,DET,RB,DraftKings,rushing_touchdowns,Under,12.5,-125,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Jalen Hurts,PHI,QB,DraftKings,rushing_touchdowns,Over,8.5,105,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Jalen Hurts,PHI,QB,DraftKings,rushing_touchdowns,Under,8.5,-130,2026,Season,BettingPros,2026-08-18T00:49:53Z
+James Cook III,BUF,RB,BetMGM,rushing_touchdowns,Over,10.5,110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+James Cook III,BUF,RB,BetMGM,rushing_touchdowns,Under,10.5,-135,2026,Season,BettingPros,2026-08-18T00:49:53Z
+James Cook III,BUF,RB,DraftKings,rushing_touchdowns,Over,10.5,110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+James Cook III,BUF,RB,DraftKings,rushing_touchdowns,Under,10.5,-135,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Javonte Williams,DAL,RB,BetMGM,rushing_touchdowns,Over,9.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Javonte Williams,DAL,RB,BetMGM,rushing_touchdowns,Under,9.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Javonte Williams,DAL,RB,DraftKings,rushing_touchdowns,Over,9.5,-105,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Javonte Williams,DAL,RB,DraftKings,rushing_touchdowns,Under,9.5,-120,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Jaxson Dart,NYG,QB,BetMGM,rushing_touchdowns,Over,5.5,-145,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Jaxson Dart,NYG,QB,BetMGM,rushing_touchdowns,Under,5.5,115,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Jaxson Dart,NYG,QB,DraftKings,rushing_touchdowns,Over,5.5,-145,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Jaxson Dart,NYG,QB,DraftKings,rushing_touchdowns,Under,5.5,115,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Jayden Daniels,WAS,QB,BetMGM,rushing_touchdowns,Over,4.5,115,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Jayden Daniels,WAS,QB,BetMGM,rushing_touchdowns,Under,4.5,-140,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Jayden Daniels,WAS,QB,DraftKings,rushing_touchdowns,Over,4.5,-120,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Jayden Daniels,WAS,QB,DraftKings,rushing_touchdowns,Under,4.5,-105,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Jaylen Warren,PIT,RB,DraftKings,rushing_touchdowns,Over,4.5,-160,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Jaylen Warren,PIT,RB,DraftKings,rushing_touchdowns,Under,4.5,130,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Jeremiyah Love,ARI,RB,BetMGM,rushing_touchdowns,Over,5.5,-135,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Jeremiyah Love,ARI,RB,BetMGM,rushing_touchdowns,Under,5.5,110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Jeremiyah Love,ARI,RB,DraftKings,rushing_touchdowns,Over,5.5,-125,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Jeremiyah Love,ARI,RB,DraftKings,rushing_touchdowns,Under,5.5,100,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Jonathan Taylor,IND,RB,BetMGM,rushing_touchdowns,Over,11.5,105,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Jonathan Taylor,IND,RB,BetMGM,rushing_touchdowns,Under,11.5,-130,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Jonathan Taylor,IND,RB,DraftKings,rushing_touchdowns,Over,11.5,105,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Jonathan Taylor,IND,RB,DraftKings,rushing_touchdowns,Under,11.5,-130,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Josh Allen,BUF,QB,BetMGM,rushing_touchdowns,Over,11.5,100,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Josh Allen,BUF,QB,BetMGM,rushing_touchdowns,Under,11.5,-125,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Josh Allen,BUF,QB,DraftKings,rushing_touchdowns,Over,11.5,100,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Josh Allen,BUF,QB,DraftKings,rushing_touchdowns,Under,11.5,-125,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Kenneth Walker III,KC,RB,BetMGM,rushing_touchdowns,Over,7.5,-105,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Kenneth Walker III,KC,RB,BetMGM,rushing_touchdowns,Under,7.5,-115,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Kenneth Walker III,KC,RB,DraftKings,rushing_touchdowns,Over,7.5,-105,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Kenneth Walker III,KC,RB,DraftKings,rushing_touchdowns,Under,7.5,-120,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Kyle Monangai,CHI,RB,BetMGM,rushing_touchdowns,Over,4.5,-120,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Kyle Monangai,CHI,RB,BetMGM,rushing_touchdowns,Under,4.5,100,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Kyren Williams,LAR,RB,BetMGM,rushing_touchdowns,Over,9.5,-125,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Kyren Williams,LAR,RB,BetMGM,rushing_touchdowns,Under,9.5,100,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Kyren Williams,LAR,RB,DraftKings,rushing_touchdowns,Over,9.5,-125,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Kyren Williams,LAR,RB,DraftKings,rushing_touchdowns,Under,9.5,100,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Lamar Jackson,BAL,QB,BetMGM,rushing_touchdowns,Over,3.5,-120,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Lamar Jackson,BAL,QB,BetMGM,rushing_touchdowns,Under,3.5,100,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Lamar Jackson,BAL,QB,DraftKings,rushing_touchdowns,Over,3.5,-115,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Lamar Jackson,BAL,QB,DraftKings,rushing_touchdowns,Under,3.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Malik Willis,MIA,QB,DraftKings,rushing_touchdowns,Over,3.5,-160,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Malik Willis,MIA,QB,DraftKings,rushing_touchdowns,Under,3.5,130,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Omarion Hampton,LAC,RB,BetMGM,rushing_touchdowns,Over,7.5,-125,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Omarion Hampton,LAC,RB,BetMGM,rushing_touchdowns,Under,7.5,105,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Omarion Hampton,LAC,RB,DraftKings,rushing_touchdowns,Over,7.5,-135,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Omarion Hampton,LAC,RB,DraftKings,rushing_touchdowns,Under,7.5,110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Quinshon Judkins,CLE,RB,DraftKings,rushing_touchdowns,Over,6.5,-120,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Quinshon Judkins,CLE,RB,DraftKings,rushing_touchdowns,Under,6.5,-105,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Rhamondre Stevenson,NE,RB,BetMGM,rushing_touchdowns,Over,5.5,-145,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Rhamondre Stevenson,NE,RB,BetMGM,rushing_touchdowns,Under,5.5,115,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Rhamondre Stevenson,NE,RB,DraftKings,rushing_touchdowns,Over,5.5,-145,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Rhamondre Stevenson,NE,RB,DraftKings,rushing_touchdowns,Under,5.5,120,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Rico Dowdle,PIT,RB,DraftKings,rushing_touchdowns,Over,5.5,130,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Rico Dowdle,PIT,RB,DraftKings,rushing_touchdowns,Under,5.5,-160,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Saquon Barkley,PHI,RB,BetMGM,rushing_touchdowns,Over,7.5,-115,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Saquon Barkley,PHI,RB,BetMGM,rushing_touchdowns,Under,7.5,-105,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Saquon Barkley,PHI,RB,DraftKings,rushing_touchdowns,Over,7.5,-125,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Saquon Barkley,PHI,RB,DraftKings,rushing_touchdowns,Under,7.5,100,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Tony Pollard,TEN,RB,BetMGM,rushing_touchdowns,Over,5.5,115,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Tony Pollard,TEN,RB,BetMGM,rushing_touchdowns,Under,5.5,-140,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Tony Pollard,TEN,RB,DraftKings,rushing_touchdowns,Over,5.5,115,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Tony Pollard,TEN,RB,DraftKings,rushing_touchdowns,Under,5.5,-140,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Travis Etienne Jr.,NO,RB,BetMGM,rushing_touchdowns,Over,5.5,110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Travis Etienne Jr.,NO,RB,BetMGM,rushing_touchdowns,Under,5.5,-135,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Travis Etienne Jr.,NO,RB,DraftKings,rushing_touchdowns,Over,5.5,120,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Travis Etienne Jr.,NO,RB,DraftKings,rushing_touchdowns,Under,5.5,-145,2026,Season,BettingPros,2026-08-18T00:49:53Z
+TreVeyon Henderson,NE,RB,BetMGM,rushing_touchdowns,Over,5.5,-115,2026,Season,BettingPros,2026-08-18T00:49:53Z
+TreVeyon Henderson,NE,RB,BetMGM,rushing_touchdowns,Under,5.5,-115,2026,Season,BettingPros,2026-08-18T00:49:53Z
+TreVeyon Henderson,NE,RB,DraftKings,rushing_touchdowns,Over,6.5,125,2026,Season,BettingPros,2026-08-18T00:49:53Z
+TreVeyon Henderson,NE,RB,DraftKings,rushing_touchdowns,Under,6.5,-150,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Aaron Jones Sr.,MIN,RB,DraftKings,rushing_yards,Over,474.5,-115,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Aaron Jones Sr.,MIN,RB,DraftKings,rushing_yards,Under,474.5,-105,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Ashton Jeanty,LV,RB,BetMGM,rushing_yards,Over,975.5,-120,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Ashton Jeanty,LV,RB,BetMGM,rushing_yards,Under,975.5,100,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Ashton Jeanty,LV,RB,DraftKings,rushing_yards,Over,974.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Ashton Jeanty,LV,RB,DraftKings,rushing_yards,Under,974.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Bhayshul Tuten,JAC,RB,BetMGM,rushing_yards,Over,724.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Bhayshul Tuten,JAC,RB,BetMGM,rushing_yards,Under,724.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Bhayshul Tuten,JAC,RB,DraftKings,rushing_yards,Over,724.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Bhayshul Tuten,JAC,RB,DraftKings,rushing_yards,Under,724.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Bijan Robinson,ATL,RB,BetMGM,rushing_yards,Over,1150.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Bijan Robinson,ATL,RB,BetMGM,rushing_yards,Under,1150.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Bijan Robinson,ATL,RB,DraftKings,rushing_yards,Over,1174.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Bijan Robinson,ATL,RB,DraftKings,rushing_yards,Under,1174.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Blake Corum,LAR,RB,DraftKings,rushing_yards,Over,674.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Blake Corum,LAR,RB,DraftKings,rushing_yards,Under,674.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Bucky Irving,TB,RB,BetMGM,rushing_yards,Over,800.5,-115,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Bucky Irving,TB,RB,BetMGM,rushing_yards,Under,800.5,-105,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Bucky Irving,TB,RB,DraftKings,rushing_yards,Over,799.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Bucky Irving,TB,RB,DraftKings,rushing_yards,Under,799.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Cam Skattebo,NYG,RB,DraftKings,rushing_yards,Over,824.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Cam Skattebo,NYG,RB,DraftKings,rushing_yards,Under,824.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Chase Brown,CIN,RB,BetMGM,rushing_yards,Over,825.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Chase Brown,CIN,RB,BetMGM,rushing_yards,Under,825.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Chase Brown,CIN,RB,DraftKings,rushing_yards,Over,849.5,-115,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Chase Brown,CIN,RB,DraftKings,rushing_yards,Under,849.5,-105,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Christian McCaffrey,SF,RB,BetMGM,rushing_yards,Over,950.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Christian McCaffrey,SF,RB,BetMGM,rushing_yards,Under,950.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Christian McCaffrey,SF,RB,DraftKings,rushing_yards,Over,949.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Christian McCaffrey,SF,RB,DraftKings,rushing_yards,Under,949.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+D'Andre Swift,CHI,RB,DraftKings,rushing_yards,Over,824.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+D'Andre Swift,CHI,RB,DraftKings,rushing_yards,Under,824.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+David Montgomery,HOU,RB,BetMGM,rushing_yards,Over,824.5,-115,2026,Season,BettingPros,2026-08-18T00:49:53Z
+David Montgomery,HOU,RB,BetMGM,rushing_yards,Under,824.5,-115,2026,Season,BettingPros,2026-08-18T00:49:53Z
+David Montgomery,HOU,RB,DraftKings,rushing_yards,Over,799.5,-120,2026,Season,BettingPros,2026-08-18T00:49:53Z
+David Montgomery,HOU,RB,DraftKings,rushing_yards,Under,799.5,100,2026,Season,BettingPros,2026-08-18T00:49:53Z
+De'Von Achane,MIA,RB,BetMGM,rushing_yards,Over,975.5,-105,2026,Season,BettingPros,2026-08-18T00:49:53Z
+De'Von Achane,MIA,RB,BetMGM,rushing_yards,Under,975.5,-115,2026,Season,BettingPros,2026-08-18T00:49:53Z
+De'Von Achane,MIA,RB,DraftKings,rushing_yards,Over,974.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+De'Von Achane,MIA,RB,DraftKings,rushing_yards,Under,974.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Derrick Henry,BAL,RB,BetMGM,rushing_yards,Over,1250.5,-115,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Derrick Henry,BAL,RB,BetMGM,rushing_yards,Under,1250.5,-105,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Derrick Henry,BAL,RB,DraftKings,rushing_yards,Over,1249.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Derrick Henry,BAL,RB,DraftKings,rushing_yards,Under,1249.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Drake Maye,NE,QB,BetMGM,rushing_yards,Over,400.5,-115,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Drake Maye,NE,QB,BetMGM,rushing_yards,Under,400.5,-105,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Drake Maye,NE,QB,DraftKings,rushing_yards,Over,424.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Drake Maye,NE,QB,DraftKings,rushing_yards,Under,424.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+J.K. Dobbins,DEN,RB,DraftKings,rushing_yards,Over,674.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+J.K. Dobbins,DEN,RB,DraftKings,rushing_yards,Under,674.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Jacory Croskey-Merritt,WAS,RB,BetMGM,rushing_yards,Over,600.5,-120,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Jacory Croskey-Merritt,WAS,RB,BetMGM,rushing_yards,Under,600.5,100,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Jacory Croskey-Merritt,WAS,RB,DraftKings,rushing_yards,Over,599.5,-115,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Jacory Croskey-Merritt,WAS,RB,DraftKings,rushing_yards,Under,599.5,-105,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Jadarian Price,SEA,RB,BetMGM,rushing_yards,Over,724.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Jadarian Price,SEA,RB,BetMGM,rushing_yards,Under,724.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Jadarian Price,SEA,RB,DraftKings,rushing_yards,Over,724.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Jadarian Price,SEA,RB,DraftKings,rushing_yards,Under,724.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Jahmyr Gibbs,DET,RB,BetMGM,rushing_yards,Over,1200.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Jahmyr Gibbs,DET,RB,BetMGM,rushing_yards,Under,1200.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Jahmyr Gibbs,DET,RB,DraftKings,rushing_yards,Over,1199.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Jahmyr Gibbs,DET,RB,DraftKings,rushing_yards,Under,1199.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Jalen Hurts,PHI,QB,BetMGM,rushing_yards,Over,400.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Jalen Hurts,PHI,QB,BetMGM,rushing_yards,Under,400.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Jalen Hurts,PHI,QB,DraftKings,rushing_yards,Over,424.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Jalen Hurts,PHI,QB,DraftKings,rushing_yards,Under,424.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+James Cook III,BUF,RB,BetMGM,rushing_yards,Over,1200.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+James Cook III,BUF,RB,BetMGM,rushing_yards,Under,1200.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+James Cook III,BUF,RB,DraftKings,rushing_yards,Over,1224.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+James Cook III,BUF,RB,DraftKings,rushing_yards,Under,1224.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Javonte Williams,DAL,RB,BetMGM,rushing_yards,Over,950.5,-105,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Javonte Williams,DAL,RB,BetMGM,rushing_yards,Under,950.5,-115,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Javonte Williams,DAL,RB,DraftKings,rushing_yards,Over,949.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Javonte Williams,DAL,RB,DraftKings,rushing_yards,Under,949.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Jaxson Dart,NYG,QB,BetMGM,rushing_yards,Over,450.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Jaxson Dart,NYG,QB,BetMGM,rushing_yards,Under,450.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Jaxson Dart,NYG,QB,DraftKings,rushing_yards,Over,449.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Jaxson Dart,NYG,QB,DraftKings,rushing_yards,Under,449.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Jayden Daniels,WAS,QB,DraftKings,rushing_yards,Over,549.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Jayden Daniels,WAS,QB,DraftKings,rushing_yards,Under,549.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Jaylen Warren,PIT,RB,BetMGM,rushing_yards,Over,625.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Jaylen Warren,PIT,RB,BetMGM,rushing_yards,Under,625.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Jaylen Warren,PIT,RB,DraftKings,rushing_yards,Over,624.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Jaylen Warren,PIT,RB,DraftKings,rushing_yards,Under,624.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Jeremiyah Love,ARI,RB,DraftKings,rushing_yards,Over,774.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Jeremiyah Love,ARI,RB,DraftKings,rushing_yards,Under,774.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Jonathan Taylor,IND,RB,BetMGM,rushing_yards,Over,1250.5,-105,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Jonathan Taylor,IND,RB,BetMGM,rushing_yards,Under,1250.5,-115,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Jonathan Taylor,IND,RB,DraftKings,rushing_yards,Over,1224.5,-105,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Jonathan Taylor,IND,RB,DraftKings,rushing_yards,Under,1224.5,-115,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Jordan Mason,MIN,RB,BetMGM,rushing_yards,Over,650.5,-120,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Jordan Mason,MIN,RB,BetMGM,rushing_yards,Under,650.5,100,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Jordan Mason,MIN,RB,DraftKings,rushing_yards,Over,649.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Jordan Mason,MIN,RB,DraftKings,rushing_yards,Under,649.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Josh Allen,BUF,QB,BetMGM,rushing_yards,Over,500.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Josh Allen,BUF,QB,BetMGM,rushing_yards,Under,500.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Josh Allen,BUF,QB,DraftKings,rushing_yards,Over,499.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Josh Allen,BUF,QB,DraftKings,rushing_yards,Under,499.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Justin Herbert,LAC,QB,BetMGM,rushing_yards,Over,300.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Justin Herbert,LAC,QB,BetMGM,rushing_yards,Under,300.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Kenneth Walker III,KC,RB,BetMGM,rushing_yards,Over,925.5,-118,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Kenneth Walker III,KC,RB,BetMGM,rushing_yards,Under,925.5,-102,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Kenneth Walker III,KC,RB,DraftKings,rushing_yards,Over,949.5,-115,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Kenneth Walker III,KC,RB,DraftKings,rushing_yards,Under,949.5,-105,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Kyle Monangai,CHI,RB,BetMGM,rushing_yards,Over,650.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Kyle Monangai,CHI,RB,BetMGM,rushing_yards,Under,650.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Kyren Williams,LAR,RB,BetMGM,rushing_yards,Over,950.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Kyren Williams,LAR,RB,BetMGM,rushing_yards,Under,950.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Kyren Williams,LAR,RB,DraftKings,rushing_yards,Over,949.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Kyren Williams,LAR,RB,DraftKings,rushing_yards,Under,949.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Lamar Jackson,BAL,QB,BetMGM,rushing_yards,Over,575.5,-115,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Lamar Jackson,BAL,QB,BetMGM,rushing_yards,Under,575.5,-105,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Lamar Jackson,BAL,QB,DraftKings,rushing_yards,Over,599.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Lamar Jackson,BAL,QB,DraftKings,rushing_yards,Under,599.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Malik Willis,MIA,QB,DraftKings,rushing_yards,Over,549.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Malik Willis,MIA,QB,DraftKings,rushing_yards,Under,549.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Omarion Hampton,LAC,RB,BetMGM,rushing_yards,Over,925.5,-115,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Omarion Hampton,LAC,RB,BetMGM,rushing_yards,Under,925.5,-105,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Omarion Hampton,LAC,RB,DraftKings,rushing_yards,Over,949.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Omarion Hampton,LAC,RB,DraftKings,rushing_yards,Under,949.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Quinshon Judkins,CLE,RB,DraftKings,rushing_yards,Over,899.5,-105,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Quinshon Judkins,CLE,RB,DraftKings,rushing_yards,Under,899.5,-115,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Rhamondre Stevenson,NE,RB,BetMGM,rushing_yards,Over,600.5,-105,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Rhamondre Stevenson,NE,RB,BetMGM,rushing_yards,Under,600.5,-115,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Rhamondre Stevenson,NE,RB,DraftKings,rushing_yards,Over,624.5,-105,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Rhamondre Stevenson,NE,RB,DraftKings,rushing_yards,Under,624.5,-115,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Rico Dowdle,PIT,RB,DraftKings,rushing_yards,Over,699.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Rico Dowdle,PIT,RB,DraftKings,rushing_yards,Under,699.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Saquon Barkley,PHI,RB,BetMGM,rushing_yards,Over,1100.5,100,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Saquon Barkley,PHI,RB,BetMGM,rushing_yards,Under,1100.5,-120,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Saquon Barkley,PHI,RB,DraftKings,rushing_yards,Over,1099.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Saquon Barkley,PHI,RB,DraftKings,rushing_yards,Under,1099.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Tony Pollard,TEN,RB,BetMGM,rushing_yards,Over,800.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Tony Pollard,TEN,RB,BetMGM,rushing_yards,Under,800.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Tony Pollard,TEN,RB,DraftKings,rushing_yards,Over,799.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Tony Pollard,TEN,RB,DraftKings,rushing_yards,Under,799.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Travis Etienne Jr.,NO,RB,BetMGM,rushing_yards,Over,850.5,100,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Travis Etienne Jr.,NO,RB,BetMGM,rushing_yards,Under,850.5,-120,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Travis Etienne Jr.,NO,RB,DraftKings,rushing_yards,Over,799.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+Travis Etienne Jr.,NO,RB,DraftKings,rushing_yards,Under,799.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+TreVeyon Henderson,NE,RB,BetMGM,rushing_yards,Over,700.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+TreVeyon Henderson,NE,RB,BetMGM,rushing_yards,Under,700.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+TreVeyon Henderson,NE,RB,DraftKings,rushing_yards,Over,699.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z
+TreVeyon Henderson,NE,RB,DraftKings,rushing_yards,Under,699.5,-110,2026,Season,BettingPros,2026-08-18T00:49:53Z

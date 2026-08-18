@@ -14,3 +14,17 @@ uri = "file://season_player_props.xlsx"
 type = "table"
 title = "NFL Season Player Props (FanDuel + DraftKings + Consensus)"
 description = "133 offensive players — FanDuel and DraftKings line totals plus consensus averages; no awards, no odds."
+
+[[outputs]]
+id = "dBHGx_w8ampTHGuXIHUsV"
+uri = "file://data-imports/bettingpros_season_props_2026.csv"
+type = "table"
+title = "BettingPros 2026 Season Props — Import Dataset"
+description = "1,050 normalized rows (Player+Sportsbook+Market+Side) of 2026 NFL season-long player props from BettingPros, ready for player_prop_lines import."
+
+[[outputs]]
+id = "t503ert0fXlAPEN6FHiOG"
+uri = "file://data-imports/bettingpros_unmatched_2026.csv"
+type = "table"
+title = "BettingPros Unmatched Players Report"
+description = "Players found on BettingPros that don't exist in the DraftIQu canonical pool (2 players, 4 rows)."

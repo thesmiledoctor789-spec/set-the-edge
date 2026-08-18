@@ -1,0 +1,493 @@
+We are beginning the first milestone of the final Vegas Value build plan:
+
+1. Season-long spreadsheet ingestion
+2. Weekly SportsGameOdds tab
+3. Sportsbook discrepancy engine
+4. Parlay builder
+5. UI polish / mobile / loading / empty states
+6. Final regression testing
+7. Publish
+
+ONLY BUILD MILESTONE #1 IN THIS PROMPT.
+
+Do not begin the weekly tab, discrepancy engine, parlay builder, or broad UI redesign yet.
+
+==================================================
+GOAL
+==================================================
+
+I have attached:
+
+DraftIQu_Vegas_Value_Season_Props_Template.xlsx
+
+This workbook contains manually collected 2026 NFL season-long player prop data from:
+
+- BetMGM
+- DraftKings
+- bet365
+- FanDuel
+
+This is our temporary production source for season-long sportsbook data until the APIs begin exposing the required season-long markets.
+
+The workbook is NOT a new projection methodology.
+
+It is simply another source of sportsbook market data that must feed the existing Vegas Value pipeline.
+
+==================================================
+WORKBOOK STRUCTURE
+==================================================
+
+The workbook contains:
+
+- Instructions
+- BetMGM
+- DraftKings
+- bet365
+- FanDuel
+
+Each sportsbook tab uses normalized rows:
+
+Player
+Team
+Position
+Sportsbook
+Market
+Line
+Odds
+Season
+Market Scope
+Source Timestamp
+Notes
+
+One row represents one:
+
+Player + Sportsbook + Market
+
+Do NOT reshape this into one row per player with dozens of stat columns.
+
+The normalized structure is intentional and should map directly into the existing player_prop_lines architecture.
+
+==================================================
+STEP 1 — INSPECT THE WORKBOOK
+==================================================
+
+Before modifying the application:
+
+Read and validate the entire workbook.
+
+Report:
+
+- Number of rows per sportsbook
+- Number of unique players
+- Number of markets
+- Number of duplicate rows
+- Number of missing players
+- Number of missing teams
+- Number of missing positions
+- Number of invalid/missing lines
+- Number of invalid/missing odds
+- Any unexpected market names
+- Any player names that cannot be matched to the canonical DraftIQu player pool
+
+Do not silently discard invalid rows.
+
+==================================================
+STEP 2 — MARKET NORMALIZATION
+==================================================
+
+Map sportsbook market names to the existing normalized internal market IDs.
+
+At minimum support:
+
+Passing Yards
+Passing TDs
+Interceptions
+Rushing Yards
+Rushing TDs
+Receptions
+Receiving Yards
+Receiving TDs
+
+Also preserve any additional relevant fantasy markets found in the workbook.
+
+Do not assume a sportsbook's wording is identical to another sportsbook.
+
+For example, normalize variations such as:
+
+"Pass Yards"
+"Passing Yards"
+"Passing Yards O/U"
+
+into the same internal market.
+
+Do not hard-code player-specific logic.
+
+==================================================
+STEP 3 — PLAYER MATCHING
+==================================================
+
+Match workbook players against the canonical DraftIQu player pool.
+
+Prefer:
+
+Player + Team + Position
+
+Use normalized name matching as necessary.
+
+Handle:
+
+- apostrophes
+- periods
+- suffixes
+- abbreviations
+- capitalization
+- sportsbook naming differences
+
+If a player cannot be matched:
+
+DO NOT silently discard them.
+
+Store/log them in the existing unmatched-player diagnostics.
+
+Show:
+
+Workbook Player
+Team
+Position
+Sportsbook
+Market
+
+so the issue can be corrected manually.
+
+==================================================
+STEP 4 — INGEST INTO EXISTING MARKET DATA LAYER
+==================================================
+
+Import the workbook through the existing player-prop data architecture.
+
+Do NOT create a separate workbook-specific projection system.
+
+The flow should remain:
+
+Sportsbook Data
+
+↓
+
+player_prop_lines
+
+↓
+
+Consensus
+
+↓
+
+Vegas Stat Projection
+
+↓
+
+Fantasy Points
+
+↓
+
+Vegas Rank
+
+↓
+
+Platform ADP Comparison
+
+↓
+
+Vegas Value
+
+↓
+
+Vegas Draft Profile
+
+The workbook is simply the current sportsbook data source.
+
+==================================================
+STEP 5 — SOURCE PRECEDENCE
+==================================================
+
+For season-long player props, use this source priority:
+
+1. Live sportsbook data from SportsGameOdds, when the provider eventually supplies the required season-long market
+
+2. Manual sportsbook workbook data
+
+3. Existing lower-priority fallback data
+
+Live sportsbook data should supersede workbook data for the same:
+
+Player
++
+Sportsbook
++
+Market
++
+Season
+
+Do NOT blend the two sources.
+
+For example:
+
+If DraftKings live data eventually provides:
+
+Ja'Marr Chase receiving yards = 1,275.5
+
+and the workbook contains:
+
+Ja'Marr Chase receiving yards = 1,250.5
+
+the live DraftKings market should replace the workbook value.
+
+The workbook should remain available for markets/books that still lack live data.
+
+==================================================
+STEP 6 — PRESERVE SOURCE METADATA
+==================================================
+
+Every imported row should retain:
+
+Sportsbook
+Source
+Source Timestamp
+Season
+Market
+Line
+Odds
+
+The UI must be able to determine whether a displayed line came from:
+
+Live SportsGameOdds
+
+or
+
+Manual Workbook
+
+Do not label workbook data as "live."
+
+==================================================
+STEP 7 — CONSENSUS
+==================================================
+
+Use the existing consensus methodology.
+
+For each player + market:
+
+BetMGM
+DraftKings
+bet365
+FanDuel
+
+↓
+
+Available sportsbook lines
+
+↓
+
+Consensus
+
+Do not treat unavailable books as zero.
+
+Do not manufacture a consensus when no valid sportsbook line exists.
+
+Preserve the number of books contributing to consensus.
+
+==================================================
+STEP 8 — VEGAS PROJECTIONS
+==================================================
+
+Do NOT modify the existing Vegas projection methodology.
+
+Continue using:
+
+Vegas market if available
+
+↓
+
+Platform projection fallback if unavailable
+
+This remains STAT-LEVEL.
+
+Example:
+
+Receiving Yards = Vegas
+
+Receptions = Vegas
+
+Receiving TDs = Platform fallback
+
+Do not discard the player because one market is missing.
+
+Do not zero-fill missing stats.
+
+==================================================
+STEP 9 — VEGAS RANKING
+==================================================
+
+Do NOT modify the corrected Vegas Rank implementation.
+
+Vegas Rank remains:
+
+Vegas fantasy points descending
+
+No:
+
+- ADP
+- Scarcity
+- VOR
+- User rankings
+- Draft Profile logic
+
+should influence the displayed Vegas Projection Rank.
+
+The separate Draft Value/VOR methodology remains intact for the premium Draft Profile.
+
+==================================================
+STEP 10 — SEASON-LONG UI
+==================================================
+
+The existing Season Long Vegas Value interface should now use the imported workbook data.
+
+Remove any indication that the data is fabricated/sample data.
+
+Instead clearly identify the source.
+
+For example:
+
+"Manual sportsbook data"
+
+or:
+
+"Updated from workbook"
+
+The exact wording can follow the existing design.
+
+Do not imply the lines are automatically refreshed.
+
+==================================================
+STEP 11 — SPORTSBOOK STATUS
+==================================================
+
+The existing sportsbook status strip should accurately reflect the current state.
+
+For now:
+
+BetMGM → Manual workbook
+DraftKings → Manual workbook
+bet365 → Manual workbook
+FanDuel → Manual workbook
+
+If SportsGameOdds eventually provides live season-long data for a book:
+
+that book should automatically switch to:
+
+Live
+
+while other unavailable books can continue using workbook data.
+
+==================================================
+STEP 12 — UPDATE WORKBOOK SUPPORT
+==================================================
+
+Create/reuse an admin-only mechanism to upload a replacement workbook.
+
+The next time I manually collect updated sportsbook lines, I should be able to upload a new workbook and replace/update the season-long dataset without requiring code changes.
+
+The upload process should:
+
+- Validate the workbook structure
+- Preview row counts
+- Show unmatched players
+- Show invalid markets
+- Show duplicates
+- Show sportsbook counts
+- Require confirmation before replacing/updating data
+
+Do NOT make this user-facing.
+
+==================================================
+STEP 13 — DO NOT TOUCH WEEKLY BETTING YET
+==================================================
+
+Do NOT build:
+
+- Weekly tab
+- Week 1 interface
+- Live game board
+- ML/spread/O/U interface
+- Weekly player props
+- Discrepancy tab
+- Parlay builder
+
+Those are separate milestones.
+
+The existing SportsGameOdds integration for future weekly markets should remain intact.
+
+==================================================
+STEP 14 — TESTING
+==================================================
+
+Add tests for:
+
+1. Workbook parsing
+2. Four sportsbook tabs
+3. Normalized market mapping
+4. Player matching
+5. Unmatched players
+6. Duplicate detection
+7. Invalid rows
+8. Source timestamps
+9. Sportsbook-specific storage
+10. Consensus
+11. Live > workbook source precedence
+12. Workbook fallback
+13. Stat-level platform fallback
+14. Vegas fantasy points
+15. Vegas projection ranking
+16. Existing Vegas vs ADP comparison
+17. Existing Vegas Draft Profile
+18. Workbook replacement/upload
+19. Existing SportsGameOdds integration remains functional
+
+Run the full relevant test suite.
+
+==================================================
+IMPORTANT ARCHITECTURE REQUIREMENT
+==================================================
+
+Do NOT create a new database structure just for the workbook.
+
+Use the existing player_prop_lines / market data architecture.
+
+Do NOT duplicate:
+
+- Vegas projection logic
+- Fantasy scoring logic
+- Vegas ranking logic
+- ADP comparison logic
+- Draft Profile logic
+
+The workbook should simply populate the existing sportsbook market layer.
+
+==================================================
+FINAL REPORT
+==================================================
+
+When complete, report:
+
+1. Number of rows imported per sportsbook
+2. Number of unique players
+3. Number of markets
+4. Number of unmatched players
+5. Number of invalid rows
+6. Number of duplicates
+7. How market normalization works
+8. How player matching works
+9. Source precedence
+10. Confirmation that Vegas projection/ranking methodology was unchanged
+11. Tests passing
+12. Confirmation that weekly SportsGameOdds functionality was not modified
+
+Do not begin milestone #2 yet.
