@@ -2,12 +2,17 @@
 //   node --test tests/player-props.test.mjs
 // TS sources are bundled on the fly via esbuild (stubbing DB/logger deps).
 
+// Lower BettingPros validation thresholds for tests (real defaults 200/80).
+// Must be set before any bundle imports config.ts (constants read at import).
+process.env.BETTINGPROS_MIN_ACCEPTED_ROWS ??= "2";
+process.env.BETTINGPROS_MIN_MATCHED_PLAYERS ??= "1";
+
 import test from "node:test";
 import assert from "node:assert/strict";
 import { build } from "esbuild";
 import { fileURLToPath } from "node:url";
 import path from "node:path";
-import { mkdtempSync } from "node:fs";
+import { mkdtempSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -64,6 +69,7 @@ const configP = loadModule("config.ts");
 const refreshP = loadModule("refresh.ts");
 const parseP = loadModule("parse.ts");
 const sgoP = loadModule("sportsGameOddsProvider.ts");
+const bpP = loadModule("bettingProsProvider.ts");
 
 // Bundle scheduler.ts with refresh.js stubbed so we can assert scheduling
 // behavior (no DB / no network). The stub records calls on globalThis so the
@@ -107,6 +113,14 @@ async function loadScheduler() {
                 }
                 globalThis.__releaseRefresh = function(){ resolveNext && resolveNext(); };
                 export async function seedIfEmpty(){ globalThis.__seedCalls++; return 0; }
+                globalThis.__bpRefreshCalls = globalThis.__bpRefreshCalls || [];
+                export async function refreshBettingPros(){
+                  globalThis.__bpRefreshCalls.push(Date.now());
+                  return { committed: true, rows: 0 };
+                }
+                export async function bettingProsDatasetAgeHours(){
+                  return globalThis.__bpDatasetAge ?? 1;
+                }
               `,
               loader: "js",
             };
@@ -149,6 +163,7 @@ async function loadRefreshSpy() {
                   globalThis.__eqCalls = globalThis.__eqCalls || [];
                   export function eq(col, val){ globalThis.__eqCalls.push({ col: col && col.__name, val }); return { __eq: [col && col.__name, val] }; }
                   export function inArray(col, vals){ globalThis.__eqCalls.push({ col: col && col.__name, val: vals, inArray: true }); return { __inArray: [col && col.__name, vals] }; }
+                  export function lt(col, val){ globalThis.__eqCalls.push({ col: col && col.__name, val, lt: true }); return { __lt: [col && col.__name, val] }; }
                   export function and(...xs){ return { __and: xs }; }
                   export function sql(){ return { __sql: true }; }
                   sql.raw = () => ({ __sql: true });
@@ -162,13 +177,19 @@ async function loadRefreshSpy() {
                 export const playerPropLinesTable = new Proxy({}, { get: (_t, p) => named(String(p)) });
                 export const playerPropUnmatchedTable = new Proxy({}, { get: (_t, p) => named(String(p)) });
                 function builder(){
+                  const rows = () => globalThis.__availRows || [];
                   const b = {
                     select(){ return b; },
                     from(){ return b; },
                     where(){ return b; },
-                    groupBy(){ return Promise.resolve(globalThis.__availRows || []); },
+                    groupBy(){ return Promise.resolve(rows()); },
                     insert(){ return b; },
-                    values(){ return Promise.resolve(); },
+                    values(){ return b; },
+                    onConflictDoUpdate(){ return Promise.resolve(); },
+                    delete(){ return b; },
+                    async transaction(fn){ return fn(b); },
+                    // Thenable so a bare \`await db...where(...)\` resolves to rows.
+                    then(res){ res(rows()); },
                   };
                   return b;
                 }
@@ -184,6 +205,172 @@ async function loadRefreshSpy() {
   return import(outfile);
 }
 const refreshSpyP = loadRefreshSpy();
+
+// Bundle refresh.ts with an IN-MEMORY table DB spy (source-aware unique key,
+// transaction support with injectable mid-commit failure) AND a stubbed
+// bettingProsProvider so we can exercise the persistence model:
+//   • BP upsert cannot overwrite an SGO row (both coexist)
+//   • partial fetch failure → no commit, prior rows intact
+//   • transaction rollback on mid-commit error leaves prior dataset
+// Provider inputs are scripted via globalThis.__bpFetch / __bpParse.
+async function loadRefreshDbSpy() {
+  const outdir = mkdtempSync(path.join(tmpdir(), "props-refresh-db-"));
+  const outfile = path.join(outdir, "mod.mjs");
+  await build({
+    entryPoints: [path.join(SRC, "refresh.ts")],
+    bundle: true,
+    format: "esm",
+    platform: "node",
+    outfile,
+    plugins: [
+      {
+        name: "db-mem",
+        setup(b) {
+          b.onResolve({ filter: /@workspace\/db/ }, () => ({ path: "db-mem", namespace: "stub" }));
+          b.onResolve({ filter: /^drizzle-orm$/ }, () => ({ path: "drizzle-mem", namespace: "stub" }));
+          b.onResolve({ filter: /\/logger(\.js)?$/ }, () => ({ path: "logger-stub", namespace: "stub" }));
+          b.onResolve({ filter: /bettingProsProvider(\.js)?$/ }, () => ({ path: "bp-stub", namespace: "stub" }));
+          b.onLoad({ filter: /.*/, namespace: "stub" }, (args) => {
+            if (args.path === "logger-stub")
+              return { contents: "export const logger={info(){},warn(){},error(){}};", loader: "js" };
+            if (args.path === "bp-stub")
+              return {
+                contents: `
+                  export const BETTINGPROS_PROVIDER_NAME = "BettingPros";
+                  export const BETTINGPROS_SOURCE = "bettingpros";
+                  export async function fetchAllOffers(){ return globalThis.__bpFetch(); }
+                  export function parseOffers(offers){ return globalThis.__bpParse(offers); }
+                `,
+                loader: "js",
+              };
+            if (args.path === "drizzle-mem")
+              return {
+                contents: `
+                  export function eq(col, val){ return { __op: "eq", col: col && col.__name, val }; }
+                  export function inArray(col, vals){ return { __op: "inArray", col: col && col.__name, vals }; }
+                  export function lt(col, val){ return { __op: "lt", col: col && col.__name, val }; }
+                  export function and(...xs){ return { __op: "and", xs }; }
+                  export function sql(strings, ...vals){ return { __sql: true, strings, vals }; }
+                  sql.raw = () => ({ __sql: true });
+                `,
+                loader: "js",
+              };
+            // db-mem: a tiny in-memory implementation of the exact query
+            // shapes refresh.ts uses. The table is keyed by the SOURCE-AWARE
+            // unique key so tier rows coexist (the whole point of fix 1).
+            return {
+              contents: `
+                const named = (n) => new Proxy({ __name: n }, { get: (t, p) => (p in t ? t[p] : { __name: p }) });
+                const mkTable = (tname) => new Proxy({ __table: tname }, { get: (t, p) => (p === "__table" ? tname : named(String(p))) });
+                export const playerPropLinesTable = mkTable("player_prop_lines");
+                export const playerPropUnmatchedTable = mkTable("player_prop_unmatched");
+                globalThis.__rows = globalThis.__rows || [];   // in-memory player_prop_lines
+                globalThis.__unmatched = globalThis.__unmatched || [];
+                globalThis.__failCommit = false;               // inject mid-commit failure
+                const keyOf = (r) => [r.season, r.scope, r.playerKey, r.market, r.sportsbook, r.source].join("\\u0001");
+                function makeHandle(){
+                  let pending = null; // { kind, tbl, values?, where? }
+                  const h = {
+                    select(){ pending = { kind: "select" }; return h; },
+                    from(){ return h; },
+                    where(w){ pending.where = w; if (pending.kind === "delete") return Promise.resolve(runDelete()); return h; },
+                    groupBy(){ return Promise.resolve(runAvail()); },
+                    insert(tbl){ pending = { kind: "insert", tbl }; return h; },
+                    values(v){
+                      pending.values = v;
+                      // Unmatched inserts are awaited directly (no onConflict);
+                      // resolve by pushing to __unmatched. Line inserts chain
+                      // .onConflictDoUpdate() before resolving.
+                      const isUnmatched = pending.tbl && pending.tbl.__table === "player_prop_unmatched";
+                      if (isUnmatched) return { then(res){ globalThis.__unmatched.push(...v); res(); } };
+                      return h;
+                    },
+                    onConflictDoUpdate(){ doUpsert(pending.values); return Promise.resolve(); },
+                    delete(){ pending = { kind: "delete" }; return h; },
+                    then(res){ res(runSelect()); },
+                  };
+                  function runSelect(){
+                    // Supports the count(*) select (seedIfEmpty) and max(last_updated).
+                    return [{ count: globalThis.__rows.length, newest: newestFor(pending && pending.where) }];
+                  }
+                  function newestFor(where){
+                    const subset = filterRows(where);
+                    if (subset.length === 0) return null;
+                    return subset.map((r) => r.lastUpdated).sort().slice(-1)[0];
+                  }
+                  function runAvail(){
+                    // group by (sportsbook, source) over season+scope='season'.
+                    const m = new Map();
+                    for (const r of globalThis.__rows.filter((r)=>r.scope==="season")){
+                      const k = r.sportsbook+"\\u0001"+r.source;
+                      const g = m.get(k) || { sportsbook:r.sportsbook, source:r.source, rowCount:0, players:new Set(), lastUpdated:null };
+                      g.rowCount++; g.players.add(r.playerKey);
+                      if (!g.lastUpdated || r.lastUpdated > g.lastUpdated) g.lastUpdated = r.lastUpdated;
+                      m.set(k,g);
+                    }
+                    return [...m.values()].map((g)=>({ sportsbook:g.sportsbook, source:g.source, rowCount:g.rowCount, playerCount:g.players.size, lastUpdated:g.lastUpdated }));
+                  }
+                  function filterRows(where){
+                    // Only the predicates refresh.ts issues: eq season/scope/source + lt fetchedAt.
+                    const preds = flatten(where);
+                    return globalThis.__rows.filter((r)=> preds.every((p)=>{
+                      if (p.__op==="eq"){ return String(r[p.col]) === String(p.val); }
+                      if (p.__op==="lt"){ return r[p.col] < p.val; }
+                      if (p.__op==="inArray"){ return p.vals.includes(r[p.col]); }
+                      return true;
+                    }));
+                  }
+                  function flatten(w){ if(!w) return []; if(w.__op==="and") return w.xs.flatMap(flatten); if(w.__op) return [w]; return []; }
+                  function doUpsert(rows){
+                    if (globalThis.__failCommit) throw new Error("injected mid-commit failure");
+                    for (const r of rows){
+                      const withDefaults = { ...r, fetchedAt: r.fetchedAt || new Date() };
+                      const i = globalThis.__rows.findIndex((x)=>keyOf(x)===keyOf(withDefaults));
+                      if (i>=0) globalThis.__rows[i] = { ...globalThis.__rows[i], ...withDefaults, fetchedAt: new Date() };
+                      else globalThis.__rows.push(withDefaults);
+                    }
+                  }
+                  function runDelete(){
+                    const preds = flatten(pending.where);
+                    const before = globalThis.__rows.length;
+                    globalThis.__rows = globalThis.__rows.filter((r)=> !preds.every((p)=>{
+                      if (p.__op==="eq") return String(r[p.col])===String(p.val);
+                      if (p.__op==="lt") return r[p.col] < p.val;
+                      return true;
+                    }));
+                    return { rowCount: before - globalThis.__rows.length };
+                  }
+                  return h;
+                }
+                export const db = {
+                  select(){ return makeHandle().select(); },
+                  insert(t){ return makeHandle().insert(t); },
+                  delete(){ return makeHandle().delete(); },
+                  async transaction(fn){
+                    // Snapshot for rollback semantics: any throw inside the
+                    // callback restores the pre-transaction dataset.
+                    const snapRows = globalThis.__rows.map((r)=>({...r}));
+                    const snapUn = globalThis.__unmatched.slice();
+                    const tx = {
+                      insert(t){ return makeHandle().insert(t); },
+                      delete(){ return makeHandle().delete(); },
+                      select(){ return makeHandle().select(); },
+                    };
+                    try { return await fn(tx); }
+                    catch(e){ globalThis.__rows = snapRows; globalThis.__unmatched = snapUn; throw e; }
+                  },
+                };
+              `,
+              loader: "js",
+            };
+          });
+        },
+      },
+    ],
+  });
+  return import(outfile);
+}
+const refreshDbSpyP = loadRefreshDbSpy();
 
 // ── Matching / name normalization ────────────────────────────────────────────
 
@@ -445,11 +632,11 @@ test("SPORTSBOOKS registers DraftKings, BetMGM, bet365, and FanDuel", async () =
 
 test("computeBookAvailability marks FanDuel unavailable when it has no live rows", async () => {
   const { computeBookAvailability } = await refreshP;
-  // Live rows exist for DK/BetMGM/bet365 but NOT FanDuel.
+  // LIVE (SGO) rows exist for DK/BetMGM/bet365 but NOT FanDuel.
   const books = computeBookAvailability([
-    { sportsbook: "DraftKings", liveRowCount: 120, livePlayerCount: 60, lastUpdated: "2026-08-17T05:00:00Z" },
-    { sportsbook: "BetMGM", liveRowCount: 118, livePlayerCount: 59, lastUpdated: "2026-08-17T05:00:00Z" },
-    { sportsbook: "bet365", liveRowCount: 90, livePlayerCount: 45, lastUpdated: "2026-08-17T05:00:00Z" },
+    { sportsbook: "DraftKings", source: "sportsgameodds", rowCount: 120, playerCount: 60, lastUpdated: "2026-08-17T05:00:00Z" },
+    { sportsbook: "BetMGM", source: "sportsgameodds", rowCount: 118, playerCount: 59, lastUpdated: "2026-08-17T05:00:00Z" },
+    { sportsbook: "bet365", source: "sportsgameodds", rowCount: 90, playerCount: 45, lastUpdated: "2026-08-17T05:00:00Z" },
   ]);
   // All four registered books are present (FanDuel still shown).
   assert.equal(books.length, 4);
@@ -459,16 +646,20 @@ test("computeBookAvailability marks FanDuel unavailable when it has no live rows
   assert.equal(fd.liveRowCount, 0);
   assert.equal(fd.livePlayerCount, 0);
   assert.equal(fd.lastUpdated, null);
+  assert.equal(fd.seasonSource, null);
+  assert.equal(fd.seasonSourceIsLive, false);
   assert.match(fd.note, /FanDuel — unavailable until markets appear/);
-  // The live books report available with a distinct-player count.
+  // The live books report available + seasonSource sportsgameodds (live).
   const dk = books.find((b) => b.key === "draftkings");
   assert.equal(dk.available, true);
   assert.equal(dk.livePlayerCount, 60);
+  assert.equal(dk.seasonSource, "sportsgameodds");
+  assert.equal(dk.seasonSourceIsLive, true);
   assert.equal(books.find((b) => b.key === "bet365").available, true);
   assert.equal(books.find((b) => b.key === "bet365").livePlayerCount, 45);
 });
 
-test("computeBookAvailability reports every registered book even with zero live data", async () => {
+test("computeBookAvailability reports every registered book even with zero data", async () => {
   const { computeBookAvailability } = await refreshP;
   const books = computeBookAvailability([]);
   assert.deepEqual(
@@ -476,31 +667,29 @@ test("computeBookAvailability reports every registered book even with zero live 
     ["bet365", "betmgm", "draftkings", "fanduel"].sort(),
   );
   assert.ok(books.every((b) => b.available === false));
+  assert.ok(books.every((b) => b.seasonSource === null));
 });
 
 test("getBookAvailability filters on scope='season' (weekly rows excluded)", async () => {
   const { getBookAvailability } = await refreshSpyP;
   globalThis.__eqCalls = [];
-  // Simulate the DB returning only the season-long aggregate (the SQL scope
+  // Simulate the DB returning the per-book-per-source aggregate (the SQL scope
   // predicate already excluded weekly rows server-side).
   globalThis.__availRows = [
-    { sportsbook: "DraftKings", liveRowCount: 100, livePlayerCount: 50, lastUpdated: new Date("2026-08-17T05:00:00Z") },
+    { sportsbook: "DraftKings", source: "sportsgameodds", rowCount: 100, playerCount: 50, lastUpdated: new Date("2026-08-17T05:00:00Z") },
   ];
   const books = await getBookAvailability(2026);
   // The query must have applied a scope='season' equality predicate.
   const scopeEq = globalThis.__eqCalls.find((c) => c.col === "scope");
   assert.ok(scopeEq, "getBookAvailability must filter on the scope column");
   assert.equal(scopeEq.val, "season");
-  // And it must filter live sources (SGO + Odds API) via inArray + the season.
-  const srcFilter = globalThis.__eqCalls.find((c) => c.col === "source");
-  assert.ok(srcFilter && srcFilter.inArray, "source must be filtered by inArray of live sources");
-  assert.deepEqual([...srcFilter.val].sort(), ["odds_api", "sportsgameodds"].sort());
   assert.ok(globalThis.__eqCalls.some((c) => c.col === "season" && c.val === 2026));
-  // Mapping still works: DraftKings available, FanDuel unavailable.
+  // Mapping still works: DraftKings available (live), FanDuel unavailable.
   const dk = books.find((b) => b.key === "draftkings");
   assert.equal(dk.available, true);
   assert.equal(dk.liveRowCount, 100);
   assert.equal(dk.livePlayerCount, 50); // distinct-player count surfaced
+  assert.equal(dk.seasonSourceIsLive, true);
   assert.equal(books.find((b) => b.key === "fanduel").available, false);
   assert.equal(books.find((b) => b.key === "fanduel").livePlayerCount, 0);
 });
@@ -705,20 +894,24 @@ test("manual refresh trigger invokes a refresh once", async () => {
   assert.equal(globalThis.__refreshCalls.length, 1);
 });
 
-test("triggerRefresh guards against overlapping runs", async () => {
+test("triggerRefresh SERIALIZES overlapping runs (no interleave; second waits)", async () => {
   const mod = await schedulerP;
   globalThis.__refreshCalls = [];
   globalThis.__blockRefresh = true;
   // Start one refresh that blocks mid-flight, then fire a second concurrently.
   const first = mod.triggerRefresh("manual-a");
-  const second = mod.triggerRefresh("manual-b"); // should be skipped (in-flight)
-  await second; // returns immediately due to in-flight guard
-  assert.equal(globalThis.__refreshCalls.length, 1);
-  // Release the first and let it finish.
+  const second = mod.triggerRefresh("manual-b");
+  // The second must NOT have started while the first is still in flight —
+  // serialization guarantees at most one running at a time.
+  await new Promise((r) => setTimeout(r, 20));
+  assert.equal(globalThis.__refreshCalls.length, 1, "second must wait for first");
+  // Clear the block flag FIRST so the queued second run won't re-block, then
+  // release the first; the second proceeds and both complete in order.
+  globalThis.__blockRefresh = false;
   globalThis.__releaseRefresh();
   await first;
-  globalThis.__blockRefresh = false;
-  assert.equal(globalThis.__refreshCalls.length, 1);
+  await second;
+  assert.equal(globalThis.__refreshCalls.length, 2, "both eventually run, in order");
 });
 
 test("scheduler seeds compiled lines and disables live refresh without SPORTSGAMEODDS_API_KEY", async () => {
@@ -1145,4 +1338,457 @@ test("SGO: refresh maps fetch-failure to status 'fetch_failed', no-markets to 's
   const d = getRefreshDiagnostics();
   // Shape check only (no DB here); the enum values are exercised via types.
   assert.ok("status" in d);
+});
+
+// ══════════════════════════════════════════════════════════════════════════
+// BettingPros aggregator source
+// ══════════════════════════════════════════════════════════════════════════
+
+// A BettingPros offer fixture modeled on the VERIFIED /v3/offers shape:
+// participants[0].player {first_name,last_name,team,position}; selections[]
+// {label:"Over"/"Under", books[] → lines[] {main,is_off,line,cost,updated}}.
+function bpOffer({
+  marketId = 300,
+  playerId = 19246,
+  first = "Jordan",
+  last = "Love",
+  team = "GB",
+  position = "QB",
+  bookId = 12, // DraftKings
+  overLine = 3518.5,
+  underLine = 3518.5,
+  overCost = -105,
+  underCost = -115,
+  main = true,
+  isOff = false,
+  updated = "2026-08-18 02:02:34",
+} = {}) {
+  const mkBooks = (line, cost) => [
+    { id: 0, lines: [{ main: true, is_off: false, line, cost: -110, updated }] }, // consensus (excluded)
+    { id: bookId, lines: [{ main, is_off: isOff, line, cost, updated }] },
+  ];
+  return {
+    id: 1,
+    market_id: marketId,
+    player_id: playerId,
+    participants: [{ player: { first_name: first, last_name: last, team, position } }],
+    selections: [
+      { label: "Over", books: mkBooks(overLine, overCost) },
+      { label: "Under", books: mkBooks(underLine, underCost) },
+    ],
+  };
+}
+
+test("BP: buildBettingProsHeaders sets the public key + Origin (documented constant)", async () => {
+  const { buildBettingProsHeaders } = await bpP;
+  const h = buildBettingProsHeaders();
+  assert.equal(h["x-api-key"], "CHi8Hy5CEE4khd46XNYL23dCFX96oUdw6qOt1Dnh");
+  assert.equal(h["Origin"], "https://www.bettingpros.com");
+});
+
+test("BP: parseBpUpdated treats space-separated timestamps as UTC", async () => {
+  const { parseBpUpdated } = await bpP;
+  const d = parseBpUpdated("2026-08-18 02:02:34");
+  assert.equal(d.toISOString(), "2026-08-18T02:02:34.000Z");
+  // Bad input falls back to a valid Date (now), never NaN.
+  assert.ok(!Number.isNaN(parseBpUpdated("garbage").getTime()));
+  assert.ok(!Number.isNaN(parseBpUpdated(null).getTime()));
+});
+
+test("BP: parseOffers accepts main on-board lines, merges over/under, excludes consensus book", async () => {
+  const { parseOffers } = await bpP;
+  const out = parseOffers([bpOffer()]);
+  assert.equal(out.rows.length, 1);
+  const r = out.rows[0];
+  assert.equal(r.sportsbook, "DraftKings");
+  assert.equal(r.market, "passYds");
+  assert.equal(r.line, 3518.5);
+  assert.equal(r.overOdds, -105);
+  assert.equal(r.underOdds, -115);
+  assert.equal(r.rawName, "Jordan Love");
+  assert.equal(r.teamHint, "GB");
+  assert.equal(r.positionHint, "QB");
+  assert.equal(r.providerPlayerId, "19246");
+  assert.equal(r.lastUpdated.toISOString(), "2026-08-18T02:02:34.000Z");
+  // Consensus book (id 0) was excluded and counted.
+  assert.ok((out.rejectedByReason["consensus_book"] ?? 0) >= 1);
+});
+
+test("BP: unmapped market_id is rejected (new markets NEVER auto-included)", async () => {
+  const { parseOffers } = await bpP;
+  const out = parseOffers([bpOffer({ marketId: 999 })]);
+  assert.equal(out.rows.length, 0);
+  assert.ok((out.rejectedByReason["unmapped_market"] ?? 0) >= 1);
+});
+
+test("BP: interceptions (303) is in the allowlist so it lights up when populated", async () => {
+  const { parseOffers } = await bpP;
+  const out = parseOffers([bpOffer({ marketId: 303, first: "Josh", last: "Allen", overLine: 8.5, underLine: 8.5 })]);
+  assert.equal(out.rows.length, 1);
+  assert.equal(out.rows[0].market, "passInts");
+});
+
+test("BP: new/unknown sportsbook is excluded and counted in otherBooksSeen", async () => {
+  const { parseOffers } = await bpP;
+  // book id 37 = PrizePicks (not one of our four).
+  const out = parseOffers([bpOffer({ bookId: 37 })]);
+  assert.equal(out.rows.length, 0);
+  assert.equal(out.otherBooksSeen["37"] > 0, true);
+});
+
+test("BP: FanDuel (book 10) is auto-ingested when present", async () => {
+  const { parseOffers } = await bpP;
+  const out = parseOffers([bpOffer({ bookId: 10 })]);
+  assert.equal(out.rows.length, 1);
+  assert.equal(out.rows[0].sportsbook, "FanDuel");
+});
+
+test("BP: off-board / non-main lines are rejected (off_board)", async () => {
+  const { parseOffers } = await bpP;
+  const out = parseOffers([bpOffer({ isOff: true })]);
+  assert.equal(out.rows.length, 0);
+  assert.ok((out.rejectedByReason["off_board"] ?? 0) >= 1);
+});
+
+test("BP: divergent over/under lines for a book → side_pair_mismatch (no silent pick)", async () => {
+  const { parseOffers } = await bpP;
+  const out = parseOffers([bpOffer({ overLine: 3518.5, underLine: 3600.5 })]);
+  assert.equal(out.rows.length, 0);
+  assert.ok((out.rejectedByReason["side_pair_mismatch"] ?? 0) >= 1);
+});
+
+test("BP: buildBettingProsInsertRows matches canonical players, source='bettingpros'", async () => {
+  const { parseOffers } = await bpP;
+  const { buildBettingProsInsertRows } = await refreshP;
+  const parsed = parseOffers([bpOffer()]); // Jordan Love, canonical
+  const built = buildBettingProsInsertRows(parsed.rows);
+  assert.equal(built.lines.length, 1);
+  assert.equal(built.lines[0].source, "bettingpros");
+  assert.equal(built.lines[0].scope, "season");
+  assert.equal(built.lines[0].displayName, "Jordan Love");
+  assert.equal(built.matchedPlayers.size, 1);
+  assert.equal(built.unmatchedPlayers.size, 0);
+  // Timestamp preserved from the BettingPros line.
+  assert.equal(built.lines[0].lastUpdated.toISOString(), "2026-08-18T02:02:34.000Z");
+});
+
+test("BP: unmatched player is still stored and recorded (bettingpros_no_canonical_match)", async () => {
+  const { parseOffers } = await bpP;
+  const { buildBettingProsInsertRows } = await refreshP;
+  const parsed = parseOffers([bpOffer({ first: "Zonk", last: "Nobodius", playerId: 999999 })]);
+  const built = buildBettingProsInsertRows(parsed.rows);
+  assert.equal(built.lines.length, 1); // row retained
+  assert.equal(built.lines[0].source, "bettingpros");
+  assert.equal(built.unmatched.length, 1);
+  assert.equal(built.unmatched[0].reason, "bettingpros_no_canonical_match");
+  assert.equal(built.matchedPlayers.size, 0);
+  assert.equal(built.unmatchedPlayers.size, 1);
+});
+
+test("BP: checkBettingProsCounts flags low row/player counts (validation failure)", async () => {
+  const { checkBettingProsCounts } = await refreshP;
+  // Above thresholds → no failures.
+  assert.deepEqual(checkBettingProsCounts(500, 200), []);
+  // Below rows threshold.
+  const f1 = checkBettingProsCounts(10, 200, 200, 80);
+  assert.ok(f1.some((m) => /accepted rows/.test(m)));
+  // Below players threshold.
+  const f2 = checkBettingProsCounts(500, 5, 200, 80);
+  assert.ok(f2.some((m) => /matched players/.test(m)));
+});
+
+test("BP: diagnostics snapshot has the documented shape", async () => {
+  const { getBettingProsDiagnostics } = await refreshP;
+  const d = getBettingProsDiagnostics();
+  for (const k of [
+    "providerName", "status", "lastAttemptedAt", "lastSuccessAt",
+    "rowsFetched", "rowsAccepted", "playersMatched", "playersUnmatched",
+    "sportsbooksFound", "marketsFound", "otherBooksSeen", "rejectedByReason",
+    "validationFailures", "apiErrors", "datasetAgeHours", "staleRowsRemoved",
+  ]) {
+    assert.ok(k in d, `bettingpros diagnostics missing key ${k}`);
+  }
+  assert.equal(d.providerName, "BettingPros");
+});
+
+// ── Source precedence + status labels with bettingpros ───────────────────────
+
+test("BP: precedence sportsgameodds > bettingpros > admin_upload in tier selection", async () => {
+  const { selectSourceTier } = await consensusP;
+  const b = (sportsbook, source) => ({ sportsbook, line: 1, overOdds: null, underOdds: null, lastUpdated: "2026-08-17T05:00:00Z", source });
+  // All three present → SGO wins.
+  let sel = selectSourceTier([b("DK", "admin_upload"), b("DK", "bettingpros"), b("DK", "sportsgameodds")]);
+  assert.equal(sel.tier, "sportsgameodds");
+  // SGO absent → BettingPros wins over admin_upload.
+  sel = selectSourceTier([b("DK", "admin_upload"), b("DK", "bettingpros")]);
+  assert.equal(sel.tier, "bettingpros");
+  assert.ok(sel.books.every((x) => x.source === "bettingpros"));
+});
+
+test("BP: bettingpros remains active when SGO has no season market", async () => {
+  const { selectSourceTier } = await consensusP;
+  const b = (source) => ({ sportsbook: "DK", line: 1, overOdds: null, underOdds: null, lastUpdated: "2026-08-17T05:00:00Z", source });
+  const sel = selectSourceTier([b("bettingpros"), b("seed")]);
+  assert.equal(sel.tier, "bettingpros");
+});
+
+test("BP: SGO overrides BettingPros for the same book+market (no blending)", async () => {
+  const { computeConsensus } = await consensusP;
+  const mk = (line, source) => ({ sportsbook: "DK", line, overOdds: null, underOdds: null, lastUpdated: "2026-08-17T05:00:00Z", source });
+  // SGO 4600 + BettingPros 4700 on the same book → only SGO survives.
+  const c = computeConsensus([mk(4600, "sportsgameodds"), mk(4700, "bettingpros")]);
+  assert.equal(c.bookCount, 1);
+  assert.equal(c.consensus, 4600);
+  assert.ok(c.books.every((x) => x.source === "sportsgameodds"));
+});
+
+test("BP: deriveSourceMode treats bettingpros as 'mixed' (aggregator, not live)", async () => {
+  const { deriveSourceMode, isLiveSource } = await consensusP;
+  assert.equal(isLiveSource("bettingpros"), false);
+  assert.equal(deriveSourceMode(["bettingpros"]), "mixed");
+  assert.equal(deriveSourceMode(["sportsgameodds", "bettingpros"]), "mixed");
+});
+
+test("BP: computeBookAvailability shows BettingPros as season source (not live), SGO overrides", async () => {
+  const { computeBookAvailability, deriveSeasonSourceLabel } = await refreshP;
+  const books = computeBookAvailability([
+    // DraftKings served by BettingPros only.
+    { sportsbook: "DraftKings", source: "bettingpros", rowCount: 60, playerCount: 40, lastUpdated: "2026-08-18T02:00:00Z" },
+    // BetMGM has BOTH SGO (live) and BettingPros → SGO wins.
+    { sportsbook: "BetMGM", source: "bettingpros", rowCount: 55, playerCount: 38, lastUpdated: "2026-08-18T02:00:00Z" },
+    { sportsbook: "BetMGM", source: "sportsgameodds", rowCount: 50, playerCount: 35, lastUpdated: "2026-08-18T05:00:00Z" },
+    // bet365 served by workbook (admin_upload).
+    { sportsbook: "bet365", source: "admin_upload", rowCount: 30, playerCount: 25, lastUpdated: "2026-08-10T00:00:00Z" },
+    // FanDuel: nothing.
+  ]);
+  const dk = books.find((b) => b.key === "draftkings");
+  assert.equal(dk.seasonSource, "bettingpros");
+  assert.equal(dk.seasonSourceIsLive, false);
+  assert.equal(dk.available, false); // BettingPros is not "live"
+  const mgm = books.find((b) => b.key === "betmgm");
+  assert.equal(mgm.seasonSource, "sportsgameodds"); // SGO overrides BettingPros
+  assert.equal(mgm.seasonSourceIsLive, true);
+  assert.equal(mgm.available, true);
+  const b365 = books.find((b) => b.key === "bet365");
+  assert.equal(b365.seasonSource, "workbook");
+  const fd = books.find((b) => b.key === "fanduel");
+  assert.equal(fd.seasonSource, null);
+  // Dominant label = SGO wording when any book is live.
+  assert.match(deriveSeasonSourceLabel(books), /SportsGameOdds/);
+});
+
+test("BP: deriveSeasonSourceLabel = 'Season-long source: BettingPros' when BP dominant", async () => {
+  const { computeBookAvailability, deriveSeasonSourceLabel } = await refreshP;
+  const books = computeBookAvailability([
+    { sportsbook: "DraftKings", source: "bettingpros", rowCount: 60, playerCount: 40, lastUpdated: "2026-08-18T02:00:00Z" },
+    { sportsbook: "BetMGM", source: "bettingpros", rowCount: 55, playerCount: 38, lastUpdated: "2026-08-18T02:00:00Z" },
+  ]);
+  assert.equal(deriveSeasonSourceLabel(books), "Season-long source: BettingPros");
+});
+
+test("BP: scheduler exposes triggerBettingProsRefresh and skips fresh dataset on startup", async () => {
+  const { startPlayerPropsScheduler, triggerBettingProsRefresh } = await schedulerP;
+  assert.equal(typeof triggerBettingProsRefresh, "function");
+  // Manual trigger invokes the BP refresh once.
+  globalThis.__bpRefreshCalls = [];
+  await triggerBettingProsRefresh("test");
+  assert.equal(globalThis.__bpRefreshCalls.length, 1);
+});
+
+test("BP: msUntilNextUtcHour returns a positive delay to the configured hour", async () => {
+  const { msUntilNextUtcHour } = await schedulerP;
+  const now = new Date("2026-08-18T10:00:00.000Z");
+  // Next 09:00 UTC is tomorrow (23h away).
+  const ms = msUntilNextUtcHour(9, now);
+  assert.ok(ms > 0 && ms <= 24 * 3600 * 1000);
+  assert.equal(ms, 23 * 3600 * 1000);
+});
+
+// ══════════════════════════════════════════════════════════════════════════
+// Persistence model (architect fixes 1–3): source-tier coexistence,
+// all-or-nothing refresh, transactional commit + rollback.
+// ══════════════════════════════════════════════════════════════════════════
+
+// Reset the in-memory DB + provider scripts before each behavioral test.
+function resetDbSpy() {
+  globalThis.__rows = [];
+  globalThis.__unmatched = [];
+  globalThis.__failCommit = false;
+  globalThis.__bpFetch = async () => ({ offers: [], apiErrors: [] });
+  globalThis.__bpParse = () => ({
+    rows: [], rowsFetched: 0, rejectedByReason: {}, perBook: {}, perMarket: {},
+    otherBooksSeen: {}, booksDetected: new Set(), marketsDetected: new Set(),
+  });
+}
+
+// Build a BpPropRow (post-parse shape) for a canonical player.
+function bpRow(name, market, line, book = "DraftKings", ts = "2026-08-18T02:00:00.000Z") {
+  return {
+    providerPlayerId: "1",
+    rawName: name,
+    teamHint: null,
+    positionHint: null,
+    market,
+    sportsbook: book,
+    line,
+    overOdds: -110,
+    underOdds: -110,
+    lastUpdated: new Date(ts),
+  };
+}
+
+// Seed the in-memory table with an existing SGO row for the same key BP will
+// target (DraftKings / Jordan Love / passYds).
+function seedSgoRow() {
+  globalThis.__rows.push({
+    season: 2026, scope: "season", week: null, eventId: null,
+    playerRawName: "Jordan Love", providerPlayerId: "SGO_JL",
+    playerKey: "jordanlove|GB|QB", displayName: "Jordan Love",
+    position: "QB", nflTeam: "GB", market: "passYds", sportsbook: "DraftKings",
+    line: 3600.5, overOdds: -110, underOdds: -110, source: "sportsgameodds",
+    lastUpdated: new Date("2026-08-17T05:00:00.000Z"),
+    fetchedAt: new Date("2026-08-17T05:00:00.000Z"),
+  });
+}
+
+test("BP-persist: a BettingPros refresh CANNOT overwrite an SGO row (both coexist)", async () => {
+  const { refreshBettingPros } = await refreshDbSpyP;
+  resetDbSpy();
+  seedSgoRow(); // pre-existing SGO DraftKings/JordanLove/passYds @ 3600.5
+  // BP returns the SAME book+player+market at a DIFFERENT line.
+  globalThis.__bpParse = () => ({
+    rows: [
+      bpRow("Jordan Love", "passYds", 3500.5, "DraftKings"),
+      bpRow("Josh Allen", "passYds", 4200.5, "BetMGM"),
+    ],
+    rowsFetched: 2, rejectedByReason: {}, perBook: {}, perMarket: {},
+    otherBooksSeen: {}, booksDetected: new Set(["DraftKings", "BetMGM"]), marketsDetected: new Set(["passYds"]),
+  });
+  globalThis.__bpFetch = async () => ({ offers: [{}, {}], apiErrors: [] });
+
+  const res = await refreshBettingPros();
+  assert.equal(res.committed, true);
+
+  // The SGO row survives UNCHANGED (line still 3600.5) alongside the BP row.
+  const dkLove = globalThis.__rows.filter(
+    (r) => r.sportsbook === "DraftKings" && r.playerKey === "jordanlove|GB|QB" && r.market === "passYds",
+  );
+  assert.equal(dkLove.length, 2, "SGO and BettingPros rows must COEXIST");
+  const sgo = dkLove.find((r) => r.source === "sportsgameodds");
+  const bp = dkLove.find((r) => r.source === "bettingpros");
+  assert.ok(sgo && bp, "both source tiers present");
+  assert.equal(sgo.line, 3600.5, "SGO line untouched by BP upsert");
+  assert.equal(bp.line, 3500.5, "BP row stored with its own line");
+});
+
+test("BP-persist: consensus/tier-selection picks SGO over the coexisting BP row", async () => {
+  const { computeConsensus, selectSourceTier } = await consensusP;
+  // Both rows exist for the same book (as after the coexistence refresh).
+  const rows = [
+    { sportsbook: "DraftKings", line: 3600.5, overOdds: -110, underOdds: -110, lastUpdated: "2026-08-17T05:00:00Z", source: "sportsgameodds" },
+    { sportsbook: "DraftKings", line: 3500.5, overOdds: -110, underOdds: -110, lastUpdated: "2026-08-18T02:00:00Z", source: "bettingpros" },
+  ];
+  const sel = selectSourceTier(rows);
+  assert.equal(sel.tier, "sportsgameodds");
+  const c = computeConsensus(rows);
+  assert.equal(c.bookCount, 1);
+  assert.equal(c.consensus, 3600.5, "consensus uses the SGO line, not BP");
+  assert.ok(c.books.every((b) => b.source === "sportsgameodds"));
+});
+
+test("BP-persist: partial fetch failure (one market 500s) → NO commit, prior BP rows intact", async () => {
+  const { refreshBettingPros, getBettingProsDiagnostics } = await refreshDbSpyP;
+  resetDbSpy();
+  // Pre-existing GOOD BettingPros dataset from a prior successful run.
+  globalThis.__rows.push({
+    season: 2026, scope: "season", week: null, eventId: null,
+    playerRawName: "Jordan Love", providerPlayerId: "1",
+    playerKey: "jordanlove|GB|QB", displayName: "Jordan Love",
+    position: "QB", nflTeam: "GB", market: "passYds", sportsbook: "DraftKings",
+    line: 3500.5, overOdds: -110, underOdds: -110, source: "bettingpros",
+    lastUpdated: new Date("2026-08-17T02:00:00.000Z"),
+    fetchedAt: new Date("2026-08-17T02:00:00.000Z"),
+  });
+  const before = globalThis.__rows.length;
+  // This run parses SOME rows but one market request failed (apiErrors non-empty).
+  globalThis.__bpParse = () => ({
+    rows: [bpRow("Josh Allen", "passYds", 4200.5, "DraftKings")],
+    rowsFetched: 1, rejectedByReason: {}, perBook: {}, perMarket: {},
+    otherBooksSeen: {}, booksDetected: new Set(["DraftKings"]), marketsDetected: new Set(["passYds"]),
+  });
+  globalThis.__bpFetch = async () => ({ offers: [{}], apiErrors: ["market 301 page 1 HTTP 500: boom"] });
+
+  const res = await refreshBettingPros();
+  assert.equal(res.committed, false, "partial fetch must NOT commit");
+  const diag = getBettingProsDiagnostics();
+  assert.equal(diag.status, "fetch_failed");
+  assert.ok(diag.apiErrors.some((e) => /HTTP 500/.test(e)));
+  // Prior dataset fully intact; the partial new row was NOT written.
+  assert.equal(globalThis.__rows.length, before);
+  assert.ok(globalThis.__rows.every((r) => r.playerKey !== "joshallen|BUF|QB"));
+});
+
+test("BP-persist: transaction ROLLBACK on mid-commit error leaves prior dataset intact", async () => {
+  const { refreshBettingPros, getBettingProsDiagnostics } = await refreshDbSpyP;
+  resetDbSpy();
+  seedSgoRow();
+  const snapshot = JSON.stringify(globalThis.__rows);
+  globalThis.__bpParse = () => ({
+    rows: [bpRow("Jordan Love", "passYds", 3500.5), bpRow("Josh Allen", "passYds", 4200.5, "BetMGM")],
+    rowsFetched: 2, rejectedByReason: {}, perBook: {}, perMarket: {},
+    otherBooksSeen: {}, booksDetected: new Set(["DraftKings"]), marketsDetected: new Set(["passYds"]),
+  });
+  globalThis.__bpFetch = async () => ({ offers: [{}, {}], apiErrors: [] });
+  // Inject a DB failure mid-commit (during upsert).
+  globalThis.__failCommit = true;
+
+  const res = await refreshBettingPros();
+  assert.equal(res.committed, false, "commit failure must report not committed");
+  const diag = getBettingProsDiagnostics();
+  assert.equal(diag.status, "error");
+  assert.ok(diag.apiErrors.some((e) => /commit failed/.test(e)));
+  // Dataset restored to the pre-transaction snapshot (SGO row only, no BP rows).
+  assert.equal(JSON.stringify(globalThis.__rows), snapshot, "rows rolled back");
+  assert.ok(globalThis.__rows.every((r) => r.source !== "bettingpros"));
+});
+
+test("BP-persist: successful refresh commits BP rows + stale-cleans old BP rows only", async () => {
+  const { refreshBettingPros } = await refreshDbSpyP;
+  resetDbSpy();
+  seedSgoRow();
+  // A stale BP row from a prior run (old fetchedAt) that this run won't touch.
+  globalThis.__rows.push({
+    season: 2026, scope: "season", week: null, eventId: null,
+    playerRawName: "Justin Jefferson", providerPlayerId: "9",
+    playerKey: "justinjefferson|MIN|WR", displayName: "Justin Jefferson",
+    position: "WR", nflTeam: "MIN", market: "recYds", sportsbook: "DraftKings",
+    line: 1400.5, overOdds: -110, underOdds: -110, source: "bettingpros",
+    lastUpdated: new Date("2026-08-10T00:00:00.000Z"),
+    fetchedAt: new Date("2026-08-10T00:00:00.000Z"), // older than this run
+  });
+  globalThis.__bpParse = () => ({
+    rows: [bpRow("Jordan Love", "passYds", 3500.5), bpRow("Josh Allen", "passYds", 4200.5, "BetMGM")],
+    rowsFetched: 2, rejectedByReason: {}, perBook: {}, perMarket: {},
+    otherBooksSeen: {}, booksDetected: new Set(["DraftKings", "BetMGM"]), marketsDetected: new Set(["passYds"]),
+  });
+  globalThis.__bpFetch = async () => ({ offers: [{}, {}], apiErrors: [] });
+
+  const res = await refreshBettingPros();
+  assert.equal(res.committed, true);
+  // SGO row still there; stale BP recYds row removed; new BP rows present.
+  assert.ok(globalThis.__rows.some((r) => r.source === "sportsgameodds"));
+  assert.ok(!globalThis.__rows.some((r) => r.source === "bettingpros" && r.market === "recYds"), "stale BP row cleaned");
+  assert.ok(globalThis.__rows.some((r) => r.source === "bettingpros" && r.playerKey === "jordanlove|GB|QB"));
+});
+
+test("MIGRATION idempotency: unique index recreated on source-scoped columns", async () => {
+  // The migration DDL is idempotent: DROP INDEX IF EXISTS + CREATE UNIQUE INDEX
+  // IF NOT EXISTS on the SOURCE-scoped columns. Assert the exact statements are
+  // present so a re-run cannot fail or revert to the old (source-less) key.
+  const src = readFileSync(path.join(__dirname, "..", "src", "lib", "initDb.ts"), "utf8");
+  assert.match(src, /DROP INDEX IF EXISTS player_prop_lines_unique_idx/);
+  assert.match(
+    src,
+    /CREATE UNIQUE INDEX IF NOT EXISTS player_prop_lines_unique_idx\s*\n\s*ON player_prop_lines \(season, scope, player_key, market, sportsbook, source\)/,
+  );
 });

@@ -12,10 +12,14 @@ import { z } from "zod/v4";
 
 /**
  * Cached NFL season-long player-prop lines (over/under) from a sportsbook
- * provider (The Odds API), a compiled seed set, or an admin CSV upload.
- * One row per (season, scope, player_key, market, sportsbook); refreshed in
- * place (upsert). `player_key` is a normalized canonical key so lines survive
- * even when a raw name cannot be matched to the canonical player list.
+ * provider (SportsGameOdds / The Odds API), the BettingPros aggregator, a
+ * compiled seed set, or an admin CSV upload.
+ * One row per (season, scope, player_key, market, sportsbook, SOURCE); refreshed
+ * in place (upsert). `source` is part of the uniqueness key so different source
+ * tiers can COEXIST for the same player/market/book and selectSourceTier can
+ * pick the highest-precedence one — a BettingPros upsert must never overwrite an
+ * SGO row. `player_key` is a normalized canonical key so lines survive even when
+ * a raw name cannot be matched to the canonical player list.
  */
 export const playerPropLinesTable = pgTable(
   "player_prop_lines",
@@ -39,7 +43,7 @@ export const playerPropLinesTable = pgTable(
     line: doublePrecision("line").notNull(),
     overOdds: integer("over_odds"), // American odds
     underOdds: integer("under_odds"),
-    source: text("source").notNull(), // 'sportsgameodds' | 'odds_api' | 'seed' | 'admin_upload'
+    source: text("source").notNull(), // 'sportsgameodds' | 'odds_api' | 'bettingpros' | 'seed' | 'admin_upload'
     lastUpdated: timestamp("last_updated", { withTimezone: true }).notNull(),
     fetchedAt: timestamp("fetched_at", { withTimezone: true })
       .notNull()
@@ -52,6 +56,7 @@ export const playerPropLinesTable = pgTable(
       t.playerKey,
       t.market,
       t.sportsbook,
+      t.source,
     ),
   ],
 );

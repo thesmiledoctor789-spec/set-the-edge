@@ -4,6 +4,14 @@
 // can honestly show a "MARKET DATA" strip. It never feeds projections,
 // rankings, ADP, or the Draft Profile.
 
+/**
+ * Season-long data source for a book. "bettingpros" is a data
+ * source/aggregator (NOT a sportsbook); "sportsgameodds" is the live provider;
+ * "workbook" is the manual fallback dataset; null/undefined means no
+ * season-long source is available for that book.
+ */
+export type SeasonSource = "sportsgameodds" | "bettingpros" | "workbook";
+
 /** Per-book availability line. */
 export interface BookStatus {
   /** Stable book key (e.g. "betmgm", "draftkings", "bet365", "fanduel"). */
@@ -23,6 +31,14 @@ export interface BookStatus {
   lastUpdated?: string | null;
   /** Optional per-book note (e.g. why unavailable). */
   note?: string | null;
+  /**
+   * Season-long source for this book. Optional/defensive — legacy responses
+   * omit it, in which case the UI falls back to its prior availability-based
+   * behavior.
+   */
+  seasonSource?: SeasonSource | null;
+  /** True when this book's season-long source is a LIVE feed (SGO). */
+  seasonSourceIsLive?: boolean;
 }
 
 /** Full status response. */
@@ -38,6 +54,11 @@ export interface PropsStatusResponse {
   providerName?: string | null;
   /** Optional provider-level note (e.g. workbook fallback reason). */
   providerNote?: string | null;
+  /**
+   * Human season-long source line (e.g. "Season-long source: BettingPros").
+   * Optional/defensive — shown verbatim when present.
+   */
+  seasonSourceLabel?: string | null;
   /** Book keys the backend is configured to poll. */
   registeredBooks?: string[];
   /** Per-book availability lines. */
@@ -55,7 +76,28 @@ export const DISPLAY_BOOKS: { key: string; title: string }[] = [
   { key: "fanduel", title: "FanDuel" },
 ];
 
-/** True when no book has live season props (workbook-fallback situation). */
+/**
+ * True when at least one book has an ACTIVE season-long source — either
+ * BettingPros or a live feed. When true, the strip shows a neutral
+ * season-long-source line instead of the scary workbook-fallback banner.
+ */
+export function hasActiveSeasonSource(
+  status: PropsStatusResponse | null,
+): boolean {
+  if (!status?.books) return false;
+  return status.books.some(
+    (b) =>
+      b.seasonSource === "bettingpros" ||
+      b.seasonSource === "sportsgameodds" ||
+      b.seasonSourceIsLive === true,
+  );
+}
+
+/**
+ * True when no book has live season props (workbook-fallback situation).
+ * NOTE: this is the legacy signal used only when the response carries no
+ * season-source fields; the strip prefers hasActiveSeasonSource() first.
+ */
 export function isWorkbookFallback(status: PropsStatusResponse | null): boolean {
   if (!status) return true;
   if (status.providerAvailable === false) return true;

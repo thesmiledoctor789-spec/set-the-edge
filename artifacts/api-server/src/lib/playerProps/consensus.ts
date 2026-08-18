@@ -43,6 +43,7 @@ export function median(values: number[]): number {
 export const SOURCE_PRECEDENCE = [
   "sportsgameodds",
   "odds_api",
+  "bettingpros",
   "admin_upload",
   "seed",
 ] as const;
@@ -101,18 +102,21 @@ export type SourceMode = "live" | "seed" | "mixed";
 
 /**
  * Derive sourceMode from the set of row sources present:
- *   - only live ('sportsgameodds' and/or 'odds_api') -> 'live'
- *   - only 'seed'                                     -> 'seed'
- *   - any 'admin_upload', or a live+seed mix          -> 'mixed'
- *   - no rows                                         -> 'seed' (nothing live)
+ *   - only live ('sportsgameodds' and/or 'odds_api')      -> 'live'
+ *   - only 'seed'                                          -> 'seed'
+ *   - any 'admin_upload'/'bettingpros', or a live+seed mix -> 'mixed'
+ *   - no rows                                              -> 'seed' (nothing live)
+ *
+ * 'bettingpros' is an AGGREGATOR (not a live sportsbook feed), so it is treated
+ * like the workbook here: present -> 'mixed', never 'live'.
  */
 export function deriveSourceMode(sources: Iterable<string>): SourceMode {
   const set = new Set(sources);
   const hasLive = [...set].some((s) => isLiveSource(s));
   const hasSeed = set.has("seed");
-  const hasAdmin = set.has("admin_upload");
+  const hasAggregator = set.has("admin_upload") || set.has("bettingpros");
 
-  if (hasAdmin) return "mixed";
+  if (hasAggregator) return "mixed";
   if (hasLive && hasSeed) return "mixed";
   if (hasLive) return "live";
   return "seed";

@@ -6,12 +6,16 @@ import { SEASON } from "../lib/playerProps/config.js";
 import { parseCsvUpload } from "../lib/playerProps/csvUpload.js";
 import {
   buildAdminInsertRows,
+  getBettingProsDiagnostics,
   getRefreshDiagnostics,
   getRefreshStatus,
   recordUnmatched,
   upsertLines,
 } from "../lib/playerProps/refresh.js";
-import { triggerRefresh } from "../lib/playerProps/scheduler.js";
+import {
+  triggerBettingProsRefresh,
+  triggerRefresh,
+} from "../lib/playerProps/scheduler.js";
 
 const router: IRouter = Router();
 
@@ -29,14 +33,30 @@ router.post("/refresh", async (_req, res) => {
   }
 });
 
+// POST /api/admin/player-props/refresh-bettingpros — trigger a BettingPros
+// aggregator refresh now (admin-gated; shares the in-flight guard).
+router.post("/refresh-bettingpros", async (_req, res) => {
+  try {
+    await triggerBettingProsRefresh("admin");
+    res.json({ ok: true, diagnostics: getBettingProsDiagnostics() });
+  } catch (err) {
+    logger.error({ err }, "[player-props] admin BettingPros refresh failed");
+    res.status(500).json({ error: "BettingPros refresh failed" });
+  }
+});
+
 // GET /api/admin/player-props/diagnostics — SportsGameOdds acquisition
 // diagnostics (last refresh objects/accepted/rejected, players matched/
-// unmatched, markets/books, API errors, rate-limit + budget warning).
+// unmatched, markets/books, API errors, rate-limit + budget warning) PLUS a
+// BettingPros aggregator section (last attempt/success, rows fetched/accepted,
+// players matched/unmatched, sportsbooks/markets found, validation failures,
+// API errors, dataset age).
 router.get("/diagnostics", (_req, res) => {
   try {
     res.json({
       status: getRefreshStatus(),
       diagnostics: getRefreshDiagnostics(),
+      bettingpros: getBettingProsDiagnostics(),
     });
   } catch (err) {
     logger.error({ err }, "[player-props] admin diagnostics failed");

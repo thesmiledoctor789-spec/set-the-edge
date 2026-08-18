@@ -8,31 +8,119 @@
 // remains intact but DORMANT (no scheduled polls).
 
 import { logger } from "../logger.js";
-import { REFRESH_INTERVAL_MS } from "./config.js";
-import { refreshPlayerProps, seedIfEmpty } from "./refresh.js";
+import {
+  REFRESH_INTERVAL_MS,
+  BETTINGPROS_REFRESH_HOUR_UTC,
+  BETTINGPROS_STARTUP_STALE_HOURS,
+} from "./config.js";
+import {
+  refreshPlayerProps,
+  refreshBettingPros,
+  bettingProsDatasetAgeHours,
+  seedIfEmpty,
+} from "./refresh.js";
 
 let started = false;
-let inFlight = false;
+
+// SHARED serialization (architect fix 3): SGO and BettingPros refreshes must
+// never interleave — their commits touch the same table, unmatched table, and
+// in-memory diagnostics. A single tail-promise mutex serializes ALL refreshes
+// (SGO + BP) against one another; the next refresh awaits the previous one's
+// completion instead of running concurrently. This subsumes the old per-source
+// booleans: overlapping same-type runs are naturally chained too.
+let refreshChain: Promise<void> = Promise.resolve();
+
+/** Enqueue `task` to run after any in-flight refresh completes (serialized). */
+function enqueueRefresh(task: () => Promise<void>): Promise<void> {
+  const run = refreshChain.then(task, task);
+  // Keep the chain alive even if a task rejects (task swallows its own errors).
+  refreshChain = run.catch(() => {});
+  return run;
+}
 
 async function runOnce(trigger: string): Promise<void> {
-  if (inFlight) {
-    logger.warn({ trigger }, "[player-props] refresh already in flight; skipping");
-    return;
-  }
-  inFlight = true;
-  try {
-    const { rows } = await refreshPlayerProps();
-    logger.info({ trigger, rows }, "[player-props] scheduled refresh finished");
-  } catch (err) {
-    logger.error({ err, trigger }, "[player-props] scheduled refresh failed");
-  } finally {
-    inFlight = false;
-  }
+  return enqueueRefresh(async () => {
+    try {
+      const { rows } = await refreshPlayerProps();
+      logger.info({ trigger, rows }, "[player-props] scheduled refresh finished");
+    } catch (err) {
+      logger.error({ err, trigger }, "[player-props] scheduled refresh failed");
+    }
+  });
 }
 
 /** Exposed so the manual admin refresh endpoint shares no-overlap guarding. */
 export async function triggerRefresh(trigger: string): Promise<void> {
   await runOnce(trigger);
+}
+
+// ── BettingPros daily refresh (aggregator source) ────────────────────────────
+
+async function runBettingProsOnce(trigger: string): Promise<void> {
+  return enqueueRefresh(async () => {
+    try {
+      const { committed, rows } = await refreshBettingPros();
+      logger.info(
+        { trigger, committed, rows },
+        "[player-props][bp] scheduled refresh finished",
+      );
+    } catch (err) {
+      logger.error({ err, trigger }, "[player-props][bp] scheduled refresh failed");
+    }
+  });
+}
+
+/** Exposed so the manual admin BettingPros refresh shares no-overlap guarding. */
+export async function triggerBettingProsRefresh(trigger: string): Promise<void> {
+  await runBettingProsOnce(trigger);
+}
+
+/** Milliseconds until the next occurrence of the given UTC hour (0-23). */
+export function msUntilNextUtcHour(hourUtc: number, now: Date = new Date()): number {
+  const next = new Date(now);
+  next.setUTCHours(hourUtc, 0, 0, 0);
+  if (next.getTime() <= now.getTime()) next.setUTCDate(next.getUTCDate() + 1);
+  return next.getTime() - now.getTime();
+}
+
+function scheduleBettingPros(): void {
+  // Run once on startup ONLY if the dataset is empty or stale (>26h) — avoid
+  // hammering BettingPros on frequent restarts.
+  void bettingProsDatasetAgeHours()
+    .then((ageHours) => {
+      if (ageHours === null || ageHours > BETTINGPROS_STARTUP_STALE_HOURS) {
+        logger.info(
+          { ageHours },
+          "[player-props][bp] dataset empty/stale on startup; refreshing",
+        );
+        // Small delay so boot isn't blocked.
+        setTimeout(() => void runBettingProsOnce("startup"), 20_000);
+      } else {
+        logger.info(
+          { ageHours },
+          "[player-props][bp] dataset fresh on startup; skipping refresh",
+        );
+      }
+    })
+    .catch((err) =>
+      logger.error({ err }, "[player-props][bp] startup staleness check failed"),
+    );
+
+  // Daily at the configured UTC hour, then every 24h.
+  const firstDelay = msUntilNextUtcHour(BETTINGPROS_REFRESH_HOUR_UTC);
+  setTimeout(() => {
+    void runBettingProsOnce("daily");
+    const timer = setInterval(
+      () => void runBettingProsOnce("daily"),
+      REFRESH_INTERVAL_MS,
+    );
+    timer.unref?.();
+  }, firstDelay).unref?.();
+
+  logger.info(
+    { refreshHourUtc: BETTINGPROS_REFRESH_HOUR_UTC, firstDelayHours: firstDelay / 3_600_000 },
+    "[player-props][bp] daily refresh scheduled",
+  );
 }
 
 export function startPlayerPropsScheduler(): void {
@@ -44,6 +132,10 @@ export function startPlayerPropsScheduler(): void {
   seedIfEmpty().catch((err) =>
     logger.error({ err }, "[player-props] seed-if-empty failed"),
   );
+
+  // BettingPros (aggregator) daily refresh — no secret required, so it runs
+  // independently of the SGO key.
+  scheduleBettingPros();
 
   if (!process.env.SPORTSGAMEODDS_API_KEY) {
     logger.warn(

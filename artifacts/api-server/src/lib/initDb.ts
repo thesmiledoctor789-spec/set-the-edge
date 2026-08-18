@@ -123,8 +123,17 @@ export async function initAppDb(): Promise<void> {
       -- Provider's own player id (e.g. SportsGameOdds playerID). Nullable.
       ALTER TABLE player_prop_lines ADD COLUMN IF NOT EXISTS provider_player_id TEXT;
 
+      -- Uniqueness MUST include source so different source tiers (e.g.
+      -- SportsGameOdds vs BettingPros) can coexist for the same
+      -- (season, scope, player_key, market, sportsbook) and selectSourceTier
+      -- can pick the highest-precedence one. The pre-source index would have
+      -- let a BettingPros upsert overwrite an SGO row (and vice versa),
+      -- destroying tier data. Drop the old index and create the source-scoped
+      -- one. Idempotent + safe: existing rows are single-source per key, so the
+      -- new unique index cannot collide; guarded with IF (NOT) EXISTS.
+      DROP INDEX IF EXISTS player_prop_lines_unique_idx;
       CREATE UNIQUE INDEX IF NOT EXISTS player_prop_lines_unique_idx
-        ON player_prop_lines (season, scope, player_key, market, sportsbook);
+        ON player_prop_lines (season, scope, player_key, market, sportsbook, source);
 
       -- Provider/upload rows that couldn't be matched to a canonical player.
       -- Recorded so unmatched data is never silently discarded.

@@ -15,6 +15,7 @@ import {
 import {
   getRefreshStatus,
   getBookAvailability,
+  deriveSeasonSourceLabel,
 } from "../lib/playerProps/refresh.js";
 
 const router: IRouter = Router();
@@ -143,13 +144,17 @@ router.get("/status", async (req, res) => {
     const status = getRefreshStatus();
     const books = await getBookAvailability(season);
     res.json({
+      // SGO live-provider status (unchanged contract).
       providerName: status.providerName,
       lastUpdated: status.lastRefreshSuccess,
       lastRefreshAttempt: status.lastRefreshAttempt,
       providerAvailable: status.providerAvailable,
       providerNote: status.providerNote,
+      // Top-level season-long source label for the market-data strip.
+      seasonSourceLabel: deriveSeasonSourceLabel(books),
       // Registered sportsbooks (always shown, even when unavailable).
       registeredBooks: SPORTSBOOKS.map((b) => ({ key: b.key, title: b.title })),
+      // Each book carries seasonSource + seasonSourceIsLive for the UI.
       books,
     });
   } catch (err) {

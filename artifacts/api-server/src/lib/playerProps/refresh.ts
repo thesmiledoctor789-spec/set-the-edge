@@ -2,7 +2,7 @@
 // Unmatched rows are still stored (keyed by a raw-derived player_key) AND
 // recorded in player_prop_unmatched so data is never silently discarded.
 
-import { and, eq, inArray, sql } from "drizzle-orm";
+import { and, eq, inArray, lt, sql } from "drizzle-orm";
 import {
   db,
   playerPropLinesTable,
@@ -11,14 +11,34 @@ import {
   type InsertPlayerPropUnmatched,
 } from "@workspace/db";
 import { logger } from "../logger.js";
-import { SEASON, SPORTSBOOKS, SGO_BUDGET_WARN_RATIO } from "./config.js";
-import { LIVE_SOURCES } from "./consensus.js";
+
+/**
+ * Transaction handle type: the argument drizzle passes to the
+ * `db.transaction(async (tx) => …)` callback. Derived from `db.transaction`
+ * so it tracks the driver without importing driver-internal types.
+ */
+type DbTx = Parameters<Parameters<typeof db.transaction>[0]>[0];
+import {
+  SEASON,
+  SPORTSBOOKS,
+  SGO_BUDGET_WARN_RATIO,
+  BETTINGPROS_MIN_ACCEPTED_ROWS,
+  BETTINGPROS_MIN_MATCHED_PLAYERS,
+} from "./config.js";
+import { LIVE_SOURCES, SOURCE_PRECEDENCE } from "./consensus.js";
 import {
   fetchSeasonPlayerProps as fetchSgoSeasonPlayerProps,
   SGO_PROVIDER_NAME,
   SGO_UNAVAILABLE_NOTE,
   type SgoPropRow,
 } from "./sportsGameOddsProvider.js";
+import {
+  fetchAllOffers,
+  parseOffers,
+  BETTINGPROS_PROVIDER_NAME,
+  BETTINGPROS_SOURCE,
+  type BpPropRow,
+} from "./bettingProsProvider.js";
 import { type RawPropRow } from "./parse.js";
 import { buildPlayerKey, matchPlayer } from "./matching.js";
 
@@ -90,6 +110,87 @@ export function getRefreshDiagnostics(): RefreshDiagnostics {
   return { ...diagnostics, rejectedByReason: { ...diagnostics.rejectedByReason } };
 }
 
+// ── BettingPros diagnostics: in-memory snapshot of the last BP refresh. ──────
+export interface BettingProsDiagnostics {
+  providerName: string;
+  status:
+    | "idle"
+    | "success"
+    | "validation_failed"
+    | "fetch_failed"
+    | "error";
+  lastAttemptedAt: string | null;
+  lastSuccessAt: string | null;
+  rowsFetched: number; // offers scanned
+  rowsAccepted: number; // rows committed
+  playersMatched: number;
+  playersUnmatched: number;
+  sportsbooksFound: string[];
+  marketsFound: string[];
+  otherBooksSeen: Record<string, number>;
+  rejectedByReason: Record<string, number>;
+  validationFailures: string[];
+  apiErrors: string[];
+  datasetAgeHours: number | null; // age of newest bettingpros row
+  staleRowsRemoved: number; // stale-line cleanup count on last commit
+}
+
+const bpDiagnostics: BettingProsDiagnostics = {
+  providerName: BETTINGPROS_PROVIDER_NAME,
+  status: "idle",
+  lastAttemptedAt: null,
+  lastSuccessAt: null,
+  rowsFetched: 0,
+  rowsAccepted: 0,
+  playersMatched: 0,
+  playersUnmatched: 0,
+  sportsbooksFound: [],
+  marketsFound: [],
+  otherBooksSeen: {},
+  rejectedByReason: {},
+  validationFailures: [],
+  apiErrors: [],
+  datasetAgeHours: null,
+  staleRowsRemoved: 0,
+};
+
+export function getBettingProsDiagnostics(): BettingProsDiagnostics {
+  return {
+    ...bpDiagnostics,
+    sportsbooksFound: [...bpDiagnostics.sportsbooksFound],
+    marketsFound: [...bpDiagnostics.marketsFound],
+    otherBooksSeen: { ...bpDiagnostics.otherBooksSeen },
+    rejectedByReason: { ...bpDiagnostics.rejectedByReason },
+    validationFailures: [...bpDiagnostics.validationFailures],
+    apiErrors: [...bpDiagnostics.apiErrors],
+  };
+}
+
+/**
+ * Pure sanity-threshold check for a BettingPros commit. Returns the list of
+ * validation failures (empty = OK). A refresh below these thresholds is NOT
+ * committed, preserving the previous valid dataset.
+ */
+export function checkBettingProsCounts(
+  acceptedRows: number,
+  matchedPlayers: number,
+  minRows: number = BETTINGPROS_MIN_ACCEPTED_ROWS,
+  minPlayers: number = BETTINGPROS_MIN_MATCHED_PLAYERS,
+): string[] {
+  const failures: string[] = [];
+  if (acceptedRows < minRows) {
+    failures.push(
+      `accepted rows ${acceptedRows} below minimum ${minRows}`,
+    );
+  }
+  if (matchedPlayers < minPlayers) {
+    failures.push(
+      `matched players ${matchedPlayers} below minimum ${minPlayers}`,
+    );
+  }
+  return failures;
+}
+
 /**
  * Pure helper: compute the budget-warning flag from a monthly entity usage
  * snapshot. Warns when usage exceeds SGO_BUDGET_WARN_RATIO of the max.
@@ -102,58 +203,118 @@ export function isBudgetWarning(
   return used / max > SGO_BUDGET_WARN_RATIO;
 }
 
+/** The season-long source actually serving a book's rows, mapped for the UI. */
+export type SeasonSource =
+  | "sportsgameodds"
+  | "bettingpros"
+  | "workbook"
+  | null;
+
+/** Map a raw row source (highest tier serving a book) to the UI SeasonSource. */
+export function seasonSourceFromTier(tier: string | null): SeasonSource {
+  if (tier === "sportsgameodds") return "sportsgameodds";
+  if (tier === "bettingpros") return "bettingpros";
+  if (tier === "admin_upload" || tier === "seed") return "workbook";
+  return null; // odds_api (dormant) or unknown -> no UI label; treated below
+}
+
 /** Per-registered-book availability for the status endpoint. */
 export interface BookAvailability {
   key: string; // The Odds API bookmaker key
   title: string; // display name
-  available: boolean; // has at least one LIVE (odds_api) row this season
+  available: boolean; // has at least one LIVE (SGO/odds_api) row this season
   liveRowCount: number; // count of live rows this season
-  livePlayerCount: number; // distinct players with live season odds_api rows
-  lastUpdated: string | null; // max last_updated across this book's live rows
-  note: string; // human-readable status, e.g. "unavailable until markets appear"
+  livePlayerCount: number; // distinct players with live season rows
+  lastUpdated: string | null; // max last_updated across this book's rows
+  note: string; // human-readable status
+  seasonSource: SeasonSource; // tier-selected source serving this book's rows
+  seasonSourceIsLive: boolean; // true only for sportsgameodds
 }
 
-/** One row of the per-book live-count aggregate (from the DB or a test). */
-export interface BookLiveAgg {
+/** One row of the per-book-per-source aggregate (from the DB or a test). */
+export interface BookSourceAgg {
   sportsbook: string; // display title
-  liveRowCount: number;
-  livePlayerCount: number; // distinct player_key count
+  source: string; // row source
+  rowCount: number;
+  playerCount: number; // distinct player_key count
   lastUpdated: string | null; // ISO
 }
 
 /**
- * Pure mapping from the registered sportsbook list + a live-row aggregate into
- * per-book availability. A registered book is "available" only when it has
- * LIVE (source='odds_api') rows this season. FanDuel (and any book without
- * season markets yet) stays registered and is reported as unavailable — we
- * never fabricate data for it. Seed/admin rows do NOT make a book available.
+ * Pure mapping from the registered sportsbook list + a per-book-per-source
+ * aggregate into per-book availability. For each book we pick the HIGHEST
+ * source tier present (SOURCE_PRECEDENCE) — the source that actually serves
+ * that book's season rows — and derive seasonSource/seasonSourceIsLive from it.
+ *
+ * `available` remains "has LIVE (SGO/odds_api) rows"; FanDuel (and any book
+ * without qualifying markets) stays registered and is reported as unavailable —
+ * we never fabricate data. A book served only by BettingPros/workbook is still
+ * shown with its source label, but seasonSourceIsLive is false.
  */
 export function computeBookAvailability(
-  liveAgg: BookLiveAgg[],
+  agg: BookSourceAgg[],
 ): BookAvailability[] {
-  const byTitle = new Map(liveAgg.map((r) => [r.sportsbook, r]));
+  // Group aggregate rows by book title.
+  const byTitle = new Map<string, BookSourceAgg[]>();
+  for (const r of agg) {
+    const list = byTitle.get(r.sportsbook) ?? [];
+    list.push(r);
+    byTitle.set(r.sportsbook, list);
+  }
+
   return SPORTSBOOKS.map((book) => {
-    const hit = byTitle.get(book.title);
-    const liveRowCount = hit ? Number(hit.liveRowCount) : 0;
-    const livePlayerCount = hit ? Number(hit.livePlayerCount) : 0;
-    const available = liveRowCount > 0;
+    const rows = byTitle.get(book.title) ?? [];
+    // Winning tier = first source in precedence order that has rows here.
+    let winning: BookSourceAgg | null = null;
+    for (const tier of SOURCE_PRECEDENCE) {
+      const hit = rows.find((r) => r.source === tier && Number(r.rowCount) > 0);
+      if (hit) {
+        winning = hit;
+        break;
+      }
+    }
+    const seasonSource = seasonSourceFromTier(winning?.source ?? null);
+    const seasonSourceIsLive = winning?.source === "sportsgameodds";
+
+    // "available" tracks LIVE season markets specifically.
+    const liveRow = rows.find(
+      (r) =>
+        (r.source === "sportsgameodds" || r.source === "odds_api") &&
+        Number(r.rowCount) > 0,
+    );
+    const available = !!liveRow;
+    const shown = winning ?? liveRow ?? null;
+    const rowCount = shown ? Number(shown.rowCount) : 0;
+    const playerCount = shown ? Number(shown.playerCount) : 0;
+
+    let note: string;
+    if (seasonSourceIsLive) {
+      note = `Live season markets available (${rowCount} rows).`;
+    } else if (seasonSource === "bettingpros") {
+      note = `Season lines via BettingPros (${rowCount} rows).`;
+    } else if (seasonSource === "workbook") {
+      note = `Season lines via workbook (${rowCount} rows).`;
+    } else {
+      note = `${book.title} — unavailable until markets appear.`;
+    }
+
     return {
       key: book.key,
       title: book.title,
       available,
-      liveRowCount,
-      livePlayerCount,
-      lastUpdated: hit ? hit.lastUpdated : null,
-      note: available
-        ? `Live season markets available (${liveRowCount} rows).`
-        : `${book.title} — unavailable until markets appear.`,
+      liveRowCount: available ? Number(liveRow!.rowCount) : 0,
+      livePlayerCount: available ? Number(liveRow!.playerCount) : 0,
+      lastUpdated: shown ? shown.lastUpdated : null,
+      note,
+      seasonSource,
+      seasonSourceIsLive,
     };
   });
 }
 
 /**
- * DB-backed per-book availability: aggregates live rows for the season and
- * maps them via computeBookAvailability.
+ * DB-backed per-book availability: aggregates season rows per book AND source,
+ * then maps them via computeBookAvailability (which applies source precedence).
  */
 export async function getBookAvailability(
   season: number = SEASON,
@@ -161,33 +322,51 @@ export async function getBookAvailability(
   const rows = await db
     .select({
       sportsbook: playerPropLinesTable.sportsbook,
-      liveRowCount: sql<number>`count(*)::int`,
-      livePlayerCount: sql<number>`count(distinct ${playerPropLinesTable.playerKey})::int`,
+      source: playerPropLinesTable.source,
+      rowCount: sql<number>`count(*)::int`,
+      playerCount: sql<number>`count(distinct ${playerPropLinesTable.playerKey})::int`,
       lastUpdated: sql<Date | null>`max(${playerPropLinesTable.lastUpdated})`,
     })
     .from(playerPropLinesTable)
     .where(
       and(
         eq(playerPropLinesTable.season, season),
-        // Availability tracks LIVE, SEASON-LONG markets only ("Live season
-        // markets" per the status contract) — weekly rows must not inflate
-        // per-book counts once weekly markets exist.
+        // Season-long markets only — weekly rows must not inflate per-book
+        // counts once weekly markets exist.
         eq(playerPropLinesTable.scope, "season"),
-        // A book is "available" only when it has LIVE data (production SGO or
-        // the dormant Odds API) — seed/admin rows never mark a book available.
-        inArray(playerPropLinesTable.source, [...LIVE_SOURCES]),
       ),
     )
-    .groupBy(playerPropLinesTable.sportsbook);
+    .groupBy(playerPropLinesTable.sportsbook, playerPropLinesTable.source);
 
   return computeBookAvailability(
     rows.map((r) => ({
       sportsbook: r.sportsbook,
-      liveRowCount: Number(r.liveRowCount),
-      livePlayerCount: Number(r.livePlayerCount),
+      source: r.source,
+      rowCount: Number(r.rowCount),
+      playerCount: Number(r.playerCount),
       lastUpdated: r.lastUpdated ? new Date(r.lastUpdated).toISOString() : null,
     })),
   );
+}
+
+/**
+ * Pure: derive the top-level seasonSourceLabel from per-book availability.
+ * The "dominant active tier" is the highest-precedence seasonSource present
+ * across the registered books. Live (SGO) wins wording; BettingPros next;
+ * workbook otherwise.
+ */
+export function deriveSeasonSourceLabel(books: BookAvailability[]): string {
+  const sources = new Set(books.map((b) => b.seasonSource));
+  if (sources.has("sportsgameodds")) {
+    return "Season-long source: SportsGameOdds • Live";
+  }
+  if (sources.has("bettingpros")) {
+    return "Season-long source: BettingPros";
+  }
+  if (sources.has("workbook")) {
+    return "Season-long source: Reference workbook";
+  }
+  return "Season-long source: Unavailable";
 }
 
 /**
@@ -336,6 +515,88 @@ export function buildSgoInsertRows(rows: SgoPropRow[]): {
 }
 
 /**
+ * Build DB insert rows from normalized BettingPros rows (source =
+ * 'bettingpros'). Matching uses the provider-supplied team + position hints;
+ * unmatched rows are still stored (raw-derived key, keyed by the supplied
+ * team/position — same semantics as an admin upload) AND recorded with reason
+ * 'bettingpros_no_canonical_match'. lastUpdated carries the BettingPros line
+ * timestamp. Pure (no DB / no network).
+ */
+export function buildBettingProsInsertRows(rows: BpPropRow[]): {
+  lines: InsertPlayerPropLine[];
+  unmatched: InsertPlayerPropUnmatched[];
+  matchedPlayers: Set<string>;
+  unmatchedPlayers: Set<string>;
+} {
+  const lines: InsertPlayerPropLine[] = [];
+  const unmatched: InsertPlayerPropUnmatched[] = [];
+  const matchedPlayers = new Set<string>();
+  const unmatchedPlayers = new Set<string>();
+  // Identify players by provider id when present, else by raw name+team.
+  const playerId = (r: BpPropRow) =>
+    r.providerPlayerId ?? `${r.rawName}|${r.teamHint ?? ""}`;
+
+  for (const r of rows) {
+    const result = matchPlayer(r.rawName, r.teamHint, r.positionHint);
+    if (result.matched) {
+      const p = result.matched;
+      matchedPlayers.add(playerId(r));
+      lines.push({
+        season: SEASON,
+        scope: "season",
+        week: null,
+        eventId: null,
+        playerRawName: r.rawName,
+        providerPlayerId: r.providerPlayerId,
+        playerKey: buildPlayerKey(p.name, p.team, p.position),
+        displayName: p.name,
+        position: p.position,
+        nflTeam: p.team,
+        market: r.market,
+        sportsbook: r.sportsbook,
+        line: r.line,
+        overOdds: r.overOdds,
+        underOdds: r.underOdds,
+        source: BETTINGPROS_SOURCE,
+        lastUpdated: r.lastUpdated,
+      });
+    } else {
+      unmatchedPlayers.add(playerId(r));
+      lines.push({
+        season: SEASON,
+        scope: "season",
+        week: null,
+        eventId: null,
+        playerRawName: r.rawName,
+        providerPlayerId: r.providerPlayerId,
+        playerKey: buildPlayerKey(r.rawName, r.teamHint, r.positionHint),
+        displayName: r.rawName,
+        position: r.positionHint,
+        nflTeam: r.teamHint,
+        market: r.market,
+        sportsbook: r.sportsbook,
+        line: r.line,
+        overOdds: r.overOdds,
+        underOdds: r.underOdds,
+        source: BETTINGPROS_SOURCE,
+        lastUpdated: r.lastUpdated,
+      });
+      unmatched.push({
+        rawName: r.rawName,
+        sportsbook: r.sportsbook,
+        market: r.market,
+        season: SEASON,
+        // Fixed source-specific reason (same semantics as admin upload); the
+        // finer matchPlayer reason is logged upstream, not persisted here.
+        reason: "bettingpros_no_canonical_match",
+      });
+    }
+  }
+
+  return { lines, unmatched, matchedPlayers, unmatchedPlayers };
+}
+
+/**
  * A parsed admin-upload row: like RawPropRow but always carrying the operator-
  * supplied team + position (validated upstream). Kept structural so the CSV
  * parser's ParsedCsvRow satisfies it without a circular import.
@@ -423,12 +684,15 @@ export async function upsertLines(rows: InsertPlayerPropLine[]): Promise<void> {
     .insert(playerPropLinesTable)
     .values(rows)
     .onConflictDoUpdate({
+      // `source` is part of the uniqueness key, so a conflict is only ever
+      // within the SAME source — different tiers coexist as separate rows.
       target: [
         playerPropLinesTable.season,
         playerPropLinesTable.scope,
         playerPropLinesTable.playerKey,
         playerPropLinesTable.market,
         playerPropLinesTable.sportsbook,
+        playerPropLinesTable.source,
       ],
       set: {
         playerRawName: sql`excluded.player_raw_name`,
@@ -439,7 +703,43 @@ export async function upsertLines(rows: InsertPlayerPropLine[]): Promise<void> {
         line: sql`excluded.line`,
         overOdds: sql`excluded.over_odds`,
         underOdds: sql`excluded.under_odds`,
-        source: sql`excluded.source`,
+        lastUpdated: sql`excluded.last_updated`,
+        fetchedAt: sql`now()`,
+      },
+    });
+}
+
+/**
+ * Same upsert as `upsertLines` but bound to a caller-provided transaction
+ * handle, so callers can atomically bundle upsert + unmatched insert + stale
+ * delete inside a single db.transaction.
+ */
+async function upsertLinesTx(
+  tx: DbTx,
+  rows: InsertPlayerPropLine[],
+): Promise<void> {
+  if (rows.length === 0) return;
+  await tx
+    .insert(playerPropLinesTable)
+    .values(rows)
+    .onConflictDoUpdate({
+      target: [
+        playerPropLinesTable.season,
+        playerPropLinesTable.scope,
+        playerPropLinesTable.playerKey,
+        playerPropLinesTable.market,
+        playerPropLinesTable.sportsbook,
+        playerPropLinesTable.source,
+      ],
+      set: {
+        playerRawName: sql`excluded.player_raw_name`,
+        providerPlayerId: sql`excluded.provider_player_id`,
+        displayName: sql`excluded.display_name`,
+        position: sql`excluded.position`,
+        nflTeam: sql`excluded.nfl_team`,
+        line: sql`excluded.line`,
+        overOdds: sql`excluded.over_odds`,
+        underOdds: sql`excluded.under_odds`,
         lastUpdated: sql`excluded.last_updated`,
         fetchedAt: sql`now()`,
       },
@@ -567,12 +867,35 @@ export async function refreshPlayerProps(): Promise<{ rows: number }> {
     return { rows: 0 };
   }
 
+  // ALL-OR-NOTHING (architect fix 2): if the provider reported ANY transport
+  // error alongside "available", the dataset is incomplete — do NOT commit and
+  // preserve the last good live dataset. (SGO's discovery already downgrades to
+  // providerAvailable=false on errors; this is a defensive belt-and-braces so
+  // a partial live fetch can never overwrite a full one.)
+  if (outcome.apiErrors.length > 0) {
+    diagnostics.status = "fetch_failed";
+    diagnostics.objectsAccepted = 0;
+    diagnostics.playersMatched = 0;
+    diagnostics.playersUnmatched = 0;
+    logger.warn(
+      { apiErrors: outcome.apiErrors },
+      "[player-props][sgo] partial fetch (errors present); NOT committing, keeping last live dataset",
+    );
+    return { rows: 0 };
+  }
+
   const { lines, unmatched, matchedPlayers, unmatchedPlayers } =
     buildSgoInsertRows(outcome.rows);
 
-  // Upsert-only: never delete, so a partial/empty fetch preserves prior data.
-  await upsertLines(lines);
-  await recordUnmatched(unmatched);
+  // Transactional commit (architect fix 3): upsert + unmatched insert atomically
+  // so a mid-commit DB error rolls back both. SGO is upsert-only (no delete), so
+  // a partial/empty fetch still preserves prior data.
+  await db.transaction(async (tx) => {
+    await upsertLinesTx(tx, lines);
+    if (unmatched.length > 0) {
+      await tx.insert(playerPropUnmatchedTable).values(unmatched);
+    }
+  });
 
   status.lastRefreshSuccess = new Date().toISOString();
   diagnostics.status = "success";
@@ -599,4 +922,166 @@ export async function refreshPlayerProps(): Promise<{ rows: number }> {
     "[player-props][sgo] refresh complete",
   );
   return { rows: lines.length };
+}
+
+// ── BettingPros safe refresh ─────────────────────────────────────────────────
+
+/** Age in hours of the newest season-scope bettingpros row, or null if none. */
+export async function bettingProsDatasetAgeHours(): Promise<number | null> {
+  const [row] = await db
+    .select({
+      newest: sql<Date | null>`max(${playerPropLinesTable.lastUpdated})`,
+    })
+    .from(playerPropLinesTable)
+    .where(
+      and(
+        eq(playerPropLinesTable.season, SEASON),
+        eq(playerPropLinesTable.scope, "season"),
+        eq(playerPropLinesTable.source, BETTINGPROS_SOURCE),
+      ),
+    );
+  if (!row?.newest) return null;
+  return (Date.now() - new Date(row.newest).getTime()) / 3_600_000;
+}
+
+/**
+ * SAFE daily BettingPros refresh (spec):
+ *   fetch → parse → match → validate (sanity thresholds) → COMMIT only on pass.
+ * COMMIT = upsert the new rows (source='bettingpros', lastUpdated from the
+ * BettingPros line timestamp), then delete ONLY season-scope source='bettingpros'
+ * rows NOT touched by this run (stale-line cleanup / replace-on-change).
+ * On ANY fetch or validation failure the previous valid dataset is left fully
+ * intact (no upsert, no delete) and the failure is recorded in diagnostics.
+ */
+export async function refreshBettingPros(): Promise<{
+  committed: boolean;
+  rows: number;
+}> {
+  const startedAt = new Date();
+  bpDiagnostics.lastAttemptedAt = startedAt.toISOString();
+  bpDiagnostics.validationFailures = [];
+  bpDiagnostics.apiErrors = [];
+
+  // 1. Fetch (never throws).
+  let fetched;
+  try {
+    fetched = await fetchAllOffers();
+  } catch (err) {
+    bpDiagnostics.status = "error";
+    bpDiagnostics.apiErrors = [String((err as Error)?.message ?? err)];
+    bpDiagnostics.datasetAgeHours = await bettingProsDatasetAgeHours();
+    logger.error({ err }, "[player-props][bp] fetch threw; keeping dataset");
+    return { committed: false, rows: 0 };
+  }
+
+  // 2. Parse.
+  const parsed = parseOffers(fetched.offers);
+  bpDiagnostics.rowsFetched = parsed.rowsFetched;
+  bpDiagnostics.rejectedByReason = parsed.rejectedByReason;
+  bpDiagnostics.otherBooksSeen = parsed.otherBooksSeen;
+  bpDiagnostics.sportsbooksFound = [...parsed.booksDetected];
+  bpDiagnostics.marketsFound = [...parsed.marketsDetected];
+  bpDiagnostics.apiErrors = fetched.apiErrors;
+
+  // ALL-OR-NOTHING (architect fix 2): ANY failed/malformed market or page means
+  // this refresh is incomplete. We must NOT commit and must NOT run the stale
+  // cleanup — otherwise a single failed market would wipe that market's
+  // previously-valid BettingPros rows. The prior dataset is preserved fully and
+  // the failure is recorded as fetch_failed with the per-market errors.
+  if (fetched.apiErrors.length > 0) {
+    bpDiagnostics.status = "fetch_failed";
+    bpDiagnostics.rowsAccepted = 0;
+    bpDiagnostics.playersMatched = 0;
+    bpDiagnostics.playersUnmatched = 0;
+    bpDiagnostics.datasetAgeHours = await bettingProsDatasetAgeHours();
+    logger.warn(
+      { apiErrors: fetched.apiErrors, rowsFetched: parsed.rowsFetched },
+      "[player-props][bp] partial/failed fetch; NOT committing (dataset preserved)",
+    );
+    return { committed: false, rows: 0 };
+  }
+
+  // 3. Match (build staged rows in memory — NOT yet committed).
+  const built = buildBettingProsInsertRows(parsed.rows);
+  bpDiagnostics.playersMatched = built.matchedPlayers.size;
+  bpDiagnostics.playersUnmatched = built.unmatchedPlayers.size;
+
+  // 4. Validate sanity thresholds. Below threshold = NO commit.
+  const failures = checkBettingProsCounts(
+    built.lines.length,
+    built.matchedPlayers.size,
+  );
+  if (failures.length > 0) {
+    bpDiagnostics.status = "validation_failed";
+    bpDiagnostics.rowsAccepted = 0;
+    bpDiagnostics.validationFailures = failures;
+    bpDiagnostics.datasetAgeHours = await bettingProsDatasetAgeHours();
+    logger.warn(
+      { failures, staged: built.lines.length },
+      "[player-props][bp] validation failed; NOT committing (dataset preserved)",
+    );
+    return { committed: false, rows: 0 };
+  }
+
+  // 5. COMMIT (architect fix 3): upsert new rows, record unmatched, then remove
+  // stale bettingpros rows this run did not touch — ALL inside a single
+  // transaction so a mid-commit DB error rolls back everything and can never
+  // leave a partial dataset. Stale = season-scope source='bettingpros' rows
+  // whose fetchedAt predates this run's start (untouched this run).
+  let staleRemoved = 0;
+  try {
+    await db.transaction(async (tx) => {
+      await upsertLinesTx(tx, built.lines);
+      if (built.unmatched.length > 0) {
+        await tx.insert(playerPropUnmatchedTable).values(built.unmatched);
+      }
+      const del = await tx
+        .delete(playerPropLinesTable)
+        .where(
+          and(
+            eq(playerPropLinesTable.season, SEASON),
+            eq(playerPropLinesTable.scope, "season"),
+            eq(playerPropLinesTable.source, BETTINGPROS_SOURCE),
+            lt(playerPropLinesTable.fetchedAt, startedAt),
+          ),
+        );
+      staleRemoved = (del as { rowCount?: number })?.rowCount ?? 0;
+    });
+  } catch (err) {
+    // Transaction rolled back — the previous dataset is fully intact.
+    bpDiagnostics.status = "error";
+    bpDiagnostics.rowsAccepted = 0;
+    bpDiagnostics.staleRowsRemoved = 0;
+    bpDiagnostics.apiErrors = [
+      ...bpDiagnostics.apiErrors,
+      `commit failed: ${String((err as Error)?.message ?? err)}`,
+    ];
+    bpDiagnostics.datasetAgeHours = await bettingProsDatasetAgeHours();
+    logger.error(
+      { err },
+      "[player-props][bp] commit transaction failed; rolled back, dataset preserved",
+    );
+    return { committed: false, rows: 0 };
+  }
+
+  bpDiagnostics.status = "success";
+  bpDiagnostics.lastSuccessAt = new Date().toISOString();
+  bpDiagnostics.rowsAccepted = built.lines.length;
+  bpDiagnostics.staleRowsRemoved = staleRemoved;
+  bpDiagnostics.datasetAgeHours = await bettingProsDatasetAgeHours();
+
+  logger.info(
+    {
+      rowsFetched: parsed.rowsFetched,
+      rowsAccepted: built.lines.length,
+      playersMatched: built.matchedPlayers.size,
+      playersUnmatched: built.unmatchedPlayers.size,
+      staleRemoved,
+      sportsbooks: bpDiagnostics.sportsbooksFound,
+      markets: bpDiagnostics.marketsFound,
+      otherBooksSeen: parsed.otherBooksSeen,
+    },
+    "[player-props][bp] refresh committed",
+  );
+  return { committed: true, rows: built.lines.length };
 }

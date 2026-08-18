@@ -138,6 +138,107 @@ describe("BookStatusStrip — sportsbook availability", () => {
     }
   });
 
+  it("BettingPros active: 3 books show 'BettingPros', FanDuel Unavailable, no amber banner", () => {
+    const now = new Date().toISOString();
+    const status: PropsStatusResponse = {
+      providerAvailable: true,
+      providerName: "SportsGameOdds",
+      seasonSourceLabel: "Season-long source: BettingPros",
+      books: [
+        { key: "betmgm", title: "BetMGM", available: true, seasonSource: "bettingpros", lastUpdated: now },
+        { key: "draftkings", title: "DraftKings", available: true, seasonSource: "bettingpros", lastUpdated: now },
+        { key: "bet365", title: "bet365", available: true, seasonSource: "bettingpros", lastUpdated: now },
+        { key: "fanduel", title: "FanDuel", available: false, seasonSource: null },
+      ],
+    };
+    render(<BookStatusStrip status={status} />);
+
+    for (const key of ["betmgm", "draftkings", "bet365"]) {
+      const row = screen.getByTestId(`book-status-${key}`);
+      expect(within(row).getByText(/^BettingPros$/)).toBeTruthy();
+      // Never "• Live" for a BettingPros book, never called a sportsbook feed.
+      expect(within(row).queryByText(/Live/)).toBeNull();
+    }
+    // FanDuel stays Unavailable (never fabricated).
+    const fd = screen.getByTestId("book-status-fanduel");
+    expect(within(fd).getByText(/^Unavailable$/)).toBeTruthy();
+
+    // Neutral season-long-source line, NOT the scary amber banner.
+    const line = screen.getByTestId("season-source-line");
+    expect(within(line).getByText(/Season-long source: BettingPros/)).toBeTruthy();
+    expect(screen.queryByTestId("workbook-fallback-notice")).toBeNull();
+    // BettingPros identified as source/aggregator, never as a sportsbook feed.
+    expect(screen.queryByText(/live sportsbook season props via BettingPros/i)).toBeNull();
+  });
+
+  it("SGO live: book shows '{provider} • Live'", () => {
+    const now = new Date().toISOString();
+    const status: PropsStatusResponse = {
+      providerAvailable: true,
+      providerName: "SportsGameOdds",
+      books: [
+        {
+          key: "draftkings",
+          title: "DraftKings",
+          available: true,
+          seasonSource: "sportsgameodds",
+          seasonSourceIsLive: true,
+          lastUpdated: now,
+        },
+        { key: "betmgm", title: "BetMGM", available: true, seasonSource: "bettingpros", lastUpdated: now },
+        { key: "fanduel", title: "FanDuel", available: false, seasonSource: null },
+      ],
+    };
+    render(<BookStatusStrip status={status} />);
+
+    const dk = screen.getByTestId("book-status-draftkings");
+    expect(within(dk).getByText(/SportsGameOdds • Live/)).toBeTruthy();
+    // Still no amber banner — a live/bettingpros source is active.
+    expect(screen.queryByTestId("workbook-fallback-notice")).toBeNull();
+  });
+
+  it("legacy response (no season-source fields) keeps prior availability behavior", () => {
+    const status: PropsStatusResponse = {
+      providerAvailable: true,
+      providerName: "SportsGameOdds",
+      books: [
+        {
+          key: "betmgm",
+          title: "BetMGM",
+          available: true,
+          livePlayerCount: 210,
+          lastUpdated: new Date().toISOString(),
+          // No seasonSource / seasonSourceIsLive.
+        },
+      ],
+    };
+    render(<BookStatusStrip status={status} />);
+
+    // Legacy path: player count + provenance line, no season-source line.
+    const mgm = screen.getByTestId("book-status-betmgm");
+    expect(within(mgm).getByText(/210 players/)).toBeTruthy();
+    expect(screen.queryByTestId("season-source-line")).toBeNull();
+    expect(screen.getByText(/live sportsbook season props via SportsGameOdds/i)).toBeTruthy();
+    expect(screen.queryByTestId("workbook-fallback-notice")).toBeNull();
+  });
+
+  it("workbook-only season source (no bettingpros/live) still shows the amber banner", () => {
+    const status: PropsStatusResponse = {
+      providerAvailable: false,
+      providerNote: "season player props not yet published",
+      books: [
+        { key: "betmgm", title: "BetMGM", available: false, seasonSource: "workbook" },
+        { key: "fanduel", title: "FanDuel", available: false, seasonSource: null },
+      ],
+    };
+    render(<BookStatusStrip status={status} />);
+    expect(screen.getByTestId("workbook-fallback-notice")).toBeTruthy();
+    expect(screen.queryByTestId("season-source-line")).toBeNull();
+    // The book row shows its "Workbook" source label.
+    const mgm = screen.getByTestId("book-status-betmgm");
+    expect(within(mgm).getByText(/^Workbook$/)).toBeTruthy();
+  });
+
   it("defensively omits the count when livePlayerCount is missing", () => {
     const status: PropsStatusResponse = {
       providerAvailable: true,

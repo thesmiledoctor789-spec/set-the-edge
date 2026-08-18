@@ -62,6 +62,69 @@ export const SGO_SEASON_PERIOD_IDS = new Set<string>([
   "full",
 ]);
 
+// ── BettingPros (aggregator source for season-long player futures) ──────────
+//
+// BettingPros exposes NFL season-long player futures through a structured
+// public API. It is an AGGREGATOR (not a live sportsbook feed) and sits BELOW
+// SportsGameOdds in source precedence. Endpoint + IDs verified during the
+// one-time CSV import (scripts/import-bettingpros-props.ts) and reused verbatim.
+export const BETTINGPROS_BASE_URL = "https://api.bettingpros.com/v3";
+// PUBLIC browser API key embedded in BettingPros' own website HTML — NOT a user
+// secret. Documented constant, env-overridable for rotation/testing.
+export const BETTINGPROS_API_KEY =
+  process.env.BETTINGPROS_API_KEY ?? "CHi8Hy5CEE4khd46XNYL23dCFX96oUdw6qOt1Dnh";
+export const BETTINGPROS_ORIGIN = "https://www.bettingpros.com";
+// limit MUST be 5 — larger values return HTTP 400 (verified).
+export const BETTINGPROS_PAGE_LIMIT = 5;
+// Modest spacing between paged requests (env-overridable so tests run fast).
+export const BETTINGPROS_REQUEST_SPACING_MS = Number(
+  process.env.BETTINGPROS_REQUEST_SPACING_MS ?? 400,
+);
+
+// Explicit market_id → normalized MarketKey ALLOWLIST. New BettingPros markets
+// are NEVER auto-included — they must be added here to enter the pipeline. This
+// map IS the season-scope validation for this source (these market_ids are the
+// player-futures/season category), together with the season=2026 query param.
+// 303 (interceptions) is currently empty upstream but included so it lights up.
+export const BETTINGPROS_MARKET_IDS: Record<number, MarketKey> = {
+  300: "passYds",
+  304: "passTds",
+  303: "passInts",
+  301: "rushYds",
+  305: "rushTds",
+  302: "recYds",
+  306: "recTds",
+  330: "receptions",
+};
+
+// Book IDs → our registered sportsbook display titles. Book id 0 = BettingPros
+// Consensus (EXCLUDED). Any other book id is counted as otherBooksSeen in
+// diagnostics but never ingested into the primary dataset.
+export const BETTINGPROS_BOOK_IDS: Record<number, string> = {
+  12: "DraftKings",
+  10: "FanDuel",
+  19: "BetMGM",
+  24: "bet365",
+};
+export const BETTINGPROS_CONSENSUS_BOOK_ID = 0;
+
+// Sanity thresholds for a safe commit. A refresh that yields fewer accepted
+// rows / matched players than these is treated as a VALIDATION FAILURE and is
+// NOT committed (the previous valid dataset is preserved). Env-overridable.
+export const BETTINGPROS_MIN_ACCEPTED_ROWS = Number(
+  process.env.BETTINGPROS_MIN_ACCEPTED_ROWS ?? 200,
+);
+export const BETTINGPROS_MIN_MATCHED_PLAYERS = Number(
+  process.env.BETTINGPROS_MIN_MATCHED_PLAYERS ?? 80,
+);
+
+// Daily overnight scheduled refresh hour (UTC). Default 9 = overnight US.
+export const BETTINGPROS_REFRESH_HOUR_UTC = Number(
+  process.env.BETTINGPROS_REFRESH_HOUR_UTC ?? 9,
+);
+// On startup, only run once if the dataset is empty or older than this.
+export const BETTINGPROS_STARTUP_STALE_HOURS = 26;
+
 // Daily refresh (season-long lines move slowly; monthly entity budget forbids
 // frequent polling — see SGO notes above).
 export const REFRESH_INTERVAL_MS = 24 * 60 * 60 * 1000; // 24 hours
