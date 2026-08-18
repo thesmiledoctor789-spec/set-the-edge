@@ -1,0 +1,146 @@
+I want you to perform a one-time fantasy football keeper analysis for my home league. Do not modify the application, database, rankings, or any production code. This is strictly an analysis using the data and tools already available in the project.
+
+League Context
+
+We use a keeper system where the cost of keeping a player is the round corresponding to his current ADP.
+
+Originally, I planned to keep A.J. Brown because he was a 3rd-round player, but he has now moved up to the 2nd round. I need to determine whether he is still the best keeper or whether another player on my roster provides more value.
+
+My roster:
+
+Starters
+Drake Maye — QB
+Kyren Williams — RB
+TreVeyon Henderson — RB
+Ladd McConkey — WR
+A.J. Brown — WR
+Colston Loveland — TE
+Travis Etienne — FLEX
+Kenneth Gainwell — FLEX
+Buffalo DEF
+Bench
+Trevor Lawrence — QB
+Troy Franklin — WR
+Darius Slayton — WR
+Dalton Kincaid — TE
+Sam LaPorta — TE
+Tampa Bay DEF
+What I want you to analyze
+
+Use the existing Vegas-based rankings/projections in the application as the primary source for expected fantasy performance.
+
+For every realistic keeper candidate on my roster:
+
+Determine his current ADP/ranking and therefore his keeper cost.
+Determine his Vegas-based fantasy outlook.
+Compare his projected value against the value of the draft pick I would have to surrender to keep him.
+Calculate an approximate keeper surplus/value:
+What round would I normally need to draft this player?
+What round am I giving up to keep him?
+How much value am I gaining or losing?
+Account for positional scarcity and replacement value.
+Account for my existing roster construction.
+Consider whether keeping a player prevents me from accessing an elite player at that position in the draft.
+Give additional weight to players whose Vegas outlook indicates a strong combination of:
+Expected team scoring
+Touchdown environment
+Passing volume
+Receiving volume
+Rushing opportunity
+Red-zone opportunity
+Overall offensive efficiency
+Do not simply recommend the player with the highest projected fantasy points. The objective is maximum value relative to keeper cost.
+A.J. Brown specifically
+
+I want a specific answer to this question:
+
+Is A.J. Brown still worth keeping now that his keeper cost has increased from the 3rd round to the 2nd round?
+
+Compare his current value directly against the other realistic keeper options.
+
+Important candidates to evaluate
+
+At minimum, explicitly evaluate:
+
+A.J. Brown
+Ladd McConkey
+Kyren Williams
+TreVeyon Henderson
+Travis Etienne
+Colston Loveland
+Dalton Kincaid
+Sam LaPorta
+Drake Maye
+Trevor Lawrence
+
+You can eliminate players that clearly have no realistic keeper value, but explain why.
+
+Vegas analysis
+
+Use the application's existing Vegas data rather than making up projections.
+
+Look for relevant Vegas indicators such as:
+
+Team implied points
+Passing touchdowns
+Passing yards
+Rushing touchdowns
+Rushing yards
+Receiving touchdowns
+Receiving yards
+Reception projections
+Any other Vegas-derived player/team metric already available in the application
+
+If the application has a proprietary Vegas ranking or composite score, use that as well.
+
+Do not replace the application's Vegas methodology with generic fantasy rankings from elsewhere unless absolutely necessary.
+
+Output
+
+Give me:
+
+1. Best Keeper
+
+State the single player you would keep if you were managing this roster.
+
+2. A.J. Brown Decision
+
+Give a clear KEEP / DO NOT KEEP recommendation on A.J. Brown specifically, with an explanation of how the move from the 3rd round to the 2nd changes his value.
+
+3. Keeper Rankings
+
+Rank my top keeper candidates from best to worst.
+
+For each player show:
+
+Player	Keeper Round	Current/Projected Value	Vegas Outlook	Keeper Surplus	Recommendation
+4. Best Alternatives
+
+Explain the 2–3 strongest alternatives to A.J. Brown and why they do or do not beat him.
+
+5. Draft Strategy
+
+If I do NOT keep A.J. Brown, explain what the extra 2nd-round pick opportunity allows me to do.
+
+If I DO keep A.J. Brown, explain what position I should prioritize with my early picks based on my roster and the Vegas outlook.
+
+6. Final Verdict
+
+End with something extremely clear:
+
+KEEP: [PLAYER] — [ROUND]
+
+Then give me a concise explanation of why this produces the most value for my roster.
+
+Important analytical rules
+Do not blindly follow ADP.
+Do not blindly follow fantasy projections.
+Do not blindly follow Vegas rankings.
+Combine keeper cost + Vegas outlook + positional scarcity + roster construction + replacement value.
+Treat the 2nd-round cost for A.J. Brown as materially different from his previous 3rd-round cost.
+If two players are close, explain what assumptions cause the decision to flip.
+Be willing to recommend someone other than A.J. Brown if the data supports it.
+Use current data available in the application.
+This is a one-time analysis. Do not make permanent changes to the application.
+Do not modify any existing functionality.
+Do not create a new feature or UI for this analysis.
