@@ -1,0 +1,113 @@
+Add draft-pick trading support to the Redraft Assistant's existing keeper system.
+
+A user reported that their league has keepers AND traded draft picks, e.g. they don't have their 4th-round pick.
+
+Inspect the existing league settings, keeper, draft-order, draft-board, recommendation, and live-draft systems first. Reuse the existing architecture rather than creating a parallel draft-pick system.
+
+Requirements:
+
+1. League Settings
+Add a way for users to specify traded/missing draft picks.
+
+They should be able to select:
+- Round
+- Pick/team if necessary
+- Whether they own the pick or not
+
+The common use case should be simple:
+"I don't have my 4th-round pick."
+
+Support multiple traded picks.
+
+2. Draft Board
+The draft board must reflect traded picks correctly.
+
+If a team does not own its original pick:
+- The pick should still occur at the correct spot in the draft order.
+- The team receiving the pick should be shown as the team actually making that selection.
+- The original owner's roster should NOT receive a pick at that slot.
+
+Make this visually clear on the board without clutter.
+
+3. User's Draft
+If I don't have a 4th-round pick, my team should simply have no selection in that round.
+
+The draft should continue normally into the next round.
+
+4. Recommendations
+The recommendation engine must understand the user's actual remaining picks.
+
+Do not create a special "4th-round strategy" rule.
+
+Instead, feed the corrected future pick schedule into the existing recommendation/forecast logic so:
+- Availability forecasts use the user's actual next pick.
+- The engine knows when the user will pick next.
+- Draft strategy accounts for the gap created by the missing pick.
+
+5. Keepers
+Draft-pick trading must work alongside existing keepers.
+
+Keepers should continue to remove/assign the appropriate draft selections according to the existing system.
+
+Support combinations such as:
+- Keeper + traded pick
+- Multiple keepers + multiple traded picks
+- A traded pick in a round affected by keepers
+
+Do not break existing keeper behavior.
+
+6. Live Draft Sync
+Inspect the existing Sleeper/ESPN live-draft mapping.
+
+If the provider already supplies the actual draft-pick owner/team, use that information.
+
+The local league configuration should correctly reconcile with live provider picks.
+
+Do not create provider-specific hacks.
+
+7. Draft Order / Pick Ownership
+Separate:
+- Draft slot/order
+- Team making the pick
+- Pick ownership
+
+A traded pick changes ownership, not the chronological draft slot.
+
+8. Editing
+Users should be able to add/remove traded picks from league settings before a draft.
+
+Changes should persist when the league is saved/reloaded.
+
+9. Backward Compatibility
+Existing leagues without traded picks should behave exactly as they do now.
+
+Existing keeper leagues should continue working unchanged.
+
+10. Testing
+Add regression coverage for:
+- No traded picks
+- One missing pick
+- Multiple missing picks
+- Receiving a traded pick
+- Traded pick + keeper
+- Multiple keepers + traded picks
+- Recommendation after a missing round
+- Correct next-pick calculation
+- Draft board ownership
+- League save/reload
+- Live-draft reconciliation if applicable
+
+Run the existing Redraft test suite, typecheck, and a browser test.
+
+Important:
+Do not modify the Decision Engine's underlying strategy or add hard-coded rules for specific rounds.
+
+The goal is to make the existing draft/recommendation system understand the user's actual draft capital.
+
+After implementation, give me a concise report of:
+- How traded picks are represented
+- How the draft board handles them
+- How recommendations account for them
+- How they interact with keepers
+- Tests passing
+- Any limitations
