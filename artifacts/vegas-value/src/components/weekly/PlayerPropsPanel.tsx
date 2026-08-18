@@ -1,0 +1,165 @@
+// Player props for an expanded game, grouped by player then market. Includes
+// category filter chips (only for categories that exist) and a player search
+// input when props are numerous. Props are fetched lazily per event.
+import { useMemo, useState } from "react";
+import { Input } from "@/components/ui/input";
+import { Button } from "@/components/ui/button";
+import {
+  CATEGORY_LABELS,
+  type EventProps,
+  type MarketSide,
+  type PropPlayer,
+} from "@/lib/weekly/weeklyModels";
+import { classifySide } from "@/lib/weekly/bestLine";
+import { MarketSideTable } from "./MarketSideTable";
+
+const CATEGORY_ORDER = ["passing", "rushing", "receiving", "other"] as const;
+const SEARCH_THRESHOLD = 6; // show the search box when players exceed this
+
+/** Label an over/under prop side; fall back to the raw side string. */
+function sideLabel(side: MarketSide): string {
+  if (side.side === "over") return "Over";
+  if (side.side === "under") return "Under";
+  return side.side.charAt(0).toUpperCase() + side.side.slice(1);
+}
+
+export function PlayerPropsPanel({
+  data,
+  loading,
+  error,
+}: {
+  data: EventProps | null;
+  loading: boolean;
+  error: string | null;
+}) {
+  const [category, setCategory] = useState<string>("all");
+  const [search, setSearch] = useState("");
+
+  const players = data?.players ?? [];
+
+  // Which categories actually exist (for filter chips).
+  const categories = useMemo(() => {
+    const present = new Set(players.map((p) => String(p.category)));
+    return CATEGORY_ORDER.filter((c) => present.has(c));
+  }, [players]);
+
+  const filtered = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    return players.filter((p) => {
+      if (category !== "all" && String(p.category) !== category) return false;
+      if (q && !p.playerName.toLowerCase().includes(q)) return false;
+      return true;
+    });
+  }, [players, category, search]);
+
+  if (loading) {
+    return (
+      <div className="py-4 text-center text-xs text-muted-foreground" data-testid="props-loading">
+        Loading player props…
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <div className="py-4 text-center text-xs italic text-muted-foreground/70" data-testid="props-error">
+        Player props are unavailable right now.
+      </div>
+    );
+  }
+
+  if (players.length === 0) {
+    return (
+      <div className="py-4 text-center text-xs italic text-muted-foreground/70" data-testid="props-empty">
+        No player props posted for this game yet.
+      </div>
+    );
+  }
+
+  return (
+    <div className="flex flex-col gap-3" data-testid="props-panel">
+      <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-wrap items-center gap-1" data-testid="props-filters">
+          <Button
+            size="sm"
+            variant={category === "all" ? "default" : "outline"}
+            className="h-7 text-xs font-bold"
+            onClick={() => setCategory("all")}
+            data-testid="props-filter-all"
+          >
+            All
+          </Button>
+          {categories.map((c) => (
+            <Button
+              key={c}
+              size="sm"
+              variant={category === c ? "default" : "outline"}
+              className="h-7 text-xs font-bold"
+              onClick={() => setCategory(c)}
+              data-testid={`props-filter-${c}`}
+            >
+              {CATEGORY_LABELS[c] ?? c}
+            </Button>
+          ))}
+        </div>
+        {players.length > SEARCH_THRESHOLD && (
+          <Input
+            placeholder="Search player…"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            className="h-7 max-w-[200px] text-xs"
+            data-testid="props-search"
+          />
+        )}
+      </div>
+
+      {filtered.length === 0 ? (
+        <div className="py-3 text-center text-xs italic text-muted-foreground/70" data-testid="props-no-match">
+          No players match this filter.
+        </div>
+      ) : (
+        <div className="flex flex-col gap-4">
+          {filtered.map((player) => (
+            <PlayerBlock key={`${player.playerName}-${player.playerId ?? ""}`} player={player} />
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function PlayerBlock({ player }: { player: PropPlayer }) {
+  return (
+    <div data-testid={`prop-player-${player.playerName}`}>
+      <div className="mb-1.5 flex items-center gap-2">
+        <span className="text-sm font-bold text-foreground">{player.playerName}</span>
+        <span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
+          {CATEGORY_LABELS[String(player.category)] ?? player.category}
+        </span>
+      </div>
+      <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
+        {player.markets.map((market) => (
+          <div
+            key={market.marketKey}
+            className="rounded-md border border-border/40 bg-background/30 p-2"
+            data-testid={`prop-market-${market.marketKey}`}
+          >
+            <div className="mb-1.5 text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
+              {market.label}
+            </div>
+            <div className="flex flex-col gap-2">
+              {market.sides.map((s) => (
+                <MarketSideTable
+                  key={s.side}
+                  side={s}
+                  kind={classifySide("total", s.side)}
+                  label={sideLabel(s)}
+                />
+              ))}
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}

@@ -95,9 +95,24 @@ async function loadScheduler() {
             path: "refresh-stub",
             namespace: "stub",
           }));
+          b.onResolve({ filter: /\/weekly(\.js)?$/ }, () => ({
+            path: "weekly-stub",
+            namespace: "stub",
+          }));
           b.onLoad({ filter: /.*/, namespace: "stub" }, (args) => {
             if (args.path === "logger-stub")
               return { contents: "export const logger={info(){},warn(){},error(){}};", loader: "js" };
+            if (args.path === "weekly-stub")
+              return {
+                contents: `
+                  globalThis.__weeklyRefreshCalls = globalThis.__weeklyRefreshCalls || [];
+                  export async function refreshWeeklyOdds(){
+                    globalThis.__weeklyRefreshCalls.push(Date.now());
+                    return { committed: true, rows: 0 };
+                  }
+                `,
+                loader: "js",
+              };
             return {
               contents: `
                 globalThis.__refreshCalls = globalThis.__refreshCalls || [];

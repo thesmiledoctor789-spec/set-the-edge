@@ -12,6 +12,7 @@ import {
   REFRESH_INTERVAL_MS,
   BETTINGPROS_REFRESH_HOUR_UTC,
   BETTINGPROS_STARTUP_STALE_HOURS,
+  WEEKLY_ODDS_REFRESH_HOURS_UTC,
 } from "./config.js";
 import {
   refreshPlayerProps,
@@ -19,6 +20,7 @@ import {
   bettingProsDatasetAgeHours,
   seedIfEmpty,
 } from "./refresh.js";
+import { refreshWeeklyOdds } from "./weekly.js";
 
 let started = false;
 
@@ -73,6 +75,57 @@ async function runBettingProsOnce(trigger: string): Promise<void> {
 /** Exposed so the manual admin BettingPros refresh shares no-overlap guarding. */
 export async function triggerBettingProsRefresh(trigger: string): Promise<void> {
   await runBettingProsOnce(trigger);
+}
+
+// ── Weekly board refresh (Milestone 2) ───────────────────────────────────────
+//
+// Routes through the SAME shared refresh mutex so weekly/BP/SGO-season
+// refreshes never interleave (their commits and the SGO request spacing are
+// shared). A small number of scheduled runs per day (config), plus an admin
+// trigger. Honest status + exponential backoff live inside refreshWeeklyOdds.
+
+async function runWeeklyOnce(trigger: string): Promise<void> {
+  return enqueueRefresh(async () => {
+    try {
+      const { committed, rows } = await refreshWeeklyOdds();
+      logger.info(
+        { trigger, committed, rows },
+        "[weekly-odds] scheduled refresh finished",
+      );
+    } catch (err) {
+      logger.error({ err, trigger }, "[weekly-odds] scheduled refresh failed");
+    }
+  });
+}
+
+/** Exposed so the manual admin weekly refresh shares the mutex + no-overlap. */
+export async function triggerWeeklyRefresh(trigger: string): Promise<void> {
+  await runWeeklyOnce(trigger);
+}
+
+function scheduleWeekly(): void {
+  const hours =
+    WEEKLY_ODDS_REFRESH_HOURS_UTC.length > 0
+      ? [...WEEKLY_ODDS_REFRESH_HOURS_UTC].sort((a, b) => a - b)
+      : [13];
+  // Run shortly after boot so a fresh deploy populates the board.
+  setTimeout(() => void runWeeklyOnce("startup"), 25_000).unref?.();
+
+  // Schedule each configured UTC hour daily. Each timer reschedules itself.
+  for (const hour of hours) {
+    const arm = () => {
+      const delay = msUntilNextUtcHour(hour);
+      setTimeout(() => {
+        void runWeeklyOnce("daily");
+        arm();
+      }, delay).unref?.();
+    };
+    arm();
+  }
+  logger.info(
+    { refreshHoursUtc: hours },
+    "[weekly-odds] scheduled refreshes armed",
+  );
 }
 
 /** Milliseconds until the next occurrence of the given UTC hour (0-23). */
@@ -152,4 +205,7 @@ export function startPlayerPropsScheduler(): void {
     { intervalHours: REFRESH_INTERVAL_MS / 3_600_000 },
     "[player-props] scheduler started",
   );
+
+  // Weekly board refresh (Milestone 2) — requires the SGO key (guarded above).
+  scheduleWeekly();
 }

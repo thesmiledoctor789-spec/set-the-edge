@@ -10,6 +10,8 @@ import adminEmailRouter from "./adminEmail";
 import adminAnalyticsRouter from "./adminAnalytics";
 import playerPropsRouter from "./playerProps";
 import adminPlayerPropsRouter from "./adminPlayerProps";
+import weeklyOddsRouter from "./weeklyOdds";
+import adminWeeklyOddsRouter from "./adminWeeklyOdds";
 
 const router: IRouter = Router();
 
@@ -22,7 +24,9 @@ router.use("/feedback", feedbackRouter);
 router.use("/admin/email", adminEmailRouter);
 router.use("/admin/analytics", adminAnalyticsRouter);
 router.use("/admin/player-props", adminPlayerPropsRouter);
+router.use("/admin/weekly-odds", adminWeeklyOddsRouter);
 router.use("/season-win-odds", seasonWinOddsRouter);
 router.use("/player-props", playerPropsRouter);
+router.use("/weekly-odds", weeklyOddsRouter);
 
 export default router;

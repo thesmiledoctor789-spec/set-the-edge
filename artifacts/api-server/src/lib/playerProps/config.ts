@@ -129,6 +129,103 @@ export const BETTINGPROS_STARTUP_STALE_HOURS = 26;
 // frequent polling — see SGO notes above).
 export const REFRESH_INTERVAL_MS = 24 * 60 * 60 * 1000; // 24 hours
 
+// ── WEEKLY board (Milestone 2) ──────────────────────────────────────────────
+//
+// Weekly odds move faster than season-long futures, but the SAME free-tier
+// monthly entity budget (2,500/month) is the binding constraint — every
+// returned object counts. So the weekly refresh is a SMALL number of scheduled
+// runs per day (env-tunable), NOT a continuous poll. Each run pages NFL match
+// events (finalized=false) for the active + upcoming week only.
+//
+// CADENCE MATH (measured against the live 2026 preseason board):
+//   * A WINDOWED query (active + next week only, ~16-day span) returns ~32
+//     events / ~1 page, estimated ~400 entities but actual billed usage
+//     (measured via /account/usage delta) was ~300 for a 100-event run and is
+//     proportionally lower for 32 events. We treat the /account/usage delta as
+//     authoritative and the objectsReturned tally as a conservative pre-call
+//     estimate for admission control.
+//   * With a monthly admission budget of 1800 entities (leaving ~700 headroom
+//     under the 2500 amateur cap for the season-long pipeline that SHARES this
+//     key), a sustainable cadence is ~2 runs/day. Default is 2 UTC hours/day.
+// Tune via WEEKLY_ODDS_REFRESH_HOURS_UTC (comma list of hours 0-23).
+export const WEEKLY_ODDS_REFRESH_HOURS_UTC: number[] = (
+  process.env.WEEKLY_ODDS_REFRESH_HOURS_UTC ?? "13,23"
+)
+  .split(",")
+  .map((s) => Number(s.trim()))
+  .filter((n) => Number.isInteger(n) && n >= 0 && n <= 23);
+
+// Hard cap on event pages fetched per weekly refresh (budget guard). Each page
+// returns up to `WEEKLY_ODDS_PAGE_LIMIT` events. With the windowed query a
+// single page suffices, but we keep a small cap for safety.
+export const WEEKLY_ODDS_MAX_PAGES = Number(
+  process.env.WEEKLY_ODDS_MAX_PAGES ?? 2,
+);
+export const WEEKLY_ODDS_PAGE_LIMIT = Number(
+  process.env.WEEKLY_ODDS_PAGE_LIMIT ?? 50,
+);
+
+// Provider query window: only fetch events starting from (now - lookback) up to
+// (now + lookahead) so we cover the ACTIVE week plus the NEXT week around the
+// Tuesday rollover, and never pull the whole finalized=false NFL slate. This is
+// the single biggest entity-cost reduction.
+export const WEEKLY_ODDS_WINDOW_LOOKBACK_DAYS = Number(
+  process.env.WEEKLY_ODDS_WINDOW_LOOKBACK_DAYS ?? 2,
+);
+export const WEEKLY_ODDS_WINDOW_LOOKAHEAD_DAYS = Number(
+  process.env.WEEKLY_ODDS_WINDOW_LOOKAHEAD_DAYS ?? 16,
+);
+
+// ENFORCED monthly admission budget. Before ANY provider call (scheduled,
+// startup, or admin manual), we check a persisted monthly ledger of estimated
+// entities consumed; if ledger + this run's estimate would exceed the budget,
+// the run is skipped with an honest 'budget_exhausted' status — NO provider
+// call is made. Default 1800 leaves headroom under the 2500 amateur cap for
+// the season-long pipeline sharing the same API key.
+export const WEEKLY_ODDS_MONTHLY_ENTITY_BUDGET = Number(
+  process.env.WEEKLY_ODDS_MONTHLY_ENTITY_BUDGET ?? 1800,
+);
+// Pre-call estimate (entities) reserved for a run when we have no measured
+// history yet. Sized to the windowed query's observed estimate with margin.
+export const WEEKLY_ODDS_PRECALL_ESTIMATE = Number(
+  process.env.WEEKLY_ODDS_PRECALL_ESTIMATE ?? 450,
+);
+// Sanity floor: a "successful" parse yielding fewer than this many events is
+// treated as an implausible/partial response — NO commit, NO cleanup, prior
+// snapshot preserved. 0 disables the floor (still rejects strictly-empty).
+export const WEEKLY_ODDS_MIN_EVENTS = Number(
+  process.env.WEEKLY_ODDS_MIN_EVENTS ?? 1,
+);
+
+// Consumers treat the weekly board as STALE when the last successful refresh is
+// older than this many hours (surfaced honestly in the board status).
+export const WEEKLY_ODDS_STALE_AFTER_HOURS = Number(
+  process.env.WEEKLY_ODDS_STALE_AFTER_HOURS ?? 6,
+);
+
+// Exponential backoff base + cap for repeated provider errors / rate limits.
+export const WEEKLY_ODDS_BACKOFF_BASE_MS = Number(
+  process.env.WEEKLY_ODDS_BACKOFF_BASE_MS ?? 60_000,
+);
+export const WEEKLY_ODDS_BACKOFF_MAX_MS = Number(
+  process.env.WEEKLY_ODDS_BACKOFF_MAX_MS ?? 60 * 60 * 1000,
+);
+
+// Official NFL weekly rollover: Tuesday 02:00 America/Chicago. The active board
+// stays on the current week until this boundary; then it rolls to the next.
+export const WEEKLY_ROLLOVER_TZ = "America/Chicago";
+export const WEEKLY_ROLLOVER_WEEKDAY = 2; // Tuesday (0=Sun)
+export const WEEKLY_ROLLOVER_HOUR = 2; // 02:00 local
+
+// The 2026 NFL regular season kickoff (first Thursday). Events before this are
+// PRESEASON. Used to label weeks honestly (SGO's seasonWeek doesn't distinguish
+// preseason from regular). 2026 regular season starts Thu Sep 10, 2026.
+export const NFL_2026_REGULAR_SEASON_START = new Date(
+  "2026-09-10T00:00:00.000Z",
+);
+// End of the 2026 regular season / start of the postseason window (approx).
+export const NFL_2026_POSTSEASON_START = new Date("2027-01-06T00:00:00.000Z");
+
 // The season this pipeline serves.
 export const SEASON = 2026;
 

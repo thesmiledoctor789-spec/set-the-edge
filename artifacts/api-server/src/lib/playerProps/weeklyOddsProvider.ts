@@ -1,0 +1,443 @@
+// WEEKLY board provider (Milestone 2): fetch + parse per-game NFL events and
+// their game-level markets (moneyline / spread / total) PLUS player props from
+// SportsGameOdds. Uses the EXISTING SGO integration (base v2, X-Api-Key from
+// SPORTSGAMEODDS_API_KEY) — no new provider is created. The API key is
+// server-only and never logged/echoed.
+//
+// BUDGET: the free "amateur" tier is 10 req/min AND ~2,500 entities/MONTH. The
+// weekly refresh runs a small number of scheduled times per day (see config
+// WEEKLY_ODDS_REFRESH_HOURS_UTC) and pages only upcoming NFL match events. Each
+// returned object counts as one entity; we track an approximate entity cost per
+// run in diagnostics.
+//
+// GAME-MARKET ODD SHAPE (verified against the live 2026 preseason board):
+//   oddID = "{statID}-{statEntityID}-{periodID}-{betTypeID}-{sideID}"
+//   moneyline: "points-home-game-ml-home" / "points-away-game-ml-away"
+//              byBookmaker[b] = { odds:"+120", available, lastUpdatedAt }
+//   spread:    "points-home-game-sp-home" / "points-away-game-sp-away"
+//              byBookmaker[b] = { odds:"-110", spread:"+2", available, ... }
+//   total:     "points-all-game-ou-over" / "points-all-game-ou-under"
+//              byBookmaker[b] = { odds:"-110", overUnder:"38.5", available, ... }
+//   player prop: "{statID}-{PLAYER_ID}-game-ou-{over|under}" with the player in
+//              event.players[PLAYER_ID].
+//
+// event.teams.home/away.names.short = team abbreviation (e.g. "KC").
+// event.info.seasonWeek = e.g. "Week 2" (SGO does NOT distinguish preseason —
+// week type is derived from the event start date in weekly.ts).
+
+import { logger } from "../logger.js";
+import {
+  SGO_BASE_URL,
+  SGO_LEAGUE_ID,
+  SGO_MIN_REQUEST_SPACING_MS,
+  SPORTSBOOKS,
+  WEEKLY_ODDS_MAX_PAGES,
+  WEEKLY_ODDS_PAGE_LIMIT,
+  type MarketKey,
+} from "./config.js";
+import {
+  buildAuthHeaders,
+  fetchUsage,
+  mapSgoMarket,
+  type SgoUsageSnapshot,
+} from "./sportsGameOddsProvider.js";
+
+export const WEEKLY_PROVIDER_NAME = "SportsGameOdds";
+
+// Our four ingested books (SGO bookmaker key ↔ our normalized book key). SGO
+// uses the same lowercase keys we register. Any other book returned by SGO is
+// counted in diagnostics but never ingested.
+const SGO_BOOK_KEYS = new Set(SPORTSBOOKS.map((b) => b.key));
+
+// Player-prop category from a normalized MarketKey (for grouping in the UI).
+export function categoryForMarket(market: MarketKey): "passing" | "rushing" | "receiving" | "other" {
+  if (market.startsWith("pass")) return "passing";
+  if (market.startsWith("rush")) return "rushing";
+  if (market.startsWith("rec") || market === "receptions") return "receiving";
+  return "other";
+}
+
+// ── SGO event/odd shapes we consume for the weekly board (superset of the
+// season provider's shape — game markets carry teams + spread/overUnder).
+export interface WeeklySgoTeam {
+  statEntityID?: string;
+  names?: { short?: string; medium?: string; long?: string };
+  teamID?: string;
+}
+export interface WeeklySgoByBookmaker {
+  odds?: string;
+  overUnder?: string;
+  spread?: string;
+  lastUpdatedAt?: string;
+  available?: boolean;
+}
+export interface WeeklySgoOdd {
+  oddID: string;
+  statID: string;
+  statEntityID: string; // 'home'|'away'|'all' for game markets; playerID for props
+  periodID: string;
+  betTypeID: string; // 'ml'|'sp'|'ou'
+  sideID: string; // 'home'|'away'|'over'|'under'
+  bookOverUnder?: string;
+  bookSpread?: string;
+  fairOverUnder?: string;
+  fairSpread?: string;
+  byBookmaker?: Record<string, WeeklySgoByBookmaker>;
+}
+export interface WeeklySgoPlayer {
+  playerID: string;
+  name?: string;
+  firstName?: string;
+  lastName?: string;
+  teamID?: string;
+}
+export interface WeeklySgoEvent {
+  eventID: string;
+  leagueID: string;
+  type: string;
+  season?: number | string;
+  info?: { seasonWeek?: string; season?: number | string };
+  status?: { startsAt?: string; completed?: boolean; cancelled?: boolean };
+  teams?: { home?: WeeklySgoTeam; away?: WeeklySgoTeam };
+  players?: Record<string, WeeklySgoPlayer>;
+  odds?: Record<string, WeeklySgoOdd>;
+}
+
+interface SgoListResponse<T> {
+  success: boolean;
+  error?: string;
+  notice?: string;
+  nextCursor?: string;
+  data: T[];
+}
+
+function apiKey(): string {
+  const key = process.env.SPORTSGAMEODDS_API_KEY;
+  if (!key) throw new Error("SPORTSGAMEODDS_API_KEY environment variable is not set");
+  return key;
+}
+
+let lastRequestAt = 0;
+async function spaceOutRequests(): Promise<void> {
+  const now = Date.now();
+  const wait = lastRequestAt + SGO_MIN_REQUEST_SPACING_MS - now;
+  if (wait > 0) await new Promise((r) => setTimeout(r, wait));
+  lastRequestAt = Date.now();
+}
+
+async function request<T>(
+  path: string,
+  params: Record<string, string> = {},
+): Promise<
+  { ok: true; data: T } | { ok: false; status: number; body: string }
+> {
+  await spaceOutRequests();
+  const url = new URL(`${SGO_BASE_URL}${path}`);
+  for (const [k, v] of Object.entries(params)) url.searchParams.set(k, v);
+  const res = await fetch(url.toString(), { headers: buildAuthHeaders(apiKey()) });
+  if (!res.ok) {
+    const body = await res.text().catch(() => "");
+    // Never include auth in logs; log path + status only.
+    logger.warn({ path, status: res.status }, "[weekly-odds][sgo] request failed");
+    return { ok: false, status: res.status, body: body.slice(0, 300) };
+  }
+  return { ok: true, data: (await res.json()) as T };
+}
+
+export interface WeeklyFetchResult {
+  events: WeeklySgoEvent[];
+  usage: SgoUsageSnapshot | null;
+  apiErrors: string[];
+  rateLimited: boolean; // any request returned HTTP 429
+  objectsReturned: number; // approximate entity cost (events + odds seen)
+  notice: string | null;
+}
+
+export interface WeeklyFetchWindow {
+  /** Inclusive lower bound on event start (ISO). */
+  startsAfter: string;
+  /** Inclusive upper bound on event start (ISO). */
+  startsBefore: string;
+}
+
+/**
+ * Fetch NFL match events (finalized=false) STARTING WITHIN the given window
+ * (active + next week only), with cursor pagination up to the budget page cap.
+ * Constraining to the window is the single biggest entity-cost reduction — we
+ * never pull the whole finalized=false NFL slate.
+ *
+ * Returns raw events + usage + a distinct rate-limit flag so the refresh layer
+ * can back off honestly instead of retrying. Never throws.
+ */
+export async function fetchWeeklyEvents(
+  window?: WeeklyFetchWindow,
+): Promise<WeeklyFetchResult> {
+  const usage = await fetchUsage();
+  const events: WeeklySgoEvent[] = [];
+  const apiErrors: string[] = [];
+  let rateLimited = false;
+  let notice: string | null = null;
+  let cursor: string | undefined;
+  let objectsReturned = 0;
+
+  try {
+    for (let page = 0; page < WEEKLY_ODDS_MAX_PAGES; page++) {
+      const params: Record<string, string> = {
+        leagueID: SGO_LEAGUE_ID,
+        type: "match",
+        finalized: "false",
+        limit: String(WEEKLY_ODDS_PAGE_LIMIT),
+      };
+      if (window) {
+        params.startsAfter = window.startsAfter;
+        params.startsBefore = window.startsBefore;
+      }
+      if (cursor) params.cursor = cursor;
+      const res = await request<SgoListResponse<WeeklySgoEvent>>("/events/", params);
+      if (!res.ok) {
+        if (res.status === 429) rateLimited = true;
+        apiErrors.push(`events(match) HTTP ${res.status}: ${res.body}`);
+        break;
+      }
+      if (res.data.notice) notice = res.data.notice;
+      if (!res.data.success) {
+        apiErrors.push(res.data.error ?? "unknown SGO error");
+        break;
+      }
+      const page_events = res.data.data ?? [];
+      for (const ev of page_events) {
+        objectsReturned += 1 + Object.keys(ev.odds ?? {}).length;
+      }
+      events.push(...page_events);
+      cursor = res.data.nextCursor;
+      if (!cursor) break;
+    }
+  } catch (err) {
+    apiErrors.push(`fetch threw: ${String((err as Error)?.message ?? err)}`);
+  }
+
+  return { events, usage, apiErrors, rateLimited, objectsReturned, notice };
+}
+
+// ── Normalized weekly line (one selection at one book). ──────────────────────
+export interface WeeklyLineRow {
+  providerEventId: string;
+  homeTeam: string;
+  awayTeam: string;
+  eventStart: Date | null;
+  seasonWeekLabel: string | null; // raw SGO seasonWeek, e.g. "Week 2"
+  marketKey: string; // 'moneyline'|'spread'|'total'|<MarketKey>
+  marketClass: "game" | "player_prop";
+  side: string; // home|away|over|under
+  category: "passing" | "rushing" | "receiving" | "other" | "game";
+  playerName: string | null;
+  providerPlayerId: string; // '' for game markets
+  sportsbook: string; // our normalized book key
+  line: number | null;
+  odds: number;
+  available: boolean;
+  lastUpdated: Date;
+}
+
+export interface WeeklyParseResult {
+  rows: WeeklyLineRow[];
+  eventsParsed: number;
+  booksDetected: Set<string>;
+  otherBooksSeen: Record<string, number>;
+  marketsDetected: Set<string>;
+  rejectedByReason: Record<string, number>;
+}
+
+/** Team abbreviation from an SGO team object. */
+function teamAbbrev(t: WeeklySgoTeam | undefined): string | null {
+  return t?.names?.short ?? null;
+}
+
+function parseAmerican(v: string | undefined): number | null {
+  if (v === undefined || v === "") return null;
+  const n = Number(v);
+  return Number.isFinite(n) ? n : null;
+}
+
+/**
+ * Parse SGO match events into normalized weekly line rows. Pure (no network /
+ * no DB) so it is unit-testable from fixtures. Handles moneyline / spread /
+ * total game markets and player-prop ou markets, filtered to our four books.
+ */
+export function parseWeeklyEvents(events: WeeklySgoEvent[]): WeeklyParseResult {
+  const rows: WeeklyLineRow[] = [];
+  const booksDetected = new Set<string>();
+  const otherBooksSeen: Record<string, number> = {};
+  const marketsDetected = new Set<string>();
+  const rejectedByReason: Record<string, number> = {};
+  const reject = (r: string) => {
+    rejectedByReason[r] = (rejectedByReason[r] ?? 0) + 1;
+  };
+  let eventsParsed = 0;
+
+  for (const ev of events) {
+    if (ev.leagueID !== SGO_LEAGUE_ID) {
+      reject("wrong_league");
+      continue;
+    }
+    if (ev.status?.completed || ev.status?.cancelled) {
+      reject("event_finished");
+      continue;
+    }
+    const home = teamAbbrev(ev.teams?.home);
+    const away = teamAbbrev(ev.teams?.away);
+    if (!home || !away) {
+      reject("no_team_abbrev");
+      continue;
+    }
+    const eventStart = ev.status?.startsAt ? new Date(ev.status.startsAt) : null;
+    const seasonWeekLabel = ev.info?.seasonWeek ?? null;
+    const players = ev.players ?? {};
+    eventsParsed++;
+
+    for (const odd of Object.values(ev.odds ?? {})) {
+      // Only game-period markets on the weekly board.
+      if (odd.periodID !== "game") {
+        reject("non_game_period");
+        continue;
+      }
+
+      const isPlayerProp =
+        odd.statEntityID !== "home" &&
+        odd.statEntityID !== "away" &&
+        odd.statEntityID !== "all";
+
+      let marketKey: string;
+      let marketClass: "game" | "player_prop";
+      let category: WeeklyLineRow["category"];
+      let side: string;
+      let playerName: string | null = null;
+      let providerPlayerId = "";
+
+      if (isPlayerProp) {
+        // Player prop: normalize the statID to our market key.
+        if (odd.betTypeID !== "ou") {
+          reject("player_non_ou");
+          continue;
+        }
+        const mk = mapSgoMarket(odd.statID);
+        if (!mk) {
+          reject("unmodeled_player_market");
+          continue;
+        }
+        const player = players[odd.statEntityID];
+        if (!player?.name) {
+          reject("no_player_metadata");
+          continue;
+        }
+        if (odd.sideID !== "over" && odd.sideID !== "under") {
+          reject("player_non_ou_side");
+          continue;
+        }
+        marketKey = mk;
+        marketClass = "player_prop";
+        category = categoryForMarket(mk);
+        side = odd.sideID;
+        playerName = player.name;
+        providerPlayerId = player.playerID;
+      } else {
+        // Game market: moneyline / spread / total.
+        if (odd.betTypeID === "ml") {
+          marketKey = "moneyline";
+          if (odd.sideID !== "home" && odd.sideID !== "away") {
+            reject("ml_bad_side");
+            continue;
+          }
+          side = odd.sideID;
+        } else if (odd.betTypeID === "sp") {
+          marketKey = "spread";
+          if (odd.sideID !== "home" && odd.sideID !== "away") {
+            reject("sp_bad_side");
+            continue;
+          }
+          side = odd.sideID;
+        } else if (odd.betTypeID === "ou") {
+          marketKey = "total";
+          if (odd.sideID !== "over" && odd.sideID !== "under") {
+            reject("ou_bad_side");
+            continue;
+          }
+          side = odd.sideID;
+        } else {
+          reject("unmodeled_game_market");
+          continue;
+        }
+        marketClass = "game";
+        category = "game";
+      }
+
+      const books = odd.byBookmaker ?? {};
+      let anyBook = false;
+      for (const [bookKey, entry] of Object.entries(books)) {
+        if (!SGO_BOOK_KEYS.has(bookKey)) {
+          otherBooksSeen[bookKey] = (otherBooksSeen[bookKey] ?? 0) + 1;
+          continue;
+        }
+        const odds = parseAmerican(entry.odds);
+        if (odds === null) {
+          reject("no_odds");
+          continue;
+        }
+        // Line: total → overUnder; spread → spread; moneyline → none.
+        let line: number | null = null;
+        if (marketKey === "total") {
+          line = parseAmerican(entry.overUnder ?? odd.bookOverUnder ?? odd.fairOverUnder);
+          if (line === null) {
+            reject("no_total_line");
+            continue;
+          }
+        } else if (marketKey === "spread") {
+          line = parseAmerican(entry.spread ?? odd.bookSpread ?? odd.fairSpread);
+          if (line === null) {
+            reject("no_spread_line");
+            continue;
+          }
+        } else if (marketClass === "player_prop") {
+          line = parseAmerican(entry.overUnder ?? odd.bookOverUnder ?? odd.fairOverUnder);
+          if (line === null) {
+            reject("no_prop_line");
+            continue;
+          }
+        }
+
+        anyBook = true;
+        booksDetected.add(bookKey);
+        marketsDetected.add(marketKey);
+        const ts = entry.lastUpdatedAt ? new Date(entry.lastUpdatedAt) : new Date();
+        rows.push({
+          providerEventId: ev.eventID,
+          homeTeam: home,
+          awayTeam: away,
+          eventStart,
+          seasonWeekLabel,
+          marketKey,
+          marketClass,
+          side,
+          category,
+          playerName,
+          providerPlayerId,
+          sportsbook: bookKey,
+          line,
+          odds,
+          available: entry.available !== false,
+          lastUpdated: ts,
+        });
+      }
+      if (!anyBook) reject("no_supported_book_odds");
+    }
+  }
+
+  return {
+    rows,
+    eventsParsed,
+    booksDetected,
+    otherBooksSeen,
+    marketsDetected,
+    rejectedByReason,
+  };
+}

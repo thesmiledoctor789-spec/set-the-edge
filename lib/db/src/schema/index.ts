@@ -19,3 +19,5 @@
 
 export * from "./seasonWinOdds";
 export * from "./playerPropLines";
+export * from "./weeklyOddsLines";
+export * from "./weeklyOddsBudget";

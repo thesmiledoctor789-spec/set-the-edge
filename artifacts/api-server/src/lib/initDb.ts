@@ -146,6 +146,52 @@ export async function initAppDb(): Promise<void> {
         reason TEXT NOT NULL,
         created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
       );
+
+      -- WEEKLY NFL betting odds (Milestone 2 — the weekly board). A SEPARATE,
+      -- properly-scoped store from player_prop_lines: weekly rows carry
+      -- scope='weekly' and NEVER enter any season-long projection/consensus.
+      -- One row per (provider event id, market key, side, player id, book) so a
+      -- future parlay builder can reference any event/market/selection/book/odds
+      -- without a rebuild. Upserted in place by the weekly refresh pipeline.
+      CREATE TABLE IF NOT EXISTS weekly_odds_lines (
+        id SERIAL PRIMARY KEY,
+        provider_event_id TEXT NOT NULL,
+        league TEXT NOT NULL DEFAULT 'NFL',
+        season INT NOT NULL,
+        week INT,
+        week_type TEXT NOT NULL DEFAULT 'regular',
+        event_start TIMESTAMPTZ,
+        home_team TEXT NOT NULL,
+        away_team TEXT NOT NULL,
+        market_key TEXT NOT NULL,
+        market_scope TEXT NOT NULL DEFAULT 'weekly',
+        market_class TEXT NOT NULL,
+        side TEXT NOT NULL,
+        player_name TEXT,
+        provider_player_id TEXT NOT NULL DEFAULT '',
+        category TEXT NOT NULL DEFAULT 'game',
+        sportsbook TEXT NOT NULL,
+        line DOUBLE PRECISION,
+        odds INT NOT NULL,
+        available BOOLEAN NOT NULL DEFAULT TRUE,
+        last_updated TIMESTAMPTZ NOT NULL,
+        fetched_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+      );
+
+      CREATE UNIQUE INDEX IF NOT EXISTS weekly_odds_lines_unique_idx
+        ON weekly_odds_lines (provider_event_id, market_key, side, provider_player_id, sportsbook);
+      CREATE INDEX IF NOT EXISTS weekly_odds_lines_week_idx
+        ON weekly_odds_lines (season, week, week_type);
+      CREATE INDEX IF NOT EXISTS weekly_odds_lines_event_idx
+        ON weekly_odds_lines (provider_event_id);
+
+      CREATE TABLE IF NOT EXISTS weekly_odds_budget (
+        month_key TEXT PRIMARY KEY,
+        estimated_entities INT NOT NULL DEFAULT 0,
+        run_count INT NOT NULL DEFAULT 0,
+        last_usage_observed INT,
+        updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+      );
     `);
     logger.info("App schema migration complete");
   } finally {

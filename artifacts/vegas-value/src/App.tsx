@@ -13,6 +13,8 @@ import { NoMarketList } from "@/components/NoMarketList";
 import { DraftProfile } from "@/components/DraftProfile";
 import { useProps } from "@/hooks/useProps";
 import { useBookStatus } from "@/hooks/useBookStatus";
+import { useWeeklyBoard } from "@/hooks/useWeeklyBoard";
+import { WeeklyView } from "@/components/weekly/WeeklyView";
 import { usePlatformData } from "@/hooks/usePlatformData";
 import { useVegasBoard } from "@/hooks/useVegasBoard";
 import { filterRows, sortRows } from "@/lib/vegas/tableView";
@@ -23,6 +25,8 @@ import {
 import { PLATFORMS, type PlatformId } from "@/lib/market/marketModels";
 import type { ScoringOption } from "@/lib/scoring/league";
 import type { BoardPlayer } from "@/lib/vegas/board";
+
+type ViewMode = "season" | "weekly";
 
 const POSITIONS = ["ALL", "QB", "RB", "WR", "TE"] as const;
 const SORT_CYCLE: SortKey[] = [
@@ -45,8 +49,15 @@ function App() {
   const [search, setSearch] = useState("");
   const [sortKey, setSortKey] = useState<SortKey>("vegasRank");
   const [selected, setSelected] = useState<BoardPlayer | null>(null);
+  const [viewMode, setViewMode] = useState<ViewMode>("season");
 
   const { data: props, loading, usingFixture } = useProps(2026);
+  // Weekly odds board — only polls while the THIS WEEK tab is active.
+  const {
+    data: weeklyBoard,
+    loading: weeklyLoading,
+    error: weeklyError,
+  } = useWeeklyBoard(viewMode === "weekly");
   const {
     data: bookStatus,
     loading: bookStatusLoading,
@@ -110,23 +121,57 @@ function App() {
         </div>
       </header>
 
-      <Controls
-        scoring={scoring}
-        onScoringChange={setScoring}
-        tePremium={tePremium}
-        onTePremiumChange={setTePremium}
-        focusPlatform={focusPlatform}
-        onFocusPlatformChange={setFocusPlatform}
-        props={props}
-        usingFixture={usingFixture}
-        onRefresh={() => {
-          refreshAll();
-          refetchBookStatus();
-        }}
-        refreshing={refreshing}
-        bookStatus={bookStatus}
-        bookStatusLoading={bookStatusLoading}
-      />
+      {/* Top-level mode switch: SEASON LONG | THIS WEEK. */}
+      <div className="flex items-center gap-1 border-b border-border/50 bg-background/60 px-4 py-2 sm:px-6">
+        <div className="inline-flex rounded-md border border-border/60 p-0.5">
+          <button
+            type="button"
+            onClick={() => setViewMode("season")}
+            className={
+              "rounded px-3 py-1 text-xs font-bold uppercase tracking-wider transition-colors " +
+              (viewMode === "season"
+                ? "bg-primary text-primary-foreground"
+                : "text-muted-foreground hover:text-foreground")
+            }
+            data-testid="mode-season"
+          >
+            Season Long
+          </button>
+          <button
+            type="button"
+            onClick={() => setViewMode("weekly")}
+            className={
+              "rounded px-3 py-1 text-xs font-bold uppercase tracking-wider transition-colors " +
+              (viewMode === "weekly"
+                ? "bg-primary text-primary-foreground"
+                : "text-muted-foreground hover:text-foreground")
+            }
+            data-testid="mode-weekly"
+          >
+            This Week
+          </button>
+        </div>
+      </div>
+
+      {viewMode === "season" && (
+        <Controls
+          scoring={scoring}
+          onScoringChange={setScoring}
+          tePremium={tePremium}
+          onTePremiumChange={setTePremium}
+          focusPlatform={focusPlatform}
+          onFocusPlatformChange={setFocusPlatform}
+          props={props}
+          usingFixture={usingFixture}
+          onRefresh={() => {
+            refreshAll();
+            refetchBookStatus();
+          }}
+          refreshing={refreshing}
+          bookStatus={bookStatus}
+          bookStatusLoading={bookStatusLoading}
+        />
+      )}
 
       <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-5 sm:px-6">
         <div className="mb-4">
@@ -134,11 +179,19 @@ function App() {
             Vegas Value
           </h1>
           <p className="text-sm text-muted-foreground">
-            Where the betting market disagrees with fantasy ADP — surface
-            targets and fades for your league.
+            {viewMode === "weekly"
+              ? "This week's sportsbook odds board — compare moneyline, spread, total, and player props across books."
+              : "Where the betting market disagrees with fantasy ADP — surface targets and fades for your league."}
           </p>
         </div>
 
+        {viewMode === "weekly" ? (
+          <WeeklyView
+            board={weeklyBoard}
+            loading={weeklyLoading}
+            error={weeklyError}
+          />
+        ) : (
         <Tabs defaultValue="browser" className="w-full">
           <TabsList>
             <TabsTrigger value="browser" data-testid="tab-browser">
@@ -217,6 +270,7 @@ function App() {
             <DraftProfile props={props} datasets={datasets} />
           </TabsContent>
         </Tabs>
+        )}
       </main>
 
       <PlayerDetail

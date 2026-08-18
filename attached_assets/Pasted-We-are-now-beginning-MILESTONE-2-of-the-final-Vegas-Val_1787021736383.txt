@@ -1,0 +1,474 @@
+We are now beginning MILESTONE #2 of the final Vegas Value build:
+
+1. Season-long spreadsheet ingestion       COMPLETE
+2. Weekly SportsGameOdds tab                BUILD NOW
+3. Sportsbook discrepancy engine
+4. Parlay builder
+5. UI polish / mobile / loading / empty states
+6. Final regression testing
+7. Publish
+
+ONLY BUILD MILESTONE #2.
+
+The season-long system is complete and must remain stable.
+
+==================================================
+GOAL
+==================================================
+
+Add a separate WEEKLY betting experience to Vegas Value using the existing SportsGameOdds API integration.
+
+The Season Long experience should remain exactly as it is.
+
+Users should be able to switch between:
+
+SEASON LONG
+and
+THIS WEEK
+
+The weekly side should function more like a sportsbook odds comparison interface than the fantasy projection interface.
+
+==================================================
+DATA SOURCE
+==================================================
+
+Use the existing SportsGameOdds provider.
+
+Do not create another odds provider.
+
+Use sportsbook-specific data from:
+
+- BetMGM
+- DraftKings
+- bet365
+- FanDuel
+
+If additional sportsbooks are returned by SportsGameOdds, do not automatically add them to the primary UI unless already supported by the existing sportsbook architecture.
+
+Never fabricate missing sportsbook data.
+
+==================================================
+WEEK DEFINITION
+==================================================
+
+The weekly betting experience should always represent the current NFL week.
+
+Official weekly rollover:
+
+Tuesday at 2:00 AM America/Chicago.
+
+At rollover:
+
+- Archive/close the previous week's active board.
+- Determine the new NFL week.
+- Begin displaying the new week's games and markets.
+
+However, if SportsGameOdds already has events/markets for the upcoming week before Tuesday, the backend may ingest/cache them without displaying them as the active week until the official rollover.
+
+Do not hard-code "Week 1" permanently.
+
+Determine the current NFL week from the actual 2026 NFL schedule/provider data.
+
+==================================================
+DEFAULT VIEW
+==================================================
+
+The default Weekly view should display GAMES.
+
+This should visually resemble a modern sportsbook odds board, not the existing fantasy player browser.
+
+Each game should display:
+
+Away Team
+Home Team
+Game Date/Time
+
+Moneyline
+Spread
+Total / O-U
+
+Example:
+
+CIN @ KC
+Thu 7:20 PM
+
+ML
+CIN +145
+KC -170
+
+SPREAD
+CIN +3.5 -110
+KC -3.5 -110
+
+TOTAL
+O 47.5 -110
+U 47.5 -110
+
+The exact visual styling should fit DraftIQu's existing design system.
+
+==================================================
+SPORTSBOOK COMPARISON
+==================================================
+
+Users should be able to see the available sportsbook lines.
+
+For each market, support:
+
+BetMGM
+DraftKings
+bet365
+FanDuel
+
+Do not assume every book offers every market.
+
+Show unavailable books as unavailable rather than zero.
+
+==================================================
+GAME EXPANSION
+==================================================
+
+Each game should be expandable.
+
+Collapsed:
+
+Game-level markets only:
+
+ML
+Spread
+O/U
+
+Expanded:
+
+Show available player props and other SportsGameOdds markets for that game.
+
+Group player props by player/market where appropriate.
+
+Example:
+
+CIN @ KC
+
+▼ Player Props
+
+Ja'Marr Chase
+
+Receiving Yards
+O 82.5 -110
+U 82.5 -110
+
+Receptions
+O 6.5 -115
+U 6.5 -105
+
+Patrick Mahomes
+
+Passing Yards
+O 275.5 -110
+U 275.5 -110
+
+etc.
+
+Do not invent markets.
+
+Render whatever relevant player markets the API actually provides.
+
+==================================================
+PLAYER PROP FILTERING
+==================================================
+
+Provide useful filters within an expanded game:
+
+- All
+- Passing
+- Rushing
+- Receiving
+- Other
+
+Only show categories that actually exist.
+
+Player search should be available when useful.
+
+==================================================
+BOOK VIEW
+==================================================
+
+Users should be able to easily compare sportsbooks.
+
+Do not force users to open four separate sportsbook panels.
+
+For each market, show the available books compactly.
+
+Example:
+
+Ja'Marr Chase Receiving Yards
+
+                 LINE     ODDS
+BetMGM           82.5     -110
+DraftKings       82.5     -115
+bet365            83.5     -105
+FanDuel           82.5     -110
+
+The future discrepancy engine will build on this structure.
+
+==================================================
+BEST AVAILABLE LINE
+==================================================
+
+Even though the discrepancy engine is Milestone #3, the weekly UI should already expose the basic best available line.
+
+For OVER:
+
+Highest available line is generally the most favorable line.
+
+For UNDER:
+
+Lowest available line is generally the most favorable line.
+
+For moneyline:
+
+Best positive price / least expensive negative price should be identified correctly.
+
+For spread:
+
+Account for both point value and price.
+
+For totals:
+
+Correctly distinguish O/U line from odds.
+
+Do not make simplistic comparisons such as treating -105 as automatically better than -110 when the underlying line is different.
+
+This is only basic best-line selection.
+
+The more sophisticated discrepancy/value engine comes in Milestone #3.
+
+==================================================
+WEEKLY MARKET DATA
+==================================================
+
+Use the actual SportsGameOdds event/market response.
+
+Do not hard-code NFL games.
+
+Do not hard-code player props.
+
+Use provider event IDs and market IDs.
+
+Store/cache the weekly data so the frontend isn't making unnecessary direct provider calls.
+
+The API key must remain server-side.
+
+==================================================
+REFRESH
+==================================================
+
+Weekly data should refresh automatically.
+
+Unlike season-long data, weekly betting data needs substantially more frequent updates.
+
+Use the provider's documented limits and the configured SportsGameOdds tier.
+
+Do not exceed API quotas.
+
+Use an adaptive refresh strategy where practical:
+
+- More frequent while markets are actively changing
+- Less frequent when the board is quiet
+- Back off on rate limits/errors
+
+Never expose the SportsGameOdds API key.
+
+==================================================
+WEEKLY DATA MODEL
+==================================================
+
+Do not force weekly markets into the season-long player_prop_lines dataset if that would mix scopes.
+
+Use the existing provider abstraction and create/use a properly scoped weekly odds representation.
+
+Every record should retain:
+
+- Provider event ID
+- League
+- Season
+- Week
+- Event
+- Home team
+- Away team
+- Market
+- Player if applicable
+- Player ID if available
+- Sportsbook
+- Line
+- Odds
+- Timestamp
+- Market scope
+
+Clearly distinguish:
+
+SEASON
+
+from
+
+WEEKLY
+
+data.
+
+A weekly line must never affect Season Long Vegas projections.
+
+==================================================
+MARKET DATA STRIP
+==================================================
+
+Keep the existing Season Long market-data strip unchanged.
+
+For Weekly, provide a separate compact status indicator:
+
+LIVE MARKET DATA
+
+BetMGM
+DraftKings
+bet365
+FanDuel
+
+Show:
+
+- Available
+- Number of events/markets
+- Last successful update
+
+Do not call data "Live" unless a successful recent SportsGameOdds response exists.
+
+==================================================
+NO PARLAY BUILDER YET
+==================================================
+
+Do NOT build the parlay builder in this milestone.
+
+However, design the weekly market data structures so a later parlay builder can reference:
+
+- Event
+- Market
+- Selection
+- Sportsbook
+- Odds
+
+without rebuilding the data layer.
+
+==================================================
+NO DISCREPANCY ENGINE YET
+==================================================
+
+Do NOT build the top-10 discrepancy/value engine yet.
+
+However, the UI should make sportsbook-specific lines accessible to the future discrepancy engine.
+
+Do not calculate complex consensus/value scores in this milestone.
+
+==================================================
+UI REQUIREMENTS
+==================================================
+
+The Weekly page should be:
+
+- Clean
+- Dense enough to show many games
+- Easy to scan
+- Responsive
+- Desktop-first but usable on mobile
+- Visually consistent with DraftIQu
+
+Use collapsible games.
+
+Do not make the user scroll through enormous blocks of sportsbook data.
+
+Default:
+
+Games collapsed.
+
+User expands a game to see player props.
+
+==================================================
+EMPTY / ERROR STATES
+==================================================
+
+Handle:
+
+- No games available
+- No markets available
+- Sportsbook unavailable
+- Provider error
+- Rate limit
+- Data stale
+- Week transition
+- Upcoming games not yet posted
+
+Do not show empty tables with zeros.
+
+Explain clearly when data isn't available.
+
+==================================================
+SEASON LONG SAFETY
+==================================================
+
+Do not modify:
+
+- Season Long Vegas projections
+- Season Long consensus
+- Vegas Rank
+- Vegas vs ADP
+- Vegas Draft Profile
+- BettingPros refresh
+- Season-long source precedence
+
+A weekly prop must never enter a season-long calculation.
+
+==================================================
+TESTING
+==================================================
+
+Add tests for:
+
+1. Current week detection
+2. Tuesday rollover
+3. Upcoming week handling
+4. Event ingestion
+5. Game identification
+6. Sportsbook identification
+7. Moneyline
+8. Spread
+9. Total
+10. Player props
+11. Missing sportsbook
+12. Missing market
+13. Best available over line
+14. Best available under line
+15. Different lines + different odds
+16. Provider errors
+17. Rate limiting
+18. Stale data
+19. Season/week separation
+20. API key server-side
+21. No weekly data entering season-long projections
+
+Run the full existing Vegas Value test suite as well.
+
+==================================================
+FINAL REPORT
+==================================================
+
+Report:
+
+1. SportsGameOdds endpoints used
+2. Current NFL week detection method
+3. Weekly refresh interval
+4. Events successfully ingested
+5. Markets successfully ingested
+6. Sportsbooks available
+7. How player props are grouped
+8. How week rollover works
+9. How season/weekly data are isolated
+10. Tests passing
+
+Do not begin Milestone #3.
+
+Do not modify unrelated DraftIQu products.
