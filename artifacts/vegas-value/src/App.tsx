@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import { ArrowLeft } from "lucide-react";
 import { BrandLogo, BrandWordmark } from "@workspace/brand";
-import { FeedbackButton } from "@workspace/access";
+import { FeedbackButton, useEntitlements } from "@workspace/access";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
@@ -15,6 +15,7 @@ import { useProps } from "@/hooks/useProps";
 import { useBookStatus } from "@/hooks/useBookStatus";
 import { useWeeklyBoard } from "@/hooks/useWeeklyBoard";
 import { WeeklyView } from "@/components/weekly/WeeklyView";
+import { WeeklyGate } from "@/components/weekly/WeeklyGate";
 import { ParlaySlip } from "@/components/weekly/parlay/ParlaySlip";
 import { ParlayProvider } from "@/hooks/useParlay";
 import { usePlatformData } from "@/hooks/usePlatformData";
@@ -53,13 +54,22 @@ function App() {
   const [selected, setSelected] = useState<BoardPlayer | null>(null);
   const [viewMode, setViewMode] = useState<ViewMode>("season");
 
+  // Premium gating. Season Long is fully free; the entire weekly experience
+  // (and the parlay builder inside it) is Premium. We treat "unlocked" as
+  // premium once entitlements have loaded. While loading for a signed-in user
+  // we don't render the gate (avoids flashing it at premium users) and we hold
+  // the weekly fetch until we know the plan.
+  const { isPremium, isLoading: entitlementsLoading } = useEntitlements();
+  const weeklyUnlocked = isPremium;
+
   const { data: props, loading, usingFixture } = useProps(2026);
-  // Weekly odds board — only polls while the THIS WEEK tab is active.
+  // Weekly odds board — only polls while the THIS WEEK tab is active AND the
+  // user is Premium. Free users never trigger a weekly data fetch.
   const {
     data: weeklyBoard,
     loading: weeklyLoading,
     error: weeklyError,
-  } = useWeeklyBoard(viewMode === "weekly");
+  } = useWeeklyBoard(viewMode === "weekly" && weeklyUnlocked);
   const {
     data: bookStatus,
     loading: bookStatusLoading,
@@ -179,9 +189,17 @@ function App() {
 
       <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-5 sm:px-6">
         <div className="mb-4">
-          <h1 className="font-display text-2xl font-extrabold tracking-tight">
-            Vegas Value
-          </h1>
+          <div className="flex flex-wrap items-center gap-2">
+            <h1 className="font-display text-2xl font-extrabold tracking-tight">
+              Vegas Value
+            </h1>
+            <span
+              className="rounded-full bg-primary/15 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-primary"
+              data-testid="premium-badge"
+            >
+              Premium
+            </span>
+          </div>
           <p className="text-sm text-muted-foreground">
             {viewMode === "weekly"
               ? "This week's sportsbook odds board. Compare moneyline, spread, total, and player props across books."
@@ -190,14 +208,25 @@ function App() {
         </div>
 
         {viewMode === "weekly" ? (
-          <ParlayProvider>
-            <WeeklyView
-              board={weeklyBoard}
-              loading={weeklyLoading}
-              error={weeklyError}
-            />
-            <ParlaySlip board={weeklyBoard} />
-          </ParlayProvider>
+          entitlementsLoading ? (
+            <div
+              className="p-10 text-center text-sm text-muted-foreground"
+              data-testid="weekly-entitlements-loading"
+            >
+              Loading…
+            </div>
+          ) : weeklyUnlocked ? (
+            <ParlayProvider>
+              <WeeklyView
+                board={weeklyBoard}
+                loading={weeklyLoading}
+                error={weeklyError}
+              />
+              <ParlaySlip board={weeklyBoard} />
+            </ParlayProvider>
+          ) : (
+            <WeeklyGate />
+          )
         ) : (
         <Tabs defaultValue="browser" className="w-full">
           <TabsList className="max-w-full overflow-x-auto">

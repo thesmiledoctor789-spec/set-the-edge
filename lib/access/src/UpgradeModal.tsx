@@ -10,11 +10,19 @@ export function UpgradeModal({
   open,
   onClose,
   feature,
+  features,
 }: {
   open: boolean;
   onClose: () => void;
   feature?: string;
+  /**
+   * Optional override for the bullet list. Defaults to the shared
+   * {@link PREMIUM_FEATURES}. Pass a tool-specific list when the upgrade is
+   * scoped to a particular feature set (e.g. Vegas Value weekly).
+   */
+  features?: readonly string[];
 }) {
+  const featureList = features ?? PREMIUM_FEATURES;
   useEffect(() => {
     if (open) track("premium_feature_clicked", { feature: feature ?? "unknown" });
   }, [open, feature]);
@@ -49,7 +57,7 @@ export function UpgradeModal({
           Upgrade to get it, along with everything else Premium includes:
         </p>
         <ul className="mt-4 space-y-2">
-          {PREMIUM_FEATURES.map((f) => (
+          {featureList.map((f) => (
             <li key={f} className="flex items-start gap-2 text-sm text-foreground">
               <span className="mt-0.5 text-primary">✓</span>
               {f}

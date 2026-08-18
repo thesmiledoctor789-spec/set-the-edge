@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 
 // ── Mocks: workspace packages + data hooks (isolate the mode-switch behavior)
@@ -6,12 +6,27 @@ vi.mock("@workspace/brand", () => ({
   BrandLogo: () => <div data-testid="brand-logo" />,
   BrandWordmark: () => <div data-testid="brand-wordmark" />,
 }));
+
+// Configurable entitlements mock so we can exercise free vs premium vs loading.
+let entitlements = {
+  isPremium: false,
+  isSignedIn: false,
+  isLoading: false,
+  isFounder: false,
+  refetch: () => {},
+};
 vi.mock("@workspace/access", () => ({
   FeedbackButton: () => <div data-testid="feedback" />,
+  UpgradeModal: ({ open }: { open: boolean }) =>
+    open ? <div data-testid="upgrade-modal" /> : null,
   track: () => {},
-  AnalyticsEvents: {},
-  useEntitlements: () => ({ isPremium: false, isSignedIn: false }),
-  useAccountGate: () => ({ isSignedIn: false, requireAccount: () => false, gateModal: null }),
+  AnalyticsEvents: { premiumFeatureClicked: "premium_feature_clicked" },
+  useEntitlements: () => entitlements,
+  useAccountGate: () => ({
+    isSignedIn: entitlements.isSignedIn,
+    requireAccount: () => entitlements.isSignedIn,
+    gateModal: null,
+  }),
 }));
 
 vi.mock("@/hooks/useProps", () => ({
@@ -37,6 +52,15 @@ vi.mock("@/hooks/useWeeklyBoard", () => ({
 
 import App from "@/App";
 
+beforeEach(() => {
+  entitlements = {
+    isPremium: false,
+    isSignedIn: false,
+    isLoading: false,
+    isFounder: false,
+    refetch: () => {},
+  };
+});
 afterEach(() => {
   cleanup();
   useWeeklyBoardSpy.mockClear();
@@ -56,17 +80,6 @@ describe("App — SEASON LONG | THIS WEEK mode switch", () => {
     expect(useWeeklyBoardSpy).toHaveBeenCalledWith(false);
   });
 
-  it("switching to THIS WEEK shows the weekly board and hides the season tabs", () => {
-    render(<App />);
-    fireEvent.click(screen.getByTestId("mode-weekly"));
-    expect(screen.getByTestId("weekly-view")).toBeTruthy();
-    // Season-only UI is gone.
-    expect(screen.queryByTestId("tab-browser")).toBeNull();
-    expect(screen.queryByTestId("market-data-strip")).toBeNull();
-    // Weekly board hook now enabled.
-    expect(useWeeklyBoardSpy).toHaveBeenLastCalledWith(true);
-  });
-
   it("switching back to SEASON LONG restores the season view unchanged", () => {
     render(<App />);
     fireEvent.click(screen.getByTestId("mode-weekly"));
@@ -74,5 +87,66 @@ describe("App — SEASON LONG | THIS WEEK mode switch", () => {
     expect(screen.getByTestId("tab-browser")).toBeTruthy();
     expect(screen.getByTestId("market-data-strip")).toBeTruthy();
     expect(screen.queryByTestId("weekly-view")).toBeNull();
+  });
+
+  it("shows a Premium badge on the product", () => {
+    render(<App />);
+    expect(screen.getByTestId("premium-badge")).toBeTruthy();
+  });
+});
+
+describe("App — weekly gating (freemium)", () => {
+  it("FREE user: THIS WEEK shows the gate, NOT the board, and never fetches weekly data", () => {
+    entitlements = { ...entitlements, isPremium: false, isSignedIn: true };
+    render(<App />);
+    fireEvent.click(screen.getByTestId("mode-weekly"));
+    // Gate shown; board withheld.
+    expect(screen.getByTestId("weekly-gate")).toBeTruthy();
+    expect(screen.queryByTestId("weekly-view")).toBeNull();
+    // Weekly board hook stays disabled for non-premium users.
+    expect(useWeeklyBoardSpy).toHaveBeenLastCalledWith(false);
+  });
+
+  it("FREE user (guest): THIS WEEK also shows the gate", () => {
+    entitlements = { ...entitlements, isPremium: false, isSignedIn: false };
+    render(<App />);
+    fireEvent.click(screen.getByTestId("mode-weekly"));
+    expect(screen.getByTestId("weekly-gate")).toBeTruthy();
+    expect(screen.queryByTestId("weekly-view")).toBeNull();
+  });
+
+  it("PREMIUM user: THIS WEEK loads the weekly board and enables the fetch", () => {
+    entitlements = { ...entitlements, isPremium: true, isSignedIn: true };
+    render(<App />);
+    fireEvent.click(screen.getByTestId("mode-weekly"));
+    expect(screen.getByTestId("weekly-view")).toBeTruthy();
+    expect(screen.queryByTestId("weekly-gate")).toBeNull();
+    // Season-only UI is gone.
+    expect(screen.queryByTestId("tab-browser")).toBeNull();
+    expect(screen.queryByTestId("market-data-strip")).toBeNull();
+    // Weekly board hook now enabled.
+    expect(useWeeklyBoardSpy).toHaveBeenLastCalledWith(true);
+  });
+
+  it("signed-in user with entitlements still loading: shows loading, not the gate or board", () => {
+    entitlements = { ...entitlements, isPremium: false, isSignedIn: true, isLoading: true };
+    render(<App />);
+    fireEvent.click(screen.getByTestId("mode-weekly"));
+    expect(screen.getByTestId("weekly-entitlements-loading")).toBeTruthy();
+    expect(screen.queryByTestId("weekly-gate")).toBeNull();
+    expect(screen.queryByTestId("weekly-view")).toBeNull();
+    // No weekly fetch while the plan is unknown.
+    expect(useWeeklyBoardSpy).toHaveBeenLastCalledWith(false);
+  });
+
+  it("FREE user: Season Long browser is fully usable (no gate, tabs work)", () => {
+    entitlements = { ...entitlements, isPremium: false, isSignedIn: false };
+    render(<App />);
+    // Free season-long UI present with no upgrade prompt.
+    expect(screen.getByTestId("tab-browser")).toBeTruthy();
+    expect(screen.getByTestId("tab-disagreements")).toBeTruthy();
+    expect(screen.getByTestId("tab-profile")).toBeTruthy();
+    expect(screen.queryByTestId("weekly-gate")).toBeNull();
+    expect(screen.queryByTestId("upgrade-modal")).toBeNull();
   });
 });

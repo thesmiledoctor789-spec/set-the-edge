@@ -10,6 +10,7 @@ type Tool = {
   icon: any;
   href?: string;
   available: boolean;
+  premium?: boolean;
 };
 
 const TOOLS: Tool[] = [
@@ -38,10 +39,11 @@ const TOOLS: Tool[] = [
   },
   {
     name: "Vegas Value",
-    description: "Projects fantasy outcomes using Vegas season-long markets to surface the biggest projection edges.",
+    description: "Compare sportsbook lines, Vegas fantasy projections, and ADP to find market discrepancies and draft-day value.",
     icon: LineChart,
     href: "/vegas-value/",
-    available: false,
+    available: true,
+    premium: true,
   },
   {
     name: "More tools on the way",
@@ -73,9 +75,15 @@ function ToolCard({ tool }: { tool: Tool }) {
           <Icon className="h-5 w-5" />
         </div>
         {tool.available ? (
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-border/60 bg-background/60 px-2.5 py-0.5 text-xs font-medium text-muted-foreground">
-            Free
-          </span>
+          tool.premium ? (
+            <span className="inline-flex items-center rounded-full border border-primary/50 bg-primary/15 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-widest text-primary">
+              Premium
+            </span>
+          ) : (
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-border/60 bg-background/60 px-2.5 py-0.5 text-xs font-medium text-muted-foreground">
+              Free
+            </span>
+          )
         ) : (
           <span className="inline-flex items-center rounded-full border border-border/60 bg-background/60 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-widest text-muted-foreground">
             Coming soon
