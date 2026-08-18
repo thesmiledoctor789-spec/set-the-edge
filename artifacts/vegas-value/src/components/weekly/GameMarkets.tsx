@@ -3,6 +3,7 @@
 // message rather than an empty table.
 import type { BoardEvent, MarketSide } from "@/lib/weekly/weeklyModels";
 import { classifySide } from "@/lib/weekly/bestLine";
+import { cn } from "@/lib/utils";
 import { MarketSideTable } from "./MarketSideTable";
 
 /** Find a side by its `side` key within a market. */
@@ -14,13 +15,25 @@ function MarketColumn({
   title,
   children,
   testId,
+  highlighted = false,
 }: {
   title: string;
   children: React.ReactNode;
   testId: string;
+  /** Emphasize this column when navigated to from a discrepancy card. */
+  highlighted?: boolean;
 }) {
   return (
-    <div className="min-w-0 rounded-md border border-border/40 bg-background/30 p-2" data-testid={testId}>
+    <div
+      className={cn(
+        "min-w-0 rounded-md border bg-background/30 p-2 transition-colors",
+        highlighted
+          ? "border-primary/60 ring-1 ring-primary/40"
+          : "border-border/40",
+      )}
+      data-testid={testId}
+      data-highlighted={highlighted ? "true" : undefined}
+    >
       <div className="mb-1.5 text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
         {title}
       </div>
@@ -37,7 +50,14 @@ function NotPosted() {
   );
 }
 
-export function GameMarkets({ event }: { event: BoardEvent }) {
+export function GameMarkets({
+  event,
+  highlightMarket = null,
+}: {
+  event: BoardEvent;
+  /** 'moneyline' | 'spread' | 'total' to emphasize (from a discrepancy click). */
+  highlightMarket?: string | null;
+}) {
   const away = event.awayTeam;
   const home = event.homeTeam;
   const ml = event.markets?.moneyline ?? null;
@@ -53,7 +73,7 @@ export function GameMarkets({ event }: { event: BoardEvent }) {
 
   return (
     <div className="grid grid-cols-1 gap-2 md:grid-cols-3" data-testid={`game-markets-${event.eventId}`}>
-      <MarketColumn title="Moneyline" testId={`market-moneyline-${event.eventId}`}>
+      <MarketColumn title="Moneyline" testId={`market-moneyline-${event.eventId}`} highlighted={highlightMarket === "moneyline"}>
         {ml && (mlAway || mlHome) ? (
           <div className="flex flex-col gap-2">
             {mlAway && (
@@ -68,7 +88,7 @@ export function GameMarkets({ event }: { event: BoardEvent }) {
         )}
       </MarketColumn>
 
-      <MarketColumn title="Spread" testId={`market-spread-${event.eventId}`}>
+      <MarketColumn title="Spread" testId={`market-spread-${event.eventId}`} highlighted={highlightMarket === "spread"}>
         {spread && (spAway || spHome) ? (
           <div className="flex flex-col gap-2">
             {spAway && (
@@ -83,7 +103,7 @@ export function GameMarkets({ event }: { event: BoardEvent }) {
         )}
       </MarketColumn>
 
-      <MarketColumn title="Total O/U" testId={`market-total-${event.eventId}`}>
+      <MarketColumn title="Total O/U" testId={`market-total-${event.eventId}`} highlighted={highlightMarket === "total"}>
         {total && (tOver || tUnder) ? (
           <div className="flex flex-col gap-2">
             {tOver && (

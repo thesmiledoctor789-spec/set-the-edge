@@ -1,0 +1,563 @@
+We are now beginning MILESTONE #3 of the final Vegas Value build:
+
+1. Season-long spreadsheet ingestion       COMPLETE
+2. Weekly SportsGameOdds tab                COMPLETE
+3. Sportsbook discrepancy engine            BUILD NOW
+4. Parlay builder
+5. UI polish / mobile / loading / empty states
+6. Final regression testing
+7. Publish
+
+ONLY BUILD MILESTONE #3.
+
+The season-long system and weekly SportsGameOdds system are working and must remain stable.
+
+==================================================
+GOAL
+==================================================
+
+Build the Sportsbook Discrepancy Engine on top of the existing weekly_odds_lines data.
+
+The purpose is to identify where sportsbooks disagree with each other and surface the most meaningful discrepancies to users.
+
+The engine should answer:
+
+"Where is one sportsbook offering a materially different line or price than the rest of the market?"
+
+This is NOT a betting recommendation engine.
+
+Do not claim that a discrepancy guarantees profit or that a bet is objectively "correct."
+
+It should identify market differences and let the user evaluate them.
+
+==================================================
+DATA SOURCE
+==================================================
+
+Consume the existing normalized weekly_odds_lines data.
+
+Do NOT create another sportsbook provider.
+
+Do NOT modify the SportsGameOdds ingestion layer unless absolutely required to expose existing data.
+
+Supported books currently include:
+
+- DraftKings
+- BetMGM
+- FanDuel
+- bet365 when available
+
+Additional sportsbooks should remain excluded according to the existing provider configuration.
+
+==================================================
+TWO TYPES OF DISCREPANCIES
+==================================================
+
+The engine must distinguish:
+
+1. LINE DISCREPANCY
+2. ODDS / PRICE DISCREPANCY
+
+These are different things and must never be collapsed into a single simplistic comparison.
+
+==================================================
+LINE DISCREPANCY
+==================================================
+
+For markets where a numerical line exists:
+
+Examples:
+
+Passing Yards
+Receiving Yards
+Receptions
+Spread
+Total
+etc.
+
+Calculate:
+
+- Consensus line
+- Highest available line
+- Lowest available line
+- Spread between highest and lowest
+- Sportsbook with highest line
+- Sportsbook with lowest line
+- Number of books contributing
+
+For OVER bets:
+
+A higher line is generally less favorable to the OVER.
+
+For UNDER bets:
+
+A lower line is generally less favorable to the UNDER.
+
+However, the engine should NOT label a line as "good" or "bad" in isolation.
+
+Simply identify the discrepancy.
+
+Example:
+
+Consensus:
+78.5
+
+DraftKings:
+78.5
+
+BetMGM:
+79.5
+
+FanDuel:
+77.5
+
+Display:
+
+Range: 77.5–79.5
+Difference: 2.0 yards
+
+==================================================
+ODDS / PRICE DISCREPANCY
+==================================================
+
+For identical lines, compare sportsbook prices.
+
+Example:
+
+Player Receiving Yards
+Line: 78.5
+
+DraftKings: -120
+BetMGM: -115
+FanDuel: +105
+
+FanDuel should be identified as the best available price for that exact selection.
+
+Do NOT compare American odds using simple numeric magnitude.
+
+Correctly understand:
+
++115 is better than +105
+
+-105 is better than -120
+
+but:
+
+80.5 -105
+
+cannot automatically be considered better than
+
+78.5 -120
+
+because the underlying line is different.
+
+==================================================
+CONSENSUS
+==================================================
+
+Calculate consensus using the existing weekly market data.
+
+For numerical lines:
+
+Use the median available line.
+
+For odds:
+
+Use the existing normalized market representation.
+
+Do not allow missing books to become zero.
+
+Do not allow unavailable books to influence consensus.
+
+Require a minimum number of books before labeling something a meaningful consensus discrepancy.
+
+Default:
+
+2+ books required.
+
+If only one sportsbook offers a market:
+
+display the market normally,
+
+but do not include it in the discrepancy ranking.
+
+==================================================
+NORMALIZED DISCREPANCY SCORE
+==================================================
+
+Create a normalized discrepancy score so the Top 10 list isn't simply dominated by markets with large raw numerical values.
+
+The score should consider:
+
+- Number of sportsbooks
+- Difference between highest/lowest line
+- Difference from median/consensus
+- Odds/price discrepancy
+- Market type
+
+Do NOT hard-code arbitrary player-specific thresholds.
+
+Use configurable market-type normalization.
+
+For example:
+
+Receiving yards:
+difference measured relative to typical receiving-yard line magnitude
+
+Passing yards:
+difference measured relative to typical passing-yard line magnitude
+
+Spread:
+difference measured directly in points
+
+Game total:
+difference measured directly in points
+
+Moneyline:
+price discrepancy only
+
+The configuration should be centralized and documented so we can tune it later.
+
+==================================================
+TOP 10 DISCREPANCIES
+==================================================
+
+Add a collapsible section to the Weekly Vegas Value interface:
+
+"Top 10 Market Discrepancies"
+
+It should be collapsed by default.
+
+When expanded, show the 10 highest-ranked meaningful discrepancies across the entire current weekly board.
+
+Each card/row should show:
+
+Player or Game
+Market
+Selection
+Consensus
+Best Line
+Worst Line
+Best Sportsbook
+Best Odds
+Number of Books
+Discrepancy Score
+
+Example:
+
+Ja'Marr Chase
+Receiving Yards — OVER
+
+Consensus: 78.5
+Range: 77.5–80.5
+
+Best Line:
+FanDuel 80.5 -110
+
+Worst Line:
+DraftKings 77.5 -115
+
+Books: 4
+
+Discrepancy Score: 92
+
+==================================================
+GAME MARKETS
+==================================================
+
+The discrepancy engine must work for:
+
+Moneyline
+Spread
+Game Total
+
+as well as player props.
+
+Example:
+
+Chiefs ML
+
+DraftKings: -145
+BetMGM: -150
+FanDuel: -130
+
+FanDuel should be identified as the best available price.
+
+For spreads:
+
+Compare both point spread and price.
+
+For totals:
+
+Compare total number and price separately.
+
+==================================================
+PLAYER PROPS
+==================================================
+
+Support all player props returned by SportsGameOdds.
+
+Group by:
+
+Player
+Market
+Selection
+
+Example:
+
+Ja'Marr Chase
+Receiving Yards
+OVER
+
+Do not assume only fantasy-relevant markets exist.
+
+However, categorize props where possible:
+
+Passing
+Rushing
+Receiving
+Other
+
+==================================================
+USER EXPERIENCE
+==================================================
+
+The weekly page should have:
+
+[Games]
+
+[Top Discrepancies]
+
+The Top Discrepancies section should be collapsible.
+
+Default state:
+
+COLLAPSED
+
+because the game board remains the primary experience.
+
+When expanded, the user can scan the largest sportsbook differences without opening every game.
+
+Clicking a discrepancy should take the user to the corresponding game and expand the relevant market.
+
+==================================================
+BEST AVAILABLE LINE
+==================================================
+
+The existing basic best-line calculations from Milestone #2 should be reused.
+
+Do not duplicate that logic.
+
+The discrepancy engine should consume the normalized best-line output.
+
+==================================================
+NO BETTING RECOMMENDATION LANGUAGE
+==================================================
+
+Do not use language such as:
+
+"Guaranteed value"
+"Lock"
+"Free money"
+"Best bet"
+"Sharp play"
+"Expected winner"
+
+Use neutral language:
+
+"Best available price"
+"Line discrepancy"
+"Market difference"
+"Highest available line"
+"Lowest available line"
+
+The user can make their own betting decision.
+
+==================================================
+SOURCE / TIMESTAMP
+==================================================
+
+Every discrepancy should expose or make easily accessible:
+
+- Sportsbook
+- Line
+- Odds
+- Last updated time
+
+The user should be able to see when the data was last refreshed.
+
+Do not present stale data as current.
+
+==================================================
+FILTERS
+==================================================
+
+Add filters to the discrepancy section:
+
+Market:
+
+- All
+- Game
+- Passing
+- Rushing
+- Receiving
+- Other
+
+Discrepancy type:
+
+- Line
+- Price
+- All
+
+Sportsbook:
+
+- All
+- DraftKings
+- BetMGM
+- FanDuel
+- bet365 when available
+
+==================================================
+MINIMUM MARKET DEPTH
+==================================================
+
+Only include markets in the Top 10 discrepancy ranking when at least two sportsbooks have valid data.
+
+If there are fewer than two:
+
+Show the market normally but exclude it from discrepancy rankings.
+
+==================================================
+STALE DATA
+==================================================
+
+Do not compare stale and current data without indicating timestamps.
+
+If sportsbook timestamps differ materially, preserve that information.
+
+A discrepancy should not be presented as meaningful if one sportsbook's data is obviously stale.
+
+Use the existing weekly data freshness metadata.
+
+Centralize the freshness threshold so it can be adjusted later.
+
+==================================================
+ARCHITECTURE
+==================================================
+
+Create a reusable:
+
+SportsbookDiscrepancyEngine
+
+It should consume:
+
+weekly_odds_lines
+
+and the existing best-line/market normalization services.
+
+It should return structured data such as:
+
+{
+  event,
+  market,
+  selection,
+  consensus,
+  bestLine,
+  worstLine,
+  bestPrice,
+  worstPrice,
+  sportsbooks,
+  bookCount,
+  lineDiscrepancy,
+  priceDiscrepancy,
+  normalizedScore,
+  timestamps
+}
+
+The engine must not contain UI logic.
+
+The UI should only render its outputs.
+
+==================================================
+NO PARLAY BUILDER
+==================================================
+
+Do NOT build the parlay builder yet.
+
+However, preserve the normalized sportsbook/selection representation needed for Milestone #4.
+
+==================================================
+TESTING
+==================================================
+
+Add tests for:
+
+1. Two-book discrepancy
+2. Three-book discrepancy
+3. Four-book discrepancy
+4. Missing sportsbook
+5. Identical lines
+6. Different lines
+7. Identical prices
+8. Different prices
+9. Positive American odds
+10. Negative American odds
+11. Different line + different odds
+12. Moneyline comparison
+13. Spread comparison
+14. Total comparison
+15. Player prop comparison
+16. Median consensus
+17. Minimum two-book requirement
+18. Missing data
+19. Stale timestamps
+20. Top-10 ranking
+21. Market normalization
+22. Filters
+23. Clicking discrepancy navigates to correct game/market
+24. No season-long data contamination
+
+Run the full existing:
+
+- Vegas Value backend tests
+- Vegas Value frontend tests
+- Season-long player-props tests
+- Weekly odds tests
+
+==================================================
+IMPORTANT
+==================================================
+
+Do not modify:
+
+- Season-long Vegas projections
+- Vegas Rank
+- Vegas vs ADP
+- Vegas Draft Profile
+- BettingPros refresh
+- SportsGameOdds provider authentication
+- Weekly ingestion
+- Draft Assistant
+- Best Ball
+- Season Predictor
+
+Only build the discrepancy engine and its UI.
+
+==================================================
+FINAL REPORT
+==================================================
+
+Report:
+
+1. Discrepancy scoring methodology
+2. How line discrepancies are normalized
+3. How odds discrepancies are calculated
+4. Minimum book requirement
+5. Stale-data handling
+6. Top-10 ranking behavior
+7. Filters implemented
+8. Tests passing
+9. Confirmation that season-long data is untouched
+10. Confirmation that Milestone #4 parlay infrastructure can consume the normalized weekly selections
+
+Do not begin Milestone #4.

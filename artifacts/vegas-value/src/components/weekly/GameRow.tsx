@@ -1,29 +1,62 @@
 // A single collapsible game on the weekly board. Collapsed: AWAY @ HOME +
 // kickoff + game-level markets (ML/Spread/Total). Expanded: lazily fetched
-// player props. Default collapsed.
+// player props. Default collapsed. When navigated to from a discrepancy card
+// (`focus` present) it highlights the relevant game market or, for a player
+// prop, opens the props panel focused on that player's market.
+import { useEffect, useRef } from "react";
 import { ChevronDown, ChevronRight } from "lucide-react";
 import type { BoardEvent } from "@/lib/weekly/weeklyModels";
+import type { MarketClass } from "@/lib/weekly/discrepancyModels";
 import { formatKickoff } from "@/lib/weekly/weeklyFormat";
 import { useEventProps } from "@/hooks/useEventProps";
 import { GameMarkets } from "./GameMarkets";
 import { PlayerPropsPanel } from "./PlayerPropsPanel";
 import { cn } from "@/lib/utils";
 
+/** What to highlight when the board is navigated from a discrepancy card. */
+export interface GameFocus {
+  eventId: string;
+  marketClass: MarketClass;
+  marketKey: string;
+  playerName?: string | null;
+}
+
 export function GameRow({
   event,
   expanded,
   onToggle,
+  focus,
+  registerRef,
 }: {
   event: BoardEvent;
   expanded: boolean;
   onToggle: () => void;
+  focus?: GameFocus | null;
+  registerRef?: (id: string, el: HTMLDivElement | null) => void;
 }) {
   // Only fetch props while this row is expanded.
   const { data, loading, error } = useEventProps(expanded ? event.eventId : null);
 
+  const containerRef = useRef<HTMLDivElement | null>(null);
+  useEffect(() => {
+    registerRef?.(event.eventId, containerRef.current);
+    return () => registerRef?.(event.eventId, null);
+  }, [event.eventId, registerRef]);
+
+  const gameMarketFocus =
+    focus && focus.marketClass === "game" ? focus.marketKey : null;
+  const propFocus =
+    focus && focus.marketClass === "player_prop"
+      ? { playerName: focus.playerName ?? null, marketKey: focus.marketKey }
+      : null;
+
   return (
     <div
-      className="overflow-hidden rounded-lg border border-border/60 bg-card"
+      ref={containerRef}
+      className={cn(
+        "overflow-hidden rounded-lg border bg-card transition-colors",
+        focus ? "border-primary/60 ring-1 ring-primary/40" : "border-border/60",
+      )}
       data-testid={`game-row-${event.eventId}`}
     >
       <button
@@ -58,7 +91,7 @@ export function GameRow({
       </button>
 
       <div className="border-t border-border/40 px-3 py-2">
-        <GameMarkets event={event} />
+        <GameMarkets event={event} highlightMarket={gameMarketFocus} />
       </div>
 
       {expanded && (
@@ -67,7 +100,12 @@ export function GameRow({
             Player Props
           </div>
           {event.playerPropsAvailable ? (
-            <PlayerPropsPanel data={data} loading={loading} error={error} />
+            <PlayerPropsPanel
+              data={data}
+              loading={loading}
+              error={error}
+              focus={propFocus}
+            />
           ) : (
             <div className="py-3 text-center text-xs italic text-muted-foreground/70">
               No player props available for this game.

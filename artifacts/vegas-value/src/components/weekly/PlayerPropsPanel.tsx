@@ -1,7 +1,7 @@
 // Player props for an expanded game, grouped by player then market. Includes
 // category filter chips (only for categories that exist) and a player search
 // input when props are numerous. Props are fetched lazily per event.
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import {
@@ -11,7 +11,14 @@ import {
   type PropPlayer,
 } from "@/lib/weekly/weeklyModels";
 import { classifySide } from "@/lib/weekly/bestLine";
+import { cn } from "@/lib/utils";
 import { MarketSideTable } from "./MarketSideTable";
+
+/** Navigation focus from a discrepancy card: highlight a player's market. */
+export interface PropFocus {
+  playerName: string | null;
+  marketKey: string;
+}
 
 const CATEGORY_ORDER = ["passing", "rushing", "receiving", "other"] as const;
 const SEARCH_THRESHOLD = 6; // show the search box when players exceed this
@@ -27,13 +34,24 @@ export function PlayerPropsPanel({
   data,
   loading,
   error,
+  focus,
 }: {
   data: EventProps | null;
   loading: boolean;
   error: string | null;
+  focus?: PropFocus | null;
 }) {
   const [category, setCategory] = useState<string>("all");
   const [search, setSearch] = useState("");
+
+  // When navigated from a discrepancy card, reset filters to "all" and
+  // pre-fill the search with the player's name so their market is visible.
+  useEffect(() => {
+    if (focus?.playerName) {
+      setCategory("all");
+      setSearch(focus.playerName);
+    }
+  }, [focus?.playerName]);
 
   const players = data?.players ?? [];
 
@@ -120,7 +138,15 @@ export function PlayerPropsPanel({
       ) : (
         <div className="flex flex-col gap-4">
           {filtered.map((player) => (
-            <PlayerBlock key={`${player.playerName}-${player.playerId ?? ""}`} player={player} />
+            <PlayerBlock
+              key={`${player.playerName}-${player.playerId ?? ""}`}
+              player={player}
+              highlightMarketKey={
+                focus && focus.playerName === player.playerName
+                  ? focus.marketKey
+                  : null
+              }
+            />
           ))}
         </div>
       )}
@@ -128,7 +154,13 @@ export function PlayerPropsPanel({
   );
 }
 
-function PlayerBlock({ player }: { player: PropPlayer }) {
+function PlayerBlock({
+  player,
+  highlightMarketKey = null,
+}: {
+  player: PropPlayer;
+  highlightMarketKey?: string | null;
+}) {
   return (
     <div data-testid={`prop-player-${player.playerName}`}>
       <div className="mb-1.5 flex items-center gap-2">
@@ -141,8 +173,16 @@ function PlayerBlock({ player }: { player: PropPlayer }) {
         {player.markets.map((market) => (
           <div
             key={market.marketKey}
-            className="rounded-md border border-border/40 bg-background/30 p-2"
+            className={cn(
+              "rounded-md border bg-background/30 p-2 transition-colors",
+              market.marketKey === highlightMarketKey
+                ? "border-primary/60 ring-1 ring-primary/40"
+                : "border-border/40",
+            )}
             data-testid={`prop-market-${market.marketKey}`}
+            data-highlighted={
+              market.marketKey === highlightMarketKey ? "true" : undefined
+            }
           >
             <div className="mb-1.5 text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
               {market.label}

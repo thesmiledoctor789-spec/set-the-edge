@@ -341,3 +341,165 @@ export function normalizeMarketKey(raw: string): MarketKey | null {
 
   return aliases[cleaned] ?? null;
 }
+
+// ─────────────────────────────────────────────────────────────────────────────
+// MILESTONE 3 — SPORTSBOOK DISCREPANCY ENGINE CONFIG (centralized + documented)
+// ─────────────────────────────────────────────────────────────────────────────
+//
+// The discrepancy engine ranks markets where sportsbooks disagree. To keep the
+// Top-N list from being dominated by markets with large RAW numbers (e.g. a
+// 3-yard passing-yards gap is noise; a 3-point spread gap is huge), every raw
+// line spread is normalized RELATIVE TO A TYPICAL MAGNITUDE for that market
+// type. All of that lives here so it can be tuned without touching engine code.
+//
+// ── SCORING METHODOLOGY (documented — updated for architect review) ──────────
+// For each selection (event → market → side) with >= WEEKLY_DISCREPANCY_MIN_BOOKS
+// books that carry valid data, we compute two independent 0-100 components and
+// blend them. A selection is ONLY emitted if it has a MATERIAL discrepancy in at
+// least one dimension (see MATERIALITY below); zero-discrepancy selections (all
+// books identical on both line and price) are excluded from the endpoint — they
+// still render normally on the game board.
+//
+//   lineDiscrepancy  (0-100)  — only for markets with a numeric line
+//     Distribution-aware: blends the raw high-low spread with the largest
+//     single-book deviation from the MEDIAN (consensus), each normalized by the
+//     market-type scale. This makes a lone outlier score DIFFERENTLY from an
+//     evenly split market with the same extrema (spec requires
+//     "difference from median/consensus" as an input).
+//       scale       = WEEKLY_DISCREPANCY_LINE_SCALE[marketKey] (typical magnitude)
+//       spreadNorm  = min(1, (high - low) / scale)
+//       devNorm     = min(1, max_i |line_i - median| / scale)
+//       lineDisc    = 100 * min(1,
+//                        WEEKLY_DISCREPANCY_LINE_SPREAD_WEIGHT     * spreadNorm
+//                      + WEEKLY_DISCREPANCY_LINE_DEVIATION_WEIGHT  * devNorm)
+//     For a 2-book market spread==2*deviation, so both split and outlier cases
+//     coincide; for 3+ books an outlier (one book off, rest at median) yields a
+//     larger devNorm relative to its spread than an evenly split market, so the
+//     two rank differently and sensibly.
+//
+//   priceDiscrepancy (0-100) — computed ONLY among books sharing the SAME line
+//     (per spec: never compare prices across different lines). The line group is
+//     chosen by ONE deterministic rule (dominantPriceGroup, see engine): the
+//     group with the MOST books; on a size tie, the group whose line is closest
+//     to the median of all lines, breaking further ties toward the LOWEST line.
+//     The SAME group drives both bestPrice and priceDiscrepancy, so ranking is
+//     independent of DB row order. Within the group we convert each American
+//     price to implied probability and take the max-min gap, scaled by
+//     WEEKLY_DISCREPANCY_PRICE_SCALE. If no line group has >= 2 books, price is
+//     null (not scored).
+//
+//   normalizedScore (0-100) = round(
+//       WEEKLY_DISCREPANCY_LINE_WEIGHT  * lineDiscrepancy
+//     + WEEKLY_DISCREPANCY_PRICE_WEIGHT * priceDiscrepancy
+//     ) * bookConfidence * stalePenalty
+//
+//   Moneyline has NO line, so its score is price-only (line weight ignored).
+//   bookConfidence scales 0.6→1.0 as book count rises 2→4+ (thin markets are
+//   inherently noisier). stalePenalty dampens (does not hide) selections whose
+//   book timestamps diverge beyond the freshness threshold.
+//
+//   discrepancyType reflects ONLY the dimensions that are actually non-zero:
+//   'line' (material line spread, no material price gap), 'price' (material
+//   price gap, no material line spread), or 'both'.
+//
+// No player-specific hard-coded thresholds: the ONLY per-market tuning is the
+// typical-magnitude scale below, keyed by normalized market type.
+
+// Minimum number of books with valid data before a selection is eligible for
+// discrepancy ranking (spec default 2). Below this, the market still renders on
+// the game board but is excluded from the discrepancy endpoint.
+export const WEEKLY_DISCREPANCY_MIN_BOOKS = Number(
+  process.env.WEEKLY_DISCREPANCY_MIN_BOOKS ?? 2,
+);
+
+// Blend weights for the final normalized score (must be meaningful, need not
+// sum to 1 — the score is clamped to 0-100 regardless).
+export const WEEKLY_DISCREPANCY_LINE_WEIGHT = Number(
+  process.env.WEEKLY_DISCREPANCY_LINE_WEIGHT ?? 0.6,
+);
+export const WEEKLY_DISCREPANCY_PRICE_WEIGHT = Number(
+  process.env.WEEKLY_DISCREPANCY_PRICE_WEIGHT ?? 0.4,
+);
+
+// Implied-probability gap (0..1) that maps to a full 100 price component.
+// e.g. 0.10 means a 10-percentage-point implied-prob gap between two books on
+// the SAME line is treated as a maximal price discrepancy.
+export const WEEKLY_DISCREPANCY_PRICE_SCALE = Number(
+  process.env.WEEKLY_DISCREPANCY_PRICE_SCALE ?? 0.1,
+);
+
+// Sub-weights for the distribution-aware LINE component: the high-low spread
+// term and the max-deviation-from-median (outlier) term. Both normalized by the
+// market-type scale, then blended and clamped to [0,1] before scaling to 0-100.
+export const WEEKLY_DISCREPANCY_LINE_SPREAD_WEIGHT = Number(
+  process.env.WEEKLY_DISCREPANCY_LINE_SPREAD_WEIGHT ?? 0.5,
+);
+export const WEEKLY_DISCREPANCY_LINE_DEVIATION_WEIGHT = Number(
+  process.env.WEEKLY_DISCREPANCY_LINE_DEVIATION_WEIGHT ?? 0.5,
+);
+
+// MATERIALITY thresholds. A selection is emitted only if it has a material
+// discrepancy in >= 1 dimension. Line is material when the high-low spread is
+// strictly > 0. Price is material when the identical-line implied-probability
+// gap exceeds this epsilon (guards against float noise; a gap of exactly 0 —
+// identical prices — is never material). Zero-in-both selections are excluded.
+export const WEEKLY_DISCREPANCY_PRICE_EPSILON = Number(
+  process.env.WEEKLY_DISCREPANCY_PRICE_EPSILON ?? 1e-9,
+);
+
+// Book timestamps within a selection that diverge by more than this many hours
+// are flagged with staleWarning and the score is dampened. Reuses the same
+// freshness philosophy as the board; centralized so it can be tuned later.
+export const WEEKLY_DISCREPANCY_STALE_DIVERGENCE_HOURS = Number(
+  process.env.WEEKLY_DISCREPANCY_STALE_DIVERGENCE_HOURS ??
+    WEEKLY_ODDS_STALE_AFTER_HOURS,
+);
+// Multiplicative penalty applied to a selection's score when staleWarning is
+// set (0..1; 1 = no penalty). Dampens without silently hiding.
+export const WEEKLY_DISCREPANCY_STALE_PENALTY = Number(
+  process.env.WEEKLY_DISCREPANCY_STALE_PENALTY ?? 0.7,
+);
+
+// TYPICAL LINE MAGNITUDE per market type, in the market's NATIVE units. A raw
+// high-low spread is divided by this to normalize. Larger scale => a given raw
+// spread contributes LESS (yards are cheap); smaller scale => contributes more
+// (spread/total points are expensive). Keyed by our normalized market keys plus
+// the game market keys 'spread' and 'total'. 'moneyline' is intentionally
+// absent (price-only). Unknown keys fall back to WEEKLY_DISCREPANCY_LINE_SCALE_DEFAULT.
+export const WEEKLY_DISCREPANCY_LINE_SCALE_DEFAULT = Number(
+  process.env.WEEKLY_DISCREPANCY_LINE_SCALE_DEFAULT ?? 4,
+);
+export const WEEKLY_DISCREPANCY_LINE_SCALE: Record<string, number> = {
+  // Game markets — points are precious; a 2-3 pt gap is enormous.
+  spread: 2,
+  total: 3,
+  // Passing yards — large magnitude; typical gap 5-10 yds is modest.
+  passYds: 12,
+  passAtt: 3,
+  passComp: 3,
+  passTds: 0.75,
+  passInts: 0.5,
+  // Rushing — mid magnitude.
+  rushYds: 8,
+  rushAtt: 2.5,
+  rushTds: 0.5,
+  // Receiving — mid/low magnitude.
+  recYds: 10,
+  receptions: 1,
+  recTargets: 1.5,
+  recTds: 0.5,
+};
+
+/** Typical line magnitude (native units) for a market key; never returns 0. */
+export function discrepancyLineScale(marketKey: string): number {
+  const s = WEEKLY_DISCREPANCY_LINE_SCALE[marketKey];
+  return s && s > 0 ? s : WEEKLY_DISCREPANCY_LINE_SCALE_DEFAULT;
+}
+
+// Default number of ranked items returned by the discrepancy endpoint.
+export const WEEKLY_DISCREPANCY_DEFAULT_LIMIT = Number(
+  process.env.WEEKLY_DISCREPANCY_DEFAULT_LIMIT ?? 10,
+);
+export const WEEKLY_DISCREPANCY_MAX_LIMIT = Number(
+  process.env.WEEKLY_DISCREPANCY_MAX_LIMIT ?? 50,
+);

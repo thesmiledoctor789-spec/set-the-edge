@@ -349,7 +349,7 @@ function bestByLineThenPrice(
 
 // ── DB read helpers ──────────────────────────────────────────────────────────
 
-interface WeeklyDbRow {
+export interface WeeklyDbRow {
   providerEventId: string;
   season: number;
   week: number | null;
@@ -371,7 +371,7 @@ interface WeeklyDbRow {
   fetchedAt: Date;
 }
 
-async function readWeeklyRows(season: number): Promise<WeeklyDbRow[]> {
+export async function readWeeklyRows(season: number): Promise<WeeklyDbRow[]> {
   return db
     .select({
       providerEventId: weeklyOddsLinesTable.providerEventId,
@@ -599,7 +599,7 @@ export interface PropsPlayer {
   }[];
 }
 
-const MARKET_LABELS: Record<string, string> = {
+export const MARKET_LABELS: Record<string, string> = {
   passYds: "Passing Yards",
   passTds: "Passing TDs",
   passInts: "Interceptions",
