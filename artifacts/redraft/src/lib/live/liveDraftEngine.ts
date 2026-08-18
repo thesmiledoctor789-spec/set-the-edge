@@ -43,24 +43,53 @@ export interface PlayerMatcher {
   match(pick: LivePick): string | null;
 }
 
+/**
+ * First-initial + last-name key, e.g. "Kenny Gainwell" and
+ * "Kenneth Gainwell" both yield "k.gainwell". Providers frequently use
+ * nickname first names (Kenny/Kenneth, Mike/Michael, Cam/Cameron), which
+ * defeats full-name matching; the initial+surname form is nickname-proof.
+ * Returns null when the name has fewer than two tokens.
+ */
+export function initialLastKey(name: string): string | null {
+  const tokens = name
+    .toLowerCase()
+    .replace(/\b(jr|sr|ii|iii|iv|v)\.?$/g, "")
+    .split(/\s+/)
+    .map((t) => t.replace(/[^a-z]/g, ""))
+    .filter(Boolean);
+  if (tokens.length < 2) return null;
+  return `${tokens[0][0]}.${tokens[tokens.length - 1]}`;
+}
+
 /** Build a matcher over the local player pool. Exact name+position first,
- *  then name-only — never position-only (too ambiguous). */
+ *  then name-only, then first-initial+last-name+position (nickname-proof;
+ *  only when unambiguous in the pool) — never position-only (too ambiguous). */
 export function buildPlayerMatcher(pool: readonly PlayerSeed[]): PlayerMatcher {
-  const byNamePos = new Map<string, string>();
+  const byNamePos = new Map<string, string | null>(); // null = ambiguous
   const byName = new Map<string, string | null>(); // null = ambiguous
+  const byInitialLastPos = new Map<string, string | null>(); // null = ambiguous
   for (const p of pool) {
     const name = normalizeName(p.name);
-    byNamePos.set(`${name}|${normalizePosition(p.position)}`, p.playerId);
+    const pos = normalizePosition(p.position);
+    const npKey = `${name}|${pos}`;
+    byNamePos.set(npKey, byNamePos.has(npKey) ? null : p.playerId);
     byName.set(name, byName.has(name) ? null : p.playerId);
+    const il = initialLastKey(p.name);
+    if (il !== null) {
+      const key = `${il}|${pos}`;
+      byInitialLastPos.set(key, byInitialLastPos.has(key) ? null : p.playerId);
+    }
   }
   return {
     match(pick: LivePick): string | null {
       const name = normalizeName(pick.playerName);
-      return (
-        byNamePos.get(`${name}|${normalizePosition(pick.position)}`) ??
-        byName.get(name) ??
-        null
-      );
+      const pos = normalizePosition(pick.position);
+      const exact = byNamePos.get(`${name}|${pos}`) ?? byName.get(name);
+      if (exact != null) return exact;
+      if (exact === null) return null; // ambiguous full name (± position) — never guess
+      const il = initialLastKey(pick.playerName);
+      if (il === null) return null;
+      return byInitialLastPos.get(`${il}|${pos}`) ?? null;
     },
   };
 }
