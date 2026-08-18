@@ -89,8 +89,7 @@ function restoreDraftSetup(saved: SavedDraftSetup, league: League): DraftSetup {
       (t) =>
         t.fromSlot >= 1 &&
         t.fromSlot <= league.size &&
-        t.toSlot >= 1 &&
-        t.toSlot <= league.size,
+        (t.toSlot === null || (t.toSlot >= 1 && t.toSlot <= league.size)),
     )
     .map((t) => ({ round: t.round, fromSlot: t.fromSlot, toSlot: t.toSlot }));
   return { teamNames, userSlot, keepers, tradedPicks };
@@ -466,11 +465,15 @@ function App() {
           playerId: k.playerId as string,
           round: k.round,
         })),
-      tradedPicks: (draftSetup.tradedPicks ?? []).map((t) => ({
-        round: t.round,
-        fromSlot: t.fromSlot,
-        toSlot: t.toSlot,
-      })),
+      // Validation blocks starting with an unassigned receiving team, so the
+      // filter is a type-level guarantee, not a silent drop.
+      tradedPicks: (draftSetup.tradedPicks ?? [])
+        .filter((t): t is typeof t & { toSlot: number } => t.toSlot !== null)
+        .map((t) => ({
+          round: t.round,
+          fromSlot: t.fromSlot,
+          toSlot: t.toSlot,
+        })),
     });
     setDraft(newDraft);
     setSimLog([]);

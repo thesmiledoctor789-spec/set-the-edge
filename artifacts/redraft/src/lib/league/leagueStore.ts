@@ -38,11 +38,12 @@ export interface SavedKeeperRow {
   round: number;
 }
 
-/** A traded draft pick row. Mirrors DraftSetupPanel's TradedPickRow. */
+/** A traded draft pick row. Mirrors DraftSetupPanel's TradedPickRow.
+ *  `toSlot` may be null while the receiving team is still undecided. */
 export interface SavedTradedPickRow {
   round: number;
   fromSlot: number;
-  toSlot: number;
+  toSlot: number | null;
 }
 
 /** The draft setup (order / names / user slot / keepers / traded picks).
@@ -126,13 +127,15 @@ function sanitizeDraftSetup(v: unknown): SavedDraftSetup | undefined {
     ? o.tradedPicks.flatMap((t) => {
         if (!t || typeof t !== "object") return [];
         const tr = t as Record<string, unknown>;
-        if (
-          typeof tr.round !== "number" ||
-          typeof tr.fromSlot !== "number" ||
-          typeof tr.toSlot !== "number"
-        )
+        if (typeof tr.round !== "number" || typeof tr.fromSlot !== "number")
           return [];
-        return [{ round: tr.round, fromSlot: tr.fromSlot, toSlot: tr.toSlot }];
+        return [
+          {
+            round: tr.round,
+            fromSlot: tr.fromSlot,
+            toSlot: typeof tr.toSlot === "number" ? tr.toSlot : null,
+          },
+        ];
       })
     : [];
   return { teamNames, userSlot, keepers, tradedPicks };

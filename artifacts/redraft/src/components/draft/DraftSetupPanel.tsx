@@ -29,13 +29,17 @@ export interface KeeperRow {
 }
 
 /** A traded draft pick: the pick originally belonging to `fromSlot` in
- *  `round` is now owned (and made) by the team at `toSlot`. */
+ *  `round` is now owned (and made) by the team at `toSlot`. `toSlot` may be
+ *  null while configuring ("I don't have this pick, not sure who got it") —
+ *  it must be resolved to a real team before the draft can start, since the
+ *  board needs to know who is on the clock at that slot. */
 export interface TradedPickRow {
   round: number;
   /** 1-based draft slot of the pick's original owner. */
   fromSlot: number;
-  /** 1-based draft slot of the team that now owns the pick. */
-  toSlot: number;
+  /** 1-based draft slot of the team that now owns the pick, or null if the
+   *  receiving team hasn't been chosen yet. */
+  toSlot: number | null;
 }
 
 export interface DraftSetup {
@@ -73,16 +77,15 @@ export function validateDraftSetup(setup: DraftSetup, league: League): string[] 
       );
       return;
     }
-    if (
-      t.fromSlot < 1 ||
-      t.fromSlot > league.size ||
-      t.toSlot < 1 ||
-      t.toSlot > league.size
-    ) {
+    if (t.fromSlot < 1 || t.fromSlot > league.size) {
       errors.push(`Traded pick ${i + 1}: select valid teams.`);
       return;
     }
-    if (t.fromSlot === t.toSlot) {
+    if (t.toSlot !== null && (t.toSlot < 1 || t.toSlot > league.size)) {
+      errors.push(`Traded pick ${i + 1}: select valid teams.`);
+      return;
+    }
+    if (t.toSlot !== null && t.fromSlot === t.toSlot) {
       errors.push(`Traded pick ${i + 1}: a team cannot trade a pick to itself.`);
       return;
     }
@@ -94,6 +97,15 @@ export function validateDraftSetup(setup: DraftSetup, league: League): string[] 
       return;
     }
     tradedAway.add(key);
+    if (t.toSlot === null) {
+      // Fine while configuring, but the draft board needs to know who is on
+      // the clock at that slot, so the draft can't start until it's chosen.
+      errors.push(
+        `Traded pick ${i + 1}: before starting the draft, select which team ` +
+          `now owns the round ${t.round} pick (any team works if you're unsure).`,
+      );
+      return;
+    }
     const rKey = `${t.toSlot}-${t.round}`;
     received.set(rKey, (received.get(rKey) ?? 0) + 1);
   });
@@ -282,7 +294,7 @@ export function DraftSetupPanel({
       tradedPicks: (setup.tradedPicks ?? []).map((t) => ({
         ...t,
         fromSlot: swapSlot(t.fromSlot),
-        toSlot: swapSlot(t.toSlot),
+        toSlot: t.toSlot === null ? null : swapSlot(t.toSlot),
       })),
     });
   };
@@ -523,28 +535,55 @@ export function DraftSetupPanel({
               the receiving team makes the selection.
             </p>
           </div>
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            className="shrink-0"
-            onClick={() =>
-              onChange({
-                ...setup,
-                tradedPicks: [
-                  ...tradedPicks,
-                  {
-                    round: 1,
-                    fromSlot: setup.userSlot,
-                    toSlot: setup.userSlot === 1 ? 2 : 1,
-                  },
-                ],
-              })
-            }
-            data-testid="add-traded-pick"
-          >
-            <Plus className="h-4 w-4 mr-1" /> Add Traded Pick
-          </Button>
+          <div className="flex shrink-0 flex-col items-end gap-2 sm:flex-row sm:items-center">
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => {
+                // Shortcut for "my team does not have this pick": pre-fill
+                // the first round the user hasn't already traded away.
+                const gone = new Set(
+                  tradedPicks
+                    .filter((t) => t.fromSlot === setup.userSlot)
+                    .map((t) => t.round),
+                );
+                let round = 1;
+                while (gone.has(round) && round < maxRound) round++;
+                onChange({
+                  ...setup,
+                  tradedPicks: [
+                    ...tradedPicks,
+                    { round, fromSlot: setup.userSlot, toSlot: null },
+                  ],
+                });
+              }}
+              data-testid="add-missing-pick"
+            >
+              <Plus className="h-4 w-4 mr-1" /> My team doesn't have a pick
+            </Button>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() =>
+                onChange({
+                  ...setup,
+                  tradedPicks: [
+                    ...tradedPicks,
+                    {
+                      round: 1,
+                      fromSlot: setup.userSlot,
+                      toSlot: null,
+                    },
+                  ],
+                })
+              }
+              data-testid="add-traded-pick"
+            >
+              <Plus className="h-4 w-4 mr-1" /> Add Traded Pick
+            </Button>
+          </div>
         </div>
 
         {tradedPicks.length === 0 ? (
@@ -594,10 +633,19 @@ export function DraftSetupPanel({
                     Now owned by
                   </Label>
                   <SearchableSelect
-                    options={teamOptions}
-                    value={String(trade.toSlot)}
-                    onSelect={(v) => updateTrade(i, { toSlot: Number(v) })}
-                    placeholder="Select team…"
+                    options={[
+                      { value: "unassigned", label: "Not sure yet" },
+                      ...teamOptions,
+                    ]}
+                    value={
+                      trade.toSlot === null ? "unassigned" : String(trade.toSlot)
+                    }
+                    onSelect={(v) =>
+                      updateTrade(i, {
+                        toSlot: v === "unassigned" ? null : Number(v),
+                      })
+                    }
+                    placeholder="Not sure yet"
                     searchPlaceholder="Search teams…"
                     testId={`traded-pick-to-${i}`}
                   />
