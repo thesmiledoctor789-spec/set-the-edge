@@ -12,8 +12,10 @@
 import type {
   Draft,
   DraftDirection,
+  DraftMarketContext,
   DraftPick,
   PendingKeeper,
+  PickDecisionSnapshot,
   Player,
   Team,
 } from "./models";
@@ -64,6 +66,43 @@ function isPick(v: unknown): v is DraftPick {
   );
 }
 
+function isMarketDatasetSnapshot(
+  value: unknown,
+): value is DraftMarketContext["adp"] {
+  return (
+    isRecord(value) &&
+    typeof value.providerId === "string" &&
+    typeof value.providerLabel === "string" &&
+    typeof value.format === "string" &&
+    typeof value.lastUpdated === "string"
+  );
+}
+
+function isMarketContext(value: unknown): value is DraftMarketContext {
+  return (
+    isRecord(value) &&
+    typeof value.resolverVersion === "string" &&
+    isMarketDatasetSnapshot(value.adp) &&
+    isMarketDatasetSnapshot(value.projections)
+  );
+}
+
+function isDecisionSnapshot(value: unknown): value is PickDecisionSnapshot {
+  return (
+    isRecord(value) &&
+    Number.isInteger(value.recommendationRank) &&
+    (value.recommendationRank as number) >= 1 &&
+    typeof value.overallScore === "number" &&
+    Number.isFinite(value.overallScore) &&
+    Array.isArray(value.positiveFactors) &&
+    value.positiveFactors.every((factor) => typeof factor === "string") &&
+    (value.lineupRole === undefined || typeof value.lineupRole === "string") &&
+    (value.marginalValue === undefined ||
+      (typeof value.marginalValue === "number" &&
+        Number.isFinite(value.marginalValue)))
+  );
+}
+
 /**
  * Restore a Draft from an unknown persisted value. Returns null when the value
  * is missing or structurally invalid so callers can gracefully fall back to
@@ -88,6 +127,20 @@ export function deserializeDraft(value: unknown): Draft | null {
     return null;
   if (!Array.isArray(value.draftHistory) || !value.draftHistory.every(isPick))
     return null;
+  const draftHistory = value.draftHistory.map((rawPick) => {
+    const { marketAdp: _marketAdp, decisionSnapshot: _decision, ...base } =
+      rawPick;
+    return {
+      ...base,
+      ...(typeof rawPick.marketAdp === "number" &&
+      Number.isFinite(rawPick.marketAdp)
+        ? { marketAdp: rawPick.marketAdp }
+        : {}),
+      ...(isDecisionSnapshot(rawPick.decisionSnapshot)
+        ? { decisionSnapshot: rawPick.decisionSnapshot }
+        : {}),
+    };
+  });
 
   const pendingKeepers: Record<number, PendingKeeper> = {};
   if (isRecord(value.pendingKeepers)) {
@@ -117,6 +170,9 @@ export function deserializeDraft(value: unknown): Draft | null {
 
   const draft: Draft = {
     leagueSettings: league.data,
+    ...(isMarketContext(value.marketContext)
+      ? { marketContext: value.marketContext }
+      : {}),
     currentRound:
       typeof value.currentRound === "number" ? value.currentRound : 1,
     currentPick: typeof value.currentPick === "number" ? value.currentPick : 1,
@@ -133,7 +189,7 @@ export function deserializeDraft(value: unknown): Draft | null {
     teams: value.teams as Team[],
     availablePlayers: value.availablePlayers as Player[],
     draftedPlayers: value.draftedPlayers as Player[],
-    draftHistory: value.draftHistory as DraftPick[],
+    draftHistory,
     pendingKeepers,
     pickOwnerOverrides,
   };

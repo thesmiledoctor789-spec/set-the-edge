@@ -1,5 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Draft } from "@/lib/draft/models";
+import type {
+  Draft,
+  PickDecisionSnapshot,
+} from "@/lib/draft/models";
 import { computePlayerValues } from "@/lib/values/playerValueService";
 import { AvailablePlayers } from "./AvailablePlayers";
 import { DraftHistory } from "./DraftHistory";
@@ -14,7 +17,10 @@ import { DraftQueue } from "./DraftQueue";
 import { DraftGradeCard } from "./DraftGradeCard";
 import { RoomSettingsMenu } from "./RoomSettingsMenu";
 import { QuickPickPanel } from "./QuickPickPanel";
-import { useRecommendations } from "./useRecommendations";
+import {
+  decisionSnapshotForRecommendation,
+  useRecommendations,
+} from "./useRecommendations";
 import { useRoomSettings } from "@/lib/room/roomSettings";
 import { useDraftProfile } from "@/lib/profile/draftProfileStore";
 import { Button } from "@/components/ui/button";
@@ -45,7 +51,10 @@ import { AnalyticsEvents, track } from "@workspace/access";
 
 interface DraftBoardProps {
   draft: Draft;
-  onDraftPlayer: (playerId: string) => void;
+  onDraftPlayer: (
+    playerId: string,
+    decisionSnapshot?: PickDecisionSnapshot,
+  ) => void;
   onUndoPick: () => void;
   onSimulateNextPick: () => void;
   onSimulateUntilMyPick: () => void;
@@ -105,6 +114,16 @@ export function DraftBoard({
   // Recommendation data (Forecast → Decision engines) — only computed when
   // the user is on the clock; presentation layer never calculates anything.
   const recommendations = useRecommendations(draft, isUserTurn && !draft.draftComplete);
+  const draftWithCurrentDecision = (playerId: string) => {
+    const decisionSnapshot: PickDecisionSnapshot | undefined =
+      decisionSnapshotForRecommendation(
+        draft,
+        profile,
+        recommendations,
+        playerId,
+      );
+    onDraftPlayer(playerId, decisionSnapshot);
+  };
 
   // Analytics: fire recommendation_viewed once per draft-room session, the
   // first time the panel renders with real recommendations.
@@ -280,7 +299,7 @@ export function DraftBoard({
           )}
           <QuickPickPanel
             draft={draft}
-            onDraftPlayer={onDraftPlayer}
+            onDraftPlayer={draftWithCurrentDecision}
             liveProviderId={liveProviderId}
           />
           <Button
@@ -308,7 +327,7 @@ export function DraftBoard({
           data={recommendations}
           isUserTurn={isUserTurn}
           waitingTeamName={currentTeam?.name ?? "the next team"}
-          onDraftPlayer={onDraftPlayer}
+          onDraftPlayer={draftWithCurrentDecision}
           onSimulateUntilMyPick={onSimulateUntilMyPick}
           onSelectPlayer={setSelectedId}
         />
@@ -419,7 +438,7 @@ export function DraftBoard({
             entries={queueEntries}
             onReorder={setQueueIds}
             onRemove={(id) => setQueueIds((ids) => ids.filter((x) => x !== id))}
-            onDraft={onDraftPlayer}
+            onDraft={draftWithCurrentDecision}
             onSelectPlayer={setSelectedId}
             canDraft={!draft.draftComplete}
             compact={settings.compactMode}
@@ -435,7 +454,7 @@ export function DraftBoard({
               queuedIds={new Set(queueIds)}
               onToggleQueue={toggleQueue}
               onSelectPlayer={setSelectedId}
-              onDraft={onDraftPlayer}
+              onDraft={draftWithCurrentDecision}
               disabled={draft.draftComplete}
             />
           </div>
@@ -535,7 +554,7 @@ export function DraftBoard({
         onClose={() => setSelectedId(null)}
         onCompare={(id) => setCompareId(id)}
         onDraft={(id) => {
-          onDraftPlayer(id);
+          draftWithCurrentDecision(id);
           setSelectedId(null);
         }}
         canDraft={!draft.draftComplete}

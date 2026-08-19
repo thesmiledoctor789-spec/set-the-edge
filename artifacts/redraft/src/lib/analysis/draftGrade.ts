@@ -3,8 +3,8 @@
 // The grade blends three components:
 //   1. Lineup strength (50 pts): the user's optimal starting-lineup projected
 //      points vs the rest of the league (percentile within this draft).
-//   2. Draft value (30 pts): how much ADP value the user captured across
-//      their picks (players taken later than their market ADP score well).
+//   2. Market timing (30 pts): how much ADP value the user captured across
+//      their picks. This is opportunity-cost context, not a projection verdict.
 //   3. Roster construction (20 pts): every starter slot fillable + sensible
 //      positional depth behind the starters.
 //
@@ -26,8 +26,10 @@ export interface GradeComponent {
 
 export interface PickNote {
   pick: DraftPick;
-  /** Positive = value (fell past ADP), negative = reach. */
+  /** Positive = selected after ADP, negative = selected before ADP. */
   adpDelta: number;
+  /** Exact ADP captured on the pick (legacy drafts fall back to player.adp). */
+  marketAdp: number;
 }
 
 export interface DraftGrade {
@@ -37,6 +39,8 @@ export interface DraftGrade {
   /** 1-based rank of the user's projected starting lineup in the league. */
   lineupRank: number;
   teamCount: number;
+  /** Human-readable source pinned when the draft began. */
+  marketLabel: string;
   bestPick: PickNote | null;
   biggestReach: PickNote | null;
 }
@@ -207,7 +211,8 @@ export function computeDraftGrade(draft: Draft): DraftGrade | null {
   );
   const notes: PickNote[] = userPicks.map((pick) => ({
     pick,
-    adpDelta: pick.overallPick - pick.player.adp,
+    marketAdp: pick.marketAdp ?? pick.player.adp,
+    adpDelta: pick.overallPick - (pick.marketAdp ?? pick.player.adp),
   }));
   // Average delta in picks, dampened for early rounds where ADP is tight.
   const avgDelta =
@@ -237,15 +242,15 @@ export function computeDraftGrade(draft: Draft): DraftGrade | null {
     },
     {
       key: "value",
-      label: "Draft value",
+      label: "Market timing",
       score: Math.round(valueScore * 30),
       max: 30,
       detail:
         avgDelta >= 1
-          ? "You consistently beat market ADP — nice value hunting."
+          ? "You consistently selected players after their draft-market ADP."
           : avgDelta <= -1
-            ? "Several picks went well ahead of market ADP."
-            : "Your picks tracked market ADP closely.",
+            ? "Several picks came before draft-market ADP; advisor context is shown below when captured."
+            : "Your picks tracked the draft market closely.",
     },
     {
       key: "construction",
@@ -267,6 +272,9 @@ export function computeDraftGrade(draft: Draft): DraftGrade | null {
     components,
     lineupRank: rank,
     teamCount: n,
+    marketLabel: draft.marketContext?.adp.providerLabel
+      ? `${draft.marketContext.adp.providerLabel} market`
+      : "draft market",
     bestPick,
     biggestReach,
   };

@@ -10,6 +10,7 @@
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "test:advisor": "node ./tests/advisor-bugcases.mjs",
     "test:adp": "node --test tests/adp-parser.test.mjs tests/adp-updater-failure.test.mjs",
+    "test:draft-profile": "node --test tests/draft-profile.test.mjs",
     "update-adp": "node ./scripts/update-adp.mjs"
   },
   "dependencies": {

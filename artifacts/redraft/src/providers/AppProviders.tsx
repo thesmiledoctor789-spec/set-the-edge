@@ -9,6 +9,7 @@ import { ClerkProvider, useClerk } from "@clerk/react";
 import { FeedbackButton } from "@workspace/access";
 import { publishableKeyFromHost } from "@clerk/react/internal";
 import { shadcn } from "@clerk/themes";
+import { DraftProfileSync } from "./DraftProfileSync";
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -128,7 +129,7 @@ export function AppProviders({ children }: { children: ReactNode }) {
     >
       <QueryClientProvider client={queryClient}>
         <ClerkQueryClientCacheInvalidator />
-        {children}
+        <DraftProfileSync>{children}</DraftProfileSync>
         <FeedbackButton />
       </QueryClientProvider>
     </ClerkProvider>

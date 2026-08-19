@@ -192,6 +192,17 @@ export async function initAppDb(): Promise<void> {
         last_usage_observed INT,
         updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
       );
+
+      -- Authenticated cross-device Draft Profile sync. One row per Clerk user,
+      -- keyed by clerk_user_id. The library column holds the serialized profile
+      -- library; the revision column drives optimistic-concurrency (a PUT only
+      -- applies when the stored revision matches the client's expected one).
+      CREATE TABLE IF NOT EXISTS user_draft_profiles (
+        clerk_user_id TEXT PRIMARY KEY,
+        library JSONB NOT NULL,
+        revision INTEGER NOT NULL DEFAULT 0,
+        updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+      );
     `);
     logger.info("App schema migration complete");
   } finally {

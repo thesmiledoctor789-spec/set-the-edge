@@ -1,8 +1,25 @@
 // Post-draft report card — shown in the draft room once the draft completes.
 import { useMemo } from "react";
 import { Award, TrendingUp, TrendingDown } from "lucide-react";
-import type { Draft } from "@/lib/draft/models";
+import type { Draft, PickDecisionSnapshot } from "@/lib/draft/models";
 import { computeDraftGrade } from "@/lib/analysis/draftGrade";
+
+const factorLabels: Record<string, string> = {
+  value: "projected lineup value",
+  forecast: "availability forecast",
+  rosterFit: "roster fit",
+  marketPressure: "market pressure",
+  userPreference: "your Draft Profile",
+};
+
+function advisorContext(snapshot: PickDecisionSnapshot): string {
+  const reasons = snapshot.positiveFactors
+    .map((factor) => factorLabels[factor] ?? factor)
+    .slice(0, 2);
+  const reasonText =
+    reasons.length > 0 ? ` based on ${reasons.join(" and ")}` : "";
+  return `The advisor ranked this player #${snapshot.recommendationRank} at that pick${reasonText}.`;
+}
 
 function gradeColor(grade: number): string {
   if (grade >= 90) return "text-emerald-400";
@@ -78,21 +95,32 @@ export function DraftGradeCard({ draft }: { draft: Draft }) {
             <p className="text-xs text-muted-foreground flex items-center gap-1.5" data-testid="grade-best-pick">
               <TrendingUp className="h-3.5 w-3.5 text-emerald-400" />
               <span>
-                <span className="font-semibold text-foreground">Best value:</span>{" "}
+                <span className="font-semibold text-foreground">Best market value:</span>{" "}
                 {grade.bestPick.pick.player.name} at pick {grade.bestPick.pick.overallPick} (
                 {Math.round(grade.bestPick.adpDelta)} past ADP)
               </span>
             </p>
           )}
           {grade.biggestReach && (
-            <p className="text-xs text-muted-foreground flex items-center gap-1.5" data-testid="grade-biggest-reach">
+            <div className="text-xs text-muted-foreground flex items-start gap-1.5" data-testid="grade-biggest-reach">
               <TrendingDown className="h-3.5 w-3.5 text-destructive" />
-              <span>
-                <span className="font-semibold text-foreground">Biggest reach:</span>{" "}
+              <span className="space-y-0.5">
+                <span className="block">
+                <span className="font-semibold text-foreground">
+                  Earliest vs {grade.marketLabel}:
+                </span>{" "}
                 {grade.biggestReach.pick.player.name} at pick {grade.biggestReach.pick.overallPick} (
                 {Math.round(-grade.biggestReach.adpDelta)} ahead of ADP)
+                </span>
+                {grade.biggestReach.pick.decisionSnapshot && (
+                  <span className="block text-muted-foreground/80">
+                    {advisorContext(grade.biggestReach.pick.decisionSnapshot)} ADP
+                    measures market timing, while the advisor also considers
+                    projections, roster fit, availability, and your profile.
+                  </span>
+                )}
               </span>
-            </p>
+            </div>
           )}
         </div>
       )}

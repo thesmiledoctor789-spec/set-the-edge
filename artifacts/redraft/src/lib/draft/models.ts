@@ -28,6 +28,33 @@ export interface Player extends PlayerSeed {
   activeProjection: ProjectionSource;
 }
 
+export interface DraftMarketDatasetSnapshot {
+  providerId: string;
+  providerLabel: string;
+  format: string;
+  lastUpdated: string;
+}
+
+/** Immutable source labels captured when a draft is created. */
+export interface DraftMarketContext {
+  resolverVersion: string;
+  adp: DraftMarketDatasetSnapshot;
+  projections: DraftMarketDatasetSnapshot;
+}
+
+/**
+ * Decision-engine evidence captured when the user makes a pick. It lets the
+ * completed report distinguish market timing from an advisor-backed choice
+ * without rerunning the engine against a different, post-draft roster.
+ */
+export interface PickDecisionSnapshot {
+  recommendationRank: number;
+  overallScore: number;
+  positiveFactors: string[];
+  lineupRole?: string;
+  marginalValue?: number;
+}
+
 // ── Team ───────────────────────────────────────────────────────────────────────
 
 export interface Team {
@@ -54,6 +81,10 @@ export interface DraftPick {
    *  occupies (chronological slot owner). Absent for untraded picks. */
   originalTeamId?: string;
   player: Player;
+  /** Exact ADP shown to every engine when this pick was made. */
+  marketAdp?: number;
+  /** Present for user picks made while the advisor evaluation was available. */
+  decisionSnapshot?: PickDecisionSnapshot;
   /** True when this pick was a pre-assigned keeper (auto-applied). */
   isKeeper: boolean;
 }
@@ -66,6 +97,8 @@ export interface PendingKeeper {
 
 export interface Draft {
   leagueSettings: League;
+  /** Resolved sources pinned when the draft began (absent on legacy drafts). */
+  marketContext?: DraftMarketContext;
   /** 1-based current round. */
   currentRound: number;
   /** 1-based pick within the current round. */

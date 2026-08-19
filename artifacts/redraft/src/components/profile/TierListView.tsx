@@ -1,11 +1,16 @@
-// Tier List view — vertical tier-maker board (reference: classic tier list
-// with colored tier labels on the left). Cards show the player's effective
-// ranking (#) and are draggable between tier rows; within a row, cards
-// sort by effective rank. Dropping on "Unassigned" clears the tier.
 import { useMemo, useRef, useState } from "react";
+import { Star } from "lucide-react";
 import type { PlayerSeed } from "@/lib/draft/models";
 import type { UserDraftProfile } from "@/lib/profile/draftProfileModels";
 import { cn } from "@/lib/utils";
+import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 
 const MAX_TIERS = 10;
 const MIN_VISIBLE_TIERS = 5;
@@ -38,6 +43,8 @@ export function TierListView({
 }: TierListViewProps) {
   const [dragId, setDragId] = useState<string | null>(null);
   const [dropZone, setDropZone] = useState<number | 0 | null>(null); // 0 = unassigned
+  const [selectedMobilePlayer, setSelectedMobilePlayer] = useState<PlayerSeed | null>(null);
+
   // Synchronous drag session: the visual `dragId` update is deferred a tick
   // (Chrome cancels drags whose source re-renders during dragstart), so a
   // drag that ends first must invalidate the pending update.
@@ -116,8 +123,13 @@ export function TierListView({
         }, 0);
       }}
       onDragEnd={endDrag}
+      onClick={() => {
+        if (window.matchMedia("(max-width: 639px)").matches) {
+          setSelectedMobilePlayer(p);
+        }
+      }}
       className={cn(
-        "flex flex-col items-center w-24 shrink-0 rounded-lg border border-border/60 bg-secondary/60 px-1.5 py-2 cursor-grab select-none transition-transform hover:scale-[1.04] hover:border-primary/50",
+        "flex flex-col items-center w-24 shrink-0 rounded-lg border border-border/60 bg-secondary/60 px-1.5 py-2 cursor-grab sm:cursor-grab select-none transition-transform hover:scale-[1.04] hover:border-primary/50",
         dragId === p.playerId && "opacity-40",
         profile.players[p.playerId]?.fade && "opacity-60",
       )}
@@ -132,9 +144,9 @@ export function TierListView({
           {p.position}
         </span>
       </div>
-      <span className="mt-1 w-full text-center text-[11px] font-display font-extrabold uppercase tracking-tight leading-tight truncate">
+      <span className="mt-1 w-full text-center text-[11px] font-display font-extrabold uppercase tracking-tight leading-tight truncate flex items-center justify-center gap-0.5">
         {p.name.split(" ").slice(1).join(" ") || p.name}
-        {profile.players[p.playerId]?.favorite && " ⭐"}
+        {profile.players[p.playerId]?.favorite && <Star className="h-2.5 w-2.5 fill-primary text-primary shrink-0" />}
       </span>
       <span className="text-[10px] text-muted-foreground">{p.nflTeam}</span>
     </div>
@@ -155,14 +167,14 @@ export function TierListView({
           >
             <div
               className={cn(
-                "w-20 shrink-0 flex flex-col items-center justify-center text-black",
+                "w-16 sm:w-20 shrink-0 flex flex-col items-center justify-center text-black",
                 TIER_COLORS[tier - 1],
               )}
             >
-              <span className="font-display font-extrabold text-lg leading-none">
+              <span className="font-display font-extrabold text-sm sm:text-lg leading-none">
                 Tier
               </span>
-              <span className="font-display font-extrabold text-3xl leading-none">
+              <span className="font-display font-extrabold text-2xl sm:text-3xl leading-none">
                 {tier}
               </span>
             </div>
@@ -182,18 +194,57 @@ export function TierListView({
       <div
         data-testid="tier-unassigned"
         className={cn(
-          "rounded-xl border border-dashed border-border/60 bg-card/50 p-3 transition-colors",
+          "rounded-xl border border-dashed border-border/60 bg-card/50 p-2 sm:p-3 transition-colors",
           dropZone === 0 && "bg-primary/10",
         )}
         {...zoneProps(0)}
       >
-        <p className="text-xs uppercase tracking-wider font-bold text-muted-foreground mb-2">
-          Unassigned. Drag onto a tier, or drop here to remove a tier.
+        <p className="text-[10px] sm:text-xs uppercase tracking-wider font-bold text-muted-foreground mb-2 px-1">
+          Unassigned. Drag onto a tier, or tap to assign.
         </p>
-        <div className="flex flex-wrap gap-2 max-h-72 overflow-y-auto custom-scrollbar">
+        <div className="flex flex-wrap gap-2 max-h-72 overflow-y-auto custom-scrollbar p-1">
           {unassigned.map(card)}
         </div>
       </div>
+
+      {/* Mobile Tier Selection Dialog */}
+      <Dialog open={!!selectedMobilePlayer} onOpenChange={(o) => !o && setSelectedMobilePlayer(null)}>
+        <DialogContent className="max-w-[340px] rounded-xl p-4 sm:p-6">
+          <DialogHeader className="text-left">
+            <DialogTitle className="text-lg">Move {selectedMobilePlayer?.name}</DialogTitle>
+            <DialogDescription className="text-xs sm:text-sm">
+              Assign to a tier or remove from tiers.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="grid grid-cols-2 gap-2 mt-2">
+            {Array.from({ length: MAX_TIERS }, (_, i) => i + 1).map((t) => (
+              <Button
+                key={t}
+                size="sm"
+                variant={profile.players[selectedMobilePlayer?.playerId ?? ""]?.tier === t ? "default" : "outline"}
+                className="justify-start font-bold h-9"
+                onClick={() => {
+                  if (selectedMobilePlayer) onSetTier(selectedMobilePlayer.playerId, t);
+                  setSelectedMobilePlayer(null);
+                }}
+              >
+                Tier {t}
+              </Button>
+            ))}
+            <Button
+              variant="destructive"
+              size="sm"
+              className="col-span-2 mt-2 h-9"
+              onClick={() => {
+                if (selectedMobilePlayer) onSetTier(selectedMobilePlayer.playerId, undefined);
+                setSelectedMobilePlayer(null);
+              }}
+            >
+              Remove from Tiers
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

@@ -32,6 +32,7 @@ import {
 } from "@/lib/simulation/simulationEngine";
 import {
   buildPlayerPool,
+  draftMarketContext,
   formatFromLeague,
   resolveMarketData,
 } from "@/lib/market/marketDataProvider";
@@ -41,7 +42,7 @@ import { EspnConnectPanel } from "@/components/live/EspnConnectPanel";
 import { MarketSourcePanel } from "@/components/league/MarketSourcePanel";
 import { useMarketSelection } from "@/lib/profile/draftProfileStore";
 import { UserRound } from "lucide-react";
-import { Draft } from "@/lib/draft/models";
+import type { Draft, PickDecisionSnapshot } from "@/lib/draft/models";
 import { DraftBoard } from "@/components/draft/DraftBoard";
 import {
   DraftSetup,
@@ -206,19 +207,23 @@ function App() {
   // Resolve market data (ADP and projections INDEPENDENTLY) and build the
   // draft player pool. Simulation keeps using market ADP only — user
   // preferences never enter here.
-  const playerPool = useMemo(() => {
+  const resolvedMarket = useMemo(() => {
     if (!savedLeague) return null;
-    return buildPlayerPool(
-      resolveMarketData({
-        linkedPlatform,
-        selection: marketSelection,
-        format: formatFromLeague(savedLeague),
-      }),
-      savedLeague,
-    );
+    return resolveMarketData({
+      linkedPlatform,
+      selection: marketSelection,
+      format: formatFromLeague(savedLeague),
+    });
     // marketVersion re-resolves after a linked-platform data sync.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [savedLeague, linkedPlatform, marketSelection, marketVersion]);
+  const playerPool = useMemo(
+    () =>
+      savedLeague && resolvedMarket
+        ? buildPlayerPool(resolvedMarket, savedLeague)
+        : null,
+    [resolvedMarket, savedLeague],
+  );
 
   // The Library is the primary landing screen whenever saved leagues exist
   // and the user hasn't chosen to create a new one.
@@ -456,6 +461,9 @@ function App() {
     archiveCurrentDraft(draftRef.current, currentArchiveSource);
     draftArchivedRef.current = false;
     const newDraft = createDraft(savedLeague, playerPool, {
+      marketContext: resolvedMarket
+        ? draftMarketContext(resolvedMarket)
+        : undefined,
       userDraftSlot: draftSetup.userSlot,
       teamNames,
       keepers: draftSetup.keepers
@@ -651,12 +659,15 @@ function App() {
 
   const handleSimulateEntireDraft = () => runSimulation(() => true);
 
-  const handleDraftPlayer = (playerId: string) => {
+  const handleDraftPlayer = (
+    playerId: string,
+    decisionSnapshot?: PickDecisionSnapshot,
+  ) => {
     const prev = draftRef.current;
     if (!prev) return;
     let next: Draft;
     try {
-      next = draftPlayer(prev, playerId);
+      next = draftPlayer(prev, playerId, { decisionSnapshot });
     } catch (e) {
       console.error(e);
       return;

@@ -36,6 +36,7 @@ import {
 
 const LEGACY_PROFILE_KEY = "draftiqu.draftProfile.v1";
 const LIBRARY_KEY = "draftiqu.draftProfiles.v2";
+const ACCOUNT_LIBRARY_KEY_PREFIX = `${LIBRARY_KEY}.account.`;
 const SELECTION_KEY = "draftiqu.marketSelection.v1";
 
 /** Library slot used when no saved league is active. */
@@ -48,12 +49,15 @@ export interface SavedProfileTemplate {
   profile: UserDraftProfile;
 }
 
-interface ProfileLibrary {
+export interface ProfileLibrary {
   version: 2;
   /** Per-league profiles, keyed by league id (or DEFAULT_PROFILE_SLOT). */
   byLeague: Record<string, UserDraftProfile>;
   /** Named reusable templates. */
   saved: Record<string, SavedProfileTemplate>;
+  /** Deletion timestamps make cross-device merges deletion-safe. */
+  deletedByLeague: Record<string, string>;
+  deletedSaved: Record<string, string>;
 }
 
 // ── Sanitizing ─────────────────────────────────────────────────────────────────
@@ -126,15 +130,26 @@ function sanitizeProfile(loaded: UserDraftProfile): UserDraftProfile {
   };
 }
 
-function sanitizeLibrary(loaded: ProfileLibrary): ProfileLibrary {
+function sanitizeDeletionMap(loaded: unknown): Record<string, string> {
+  if (!loaded || typeof loaded !== "object") return {};
+  const clean: Record<string, string> = {};
+  for (const [id, timestamp] of Object.entries(loaded)) {
+    if (typeof timestamp === "string" && !Number.isNaN(Date.parse(timestamp))) {
+      clean[id] = timestamp;
+    }
+  }
+  return clean;
+}
+
+export function sanitizeProfileLibrary(loaded: ProfileLibrary): ProfileLibrary {
   const byLeague: Record<string, UserDraftProfile> = {};
-  if (loaded.byLeague && typeof loaded.byLeague === "object") {
+  if (loaded?.byLeague && typeof loaded.byLeague === "object") {
     for (const [key, profile] of Object.entries(loaded.byLeague)) {
       byLeague[key] = sanitizeProfile(profile);
     }
   }
   const saved: Record<string, SavedProfileTemplate> = {};
-  if (loaded.saved && typeof loaded.saved === "object") {
+  if (loaded?.saved && typeof loaded.saved === "object") {
     for (const [id, tpl] of Object.entries(loaded.saved)) {
       if (!tpl || typeof tpl !== "object" || typeof tpl.name !== "string")
         continue;
@@ -149,10 +164,26 @@ function sanitizeLibrary(loaded: ProfileLibrary): ProfileLibrary {
       };
     }
   }
-  return { version: 2, byLeague, saved };
+  return {
+    version: 2,
+    byLeague,
+    saved,
+    deletedByLeague: sanitizeDeletionMap(loaded?.deletedByLeague),
+    deletedSaved: sanitizeDeletionMap(loaded?.deletedSaved),
+  };
 }
 
-function initialLibrary(): ProfileLibrary {
+function emptyLibrary(): ProfileLibrary {
+  return {
+    version: 2,
+    byLeague: {},
+    saved: {},
+    deletedByLeague: {},
+    deletedSaved: {},
+  };
+}
+
+function initialGuestLibrary(): ProfileLibrary {
   // One-time migration: the pre-league single profile becomes the default
   // slot so nothing the user set up is lost.
   let legacy: UserDraftProfile | null = null;
@@ -166,14 +197,209 @@ function initialLibrary(): ProfileLibrary {
     version: 2,
     byLeague: legacy ? { [DEFAULT_PROFILE_SLOT]: legacy } : {},
     saved: {},
+    deletedByLeague: {},
+    deletedSaved: {},
   };
 }
 
-const libraryStore = createLocalStore<ProfileLibrary>(
-  LIBRARY_KEY,
-  initialLibrary,
-  sanitizeLibrary,
-);
+type ProfileLibraryScope = { kind: "guest" } | { kind: "account"; userId: string };
+
+let libraryScope: ProfileLibraryScope = { kind: "guest" };
+const libraryCache = new Map<string, ProfileLibrary>();
+const libraryListeners = new Set<() => void>();
+
+function scopeKey(scope: ProfileLibraryScope): string {
+  return scope.kind === "guest"
+    ? LIBRARY_KEY
+    : `${ACCOUNT_LIBRARY_KEY_PREFIX}${scope.userId}`;
+}
+
+function readLibraryScope(scope: ProfileLibraryScope): ProfileLibrary {
+  const key = scopeKey(scope);
+  const cached = libraryCache.get(key);
+  if (cached) return cached;
+  let loaded: ProfileLibrary;
+  try {
+    const raw = localStorage.getItem(key);
+    loaded = raw
+      ? sanitizeProfileLibrary(JSON.parse(raw) as ProfileLibrary)
+      : scope.kind === "guest"
+        ? initialGuestLibrary()
+        : emptyLibrary();
+  } catch {
+    loaded = scope.kind === "guest" ? initialGuestLibrary() : emptyLibrary();
+  }
+  libraryCache.set(key, loaded);
+  return loaded;
+}
+
+function writeLibraryScope(
+  scope: ProfileLibraryScope,
+  next: ProfileLibrary,
+  notify: boolean,
+): void {
+  const key = scopeKey(scope);
+  const clean = sanitizeProfileLibrary(next);
+  libraryCache.set(key, clean);
+  try {
+    localStorage.setItem(key, JSON.stringify(clean));
+  } catch {
+    // Storage full/unavailable — retain the in-memory account-scoped copy.
+  }
+  if (notify) libraryListeners.forEach((listener) => listener());
+}
+
+const libraryStore = {
+  read: (): ProfileLibrary => readLibraryScope(libraryScope),
+  write: (next: ProfileLibrary): void =>
+    writeLibraryScope(libraryScope, next, true),
+  subscribe: (listener: () => void): (() => void) => {
+    libraryListeners.add(listener);
+    return () => libraryListeners.delete(listener);
+  },
+};
+
+export function setProfileLibraryAccount(userId: string | null): void {
+  const next: ProfileLibraryScope = userId
+    ? { kind: "account", userId }
+    : { kind: "guest" };
+  if (scopeKey(next) === scopeKey(libraryScope)) return;
+  libraryScope = next;
+  libraryListeners.forEach((listener) => listener());
+}
+
+export function getProfileLibrary(): ProfileLibrary {
+  return libraryStore.read();
+}
+
+export function replaceProfileLibrary(library: ProfileLibrary): void {
+  libraryStore.write(sanitizeProfileLibrary(library));
+}
+
+export function subscribeProfileLibrary(listener: () => void): () => void {
+  return libraryStore.subscribe(listener);
+}
+
+export function getGuestProfileLibrary(): ProfileLibrary {
+  return readLibraryScope({ kind: "guest" });
+}
+
+export function clearGuestProfileLibrary(): void {
+  const guest: ProfileLibraryScope = { kind: "guest" };
+  const clean = emptyLibrary();
+  libraryCache.set(scopeKey(guest), clean);
+  try {
+    localStorage.removeItem(LIBRARY_KEY);
+    localStorage.removeItem(LEGACY_PROFILE_KEY);
+  } catch {
+    // localStorage unavailable — the in-memory guest copy is still cleared.
+  }
+  if (libraryScope.kind === "guest") {
+    libraryListeners.forEach((listener) => listener());
+  }
+}
+
+export function isProfileLibraryEmpty(library: ProfileLibrary): boolean {
+  return (
+    Object.keys(library.byLeague).length === 0 &&
+    Object.keys(library.saved).length === 0 &&
+    Object.keys(library.deletedByLeague).length === 0 &&
+    Object.keys(library.deletedSaved).length === 0
+  );
+}
+
+function timestampValue(timestamp: string | undefined): number {
+  if (!timestamp) return -Infinity;
+  const value = Date.parse(timestamp);
+  return Number.isNaN(value) ? -Infinity : value;
+}
+
+type MergeEvent<T> =
+  | { kind: "value"; timestamp: string; value: T }
+  | { kind: "deleted"; timestamp: string }
+  | null;
+
+function newestEvent<T>(
+  value: T | undefined,
+  valueTimestamp: string | undefined,
+  deletedAt: string | undefined,
+): MergeEvent<T> {
+  if (
+    value &&
+    timestampValue(valueTimestamp) >= timestampValue(deletedAt)
+  ) {
+    return { kind: "value", timestamp: valueTimestamp!, value };
+  }
+  return deletedAt ? { kind: "deleted", timestamp: deletedAt } : null;
+}
+
+function mergeRecord<T>(
+  localValues: Record<string, T>,
+  localDeleted: Record<string, string>,
+  serverValues: Record<string, T>,
+  serverDeleted: Record<string, string>,
+  valueTimestamp: (value: T) => string,
+): { values: Record<string, T>; deleted: Record<string, string> } {
+  const values: Record<string, T> = {};
+  const deleted: Record<string, string> = {};
+  const ids = new Set([
+    ...Object.keys(localValues),
+    ...Object.keys(localDeleted),
+    ...Object.keys(serverValues),
+    ...Object.keys(serverDeleted),
+  ]);
+  for (const id of [...ids].sort()) {
+    const local = newestEvent(
+      localValues[id],
+      localValues[id] ? valueTimestamp(localValues[id]) : undefined,
+      localDeleted[id],
+    );
+    const server = newestEvent(
+      serverValues[id],
+      serverValues[id] ? valueTimestamp(serverValues[id]) : undefined,
+      serverDeleted[id],
+    );
+    // The server wins exact timestamp ties so every device converges.
+    const winner =
+      timestampValue(local?.timestamp) > timestampValue(server?.timestamp)
+        ? local
+        : server ?? local;
+    if (!winner) continue;
+    if (winner.kind === "value") values[id] = winner.value;
+    else deleted[id] = winner.timestamp;
+  }
+  return { values, deleted };
+}
+
+/** Merge a local library with a server library; newer entry/tombstone wins. */
+export function mergeProfileLibraries(
+  localLibrary: ProfileLibrary,
+  serverLibrary: ProfileLibrary,
+): ProfileLibrary {
+  const local = sanitizeProfileLibrary(localLibrary);
+  const server = sanitizeProfileLibrary(serverLibrary);
+  const profiles = mergeRecord(
+    local.byLeague,
+    local.deletedByLeague,
+    server.byLeague,
+    server.deletedByLeague,
+    (profile) => profile.updatedAt,
+  );
+  const templates = mergeRecord(
+    local.saved,
+    local.deletedSaved,
+    server.saved,
+    server.deletedSaved,
+    (template) => template.savedAt,
+  );
+  return {
+    version: 2,
+    byLeague: profiles.values,
+    saved: templates.values,
+    deletedByLeague: profiles.deleted,
+    deletedSaved: templates.deleted,
+  };
+}
 
 // ── Active profile (per league) ────────────────────────────────────────────────
 
@@ -231,12 +457,15 @@ export function updateDraftProfile(
   const lib = libraryStore.read();
   const slot = activeSlot();
   const next = mutate(lib.byLeague[slot] ?? emptyDraftProfile());
+  const deletedByLeague = { ...lib.deletedByLeague };
+  delete deletedByLeague[slot];
   libraryStore.write({
     ...lib,
     byLeague: {
       ...lib.byLeague,
       [slot]: { ...next, updatedAt: new Date().toISOString() },
     },
+    deletedByLeague,
   });
 }
 
@@ -398,7 +627,14 @@ export function deleteProfileForLeague(leagueId: string): void {
   if (!(leagueId in lib.byLeague)) return;
   const byLeague = { ...lib.byLeague };
   delete byLeague[leagueId];
-  libraryStore.write({ ...lib, byLeague });
+  libraryStore.write({
+    ...lib,
+    byLeague,
+    deletedByLeague: {
+      ...lib.deletedByLeague,
+      [leagueId]: new Date().toISOString(),
+    },
+  });
 }
 
 /** Replace the ACTIVE league's profile with a copy of another profile. */
@@ -421,6 +657,8 @@ export function listProfileTemplates(): SavedProfileTemplate[] {
 export function saveProfileTemplate(name: string): void {
   const id = `pt_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 8)}`;
   const lib = libraryStore.read();
+  const deletedSaved = { ...lib.deletedSaved };
+  delete deletedSaved[id];
   libraryStore.write({
     ...lib,
     saved: {
@@ -432,6 +670,7 @@ export function saveProfileTemplate(name: string): void {
         profile: getDraftProfile(),
       },
     },
+    deletedSaved,
   });
 }
 
@@ -440,7 +679,14 @@ export function deleteProfileTemplate(id: string): void {
   if (!(id in lib.saved)) return;
   const saved = { ...lib.saved };
   delete saved[id];
-  libraryStore.write({ ...lib, saved });
+  libraryStore.write({
+    ...lib,
+    saved,
+    deletedSaved: {
+      ...lib.deletedSaved,
+      [id]: new Date().toISOString(),
+    },
+  });
 }
 
 export function useProfileTemplates(): SavedProfileTemplate[] {

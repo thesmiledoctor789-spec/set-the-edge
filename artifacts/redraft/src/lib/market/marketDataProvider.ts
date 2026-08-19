@@ -15,7 +15,10 @@
 // from: the output of buildPlayerPool() is an ordinary PlayerSeed[] — the
 // Simulation Engine keeps using market ADP only, and the Player Value /
 // Decision engines keep reading projections off the player pool.
-import type { PlayerSeed } from "@/lib/draft/models";
+import type {
+  DraftMarketContext,
+  PlayerSeed,
+} from "@/lib/draft/models";
 import type { League } from "@/lib/league";
 import { buildBasePool } from "@/lib/draft/mockPlayers";
 import { byeWeekForTeam } from "@/lib/draft/byeWeeks";
@@ -93,6 +96,23 @@ export function resolveMarketData(
     projections,
     adpSource: datasetMeta(adp),
     projectionSource: datasetMeta(projections),
+  };
+}
+
+/** Plain-data source snapshot stored on a draft at creation time. */
+export function draftMarketContext(
+  resolved: ResolvedMarketData,
+): DraftMarketContext {
+  const snapshot = (meta: ResolvedMarketData["adpSource"]) => ({
+    providerId: meta.providerId,
+    providerLabel: meta.providerLabel,
+    format: meta.format,
+    lastUpdated: meta.lastUpdated,
+  });
+  return {
+    resolverVersion: MARKET_RESOLVER_VERSION,
+    adp: snapshot(resolved.adpSource),
+    projections: snapshot(resolved.projectionSource),
   };
 }
 

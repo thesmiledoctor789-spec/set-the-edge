@@ -6,8 +6,10 @@ import { EMPTY_PROJECTION_STATS } from "@/lib/projections/types";
 import {
   Draft,
   DraftDirection,
+  DraftMarketContext,
   DraftPick,
   PendingKeeper,
+  PickDecisionSnapshot,
   Player,
   PlayerSeed,
   Team,
@@ -49,6 +51,8 @@ export interface CreateDraftOptions {
   keepers?: KeeperAssignment[];
   /** Traded picks — ownership overrides for specific chronological slots. */
   tradedPicks?: TradedPickAssignment[];
+  /** Resolved ADP/projection sources pinned for this draft. */
+  marketContext?: DraftMarketContext;
 }
 
 export function createTeams(league: League, options: CreateDraftOptions = {}): Team[] {
@@ -201,6 +205,7 @@ export function createDraft(
 
   const draft: Draft = {
     leagueSettings: league,
+    ...(options.marketContext ? { marketContext: options.marketContext } : {}),
     currentRound: 1,
     currentPick: 1,
     currentOverallPick: 1,
@@ -242,7 +247,12 @@ export function directionForRound(round: number): DraftDirection {
 // ── Drafting ───────────────────────────────────────────────────────────────────
 
 /** Records a pick for the team on the clock and advances the clock. */
-function commitPick(draft: Draft, player: Player, isKeeper: boolean): Draft {
+function commitPick(
+  draft: Draft,
+  player: Player,
+  isKeeper: boolean,
+  decisionSnapshot?: PickDecisionSnapshot,
+): Draft {
   const teamId = draft.currentTeamOnClock;
   if (draft.draftComplete || teamId === null) {
     throw new Error("The draft is complete, so no more picks can be made.");
@@ -264,6 +274,8 @@ function commitPick(draft: Draft, player: Player, isKeeper: boolean): Draft {
     teamId,
     ...(slotTeamId !== teamId ? { originalTeamId: slotTeamId } : {}),
     player: drafted,
+    marketAdp: player.adp,
+    ...(decisionSnapshot ? { decisionSnapshot } : {}),
     isKeeper,
   };
 
@@ -415,7 +427,11 @@ export function draftPlaceholder(
   return applyKeepers(commitPick(draft, player, false));
 }
 
-export function draftPlayer(draft: Draft, playerId: string): Draft {
+export function draftPlayer(
+  draft: Draft,
+  playerId: string,
+  options: { decisionSnapshot?: PickDecisionSnapshot } = {},
+): Draft {
   if (draft.draftComplete || draft.currentTeamOnClock === null) {
     throw new Error("The draft is complete, so no more picks can be made.");
   }
@@ -423,7 +439,9 @@ export function draftPlayer(draft: Draft, playerId: string): Draft {
   if (!player) {
     throw new Error(`Player ${playerId} is not available.`);
   }
-  return applyKeepers(commitPick(draft, player, false));
+  return applyKeepers(
+    commitPick(draft, player, false, options.decisionSnapshot),
+  );
 }
 
 // ── Undo ───────────────────────────────────────────────────────────────────────
