@@ -32,10 +32,10 @@ export async function initAppDb(): Promise<void> {
       CREATE INDEX IF NOT EXISTS idx_users_stripe_customer_id ON users (stripe_customer_id);
 
       CREATE TABLE IF NOT EXISTS analytics_events (
-        id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+        id BIGSERIAL PRIMARY KEY,
         event TEXT NOT NULL,
         clerk_user_id TEXT,
-        props JSONB NOT NULL DEFAULT '{}'::jsonb,
+        props JSONB,
         created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
       );
 
@@ -65,7 +65,7 @@ export async function initAppDb(): Promise<void> {
         ON analytics_events (source);
 
       CREATE TABLE IF NOT EXISTS feedback (
-        id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+        id SERIAL PRIMARY KEY,
         clerk_user_id TEXT,
         email TEXT,
         message TEXT NOT NULL,

@@ -20,3 +20,4 @@
 - [ESPN live/mock draft API limitation](espn-live-draft-api.md) — ESPN's public API has no in-progress picks; mock lobbies have no API; label generically, keep adaptive polling + honest banner note.
 - [API fetch path convention](api-fetch-path-convention.md) — shared api-server is reached via root-relative /api; BASE_URL-prefixed paths silently return the SPA's index.html.
 - [Vite build env in this monorepo](vite-build-env.md) — artifact vite configs hard-require PORT/BASE_PATH (supplied by artifact.toml services.env); local prod-build checks must set both.
+- [Publish schema safety](publish-schema-safety.md) — register every public table in Drizzle and gate publishing on the live diff containing only intended compatible SQL.
