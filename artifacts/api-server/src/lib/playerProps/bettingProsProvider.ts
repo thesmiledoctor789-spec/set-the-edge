@@ -81,8 +81,18 @@ export interface BpPropRow {
   lastUpdated: Date;
 }
 
+/** A player/market observed in the complete provider response, line or no line. */
+export interface BpPlayerMarketPresence {
+  providerPlayerId: string | null;
+  rawName: string;
+  teamHint: string | null;
+  positionHint: string | null;
+  market: MarketKey;
+}
+
 export interface BpParseResult {
   rows: BpPropRow[];
+  playerMarkets: BpPlayerMarketPresence[];
   rowsFetched: number; // total offers scanned
   rejectedByReason: Record<string, number>;
   perBook: Record<string, number>; // accepted rows per book title
@@ -131,6 +141,7 @@ export function parseOffers(offers: BpOffer[]): BpParseResult {
   const booksDetected = new Set<string>();
   const marketsDetected = new Set<string>();
   const rows: BpPropRow[] = [];
+  const playerMarkets: BpPlayerMarketPresence[] = [];
   const reject = (r: string) =>
     (rejectedByReason[r] = (rejectedByReason[r] ?? 0) + 1);
   let rowsFetched = 0;
@@ -156,6 +167,13 @@ export function parseOffers(offers: BpOffer[]): BpParseResult {
     const positionHint = player?.position ?? null;
     const providerPlayerId =
       offer.player_id != null ? String(offer.player_id) : null;
+    playerMarkets.push({
+      providerPlayerId,
+      rawName: name,
+      teamHint,
+      positionHint,
+      market,
+    });
 
     // Collect one candidate line per book per side (Over/Under).
     // bookId -> { over?: {line,cost,updated}, under?: {...} }
@@ -183,7 +201,10 @@ export function parseOffers(offers: BpOffer[]): BpParseResult {
         }
         // Only main, on-board lines.
         const ln = (book.lines ?? []).find(
-          (l) => l.main === true && l.is_off !== true,
+          (l) =>
+            l.main === true &&
+            l.is_off !== true &&
+            l.active !== false,
         );
         if (!ln) {
           reject("off_board");
@@ -242,6 +263,7 @@ export function parseOffers(offers: BpOffer[]): BpParseResult {
 
   return {
     rows,
+    playerMarkets,
     rowsFetched,
     rejectedByReason,
     perBook,

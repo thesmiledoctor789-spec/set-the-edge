@@ -46,7 +46,7 @@ async function loadModule(entry) {
             if (args.path === "db-stub")
               return {
                 contents:
-                  "export const db={};export const playerPropLinesTable={};export const playerPropUnmatchedTable={};",
+                  "export const db={};export const playerPropLinesTable={};export const playerPropProviderCoverageTable={};export const playerPropUnmatchedTable={};",
                 loader: "js",
               };
             return {
@@ -190,6 +190,7 @@ async function loadRefreshSpy() {
               contents: `
                 const named = (n) => new Proxy({ __name: n }, { get: (t, p) => (p in t ? t[p] : { __name: p }) });
                 export const playerPropLinesTable = new Proxy({}, { get: (_t, p) => named(String(p)) });
+                 export const playerPropProviderCoverageTable = new Proxy({}, { get: (_t, p) => named(String(p)) });
                 export const playerPropUnmatchedTable = new Proxy({}, { get: (_t, p) => named(String(p)) });
                 function builder(){
                   const rows = () => globalThis.__availRows || [];
@@ -278,8 +279,10 @@ async function loadRefreshDbSpy() {
                 const named = (n) => new Proxy({ __name: n }, { get: (t, p) => (p in t ? t[p] : { __name: p }) });
                 const mkTable = (tname) => new Proxy({ __table: tname }, { get: (t, p) => (p === "__table" ? tname : named(String(p))) });
                 export const playerPropLinesTable = mkTable("player_prop_lines");
+                 export const playerPropProviderCoverageTable = mkTable("player_prop_provider_coverage");
                 export const playerPropUnmatchedTable = mkTable("player_prop_unmatched");
                 globalThis.__rows = globalThis.__rows || [];   // in-memory player_prop_lines
+                 globalThis.__coverage = globalThis.__coverage || [];
                 globalThis.__unmatched = globalThis.__unmatched || [];
                 globalThis.__failCommit = false;               // inject mid-commit failure
                 const keyOf = (r) => [r.season, r.scope, r.playerKey, r.market, r.sportsbook, r.source].join("\\u0001");
@@ -287,31 +290,47 @@ async function loadRefreshDbSpy() {
                   let pending = null; // { kind, tbl, values?, where? }
                   const h = {
                     select(){ pending = { kind: "select" }; return h; },
-                    from(){ return h; },
+                    from(tbl){ pending.tbl = tbl; return h; },
                     where(w){ pending.where = w; if (pending.kind === "delete") return Promise.resolve(runDelete()); return h; },
                     groupBy(){ return Promise.resolve(runAvail()); },
                     insert(tbl){ pending = { kind: "insert", tbl }; return h; },
                     values(v){
                       pending.values = v;
-                      // Unmatched inserts are awaited directly (no onConflict);
-                      // resolve by pushing to __unmatched. Line inserts chain
-                      // .onConflictDoUpdate() before resolving.
+                      // Unmatched/coverage inserts are awaited directly. Line
+                      // inserts chain .onConflictDoUpdate() before resolving.
                       const isUnmatched = pending.tbl && pending.tbl.__table === "player_prop_unmatched";
                       if (isUnmatched) return { then(res){ globalThis.__unmatched.push(...v); res(); } };
+                      const isCoverage = pending.tbl && pending.tbl.__table === "player_prop_provider_coverage";
+                      if (isCoverage) return { then(res){ globalThis.__coverage.push(...v); res(); } };
                       return h;
                     },
                     onConflictDoUpdate(){ doUpsert(pending.values); return Promise.resolve(); },
-                    delete(){ pending = { kind: "delete" }; return h; },
+                    delete(tbl){ pending = { kind: "delete", tbl }; return h; },
                     then(res){ res(runSelect()); },
                   };
                   function runSelect(){
-                    // Supports the count(*) select (seedIfEmpty) and max(last_updated).
-                    return [{ count: globalThis.__rows.length, newest: newestFor(pending && pending.where) }];
+                    // Supports count(*) and max(snapshot_at).
+                    const isCoverage = pending && pending.tbl && pending.tbl.__table === "player_prop_provider_coverage";
+                    return [{
+                      count: globalThis.__rows.length,
+                      newest: isCoverage
+                        ? newestCoverageFor(pending && pending.where)
+                        : newestFor(pending && pending.where),
+                    }];
                   }
                   function newestFor(where){
                     const subset = filterRows(where);
                     if (subset.length === 0) return null;
                     return subset.map((r) => r.lastUpdated).sort().slice(-1)[0];
+                  }
+                  function newestCoverageFor(where){
+                    const preds = flatten(where);
+                    const subset = globalThis.__coverage.filter((r)=>preds.every((p)=>{
+                      if (p.__op==="eq") return String(r[p.col])===String(p.val);
+                      return true;
+                    }));
+                    if (subset.length === 0) return null;
+                    return subset.map((r)=>r.snapshotAt).sort().slice(-1)[0];
                   }
                   function runAvail(){
                     // group by (sportsbook, source) over season+scope='season'.
@@ -347,6 +366,14 @@ async function loadRefreshDbSpy() {
                   }
                   function runDelete(){
                     const preds = flatten(pending.where);
+                    if (pending.tbl && pending.tbl.__table === "player_prop_provider_coverage") {
+                      const before = globalThis.__coverage.length;
+                      globalThis.__coverage = globalThis.__coverage.filter((r)=>!preds.every((p)=>{
+                        if (p.__op==="eq") return String(r[p.col])===String(p.val);
+                        return true;
+                      }));
+                      return { rowCount: before - globalThis.__coverage.length };
+                    }
                     const before = globalThis.__rows.length;
                     globalThis.__rows = globalThis.__rows.filter((r)=> !preds.every((p)=>{
                       if (p.__op==="eq") return String(r[p.col])===String(p.val);
@@ -360,19 +387,25 @@ async function loadRefreshDbSpy() {
                 export const db = {
                   select(){ return makeHandle().select(); },
                   insert(t){ return makeHandle().insert(t); },
-                  delete(){ return makeHandle().delete(); },
+                  delete(t){ return makeHandle().delete(t); },
                   async transaction(fn){
                     // Snapshot for rollback semantics: any throw inside the
                     // callback restores the pre-transaction dataset.
                     const snapRows = globalThis.__rows.map((r)=>({...r}));
+                    const snapCoverage = globalThis.__coverage.map((r)=>({...r}));
                     const snapUn = globalThis.__unmatched.slice();
                     const tx = {
                       insert(t){ return makeHandle().insert(t); },
-                      delete(){ return makeHandle().delete(); },
+                      delete(t){ return makeHandle().delete(t); },
                       select(){ return makeHandle().select(); },
                     };
                     try { return await fn(tx); }
-                    catch(e){ globalThis.__rows = snapRows; globalThis.__unmatched = snapUn; throw e; }
+                    catch(e){
+                      globalThis.__rows = snapRows;
+                      globalThis.__coverage = snapCoverage;
+                      globalThis.__unmatched = snapUn;
+                      throw e;
+                    }
                   },
                 };
               `,
@@ -418,6 +451,23 @@ test("matchPlayer returns null with reason for unknown name", async () => {
   const r = matchPlayer("Totally Fake Player");
   assert.equal(r.matched, null);
   assert.match(r.reason, /no canonical match/);
+});
+
+test("matchPlayer quarantines an exact name when team/position hints conflict", async () => {
+  const { matchPlayer } = await matchingP;
+  const r = matchPlayer("Malik Nabers", "DAL", "WR");
+  assert.equal(r.matched, null);
+  assert.match(r.reason, /team\/position mismatch/);
+});
+
+test("matchPlayer normalizes known full NFL team names before validating hints", async () => {
+  const { matchPlayer, normalizeTeam } = await matchingP;
+  assert.equal(normalizeTeam("BUFFALO BILLS"), "BUF");
+  assert.equal(normalizeTeam("Dallas Cowboys"), "DAL");
+  assert.equal(matchPlayer("Josh Allen", "BUFFALO BILLS", "QB").matched?.team, "BUF");
+  const mismatch = matchPlayer("Malik Nabers", "Dallas Cowboys", "WR");
+  assert.equal(mismatch.matched, null);
+  assert.match(mismatch.reason, /team\/position mismatch/);
 });
 
 test("buildPlayerKey is stable normalized name|team|pos", async () => {
@@ -1376,11 +1426,12 @@ function bpOffer({
   underCost = -115,
   main = true,
   isOff = false,
+  active = true,
   updated = "2026-08-18 02:02:34",
 } = {}) {
   const mkBooks = (line, cost) => [
     { id: 0, lines: [{ main: true, is_off: false, line, cost: -110, updated }] }, // consensus (excluded)
-    { id: bookId, lines: [{ main, is_off: isOff, line, cost, updated }] },
+    { id: bookId, lines: [{ main, is_off: isOff, active, line, cost, updated }] },
   ];
   return {
     id: 1,
@@ -1462,7 +1513,29 @@ test("BP: off-board / non-main lines are rejected (off_board)", async () => {
   const { parseOffers } = await bpP;
   const out = parseOffers([bpOffer({ isOff: true })]);
   assert.equal(out.rows.length, 0);
+  assert.equal(out.playerMarkets.length, 1);
+  assert.equal(out.playerMarkets[0].market, "passYds");
   assert.ok((out.rejectedByReason["off_board"] ?? 0) >= 1);
+});
+
+test("BP: inactive lines are unavailable and cannot mark coverage available", async () => {
+  const { parseOffers } = await bpP;
+  const { buildBettingProsInsertRows } = await refreshP;
+  const parsed = parseOffers([bpOffer({ active: false })]);
+  assert.equal(parsed.rows.length, 0);
+  assert.equal(parsed.playerMarkets.length, 1);
+  assert.ok((parsed.rejectedByReason["off_board"] ?? 0) >= 1);
+
+  const built = buildBettingProsInsertRows(
+    parsed.rows,
+    parsed.playerMarkets,
+    new Date("2026-08-19T17:01:00Z"),
+  );
+  assert.equal(built.lines.length, 0);
+  assert.equal(
+    built.coverage.find((r) => r.market === "passYds")?.available,
+    false,
+  );
 });
 
 test("BP: divergent over/under lines for a book → side_pair_mismatch (no silent pick)", async () => {
@@ -1487,17 +1560,103 @@ test("BP: buildBettingProsInsertRows matches canonical players, source='bettingp
   assert.equal(built.lines[0].lastUpdated.toISOString(), "2026-08-18T02:02:34.000Z");
 });
 
-test("BP: unmatched player is still stored and recorded (bettingpros_no_canonical_match)", async () => {
+test("BP: unmatched player is quarantined and never stored as a canonical line", async () => {
   const { parseOffers } = await bpP;
   const { buildBettingProsInsertRows } = await refreshP;
   const parsed = parseOffers([bpOffer({ first: "Zonk", last: "Nobodius", playerId: 999999 })]);
-  const built = buildBettingProsInsertRows(parsed.rows);
-  assert.equal(built.lines.length, 1); // row retained
-  assert.equal(built.lines[0].source, "bettingpros");
+  const built = buildBettingProsInsertRows(parsed.rows, parsed.playerMarkets);
+  assert.equal(built.lines.length, 0);
+  assert.equal(built.coverage.length, 0);
   assert.equal(built.unmatched.length, 1);
   assert.equal(built.unmatched[0].reason, "bettingpros_no_canonical_match");
   assert.equal(built.matchedPlayers.size, 0);
   assert.equal(built.unmatchedPlayers.size, 1);
+});
+
+test("BP: a reused provider ID with conflicting identities is fully quarantined", async () => {
+  const { parseOffers } = await bpP;
+  const { buildBettingProsInsertRows } = await refreshP;
+  const parsed = parseOffers([
+    bpOffer({ playerId: 4242, first: "Jordan", last: "Love", team: "GB", position: "QB", marketId: 300 }),
+    bpOffer({ playerId: 4242, first: "Josh", last: "Allen", team: "BUF", position: "QB", marketId: 304 }),
+  ]);
+  assert.equal(parsed.rows.length, 2);
+
+  const built = buildBettingProsInsertRows(parsed.rows, parsed.playerMarkets);
+  assert.equal(built.lines.length, 0);
+  assert.equal(built.coverage.length, 0);
+  assert.equal(built.matchedPlayers.size, 0);
+  assert.equal(built.unmatchedPlayers.size, 1);
+  assert.ok(
+    built.unmatched.every(
+      (r) => r.reason === "bettingpros_provider_identity_conflict",
+    ),
+  );
+});
+
+test("BP: a contradictory full team name is quarantined", async () => {
+  const { parseOffers } = await bpP;
+  const { buildBettingProsInsertRows } = await refreshP;
+  const parsed = parseOffers([
+    bpOffer({
+      playerId: 4243,
+      first: "Malik",
+      last: "Nabers",
+      team: "Dallas Cowboys",
+      position: "WR",
+      marketId: 300,
+    }),
+  ]);
+  const built = buildBettingProsInsertRows(parsed.rows, parsed.playerMarkets);
+  assert.equal(built.lines.length, 0);
+  assert.equal(built.coverage.length, 0);
+  assert.equal(built.unmatched.length, 1);
+  assert.equal(built.unmatched[0].reason, "bettingpros_no_canonical_match");
+});
+
+test("BP: complete snapshot marks valid, off-board, and absent markets distinctly", async () => {
+  const { parseOffers } = await bpP;
+  const { buildBettingProsInsertRows } = await refreshP;
+  const snapshotAt = new Date("2026-08-19T17:00:00.000Z");
+  const parsed = parseOffers([
+    bpOffer({
+      marketId: 302,
+      playerId: 25409,
+      first: "Malik",
+      last: "Nabers",
+      team: "NYG",
+      position: "WR",
+      isOff: true,
+      overLine: 999.5,
+      underLine: 999.5,
+    }),
+    bpOffer({
+      marketId: 306,
+      playerId: 25409,
+      first: "Malik",
+      last: "Nabers",
+      team: "NYG",
+      position: "WR",
+      overLine: 5.5,
+      underLine: 5.5,
+    }),
+  ]);
+  const built = buildBettingProsInsertRows(
+    parsed.rows,
+    parsed.playerMarkets,
+    snapshotAt,
+  );
+
+  assert.deepEqual(
+    built.lines.map((r) => [r.market, r.line]),
+    [["recTds", 5.5]],
+  );
+  assert.equal(built.coverage.length, 8);
+  const byMarket = new Map(built.coverage.map((r) => [r.market, r]));
+  assert.equal(byMarket.get("recTds").available, true);
+  assert.equal(byMarket.get("recYds").available, false);
+  assert.equal(byMarket.get("receptions").available, false);
+  assert.equal(byMarket.get("recTds").snapshotAt.toISOString(), snapshotAt.toISOString());
 });
 
 test("BP: checkBettingProsCounts flags low row/player counts (validation failure)", async () => {
@@ -1545,6 +1704,99 @@ test("BP: bettingpros remains active when SGO has no season market", async () =>
   const b = (source) => ({ sportsbook: "DK", line: 1, overOdds: null, underOdds: null, lastUpdated: "2026-08-17T05:00:00Z", source });
   const sel = selectSourceTier([b("bettingpros"), b("seed")]);
   assert.equal(sel.tier, "bettingpros");
+});
+
+test("BP coverage: current available line suppresses older live/admin/seed rows", async () => {
+  const { selectSourceTierWithCoverage } = await consensusP;
+  const line = (source, lastUpdated, value) => ({
+    sportsbook: "DraftKings",
+    line: value,
+    overOdds: -110,
+    underOdds: -110,
+    lastUpdated,
+    source,
+  });
+  const selected = selectSourceTierWithCoverage(
+    [
+      line("sportsgameodds", "2026-08-19T15:00:00Z", 980.5),
+      line("bettingpros", "2026-08-19T16:50:44Z", 5.5),
+      line("admin_upload", "2026-08-18T00:00:00Z", 7.5),
+      line("seed", "2026-08-17T00:00:00Z", 4.5),
+    ],
+    {
+      source: "bettingpros",
+      available: true,
+      snapshotAt: "2026-08-19T17:00:00Z",
+    },
+  );
+  assert.equal(selected.tier, "bettingpros");
+  assert.deepEqual(selected.books.map((b) => b.line), [5.5]);
+});
+
+test("BP coverage: explicit unavailable suppresses stale live/admin/seed rows", async () => {
+  const { selectSourceTierWithCoverage } = await consensusP;
+  const selected = selectSourceTierWithCoverage(
+    [
+      { sportsbook: "DK", line: 999.5, overOdds: null, underOdds: null, lastUpdated: "2026-05-14T16:16:49Z", source: "sportsgameodds" },
+      { sportsbook: "DK", line: 1075.5, overOdds: null, underOdds: null, lastUpdated: "2026-08-18T00:00:00Z", source: "admin_upload" },
+      { sportsbook: "DK", line: 675.5, overOdds: null, underOdds: null, lastUpdated: "2026-08-17T00:00:00Z", source: "seed" },
+    ],
+    {
+      source: "bettingpros",
+      available: false,
+      snapshotAt: "2026-08-19T17:00:00Z",
+    },
+  );
+  assert.equal(selected.tier, null);
+  assert.deepEqual(selected.books, []);
+});
+
+test("BP coverage: genuinely newer live row may override the snapshot", async () => {
+  const { selectSourceTierWithCoverage } = await consensusP;
+  const selected = selectSourceTierWithCoverage(
+    [
+      { sportsbook: "DK", line: 1100.5, overOdds: null, underOdds: null, lastUpdated: "2026-08-19T17:05:00Z", source: "sportsgameodds" },
+      { sportsbook: "DK", line: 1075.5, overOdds: null, underOdds: null, lastUpdated: "2026-08-19T16:50:00Z", source: "bettingpros" },
+    ],
+    {
+      source: "bettingpros",
+      available: true,
+      snapshotAt: "2026-08-19T17:00:00Z",
+    },
+  );
+  assert.equal(selected.tier, "sportsgameodds");
+  assert.deepEqual(selected.books.map((b) => b.line), [1100.5]);
+});
+
+test("BP coverage: a live update during fetch is older than the completed snapshot", async () => {
+  const { selectSourceTierWithCoverage } = await consensusP;
+  const selected = selectSourceTierWithCoverage(
+    [
+      { sportsbook: "DK", line: 1100.5, overOdds: null, underOdds: null, lastUpdated: "2026-08-19T17:00:30Z", source: "sportsgameodds" },
+      { sportsbook: "DK", line: 1075.5, overOdds: null, underOdds: null, lastUpdated: "2026-08-19T16:50:00Z", source: "bettingpros" },
+    ],
+    {
+      source: "bettingpros",
+      available: true,
+      // Fetch began at 17:00:00 and completed at 17:01:00.
+      snapshotAt: "2026-08-19T17:01:00Z",
+    },
+  );
+  assert.equal(selected.tier, "bettingpros");
+  assert.deepEqual(selected.books.map((b) => b.line), [1075.5]);
+});
+
+test("BP coverage: no coverage preserves legacy lower-tier fallback", async () => {
+  const { selectSourceTierWithCoverage } = await consensusP;
+  const selected = selectSourceTierWithCoverage(
+    [
+      { sportsbook: "DK", line: 1075.5, overOdds: null, underOdds: null, lastUpdated: "2026-08-18T00:00:00Z", source: "admin_upload" },
+      { sportsbook: "DK", line: 675.5, overOdds: null, underOdds: null, lastUpdated: "2026-08-17T00:00:00Z", source: "seed" },
+    ],
+    null,
+  );
+  assert.equal(selected.tier, "admin_upload");
+  assert.deepEqual(selected.books.map((b) => b.line), [1075.5]);
 });
 
 test("BP: SGO overrides BettingPros for the same book+market (no blending)", async () => {
@@ -1627,11 +1879,12 @@ test("BP: msUntilNextUtcHour returns a positive delay to the configured hour", a
 // Reset the in-memory DB + provider scripts before each behavioral test.
 function resetDbSpy() {
   globalThis.__rows = [];
+  globalThis.__coverage = [];
   globalThis.__unmatched = [];
   globalThis.__failCommit = false;
   globalThis.__bpFetch = async () => ({ offers: [], apiErrors: [] });
   globalThis.__bpParse = () => ({
-    rows: [], rowsFetched: 0, rejectedByReason: {}, perBook: {}, perMarket: {},
+    rows: [], playerMarkets: [], rowsFetched: 0, rejectedByReason: {}, perBook: {}, perMarket: {},
     otherBooksSeen: {}, booksDetected: new Set(), marketsDetected: new Set(),
   });
 }
@@ -1639,7 +1892,7 @@ function resetDbSpy() {
 // Build a BpPropRow (post-parse shape) for a canonical player.
 function bpRow(name, market, line, book = "DraftKings", ts = "2026-08-18T02:00:00.000Z") {
   return {
-    providerPlayerId: "1",
+    providerPlayerId: name.toLowerCase().replaceAll(" ", "-"),
     rawName: name,
     teamHint: null,
     positionHint: null,
@@ -1724,7 +1977,17 @@ test("BP-persist: partial fetch failure (one market 500s) → NO commit, prior B
     lastUpdated: new Date("2026-08-17T02:00:00.000Z"),
     fetchedAt: new Date("2026-08-17T02:00:00.000Z"),
   });
+  globalThis.__coverage.push({
+    season: 2026,
+    scope: "season",
+    source: "bettingpros",
+    playerKey: "jordanlove|GB|QB",
+    market: "passYds",
+    available: true,
+    snapshotAt: new Date("2026-08-17T03:00:00.000Z"),
+  });
   const before = globalThis.__rows.length;
+  const coverageBefore = JSON.stringify(globalThis.__coverage);
   // This run parses SOME rows but one market request failed (apiErrors non-empty).
   globalThis.__bpParse = () => ({
     rows: [bpRow("Josh Allen", "passYds", 4200.5, "DraftKings")],
@@ -1741,6 +2004,7 @@ test("BP-persist: partial fetch failure (one market 500s) → NO commit, prior B
   // Prior dataset fully intact; the partial new row was NOT written.
   assert.equal(globalThis.__rows.length, before);
   assert.ok(globalThis.__rows.every((r) => r.playerKey !== "joshallen|BUF|QB"));
+  assert.equal(JSON.stringify(globalThis.__coverage), coverageBefore);
 });
 
 test("BP-persist: transaction ROLLBACK on mid-commit error leaves prior dataset intact", async () => {
@@ -1748,6 +2012,7 @@ test("BP-persist: transaction ROLLBACK on mid-commit error leaves prior dataset 
   resetDbSpy();
   seedSgoRow();
   const snapshot = JSON.stringify(globalThis.__rows);
+  const coverageSnapshot = JSON.stringify(globalThis.__coverage);
   globalThis.__bpParse = () => ({
     rows: [bpRow("Jordan Love", "passYds", 3500.5), bpRow("Josh Allen", "passYds", 4200.5, "BetMGM")],
     rowsFetched: 2, rejectedByReason: {}, perBook: {}, perMarket: {},
@@ -1764,6 +2029,7 @@ test("BP-persist: transaction ROLLBACK on mid-commit error leaves prior dataset 
   assert.ok(diag.apiErrors.some((e) => /commit failed/.test(e)));
   // Dataset restored to the pre-transaction snapshot (SGO row only, no BP rows).
   assert.equal(JSON.stringify(globalThis.__rows), snapshot, "rows rolled back");
+  assert.equal(JSON.stringify(globalThis.__coverage), coverageSnapshot, "coverage rolled back");
   assert.ok(globalThis.__rows.every((r) => r.source !== "bettingpros"));
 });
 
@@ -1786,7 +2052,12 @@ test("BP-persist: successful refresh commits BP rows + stale-cleans old BP rows 
     rowsFetched: 2, rejectedByReason: {}, perBook: {}, perMarket: {},
     otherBooksSeen: {}, booksDetected: new Set(["DraftKings", "BetMGM"]), marketsDetected: new Set(["passYds"]),
   });
-  globalThis.__bpFetch = async () => ({ offers: [{}, {}], apiErrors: [] });
+  globalThis.__fetchCompletedAt = null;
+  globalThis.__bpFetch = async () => {
+    await new Promise((resolve) => setTimeout(resolve, 10));
+    globalThis.__fetchCompletedAt = new Date();
+    return { offers: [{}, {}], apiErrors: [] };
+  };
 
   const res = await refreshBettingPros();
   assert.equal(res.committed, true);
@@ -1794,6 +2065,21 @@ test("BP-persist: successful refresh commits BP rows + stale-cleans old BP rows 
   assert.ok(globalThis.__rows.some((r) => r.source === "sportsgameodds"));
   assert.ok(!globalThis.__rows.some((r) => r.source === "bettingpros" && r.market === "recYds"), "stale BP row cleaned");
   assert.ok(globalThis.__rows.some((r) => r.source === "bettingpros" && r.playerKey === "jordanlove|GB|QB"));
+  assert.equal(globalThis.__coverage.length, 16, "two canonical players × eight configured markets");
+  assert.equal(
+    globalThis.__coverage.find((r) => r.playerKey === "jordanlove|GB|QB" && r.market === "passYds").available,
+    true,
+  );
+  assert.equal(
+    globalThis.__coverage.find((r) => r.playerKey === "jordanlove|GB|QB" && r.market === "recYds").available,
+    false,
+  );
+  assert.ok(
+    globalThis.__coverage.every(
+      (r) => r.snapshotAt.getTime() >= globalThis.__fetchCompletedAt.getTime(),
+    ),
+    "coverage timestamps the completed fetch, never refresh start",
+  );
 });
 
 test("MIGRATION idempotency: unique index recreated on source-scoped columns", async () => {

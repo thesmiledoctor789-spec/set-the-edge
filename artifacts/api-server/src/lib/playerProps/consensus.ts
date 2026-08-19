@@ -18,6 +18,12 @@ export interface MarketConsensus {
   books: BookLine[];
 }
 
+export interface ProviderMarketCoverage {
+  source: string;
+  available: boolean;
+  snapshotAt: string;
+}
+
 /**
  * Median of a list of numbers. For an even count, the average of the two
  * middle values. Assumes a non-empty array.
@@ -78,6 +84,51 @@ export function selectSourceTier(books: BookLine[]): {
     tier: firstSource,
     books: books.filter((b) => b.source === firstSource),
   };
+}
+
+/**
+ * Resolve one player/market with complete-snapshot coverage semantics.
+ *
+ * Without coverage, legacy fixed precedence applies. With a current
+ * BettingPros coverage row:
+ *   - a live provider row updated strictly after the snapshot may win;
+ *   - otherwise an available BettingPros line wins;
+ *   - otherwise the market is explicitly unavailable and every older/lower
+ *     tier is suppressed so the client can use stat-level platform fallback.
+ */
+export function selectSourceTierWithCoverage(
+  books: BookLine[],
+  coverage: ProviderMarketCoverage | null | undefined,
+): {
+  tier: SourceTier | string | null;
+  books: BookLine[];
+} {
+  if (!coverage || coverage.source !== "bettingpros") {
+    return selectSourceTier(books);
+  }
+
+  const snapshotMs = Date.parse(coverage.snapshotAt);
+  const newerLive = Number.isFinite(snapshotMs)
+    ? books.filter(
+        (b) =>
+          isLiveSource(b.source) &&
+          Number.isFinite(Date.parse(b.lastUpdated)) &&
+          Date.parse(b.lastUpdated) > snapshotMs,
+      )
+    : [];
+
+  if (newerLive.length > 0) {
+    return selectSourceTier(newerLive);
+  }
+
+  if (coverage.available) {
+    const bettingProsBooks = books.filter((b) => b.source === "bettingpros");
+    if (bettingProsBooks.length > 0) {
+      return { tier: "bettingpros", books: bettingProsBooks };
+    }
+  }
+
+  return { tier: null, books: [] };
 }
 
 /**

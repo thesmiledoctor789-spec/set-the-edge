@@ -22,9 +22,50 @@ export function normalizeName(name: string): string {
     .replace(/[^a-z]/g, ""); // letters only
 }
 
-/** Normalize a team abbreviation for comparison (uppercase, letters only). */
+const TEAM_ALIASES: Record<string, string> = {
+  ARIZONACARDINALS: "ARI",
+  ATLANTAFALCONS: "ATL",
+  BALTIMORERAVENS: "BAL",
+  BUFFALOBILLS: "BUF",
+  CAROLINAPANTHERS: "CAR",
+  CHICAGOBEARS: "CHI",
+  CINCINNATIBENGALS: "CIN",
+  CLEVELANDBROWNS: "CLE",
+  DALLASCOWBOYS: "DAL",
+  DENVERBRONCOS: "DEN",
+  DETROITLIONS: "DET",
+  GREENBAYPACKERS: "GB",
+  HOUSTONTEXANS: "HOU",
+  INDIANAPOLISCOLTS: "IND",
+  JACKSONVILLEJAGUARS: "JAC",
+  JAX: "JAC",
+  KANSASCITYCHIEFS: "KC",
+  LOSANGELESCHARGERS: "LAC",
+  LACHARGERS: "LAC",
+  LOSANGELESRAMS: "LAR",
+  LARAMS: "LAR",
+  LASVEGASRAIDERS: "LV",
+  OAK: "LV",
+  MIAMIDOLPHINS: "MIA",
+  MINNESOTAVIKINGS: "MIN",
+  NEWENGLANDPATRIOTS: "NE",
+  NEWORLEANSSAINTS: "NO",
+  NEWYORKGIANTS: "NYG",
+  NEWYORKJETS: "NYJ",
+  PHILADELPHIAEAGLES: "PHI",
+  PITTSBURGHSTEELERS: "PIT",
+  SANFRANCISCO49ERS: "SF",
+  SEATTLESEAHAWKS: "SEA",
+  TAMPABAYBUCCANEERS: "TB",
+  TENNESSEETITANS: "TEN",
+  WASHINGTONCOMMANDERS: "WAS",
+  WSH: "WAS",
+};
+
+/** Normalize a team abbreviation or known NFL full name for comparison. */
 export function normalizeTeam(team: string | null | undefined): string {
-  return (team ?? "").toUpperCase().replace(/[^A-Z]/g, "");
+  const normalized = (team ?? "").toUpperCase().replace(/[^A-Z0-9]/g, "");
+  return TEAM_ALIASES[normalized] ?? normalized;
 }
 
 /** Normalize a position for comparison (uppercase, letters only). */
@@ -108,24 +149,26 @@ export function matchPlayer(
 
   const team = normalizeTeam(teamHint);
   const pos = normalizePosition(positionHint);
+  // Known full team names normalize to canonical abbreviations. Unknown long
+  // strings remain non-comparable context rather than causing false mismatches.
+  const hasComparableTeam = team.length >= 2 && team.length <= 3;
 
   const disambiguate = (
     candidates: CanonicalPlayer[],
   ): CanonicalPlayer | null => {
-    if (candidates.length === 1) return candidates[0];
     if (candidates.length === 0) return null;
     let pool = candidates;
-    if (team) {
+    if (hasComparableTeam) {
       const byTeam = pool.filter((c) => normalizeTeam(c.team) === team);
-      if (byTeam.length === 1) return byTeam[0];
-      if (byTeam.length > 1) pool = byTeam;
+      if (byTeam.length === 0) return null;
+      pool = byTeam;
     }
     if (pos) {
       const byPos = pool.filter((c) => normalizePosition(c.position) === pos);
-      if (byPos.length === 1) return byPos[0];
-      if (byPos.length > 1) pool = byPos;
+      if (byPos.length === 0) return null;
+      pool = byPos;
     }
-    return null; // still ambiguous
+    return pool.length === 1 ? pool[0] : null;
   };
 
   // 1 & 2: full normalized name
@@ -133,6 +176,12 @@ export function matchPlayer(
   if (exact && exact.length > 0) {
     const chosen = disambiguate(exact);
     if (chosen) return { matched: chosen };
+    if (exact.length === 1) {
+      return {
+        matched: null,
+        reason: `team/position mismatch for "${rawName}"`,
+      };
+    }
     return {
       matched: null,
       reason: `ambiguous name "${rawName}" (${exact.length} candidates)`,

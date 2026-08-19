@@ -1,4 +1,5 @@
 import {
+  boolean,
   pgTable,
   serial,
   text,
@@ -66,6 +67,46 @@ export const insertPlayerPropLineSchema = createInsertSchema(
 ).omit({ id: true, fetchedAt: true });
 export type InsertPlayerPropLine = z.infer<typeof insertPlayerPropLineSchema>;
 export type PlayerPropLine = typeof playerPropLinesTable.$inferSelect;
+
+/**
+ * Complete-snapshot coverage for authoritative provider reads.
+ *
+ * A row means the provider completed a full refresh and explicitly covered this
+ * canonical player/market at `snapshot_at`. `available=false` is meaningful:
+ * lower-tier seed/import rows must not fill that market. The refresh replaces
+ * this source's entire coverage set in the same transaction as its line rows.
+ */
+export const playerPropProviderCoverageTable = pgTable(
+  "player_prop_provider_coverage",
+  {
+    id: serial("id").primaryKey(),
+    season: integer("season").notNull(),
+    scope: text("scope").notNull().default("season"),
+    source: text("source").notNull(),
+    playerKey: text("player_key").notNull(),
+    market: text("market").notNull(),
+    available: boolean("available").notNull(),
+    snapshotAt: timestamp("snapshot_at", { withTimezone: true }).notNull(),
+  },
+  (t) => [
+    uniqueIndex("player_prop_provider_coverage_unique_idx").on(
+      t.season,
+      t.scope,
+      t.source,
+      t.playerKey,
+      t.market,
+    ),
+  ],
+);
+
+export const insertPlayerPropProviderCoverageSchema = createInsertSchema(
+  playerPropProviderCoverageTable,
+).omit({ id: true });
+export type InsertPlayerPropProviderCoverage = z.infer<
+  typeof insertPlayerPropProviderCoverageSchema
+>;
+export type PlayerPropProviderCoverage =
+  typeof playerPropProviderCoverageTable.$inferSelect;
 
 /**
  * Rows we received from a provider/upload but could not match to a canonical

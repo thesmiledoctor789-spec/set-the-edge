@@ -1,6 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { computeVegasRankings } from "@/lib/vegas/rankings";
-import type { VegasProjection } from "@/lib/vegas/projectionEngine";
+import {
+  buildVegasProjection,
+  type VegasProjection,
+} from "@/lib/vegas/projectionEngine";
+import { buildConsensus } from "@/lib/props/propsFixture";
 import { EMPTY_PROJECTION_STATS } from "@/lib/scoring/types";
 import { buildLeague } from "@/lib/scoring/league";
 
@@ -91,6 +95,67 @@ describe("rankings — Vegas Projection Rank is PURE fantasy points", () => {
     expect(byKey.get("RBa")!.positionRank).toBe(1);
     expect(byKey.get("RBb")!.positionRank).toBe(2);
     expect(byKey.get("RBc")!.positionRank).toBe(3);
+  });
+
+  it("Nabers-style off-board markets use platform fallback and change rank", () => {
+    const league = buildLeague({ scoring: "Full PPR", size: 12 });
+    const book = (line: number) => ({
+      sportsbook: "DraftKings",
+      line,
+      overOdds: -110,
+      underOdds: -110,
+      lastUpdated: "2026-08-19T17:03:34.000Z",
+      source: "bettingpros",
+    });
+    const platformStats = {
+      receptions: 80,
+      receivingYards: 1200,
+      receivingTds: 7,
+    };
+    const base = {
+      playerKey: "maliknabers|NYG|WR",
+      name: "Malik Nabers",
+      position: "WR",
+      nflTeam: "NYG",
+      platformStats,
+    };
+
+    const corrected = buildVegasProjection(
+      {
+        ...base,
+        // Current complete snapshot: yards/receptions are unavailable, while
+        // receiving TDs has one valid BettingPros line.
+        props: { recTds: buildConsensus([book(5.5)]) },
+      },
+      league,
+    );
+    const stale = buildVegasProjection(
+      {
+        ...base,
+        props: {
+          receptions: buildConsensus([book(51.5)]),
+          recYds: buildConsensus([book(675.5)]),
+          recTds: buildConsensus([book(4.5)]),
+        },
+      },
+      league,
+    );
+
+    expect(corrected.statSources.receptions).toBe("platform_fallback");
+    expect(corrected.statSources.receivingYards).toBe("platform_fallback");
+    expect(corrected.statSources.receivingTds).toBe("vegas");
+    expect(corrected.fantasyPoints).toBeGreaterThan(stale.fantasyPoints);
+
+    const benchmark = proj("benchmark", "WR", 200);
+    const correctedRanks = computeVegasRankings([corrected, benchmark], league);
+    const staleRanks = computeVegasRankings([stale, benchmark], league);
+    expect(
+      correctedRanks.find((r) => r.playerKey === corrected.playerKey)!
+        .overallRank,
+    ).toBe(1);
+    expect(
+      staleRanks.find((r) => r.playerKey === stale.playerKey)!.overallRank,
+    ).toBe(2);
   });
 });
 

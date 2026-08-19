@@ -6,8 +6,10 @@ import { and, eq, inArray, lt, sql } from "drizzle-orm";
 import {
   db,
   playerPropLinesTable,
+  playerPropProviderCoverageTable,
   playerPropUnmatchedTable,
   type InsertPlayerPropLine,
+  type InsertPlayerPropProviderCoverage,
   type InsertPlayerPropUnmatched,
 } from "@workspace/db";
 import { logger } from "../logger.js";
@@ -22,6 +24,7 @@ import {
   SEASON,
   SPORTSBOOKS,
   SGO_BUDGET_WARN_RATIO,
+  BETTINGPROS_MARKET_IDS,
   BETTINGPROS_MIN_ACCEPTED_ROWS,
   BETTINGPROS_MIN_MATCHED_PLAYERS,
 } from "./config.js";
@@ -37,10 +40,17 @@ import {
   parseOffers,
   BETTINGPROS_PROVIDER_NAME,
   BETTINGPROS_SOURCE,
+  type BpPlayerMarketPresence,
   type BpPropRow,
 } from "./bettingProsProvider.js";
 import { type RawPropRow } from "./parse.js";
-import { buildPlayerKey, matchPlayer } from "./matching.js";
+import {
+  buildPlayerKey,
+  matchPlayer,
+  normalizeName,
+  normalizePosition,
+  normalizeTeam,
+} from "./matching.js";
 
 // In-process status surfaced by the /status route.
 export interface RefreshStatus {
@@ -515,15 +525,27 @@ export function buildSgoInsertRows(rows: SgoPropRow[]): {
 }
 
 /**
- * Build DB insert rows from normalized BettingPros rows (source =
- * 'bettingpros'). Matching uses the provider-supplied team + position hints;
- * unmatched rows are still stored (raw-derived key, keyed by the supplied
- * team/position — same semantics as an admin upload) AND recorded with reason
- * 'bettingpros_no_canonical_match'. lastUpdated carries the BettingPros line
- * timestamp. Pure (no DB / no network).
+ * Build canonical BettingPros lines plus complete-snapshot coverage.
+ *
+ * Every confidently matched player observed anywhere in the complete snapshot
+ * receives coverage for every configured BettingPros market. `available`
+ * reflects whether that player/market had at least one valid on-board line.
+ * Unmatched or hint-mismatched identities are quarantined in the unmatched
+ * table and never enter canonical line storage.
  */
-export function buildBettingProsInsertRows(rows: BpPropRow[]): {
+export function buildBettingProsInsertRows(
+  rows: BpPropRow[],
+  playerMarkets: BpPlayerMarketPresence[] = rows.map((r) => ({
+    providerPlayerId: r.providerPlayerId,
+    rawName: r.rawName,
+    teamHint: r.teamHint,
+    positionHint: r.positionHint,
+    market: r.market,
+  })),
+  snapshotAt: Date = new Date(),
+): {
   lines: InsertPlayerPropLine[];
+  coverage: InsertPlayerPropProviderCoverage[];
   unmatched: InsertPlayerPropUnmatched[];
   matchedPlayers: Set<string>;
   unmatchedPlayers: Set<string>;
@@ -532,68 +554,181 @@ export function buildBettingProsInsertRows(rows: BpPropRow[]): {
   const unmatched: InsertPlayerPropUnmatched[] = [];
   const matchedPlayers = new Set<string>();
   const unmatchedPlayers = new Set<string>();
-  // Identify players by provider id when present, else by raw name+team.
-  const playerId = (r: BpPropRow) =>
-    r.providerPlayerId ?? `${r.rawName}|${r.teamHint ?? ""}`;
+  const unmatchedSeen = new Set<string>();
+  const canonicalPlayerKeys = new Set<string>();
+  const availablePlayerMarkets = new Set<string>();
+  const matchesByIdentity = new Map<
+    string,
+    ReturnType<typeof matchPlayer>
+  >();
+  const configuredMarkets = [...new Set(Object.values(BETTINGPROS_MARKET_IDS))];
+
+  type IdentityObservation = {
+    providerPlayerId: string | null;
+    rawName: string;
+    teamHint: string | null;
+    positionHint: string | null;
+  };
+
+  const identityKey = (r: IdentityObservation) =>
+    `${normalizeName(r.rawName)}|${normalizeTeam(r.teamHint)}|${normalizePosition(r.positionHint)}`;
+
+  const playerId = (r: IdentityObservation) =>
+    r.providerPlayerId ?? identityKey(r);
+
+  const getIdentityMatch = (r: IdentityObservation) => {
+    const identity = identityKey(r);
+    const existing = matchesByIdentity.get(identity);
+    if (existing) return { identity, result: existing };
+    const result = matchPlayer(r.rawName, r.teamHint, r.positionHint);
+    matchesByIdentity.set(identity, result);
+    return { identity, result };
+  };
+
+  // A provider player ID must describe one stable canonical identity throughout
+  // the complete snapshot. If the same ID points at conflicting metadata (even
+  // if one observation is otherwise matchable), quarantine every observation
+  // for that ID rather than letting the first match become authoritative.
+  const outcomesByProviderId = new Map<string, Set<string>>();
+  for (const observation of [...playerMarkets, ...rows]) {
+    if (!observation.providerPlayerId) continue;
+    const { identity, result } = getIdentityMatch(observation);
+    const outcome = result.matched
+      ? `canonical:${buildPlayerKey(
+          result.matched.name,
+          result.matched.team,
+          result.matched.position,
+        )}`
+      : `unmatched:${identity}`;
+    const outcomes =
+      outcomesByProviderId.get(observation.providerPlayerId) ??
+      new Set<string>();
+    outcomes.add(outcome);
+    outcomesByProviderId.set(observation.providerPlayerId, outcomes);
+  }
+  const conflictedProviderIds = new Set(
+    [...outcomesByProviderId.entries()]
+      .filter(([, outcomes]) => outcomes.size > 1)
+      .map(([id]) => id),
+  );
+
+  const matchIdentity = (r: IdentityObservation) => {
+    const id = playerId(r);
+    const { identity, result } = getIdentityMatch(r);
+    return {
+      id,
+      identity,
+      result,
+      conflicted:
+        r.providerPlayerId !== null &&
+        conflictedProviderIds.has(r.providerPlayerId),
+    };
+  };
+
+  const quarantine = (
+    r: BpPlayerMarketPresence,
+    id: string,
+    identity: string,
+    reason: string,
+  ): void => {
+    unmatchedPlayers.add(id);
+    const key = `${id}|${identity}|${r.market}`;
+    if (unmatchedSeen.has(key)) return;
+    unmatchedSeen.add(key);
+    unmatched.push({
+      rawName: r.rawName,
+      sportsbook: BETTINGPROS_PROVIDER_NAME,
+      market: r.market,
+      season: SEASON,
+      reason,
+    });
+  };
+
+  for (const presence of playerMarkets) {
+    const { id, identity, result, conflicted } = matchIdentity(presence);
+    if (conflicted || !result.matched) {
+      quarantine(
+        presence,
+        id,
+        identity,
+        conflicted
+          ? "bettingpros_provider_identity_conflict"
+          : "bettingpros_no_canonical_match",
+      );
+      continue;
+    }
+    matchedPlayers.add(id);
+    canonicalPlayerKeys.add(
+      buildPlayerKey(
+        result.matched.name,
+        result.matched.team,
+        result.matched.position,
+      ),
+    );
+  }
 
   for (const r of rows) {
-    const result = matchPlayer(r.rawName, r.teamHint, r.positionHint);
-    if (result.matched) {
-      const p = result.matched;
-      matchedPlayers.add(playerId(r));
-      lines.push({
+    const { id, identity, result, conflicted } = matchIdentity(r);
+    if (conflicted || !result.matched) {
+      quarantine(
+        r,
+        id,
+        identity,
+        conflicted
+          ? "bettingpros_provider_identity_conflict"
+          : "bettingpros_no_canonical_match",
+      );
+      continue;
+    }
+
+    const p = result.matched;
+    const canonicalKey = buildPlayerKey(p.name, p.team, p.position);
+    matchedPlayers.add(id);
+    canonicalPlayerKeys.add(canonicalKey);
+    availablePlayerMarkets.add(`${canonicalKey}|${r.market}`);
+    lines.push({
+      season: SEASON,
+      scope: "season",
+      week: null,
+      eventId: null,
+      playerRawName: r.rawName,
+      providerPlayerId: r.providerPlayerId,
+      playerKey: canonicalKey,
+      displayName: p.name,
+      position: p.position,
+      nflTeam: p.team,
+      market: r.market,
+      sportsbook: r.sportsbook,
+      line: r.line,
+      overOdds: r.overOdds,
+      underOdds: r.underOdds,
+      source: BETTINGPROS_SOURCE,
+      lastUpdated: r.lastUpdated,
+    });
+  }
+
+  const coverage: InsertPlayerPropProviderCoverage[] = [];
+  for (const playerKey of canonicalPlayerKeys) {
+    for (const market of configuredMarkets) {
+      coverage.push({
         season: SEASON,
         scope: "season",
-        week: null,
-        eventId: null,
-        playerRawName: r.rawName,
-        providerPlayerId: r.providerPlayerId,
-        playerKey: buildPlayerKey(p.name, p.team, p.position),
-        displayName: p.name,
-        position: p.position,
-        nflTeam: p.team,
-        market: r.market,
-        sportsbook: r.sportsbook,
-        line: r.line,
-        overOdds: r.overOdds,
-        underOdds: r.underOdds,
         source: BETTINGPROS_SOURCE,
-        lastUpdated: r.lastUpdated,
-      });
-    } else {
-      unmatchedPlayers.add(playerId(r));
-      lines.push({
-        season: SEASON,
-        scope: "season",
-        week: null,
-        eventId: null,
-        playerRawName: r.rawName,
-        providerPlayerId: r.providerPlayerId,
-        playerKey: buildPlayerKey(r.rawName, r.teamHint, r.positionHint),
-        displayName: r.rawName,
-        position: r.positionHint,
-        nflTeam: r.teamHint,
-        market: r.market,
-        sportsbook: r.sportsbook,
-        line: r.line,
-        overOdds: r.overOdds,
-        underOdds: r.underOdds,
-        source: BETTINGPROS_SOURCE,
-        lastUpdated: r.lastUpdated,
-      });
-      unmatched.push({
-        rawName: r.rawName,
-        sportsbook: r.sportsbook,
-        market: r.market,
-        season: SEASON,
-        // Fixed source-specific reason (same semantics as admin upload); the
-        // finer matchPlayer reason is logged upstream, not persisted here.
-        reason: "bettingpros_no_canonical_match",
+        playerKey,
+        market,
+        available: availablePlayerMarkets.has(`${playerKey}|${market}`),
+        snapshotAt,
       });
     }
   }
 
-  return { lines, unmatched, matchedPlayers, unmatchedPlayers };
+  return {
+    lines,
+    coverage,
+    unmatched,
+    matchedPlayers,
+    unmatchedPlayers,
+  };
 }
 
 /**
@@ -926,18 +1061,18 @@ export async function refreshPlayerProps(): Promise<{ rows: number }> {
 
 // ── BettingPros safe refresh ─────────────────────────────────────────────────
 
-/** Age in hours of the newest season-scope bettingpros row, or null if none. */
+/** Age of the newest complete BettingPros snapshot, or null if none exists. */
 export async function bettingProsDatasetAgeHours(): Promise<number | null> {
   const [row] = await db
     .select({
-      newest: sql<Date | null>`max(${playerPropLinesTable.lastUpdated})`,
+      newest: sql<Date | null>`max(${playerPropProviderCoverageTable.snapshotAt})`,
     })
-    .from(playerPropLinesTable)
+    .from(playerPropProviderCoverageTable)
     .where(
       and(
-        eq(playerPropLinesTable.season, SEASON),
-        eq(playerPropLinesTable.scope, "season"),
-        eq(playerPropLinesTable.source, BETTINGPROS_SOURCE),
+        eq(playerPropProviderCoverageTable.season, SEASON),
+        eq(playerPropProviderCoverageTable.scope, "season"),
+        eq(playerPropProviderCoverageTable.source, BETTINGPROS_SOURCE),
       ),
     );
   if (!row?.newest) return null;
@@ -1001,8 +1136,17 @@ export async function refreshBettingPros(): Promise<{
     return { committed: false, rows: 0 };
   }
 
+  // The authoritative observation point is when the complete paginated fetch
+  // has finished successfully, not when it began. A live row updated while the
+  // fetch was in flight is not genuinely newer than this completed snapshot.
+  const snapshotCompletedAt = new Date();
+
   // 3. Match (build staged rows in memory — NOT yet committed).
-  const built = buildBettingProsInsertRows(parsed.rows);
+  const built = buildBettingProsInsertRows(
+    parsed.rows,
+    parsed.playerMarkets,
+    snapshotCompletedAt,
+  );
   bpDiagnostics.playersMatched = built.matchedPlayers.size;
   bpDiagnostics.playersUnmatched = built.unmatchedPlayers.size;
 
@@ -1046,6 +1190,20 @@ export async function refreshBettingPros(): Promise<{
           ),
         );
       staleRemoved = (del as { rowCount?: number })?.rowCount ?? 0;
+      await tx
+        .delete(playerPropProviderCoverageTable)
+        .where(
+          and(
+            eq(playerPropProviderCoverageTable.season, SEASON),
+            eq(playerPropProviderCoverageTable.scope, "season"),
+            eq(playerPropProviderCoverageTable.source, BETTINGPROS_SOURCE),
+          ),
+        );
+      if (built.coverage.length > 0) {
+        await tx
+          .insert(playerPropProviderCoverageTable)
+          .values(built.coverage);
+      }
     });
   } catch (err) {
     // Transaction rolled back — the previous dataset is fully intact.

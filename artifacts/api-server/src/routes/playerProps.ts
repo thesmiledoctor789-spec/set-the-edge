@@ -1,6 +1,11 @@
 import { Router, type IRouter } from "express";
 import { and, eq, sql } from "drizzle-orm";
-import { db, playerPropLinesTable, playerPropUnmatchedTable } from "@workspace/db";
+import {
+  db,
+  playerPropLinesTable,
+  playerPropProviderCoverageTable,
+  playerPropUnmatchedTable,
+} from "@workspace/db";
 import { logger } from "../lib/logger.js";
 import {
   SEASON,
@@ -10,7 +15,9 @@ import {
 import {
   computeConsensus,
   deriveSourceMode,
+  selectSourceTierWithCoverage,
   type BookLine,
+  type ProviderMarketCoverage,
 } from "../lib/playerProps/consensus.js";
 import {
   getRefreshStatus,
@@ -49,6 +56,23 @@ router.get("/", async (req, res) => {
         ),
       );
 
+    const coverageRows = await db
+      .select({
+        playerKey: playerPropProviderCoverageTable.playerKey,
+        market: playerPropProviderCoverageTable.market,
+        source: playerPropProviderCoverageTable.source,
+        available: playerPropProviderCoverageTable.available,
+        snapshotAt: playerPropProviderCoverageTable.snapshotAt,
+      })
+      .from(playerPropProviderCoverageTable)
+      .where(
+        and(
+          eq(playerPropProviderCoverageTable.season, season),
+          eq(playerPropProviderCoverageTable.scope, "season"),
+          eq(playerPropProviderCoverageTable.source, "bettingpros"),
+        ),
+      );
+
     // Real count of provider/upload rows that couldn't be matched to a
     // canonical player this season (never silently zeroed).
     const [{ unmatchedCount }] = await db
@@ -65,11 +89,24 @@ router.get("/", async (req, res) => {
       markets: Map<string, BookLine[]>;
     }
     const players = new Map<string, PlayerAgg>();
-    let maxFetched: Date | null = null;
+    const coverageByPlayerMarket = new Map<string, ProviderMarketCoverage>();
+    let maxResponseUpdated: Date | null = null;
+
+    for (const coverage of coverageRows) {
+      coverageByPlayerMarket.set(`${coverage.playerKey}|${coverage.market}`, {
+        source: coverage.source,
+        available: coverage.available,
+        snapshotAt: coverage.snapshotAt.toISOString(),
+      });
+      if (
+        !maxResponseUpdated ||
+        coverage.snapshotAt.getTime() > maxResponseUpdated.getTime()
+      ) {
+        maxResponseUpdated = coverage.snapshotAt;
+      }
+    }
 
     for (const r of rows) {
-      if (!maxFetched || r.fetchedAt > maxFetched) maxFetched = r.fetchedAt;
-
       let agg = players.get(r.playerKey);
       if (!agg) {
         agg = {
@@ -107,8 +144,23 @@ router.get("/", async (req, res) => {
           const sorted = [...books].sort((a, b) =>
             a.sportsbook.localeCompare(b.sportsbook),
           );
-          const consensus = computeConsensus(sorted);
+          const selected = selectSourceTierWithCoverage(
+            sorted,
+            coverageByPlayerMarket.get(`${agg.playerKey}|${market}`),
+          );
+          if (selected.books.length === 0) continue;
+          const consensus = computeConsensus(selected.books);
           for (const b of consensus.books) effectiveSources.add(b.source);
+          for (const b of consensus.books) {
+            const updated = new Date(b.lastUpdated);
+            if (
+              !Number.isNaN(updated.getTime()) &&
+              (!maxResponseUpdated ||
+                updated.getTime() > maxResponseUpdated.getTime())
+            ) {
+              maxResponseUpdated = updated;
+            }
+          }
           markets[market] = consensus;
         }
         return {
@@ -123,7 +175,9 @@ router.get("/", async (req, res) => {
     res.json({
       season,
       scope: "season",
-      lastUpdated: maxFetched ? maxFetched.toISOString() : null,
+      lastUpdated: maxResponseUpdated
+        ? maxResponseUpdated.toISOString()
+        : null,
       sourceMode: deriveSourceMode(effectiveSources),
       staleAfterHours: STALE_AFTER_HOURS,
       players: playersOut,
