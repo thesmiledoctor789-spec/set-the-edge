@@ -10,10 +10,10 @@ import type { PlayerForecast, Forecast } from "@/lib/forecast/forecastModels";
 import {
   assessRoster,
   evaluateCandidate,
-  fillsStarter,
   defaultMarketBehaviorConfig,
 } from "@/lib/simulation/marketBehaviorEngine";
 import type { DecisionConfig } from "./decisionConfig";
+import type { LineupValueRole } from "./decisionModels";
 import type { UserDraftProfile } from "@/lib/profile/draftProfileModels";
 
 const clamp01 = (x: number) => Math.min(1, Math.max(0, x));
@@ -29,19 +29,124 @@ const clamp01 = (x: number) => Math.min(1, Math.max(0, x));
 // backup QB's raw points stop inflating his value. No caps or rules — a
 // smooth consequence of roster construction.
 
-export function buildValueScorer(
+export interface ValueEvaluation {
+  score: number;
+  marginalValue: number;
+  replacementBaseline: number;
+  lineupRole: LineupValueRole;
+  displacedPlayerName?: string;
+}
+
+type LineupSlotKind = "starter" | "flex" | "superflex";
+
+interface LineupEntry {
+  id: string;
+  name: string;
+  position: string;
+  fantasyPoints: number;
+  origin: "roster" | "replacement" | "candidate";
+}
+
+interface OptimizedLineup {
+  total: number;
+  selections: Map<
+    string,
+    { entry: LineupEntry; slot: LineupSlotKind }
+  >;
+}
+
+const LINEUP_POSITIONS = ["QB", "RB", "WR", "TE", "K", "DST"] as const;
+const FLEX_POSITIONS = new Set(["RB", "WR", "TE"]);
+const SUPERFLEX_POSITIONS = new Set(["QB", "RB", "WR", "TE"]);
+
+function sortLineupEntries(entries: LineupEntry[]): LineupEntry[] {
+  const originPriority: Record<LineupEntry["origin"], number> = {
+    candidate: 0,
+    roster: 1,
+    replacement: 2,
+  };
+  return [...entries].sort(
+    (a, b) =>
+      b.fantasyPoints - a.fantasyPoints ||
+      originPriority[a.origin] - originPriority[b.origin] ||
+      a.id.localeCompare(b.id),
+  );
+}
+
+function optimizeLineup(entries: LineupEntry[], draft: Draft): OptimizedLineup {
+  const league = draft.leagueSettings;
+  const byPosition = new Map<string, LineupEntry[]>();
+  for (const position of LINEUP_POSITIONS) byPosition.set(position, []);
+  for (const entry of entries) {
+    const position = entry.position.toUpperCase();
+    const list = byPosition.get(position);
+    if (list) list.push({ ...entry, position });
+  }
+  for (const [position, list] of byPosition) {
+    byPosition.set(position, sortLineupEntries(list));
+  }
+
+  const dedicatedSlots: Record<(typeof LINEUP_POSITIONS)[number], number> = {
+    QB: league.qbSlots,
+    RB: league.rbSlots,
+    WR: league.wrSlots,
+    TE: league.teSlots,
+    K: league.kSlots,
+    DST: league.defSlots,
+  };
+  const selections: OptimizedLineup["selections"] = new Map();
+  const overflow: LineupEntry[] = [];
+
+  for (const position of LINEUP_POSITIONS) {
+    const list = byPosition.get(position) ?? [];
+    for (const entry of list.slice(0, dedicatedSlots[position])) {
+      selections.set(entry.id, { entry, slot: "starter" });
+    }
+    overflow.push(...list.slice(dedicatedSlots[position]));
+  }
+
+  const flex = sortLineupEntries(
+    overflow.filter((entry) => FLEX_POSITIONS.has(entry.position)),
+  ).slice(0, league.flexSlots);
+  const flexIds = new Set(flex.map((entry) => entry.id));
+  for (const entry of flex) {
+    selections.set(entry.id, { entry, slot: "flex" });
+  }
+
+  if (league.superflex) {
+    const superflex = sortLineupEntries(
+      overflow.filter(
+        (entry) =>
+          !flexIds.has(entry.id) &&
+          SUPERFLEX_POSITIONS.has(entry.position),
+      ),
+    ).slice(0, 1);
+    for (const entry of superflex) {
+      selections.set(entry.id, { entry, slot: "superflex" });
+    }
+  }
+
+  return {
+    total: [...selections.values()].reduce(
+      (sum, selection) => sum + selection.entry.fantasyPoints,
+      0,
+    ),
+    selections,
+  };
+}
+
+function buildReplacementLadders(
   draft: Draft,
-  userTeam: Team,
   values: ReadonlyMap<string, PlayerValue>,
-): (playerId: string) => number {
-  // Remaining STARTABLE demand per position, league-wide, so the
-  // replacement level reflects market scarcity — the best player who will
-  // NOT be drafted as anyone's starter. Dedicated slots come straight from
-  // league roster settings via each team's roster assessment (teSlots=0 ⇒
-  // TE contributes ZERO dedicated demand — "no TE rostered" never
-  // fabricates demand). Flex/superflex appetite is pooled and then
-  // allocated COMPETITIVELY below, never split by a fixed fraction.
-  const demand: Record<string, number> = { QB: 0, RB: 0, WR: 0, TE: 0 };
+): Map<string, number[]> {
+  const demand: Record<string, number> = {
+    QB: 0,
+    RB: 0,
+    WR: 0,
+    TE: 0,
+    K: 0,
+    DST: 0,
+  };
   let flexDemand = 0;
   let superflexDemand = 0;
   for (const team of draft.teams) {
@@ -50,152 +155,223 @@ export function buildValueScorer(
       team,
       defaultMarketBehaviorConfig.backupTailRounds,
     );
-    for (const pos of ["QB", "RB", "WR", "TE"]) {
-      demand[pos] += needs.starterNeeds[pos] ?? 0;
+    for (const position of LINEUP_POSITIONS) {
+      demand[position] += needs.starterNeeds[position] ?? 0;
     }
     flexDemand += needs.flexNeeds;
     superflexDemand += needs.superflexNeeds;
   }
 
-  // Available fantasy points per position, best-first, AND the
-  // value-over-in-position-baseline of each rank (used to compare positions
-  // for flex on a common footing — raw fantasy points are NOT comparable
-  // across positions, so a flex is won by whichever eligible position's
-  // marginal player is strongest RELATIVE TO its own dedicated baseline).
   const byPosition = new Map<string, number[]>();
-  for (const p of draft.availablePlayers) {
-    const pos = p.position.toUpperCase();
-    const list = byPosition.get(pos) ?? [];
-    list.push(values.get(p.playerId)?.fantasyPoints ?? 0);
-    byPosition.set(pos, list);
+  for (const player of draft.availablePlayers) {
+    const position = player.position.toUpperCase();
+    const list = byPosition.get(position) ?? [];
+    list.push(values.get(player.playerId)?.fantasyPoints ?? 0);
+    byPosition.set(position, list);
   }
   for (const list of byPosition.values()) list.sort((a, b) => b - a);
 
-  // Per-position "flex-worthiness" of the marginal player at a given depth:
-  // its fantasy points ABOVE the position's own dedicated-demand baseline
-  // (the first player past the dedicated slots). This normalizes across
-  // positions so a deep-but-shallow position (TE) cannot win flexes merely
-  // because its raw scoring scale is high. Positions with a steep cliff
-  // (few startable-caliber players) run out of flex-worthy players fast.
-  const dedicatedDemand: Record<string, number> = { QB: 0, RB: 0, WR: 0, TE: 0 };
-  const league = draft.leagueSettings;
-  dedicatedDemand.QB = league.qbSlots * draft.teams.length;
-  dedicatedDemand.RB = league.rbSlots * draft.teams.length;
-  dedicatedDemand.WR = league.wrSlots * draft.teams.length;
-  dedicatedDemand.TE = league.teSlots * draft.teams.length;
-  const posFloor = new Map<string, number>();
-  for (const [pos, list] of byPosition) {
-    const d = Math.min(dedicatedDemand[pos] ?? 0, list.length);
-    // Baseline = first player past ALL dedicated slots leaguewide (or the
-    // worst startable if the pool is shallow). Zero dedicated slots ⇒ floor
-    // is the best available: a flex-only position's marginal value is
-    // measured from its very top, so only a genuinely elite talent competes.
-    posFloor.set(pos, list[d] ?? list[list.length - 1] ?? 0);
-  }
-  const marginalValue = (pos: string, rank: number): number => {
-    const list = byPosition.get(pos);
-    if (!list || rank >= list.length) return -Infinity;
-    return list[rank] - (posFloor.get(pos) ?? 0);
+  const dedicatedDemand: Record<string, number> = {
+    QB: draft.leagueSettings.qbSlots * draft.teams.length,
+    RB: draft.leagueSettings.rbSlots * draft.teams.length,
+    WR: draft.leagueSettings.wrSlots * draft.teams.length,
+    TE: draft.leagueSettings.teSlots * draft.teams.length,
+    K: draft.leagueSettings.kSlots * draft.teams.length,
+    DST: draft.leagueSettings.defSlots * draft.teams.length,
   };
-
-  // Competitive flex/superflex allocation. A flex/superflex slot is filled
-  // by the eligible position whose next-available player has the highest
-  // marginal value over its OWN dedicated baseline. In a 0-TE league a TE
-  // only wins a flex when a top TE's over-baseline edge beats the next
-  // RB/WR's — and once the flexes are consumed (or filled leaguewide) TE
-  // wins none, so its replacement baseline stays at the top of the pool and
-  // a backup TE carries ~no value-over-replacement.
-  const cursor: Record<string, number> = { QB: 0, RB: 0, WR: 0, TE: 0 };
-  for (const pos of ["QB", "RB", "WR", "TE"]) {
-    cursor[pos] = Math.round(demand[pos] ?? 0);
+  const positionFloor = new Map<string, number>();
+  for (const [position, list] of byPosition) {
+    const count = Math.min(dedicatedDemand[position] ?? 0, list.length);
+    positionFloor.set(
+      position,
+      list[count] ?? list[list.length - 1] ?? 0,
+    );
   }
-  const allocate = (slots: number, eligible: string[]) => {
-    for (let s = 0; s < slots; s++) {
-      let bestPos: string | null = null;
-      let bestMv = -Infinity;
-      for (const pos of eligible) {
-        const mv = marginalValue(pos, cursor[pos]);
-        if (mv > bestMv) {
-          bestMv = mv;
-          bestPos = pos;
-        }
+
+  const cursor = { ...demand };
+  for (let slot = 0; slot < Math.round(flexDemand); slot++) {
+    let bestPosition: string | null = null;
+    let bestMarginal = -Infinity;
+    for (const position of ["RB", "WR", "TE"]) {
+      const list = byPosition.get(position) ?? [];
+      const marginal =
+        (list[cursor[position]] ?? -Infinity) -
+        (positionFloor.get(position) ?? 0);
+      if (marginal > bestMarginal) {
+        bestMarginal = marginal;
+        bestPosition = position;
       }
-      // Only award the slot if the winning player is still starter-caliber
-      // (positive over its own baseline); once every eligible position is
-      // out of above-baseline talent, the remaining flexes are filled by
-      // replacement-level bodies and add no demand.
-      if (!bestPos || bestMv <= 0) break;
-      demand[bestPos] += 1;
-      cursor[bestPos] += 1;
     }
-  };
-  allocate(Math.round(flexDemand), ["RB", "WR", "TE"]);
-  // Superflex demand accrues to QB: the extra QB-eligible starting slot is
-  // the whole point of superflex, and it is what lifts the QB replacement
-  // baseline (deep into the QB pool) so QB value-over-replacement rises the
-  // way superflex drafters expect. (RB/WR/TE are already served by the
-  // dedicated + flex demand above.)
+    if (!bestPosition || bestMarginal <= 0) break;
+    demand[bestPosition]++;
+    cursor[bestPosition]++;
+  }
   demand.QB += Math.round(superflexDemand);
-  // Replacement baseline per position: the FP of the first available
-  // player BEYOND the (dedicated + competitively-won flex) demand at that
-  // position. Lists are already sorted best-first above.
-  const baseline = new Map<string, number>();
-  for (const [pos, list] of byPosition) {
-    const n = Math.round(demand[pos] ?? 0);
-    if (n <= 0) {
-      // ZERO startable demand for this position — no dedicated slot AND it
-      // won no flex/superflex. A player here can never crack a starting
-      // lineup on merit, so replacement level is the BEST player available
-      // at the position: even the top one carries ~no
-      // value-over-replacement (it's a bench body). This is what corrects
-      // the no-TE league — TE demand is driven purely by league settings +
-      // flex competition, never by "the user's roster lacks a TE". The
-      // user-conditioned depth floor below can only ever raise this.
-      baseline.set(pos, list[0] ?? 0);
-    } else {
-      // Replacement is the first player beyond the remaining demand; if
-      // demand exhausts the pool, "nothing startable is left" → baseline 0.
-      baseline.set(pos, n < list.length ? list[n] : 0);
-    }
+
+  const totalLineupSlots =
+    draft.leagueSettings.qbSlots +
+    draft.leagueSettings.rbSlots +
+    draft.leagueSettings.wrSlots +
+    draft.leagueSettings.teSlots +
+    draft.leagueSettings.flexSlots +
+    draft.leagueSettings.kSlots +
+    draft.leagueSettings.defSlots +
+    (draft.leagueSettings.superflex ? 1 : 0);
+  const ladderLength = Math.max(1, totalLineupSlots + 1);
+  const ladders = new Map<string, number[]>();
+  for (const position of LINEUP_POSITIONS) {
+    const list = byPosition.get(position) ?? [];
+    const remainingDemand = demand[position] ?? 0;
+    const replacementValue =
+      remainingDemand > 0 ? (list[remainingDemand] ?? 0) : 0;
+    ladders.set(
+      position,
+      Array(ladderLength).fill(replacementValue),
+    );
+  }
+  return ladders;
+}
+
+function eligibleReplacementBaseline(
+  lineup: OptimizedLineup,
+  position: string,
+  fallback: number,
+): number {
+  const eligible = [...lineup.selections.values()]
+    .filter((selection) => {
+      if (
+        selection.slot === "starter" &&
+        selection.entry.position === position
+      ) {
+        return true;
+      }
+      if (selection.slot === "flex") return FLEX_POSITIONS.has(position);
+      return (
+        selection.slot === "superflex" &&
+        SUPERFLEX_POSITIONS.has(position)
+      );
+    })
+    .map((selection) => selection.entry.fantasyPoints);
+  return eligible.length > 0 ? Math.min(...eligible) : fallback;
+}
+
+/**
+ * Measures a candidate against the best replacement for a lineup opportunity
+ * this user can actually use. The user's current roster is completed with
+ * league-replacement players and optimized across dedicated, FLEX, and
+ * superflex slots. A filled position therefore produces value only when the
+ * candidate improves the playable lineup.
+ */
+export function buildValueEvaluator(
+  draft: Draft,
+  userTeam: Team,
+  values: ReadonlyMap<string, PlayerValue>,
+): (playerId: string) => ValueEvaluation {
+  const baseEntries: LineupEntry[] = userTeam.roster.map((player) => ({
+    id: player.playerId,
+    name: player.name,
+    position: player.position.toUpperCase(),
+    fantasyPoints: values.get(player.playerId)?.fantasyPoints ?? 0,
+    origin: "roster",
+  }));
+
+  for (const [position, ladder] of buildReplacementLadders(draft, values)) {
+    ladder.forEach((fantasyPoints, index) => {
+      baseEntries.push({
+        id: `replacement:${position}:${index}`,
+        name: `${position} replacement`,
+        position,
+        fantasyPoints,
+        origin: "replacement",
+      });
+    });
   }
 
-  // User-conditioned depth baseline: when the user's appetite at a
-  // position is already filled, a new player at that position only plays
-  // by displacing the user's weakest rostered player there.
-  const userNeeds = assessRoster(
-    draft,
-    userTeam,
-    defaultMarketBehaviorConfig.backupTailRounds,
+  const availableById = new Map(
+    draft.availablePlayers.map((player) => [player.playerId, player]),
   );
-  const weakestRostered = new Map<string, number>();
-  for (const p of userTeam.roster) {
-    const pos = p.position.toUpperCase();
-    const fp = values.get(p.playerId)?.fantasyPoints ?? 0;
-    const prev = weakestRostered.get(pos);
-    if (prev === undefined || fp < prev) weakestRostered.set(pos, fp);
+  const baselineLineup = optimizeLineup(baseEntries, draft);
+  const raw = new Map<string, Omit<ValueEvaluation, "score">>();
+
+  for (const player of draft.availablePlayers) {
+    const fantasyPoints = values.get(player.playerId)?.fantasyPoints ?? 0;
+    const position = player.position.toUpperCase();
+    const candidate: LineupEntry = {
+      id: player.playerId,
+      name: player.name,
+      position,
+      fantasyPoints,
+      origin: "candidate",
+    };
+    const candidateLineup = optimizeLineup([...baseEntries, candidate], draft);
+    const marginalValue = Math.max(
+      0,
+      candidateLineup.total - baselineLineup.total,
+    );
+    const candidateSelection = candidateLineup.selections.get(player.playerId);
+    const displaced = [...baselineLineup.selections.values()].find(
+      (selection) =>
+        !candidateLineup.selections.has(selection.entry.id),
+    );
+    const replacementBaseline =
+      marginalValue > 1e-9
+        ? Math.max(0, fantasyPoints - marginalValue)
+        : eligibleReplacementBaseline(
+            baselineLineup,
+            position,
+            fantasyPoints,
+          );
+
+    let lineupRole: LineupValueRole = "depth";
+    if (marginalValue > 1e-9 && candidateSelection) {
+      lineupRole =
+        displaced?.entry.origin === "roster"
+          ? "upgrade"
+          : (displaced?.slot ?? candidateSelection.slot);
+    }
+
+    const displacedPlayerName =
+      displaced?.entry.origin === "roster"
+        ? displaced.entry.name
+        : undefined;
+    raw.set(player.playerId, {
+      marginalValue,
+      replacementBaseline,
+      lineupRole,
+      displacedPlayerName,
+    });
   }
 
-  // Normalize value-over-replacement across the pool.
-  const positionOf = new Map(
-    draft.availablePlayers.map((p) => [p.playerId, p.position.toUpperCase()]),
+  const maxMarginalValue = Math.max(
+    1,
+    ...[...raw.values()].map((result) => result.marginalValue),
   );
-  const vorOf = (playerId: string) => {
-    const pos = positionOf.get(playerId) ?? "";
-    const fp = values.get(playerId)?.fantasyPoints ?? 0;
-    let base = baseline.get(pos) ?? 0;
-    if (!fillsStarter(pos, userNeeds)) {
-      // Pure depth for THIS roster — must beat the user's weakest player
-      // at the position to ever see the lineup.
-      base = Math.max(base, weakestRostered.get(pos) ?? base);
+
+  return (playerId): ValueEvaluation => {
+    const result = raw.get(playerId);
+    if (!result) {
+      return {
+        score: 0,
+        marginalValue: 0,
+        replacementBaseline:
+          values.get(playerId)?.fantasyPoints ?? 0,
+        lineupRole: "depth",
+      };
     }
-    return Math.max(0, fp - base);
+    return {
+      ...result,
+      score: clamp01(result.marginalValue / maxMarginalValue),
+    };
   };
-  let maxVor = 0;
-  for (const p of draft.availablePlayers) {
-    maxVor = Math.max(maxVor, vorOf(p.playerId));
-  }
-  return (playerId) =>
-    maxVor > 0 ? clamp01(vorOf(playerId) / maxVor) : 0;
+}
+
+export function buildValueScorer(
+  draft: Draft,
+  userTeam: Team,
+  values: ReadonlyMap<string, PlayerValue>,
+): (playerId: string) => number {
+  const evaluate = buildValueEvaluator(draft, userTeam, values);
+  return (playerId) => evaluate(playerId).score;
 }
 
 // ── Forecast Score ─────────────────────────────────────────────────────────────

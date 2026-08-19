@@ -41,7 +41,7 @@ import {
   buildOpponentDemandScorer,
   buildRosterFitScorer,
   buildUserPreferenceScorer,
-  buildValueScorer,
+  buildValueEvaluator,
   forecastScore,
   marketPressureScore,
 } from "./decisionScoring";
@@ -101,7 +101,7 @@ export function computeDecisionInputs(
     [...draft.availablePlayers, ...userTeam.roster],
     league,
   );
-  const valueScoreOf = buildValueScorer(draft, userTeam, values);
+  const valueOf = buildValueEvaluator(draft, userTeam, values);
   const rosterFitOf = buildRosterFitScorer(draft, userTeam, cfg);
   const opponentDemandOf = buildOpponentDemandScorer(
     draft,
@@ -117,13 +117,14 @@ export function computeDecisionInputs(
       const fit = rosterFitOf(player);
       const demand = opponentDemandOf(player);
       const value = values.get(player.playerId);
+      const valueEvaluation = valueOf(player.playerId);
       return {
         playerId: player.playerId,
         name: player.name,
         position: player.position.toUpperCase(),
         adp: player.adp,
         scores: {
-          value: valueScoreOf(player.playerId),
+          value: valueEvaluation.score,
           forecast: forecastScore(pf),
           rosterFit: fit.score,
           marketPressure: marketPressureScore(pf, forecast, demand, cfg),
@@ -138,6 +139,10 @@ export function computeDecisionInputs(
           avgSimulatedPick: pf?.avgPick ?? null,
           opponentDemand: demand,
           rosterFitKind: fit.kind,
+          marginalValue: valueEvaluation.marginalValue,
+          replacementBaseline: valueEvaluation.replacementBaseline,
+          lineupRole: valueEvaluation.lineupRole,
+          displacedPlayerName: valueEvaluation.displacedPlayerName,
         },
       };
     }),
@@ -226,6 +231,10 @@ function attachExplanations(evaluations: DecisionEvaluation[]): void {
             contribution: c.contribution,
             poolAverageContribution: means.get(c.key) ?? 0,
             rosterFitKind: e.inputs.rosterFitKind,
+            marginalValue: e.inputs.marginalValue ?? 0,
+            replacementBaseline: e.inputs.replacementBaseline ?? 0,
+            lineupRole: e.inputs.lineupRole ?? "depth",
+            displacedPlayerName: e.inputs.displacedPlayerName ?? "",
             chanceAvailable: e.inputs.chanceAvailable,
             opponentDemand: e.inputs.opponentDemand,
           },

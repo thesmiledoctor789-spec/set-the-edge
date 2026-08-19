@@ -683,6 +683,17 @@ function EvaluationDetail({
           evaluation.inputs.opponentDemand.toFixed(3),
         )}
         {stat("Roster Fit Type", evaluation.inputs.rosterFitKind)}
+        {stat("Lineup Role", evaluation.inputs.lineupRole ?? "depth")}
+        {stat(
+          "Marginal Lineup Value",
+          `${(evaluation.inputs.marginalValue ?? 0).toFixed(1)} pts`,
+        )}
+        {stat(
+          "Replacement Baseline",
+          `${(evaluation.inputs.replacementBaseline ?? 0).toFixed(1)} pts`,
+        )}
+        {evaluation.inputs.displacedPlayerName &&
+          stat("Displaced Player", evaluation.inputs.displacedPlayerName)}
         <FactorList
           title="Top Positive Factors"
           factors={evaluation.explanation.topPositiveFactors}

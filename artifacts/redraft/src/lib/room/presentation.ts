@@ -4,6 +4,7 @@
 import type {
   DecisionEvaluation,
   DecisionFactor,
+  LineupValueRole,
 } from "@/lib/decision/decisionModels";
 
 // ── Confidence categories ──────────────────────────────────────────────────────
@@ -73,9 +74,72 @@ const FACTOR_LABELS: Record<string, { positive: string; negative: string }> = {
 };
 
 export function factorLabel(factor: DecisionFactor): string {
+  const lineupRole = factor.data.lineupRole as LineupValueRole | undefined;
+  const marginalValue =
+    typeof factor.data.marginalValue === "number"
+      ? factor.data.marginalValue
+      : undefined;
+  const displacedPlayerName =
+    typeof factor.data.displacedPlayerName === "string" &&
+    factor.data.displacedPlayerName.length > 0
+      ? factor.data.displacedPlayerName
+      : undefined;
+
+  if (factor.component === "value") {
+    if (marginalValue != null && marginalValue <= 0) {
+      return "Limited immediate value behind your current starters";
+    }
+    if (lineupRole === "upgrade") {
+      return displacedPlayerName
+        ? `Upgrades ${displacedPlayerName} in your starting lineup`
+        : "Upgrades your current starting lineup";
+    }
+    if (lineupRole === "starter") {
+      return "Adds value above your starter replacement";
+    }
+    if (lineupRole === "flex") {
+      return "Adds value above your best FLEX replacement";
+    }
+    if (lineupRole === "superflex") {
+      return "Adds value above your best superflex replacement";
+    }
+  }
+
+  if (factor.component === "rosterFit") {
+    const rosterFitKind = factor.data.rosterFitKind;
+    if (rosterFitKind === "starter") return "Fills a starting need";
+    if (rosterFitKind === "flex") return "Adds FLEX-starting value";
+    if (rosterFitKind === "depth") {
+      return factor.direction === "positive"
+        ? "Adds useful roster depth"
+        : "Mostly depth behind your current starters";
+    }
+  }
+
   const entry = FACTOR_LABELS[factor.component];
   if (!entry) return factor.component;
   return factor.direction === "positive" ? entry.positive : entry.negative;
+}
+
+export function lineupRoleLabel(
+  role: LineupValueRole | undefined,
+  displacedPlayerName?: string,
+): string {
+  switch (role) {
+    case "starter":
+      return "Fills an open starting slot";
+    case "flex":
+      return "Competes for an open FLEX slot";
+    case "superflex":
+      return "Fills an open superflex slot";
+    case "upgrade":
+      return displacedPlayerName
+        ? `Upgrades ${displacedPlayerName}`
+        : "Upgrades your current starter";
+    case "depth":
+    default:
+      return "Adds depth behind your current starters";
+  }
 }
 
 /** The three most important reasons for an evaluation: positive factors by
@@ -150,14 +214,22 @@ export function whyNotRecommended(
       case "rosterFit":
         reasons.push(
           candidate.inputs.rosterFitKind === "depth"
-            ? { key: "position-strength", text: "Already strong at this position." }
-            : { key: "roster-fit", text: "Lower roster fit." },
+            ? {
+                key: "position-strength",
+                text: "Mostly depth behind your current starters.",
+              }
+            : candidate.inputs.rosterFitKind === "flex"
+              ? { key: "roster-fit", text: "Lower FLEX opportunity right now." }
+              : { key: "roster-fit", text: "Lower starting-lineup fit." },
         );
         break;
       case "value":
         reasons.push({
           key: "value",
-          text: `${top.name} provides more expected value.`,
+          text:
+            (candidate.inputs.marginalValue ?? 0) <= 0
+              ? "Would not improve your current starting lineup right now."
+              : `${top.name} adds more value over your best usable replacement.`,
         });
         break;
       case "marketPressure":

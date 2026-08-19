@@ -10,7 +10,11 @@ import type { UserDraftProfile } from "@/lib/profile/draftProfileModels";
 import { setPlayerPreference } from "@/lib/profile/draftProfileStore";
 import { MOCK_PLAYERS } from "@/lib/draft/mockPlayers";
 import { completeRankMap } from "@/lib/profile/rankings";
-import { factorLabel, whyNotRecommended } from "@/lib/room/presentation";
+import {
+  factorLabel,
+  lineupRoleLabel,
+  whyNotRecommended,
+} from "@/lib/room/presentation";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Progress } from "@/components/ui/progress";
@@ -185,6 +189,28 @@ export function PlayerDetailPanel({
           {evaluation && !isRecommendation && (
             <Section title="Recommendation Factors">
               <ReasonList evaluation={evaluation} />
+            </Section>
+          )}
+
+          {evaluation && (
+            <Section title="Lineup Opportunity" testid="detail-lineup-value">
+              <div className="grid grid-cols-2 gap-x-4 gap-y-1">
+                <Stat
+                  label="Role"
+                  value={lineupRoleLabel(
+                    evaluation.inputs.lineupRole,
+                    evaluation.inputs.displacedPlayerName,
+                  )}
+                />
+                <Stat
+                  label="Value added"
+                  value={`${(evaluation.inputs.marginalValue ?? 0).toFixed(1)} pts`}
+                />
+                <Stat
+                  label="Replacement"
+                  value={`${(evaluation.inputs.replacementBaseline ?? 0).toFixed(1)} pts`}
+                />
+              </div>
             </Section>
           )}
 

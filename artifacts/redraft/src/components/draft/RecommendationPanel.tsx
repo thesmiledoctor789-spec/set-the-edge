@@ -25,6 +25,7 @@ import {
   confidenceMargin,
   CONFIDENCE_TONES,
   factorLabel,
+  lineupRoleLabel,
   topReasons,
 } from "@/lib/room/presentation";
 import { ChevronDown, Hourglass, SkipForward, Sparkles } from "lucide-react";
@@ -163,6 +164,15 @@ export function RecommendationPanel({
                 </span>{" "}
                 chance available at your next pick
               </div>
+              <div
+                className="mt-1 text-xs font-medium text-foreground/80"
+                data-testid="rec-lineup-role"
+              >
+                {lineupRoleLabel(
+                  top.inputs.lineupRole,
+                  top.inputs.displacedPlayerName,
+                )}
+              </div>
             </div>
             <Button
               size="lg"
@@ -294,6 +304,17 @@ function FullAnalysis({
           label="Position rank"
           value={`${e.position}${e.inputs.positionalRank}`}
         />
+        <Stat
+          label="Lineup role"
+          value={lineupRoleLabel(
+            e.inputs.lineupRole,
+            e.inputs.displacedPlayerName,
+          )}
+        />
+        <Stat
+          label="Marginal lineup value"
+          value={`${(e.inputs.marginalValue ?? 0).toFixed(1)} pts`}
+        />
       </div>
       {showEngineScores && (
         <div className="space-y-1.5" data-testid="rec-transparency">
@@ -382,6 +403,12 @@ function AlternativeRow({
           {pref?.fade && (
             <span className="ml-1.5 text-xs text-destructive">▼ fade</span>
           )}
+          <span className="block text-[11px] text-muted-foreground truncate">
+            {lineupRoleLabel(
+              e.inputs.lineupRole,
+              e.inputs.displacedPlayerName,
+            )}
+          </span>
         </button>
         <span className="text-xs font-mono text-muted-foreground w-16 text-right shrink-0">
           {pct(e.inputs.chanceAvailable)} avail

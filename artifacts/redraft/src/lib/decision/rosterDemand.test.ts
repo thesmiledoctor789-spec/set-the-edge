@@ -24,6 +24,7 @@ import {
 import { evaluateDecisions } from "@/lib/decision/decisionEngine";
 import { defaultDecisionConfig } from "@/lib/decision/decisionConfig";
 import type { Forecast } from "@/lib/forecast/forecastModels";
+import { defaultMarketBehaviorConfig } from "@/lib/simulation/marketBehaviorEngine";
 
 // ── Helpers ──────────────────────────────────────────────────────────────────
 
@@ -62,7 +63,33 @@ function stockUserRoster(draft: Draft, spec: Record<string, number>): void {
     for (const p of picks) used.add(p.playerId);
     roster.push(...picks);
   }
-  user.roster = roster;
+  user.roster = roster.map((player) => ({
+    ...player,
+    draftedByTeamId: user.id,
+  }));
+  draft.availablePlayers = draft.availablePlayers.filter(
+    (player) => !used.has(player.playerId),
+  );
+}
+
+function stockPlayerIds(draft: Draft, playerIds: string[]): void {
+  const user = userTeamOf(draft);
+  const ids = new Set(playerIds);
+  const players = draft.availablePlayers.filter((player) =>
+    ids.has(player.playerId),
+  );
+  if (players.length !== ids.size) {
+    throw new Error("One or more requested roster players are unavailable");
+  }
+  user.roster.push(
+    ...players.map((player) => ({
+      ...player,
+      draftedByTeamId: user.id,
+    })),
+  );
+  draft.availablePlayers = draft.availablePlayers.filter(
+    (player) => !ids.has(player.playerId),
+  );
 }
 
 function valueScorer(draft: Draft, league: League) {
@@ -301,5 +328,98 @@ describe("7. Live/synced pick recalculates demand", () => {
       league,
     )(nextTe.playerId);
     expect(nextValRecomputed).toBeCloseTo(nextValIndependent, 10);
+  });
+});
+
+// ── 8. User-conditioned QB/TE opportunity cost ────────────────────────────────
+
+describe("8. User-conditioned QB/TE opportunity cost", () => {
+  it("substantially deprioritizes backup QB/TE behind strong starters", () => {
+    const league: League = { ...defaultLeague };
+    const draft = createDraft(league, MOCK_PLAYERS, { userDraftSlot: 1 });
+    stockPlayerIds(draft, ["p028", "p015"]); // Josh Allen, Trey McBride
+
+    const recs = rankedRecs(draft, league);
+    const topFive = recs.slice(0, 5);
+    expect(topFive.every((evaluation) =>
+      evaluation.position === "RB" || evaluation.position === "WR",
+    )).toBe(true);
+
+    const bestBackupQb = recs.find((evaluation) => evaluation.position === "QB");
+    const bestBackupTe = recs.find((evaluation) => evaluation.position === "TE");
+    expect(bestBackupQb?.inputs.lineupRole).toBe("depth");
+    expect(bestBackupTe?.overallScore).toBeLessThan(topFive[4].overallScore);
+  });
+
+  it("keeps real QB and TE upgrades live behind weak incumbents", () => {
+    const league: League = { ...defaultLeague, flexSlots: 0 };
+
+    const qbDraft = createDraft(league, MOCK_PLAYERS, { userDraftSlot: 1 });
+    stockPlayerIds(qbDraft, ["p095"]); // Patrick Mahomes, a lower mock QB tier
+    const qbUpgrade = rankedRecs(qbDraft, league).find(
+      (evaluation) => evaluation.playerId === "p028",
+    );
+    expect(["upgrade", "starter"]).toContain(qbUpgrade?.inputs.lineupRole);
+    expect(qbUpgrade?.inputs.marginalValue).toBeGreaterThan(0);
+    expect(
+      qbUpgrade?.components.find((component) => component.key === "value")?.score,
+    ).toBeGreaterThan(0);
+
+    const teDraft = createDraft(league, MOCK_PLAYERS, { userDraftSlot: 1 });
+    stockPlayerIds(teDraft, ["p071"]); // Kyle Pitts, a lower mock TE tier
+    const teUpgrade = rankedRecs(teDraft, league).find(
+      (evaluation) => evaluation.playerId === "p015",
+    );
+    expect(["upgrade", "starter"]).toContain(teUpgrade?.inputs.lineupRole);
+    expect(teUpgrade?.inputs.marginalValue).toBeGreaterThan(0);
+  });
+
+  it("marks missing required QB/TE starters as usable starter opportunities", () => {
+    const league: League = { ...defaultLeague };
+    const draft = createDraft(league, MOCK_PLAYERS, { userDraftSlot: 1 });
+    const recs = rankedRecs(draft, league);
+    const qb = recs.find((evaluation) => evaluation.position === "QB");
+    const te = recs.find((evaluation) => evaluation.position === "TE");
+
+    expect(qb?.inputs.lineupRole).toBe("starter");
+    expect(qb?.inputs.marginalValue).toBeGreaterThan(0);
+    expect(te?.inputs.lineupRole).toBe("starter");
+    expect(te?.inputs.marginalValue).toBeGreaterThan(0);
+  });
+
+  it("smoothly restores late-round QB/TE depth fit", () => {
+    const league: League = { ...defaultLeague };
+    const draft = createDraft(league, MOCK_PLAYERS, { userDraftSlot: 1 });
+    stockPlayerIds(draft, ["p028"]);
+    const user = userTeamOf(draft);
+    const backup = draft.availablePlayers.find((player) => player.position === "QB");
+    if (!backup) throw new Error("missing backup QB");
+
+    const early = buildRosterFitScorer(
+      draft,
+      user,
+      defaultDecisionConfig,
+    )(backup);
+    draft.currentRound =
+      league.qbSlots +
+      league.rbSlots +
+      league.wrSlots +
+      league.teSlots +
+      league.flexSlots +
+      league.kSlots +
+      league.defSlots +
+      (league.superflex ? 1 : 0) +
+      league.benchSpots -
+      defaultMarketBehaviorConfig.backupTailRounds +
+      1;
+    const late = buildRosterFitScorer(
+      draft,
+      user,
+      defaultDecisionConfig,
+    )(backup);
+
+    expect(early.kind).toBe("depth");
+    expect(late.kind).toBe("depth");
+    expect(late.score).toBeGreaterThan(early.score);
   });
 });

@@ -47,6 +47,13 @@ export interface DecisionExplanation {
   topNegativeFactors: DecisionFactor[];
 }
 
+export type LineupValueRole =
+  | "starter"
+  | "flex"
+  | "superflex"
+  | "upgrade"
+  | "depth";
+
 /** The full evaluation of one available player. */
 export interface DecisionEvaluation {
   playerId: string;
@@ -67,5 +74,13 @@ export interface DecisionEvaluation {
     avgSimulatedPick: number | null;
     opponentDemand: number;
     rosterFitKind: "starter" | "flex" | "depth";
+    /** Projected lineup points added over the user's best current replacement. */
+    marginalValue?: number;
+    /** Effective projected-point threshold the candidate must clear. */
+    replacementBaseline?: number;
+    /** The usable lineup path that generated marginal value. */
+    lineupRole?: LineupValueRole;
+    /** Rostered player displaced when this candidate is a true upgrade. */
+    displacedPlayerName?: string;
   };
 }
