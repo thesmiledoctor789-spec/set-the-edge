@@ -77,7 +77,7 @@ import {
 } from "./auctionSim";
 import type { AuctionEnvironment } from "./types";
 
-const MODEL_VERSION = "1.1.0";
+const MODEL_VERSION = "1.2.0";
 
 /**
  * Run the Iron Throne draft study.
@@ -349,9 +349,12 @@ export async function runIronThroneStudy(
       teams: IRON_THRONE_TEAMS,
       rounds: IRON_THRONE_ROUNDS,
       rosterConfig: IRON_THRONE_ROSTER,
-      joeOrderingSource: "CSV My Overall Rank — exact row order, never blended with ADP",
-      opponentOrderingSource: "CSV market ADP column with 13 probabilistic archetypes",
-      projectionSource: "DraftIQu mock full-PPR projection pool; fallback curve for unmatched names",
+      joeOrderingSource:
+        "Exact CSV My Overall Rank prefix, then DraftIQu-only players by ADP → higher full-PPR projection → stable player ID",
+      opponentOrderingSource:
+        "Complete DraftIQu pool ordered by market ADP with 13 probabilistic archetypes",
+      projectionSource:
+        "Canonical DraftIQu full-PPR projections; fallback curve only for unmatched CSV-only names",
       equityModel: "MODEL DRAFT EQUITY — simulated frequencies, not historical true odds",
       trialsNote: `${simulationsPerSlot.toLocaleString()} trials per slot × 14 slots = ${(simulationsPerSlot * 14).toLocaleString()} total drafts`,
       auctionNote: `FAAB budget $${IRON_THRONE_FAAB_BUDGET}; tie-breaking is seeded-random per auction`,
@@ -392,12 +395,15 @@ function buildSensitivityScenarioDefs(players: ReturnType<typeof buildIronThrone
   // Players JOE ranks significantly above ADP = "premium" players
   const adpSorted = [...players].sort((a, b) => a.adp - b.adp);
   const adpRankMap = new Map<string, number>();
-  adpSorted.forEach((p, i) => adpRankMap.set(p.name, i + 1));
+  const identity = (player: (typeof players)[number]) =>
+    player.playerId ?? `${player.position}:${player.name.trim().toLowerCase()}`;
+  adpSorted.forEach((p, i) => adpRankMap.set(identity(p), i + 1));
 
   const discountPlayers = new Set<string>(); // JOE ranks lower than ADP
   const premiumPlayers = new Set<string>();  // JOE ranks higher than ADP
   for (const p of players) {
-    const adpRank = adpRankMap.get(p.name) ?? p.csvRank;
+    if (p.rankingSource !== "csv") continue;
+    const adpRank = adpRankMap.get(identity(p)) ?? p.csvRank;
     const delta = p.csvRank - adpRank; // negative = JOE ranks higher
     if (delta > 15) discountPlayers.add(p.name); // JOE 15+ spots lower
     if (delta < -15) premiumPlayers.add(p.name); // JOE 15+ spots higher
@@ -773,9 +779,10 @@ function buildPartialResult(
       teams: IRON_THRONE_TEAMS,
       rounds: IRON_THRONE_ROUNDS,
       rosterConfig: IRON_THRONE_ROSTER,
-      joeOrderingSource: "CSV My Overall Rank",
-      opponentOrderingSource: "CSV market ADP",
-      projectionSource: "DraftIQu mock",
+      joeOrderingSource:
+        "Exact CSV My Overall Rank prefix, then deterministic DraftIQu fallback",
+      opponentOrderingSource: "Complete DraftIQu market ADP",
+      projectionSource: "Canonical DraftIQu projections",
       equityModel: "MODEL DRAFT EQUITY",
       trialsNote: "Cancelled early",
       auctionNote: `FAAB budget $${IRON_THRONE_FAAB_BUDGET}`,

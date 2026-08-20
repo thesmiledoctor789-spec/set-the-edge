@@ -4,7 +4,7 @@
 // Uses Int32Array index cursors for O(1) scan advancement (Fix #10).
 //
 // Key invariants:
-// - JOE personal: picks in exact csvRank order (My Overall Rank), skipping taken players.
+// - JOE personal: exact CSV prefix, then deterministic DraftIQu fallback.
 // - JOE ADP baseline: picks in ADP order, same roster constraints (Fix #2).
 // - Opponents: pick by market ADP with archetype-weighted scoring + balance gates.
 // - Hard caps (Fix #4): K=1, DST=1, QB=2, TE=3, RB=6, WR=7.
@@ -23,6 +23,7 @@ import {
 import type { OpponentArchetype } from "./types";
 import { getArchetypeWeights } from "./archetypes";
 import { weightedPick, gaussianSample } from "./prng";
+import { compareMarketOrder } from "./playerPool";
 import type { SortedOrders } from "./playerPool";
 
 // ── Roster count struct (numeric for speed) ───────────────────────────────────
@@ -71,13 +72,12 @@ const STARTERS_NEEDED = {
   dst: IRON_THRONE_ROSTER.dst,  // 1
 };
 
-// Fix #4: Hard position caps — never-waived upper bounds.
-// K and DST are capped at 2 (not 1) because the CSV pool has only 180 skill-position
-// players for 182 non-K/DST slots — some teams will inevitably take a 2nd K or DST.
-// The primary constraint is the "soft" preference for exactly 1 K/DST (urgency logic).
+// Fix #4: Hard position caps — never-waived upper bounds. The complete
+// DraftIQu pool has enough skill players for every bench spot, so backup K/DST
+// picks are neither necessary nor legal in this 1-K, 1-DST format.
 const HARD_CAPS: Record<string, number> = {
-  K: 2,   // Allow up to 2 K (pool has only 180 skill players for 182 non-K/DST slots)
-  DST: 2, // Allow up to 2 DST (same pool constraint)
+  K: 1,
+  DST: 1,
   QB: 2,   // 1 starter + 1 bench QB max
   TE: 3,   // 1 starter + 2 bench TE max
   RB: 6,   // 2 starters + 1 flex + 3 bench RB max
@@ -285,7 +285,9 @@ export function simulateDraft(
     byJoeIdx = sortedOrders.byJoeIdx;
   } else {
     const idxArr = Array.from({ length: numPlayers }, (_, i) => i);
-    byAdpIdx = [...idxArr].sort((a, b) => players[a].adp - players[b].adp);
+    byAdpIdx = [...idxArr].sort((a, b) =>
+      compareMarketOrder(players[a], players[b]),
+    );
     byJoeIdx = [...idxArr].sort((a, b) => players[a].csvRank - players[b].csvRank);
   }
 

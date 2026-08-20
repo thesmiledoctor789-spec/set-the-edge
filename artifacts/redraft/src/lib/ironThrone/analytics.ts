@@ -309,11 +309,12 @@ export function computeRankingDiscrepancies(
 ): RankingDiscrepancy[] {
   const adpSorted = [...players].sort((a, b) => a.adp - b.adp);
   const adpRankMap = new Map<string, number>();
-  adpSorted.forEach((p, i) => adpRankMap.set(p.name, i + 1));
+  adpSorted.forEach((p, i) => adpRankMap.set(playerIdentity(p), i + 1));
 
   return players
+    .filter((p) => p.rankingSource === "csv")
     .map((p) => {
-      const adpRank = adpRankMap.get(p.name) ?? p.csvRank;
+      const adpRank = adpRankMap.get(playerIdentity(p)) ?? p.csvRank;
       const delta = p.csvRank - adpRank;
       const absDelta = Math.abs(delta);
       let direction: RankingDiscrepancy["direction"] = "aligned";
@@ -324,14 +325,19 @@ export function computeRankingDiscrepancies(
         csvRank: p.csvRank,
         name: p.name,
         position: p.position,
-        myRank: p.csvRank,
+        joeOverallRank: p.csvRank,
         adp: p.adp,
         adpRank,
         delta,
         direction,
       };
     })
+    .filter((discrepancy) => discrepancy.direction !== "aligned")
     .sort((a, b) => Math.abs(b.delta) - Math.abs(a.delta));
+}
+
+function playerIdentity(player: IronThronePlayer): string {
+  return player.playerId ?? `${player.position}:${player.name.trim().toLowerCase()}`;
 }
 
 // ── Sensitivity scenario builder ─────────────────────────────────────────────

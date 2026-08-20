@@ -228,7 +228,7 @@ export default function IronThroneLab() {
           </div>
           <div className="flex items-center gap-3">
             <Badge variant="outline" className="border-slate-700 text-slate-400 bg-slate-900/50">
-              v1.1.0
+              v1.2.0
             </Badge>
           </div>
         </div>
@@ -294,7 +294,7 @@ export default function IronThroneLab() {
 
                   <div className="space-y-2 pt-4 border-t border-slate-800">
                     <Label className="text-slate-400 flex justify-between">
-                      <span>Player Pool CSV</span>
+                      <span>JOE Ranking CSV</span>
                       {csvFileName !== "DEFAULT_IRON_THRONE_CSV" && (
                         <button onClick={handleRestoreDefaultCsv} className="text-amber-500 hover:text-amber-400 text-xs">
                           Restore Default
@@ -336,6 +336,7 @@ export default function IronThroneLab() {
                 <CardContent className="p-6 text-sm text-slate-400 space-y-4">
                   <h3 className="font-semibold text-slate-200">How It Works</h3>
                   <ul className="space-y-2 list-disc pl-4 marker:text-slate-600">
+                    <li>Uses your CSV as JOE&apos;s exact ranked prefix, not as an availability limit.</li>
                     <li>Tests your personal ranks vs Market ADP across 14 slots.</li>
                     <li>Runs 140,000+ distinct full-roster mock drafts.</li>
                     <li>Simulates blind FAAB bidding to map draft equity against bid efficiency.</li>
@@ -909,9 +910,16 @@ function RankingDiscrepancies({ discrepancies }: { discrepancies: RankingDiscrep
     <div className="space-y-6">
       <div>
         <h3 className="text-lg font-semibold text-slate-200 mb-1">Primary Value Drivers</h3>
-        <p className="text-sm text-slate-400">Players where your personal rank deviates most significantly from market ADP. These form the core of your draft edge (or risk).</p>
+        <p className="text-sm text-slate-400">CSV-ranked players where JOE&apos;s My Overall Rank deviates most significantly from market ADP. These form the core of the draft edge (or risk).</p>
       </div>
 
+      {premiums.length === 0 && discounts.length === 0 ? (
+        <Card className="bg-slate-900 border-slate-800">
+          <CardContent className="py-8 text-center text-sm text-slate-400">
+            No meaningful JOE-versus-market ranking deviations were found in this CSV.
+          </CardContent>
+        </Card>
+      ) : (
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
         <Card className="bg-slate-900 border-emerald-900/30">
           <CardHeader className="py-4 border-b border-slate-800 bg-emerald-500/5">
@@ -925,19 +933,19 @@ function RankingDiscrepancies({ discrepancies }: { discrepancies: RankingDiscrep
               <TableHeader>
                 <TableRow className="border-slate-800 hover:bg-transparent">
                   <TableHead className="text-slate-500 h-8">Player</TableHead>
-                  <TableHead className="text-right text-slate-500 h-8">Rank</TableHead>
+                  <TableHead className="text-right text-slate-500 h-8">JOE Overall</TableHead>
                   <TableHead className="text-right text-slate-500 h-8">ADP</TableHead>
                   <TableHead className="text-right text-slate-500 h-8">Delta</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {premiums.map(p => (
-                  <TableRow key={p.name} className="border-slate-800/50">
+                  <TableRow key={`${p.position}:${p.name}`} className="border-slate-800/50">
                     <TableCell className="py-2">
                       <span className="text-slate-300 font-medium">{p.name}</span>
                       <span className="text-[10px] text-slate-500 ml-1.5">{p.position}</span>
                     </TableCell>
-                    <TableCell className="text-right py-2 font-mono text-slate-300">{p.myRank}</TableCell>
+                    <TableCell className="text-right py-2 font-mono text-slate-300">{p.joeOverallRank}</TableCell>
                     <TableCell className="text-right py-2 font-mono text-slate-500">{fmt(p.adp)}</TableCell>
                     <TableCell className="text-right py-2 font-mono text-emerald-400 font-bold">+{Math.abs(p.delta)}</TableCell>
                   </TableRow>
@@ -959,19 +967,19 @@ function RankingDiscrepancies({ discrepancies }: { discrepancies: RankingDiscrep
               <TableHeader>
                 <TableRow className="border-slate-800 hover:bg-transparent">
                   <TableHead className="text-slate-500 h-8">Player</TableHead>
-                  <TableHead className="text-right text-slate-500 h-8">Rank</TableHead>
+                  <TableHead className="text-right text-slate-500 h-8">JOE Overall</TableHead>
                   <TableHead className="text-right text-slate-500 h-8">ADP</TableHead>
                   <TableHead className="text-right text-slate-500 h-8">Delta</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {discounts.map(p => (
-                  <TableRow key={p.name} className="border-slate-800/50">
+                  <TableRow key={`${p.position}:${p.name}`} className="border-slate-800/50">
                     <TableCell className="py-2">
                       <span className="text-slate-300 font-medium">{p.name}</span>
                       <span className="text-[10px] text-slate-500 ml-1.5">{p.position}</span>
                     </TableCell>
-                    <TableCell className="text-right py-2 font-mono text-slate-300">{p.myRank}</TableCell>
+                    <TableCell className="text-right py-2 font-mono text-slate-300">{p.joeOverallRank}</TableCell>
                     <TableCell className="text-right py-2 font-mono text-slate-500">{fmt(p.adp)}</TableCell>
                     <TableCell className="text-right py-2 font-mono text-rose-400 font-bold">−{Math.abs(p.delta)}</TableCell>
                   </TableRow>
@@ -981,6 +989,7 @@ function RankingDiscrepancies({ discrepancies }: { discrepancies: RankingDiscrep
           </CardContent>
         </Card>
       </div>
+      )}
     </div>
   );
 }
@@ -1000,15 +1009,23 @@ function DataQuality({
         </CardHeader>
         <CardContent className="pt-4 space-y-4">
           <div className="flex justify-between items-center text-sm">
-            <span className="text-slate-400">Total Players in CSV</span>
+            <span className="text-slate-400">JOE-Ranked CSV Players</span>
             <span className="font-mono text-slate-200">{quality.totalCsvPlayers}</span>
           </div>
           <div className="flex justify-between items-center text-sm">
-            <span className="text-slate-400">Matched to DraftIQu Pool</span>
+            <span className="text-slate-400">Complete Available Pool</span>
+            <span className="font-mono text-slate-200">{quality.totalAvailablePlayers}</span>
+          </div>
+          <div className="flex justify-between items-center text-sm">
+            <span className="text-slate-400">DraftIQu Players Appended</span>
+            <span className="font-mono text-sky-400">{quality.appendedDraftIQuPlayers}</span>
+          </div>
+          <div className="flex justify-between items-center text-sm">
+            <span className="text-slate-400">CSV Rows Matched to DraftIQu</span>
             <span className="font-mono text-emerald-400">{quality.matchedToDraftIQu}</span>
           </div>
           <div className="flex justify-between items-center text-sm">
-            <span className="text-slate-400">Fallback Projections Used</span>
+            <span className="text-slate-400">True Projection Fallbacks</span>
             <span className="font-mono text-amber-500">{quality.fallbackProjectionCount}</span>
           </div>
           {quality.fallbackNames?.length > 0 && (
@@ -1019,8 +1036,8 @@ function DataQuality({
               </p>
             </div>
           )}
-          <div className="rounded-md border border-amber-900/40 bg-amber-950/20 p-3 text-xs leading-relaxed text-amber-200/80">
-            The uploaded board has 180 QB/RB/WR/TE players for 182 league-wide non-K/DST roster spots. To keep JOE&apos;s 240-player board authoritative, two backup K/DST picks are unavoidable across the full league.
+          <div className="rounded-md border border-sky-900/40 bg-sky-950/20 p-3 text-xs leading-relaxed text-sky-200/80">
+            The CSV controls JOE&apos;s exact ranked prefix only. Every DraftIQu player missing from it remains available and is appended for JOE by market ADP, then higher full-PPR projection, then stable player ID. All managers draft from this same complete pool.
           </div>
         </CardContent>
       </Card>
@@ -1037,6 +1054,10 @@ function DataQuality({
           <div className="space-y-1">
             <p className="text-xs font-semibold text-slate-300 uppercase tracking-wider">Trials</p>
             <p className="text-sm text-slate-400">{assumptions.trialsNote}</p>
+          </div>
+          <div className="space-y-1">
+            <p className="text-xs font-semibold text-slate-300 uppercase tracking-wider">JOE Ranking &amp; Availability</p>
+            <p className="text-sm text-slate-400">{assumptions.joeOrderingSource}</p>
           </div>
           <div className="space-y-1">
             <p className="text-xs font-semibold text-slate-300 uppercase tracking-wider">Opponent Behavior</p>

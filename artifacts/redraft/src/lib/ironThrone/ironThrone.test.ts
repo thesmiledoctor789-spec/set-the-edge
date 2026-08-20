@@ -6,6 +6,7 @@
 import { describe, it, expect, beforeAll } from "vitest";
 
 import { DEFAULT_IRON_THRONE_CSV } from "./defaultCsv";
+import defaultStudyResult from "./defaultStudyResult.json";
 import { IRON_THRONE_BIDS, IRON_THRONE_FAAB_BUDGET, OPPONENT_ARCHETYPES } from "./types";
 import { parseIronThroneCsv, buildIronThronePlayers } from "./playerPool";
 import { getArchetypeWeights, assignArchetypesForSlot } from "./archetypes";
@@ -15,6 +16,41 @@ import { computeRankingDiscrepancies, createSlotAccumulator } from "./analytics"
 import { hashInts, mulberry32, buildPickPrng, buildTrialPrng } from "./prng";
 import { runIronThroneStudy } from "./index";
 import type { IronThroneStudyResult } from "./types";
+
+describe("bundled default study", () => {
+  const bundled = defaultStudyResult as IronThroneStudyResult;
+
+  it("matches the v1.2 complete-pool engine contract", () => {
+    expect(bundled.modelVersion).toBe("1.2.0");
+    expect(bundled.simulationsPerSlot).toBe(10_000);
+    expect(bundled.dataQuality).toMatchObject({
+      totalCsvPlayers: 240,
+      totalAvailablePlayers: 437,
+      totalDraftIQuPlayers: 437,
+      appendedDraftIQuPlayers: 197,
+      matchedToDraftIQu: 240,
+      fallbackProjectionCount: 0,
+    });
+    expect(bundled.assumptions.joeOrderingSource).toContain(
+      "Exact CSV My Overall Rank prefix",
+    );
+    expect(bundled.assumptions.opponentOrderingSource).toContain(
+      "Complete DraftIQu pool",
+    );
+  });
+
+  it("contains 14 regenerated slot results with one K and one DST", () => {
+    expect(bundled.slots).toHaveLength(14);
+    for (const slot of bundled.slots) {
+      expect(slot.simulationsRun).toBe(10_000);
+      expect(slot.positionCounts.K).toBe(1);
+      expect(slot.positionCounts.DST).toBe(1);
+      expect(
+        Object.values(slot.positionCounts).reduce((sum, count) => sum + count, 0),
+      ).toBeCloseTo(15, 10);
+    }
+  });
+});
 
 // ── CSV parsing ───────────────────────────────────────────────────────────────
 
@@ -97,10 +133,105 @@ describe("buildIronThronePlayers", () => {
 
   it("reports data quality with matched + fallback counts", () => {
     const { dataQuality } = buildIronThronePlayers(DEFAULT_IRON_THRONE_CSV);
-    expect(dataQuality.totalCsvPlayers).toBeGreaterThan(200);
-    expect(dataQuality.matchedToDraftIQu).toBeGreaterThanOrEqual(0);
-    expect(dataQuality.fallbackProjectionCount).toBeGreaterThanOrEqual(0);
-    expect(Array.isArray(dataQuality.fallbackNames)).toBe(true);
+    expect(dataQuality.totalCsvPlayers).toBe(240);
+    expect(dataQuality.totalDraftIQuPlayers).toBe(437);
+    expect(dataQuality.totalAvailablePlayers).toBe(437);
+    expect(dataQuality.appendedDraftIQuPlayers).toBe(197);
+    expect(dataQuality.matchedToDraftIQu).toBe(240);
+    expect(dataQuality.fallbackProjectionCount).toBe(0);
+    expect(dataQuality.fallbackNames).toEqual([]);
+  });
+
+  it("keeps a partial CSV as JOE's exact prefix and appends the full DraftIQu pool", () => {
+    const partialCsv = [
+      "My Overall Rank,Player,Position,My Rank,ADP",
+      "1,Sam Darnold,QB,1,209.5",
+      "2,Jahmyr Gibbs,RB,2,2.0",
+    ].join("\n");
+    const pool = buildIronThronePlayers(partialCsv);
+
+    expect(pool.byJoeRank.slice(0, 2).map((player) => player.name)).toEqual([
+      "Sam Darnold",
+      "Jahmyr Gibbs",
+    ]);
+    expect(pool.byJoeRank.slice(0, 2).every((player) => player.rankingSource === "csv"))
+      .toBe(true);
+    expect(pool.byJoeRank.slice(2).every((player) => player.rankingSource === "draftiqu_fallback"))
+      .toBe(true);
+    expect(pool.dataQuality).toMatchObject({
+      totalCsvPlayers: 2,
+      totalAvailablePlayers: 437,
+      appendedDraftIQuPlayers: 435,
+      matchedToDraftIQu: 2,
+    });
+  });
+
+  it("orders DraftIQu-only fallback players by ADP, projection, then stable id", () => {
+    const pool = buildIronThronePlayers([
+      "My Overall Rank,Player,Position,My Rank,ADP",
+      "1,Sam Darnold,QB,1,209.5",
+    ].join("\n"));
+    const fallback = pool.byJoeRank.slice(1);
+
+    for (let index = 0; index < fallback.length - 1; index++) {
+      const current = fallback[index];
+      const next = fallback[index + 1];
+      const ordered =
+        current.adp < next.adp ||
+        (current.adp === next.adp &&
+          (current.projection > next.projection ||
+            (current.projection === next.projection &&
+              (current.playerId ?? "").localeCompare(next.playerId ?? "") <= 0)));
+      expect(ordered).toBe(true);
+    }
+  });
+
+  it("retains unmatched CSV-only players with an explicit projection fallback", () => {
+    const pool = buildIronThronePlayers([
+      "My Overall Rank,Player,Position,My Rank,ADP",
+      "1,Custom Sleeper,RB,1,500",
+    ].join("\n"));
+    const custom = pool.byJoeRank[0];
+
+    expect(custom).toMatchObject({
+      name: "Custom Sleeper",
+      rankingSource: "csv",
+      projectionSource: "fallback_curve",
+      isFallback: true,
+      playerId: null,
+    });
+    expect(pool.dataQuality.fallbackNames).toEqual(["Custom Sleeper"]);
+    expect(pool.dataQuality.totalAvailablePlayers).toBe(438);
+  });
+
+  it("lets JOE and opponents draft 210 unique picks from the complete pool when the CSV has one player", () => {
+    const pool = buildIronThronePlayers([
+      "My Overall Rank,Player,Position,My Rank,ADP",
+      "1,Sam Darnold,QB,1,209.5",
+    ].join("\n"));
+    const result = simulateDraft(
+      pool.players,
+      1,
+      assignArchetypesForSlot(1),
+      true,
+      (overallPick) => buildPickPrng(42, 1234, overallPick),
+      pool.sortedOrders,
+    );
+    const allPicks = result.teamRosters.flat();
+    const joeFirstPick = pool.players[result.joeRoster[0]];
+    const opponentsDraftedFallback = result.teamRosters
+      .slice(1)
+      .flat()
+      .some((index) => pool.players[index].rankingSource === "draftiqu_fallback");
+
+    expect(joeFirstPick.name).toBe("Sam Darnold");
+    expect(joeFirstPick.rankingSource).toBe("csv");
+    expect(result.joeRoster.slice(1).some(
+      (index) => pool.players[index].rankingSource === "draftiqu_fallback",
+    )).toBe(true);
+    expect(opponentsDraftedFallback).toBe(true);
+    expect(allPicks).toHaveLength(210);
+    expect(new Set(allPicks).size).toBe(210);
   });
 });
 
@@ -201,16 +332,16 @@ describe("simulateDraft — legal JOE roster", () => {
     expect(result.joeRoster.length).toBe(15);
   });
 
-  it("JOE's roster has at most 2 Ks (hard cap; CSV pool constraint)", () => {
+  it("JOE's roster has exactly 1 K", () => {
     const result = simulateDraft(players, 1, archetypes, true, rng);
     const ks = result.joeRoster.filter((i) => players[i].position === "K");
-    expect(ks.length).toBeLessThanOrEqual(2);
+    expect(ks.length).toBe(1);
   });
 
-  it("JOE's roster has at most 2 DSTs (hard cap; CSV pool constraint)", () => {
+  it("JOE's roster has exactly 1 DST", () => {
     const result = simulateDraft(players, 1, archetypes, true, rng);
     const dsts = result.joeRoster.filter((i) => players[i].position === "DST");
-    expect(dsts.length).toBeLessThanOrEqual(2);
+    expect(dsts.length).toBe(1);
   });
 
   it("JOE's roster has at most 2 QBs (hard cap)", () => {
@@ -363,22 +494,26 @@ describe("runAuctionEnvironment", () => {
 // ── Ranking discrepancies ────────────────────────────────────────────────────
 
 describe("computeRankingDiscrepancies", () => {
-  it("returns an array of discrepancies for all players", () => {
-    const { players } = buildIronThronePlayers(DEFAULT_IRON_THRONE_CSV);
+  it("returns discrepancies only for players JOE explicitly ranked", () => {
+    const { players, dataQuality } = buildIronThronePlayers(DEFAULT_IRON_THRONE_CSV);
     const discrepancies = computeRankingDiscrepancies(players);
-    expect(discrepancies.length).toBe(players.length);
+    expect(discrepancies.length).toBeLessThanOrEqual(dataQuality.totalCsvPlayers);
+    expect(discrepancies.every((d) =>
+      players.find((player) => player.name === d.name)?.rankingSource === "csv"
+    )).toBe(true);
   });
 
-  it("Josh Jacobs (csvRank 30, ADP rank ~30, myRank 128) shows large discount", () => {
-    const { players } = buildIronThronePlayers(DEFAULT_IRON_THRONE_CSV);
+  it("uses JOE's authoritative My Overall Rank for discrepancies", () => {
+    const { players } = buildIronThronePlayers([
+      "My Overall Rank,Player,Position,My Rank,ADP",
+      "1,Custom Late Runner,RB,99,250",
+      "2,Custom Early Receiver,WR,1,0.5",
+    ].join("\n"));
     const discrepancies = computeRankingDiscrepancies(players);
-    const jacobs = discrepancies.find((d) => d.name === "Josh Jacobs");
-    // JOE's CSV rank for Jacobs is 30, but My Rank is 128 — ADP rank ~30
-    // csvRank(30) < adpRank(~30) means Joe actually ranks him HIGH vs ADP
-    // Actually adpRank ≈ 30 and csvRank = 30, so delta ≈ 0
-    // But My Rank = 128 vs adpRank 30 — My Rank shows a big discount
-    // The test just verifies Jacobs appears in the list
-    expect(jacobs).toBeDefined();
+    const lateRunner = discrepancies.find((d) => d.name === "Custom Late Runner");
+    expect(lateRunner?.joeOverallRank).toBe(1);
+    expect(lateRunner?.csvRank).toBe(1);
+    expect(lateRunner?.direction).toBe("personal_premium");
   });
 
   it("discrepancies are sorted by absolute delta descending", () => {
@@ -422,6 +557,9 @@ describe("runIronThroneStudy — required result fields", () => {
 
   it("has dataQuality with required fields", () => {
     expect(typeof result.dataQuality.totalCsvPlayers).toBe("number");
+    expect(typeof result.dataQuality.totalAvailablePlayers).toBe("number");
+    expect(typeof result.dataQuality.totalDraftIQuPlayers).toBe("number");
+    expect(typeof result.dataQuality.appendedDraftIQuPlayers).toBe("number");
     expect(typeof result.dataQuality.matchedToDraftIQu).toBe("number");
     expect(typeof result.dataQuality.fallbackProjectionCount).toBe("number");
     expect(Array.isArray(result.dataQuality.fallbackNames)).toBe(true);
@@ -508,7 +646,9 @@ describe("runIronThroneStudy — required result fields", () => {
 
   it("has rankingDiscrepancies", () => {
     expect(Array.isArray(result.rankingDiscrepancies)).toBe(true);
-    expect(result.rankingDiscrepancies.length).toBeGreaterThan(0);
+    expect(result.rankingDiscrepancies.every(
+      (discrepancy) => discrepancy.direction !== "aligned",
+    )).toBe(true);
   });
 
   it("has assumptions with model equity note", () => {
@@ -700,9 +840,7 @@ describe("Fix #3 — assignArchetypesForSlot correctness", () => {
 describe("Fix #4 — hard position caps across multiple seeds", () => {
   const { players, sortedOrders } = buildIronThronePlayers(DEFAULT_IRON_THRONE_CSV);
 
-  it("no team ever drafts more than 2 Ks across 10 seeds × all slots", () => {
-    // Hard cap is 2 because the CSV has only 180 skill players for 182 non-K/DST slots.
-    // At most 2 teams per draft must take a 2nd K/DST as a last resort.
+  it("every team drafts exactly 1 K across 10 seeds × all slots", () => {
     for (let seed = 0; seed < 10; seed++) {
       for (let slot = 1; slot <= 14; slot++) {
         const archetypesByTeam = assignArchetypesForSlot(slot);
@@ -710,13 +848,13 @@ describe("Fix #4 — hard position caps across multiple seeds", () => {
         const result = simulateDraft(players, slot, archetypesByTeam, true, rng, sortedOrders);
         for (const team of result.teamRosters) {
           const ks = team.filter((i) => players[i].position === "K");
-          expect(ks.length).toBeLessThanOrEqual(2);
+          expect(ks.length).toBe(1);
         }
       }
     }
   });
 
-  it("no team ever drafts more than 2 DSTs across 10 seeds × all slots", () => {
+  it("every team drafts exactly 1 DST across 10 seeds × all slots", () => {
     for (let seed = 0; seed < 10; seed++) {
       for (let slot = 1; slot <= 14; slot++) {
         const archetypesByTeam = assignArchetypesForSlot(slot);
@@ -724,7 +862,7 @@ describe("Fix #4 — hard position caps across multiple seeds", () => {
         const result = simulateDraft(players, slot, archetypesByTeam, true, rng, sortedOrders);
         for (const team of result.teamRosters) {
           const dsts = team.filter((i) => players[i].position === "DST");
-          expect(dsts.length).toBeLessThanOrEqual(2);
+          expect(dsts.length).toBe(1);
         }
       }
     }
@@ -1021,6 +1159,16 @@ describe("Fix #11 — CSV parser robustness", () => {
     expect(() => parseIronThroneCsv(csv)).not.toThrow();
     const rows = parseIronThroneCsv(csv);
     expect(rows[0].name).toBe("Jahmyr Gibbs");
+  });
+
+  it("rejects rows that are not in exact My Overall Rank order", () => {
+    const shuffled = [
+      "My Overall Rank,Player,Position,My Rank,ADP",
+      "2,Bijan Robinson,RB,2,2.4",
+      "1,Jahmyr Gibbs,RB,1,2.0",
+    ].join("\n");
+
+    expect(() => parseIronThroneCsv(shuffled)).toThrow(/out of order/);
   });
 
   it("handles CRLF line endings", () => {

@@ -1,6 +1,7 @@
 // Iron Throne Study — shared type definitions.
 // 14-team full-PPR snake draft, 15 rounds: 1 QB, 2 RB, 3 WR, 1 TE, 1 FLEX, 1 K, 1 DST, 5 bench.
-// JOE uses exact CSV row order (My Overall Rank). Opponents use CSV market ADP.
+// JOE uses the exact CSV row order, followed by a deterministic DraftIQu
+// fallback. Opponents use DraftIQu market ADP over the same complete pool.
 
 // ── League config ────────────────────────────────────────────────────────────────
 
@@ -34,20 +35,30 @@ export interface RosterConfig {
 
 // ── Player data ───────────────────────────────────────────────────────────────
 
-/** A player entry derived from the CSV + DraftIQu pool matching. */
+export type IronThroneRankingSource = "csv" | "draftiqu_fallback";
+export type IronThroneProjectionSource = "draftiqu" | "fallback_curve";
+
+/** A player entry derived from the union of JOE's CSV and DraftIQu's pool. */
 export interface IronThronePlayer {
-  /** CSV My Overall Rank (1-based, JOE ordering). */
+  /**
+   * Effective 1-based JOE order. CSV rows keep their exact My Overall Rank;
+   * DraftIQu-only rows are appended after the CSV prefix.
+   */
   csvRank: number;
-  /** Display name from CSV. */
+  /** Whether JOE explicitly ranked this player or received the fallback order. */
+  rankingSource: IronThroneRankingSource;
+  /** Display name from the CSV when ranked there, otherwise DraftIQu. */
   name: string;
-  /** Position from CSV. */
+  /** Canonical roster position. */
   position: string; // QB/RB/WR/TE/K/DST
-  /** ADP from CSV (market). */
+  /** DraftIQu market ADP, or CSV ADP only for unmatched CSV-only players. */
   adp: number;
   /** DraftIQu playerId if matched, else null. */
   playerId: string | null;
   /** Full-PPR fantasy point projection derived from DraftIQu pool or fallback curve. */
   projection: number;
+  /** Explicit projection provenance. */
+  projectionSource: IronThroneProjectionSource;
   /** True if projection came from fallback curve (no DraftIQu match). */
   isFallback: boolean;
 }
@@ -230,10 +241,12 @@ export interface RankingDiscrepancy {
   csvRank: number;
   name: string;
   position: string;
-  myRank: number;
+  /** JOE's authoritative My Overall Rank from the uploaded CSV. */
+  joeOverallRank: number;
   adp: number;
   adpRank: number; // approximate rank of this ADP in the overall field
-  delta: number; // myRank - adpRank (positive = Joe ranks higher than ADP)
+  /** joeOverallRank - adpRank; negative = JOE ranks the player higher. */
+  delta: number;
   direction: "personal_premium" | "personal_discount" | "aligned";
 }
 
@@ -302,8 +315,17 @@ export interface IronThroneRecommendation {
 // ── Main result ───────────────────────────────────────────────────────────────
 
 export interface DataQuality {
+  /** Number of players explicitly ranked in JOE's uploaded CSV. */
   totalCsvPlayers: number;
+  /** Complete de-duplicated availability pool used by every manager. */
+  totalAvailablePlayers: number;
+  /** Canonical DraftIQu pool size before unioning CSV-only rows. */
+  totalDraftIQuPlayers: number;
+  /** DraftIQu players appended after JOE's exact CSV prefix. */
+  appendedDraftIQuPlayers: number;
+  /** CSV-ranked rows successfully linked to canonical DraftIQu players. */
   matchedToDraftIQu: number;
+  /** CSV-only rows whose projection required the position/ADP curve. */
   fallbackProjectionCount: number;
   fallbackNames: string[];
 }

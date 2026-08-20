@@ -1,16 +1,21 @@
 // Iron Throne — Player pool builder.
 //
-// JOE's picks follow the CSV row order (My Overall Rank) exactly.
-// Opponents use CSV market ADP column.
-// Projections are matched to the DraftIQu full-PPR pool via name-normalization.
-// Unmatched rows use a position+ADP fallback curve.
+// JOE's picks follow the CSV row order (My Overall Rank) exactly, then every
+// DraftIQu-only player is appended in a deterministic fallback order.
+// Opponents use DraftIQu market ADP over the same complete availability pool.
+// CSV-only unmatched rows remain available with a position+ADP projection.
 //
 // Fix #11: robust CSV parser handles BOM/CRLF, quoted commas, validates
 // 240 contiguous My Overall Rank rows, finite ADP, allowed positions.
 
-import { buildMockProjection, buildKdstProjection } from "@/lib/projections/projectionService";
+import { buildMockProjection } from "@/lib/projections/projectionService";
 import { calculateFantasyPoints } from "@/lib/scoring/fantasyPoints";
 import type { League } from "@/lib/league";
+import {
+  IRON_THRONE_ROSTER,
+  IRON_THRONE_TEAMS,
+  IRON_THRONE_TOTAL_PICKS,
+} from "./types";
 import type { IronThronePlayer, DataQuality } from "./types";
 import { ROWS as MOCK_ROWS } from "./mockPlayersBridge";
 
@@ -50,11 +55,17 @@ const ALLOWED_POSITIONS = new Set(["QB", "RB", "WR", "TE", "K", "DST"]);
 
 function normalizeName(name: string): string {
   return name
+    .normalize("NFKD")
+    .replace(/\p{Diacritic}/gu, "")
     .toLowerCase()
     .replace(/[''`]/g, "'")
     .replace(/\s+/g, " ")
     .replace(/[^a-z0-9' .]/g, "")
     .trim();
+}
+
+function playerKey(name: string, position: string): string {
+  return `${position.toUpperCase()}:${normalizeName(name)}`;
 }
 
 // ── Fallback projection curves ────────────────────────────────────────────────
@@ -194,6 +205,14 @@ export function parseIronThroneCsv(csvText: string): CsvRow[] {
       throw new Error(`Iron Throne CSV: missing My Overall Rank ${r} (ranks must be contiguous 1..${maxRank})`);
     }
   }
+  for (let index = 0; index < rows.length; index++) {
+    const expectedRank = index + 1;
+    if (rows[index].csvRank !== expectedRank) {
+      throw new Error(
+        `Iron Throne CSV line ${index + 2}: My Overall Rank ${rows[index].csvRank} is out of order; expected ${expectedRank}. Keep rows in exact My Overall Rank order.`,
+      );
+    }
+  }
 
   return rows;
 }
@@ -211,9 +230,75 @@ export interface SortedOrders {
 export function buildSortedOrders(players: IronThronePlayer[]): SortedOrders {
   const n = players.length;
   const idxArr = Array.from({ length: n }, (_, i) => i);
-  const byAdpIdx = Int32Array.from([...idxArr].sort((a, b) => players[a].adp - players[b].adp));
-  const byJoeIdx = Int32Array.from([...idxArr].sort((a, b) => players[a].csvRank - players[b].csvRank));
+  const byAdpIdx = Int32Array.from(
+    [...idxArr].sort((a, b) => compareMarketOrder(players[a], players[b])),
+  );
+  const byJoeIdx = Int32Array.from(
+    [...idxArr].sort(
+      (a, b) =>
+        players[a].csvRank - players[b].csvRank ||
+        stablePlayerId(players[a]).localeCompare(stablePlayerId(players[b])),
+    ),
+  );
   return { byAdpIdx, byJoeIdx };
+}
+
+function stablePlayerId(player: Pick<IronThronePlayer, "playerId" | "name" | "position">): string {
+  return player.playerId ?? playerKey(player.name, player.position);
+}
+
+/**
+ * Shared deterministic market/fallback ordering:
+ * earlier DraftIQu ADP, then higher full-PPR projection, then stable player id.
+ */
+export function compareMarketOrder(a: IronThronePlayer, b: IronThronePlayer): number {
+  return (
+    a.adp - b.adp ||
+    b.projection - a.projection ||
+    stablePlayerId(a).localeCompare(stablePlayerId(b))
+  );
+}
+
+function assertCompletePoolSupply(players: IronThronePlayer[]): void {
+  if (players.length < IRON_THRONE_TOTAL_PICKS) {
+    throw new Error(
+      `Iron Throne availability pool has ${players.length} players but needs ${IRON_THRONE_TOTAL_PICKS} unique selections.`,
+    );
+  }
+
+  const counts = players.reduce<Record<string, number>>((acc, player) => {
+    acc[player.position] = (acc[player.position] ?? 0) + 1;
+    return acc;
+  }, {});
+  const dedicatedNeeds: Record<string, number> = {
+    QB: IRON_THRONE_ROSTER.qb * IRON_THRONE_TEAMS,
+    RB: IRON_THRONE_ROSTER.rb * IRON_THRONE_TEAMS,
+    WR: IRON_THRONE_ROSTER.wr * IRON_THRONE_TEAMS,
+    TE: IRON_THRONE_ROSTER.te * IRON_THRONE_TEAMS,
+    K: IRON_THRONE_ROSTER.k * IRON_THRONE_TEAMS,
+    DST: IRON_THRONE_ROSTER.dst * IRON_THRONE_TEAMS,
+  };
+
+  for (const [position, needed] of Object.entries(dedicatedNeeds)) {
+    if ((counts[position] ?? 0) < needed) {
+      throw new Error(
+        `Iron Throne availability pool has ${counts[position] ?? 0} ${position} players but needs at least ${needed} to fill starters.`,
+      );
+    }
+  }
+
+  const flexEligible = (counts.RB ?? 0) + (counts.WR ?? 0) + (counts.TE ?? 0);
+  const flexNeeded =
+    (IRON_THRONE_ROSTER.rb +
+      IRON_THRONE_ROSTER.wr +
+      IRON_THRONE_ROSTER.te +
+      IRON_THRONE_ROSTER.flex) *
+    IRON_THRONE_TEAMS;
+  if (flexEligible < flexNeeded) {
+    throw new Error(
+      `Iron Throne availability pool has ${flexEligible} RB/WR/TE players but needs at least ${flexNeeded} to fill starters and FLEX.`,
+    );
+  }
 }
 
 // ── Pool builder ──────────────────────────────────────────────────────────────
@@ -232,77 +317,89 @@ export interface BuiltPlayerPool {
 export function buildIronThronePlayers(csvText: string): BuiltPlayerPool {
   const csvRows = parseIronThroneCsv(csvText);
 
-  // Build name→playerId map from mock pool
-  const nameToId = new Map<string, string>();
+  const draftIQuByKey = new Map(
+    MOCK_ROWS.map((row) => [playerKey(row.name, row.position), row] as const),
+  );
+  const draftIQuProjection = new Map(
+    MOCK_ROWS.map((row) => [
+      row.playerId,
+      calculateFantasyPoints(
+        row.defaultProjection.stats,
+        FULL_PPR_LEAGUE,
+        row.position,
+      ),
+    ]),
+  );
 
-  for (const row of MOCK_ROWS) {
-    const norm = normalizeName(row.name);
-    nameToId.set(norm, row.playerId);
-  }
-
-  // Build positional ranks for mock rows (for projection calc)
-  const posGroups: Record<string, typeof MOCK_ROWS> = {};
-  for (const row of MOCK_ROWS) {
-    const pos = row.position.toUpperCase();
-    if (!posGroups[pos]) posGroups[pos] = [];
-    posGroups[pos].push(row);
-  }
-  // Sort each position group by ADP and compute projections
-  const idToProj = new Map<string, number>();
-  for (const [pos, rows] of Object.entries(posGroups)) {
-    rows.sort((a, b) => a.adp - b.adp);
-    rows.forEach((row, idx) => {
-      const posRank = idx + 1;
-      let pts: number;
-      if (pos === "K" || pos === "DST") {
-        const proj = buildKdstProjection(pos, posRank);
-        pts = calculateFantasyPoints(proj.stats, FULL_PPR_LEAGUE, pos);
-      } else {
-        const proj = buildMockProjection(pos, posRank);
-        pts = calculateFantasyPoints(proj.stats, FULL_PPR_LEAGUE, pos);
-      }
-      idToProj.set(row.playerId, pts);
-    });
-  }
-
-  // Build players from CSV
   const players: IronThronePlayer[] = [];
   const fallbackNames: string[] = [];
+  const matchedDraftIQuIds = new Set<string>();
+  const csvKeys = new Set<string>();
   let matchedCount = 0;
 
   for (const row of csvRows) {
-    const norm = normalizeName(row.name);
-    const playerId = nameToId.get(norm) ?? null;
     const pos = row.position.toUpperCase();
+    const key = playerKey(row.name, pos);
+    if (csvKeys.has(key)) {
+      throw new Error(
+        `Iron Throne CSV contains duplicate player "${row.name}" at position ${pos}.`,
+      );
+    }
+    csvKeys.add(key);
 
-    let projection: number;
-    let isFallback: boolean;
-
-    if (playerId && idToProj.has(playerId)) {
-      projection = idToProj.get(playerId)!;
-      isFallback = false;
+    const draftIQuRow = draftIQuByKey.get(key);
+    if (draftIQuRow) {
+      matchedDraftIQuIds.add(draftIQuRow.playerId);
       matchedCount++;
     } else {
-      projection = fallbackProjection(pos, row.adp);
-      isFallback = true;
       fallbackNames.push(row.name);
     }
 
     players.push({
       csvRank: row.csvRank,
+      rankingSource: "csv",
       name: row.name,
       position: pos,
-      adp: row.adp,
-      playerId,
-      projection,
-      isFallback,
+      adp: draftIQuRow?.adp ?? row.adp,
+      playerId: draftIQuRow?.playerId ?? null,
+      projection: draftIQuRow
+        ? draftIQuProjection.get(draftIQuRow.playerId)!
+        : fallbackProjection(pos, row.adp),
+      projectionSource: draftIQuRow ? "draftiqu" : "fallback_curve",
+      isFallback: !draftIQuRow,
     });
   }
 
-  // Sort by ADP for opponents
-  const byAdp = [...players].sort((a, b) => a.adp - b.adp);
-  // Sort by csvRank for JOE
-  const byJoeRank = [...players].sort((a, b) => a.csvRank - b.csvRank);
+  const appendedPlayers = MOCK_ROWS
+    .filter((row) => !matchedDraftIQuIds.has(row.playerId))
+    .map(
+      (row): IronThronePlayer => ({
+        csvRank: 0,
+        rankingSource: "draftiqu_fallback",
+        name: row.name,
+        position: row.position.toUpperCase(),
+        adp: row.adp,
+        playerId: row.playerId,
+        projection: draftIQuProjection.get(row.playerId)!,
+        projectionSource: "draftiqu",
+        isFallback: false,
+      }),
+    )
+    .sort(compareMarketOrder)
+    .map((player, index) => ({
+      ...player,
+      csvRank: csvRows.length + index + 1,
+    }));
+
+  players.push(...appendedPlayers);
+  assertCompletePoolSupply(players);
+
+  const byAdp = [...players].sort(compareMarketOrder);
+  const byJoeRank = [...players].sort(
+    (a, b) =>
+      a.csvRank - b.csvRank ||
+      stablePlayerId(a).localeCompare(stablePlayerId(b)),
+  );
 
   const sortedOrders = buildSortedOrders(players);
 
@@ -312,7 +409,10 @@ export function buildIronThronePlayers(csvText: string): BuiltPlayerPool {
     byJoeRank,
     sortedOrders,
     dataQuality: {
-      totalCsvPlayers: players.length,
+      totalCsvPlayers: csvRows.length,
+      totalAvailablePlayers: players.length,
+      totalDraftIQuPlayers: MOCK_ROWS.length,
+      appendedDraftIQuPlayers: appendedPlayers.length,
       matchedToDraftIQu: matchedCount,
       fallbackProjectionCount: fallbackNames.length,
       fallbackNames,
