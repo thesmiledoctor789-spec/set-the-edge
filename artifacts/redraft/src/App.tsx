@@ -14,8 +14,7 @@ import { setMarketSelection } from "@/lib/profile/draftProfileStore";
 import { defaultMarketSelection } from "@/lib/market/marketModels";
 import type { SavedImportedInfo } from "@/lib/league/leagueStore";
 import { SavedLeaguesList } from "@/components/league/SavedLeaguesList";
-import { Plus } from "lucide-react";
-import { ArrowLeft } from "lucide-react";
+import { UserRound, Plus, ArrowLeft, FlaskConical } from "lucide-react";
 import { BrandLogo, BrandWordmark } from "@workspace/brand";
 import { LeagueProviderGrid, Provider } from "@/components/league/LeagueProviderGrid";
 import { LeagueSetupForm } from "@/components/league/LeagueSetupForm";
@@ -41,7 +40,6 @@ import { syncEspnMarketData } from "@/lib/live/espnMarketData";
 import { EspnConnectPanel } from "@/components/live/EspnConnectPanel";
 import { MarketSourcePanel } from "@/components/league/MarketSourcePanel";
 import { useMarketSelection } from "@/lib/profile/draftProfileStore";
-import { UserRound } from "lucide-react";
 import type { Draft, PickDecisionSnapshot } from "@/lib/draft/models";
 import { DraftBoard } from "@/components/draft/DraftBoard";
 import {
@@ -771,6 +769,14 @@ function App() {
             <BetaBadge />
           </div>
           <div className="flex items-center gap-1">
+            <a
+              href={`${import.meta.env.BASE_URL}lab`}
+              data-testid="nav-lab"
+              className="flex items-center gap-2 rounded-md px-3 py-2 text-sm font-medium text-muted-foreground transition-colors hover:bg-secondary/50 hover:text-foreground"
+            >
+              <FlaskConical className="h-4 w-4" />
+              <span className="hidden sm:inline">Simulation Lab</span>
+            </a>
             <a
               href={`${import.meta.env.BASE_URL}profile`}
               data-testid="nav-profile"

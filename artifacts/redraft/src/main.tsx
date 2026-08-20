@@ -8,6 +8,7 @@ import { RequireAuth } from "@workspace/access";
 import App from "./App";
 import { AnalyticsBootstrap } from "./providers/AnalyticsBootstrap";
 import SimulationLab from "./pages/SimulationLab";
+import IronThroneLab from "./pages/IronThroneLab";
 import DraftForecastLab from "./pages/DraftForecastLab";
 import DecisionLab from "./pages/DecisionLab";
 import DraftProfilePage from "./pages/DraftProfilePage";
@@ -26,7 +27,9 @@ createRoot(document.getElementById("root")!).render(
       {/* Tool routes are public — guests get full local functionality. */}
       <Switch>
         {/* Developer-only tool for validating the Draft Simulation Engine. */}
-        <Route path="/lab" component={SimulationLab} />
+        <Route path="/lab/validation" component={SimulationLab} />
+        {/* The Iron Throne Lab - user facing study */}
+        <Route path="/lab" component={IronThroneLab} />
         {/* Developer-only tool for the Draft Forecast Engine. */}
         <Route path="/forecast" component={DraftForecastLab} />
         {/* Developer-only tool for the Decision Engine. */}
