@@ -1,0 +1,405 @@
+These ranking differences are intentional and are a major part of the analysis.
+Preserve the exact ranking order from the attached file.
+
+My Team
+
+Create one manager called:
+
+JOE
+
+JOE uses my attached rankings.
+
+The other 13 managers should NOT use my rankings.
+
+Part 1 — Build 13 Different Opponent Bots
+
+Create 13 opponent managers with realistic but varied drafting behavior.
+
+Do NOT make all 13 bots identical.
+
+Each bot should begin with market ADP as its baseline, but have a different drafting profile.
+
+Use a mixture of archetypes such as:
+
+Bot 1 — ADP Fundamentalist
+
+Drafts extremely close to consensus ADP.
+
+Bot 2 — RB Heavy
+
+Values RBs somewhat more aggressively than ADP.
+
+Bot 3 — WR Heavy
+
+Values WRs somewhat more aggressively than ADP.
+
+Bot 4 — Elite Player Chaser
+
+Aggressively prioritizes elite players and is willing to reach above ADP.
+
+Bot 5 — Zero RB
+
+Deprioritizes RB early and aggressively builds WR/TE.
+
+Bot 6 — Robust RB
+
+Prioritizes RB early and builds depth at the position.
+
+Bot 7 — Elite TE
+
+Is willing to take elite TEs earlier than consensus.
+
+Bot 8 — QB Aggressor
+
+Is willing to select elite QBs earlier than consensus.
+
+Bot 9 — Value Drafter
+
+Generally follows ADP but aggressively takes players who fall below their expected range.
+
+Bot 10 — ADP Follower with Randomness
+
+Closely follows ADP but introduces realistic selection variance.
+
+Bot 11 — Upside Chaser
+
+Prefers younger/high-ceiling players and is willing to reach for them.
+
+Bot 12 — Conservative Veteran
+
+Prefers established players and is somewhat less aggressive on rookies.
+
+Bot 13 — Chaos/Randomized Drafter
+
+Uses ADP as a baseline but has significantly higher variance in player selection.
+
+These should be behavioral tendencies, not rigid rules.
+
+For example, the RB-heavy bot should not automatically draft an RB every round. It should simply have a higher probability of selecting RBs relative to market ADP.
+
+Likewise, the QB/TE bots should still behave realistically.
+
+Introduce randomness into every bot so the drafts do not become deterministic.
+
+Part 2 — Make the Simulation Actually Reflect My Rankings
+
+This is extremely important.
+
+When JOE is on the clock:
+
+Look at my remaining rankings.
+Remove players already drafted.
+Apply my roster construction strategy/settings.
+Select the highest-value remaining player according to my rankings.
+
+Do not simply select the highest-ranked player every single time if that would produce an obviously unrealistic roster.
+
+For example, if my league requires specific starting positions, account for positional requirements, flex eligibility, bench spots, and roster limits.
+
+Use the actual league roster settings already configured in DraftIQu.
+
+The simulation should effectively answer:
+
+"What would Joe's team look like if Joe drafted from every possible position against 13 varied opponents?"
+
+Part 3 — Simulate Every Draft Slot
+
+Run JOE from every possible draft position:
+
+1.01 through 1.14
+
+For each position, run at least:
+
+10,000 simulated drafts
+
+Preferably use more if computationally feasible.
+
+Keep the following constant between simulations:
+
+League size: 14
+Full PPR
+Roster settings
+Scoring
+Player pool
+My rankings
+General market ADP
+
+Only change JOE's draft position and the randomized opponent behavior.
+
+Part 4 — Measure MY Actual Results
+
+For each draft position, calculate:
+
+Average projected team points
+Average starting lineup projection
+Average roster value
+Championship probability
+Playoff probability
+Top-3 probability
+Median team projection
+25th percentile outcome
+75th percentile outcome
+Positional composition
+Average draft grade
+Average value gained vs. ADP
+
+Most importantly:
+
+Championship Probability
+
+Rank the 14 draft positions by JOE's simulated championship probability.
+
+Do not rank them simply by projected points.
+
+Part 5 — Analyze My Ranking Advantage
+
+This is one of the most important parts of the experiment.
+
+Calculate how much value JOE gains from having my rankings instead of simply following market ADP.
+
+For each draft position, compare:
+
+Simulation A
+
+JOE uses my rankings.
+
+Simulation B
+
+JOE drafts according to market ADP.
+
+Keep the same opponents and league settings.
+
+Then calculate:
+
+Ranking Edge = My Rankings Championship % − ADP Championship %
+
+I want to know:
+
+"Which draft positions allow Joe to exploit his ranking differences most effectively?"
+
+Pay particular attention to players where my rankings differ substantially from ADP.
+
+Do not assume these players are necessarily better. The point is to determine whether my ability to acquire them at their market cost creates a structural advantage.
+
+Part 6 — Identify Where My Rankings Create Draft-Slot Advantages
+
+Analyze the first 6-8 rounds particularly closely.
+
+For every draft position, show the players JOE most frequently receives.
+
+For example:
+
+Draft Slot	Round 1	Round 2	Round 3	Round 4	Round 5
+1.01	—	—	—	—	—
+1.02	—	—	—	—	—
+1.03	—	—	—	—	—
+...	
+	
+	
+	
+	
+
+1.14	—	—	—	—	—
+
+Then identify where my rankings produce particularly attractive combinations.
+
+For example:
+
+"At 1.06, Joe frequently gets X in Round 1, Y in Round 2, and Z in Round 3 because the market undervalues Y and Z."
+
+This is more useful to me than simply saying "1.01 is the best."
+
+Part 7 — Analyze the 1.01 Specifically
+
+I am currently considering spending all $150 FAAB on 1.01 because that guarantees me Jahmyr Gibbs.
+
+My rankings have Gibbs at #1.
+
+Determine whether securing Gibbs at 1.01 creates enough additional championship equity to justify the FAAB cost.
+
+Compare:
+
+Scenario A
+
+JOE at 1.01
+
+Scenario B
+
+JOE at 1.02
+
+Scenario C
+
+JOE at 1.04
+
+Scenario D
+
+JOE at 1.06
+
+Scenario E
+
+JOE at 1.08
+
+Scenario F
+
+JOE at 1.10
+
+Scenario G
+
+JOE at 1.14
+
+Show exactly how the resulting rosters differ.
+
+Part 8 — Simulate the Blind FAAB Auction
+
+Now model the actual mechanism that determines draft order.
+
+All 14 managers begin with $150 FAAB.
+
+Create realistic bidding behavior for the 13 opponent bots.
+
+Do not assume every manager values draft position equally.
+
+Some bots should be aggressive.
+
+Some should be conservative.
+
+Some should strongly value 1.01.
+
+Some should prefer retaining FAAB.
+
+Run multiple auction environments:
+
+Conservative
+
+Most managers preserve FAAB.
+
+Balanced
+
+Managers recognize the value of early draft positions and bid accordingly.
+
+Aggressive
+
+Several managers are willing to spend $100+.
+
+Mixed / Best Estimate
+
+Use the most realistic distribution of bidding behavior.
+
+Part 9 — Determine What My Bid Buys Me
+
+For JOE, test these bids:
+
+$0
+$25
+$50
+$75
+$90
+$100
+$110
+$120
+$125
+$130
+$135
+$140
+$145
+$150
+
+For every bid, calculate:
+
+Probability of receiving 1.01
+Probability of receiving 1.02
+Probability of receiving 1.03
+Probability of receiving a top-5 slot
+Expected draft position
+Expected FAAB remaining
+Expected championship probability
+
+Create a table:
+
+Joe Bid	Expected Slot	1.01 %	Top-5 %	FAAB Remaining	Championship %
+$25	—	—	—	—	—
+$50	—	—	—	—	—
+$75	—	—	—	—	—
+$100	—	—	—	—	—
+$125	—	—	—	—	—
+$150	—	—	—	—	—
+Part 10 — Account for the Value of Remaining FAAB
+
+Do not assume that $0 FAAB after the draft is equivalent to $150 FAAB.
+
+The entire point of this analysis is determining the opportunity cost of using FAAB to buy draft position.
+
+If DraftIQu has a way to model waiver-wire/in-season FAAB value, incorporate it.
+
+If it does not, do NOT invent an in-season model.
+
+Instead provide two conclusions:
+
+Draft-Only EV
+
+What bid maximizes my draft-based championship probability?
+
+Full-Season EV
+
+What bid appears optimal after considering the opportunity cost of losing FAAB?
+
+Clearly label the second as an estimate if the simulation cannot directly model in-season waivers.
+
+Part 11 — Sensitivity Analysis
+
+Stress-test the recommendation.
+
+Determine whether the optimal bid changes if:
+
+The top 3 players are very close in value
+Gibbs has a significant advantage over the rest of the first round
+The market drafts WRs more aggressively
+The market drafts RBs more aggressively
+Opponents reach for QB
+Opponents reach for TE
+My biggest ADP discounts fall to me
+My biggest ADP discounts are drafted earlier than expected
+
+I want to know whether the optimal bid is robust.
+
+Part 12 — Give Me the Actual Answer
+
+At the end, do NOT just dump simulation statistics on me.
+
+Give me a clear recommendation.
+
+Answer these questions:
+
+1. What is Joe's best draft slot?
+2. What is Joe's draft-slot sweet spot?
+3. How much is 1.01 actually worth to Joe?
+4. Should Joe spend all $150?
+5. What should Joe's actual blind bid be?
+6. At what bid does the marginal benefit of buying a better draft slot stop being worth the FAAB?
+7. If Joe does NOT win 1.01, what draft slots should he be happy with?
+8. What is the biggest advantage created by my personal rankings?
+9. What are the 3-5 players or ADP discrepancies most responsible for my optimal strategy?
+10. How confident are you in the result?
+Final Recommendation Format
+
+Finish with something concise like:
+
+Recommended Bid: $XXX
+
+Expected Draft Slot: X.XX
+
+1.01 Probability: XX%
+
+Expected Championship Probability: XX%
+
+Best Alternative: X.XX
+
+Why: [brief explanation based on the simulation]
+
+The ultimate objective is:
+
+Find the FAAB bid that maximizes JOE's expected championship equity, using JOE's actual rankings against a realistic, varied 13-manager field.
+
+Do not optimize for generic fantasy advice.
+
+Optimize for me.
