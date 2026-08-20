@@ -111,6 +111,7 @@ export function DraftProfileSync({ children }: { children: ReactNode }) {
     const abortController = new AbortController();
     const guestAtSignIn = getGuestProfileLibrary();
     const shouldMigrateGuest = !isProfileLibraryEmpty(guestAtSignIn);
+    let guestMigrationPending = shouldMigrateGuest;
 
     setProfileLibraryAccount(userId);
     setStatus({ state: "loading", label: "Loading account profile…" });
@@ -171,6 +172,10 @@ export function DraftProfileSync({ children }: { children: ReactNode }) {
         }
 
         revision = document.revision;
+        if (guestMigrationPending) {
+          clearGuestProfileLibrary();
+          guestMigrationPending = false;
+        }
         setStatus({ state: "saved", label: "Saved to account" });
 
         // Changes made while this request was in flight get their own save.
@@ -247,11 +252,13 @@ export function DraftProfileSync({ children }: { children: ReactNode }) {
       if (!librariesEqual(merged, accountLibrary)) applyLibrary(merged);
       hydrated = true;
 
-      if (!librariesEqual(merged, serverLibrary)) {
-        const saved = await saveLatest();
-        if (saved && shouldMigrateGuest) clearGuestProfileLibrary();
+      // Migrating guest data must receive a save acknowledgement from this
+      // session before the guest key is cleared. Even when the server already
+      // holds an equivalent document, a successful GET alone is not a
+      // confirmed save for this browser.
+      if (!librariesEqual(merged, serverLibrary) || shouldMigrateGuest) {
+        await saveLatest();
       } else {
-        if (shouldMigrateGuest) clearGuestProfileLibrary();
         setStatus({ state: "saved", label: "Saved to account" });
       }
     };
