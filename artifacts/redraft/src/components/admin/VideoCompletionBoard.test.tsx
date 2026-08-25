@@ -22,6 +22,11 @@ describe("Video completion comparison", () => {
     expect(original.className).toContain("min-h-[310px]");
     expect(fixed.className).toContain("min-h-[310px]");
     expect(screen.getAllByText(/Yahoo market coverage/i)).toHaveLength(2);
+    expect(screen.getAllByText("Yahoo Market Timing Audit")).toHaveLength(2);
+    expect(screen.getAllByText("Actual Pick")).toHaveLength(2);
+    expect(screen.getAllByText("Contribution")).toHaveLength(2);
+    expect(screen.getByTestId("video-market-audit-original")).toBeTruthy();
+    expect(screen.getByTestId("video-market-audit-fixed")).toBeTruthy();
     expect(screen.getByTestId("video-roster-comparison").className).toContain(
       "overflow-x-auto",
     );

@@ -102,16 +102,19 @@ describe("Flock League historical fixture", () => {
       providerLabel: "Yahoo",
       format: "Full PPR",
     });
-    expect(
-      FLOCK_DRAFT.draftHistory.find(
-        (pick) => pick.player.name === "Garrett Wilson",
-      )?.marketAdp,
-    ).toBe(49);
-    expect(
-      FLOCK_DRAFT.draftHistory.find(
-        (pick) => pick.player.name === "Drake Maye",
-      )?.marketAdp,
-    ).toBe(46);
+    const yahooByName = new Map(
+      FLOCK_DRAFT.draftHistory.map((pick) => [
+        pick.player.name,
+        pick.marketAdp,
+      ]),
+    );
+    expect(yahooByName.get("Garrett Wilson")).toBe(49);
+    expect(yahooByName.get("Drake Maye")).toBe(46);
+    expect(yahooByName.get("Josh Allen")).toBe(20);
+    expect(yahooByName.get("Lamar Jackson")).toBe(37);
+    expect(yahooByName.get("Brock Purdy")).toBe(95);
+    expect(yahooByName.get("Patrick Mahomes II")).toBe(99);
+    expect(yahooByName.get("Bo Nix")).toBe(98);
     expect(
       FLOCK_DRAFT.draftHistory.find(
         (pick) => pick.player.name === "Broncos D/ST",
@@ -155,6 +158,12 @@ describe("Flock League historical fixture", () => {
     const grade = computeDraftGrade(FLOCK_DRAFT)!;
     expect(grade.marketLabel).toBe("Yahoo market");
     expect(grade.marketPickCount + grade.marketMissingPickCount).toBe(15);
+    expect(grade.marketTimingAudit.entries).toHaveLength(15);
+    expect(
+      grade.marketTimingAudit.entries.every(
+        (entry) => entry.actualPick === entry.pick.overallPick,
+      ),
+    ).toBe(true);
   });
 
   it("survives user library state and rejects built-in mutation or deletion", () => {

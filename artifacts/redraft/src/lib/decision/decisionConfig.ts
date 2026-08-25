@@ -14,6 +14,12 @@ export interface DecisionConfig {
    * adds no roster policy of its own.
    */
   rosterFitMix: { starter: number; flex: number; need: number; balance: number; timing: number };
+  /**
+   * How strongly roster fit must be backed by actual lineup value over the
+   * user's future replacement. 0 preserves pure construction fit; 1 fully
+   * applies the opportunity-quality guard.
+   */
+  rosterFitOpportunityGuard: number;
   /** Market Pressure = blend of forecast earliness and opponent demand. */
   marketPressureMix: { earliness: number; demand: number };
   /** User Preference = configurable blend of the profile's signals. */
@@ -49,6 +55,7 @@ export const defaultDecisionConfig: DecisionConfig = {
     risk: 0,
   },
   rosterFitMix: { starter: 0.4, flex: 0.2, need: 0.2, balance: 0.2, timing: 0.4 },
+  rosterFitOpportunityGuard: 0,
   marketPressureMix: { earliness: 0.7, demand: 0.3 },
   userPreferenceMix: { rank: 0.5, tier: 0.15, favorite: 0.2, fade: 0.15 },
 };

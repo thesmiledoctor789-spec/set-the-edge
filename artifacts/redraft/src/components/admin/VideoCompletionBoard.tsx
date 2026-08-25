@@ -99,6 +99,16 @@ export function VideoCompletionBoard({
         </div>
       </div>
 
+      {originalGrade && fixedGrade && (
+        <section
+          className="mx-auto grid w-full max-w-[1400px] grid-cols-1 gap-6 xl:grid-cols-2"
+          data-testid="video-market-timing-audits"
+        >
+          <MarketTimingAuditCard title="Original Draft" grade={originalGrade} />
+          <MarketTimingAuditCard title="Fixed Draft" grade={fixedGrade} highlight />
+        </section>
+      )}
+
       <div className="mx-auto flex w-full max-w-[1400px] justify-center">
         <Button
           size="lg"
@@ -143,6 +153,108 @@ export function VideoCompletionBoard({
         </AlertDialog>
       </div>
     </div>
+  );
+}
+
+function MarketTimingAuditCard({
+  title,
+  grade,
+  highlight = false,
+}: {
+  title: string;
+  grade: NonNullable<ReturnType<typeof computeDraftGrade>>;
+  highlight?: boolean;
+}) {
+  const audit = grade.marketTimingAudit;
+  const formatSigned = (value: number) =>
+    `${value > 0 ? "+" : ""}${value.toFixed(1)}`;
+  return (
+    <article
+      className={`overflow-hidden rounded-2xl border bg-card ${
+        highlight ? "border-primary/50" : "border-border/60"
+      }`}
+      data-testid={`video-market-audit-${highlight ? "fixed" : "original"}`}
+    >
+      <header className="flex flex-wrap items-end justify-between gap-3 border-b border-border/50 bg-secondary/20 px-5 py-4">
+        <div>
+          <p className="text-[10px] font-black uppercase tracking-[0.2em] text-muted-foreground">
+            {title}
+          </p>
+          <h3 className="mt-1 font-display text-xl font-extrabold text-foreground">
+            Yahoo Market Timing Audit
+          </h3>
+          <p className="mt-1 text-xs text-muted-foreground">
+            Actual pick − Yahoo ADP. Positive means value; N/A is neutral.
+          </p>
+        </div>
+        <div className="text-right">
+          <p className="font-mono text-3xl font-black text-primary">
+            {audit.score} / {audit.maxScore}
+          </p>
+          <p className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
+            {audit.coveredPickCount} covered · {audit.missingPickCount} N/A
+          </p>
+        </div>
+      </header>
+      <div className="max-h-[480px] overflow-auto custom-scrollbar">
+        <table className="w-full min-w-[620px] text-left text-xs">
+          <thead className="sticky top-0 z-10 bg-background shadow-sm">
+            <tr className="border-b border-border/50 text-[9px] font-black uppercase tracking-wider text-muted-foreground">
+              <th className="px-4 py-2.5">Actual Pick</th>
+              <th className="px-4 py-2.5">Player</th>
+              <th className="px-4 py-2.5 text-right">Yahoo ADP</th>
+              <th className="px-4 py-2.5 text-right">Delta</th>
+              <th className="px-4 py-2.5 text-right">Contribution</th>
+            </tr>
+          </thead>
+          <tbody>
+            {audit.entries.map((entry) => (
+              <tr
+                key={`${entry.pick.overallPick}-${entry.pick.player.playerId}`}
+                className="border-b border-border/30 last:border-0"
+                data-testid={`video-market-pick-${highlight ? "fixed" : "original"}-${entry.pick.overallPick}`}
+              >
+                <td className="whitespace-nowrap px-4 py-2.5 font-mono font-bold text-foreground">
+                  {entry.pick.round}.{String(entry.pick.pickInRound).padStart(2, "0")}{" "}
+                  <span className="text-muted-foreground">#{entry.actualPick}</span>
+                </td>
+                <td className="px-4 py-2.5">
+                  <span className="font-bold text-foreground">
+                    {entry.pick.player.name}
+                  </span>
+                  <span className="ml-2 text-[9px] font-black uppercase tracking-wider text-muted-foreground">
+                    {entry.pick.player.position}
+                  </span>
+                </td>
+                <td className="px-4 py-2.5 text-right font-mono">
+                  {entry.marketAdp === null
+                    ? "N/A"
+                    : entry.marketAdp.toFixed(1)}
+                </td>
+                <td
+                  className={`px-4 py-2.5 text-right font-mono font-bold ${
+                    (entry.adpDelta ?? 0) > 0
+                      ? "text-success"
+                      : (entry.adpDelta ?? 0) < 0
+                        ? "text-destructive"
+                        : "text-muted-foreground"
+                  }`}
+                >
+                  {entry.adpDelta === null
+                    ? "N/A"
+                    : formatSigned(entry.adpDelta)}
+                </td>
+                <td className="px-4 py-2.5 text-right font-mono font-bold text-foreground">
+                  {entry.marketAdp === null
+                    ? "0.00"
+                    : formatSigned(entry.contribution)}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </article>
   );
 }
 

@@ -15,6 +15,8 @@ import {
   computeDecisionInputs,
 } from "@/lib/decision/decisionEngine";
 import type { DecisionEvaluation } from "@/lib/decision/decisionModels";
+import type { DecisionEvaluationPolicy } from "@/lib/decision/decisionModels";
+import type { DecisionConfigInput } from "@/lib/decision/decisionConfig";
 import { PREFERENCE_STRENGTH_WEIGHTS } from "@/lib/decision/decisionConfig";
 import { useDraftProfile } from "@/lib/profile/draftProfileStore";
 import type { UserDraftProfile } from "@/lib/profile/draftProfileModels";
@@ -46,6 +48,7 @@ function profileDecisionRevision(profile: UserDraftProfile): string {
 export function recommendationStateRevision(
   draft: Draft,
   profile: UserDraftProfile,
+  policyId = "all-evaluations",
 ): string {
   const draftRevision = `${draft.currentOverallPick}:${draft.draftHistory
     .map(
@@ -53,7 +56,7 @@ export function recommendationStateRevision(
         `${pick.overallPick}:${pick.teamId}:${pick.player.playerId}:${pick.isKeeper ? 1 : 0}`,
     )
     .join("|")}`;
-  return `${draftRevision}::${profileDecisionRevision(profile)}`;
+  return `${draftRevision}::${profileDecisionRevision(profile)}::${policyId}`;
 }
 
 export function decisionSnapshotForRecommendation(
@@ -61,10 +64,12 @@ export function decisionSnapshotForRecommendation(
   profile: UserDraftProfile,
   data: RecommendationData,
   playerId: string,
+  policy?: DecisionEvaluationPolicy,
 ): PickDecisionSnapshot | undefined {
   if (
     data.status !== "ready" ||
-    data.revision !== recommendationStateRevision(draft, profile)
+    data.revision !==
+      recommendationStateRevision(draft, profile, policy?.id)
   ) {
     return undefined;
   }
@@ -88,6 +93,10 @@ export function useRecommendations(
   draft: Draft,
   enabled: boolean,
   profileOverride?: UserDraftProfile,
+  options?: {
+    policy?: DecisionEvaluationPolicy;
+    decisionConfig?: DecisionConfigInput;
+  },
 ): RecommendationData {
   const [data, setData] = useState<RecommendationData>({
     status: "idle",
@@ -103,7 +112,11 @@ export function useRecommendations(
   // Revision key: every mutation (pick OR undo) changes history length, so
   // undoing back to the same overall pick still recomputes — the pick
   // number alone does NOT uniquely identify the draft state.
-  const revision = recommendationStateRevision(draft, profile);
+  const revision = recommendationStateRevision(
+    draft,
+    profile,
+    options?.policy?.id,
+  );
   useEffect(() => {
     if (!enabled || draft.draftComplete) {
       setData({
@@ -133,13 +146,15 @@ export function useRecommendations(
       if (cancelled || runId !== runIdRef.current) return;
       // Strength slider drives ONLY the outer weight of the user
       // preference component; "off" fully ignores the profile.
-      const config = {
+      const config: DecisionConfigInput = {
+        ...options?.decisionConfig,
         weights: {
+          ...options?.decisionConfig?.weights,
           userPreference:
             PREFERENCE_STRENGTH_WEIGHTS[profile.preferenceStrength] ?? 0,
         },
       };
-      const evaluations = combineDecisions(
+      const allEvaluations = combineDecisions(
         computeDecisionInputs(
           draft,
           draft.leagueSettings,
@@ -149,6 +164,15 @@ export function useRecommendations(
         ),
         config,
       ).sort((a, b) => b.overallScore - a.overallScore);
+      const evaluations = options?.policy
+        ? allEvaluations.filter((evaluation) =>
+            options.policy!.isEligible(
+              draft,
+              evaluation,
+              allEvaluations,
+            ),
+          )
+        : allEvaluations;
       setData({ status: "ready", revision, evaluations, forecast });
     })();
     return () => {

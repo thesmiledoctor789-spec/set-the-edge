@@ -10,6 +10,13 @@ describe("built-in Yahoo ADP import", () => {
     expect(rows).toHaveLength(382);
     expect(rows.find((row) => row.name === "Garrett Wilson")?.yahooAdp).toBe(49);
     expect(rows.find((row) => row.name === "Drake Maye")?.yahooAdp).toBe(46);
+    expect(rows.find((row) => row.name === "Josh Allen")?.yahooAdp).toBe(20);
+    expect(rows.find((row) => row.name === "Lamar Jackson")?.yahooAdp).toBe(37);
+    expect(rows.find((row) => row.name === "Brock Purdy")?.yahooAdp).toBe(95);
+    expect(
+      rows.find((row) => row.name === "Patrick Mahomes II")?.yahooAdp,
+    ).toBe(99);
+    expect(rows.find((row) => row.name === "Bo Nix")?.yahooAdp).toBe(98);
     expect(rows.find((row) => row.name === "Dylan Sampson")?.yahooAdp).toBeNull();
   });
 

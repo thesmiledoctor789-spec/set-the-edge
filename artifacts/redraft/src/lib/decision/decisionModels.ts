@@ -1,3 +1,5 @@
+import type { Draft } from "@/lib/draft/models";
+
 // DecisionEngine v0.1 — shared model types.
 //
 // The Decision Engine (formerly "Recommendation Engine") is a reusable
@@ -83,4 +85,18 @@ export interface DecisionEvaluation {
     /** Rostered player displaced when this candidate is a true upgrade. */
     displacedPlayerName?: string;
   };
+}
+
+/**
+ * Optional product policy applied after the shared Decision Engine has scored
+ * every player. Policies may remove roster-invalid outcomes; they never invent
+ * a parallel score or reorder eligible evaluations.
+ */
+export interface DecisionEvaluationPolicy {
+  id: string;
+  isEligible: (
+    draft: Draft,
+    evaluation: DecisionEvaluation,
+    allEvaluations: readonly DecisionEvaluation[],
+  ) => boolean;
 }

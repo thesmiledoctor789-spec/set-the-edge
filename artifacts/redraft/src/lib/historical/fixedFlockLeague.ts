@@ -21,6 +21,10 @@ import {
   FLOCK_LEAGUE_ID,
   FLOCK_TEAM_NAMES,
 } from "@/lib/historical/flockLeague";
+import {
+  isExtraordinaryFlockTeUpgrade,
+  isFlockFixedPositionEligible,
+} from "./flockFixedRosterPolicy";
 
 export const FLOCK_FIXED_LEAGUE_ID = "admin-flock-league-fixed";
 export const FLOCK_FIXED_LEAGUE_NAME = "Flock League — Fixed";
@@ -193,9 +197,39 @@ function opponentPlayerId(draft: Draft): string {
     );
   }
 
-  const evaluations = draft.availablePlayers.map((player) => {
+  const evaluations = draft.availablePlayers.flatMap((player) => {
     const position = player.position.toUpperCase();
     const value = values.get(player.playerId);
+    const weakestRosteredTePoints =
+      position === "TE"
+        ? Math.min(
+            ...team.roster
+              .filter((rostered) => rostered.position.toUpperCase() === "TE")
+              .map(
+                (rostered) =>
+                  values.get(rostered.playerId)?.fantasyPoints ?? 0,
+              ),
+          )
+        : 0;
+    const teMarginalValue = Number.isFinite(weakestRosteredTePoints)
+      ? (value?.fantasyPoints ?? 0) - weakestRosteredTePoints
+      : 0;
+    const extraordinaryTeUpgrade =
+      position === "TE" &&
+      isExtraordinaryFlockTeUpgrade({
+        fantasyPoints: value?.fantasyPoints ?? 0,
+        marginalValue: teMarginalValue,
+        lineupRole: teMarginalValue > 0 ? "upgrade" : "depth",
+      });
+    if (
+      !isFlockFixedPositionEligible(
+        team,
+        position,
+        extraordinaryTeUpgrade,
+      )
+    ) {
+      return [];
+    }
     const market = evaluateCandidate(
       draft,
       team,
@@ -264,7 +298,7 @@ function opponentPlayerId(draft: Draft): string {
           : -0.5
       : 0;
 
-    return {
+    return [{
       playerId: player.playerId,
       adp: player.adp,
       score:
@@ -276,7 +310,7 @@ function opponentPlayerId(draft: Draft): string {
         lateConstructionScore -
         diminishingPenalty +
         rng() * 0.08,
-    };
+    }];
   });
 
   evaluations.sort(

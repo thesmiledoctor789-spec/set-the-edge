@@ -23,6 +23,10 @@ import {
   materializeFlockFixedDraft,
   undoFlockFixedPick,
 } from "./fixedFlockLeague";
+import {
+  isExtraordinaryFlockTeUpgrade,
+  isFlockFixedPositionEligible,
+} from "./flockFixedRosterPolicy";
 
 afterEach(() => deleteSavedLeague(FLOCK_FIXED_LEAGUE_ID));
 
@@ -58,12 +62,97 @@ function expectCompleteCpuRosters(
         Math.max(0, (counts.WR ?? 0) - 2) +
         Math.max(0, (counts.TE ?? 0) - 1),
     ).toBeGreaterThanOrEqual(1);
-    expect(counts.QB ?? 0).toBeLessThanOrEqual(2);
+    expect(counts.QB ?? 0).toBe(1);
     expect(counts.TE ?? 0).toBeLessThanOrEqual(2);
   }
 }
 
 describe("Flock League Fixed alternate timeline", () => {
+  it("enforces Fixed one-off position caps without capping RB/WR FLEX depth", () => {
+    const fixed = createFlockFixedDraft();
+    const user = fixed.teams.find((team) => team.id === JYNXZI_TEAM_ID)!;
+    const rostered = (position: string) =>
+      fixed.availablePlayers.find((player) => player.position === position)!;
+    const cappedTeam = {
+      ...user,
+      roster: [
+        ...user.roster,
+        { ...rostered("QB"), draftedByTeamId: user.id },
+        { ...rostered("K"), draftedByTeamId: user.id },
+        { ...rostered("DST"), draftedByTeamId: user.id },
+        { ...rostered("TE"), draftedByTeamId: user.id },
+        {
+          ...fixed.availablePlayers.find(
+            (player) =>
+              player.position === "TE" &&
+              player.playerId !== rostered("TE").playerId,
+          )!,
+          draftedByTeamId: user.id,
+        },
+      ],
+    };
+
+    expect(isFlockFixedPositionEligible(cappedTeam, "QB")).toBe(false);
+    expect(isFlockFixedPositionEligible(cappedTeam, "K")).toBe(false);
+    expect(isFlockFixedPositionEligible(cappedTeam, "DST")).toBe(false);
+    expect(isFlockFixedPositionEligible(cappedTeam, "TE")).toBe(false);
+    expect(isFlockFixedPositionEligible(cappedTeam, "TE", true)).toBe(true);
+    const threeTeTeam = {
+      ...cappedTeam,
+      roster: [
+        ...cappedTeam.roster,
+        {
+          ...fixed.availablePlayers.find(
+            (player) =>
+              player.position === "TE" &&
+              !cappedTeam.roster.some(
+                (rostered) => rostered.playerId === player.playerId,
+              ),
+          )!,
+          draftedByTeamId: user.id,
+        },
+      ],
+    };
+    expect(isFlockFixedPositionEligible(threeTeTeam, "TE", true)).toBe(false);
+    expect(isFlockFixedPositionEligible(cappedTeam, "RB")).toBe(true);
+    expect(isFlockFixedPositionEligible(cappedTeam, "WR")).toBe(true);
+    expect(
+      isExtraordinaryFlockTeUpgrade({
+        fantasyPoints: 250,
+        marginalValue: 35,
+        lineupRole: "upgrade",
+      }),
+    ).toBe(true);
+    expect(
+      isExtraordinaryFlockTeUpgrade({
+        fantasyPoints: 250,
+        marginalValue: 35,
+        lineupRole: "depth",
+      }),
+    ).toBe(false);
+  });
+
+  it("keeps manual selection available even when a position is off the Fixed recommendation list", () => {
+    const initial = createFlockFixedDraft();
+    const qbs = [...initial.availablePlayers]
+      .filter((player) => player.position === "QB")
+      .sort((left, right) => left.adp - right.adp);
+    const withQb = draftFlockFixedPlayer(initial, qbs[0].playerId);
+    const secondQb = qbs.find((player) =>
+      withQb.availablePlayers.some(
+        (available) => available.playerId === player.playerId,
+      ),
+    )!;
+    const manuallySelected = draftFlockFixedPlayer(withQb, secondQb.playerId);
+
+    expect(fixedPickCount(manuallySelected)).toBe(2);
+    expect(
+      manuallySelected.teams
+        .find((team) => team.id === JYNXZI_TEAM_ID)!
+        .roster.filter((player) => player.position === "QB"),
+    ).toHaveLength(2);
+  });
+
   it("deep-copies the source and commits only history before Jynxzi's first decision", () => {
     const before = JSON.stringify(FLOCK_DRAFT);
     const fixed = createFlockFixedDraft();

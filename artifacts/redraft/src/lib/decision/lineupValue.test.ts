@@ -5,7 +5,8 @@ import type { Draft, Player, PlayerSeed, Position } from "@/lib/draft/models";
 import { EMPTY_PROJECTION_STATS } from "@/lib/projections/types";
 import type { PlayerValue } from "@/lib/values/playerValueService";
 import { computePlayerValues } from "@/lib/values/playerValueService";
-import { buildValueEvaluator } from "./decisionScoring";
+import { buildRosterFitScorer, buildValueEvaluator } from "./decisionScoring";
+import { defaultDecisionConfig } from "./decisionConfig";
 
 interface TestPlayer {
   id: string;
@@ -98,6 +99,41 @@ describe("user-conditioned lineup value", () => {
     expect(qb.score).toBe(0);
     expect(rb.marginalValue).toBeGreaterThan(0);
     expect(rb.score).toBeGreaterThan(qb.score);
+  });
+
+  it("guards an empty QB slot with replacement opportunity cost", () => {
+    const { draft, values } = setup(
+      [
+        { id: "rb-1", position: "RB", points: 240 },
+        { id: "rb-2", position: "RB", points: 230 },
+        { id: "wr-1", position: "WR", points: 235 },
+        { id: "wr-2", position: "WR", points: 225 },
+        { id: "te-1", position: "TE", points: 200 },
+      ],
+      [
+        { id: "late-qb", position: "QB", points: 300 },
+        { id: "qb-replacement", position: "QB", points: 295 },
+        { id: "strong-rb", position: "RB", points: 280 },
+        { id: "rb-replacement", position: "RB", points: 175 },
+        { id: "wr-replacement", position: "WR", points: 170 },
+      ],
+    );
+    const valueOf = buildValueEvaluator(draft, draft.teams[0], values);
+    const fitOf = buildRosterFitScorer(draft, draft.teams[0], {
+      ...defaultDecisionConfig,
+      rosterFitOpportunityGuard: 1,
+    });
+    const qbValue = valueOf("late-qb");
+    const rbValue = valueOf("strong-rb");
+    const qbScore =
+      qbValue.score +
+      fitOf(player(draft, "late-qb"), qbValue.score).score * 0.8;
+    const rbScore =
+      rbValue.score +
+      fitOf(player(draft, "strong-rb"), rbValue.score).score * 0.8;
+
+    expect(qbValue.marginalValue).toBeLessThan(rbValue.marginalValue);
+    expect(rbScore).toBeGreaterThan(qbScore);
   });
 
   it("rewards a QB who meaningfully upgrades a weak incumbent", () => {

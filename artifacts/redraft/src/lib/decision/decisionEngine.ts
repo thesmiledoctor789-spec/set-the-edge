@@ -74,6 +74,9 @@ function mergeConfig(config: DecisionConfigInput): DecisionConfig {
       ...(config.weights as Record<string, number> | undefined),
     },
     rosterFitMix: config.rosterFitMix ?? defaultDecisionConfig.rosterFitMix,
+    rosterFitOpportunityGuard:
+      config.rosterFitOpportunityGuard ??
+      defaultDecisionConfig.rosterFitOpportunityGuard,
     marketPressureMix:
       config.marketPressureMix ?? defaultDecisionConfig.marketPressureMix,
     userPreferenceMix:
@@ -114,10 +117,10 @@ export function computeDecisionInputs(
   return {
     players: draft.availablePlayers.map((player) => {
       const pf = forecastById.get(player.playerId);
-      const fit = rosterFitOf(player);
       const demand = opponentDemandOf(player);
       const value = values.get(player.playerId);
       const valueEvaluation = valueOf(player.playerId);
+      const fit = rosterFitOf(player, valueEvaluation.score);
       return {
         playerId: player.playerId,
         name: player.name,

@@ -33,6 +33,10 @@ import type { DecisionEvaluation } from "@/lib/decision/decisionModels";
 import type { PlayerValue } from "@/lib/values/playerValueService";
 import { computePlayerValues } from "@/lib/values/playerValueService";
 import { ArrowLeft } from "lucide-react";
+import {
+  FLOCK_FIXED_DECISION_CONFIG,
+  FLOCK_FIXED_RECOMMENDATION_POLICY,
+} from "@/lib/historical/flockFixedRosterPolicy";
 
 export function VideoDraftRoom({
   draft,
@@ -42,7 +46,10 @@ export function VideoDraftRoom({
   onExit: () => void;
 }) {
   const profile = useDraftProfileForLeague(FLOCK_FIXED_LEAGUE_ID);
-  const recommendationData = useRecommendations(draft, true, profile);
+  const recommendationData = useRecommendations(draft, true, profile, {
+    policy: FLOCK_FIXED_RECOMMENDATION_POLICY,
+    decisionConfig: FLOCK_FIXED_DECISION_CONFIG,
+  });
   const pointOverrides = useMemo(() => {
     const overrides = new Map<string, number>();
     for (const [playerId, preference] of Object.entries(profile.players)) {
@@ -76,7 +83,13 @@ export function VideoDraftRoom({
   const pickCount = fixedPickCount(draft);
 
   const handleDraft = (playerId: string) => {
-    const snapshot = decisionSnapshotForRecommendation(draft, profile, recommendationData, playerId);
+    const snapshot = decisionSnapshotForRecommendation(
+      draft,
+      profile,
+      recommendationData,
+      playerId,
+      FLOCK_FIXED_RECOMMENDATION_POLICY,
+    );
     const nextDraft = draftFlockFixedPlayer(draft, playerId, snapshot);
     patchSavedLeague(FLOCK_FIXED_LEAGUE_ID, { draft: serializeDraft(nextDraft) });
   };
@@ -95,17 +108,17 @@ export function VideoDraftRoom({
   const progress = (pickCount / 15) * 100;
 
   return (
-    <div className="flex flex-col h-[100dvh] overflow-hidden p-4 gap-4 bg-background">
+    <div className="flex min-h-[100dvh] flex-col gap-3 overflow-auto bg-background p-2 sm:gap-4 sm:p-4 xl:h-[100dvh] xl:overflow-hidden">
       {/* TOP BAR */}
-      <header className="flex items-center justify-between gap-5 shrink-0 border border-border/50 rounded-xl bg-background/50 p-4 shadow-sm glass-panel">
-        <div className="flex items-center gap-8">
+      <header className="flex shrink-0 flex-col items-stretch gap-3 rounded-xl border border-border/50 bg-background/50 p-3 shadow-sm glass-panel sm:p-4 xl:flex-row xl:items-center xl:justify-between xl:gap-5">
+        <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:gap-5 2xl:gap-8">
           <Button variant="ghost" size="sm" onClick={onExit} data-testid="video-exit-fixed">
             <ArrowLeft className="mr-2 h-4 w-4" /> Video
           </Button>
-          <div className="bg-primary/10 text-primary font-black tracking-widest px-6 py-3 rounded-lg uppercase text-xl border border-primary/30 animate-pulse drop-shadow-[0_0_15px_rgba(var(--primary),0.3)]">
+          <div className="rounded-lg border border-primary/30 bg-primary/10 px-3 py-2 text-center text-sm font-black uppercase tracking-widest text-primary animate-pulse drop-shadow-[0_0_15px_rgba(var(--primary),0.3)] sm:px-5 sm:py-3 sm:text-lg 2xl:px-6 2xl:text-xl">
             Jynxzi Is On The Clock
           </div>
-          <div className="flex items-center gap-6">
+          <div className="flex flex-wrap items-center justify-between gap-4 sm:justify-start 2xl:gap-6">
             <div className="flex flex-col">
               <span className="text-muted-foreground text-[10px] font-bold uppercase tracking-widest mb-0.5">Current Pick</span>
               <span className="text-3xl font-mono text-foreground font-black leading-none" data-testid="video-current-pick">{pickLabel}</span>
@@ -115,7 +128,7 @@ export function VideoDraftRoom({
               <span className="text-muted-foreground text-[10px] font-bold uppercase tracking-widest mb-0.5">Round</span>
               <span className="text-3xl font-mono text-foreground font-black leading-none">{draft.currentRound}</span>
             </div>
-            <div className="w-44">
+            <div className="min-w-40 flex-1 sm:w-44 sm:flex-none">
               <div className="mb-1 flex justify-between text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
                 <span>Jynxzi</span>
                 <span data-testid="video-pick-progress">{pickCount} / 15</span>
@@ -127,7 +140,7 @@ export function VideoDraftRoom({
           </div>
         </div>
         
-        <div className="flex items-center gap-3">
+        <div className="flex items-center justify-end gap-2 sm:gap-3">
           <Button variant="outline" size="sm" onClick={handleUndo} disabled={pickCount === 0} className="font-bold uppercase tracking-wider text-xs h-10 px-4" data-testid="video-undo-pick">
             <Undo2 className="w-4 h-4 mr-2" /> Undo Last Pick
           </Button>
@@ -153,15 +166,15 @@ export function VideoDraftRoom({
       </header>
 
       {/* MAIN SPLIT */}
-      <div className="flex flex-1 min-h-0 gap-4">
+      <div className="flex min-h-0 flex-col gap-4 xl:flex-1 xl:flex-row">
         {/* LEFT: Recommendation & Roster */}
-        <div className="w-[340px] flex flex-col gap-4 shrink-0 h-full min-h-0">
+        <div className="flex h-auto min-h-0 w-full shrink-0 flex-col gap-4 xl:h-full xl:w-[400px] 2xl:w-[460px]">
           <VideoRecommendation data={recommendationData} onTake={handleDraft} />
           <VideoRoster draft={draft} />
         </div>
 
         {/* MIDDLE: Available Players */}
-        <div className="w-[560px] flex flex-col shrink-0 h-full min-h-0">
+        <div className="flex h-[640px] min-h-0 w-full shrink-0 flex-col xl:h-full xl:w-[460px] 2xl:w-[560px]">
           <AvailablePlayers 
             players={draft.availablePlayers}
             values={values as Map<string, PlayerValue>}
@@ -175,7 +188,7 @@ export function VideoDraftRoom({
             onDraft={handleDraft}
             disabled={false}
              marketLabel="Yahoo ADP"
-             rankLabel="DraftIQu Rank"
+             rankLabel="DraftIQu Overall Rank"
              rankSource="draftiqu"
              showDraftiquValue={true}
              showTier={false}
@@ -183,7 +196,7 @@ export function VideoDraftRoom({
         </div>
 
         {/* RIGHT: Board Grid */}
-        <div className="flex-1 flex flex-col min-w-0 h-full min-h-0">
+        <div className="flex h-[640px] min-h-0 min-w-0 w-full flex-col xl:h-full xl:flex-1">
            <DraftBoardGrid draft={materialized} fill={true} />
         </div>
       </div>

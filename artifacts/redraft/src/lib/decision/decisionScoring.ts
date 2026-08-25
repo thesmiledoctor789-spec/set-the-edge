@@ -399,7 +399,7 @@ export function buildRosterFitScorer(
   draft: Draft,
   userTeam: Team,
   config: DecisionConfig,
-): (player: Player) => RosterFitResult {
+): (player: Player, opportunityScore?: number) => RosterFitResult {
   const needs = assessRoster(
     draft,
     userTeam,
@@ -409,7 +409,7 @@ export function buildRosterFitScorer(
   const mixTotal =
     mix.starter + mix.flex + mix.need + mix.balance + mix.timing || 1;
 
-  return (player) => {
+  return (player, opportunityScore = 1) => {
     const { componentScores } = evaluateCandidate(
       draft,
       userTeam,
@@ -423,7 +423,7 @@ export function buildRosterFitScorer(
     // this pick would be an early backup at a onesie position.
     const timingScore =
       componentScores.qbTimingScore * componentScores.teTimingScore;
-    const score = clamp01(
+    const unguardedScore = clamp01(
       (mix.starter * componentScores.starterScore +
         mix.flex * componentScores.flexScore +
         mix.need * componentScores.needScore +
@@ -431,6 +431,15 @@ export function buildRosterFitScorer(
         mix.timing * timingScore) /
         mixTotal,
     );
+    // An open slot is not valuable by itself: the player must improve on the
+    // replacement the user can still expect to obtain. Fixed/history products
+    // can opt into this guard without changing the default live-draft model.
+    const guardStrength = clamp01(config.rosterFitOpportunityGuard);
+    const opportunityMultiplier =
+      1 -
+      guardStrength +
+      guardStrength * (0.25 + 0.75 * clamp01(opportunityScore));
+    const score = clamp01(unguardedScore * opportunityMultiplier);
     const kind: RosterFitResult["kind"] =
       componentScores.starterScore >= 1
         ? "starter"

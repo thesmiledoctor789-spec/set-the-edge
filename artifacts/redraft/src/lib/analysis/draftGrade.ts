@@ -15,6 +15,10 @@ import type { League } from "@/lib/league";
 import type { Draft, DraftPick, Player, Team } from "@/lib/draft/models";
 import { isPlaceholderPlayerId } from "@/lib/draft/engine";
 import { calculateFantasyPoints } from "@/lib/scoring/fantasyPoints";
+import {
+  computeMarketTimingAudit,
+  type MarketTimingAudit,
+} from "./marketTiming";
 
 export interface GradeComponent {
   key: "lineup" | "value" | "construction";
@@ -45,6 +49,8 @@ export interface DraftGrade {
   marketPickCount: number;
   /** Eligible user picks excluded because the pinned provider had no ADP. */
   marketMissingPickCount: number;
+  /** Complete pick-level evidence behind the Market Timing component. */
+  marketTimingAudit: MarketTimingAudit;
   bestPick: PickNote | null;
   biggestReach: PickNote | null;
 }
@@ -206,40 +212,20 @@ export function computeDraftGrade(draft: Draft): DraftGrade | null {
   const lineupScore = 0.35 + 0.65 * pct; // floor: even last place drafted a team
 
   // ── Draft value vs ADP ───────────────────────────────────────────────────
-  const eligibleUserPicks = draft.draftHistory.filter(
-    (p) =>
-      p.teamId === user.id &&
-      !p.isKeeper &&
-      !isPlaceholderPlayerId(p.player.playerId),
+  const marketTimingAudit = computeMarketTimingAudit(draft, user.id);
+  const notes: PickNote[] = marketTimingAudit.entries.flatMap((entry) =>
+    entry.marketAdp === null || entry.adpDelta === null
+      ? []
+      : [{
+          pick: entry.pick,
+          marketAdp: entry.marketAdp,
+          adpDelta: entry.adpDelta,
+        }],
   );
-  const notes: PickNote[] = eligibleUserPicks.flatMap((pick) => {
-    // Once a draft pins a market provider, only the captured pick-time value
-    // counts. Legacy drafts without source metadata may use player.adp.
-    const marketAdp = draft.marketContext
-      ? pick.marketAdp
-      : (pick.marketAdp ?? pick.player.adp);
-    // The Flock Yahoo pool places uncovered players at the end with sentinel
-    // ADP 999 for simulation legality; never present that as Yahoo evidence.
-    if (
-      !Number.isFinite(marketAdp) ||
-      (draft.marketContext?.adp.providerId === "yahoo" && marketAdp! >= 999)
-    ) {
-      return [];
-    }
-    return [{
-      pick,
-      marketAdp: marketAdp!,
-      adpDelta: pick.overallPick - marketAdp!,
-    }];
-  });
-  const missingMarketPicks = eligibleUserPicks.length - notes.length;
-  // Average delta in picks, dampened for early rounds where ADP is tight.
-  const avgDelta =
-    notes.length > 0
-      ? notes.reduce((s, x) => s + x.adpDelta / Math.sqrt(x.pick.round), 0) / notes.length
-      : 0;
-  // Map avg weighted delta to 0..1: -8 (heavy reaching) → 0, +8 (lots of value) → 1.
-  const valueScore = Math.max(0, Math.min(1, 0.5 + avgDelta / 16));
+  const missingMarketPicks = marketTimingAudit.missingPickCount;
+  const eligibleUserPickCount =
+    marketTimingAudit.coveredPickCount + marketTimingAudit.missingPickCount;
+  const avgDelta = marketTimingAudit.averageWeightedDelta;
 
   const sorted = [...notes].sort((a, b) => b.adpDelta - a.adpDelta);
   const bestPick = sorted[0] && sorted[0].adpDelta > 2 ? sorted[0] : null;
@@ -262,7 +248,7 @@ export function computeDraftGrade(draft: Draft): DraftGrade | null {
     {
       key: "value",
       label: "Market timing",
-      score: Math.round(valueScore * 30),
+      score: marketTimingAudit.score,
       max: 30,
       detail:
         notes.length === 0
@@ -273,7 +259,7 @@ export function computeDraftGrade(draft: Draft): DraftGrade | null {
                 ? "Several picks came before draft-market ADP; advisor context is shown below when captured."
                 : "Your picks tracked the draft market closely."} ${
               missingMarketPicks > 0
-                ? `${notes.length}/${eligibleUserPicks.length} picks had ${draft.marketContext?.adp.providerLabel ?? "market"} ADP; ${missingMarketPicks} uncovered ${missingMarketPicks === 1 ? "pick was" : "picks were"} excluded.`
+                ? `${notes.length}/${eligibleUserPickCount} picks had ${draft.marketContext?.adp.providerLabel ?? "market"} ADP; ${missingMarketPicks} uncovered ${missingMarketPicks === 1 ? "pick was" : "picks were"} excluded.`
                 : `All ${notes.length} eligible picks had ${draft.marketContext?.adp.providerLabel ?? "market"} ADP.`
             }`,
     },
@@ -302,6 +288,7 @@ export function computeDraftGrade(draft: Draft): DraftGrade | null {
       : "draft market",
     marketPickCount: notes.length,
     marketMissingPickCount: missingMarketPicks,
+    marketTimingAudit,
     bestPick,
     biggestReach,
   };
