@@ -191,6 +191,12 @@ async function goToProviderGrid() {
   fireEvent.click(await screen.findByTestId("new-league"));
 }
 
+/** A fresh install still contains the built-in Flock historical fixture, so
+ *  tests that are not opening a user-saved league enter New League directly. */
+async function goFromLibraryToProviderGrid() {
+  fireEvent.click(await screen.findByTestId("new-league"));
+}
+
 beforeEach(() => {
   cleanup();
   vi.spyOn(window, "confirm").mockReturnValue(true);
@@ -272,7 +278,7 @@ describe("mock flows never touch the League Library", () => {
 describe("mock drafts land in the Draft Archive", () => {
   it("abandoning a mock with picks archives it exactly once", async () => {
     render(<App />);
-    // Empty library: the provider grid is the landing screen.
+    await goFromLibraryToProviderGrid();
     fireEvent.click(await screen.findByRole("button", { name: "Mock Draft" }));
     fireEvent.click(await screen.findByTestId("mock-start"));
     fireEvent.click(await screen.findByText("Enter Draft Room"));
@@ -291,7 +297,7 @@ describe("mock drafts land in the Draft Archive", () => {
 
   it("completing a mock then exiting archives exactly one entry", async () => {
     render(<App />);
-    // Empty library: the provider grid is the landing screen.
+    await goFromLibraryToProviderGrid();
     fireEvent.click(await screen.findByRole("button", { name: "Mock Draft" }));
     fireEvent.click(await screen.findByTestId("mock-start"));
     fireEvent.click(await screen.findByText("Enter Draft Room"));
@@ -313,7 +319,7 @@ describe("mock drafts land in the Draft Archive", () => {
 
   it("abandoning a mock with no picks archives nothing", async () => {
     render(<App />);
-    // Empty library: the provider grid is the landing screen.
+    await goFromLibraryToProviderGrid();
     fireEvent.click(await screen.findByRole("button", { name: "Mock Draft" }));
     fireEvent.click(await screen.findByTestId("mock-start"));
     fireEvent.click(await screen.findByText("Enter Draft Room"));

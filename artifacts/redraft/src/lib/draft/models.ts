@@ -42,6 +42,12 @@ export interface DraftMarketContext {
   projections: DraftMarketDatasetSnapshot;
 }
 
+export interface DraftSourceMetadata {
+  kind: "historical-import";
+  provider: "yahoo";
+  label: string;
+}
+
 /**
  * Decision-engine evidence captured when the user makes a pick. It lets the
  * completed report distinguish market timing from an advisor-backed choice
@@ -99,6 +105,8 @@ export interface Draft {
   leagueSettings: League;
   /** Resolved sources pinned when the draft began (absent on legacy drafts). */
   marketContext?: DraftMarketContext;
+  /** Optional provenance for a checked-in historical draft snapshot. */
+  source?: DraftSourceMetadata;
   /** 1-based current round. */
   currentRound: number;
   /** 1-based pick within the current round. */

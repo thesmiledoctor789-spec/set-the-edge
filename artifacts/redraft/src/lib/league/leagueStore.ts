@@ -19,8 +19,19 @@
 import { useSyncExternalStore } from "react";
 import { leagueFormSchema, type League } from "@/lib/league";
 import { createLocalStore } from "@/lib/storage/localStore";
-import { deserializeDraft, type SerializedDraft } from "@/lib/draft/serialization";
+import {
+  deserializeDraft,
+  serializeDraft,
+  type SerializedDraft,
+} from "@/lib/draft/serialization";
 import type { MarketSelection } from "@/lib/market/marketModels";
+import {
+  FLOCK_DRAFT,
+  FLOCK_IMPORT_TIMESTAMP,
+  FLOCK_LEAGUE,
+  FLOCK_LEAGUE_ID,
+  FLOCK_TEAM_NAMES,
+} from "@/lib/historical/flockLeague";
 
 // Bump to v2. The old v1 key stays readable via one-time migration.
 const LEAGUES_KEY = "draftiqu.leagues.v2";
@@ -242,12 +253,43 @@ const activeLeagueStore = createLocalStore<{ id: string | null }>(
   (loaded) => ({ id: typeof loaded.id === "string" ? loaded.id : null }),
 );
 
+const BUILT_IN_FLOCK_LEAGUE: SavedLeague = {
+  id: FLOCK_LEAGUE_ID,
+  league: FLOCK_LEAGUE,
+  createdAt: FLOCK_IMPORT_TIMESTAMP,
+  updatedAt: FLOCK_IMPORT_TIMESTAMP,
+  draftSetup: {
+    teamNames: Array.from(
+      { length: FLOCK_LEAGUE.size },
+      (_, index) => FLOCK_TEAM_NAMES[index + 1],
+    ),
+    userSlot: 5,
+    keepers: [],
+    tradedPicks: [],
+  },
+  draft: serializeDraft(FLOCK_DRAFT),
+};
+
+let cachedLibraryState: LeagueLibrary | null = null;
+let cachedLeaguesWithBuiltIn: SavedLeague[] = [];
+
+function leaguesWithBuiltIn(): SavedLeague[] {
+  const state = leaguesStore.read();
+  if (state === cachedLibraryState) return cachedLeaguesWithBuiltIn;
+  cachedLibraryState = state;
+  cachedLeaguesWithBuiltIn = [
+    BUILT_IN_FLOCK_LEAGUE,
+    ...state.leagues.filter((saved) => saved.id !== FLOCK_LEAGUE_ID),
+  ];
+  return cachedLeaguesWithBuiltIn;
+}
+
 export function listSavedLeagues(): SavedLeague[] {
   return leaguesStore.read().leagues;
 }
 
 export function getSavedLeague(id: string): SavedLeague | null {
-  return leaguesStore.read().leagues.find((l) => l.id === id) ?? null;
+  return leaguesWithBuiltIn().find((l) => l.id === id) ?? null;
 }
 
 /** Save a new league and make it active. Returns its id. Optional snapshot
@@ -273,6 +315,7 @@ export function saveLeague(
 }
 
 export function updateSavedLeague(id: string, league: League): void {
+  if (id === FLOCK_LEAGUE_ID) return;
   const lib = leaguesStore.read();
   leaguesStore.write({
     ...lib,
@@ -293,6 +336,7 @@ export function patchSavedLeague(
     >
   >,
 ): void {
+  if (id === FLOCK_LEAGUE_ID) return;
   const lib = leaguesStore.read();
   if (!lib.leagues.some((l) => l.id === id)) return;
   leaguesStore.write({
@@ -306,6 +350,7 @@ export function patchSavedLeague(
 }
 
 export function deleteSavedLeague(id: string): void {
+  if (id === FLOCK_LEAGUE_ID) return;
   const lib = leaguesStore.read();
   leaguesStore.write({
     ...lib,
@@ -335,10 +380,7 @@ export function subscribeActiveLeague(listener: () => void): () => void {
 }
 
 export function useSavedLeagues(): SavedLeague[] {
-  return useSyncExternalStore(
-    leaguesStore.subscribe,
-    () => leaguesStore.read().leagues,
-  );
+  return useSyncExternalStore(leaguesStore.subscribe, leaguesWithBuiltIn);
 }
 
 export function useActiveLeagueId(): string | null {

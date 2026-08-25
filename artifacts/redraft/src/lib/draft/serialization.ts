@@ -13,6 +13,7 @@ import type {
   Draft,
   DraftDirection,
   DraftMarketContext,
+  DraftSourceMetadata,
   DraftPick,
   PendingKeeper,
   PickDecisionSnapshot,
@@ -84,6 +85,16 @@ function isMarketContext(value: unknown): value is DraftMarketContext {
     typeof value.resolverVersion === "string" &&
     isMarketDatasetSnapshot(value.adp) &&
     isMarketDatasetSnapshot(value.projections)
+  );
+}
+
+function isDraftSource(value: unknown): value is DraftSourceMetadata {
+  return (
+    isRecord(value) &&
+    value.kind === "historical-import" &&
+    value.provider === "yahoo" &&
+    typeof value.label === "string" &&
+    value.label.length > 0
   );
 }
 
@@ -173,6 +184,7 @@ export function deserializeDraft(value: unknown): Draft | null {
     ...(isMarketContext(value.marketContext)
       ? { marketContext: value.marketContext }
       : {}),
+    ...(isDraftSource(value.source) ? { source: value.source } : {}),
     currentRound:
       typeof value.currentRound === "number" ? value.currentRound : 1,
     currentPick: typeof value.currentPick === "number" ? value.currentPick : 1,

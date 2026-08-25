@@ -268,7 +268,13 @@ function App() {
 
   /** Archive the given draft (once) into the Draft Archive. */
   const archiveCurrentDraft = (d: Draft | null, source: DraftArchiveSource) => {
-    if (!d || d.draftHistory.length === 0 || draftArchivedRef.current) return;
+    if (
+      !d ||
+      d.source?.kind === "historical-import" ||
+      d.draftHistory.length === 0 ||
+      draftArchivedRef.current
+    )
+      return;
     draftArchivedRef.current = true;
     archiveDraft({ draft: d, source });
   };
@@ -529,7 +535,11 @@ function App() {
   // Fire draft_completed once when the draft finishes.
   const draftCompleteReportedRef = useRef(false);
   useEffect(() => {
-    if (draft?.draftComplete && !draftCompleteReportedRef.current) {
+    if (
+      draft?.draftComplete &&
+      draft.source?.kind !== "historical-import" &&
+      !draftCompleteReportedRef.current
+    ) {
       draftCompleteReportedRef.current = true;
       track(AnalyticsEvents.guestDraftCompleted, { tool: "redraft" });
       // Auto-archive on completion (duplicate snapshots are rejected by the
@@ -719,6 +729,10 @@ function App() {
               size="sm"
               data-testid="exit-draft"
               onClick={() => {
+                if (draft.source?.kind === "historical-import") {
+                  handleReset();
+                  return;
+                }
                 const hasPicks = draft.draftHistory.length > 0;
                 const message = hasPicks
                   ? "Exit the draft? Your picks will be saved to the Draft Archive."
@@ -735,7 +749,11 @@ function App() {
               className="text-muted-foreground hover:text-foreground"
             >
               <ArrowLeft className="h-4 w-4 mr-2" />
-              <span className="hidden sm:inline">Exit Draft</span>
+              <span className="hidden sm:inline">
+                {draft.source?.kind === "historical-import"
+                  ? "Back to Library"
+                  : "Exit Draft"}
+              </span>
             </Button>
           </div>
         </header>

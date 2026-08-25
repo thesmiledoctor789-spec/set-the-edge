@@ -15,6 +15,7 @@ import { PlayerDetailPanel } from "./PlayerDetailPanel";
 import { ComparePlayersDialog } from "./ComparePlayersDialog";
 import { DraftQueue } from "./DraftQueue";
 import { DraftGradeCard } from "./DraftGradeCard";
+import { HistoricalRosterLab } from "./HistoricalRosterLab";
 import { RoomSettingsMenu } from "./RoomSettingsMenu";
 import { QuickPickPanel } from "./QuickPickPanel";
 import {
@@ -219,7 +220,17 @@ export function DraftBoard({
             <span className="text-xs text-muted-foreground uppercase tracking-wider font-bold">Status</span>
             <div className="flex items-center gap-2">
               {draft.draftComplete ? (
-                <Badge variant="success" className="text-sm px-2 py-0.5"><Trophy className="w-3 h-3 mr-1"/> Draft Complete</Badge>
+                <>
+                  <Badge variant="success" className="text-sm px-2 py-0.5"><Trophy className="w-3 h-3 mr-1"/> Draft Complete</Badge>
+                  {draft.source?.kind === "historical-import" && (
+                    <Badge
+                      className="border border-primary/30 bg-primary/10 text-[10px] uppercase tracking-wider text-primary"
+                      data-testid="historical-draft-badge"
+                    >
+                      {draft.source.label}
+                    </Badge>
+                  )}
+                </>
               ) : (
                 <span className="text-xl font-display font-extrabold text-foreground flex items-center gap-2">
                   <Clock className={`w-5 h-5 ${isUserTurn ? "text-primary animate-pulse" : "text-muted-foreground"}`} />
@@ -307,7 +318,10 @@ export function DraftBoard({
             size="sm"
             data-testid="undo-last-pick"
             onClick={onUndoPick}
-            disabled={draft.draftHistory.length === 0}
+            disabled={
+              draft.draftHistory.length === 0 ||
+              draft.source?.kind === "historical-import"
+            }
             className="font-bold border-border/50 hover:bg-secondary"
           >
             <Undo2 className="w-4 h-4 mr-2" />
@@ -319,6 +333,9 @@ export function DraftBoard({
 
       {/* Post-draft report card */}
       {draft.draftComplete && <DraftGradeCard draft={draft} />}
+      {draft.source?.kind === "historical-import" && (
+        <HistoricalRosterLab draft={draft} />
+      )}
 
       {/* Recommendation Panel (above Available Players) */}
       {!draft.draftComplete && (

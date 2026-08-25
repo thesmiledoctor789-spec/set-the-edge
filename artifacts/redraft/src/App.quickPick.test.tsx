@@ -67,7 +67,9 @@ describe("Quick Pick mutates real draft state", () => {
   it("records an opponent pick: player removed from availability + clock advances", async () => {
     render(<App />);
 
-    // Empty library → provider grid is the landing screen. Start a Mock Draft.
+    // The built-in Flock historical league keeps the library non-empty, so
+    // intentionally switch to New League before starting a mock.
+    fireEvent.click(await screen.findByTestId("new-league"));
     fireEvent.click(await screen.findByRole("button", { name: /Mock Draft/i }));
     fireEvent.click(await screen.findByTestId("mock-start"));
     fireEvent.click(await screen.findByText("Enter Draft Room"));
