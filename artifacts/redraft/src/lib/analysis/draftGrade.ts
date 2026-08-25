@@ -41,6 +41,10 @@ export interface DraftGrade {
   teamCount: number;
   /** Human-readable source pinned when the draft began. */
   marketLabel: string;
+  /** User picks with an explicit ADP from the pinned market provider. */
+  marketPickCount: number;
+  /** Eligible user picks excluded because the pinned provider had no ADP. */
+  marketMissingPickCount: number;
   bestPick: PickNote | null;
   biggestReach: PickNote | null;
 }
@@ -202,18 +206,33 @@ export function computeDraftGrade(draft: Draft): DraftGrade | null {
   const lineupScore = 0.35 + 0.65 * pct; // floor: even last place drafted a team
 
   // ── Draft value vs ADP ───────────────────────────────────────────────────
-  const userPicks = draft.draftHistory.filter(
+  const eligibleUserPicks = draft.draftHistory.filter(
     (p) =>
       p.teamId === user.id &&
       !p.isKeeper &&
-      !isPlaceholderPlayerId(p.player.playerId) &&
-      Number.isFinite(p.player.adp),
+      !isPlaceholderPlayerId(p.player.playerId),
   );
-  const notes: PickNote[] = userPicks.map((pick) => ({
-    pick,
-    marketAdp: pick.marketAdp ?? pick.player.adp,
-    adpDelta: pick.overallPick - (pick.marketAdp ?? pick.player.adp),
-  }));
+  const notes: PickNote[] = eligibleUserPicks.flatMap((pick) => {
+    // Once a draft pins a market provider, only the captured pick-time value
+    // counts. Legacy drafts without source metadata may use player.adp.
+    const marketAdp = draft.marketContext
+      ? pick.marketAdp
+      : (pick.marketAdp ?? pick.player.adp);
+    // The Flock Yahoo pool places uncovered players at the end with sentinel
+    // ADP 999 for simulation legality; never present that as Yahoo evidence.
+    if (
+      !Number.isFinite(marketAdp) ||
+      (draft.marketContext?.adp.providerId === "yahoo" && marketAdp! >= 999)
+    ) {
+      return [];
+    }
+    return [{
+      pick,
+      marketAdp: marketAdp!,
+      adpDelta: pick.overallPick - marketAdp!,
+    }];
+  });
+  const missingMarketPicks = eligibleUserPicks.length - notes.length;
   // Average delta in picks, dampened for early rounds where ADP is tight.
   const avgDelta =
     notes.length > 0
@@ -246,11 +265,17 @@ export function computeDraftGrade(draft: Draft): DraftGrade | null {
       score: Math.round(valueScore * 30),
       max: 30,
       detail:
-        avgDelta >= 1
-          ? "You consistently selected players after their draft-market ADP."
-          : avgDelta <= -1
-            ? "Several picks came before draft-market ADP; advisor context is shown below when captured."
-            : "Your picks tracked the draft market closely.",
+        notes.length === 0
+          ? `No ${draft.marketContext?.adp.providerLabel ?? "market"} ADP values were available; Market Timing is neutral.`
+          : `${avgDelta >= 1
+              ? "You consistently selected players after their draft-market ADP."
+              : avgDelta <= -1
+                ? "Several picks came before draft-market ADP; advisor context is shown below when captured."
+                : "Your picks tracked the draft market closely."} ${
+              missingMarketPicks > 0
+                ? `${notes.length}/${eligibleUserPicks.length} picks had ${draft.marketContext?.adp.providerLabel ?? "market"} ADP; ${missingMarketPicks} uncovered ${missingMarketPicks === 1 ? "pick was" : "picks were"} excluded.`
+                : `All ${notes.length} eligible picks had ${draft.marketContext?.adp.providerLabel ?? "market"} ADP.`
+            }`,
     },
     {
       key: "construction",
@@ -275,6 +300,8 @@ export function computeDraftGrade(draft: Draft): DraftGrade | null {
     marketLabel: draft.marketContext?.adp.providerLabel
       ? `${draft.marketContext.adp.providerLabel} market`
       : "draft market",
+    marketPickCount: notes.length,
+    marketMissingPickCount: missingMarketPicks,
     bestPick,
     biggestReach,
   };

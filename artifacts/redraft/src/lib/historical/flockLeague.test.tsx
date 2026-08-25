@@ -5,6 +5,7 @@ import {
   FLOCK_DRAFT,
   FLOCK_DRAFT_PICKS,
   FLOCK_LEAGUE_ID,
+  FLOCK_YAHOO_ADP_REPORT,
   validateFlockFixture,
 } from "./flockLeague";
 import { HistoricalRosterLab } from "@/components/draft/HistoricalRosterLab";
@@ -19,6 +20,8 @@ import {
   updateSavedLeague,
 } from "@/lib/league/leagueStore";
 import { deserializeDraft, serializeDraft } from "@/lib/draft/serialization";
+import { rosterSpotsPerTeam } from "@/lib/draft/models";
+import { computeDraftGrade } from "@/lib/analysis/draftGrade";
 
 afterEach(() => {
   cleanup();
@@ -87,6 +90,41 @@ describe("Flock League historical fixture", () => {
       provider: "yahoo",
       label: "Historical Draft · Imported from Yahoo screenshot",
     });
+    expect(FLOCK_DRAFT.leagueSettings).toMatchObject({
+      flexSlots: 1,
+      kSlots: 1,
+      defSlots: 1,
+      benchSpots: 6,
+    });
+    expect(rosterSpotsPerTeam(FLOCK_DRAFT.leagueSettings)).toBe(15);
+    expect(FLOCK_DRAFT.marketContext?.adp).toMatchObject({
+      providerId: "yahoo",
+      providerLabel: "Yahoo",
+      format: "Full PPR",
+    });
+    expect(
+      FLOCK_DRAFT.draftHistory.find(
+        (pick) => pick.player.name === "Garrett Wilson",
+      )?.marketAdp,
+    ).toBe(49);
+    expect(
+      FLOCK_DRAFT.draftHistory.find(
+        (pick) => pick.player.name === "Drake Maye",
+      )?.marketAdp,
+    ).toBe(46);
+    expect(
+      FLOCK_DRAFT.draftHistory.find(
+        (pick) => pick.player.name === "Broncos D/ST",
+      )?.marketAdp,
+    ).toBe(101);
+    expect(
+      FLOCK_DRAFT.draftHistory.find(
+        (pick) => pick.player.name === "Rams D/ST",
+      )?.marketAdp,
+    ).toBe(87);
+    expect(FLOCK_YAHOO_ADP_REPORT.rowCount).toBe(382);
+    expect(FLOCK_YAHOO_ADP_REPORT.matchedCount).toBeGreaterThan(190);
+    expect(FLOCK_YAHOO_ADP_REPORT.unmatchedPlayers.length).toBeGreaterThan(0);
 
     const jynxzi = FLOCK_DRAFT.teams.find((team) => team.isUserTeam);
     expect(jynxzi?.draftSlot).toBe(5);
@@ -114,6 +152,9 @@ describe("Flock League historical fixture", () => {
     expect(deserializeDraft(serializeDraft(FLOCK_DRAFT))?.source).toEqual(
       FLOCK_DRAFT.source,
     );
+    const grade = computeDraftGrade(FLOCK_DRAFT)!;
+    expect(grade.marketLabel).toBe("Yahoo market");
+    expect(grade.marketPickCount + grade.marketMissingPickCount).toBe(15);
   });
 
   it("survives user library state and rejects built-in mutation or deletion", () => {

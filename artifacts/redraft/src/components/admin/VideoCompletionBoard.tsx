@@ -48,7 +48,7 @@ export function VideoCompletionBoard({
   };
 
   return (
-    <div className="min-h-[100dvh] bg-background p-8 flex flex-col gap-10 overflow-auto selection:bg-primary/30">
+    <div className="min-h-[100dvh] bg-background p-4 sm:p-8 flex flex-col gap-8 sm:gap-10 overflow-auto selection:bg-primary/30">
       <header className="relative text-center space-y-3">
         <Button variant="ghost" size="sm" onClick={onExit} className="absolute left-0 top-0" data-testid="video-complete-exit">
           <ArrowLeft className="mr-2 h-4 w-4" /> Video
@@ -56,31 +56,34 @@ export function VideoCompletionBoard({
         <p className="text-xs font-bold uppercase tracking-[0.22em] text-primary">
           Flock League — Fixed
         </p>
-        <h1 className="text-5xl font-display font-extrabold uppercase tracking-tight text-foreground" data-testid="video-complete-title">Jynxzi&apos;s Redraft Is Complete</h1>
-        <p className="text-xl text-muted-foreground font-medium">Original Flock League vs. Fixed</p>
+        <h1 className="text-3xl sm:text-5xl font-display font-extrabold uppercase tracking-tight text-foreground" data-testid="video-complete-title">Jynxzi&apos;s Redraft Is Complete</h1>
+        <p className="text-base sm:text-xl text-muted-foreground font-medium">Original Flock League vs. Fixed</p>
       </header>
 
-      <div className="grid grid-cols-2 gap-12 max-w-[1400px] mx-auto w-full">
+      <div className="grid grid-cols-1 lg:grid-cols-2 items-stretch gap-6 xl:gap-12 max-w-[1400px] mx-auto w-full">
         {/* ORIGINAL */}
-        <div className="flex flex-col gap-6">
-          <div className="text-center bg-secondary/20 border border-border/50 rounded-2xl p-8 glass-panel relative overflow-hidden">
+        <div className="grid h-full grid-rows-[auto_auto_auto] gap-6">
+          <div className="min-h-[310px] text-center bg-secondary/20 border border-border/50 rounded-2xl p-8 glass-panel relative overflow-hidden flex flex-col justify-center" data-testid="video-grade-summary-original">
             <h2 className="text-xl font-bold uppercase tracking-widest text-muted-foreground mb-4">Original Draft</h2>
             <div className="text-8xl font-black font-mono text-foreground opacity-40 leading-none">{originalGrade?.letter || "N/A"}</div>
             <div className="text-4xl font-mono mt-6 text-foreground font-bold leading-none">{originalPoints.toFixed(1)} <span className="text-xl text-muted-foreground uppercase tracking-widest">pts</span></div>
+            <p className="mt-4 text-xs font-bold uppercase tracking-widest text-muted-foreground">
+              Original Yahoo market baseline
+            </p>
           </div>
           {originalGrade && <GradeBreakdown grade={originalGrade} />}
           <PositionGrades draft={FLOCK_DRAFT} team={originalTeam} />
         </div>
 
         {/* FIXED */}
-        <div className="flex flex-col gap-6">
-          <div className="text-center bg-primary/5 border-2 border-primary/40 rounded-2xl p-8 glass-panel relative overflow-hidden shadow-[0_0_40px_rgba(var(--primary),0.1)]">
+        <div className="grid h-full grid-rows-[auto_auto_auto] gap-6">
+          <div className="min-h-[310px] text-center bg-primary/5 border-2 border-primary/40 rounded-2xl p-8 glass-panel relative overflow-hidden shadow-[0_0_40px_rgba(var(--primary),0.1)] flex flex-col justify-center" data-testid="video-grade-summary-fixed">
             <div className="absolute inset-0 bg-gradient-to-br from-primary/10 to-transparent pointer-events-none" />
             <h2 className="text-xl font-bold uppercase tracking-widest text-primary mb-4 relative z-10 flex items-center justify-center gap-2">
               <div className="w-2 h-2 rounded-full bg-primary animate-pulse" />
               Fixed Draft
             </h2>
-            <div className="text-9xl font-black font-mono text-primary drop-shadow-[0_0_15px_rgba(var(--primary),0.5)] relative z-10 leading-none">{fixedGrade?.letter || "N/A"}</div>
+            <div className="text-8xl font-black font-mono text-primary drop-shadow-[0_0_15px_rgba(var(--primary),0.5)] relative z-10 leading-none">{fixedGrade?.letter || "N/A"}</div>
             <div className="text-4xl font-mono mt-6 text-foreground font-bold flex items-center justify-center gap-4 relative z-10 leading-none">
               {fixedPoints.toFixed(1)} <span className="text-xl text-muted-foreground uppercase tracking-widest">pts</span>
               <span className={`text-xl px-4 py-1.5 rounded-full font-black tracking-wider ${ptsDelta >= 0 ? "bg-primary/20 text-primary border border-primary/30" : "bg-destructive/20 text-destructive border border-destructive/30"}`} data-testid="video-points-delta">
@@ -155,6 +158,14 @@ function GradeBreakdown({ grade }: { grade: NonNullable<ReturnType<typeof comput
       <div className="bg-secondary/30 border border-border/50 px-5 py-4 rounded-xl flex justify-between items-center glass-panel">
          <span className="text-muted-foreground font-bold uppercase text-[10px] tracking-widest">League Rank</span>
          <span className="text-foreground font-mono font-bold text-base">#{grade.lineupRank} of {grade.teamCount}</span>
+      </div>
+      <div className="bg-secondary/30 border border-border/50 px-5 py-4 rounded-xl flex justify-between items-center gap-4 glass-panel">
+         <span className="min-w-0 break-words text-muted-foreground font-bold uppercase text-[10px] tracking-widest">
+           {grade.marketLabel} coverage
+         </span>
+         <span className="shrink-0 text-foreground font-mono font-bold text-base">
+           {grade.marketPickCount}/{grade.marketPickCount + grade.marketMissingPickCount}
+         </span>
       </div>
     </div>
   )
@@ -234,8 +245,9 @@ function RosterComparison({
   const fixedSlots = assignRosterSlots(fixed.roster, league);
   const count = Math.max(originalSlots.length, fixedSlots.length);
   return (
-    <section className="mx-auto w-full max-w-[1400px] overflow-hidden rounded-2xl border border-border/60 bg-card" data-testid="video-roster-comparison">
-      <div className="grid grid-cols-[88px_1fr_1fr] border-b border-border/60 bg-secondary/20 px-5 py-3 text-xs font-bold uppercase tracking-[0.18em] text-muted-foreground">
+    <section className="mx-auto w-full max-w-[1400px] overflow-x-auto rounded-2xl border border-border/60 bg-card" data-testid="video-roster-comparison">
+      <div className="min-w-[720px]">
+      <div className="grid grid-cols-[88px_minmax(0,1fr)_minmax(0,1fr)] border-b border-border/60 bg-secondary/20 px-5 py-3 text-xs font-bold uppercase tracking-[0.18em] text-muted-foreground">
         <span>Position</span>
         <span>Original Flock League</span>
         <span>Fixed</span>
@@ -244,7 +256,7 @@ function RosterComparison({
         const originalSlot = originalSlots[index];
         const fixedSlot = fixedSlots[index];
         return (
-          <div key={index} className="grid grid-cols-[88px_1fr_1fr] items-center border-b border-border/30 px-5 py-3 last:border-0" data-testid={`video-comparison-row-${index}`}>
+          <div key={index} className="grid grid-cols-[88px_minmax(0,1fr)_minmax(0,1fr)] items-center border-b border-border/30 px-5 py-3 last:border-0" data-testid={`video-comparison-row-${index}`}>
             <span className="text-xs font-black uppercase tracking-wider text-muted-foreground">
               {fixedSlot?.label ?? originalSlot?.label ?? "BN"}
             </span>
@@ -253,6 +265,7 @@ function RosterComparison({
           </div>
         );
       })}
+      </div>
     </section>
   );
 }
@@ -266,7 +279,7 @@ function PlayerCell({
 }) {
   if (!player) return <span className="text-sm text-muted-foreground">Empty</span>;
   return (
-    <span className={`text-sm font-bold ${highlight ? "text-primary" : "text-foreground"}`}>
+    <span className={`min-w-0 break-words pr-3 text-sm font-bold ${highlight ? "text-primary" : "text-foreground"}`}>
       {player.name}
       <span className="ml-2 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
         {player.position} · {player.nflTeam}

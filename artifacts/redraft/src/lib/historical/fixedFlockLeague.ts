@@ -9,7 +9,12 @@ import type {
   Player,
   PlayerSeed,
 } from "@/lib/draft/models";
-import { simulateNextPick } from "@/lib/simulation/simulationEngine";
+import {
+  assessRoster,
+  evaluateCandidate,
+  fillsStarter,
+} from "@/lib/simulation/marketBehaviorEngine";
+import { computePlayerValues } from "@/lib/values/playerValueService";
 import {
   FLOCK_DRAFT,
   FLOCK_LEAGUE,
@@ -128,18 +133,161 @@ function originalPlayerIdForCurrentPick(draft: Draft): string {
   return original.player.playerId;
 }
 
-function opponentPlayerId(draft: Draft): string {
-  const originalPlayerId = originalPlayerIdForCurrentPick(draft);
-  if (
-    draft.availablePlayers.some(
-      (player) => player.playerId === originalPlayerId,
-    )
-  ) {
-    return originalPlayerId;
+function countRosterPositions(team: Draft["teams"][number]): Record<string, number> {
+  const counts: Record<string, number> = {};
+  for (const player of team.roster) {
+    const position = player.position.toUpperCase();
+    counts[position] = (counts[position] ?? 0) + 1;
   }
-  return simulateNextPick(draft, {
-    rng: deterministicTimelineRng(draft),
-  }).playerId;
+  return counts;
+}
+
+function opponentPlayerId(draft: Draft): string {
+  if (draft.draftComplete || !draft.currentTeamOnClock) {
+    throw new Error("Cannot score a completed Flock timeline.");
+  }
+  const team = draft.teams.find(
+    (candidate) => candidate.id === draft.currentTeamOnClock,
+  );
+  if (!team) throw new Error("Flock timeline team on the clock was not found.");
+
+  const rng = deterministicTimelineRng(draft);
+  const needs = assessRoster(draft, team, 3);
+  const positionCounts = countRosterPositions(team);
+  const values = computePlayerValues(
+    [...draft.availablePlayers, ...team.roster],
+    draft.leagueSettings,
+    new Map(),
+  );
+  const marketOrder = [...draft.availablePlayers].sort(
+    (left, right) =>
+      left.adp - right.adp || left.playerId.localeCompare(right.playerId),
+  );
+  const marketRank = new Map(
+    marketOrder.map((player, index) => [player.playerId, index]),
+  );
+  const fantasyPoints = draft.availablePlayers.map(
+    (player) => values.get(player.playerId)?.fantasyPoints ?? 0,
+  );
+  const maxPoints = Math.max(...fantasyPoints);
+  const minPoints = Math.min(...fantasyPoints);
+  const pointSpan = Math.max(1, maxPoints - minPoints);
+  const teamsNeedingPosition = new Map<string, number>();
+  for (const candidateTeam of draft.teams) {
+    const candidateNeeds = assessRoster(draft, candidateTeam, 3);
+    for (const position of ["QB", "RB", "WR", "TE", "K", "DST"]) {
+      if ((candidateNeeds.starterNeeds[position] ?? 0) > 0) {
+        teamsNeedingPosition.set(
+          position,
+          (teamsNeedingPosition.get(position) ?? 0) + 1,
+        );
+      }
+    }
+  }
+  const availableByPosition = new Map<string, number>();
+  for (const player of draft.availablePlayers) {
+    const position = player.position.toUpperCase();
+    availableByPosition.set(
+      position,
+      (availableByPosition.get(position) ?? 0) + 1,
+    );
+  }
+
+  const evaluations = draft.availablePlayers.map((player) => {
+    const position = player.position.toUpperCase();
+    const value = values.get(player.playerId);
+    const market = evaluateCandidate(
+      draft,
+      team,
+      {
+        playerId: player.playerId,
+        name: player.name,
+        position,
+        adp: player.adp,
+      },
+      {
+        adpWeight: 3.1,
+        needWeight: 1.7,
+        starterWeight: 1.8,
+        flexWeight: 0.35,
+        balanceWeight: 5.5,
+        qbTimingWeight: 1.4,
+        teTimingWeight: 1.1,
+        randomWeight: 0,
+        adpRankSpan: Math.max(18, Math.min(72, marketOrder.length - 1)),
+        depthPickPenalty: 0.05,
+        flexOverStarterPenalty: 0.42,
+        backupTailRounds: 3,
+        rng,
+      },
+      { needs, rank: marketRank.get(player.playerId) ?? marketOrder.length },
+    );
+
+    const valueScore =
+      ((value?.fantasyPoints ?? minPoints) - minPoints) / pointSpan;
+    const rankScore = Math.max(
+      0,
+      1 - ((value?.overallRank ?? marketOrder.length) - 1) / 96,
+    );
+    const fallingScore =
+      player.adp < 999
+        ? Math.max(0, Math.min(1, (draft.currentOverallPick - player.adp) / 24))
+        : 0;
+
+    const have = positionCounts[position] ?? 0;
+    let diminishingPenalty = 0;
+    if (position === "QB" && have >= draft.leagueSettings.qbSlots) {
+      diminishingPenalty = have === draft.leagueSettings.qbSlots ? 2.8 : 5.5;
+    } else if (position === "TE" && have >= draft.leagueSettings.teSlots) {
+      diminishingPenalty = have === draft.leagueSettings.teSlots ? 1.6 : 4.2;
+    } else if (
+      (position === "K" && have >= draft.leagueSettings.kSlots) ||
+      (position === "DST" && have >= draft.leagueSettings.defSlots)
+    ) {
+      diminishingPenalty = 7;
+    }
+
+    const availableAtPosition = availableByPosition.get(position) ?? 0;
+    const demandAtPosition = teamsNeedingPosition.get(position) ?? 0;
+    const scarcityScore =
+      (needs.starterNeeds[position] ?? 0) > 0 &&
+      demandAtPosition > 0 &&
+      availableAtPosition <= demandAtPosition * 2
+        ? 1
+        : 0;
+    const lateDraft = needs.remainingPicks <= 5;
+    const lateConstructionScore = lateDraft
+      ? fillsStarter(position, needs)
+        ? 0.9
+        : position === "RB" || position === "WR"
+          ? 0.35
+          : -0.5
+      : 0;
+
+    return {
+      playerId: player.playerId,
+      adp: player.adp,
+      score:
+        market.totalScore +
+        valueScore * 1.25 +
+        rankScore * 0.55 +
+        fallingScore * 1.5 +
+        scarcityScore * 0.65 +
+        lateConstructionScore -
+        diminishingPenalty +
+        rng() * 0.08,
+    };
+  });
+
+  evaluations.sort(
+    (left, right) =>
+      right.score - left.score ||
+      left.adp - right.adp ||
+      left.playerId.localeCompare(right.playerId),
+  );
+  const selected = evaluations[0];
+  if (!selected) throw new Error("Flock timeline has no available candidates.");
+  return selected.playerId;
 }
 
 function advanceOpponentsToJynxzi(draft: Draft): Draft {
@@ -292,7 +440,7 @@ export function assertValidFlockFixedDraft(draft: Draft): void {
       expectedPlayerId = opponentPlayerId(reconstructed);
       if (pick.player.playerId !== expectedPlayerId) {
         throw new Error(
-          `Regenerated pick ${pick.overallPick} does not match the stored-pick-first timeline.`,
+          `Regenerated pick ${pick.overallPick} does not match the evaluated alternate timeline.`,
         );
       }
     }

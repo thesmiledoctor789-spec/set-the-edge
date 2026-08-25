@@ -5,6 +5,11 @@ import { MOCK_PLAYERS } from "@/lib/draft/mockPlayers";
 import { KICKER_PLAYERS, DST_PLAYERS } from "@/lib/draft/kdstSeed";
 import { byeWeekForTeam } from "@/lib/draft/byeWeeks";
 import { EMPTY_PROJECTION_STATS } from "@/lib/projections/types";
+import {
+  resolveYahooAdp,
+  type YahooAdpImportReport,
+} from "@/lib/market/yahooAdp";
+import { draftMarketContext, resolveMarketData } from "@/lib/market/marketDataProvider";
 
 export const FLOCK_LEAGUE_ID = "built-in-flock-league";
 export const FLOCK_IMPORT_TIMESTAMP = "2026-08-23T19:51:48.000Z";
@@ -32,8 +37,8 @@ export const FLOCK_LEAGUE: League = {
   rbSlots: 2,
   wrSlots: 2,
   teSlots: 1,
-  flexSlots: 2,
-  kSlots: 0,
+  flexSlots: 1,
+  kSlots: 1,
   defSlots: 1,
   superflex: false,
   benchSpots: 6,
@@ -373,6 +378,26 @@ const ALL_CANONICAL_SEEDS = [
   ...DST_PLAYERS,
 ];
 
+const YAHOO_ADP_RESOLUTION = resolveYahooAdp(ALL_CANONICAL_SEEDS);
+export const FLOCK_YAHOO_ADP_REPORT: YahooAdpImportReport =
+  YAHOO_ADP_RESOLUTION.report;
+const YAHOO_ADP_BY_PLAYER_ID = new Map(
+  YAHOO_ADP_RESOLUTION.dataset.entries.map((entry) => [
+    entry.playerId,
+    entry.adp,
+  ]),
+);
+export const FLOCK_MARKET_CONTEXT = draftMarketContext(
+  resolveMarketData({
+    selection: {
+      adpProviderId: "yahoo",
+      projectionProviderId: "draftiqu",
+      format: "Full PPR",
+    },
+    format: "Full PPR",
+  }),
+);
+
 function seedForFixturePick(pick: FlockDraftFixturePick): PlayerSeed {
   const canonical = ALL_CANONICAL_SEEDS.find(
     (seed) => playerNameKey(seed.name) === playerNameKey(pick.playerName),
@@ -384,6 +409,9 @@ function seedForFixturePick(pick: FlockDraftFixturePick): PlayerSeed {
       position: pick.position,
       nflTeam: pick.nflTeam,
       byeWeek: byeWeekForTeam(pick.nflTeam),
+      // A missing Yahoo value is deliberately placed at the end of the
+      // scenario pool. It is never presented as a valid Yahoo ADP by grading.
+      adp: YAHOO_ADP_BY_PLAYER_ID.get(canonical.playerId) ?? 999,
     };
   }
   if (!pick.unresolvedName) {
@@ -411,7 +439,12 @@ export function createFlockLeagueDraft(): Draft {
   const selectedIds = new Set(selectedSeeds.map((seed) => seed.playerId));
   const playerPool = [
     ...selectedSeeds,
-    ...ALL_CANONICAL_SEEDS.filter((seed) => !selectedIds.has(seed.playerId)),
+    ...ALL_CANONICAL_SEEDS
+      .filter((seed) => !selectedIds.has(seed.playerId))
+      .map((seed) => ({
+        ...seed,
+        adp: YAHOO_ADP_BY_PLAYER_ID.get(seed.playerId) ?? 999,
+      })),
   ];
   let draft = createDraft(FLOCK_LEAGUE, playerPool, {
     userDraftSlot: 5,
@@ -430,6 +463,7 @@ export function createFlockLeagueDraft(): Draft {
   }
   return {
     ...draft,
+    marketContext: FLOCK_MARKET_CONTEXT,
     source: {
       kind: "historical-import",
       provider: "yahoo",

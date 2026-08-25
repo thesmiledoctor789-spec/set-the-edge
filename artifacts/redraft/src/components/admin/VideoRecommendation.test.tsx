@@ -47,6 +47,9 @@ describe("Video recommendation action", () => {
     expect(button.className).toContain("break-words");
     expect(button.className).toContain("h-auto");
     expect(button.className).toContain("min-h-12");
+    expect(screen.getByText("Yahoo ADP")).toBeTruthy();
+    expect(screen.getByText("DraftIQu Rank")).toBeTruthy();
+    expect(screen.getByText("DraftIQu Value")).toBeTruthy();
 
     fireEvent.click(button);
     expect(onTake).toHaveBeenCalledWith("player-1");

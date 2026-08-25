@@ -28,7 +28,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 
-type SortKey = "adp" | "tier" | "rank" | "score";
+type SortKey = "adp" | "tier" | "rank" | "value" | "score";
 type PosFilter = "ALL" | "QB" | "RB" | "WR" | "TE" | "K" | "DST" | "FAV" | "FADE";
 
 const POSITION_FILTERS: PosFilter[] = ["QB", "RB", "WR", "TE", "K", "DST"];
@@ -59,6 +59,11 @@ interface AvailablePlayersProps {
   onSelectPlayer: (playerId: string) => void;
   onDraft: (playerId: string) => void;
   disabled: boolean;
+  marketLabel?: string;
+  rankLabel?: string;
+  rankSource?: "profile" | "draftiqu";
+  showDraftiquValue?: boolean;
+  showTier?: boolean;
 }
 
 export function AvailablePlayers({
@@ -73,6 +78,11 @@ export function AvailablePlayers({
   onSelectPlayer,
   onDraft,
   disabled,
+  marketLabel = "ADP",
+  rankLabel = "Rank",
+  rankSource = "profile",
+  showDraftiquValue = false,
+  showTier = true,
 }: AvailablePlayersProps) {
   const [search, setSearch] = useState("");
   const [posFilter, setPosFilter] = useState<PosFilter>("ALL");
@@ -117,8 +127,7 @@ export function AvailablePlayers({
       setAscending((a) => !a);
     } else {
       setSortKey(key);
-      // Score reads best descending; ranks / ADP / tier read best ascending.
-      setAscending(key !== "score");
+      setAscending(true);
     }
   };
 
@@ -145,7 +154,11 @@ export function AvailablePlayers({
       switch (sortKey) {
         case "adp": return p.adp;
         case "tier": return profile.players[p.playerId]?.tier ?? BIG;
-        case "rank": return rankMap.get(p.playerId) ?? BIG;
+        case "rank":
+          return rankSource === "draftiqu"
+            ? values.get(p.playerId)?.overallRank ?? BIG
+            : rankMap.get(p.playerId) ?? BIG;
+        case "value": return values.get(p.playerId)?.fantasyPoints ?? -1;
         case "score": return evaluations.get(p.playerId)?.overallScore ?? -1;
       }
     };
@@ -166,9 +179,10 @@ export function AvailablePlayers({
     });
     return filtered.sort((a, b) => {
       const diff = metric(a) - metric(b);
-      return (ascending ? diff : -diff) || a.adp - b.adp;
+      const bestFirst = sortKey === "value" || sortKey === "score" ? -diff : diff;
+      return (ascending ? bestFirst : -bestFirst) || a.adp - b.adp;
     });
-  }, [players, profile, rankMap, evaluations, search, posFilter, tierFilter, sortKey, ascending]);
+  }, [players, profile, rankMap, rankSource, values, evaluations, search, posFilter, tierFilter, sortKey, ascending]);
 
   // Keep the keyboard highlight inside the filtered list.
   useEffect(() => {
@@ -312,9 +326,12 @@ export function AvailablePlayers({
             <TableRow>
               <TableHead>Player</TableHead>
               <TableHead className="w-[48px]">Pos</TableHead>
-              <SortHeader label="Tier" k="tier" className="w-[52px]" />
-              <SortHeader label="Rank" k="rank" className="w-[56px]" />
-              <SortHeader label="ADP" k="adp" className="w-[60px]" />
+              {showTier && <SortHeader label="Tier" k="tier" className="w-[52px]" />}
+              <SortHeader label={rankLabel} k="rank" className="w-[70px]" />
+              <SortHeader label={marketLabel} k="adp" className="w-[70px]" />
+              {showDraftiquValue && (
+                <SortHeader label="DraftIQu Value" k="value" className="w-[82px]" />
+              )}
               {showDecisionScore && (
                 <SortHeader label="Score" k="score" className="w-[60px]" />
               )}
@@ -324,7 +341,15 @@ export function AvailablePlayers({
           <TableBody>
             {sortedPlayers.length === 0 ? (
               <TableRow>
-                <TableCell colSpan={showDecisionScore ? 7 : 6} className="text-center h-24 text-muted-foreground">
+                <TableCell
+                  colSpan={
+                    4 +
+                    Number(showTier) +
+                    Number(showDraftiquValue) +
+                    Number(showDecisionScore)
+                  }
+                  className="text-center h-24 text-muted-foreground"
+                >
                   No players found
                 </TableCell>
               </TableRow>
@@ -364,15 +389,24 @@ export function AvailablePlayers({
                         {player.position}
                       </span>
                     </TableCell>
+                    {showTier && (
+                      <TableCell className={`font-mono text-xs text-muted-foreground ${rowPad}`}>
+                        {pref?.tier !== undefined ? `T${pref.tier}` : "—"}
+                      </TableCell>
+                    )}
                     <TableCell className={`font-mono text-xs text-muted-foreground ${rowPad}`}>
-                      {pref?.tier !== undefined ? `T${pref.tier}` : "—"}
+                      {rankSource === "draftiqu"
+                        ? values.get(player.playerId)?.overallRank ?? "—"
+                        : rankMap.get(player.playerId) ?? "—"}
                     </TableCell>
                     <TableCell className={`font-mono text-xs text-muted-foreground ${rowPad}`}>
-                      {rankMap.get(player.playerId) ?? "—"}
+                      {player.adp >= 999 ? "—" : player.adp.toFixed(1)}
                     </TableCell>
-                    <TableCell className={`font-mono text-xs text-muted-foreground ${rowPad}`}>
-                      {player.adp.toFixed(1)}
-                    </TableCell>
+                    {showDraftiquValue && (
+                      <TableCell className={`font-mono text-xs text-muted-foreground ${rowPad}`}>
+                        {values.get(player.playerId)?.fantasyPoints.toFixed(1) ?? "—"}
+                      </TableCell>
+                    )}
                     {showDecisionScore && (
                       <TableCell className={`font-mono text-xs ${rowPad}`} data-testid={`score-${player.playerId}`}>
                         {evaluation ? evaluation.overallScore.toFixed(2) : "—"}

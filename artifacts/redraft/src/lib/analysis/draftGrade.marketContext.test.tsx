@@ -122,4 +122,45 @@ describe("draft grade market context", () => {
     ).toBeTruthy();
     expect(screen.queryByText(/Biggest reach:/)).toBeNull();
   });
+
+  it("keeps missing Yahoo ADP neutral and reports the uncovered pick", () => {
+    let draft = createDraft(
+      league,
+      [
+        {
+          ...buildPlayerPool(
+            resolveMarketData({ format: "Half PPR" }),
+            league,
+          )[0],
+          adp: 999,
+        },
+      ],
+      {
+        userDraftSlot: 1,
+        marketContext: {
+          resolverVersion: "test",
+          adp: {
+            providerId: "yahoo",
+            providerLabel: "Yahoo",
+            format: "Full PPR",
+            lastUpdated: "test",
+          },
+          projections: {
+            providerId: "draftiqu",
+            providerLabel: "DraftIQu Default",
+            format: "Full PPR",
+            lastUpdated: "test",
+          },
+        },
+      },
+    );
+    draft = draftPlayer(draft, draft.availablePlayers[0].playerId);
+    const grade = computeDraftGrade(draft)!;
+    const timing = grade.components.find((component) => component.key === "value")!;
+
+    expect(timing.score).toBe(15);
+    expect(timing.detail).toContain("No Yahoo ADP values were available");
+    expect(grade.marketPickCount).toBe(0);
+    expect(grade.marketMissingPickCount).toBe(1);
+  });
 });

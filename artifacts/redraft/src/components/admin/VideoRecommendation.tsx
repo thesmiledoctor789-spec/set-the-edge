@@ -34,7 +34,15 @@ export function VideoRecommendation({ data, onTake }: { data: RecommendationData
         
         <div className="grid grid-cols-2 gap-3 text-sm">
           <div className="bg-background/60 p-3 rounded-lg border border-border/50 shadow-inner flex flex-col justify-center">
-            <div className="text-muted-foreground text-[9px] uppercase tracking-widest font-bold mb-0.5">Proj Points</div>
+            <div className="text-muted-foreground text-[9px] uppercase tracking-widest font-bold mb-0.5">Yahoo ADP</div>
+            <div className="text-xl font-mono text-foreground font-bold leading-none">{top.adp >= 999 ? "—" : top.adp.toFixed(1)}</div>
+          </div>
+          <div className="bg-background/60 p-3 rounded-lg border border-border/50 shadow-inner flex flex-col justify-center">
+            <div className="text-muted-foreground text-[9px] uppercase tracking-widest font-bold mb-0.5">DraftIQu Rank</div>
+            <div className="text-xl font-mono text-foreground font-bold leading-none">#{top.inputs.overallRank}</div>
+          </div>
+          <div className="bg-background/60 p-3 rounded-lg border border-border/50 shadow-inner flex flex-col justify-center">
+            <div className="text-muted-foreground text-[9px] uppercase tracking-widest font-bold mb-0.5">DraftIQu Value</div>
             <div className="text-xl font-mono text-foreground font-bold leading-none">{top.inputs.fantasyPoints.toFixed(1)}</div>
           </div>
           <div className="bg-background/60 p-3 rounded-lg border border-border/50 shadow-inner flex flex-col justify-center">

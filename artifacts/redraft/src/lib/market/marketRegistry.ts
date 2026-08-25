@@ -18,6 +18,8 @@ import type {
 } from "./marketModels";
 import { LEAGUE_FORMATS } from "./marketModels";
 import { SEEDED_SLEEPER_ADP, SEEDED_ESPN_ADP } from "./seededAdp";
+import { resolveYahooAdp } from "./yahooAdp";
+import { KICKER_PLAYERS, DST_PLAYERS } from "@/lib/draft/kdstSeed";
 
 export const MARKET_DATA_VERSION = "1.0.0";
 
@@ -25,7 +27,7 @@ export const MARKET_PROVIDERS: MarketProviderMeta[] = [
   { id: "draftiqu", label: "DraftIQu Default", builtIn: true },
   { id: "sleeper", label: "Sleeper", builtIn: false },
   { id: "espn", label: "ESPN", builtIn: false },
-  { id: "yahoo", label: "Yahoo", builtIn: false },
+  { id: "yahoo", label: "Yahoo", builtIn: true },
   // Future: Underdog, FFPC — new entries here plug in without engine changes.
 ];
 
@@ -90,6 +92,12 @@ function writeStore(store: StoredDatasets): void {
 
 const BUILT_IN_UPDATED = "built-in";
 
+const YAHOO_ADP_RESOLUTION = resolveYahooAdp([
+  ...MOCK_PLAYERS,
+  ...KICKER_PLAYERS,
+  ...DST_PLAYERS,
+]);
+
 function builtInAdp(format: LeagueFormat): AdpDataset {
   return {
     kind: "adp",
@@ -148,6 +156,9 @@ export function getAdpDataset(
   format: LeagueFormat,
 ): AdpDataset | null {
   if (providerId === "draftiqu") return builtInAdp(format);
+  if (providerId === "yahoo" && format === "Full PPR") {
+    return YAHOO_ADP_RESOLUTION.dataset;
+  }
   const stored = readStore()[datasetKey("adp", providerId, format)];
   if (stored && stored.kind === "adp" && stored.entries.length > 0)
     return stored;
@@ -216,6 +227,9 @@ export function listDatasets(): MarketDatasetMeta[] {
   for (const format of LEAGUE_FORMATS) {
     metas.push(datasetMeta(builtInAdp(format)));
     metas.push(datasetMeta(builtInProjections(format)));
+    if (format === "Full PPR") {
+      metas.push(datasetMeta(YAHOO_ADP_RESOLUTION.dataset));
+    }
     for (const providerId of Object.keys(SEEDED_ADP) as MarketProviderId[]) {
       const stored = store[datasetKey("adp", providerId, format)];
       if (stored && stored.entries.length > 0) continue;

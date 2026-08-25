@@ -161,7 +161,7 @@ export function VideoDraftRoom({
         </div>
 
         {/* MIDDLE: Available Players */}
-        <div className="w-[480px] flex flex-col shrink-0 h-full min-h-0">
+        <div className="w-[560px] flex flex-col shrink-0 h-full min-h-0">
           <AvailablePlayers 
             players={draft.availablePlayers}
             values={values as Map<string, PlayerValue>}
@@ -174,6 +174,11 @@ export function VideoDraftRoom({
             onSelectPlayer={() => {}}
             onDraft={handleDraft}
             disabled={false}
+             marketLabel="Yahoo ADP"
+             rankLabel="DraftIQu Rank"
+             rankSource="draftiqu"
+             showDraftiquValue={true}
+             showTier={false}
           />
         </div>
 

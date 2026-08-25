@@ -38,6 +38,31 @@ function playerIds(draft: ReturnType<typeof createFlockFixedDraft>) {
   return draft.draftHistory.map((pick) => pick.player.playerId);
 }
 
+function expectCompleteCpuRosters(
+  draft: ReturnType<typeof createFlockFixedDraft>,
+) {
+  for (const team of draft.teams.filter((candidate) => !candidate.isUserTeam)) {
+    const counts = team.roster.reduce<Record<string, number>>((acc, player) => {
+      const position = player.position.toUpperCase();
+      acc[position] = (acc[position] ?? 0) + 1;
+      return acc;
+    }, {});
+    expect(counts.QB ?? 0).toBeGreaterThanOrEqual(1);
+    expect(counts.RB ?? 0).toBeGreaterThanOrEqual(2);
+    expect(counts.WR ?? 0).toBeGreaterThanOrEqual(2);
+    expect(counts.TE ?? 0).toBeGreaterThanOrEqual(1);
+    expect(counts.K ?? 0).toBe(1);
+    expect(counts.DST ?? 0).toBe(1);
+    expect(
+      Math.max(0, (counts.RB ?? 0) - 2) +
+        Math.max(0, (counts.WR ?? 0) - 2) +
+        Math.max(0, (counts.TE ?? 0) - 1),
+    ).toBeGreaterThanOrEqual(1);
+    expect(counts.QB ?? 0).toBeLessThanOrEqual(2);
+    expect(counts.TE ?? 0).toBeLessThanOrEqual(2);
+  }
+}
+
 describe("Flock League Fixed alternate timeline", () => {
   it("deep-copies the source and commits only history before Jynxzi's first decision", () => {
     const before = JSON.stringify(FLOCK_DRAFT);
@@ -98,7 +123,7 @@ describe("Flock League Fixed alternate timeline", () => {
     }
   });
 
-  it("uses every stored opponent pick that remains available", () => {
+  it("evaluates the live pool and allows realistic opponent swaps and cascades", () => {
     const fixed = createFlockFixedDraft();
     const originalJynxziPick = sourcePick(JYNXZI_PICK_OVERALLS[0]);
     const next = draftFlockFixedPlayer(
@@ -114,16 +139,34 @@ describe("Flock League Fixed alternate timeline", () => {
     expect(fixedPickCount(next)).toBe(1);
     expect(next.currentOverallPick).toBe(JYNXZI_PICK_OVERALLS[1]);
     expect(next.draftHistory).toHaveLength(JYNXZI_PICK_OVERALLS[1] - 1);
-    for (
-      let overall = JYNXZI_PICK_OVERALLS[0] + 1;
-      overall < JYNXZI_PICK_OVERALLS[1];
-      overall += 1
-    ) {
-      expect(
-        next.draftHistory.find((pick) => pick.overallPick === overall)?.player
-          .playerId,
-      ).toBe(sourcePick(overall).player.playerId);
-    }
+    const regenerated = next.draftHistory.filter(
+      (pick) =>
+        pick.overallPick > JYNXZI_PICK_OVERALLS[0] &&
+        pick.overallPick < JYNXZI_PICK_OVERALLS[1],
+    );
+    expect(regenerated).toHaveLength(
+      JYNXZI_PICK_OVERALLS[1] - JYNXZI_PICK_OVERALLS[0] - 1,
+    );
+    expect(
+      regenerated.some(
+        (pick) =>
+          pick.player.playerId !==
+          sourcePick(pick.overallPick).player.playerId,
+      ),
+    ).toBe(true);
+    expect(playerIds(next)).toEqual(
+      playerIds(
+        draftFlockFixedPlayer(
+          createFlockFixedDraft(),
+          originalJynxziPick.player.playerId,
+          {
+            recommendationRank: 1,
+            overallScore: 9.4,
+            positiveFactors: ["value", "rosterFit"],
+          },
+        ),
+      ),
+    );
     expect(next.draftHistory.every((pick) => !pick.isKeeper)).toBe(true);
     expect(
       next.draftHistory.find(
@@ -233,12 +276,33 @@ describe("Flock League Fixed alternate timeline", () => {
             sourcePick(pick.overallPick).player.playerId,
         ),
     ).toBe(true);
+    expectCompleteCpuRosters(fixed);
     expect(materializeFlockFixedDraft(fixed).draftHistory).toEqual(
       fixed.draftHistory,
     );
     expect(JSON.stringify(FLOCK_DRAFT)).toBe(before);
     expect(computeDraftGrade(fixed)).not.toBeNull();
     expect(computeDraftGrade(FLOCK_DRAFT)).not.toBeNull();
+  });
+
+  it("fills every CPU starter slot across a materially different user branch", () => {
+    let fixed = createFlockFixedDraft();
+    while (!fixed.draftComplete) {
+      const userPickNumber = fixedPickCount(fixed);
+      const preferredPosition = userPickNumber % 2 === 0 ? "WR" : "RB";
+      const choice =
+        [...fixed.availablePlayers]
+          .filter((player) => player.position === preferredPosition)
+          .sort(
+            (left, right) =>
+              left.adp - right.adp ||
+              left.playerId.localeCompare(right.playerId),
+          )[0] ?? fixed.availablePlayers[0];
+      fixed = draftFlockFixedPlayer(fixed, choice.playerId);
+    }
+
+    expectCompleteCpuRosters(fixed);
+    expect(new Set(playerIds(fixed)).size).toBe(180);
   });
 
   it("persists progress independently and restores the committed branch", () => {
