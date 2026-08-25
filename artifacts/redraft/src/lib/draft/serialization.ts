@@ -89,12 +89,25 @@ function isMarketContext(value: unknown): value is DraftMarketContext {
 }
 
 function isDraftSource(value: unknown): value is DraftSourceMetadata {
+  if (
+    !isRecord(value) ||
+    value.provider !== "yahoo" ||
+    typeof value.label !== "string" ||
+    value.label.length === 0
+  ) {
+    return false;
+  }
+  if (value.kind === "historical-import") return true;
   return (
-    isRecord(value) &&
-    value.kind === "historical-import" &&
-    value.provider === "yahoo" &&
-    typeof value.label === "string" &&
-    value.label.length > 0
+    value.kind === "historical-fixed" &&
+    typeof value.parentLeagueId === "string" &&
+    value.parentLeagueId.length > 0 &&
+    typeof value.editableTeamId === "string" &&
+    value.editableTeamId.length > 0 &&
+    Array.isArray(value.editablePickOveralls) &&
+    value.editablePickOveralls.every(
+      (overall) => Number.isInteger(overall) && (overall as number) >= 1,
+    )
   );
 }
 

@@ -13,6 +13,7 @@ import DraftForecastLab from "./pages/DraftForecastLab";
 import DecisionLab from "./pages/DecisionLab";
 import DraftProfilePage from "./pages/DraftProfilePage";
 import AdminMarketData from "./pages/AdminMarketData";
+import { VideoRedraftPage } from "./pages/admin/VideoRedraftPage";
 import BoardPopout from "./pages/BoardPopout";
 import { AppProviders } from "./providers/AppProviders";
 import "./index.css";
@@ -47,6 +48,11 @@ createRoot(document.getElementById("root")!).render(
             </RequireAuth>
           </Route>
         )}
+        <Route path="/admin/video">
+          <RequireAuth>
+            <VideoRedraftPage />
+          </RequireAuth>
+        </Route>
         <Route component={App} />
       </Switch>
     </AppProviders>

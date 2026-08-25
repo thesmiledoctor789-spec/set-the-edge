@@ -612,6 +612,14 @@ export function getProfileForLeague(leagueId: string): UserDraftProfile | null {
   return libraryStore.read().byLeague[leagueId] ?? null;
 }
 
+/** Stable profile binding for a specific league without changing app-wide active state. */
+export function useDraftProfileForLeague(leagueId: string): UserDraftProfile {
+  return useSyncExternalStore(
+    libraryStore.subscribe,
+    () => libraryStore.read().byLeague[leagueId] ?? EMPTY_PROFILE,
+  );
+}
+
 /** Leagues (by id) that actually have a non-empty profile to import. */
 export function leaguesWithProfiles(): string[] {
   return Object.entries(libraryStore.read().byLeague)

@@ -42,11 +42,24 @@ export interface DraftMarketContext {
   projections: DraftMarketDatasetSnapshot;
 }
 
-export interface DraftSourceMetadata {
+export interface HistoricalImportSourceMetadata {
   kind: "historical-import";
   provider: "yahoo";
   label: string;
 }
+
+export interface HistoricalFixedSourceMetadata {
+  kind: "historical-fixed";
+  provider: "yahoo";
+  label: string;
+  parentLeagueId: string;
+  editableTeamId: string;
+  editablePickOveralls: number[];
+}
+
+export type DraftSourceMetadata =
+  | HistoricalImportSourceMetadata
+  | HistoricalFixedSourceMetadata;
 
 /**
  * Decision-engine evidence captured when the user makes a pick. It lets the

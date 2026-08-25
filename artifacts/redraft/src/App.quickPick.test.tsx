@@ -49,6 +49,9 @@ vi.mock("@/lib/live/sleeperMarketData", () => ({
 vi.mock("@/lib/live/espnMarketData", () => ({
   syncEspnMarketData: vi.fn().mockResolvedValue(undefined),
 }));
+vi.mock("@/components/admin/AdminVideoNavLink", () => ({
+  AdminVideoNavLink: () => null,
+}));
 
 function purgeStores() {
   setActiveLeagueId(null);

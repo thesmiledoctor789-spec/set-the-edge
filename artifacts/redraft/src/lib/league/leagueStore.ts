@@ -272,6 +272,8 @@ const BUILT_IN_FLOCK_LEAGUE: SavedLeague = {
 
 let cachedLibraryState: LeagueLibrary | null = null;
 let cachedLeaguesWithBuiltIn: SavedLeague[] = [];
+let cachedVisibleSource: SavedLeague[] | null = null;
+let cachedVisibleLeagues: SavedLeague[] = [];
 
 function leaguesWithBuiltIn(): SavedLeague[] {
   const state = leaguesStore.read();
@@ -282,6 +284,16 @@ function leaguesWithBuiltIn(): SavedLeague[] {
     ...state.leagues.filter((saved) => saved.id !== FLOCK_LEAGUE_ID),
   ];
   return cachedLeaguesWithBuiltIn;
+}
+
+function leaguesVisibleInLibrary(): SavedLeague[] {
+  const all = leaguesWithBuiltIn();
+  if (all === cachedVisibleSource) return cachedVisibleLeagues;
+  cachedVisibleSource = all;
+  cachedVisibleLeagues = all.filter(
+    (saved) => saved.draft?.source?.kind !== "historical-fixed",
+  );
+  return cachedVisibleLeagues;
 }
 
 export function listSavedLeagues(): SavedLeague[] {
@@ -311,6 +323,31 @@ export function saveLeague(
     ],
   });
   setActiveLeagueId(id);
+  return id;
+}
+
+/** Save one internally-managed league under a deterministic id without making
+ *  it the normal app's active league. Existing ids are returned unchanged. */
+export function saveLeagueWithId(
+  id: string,
+  league: League,
+  snapshot?: Partial<
+    Pick<SavedLeague, "draftSetup" | "imported" | "link" | "marketSelection" | "draft">
+  >,
+): string {
+  if (!id || id === FLOCK_LEAGUE_ID) {
+    throw new Error("A distinct saved-league id is required.");
+  }
+  if (getSavedLeague(id)) return id;
+  const now = new Date().toISOString();
+  const lib = leaguesStore.read();
+  leaguesStore.write({
+    ...lib,
+    leagues: [
+      ...lib.leagues,
+      { id, league, createdAt: now, updatedAt: now, ...snapshot },
+    ],
+  });
   return id;
 }
 
@@ -380,7 +417,11 @@ export function subscribeActiveLeague(listener: () => void): () => void {
 }
 
 export function useSavedLeagues(): SavedLeague[] {
-  return useSyncExternalStore(leaguesStore.subscribe, leaguesWithBuiltIn);
+  return useSyncExternalStore(leaguesStore.subscribe, leaguesVisibleInLibrary);
+}
+
+export function useSavedLeague(id: string): SavedLeague | null {
+  return useSyncExternalStore(leaguesStore.subscribe, () => getSavedLeague(id));
 }
 
 export function useActiveLeagueId(): string | null {

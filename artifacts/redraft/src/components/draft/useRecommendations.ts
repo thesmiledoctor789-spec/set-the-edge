@@ -87,6 +87,7 @@ export function decisionSnapshotForRecommendation(
 export function useRecommendations(
   draft: Draft,
   enabled: boolean,
+  profileOverride?: UserDraftProfile,
 ): RecommendationData {
   const [data, setData] = useState<RecommendationData>({
     status: "idle",
@@ -95,7 +96,8 @@ export function useRecommendations(
     forecast: null,
   });
   const runIdRef = useRef(0);
-  const profile = useDraftProfile();
+  const activeProfile = useDraftProfile();
+  const profile = profileOverride ?? activeProfile;
 
   const pick = draft.currentOverallPick;
   // Revision key: every mutation (pick OR undo) changes history length, so

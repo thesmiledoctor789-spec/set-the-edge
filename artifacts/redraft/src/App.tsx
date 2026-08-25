@@ -65,6 +65,7 @@ import { LiveDraftBanner } from "@/components/live/LiveDraftBanner";
 import { LiveDraftSession } from "@/lib/live/liveDraftSync";
 import { buildPlayerMatcher } from "@/lib/live/liveDraftEngine";
 import { AnalyticsEvents, BetaBadge, track } from "@workspace/access";
+import { AdminVideoNavLink } from "@/components/admin/AdminVideoNavLink";
 
 /**
  * Rebuild a live DraftSetup from a persisted snapshot, defensively clamping
@@ -787,6 +788,7 @@ function App() {
             <BetaBadge />
           </div>
           <div className="flex items-center gap-1">
+            <AdminVideoNavLink />
             <a
               href={`${import.meta.env.BASE_URL}lab`}
               data-testid="nav-lab"

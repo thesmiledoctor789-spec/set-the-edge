@@ -54,6 +54,9 @@ vi.mock("@/lib/live/sleeperMarketData", () => ({
 vi.mock("@/lib/live/espnMarketData", () => ({
   syncEspnMarketData: vi.fn().mockResolvedValue(undefined),
 }));
+vi.mock("@/components/admin/AdminVideoNavLink", () => ({
+  AdminVideoNavLink: () => null,
+}));
 // The Sleeper mock connect panel does real network I/O; replace it with a
 // button that reports a canned import result through the same callback.
 vi.mock("@/components/live/SleeperMockConnectPanel", () => ({
