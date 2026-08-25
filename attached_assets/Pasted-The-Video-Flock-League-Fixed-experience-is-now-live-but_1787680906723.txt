@@ -1,0 +1,242 @@
+The Video → Flock League → Fixed experience is now live, but the redraft logic needs to be changed.
+
+1. Do NOT lock the future draft to the original players
+
+Currently, when I redraft Jynxzi's pick, the tool only allows the same players that were originally drafted in that portion of the draft.
+
+That is NOT what I want.
+
+When Jynxzi makes a new pick, all future picks from the original Flock League need to be removed/reopened.
+
+Example:
+
+Original:
+
+5.01 — Jynxzi: Player A
+5.02 — Team B: Player B
+5.03 — Team C: Player C
+5.04 — Team D: Player D
+...
+6.01 — Jynxzi: Player E
+
+If Jynxzi changes 5.01 from Player A → Player X, the original picks after 5.01 can no longer simply remain locked.
+
+Instead:
+
+Preserve all picks before Jynxzi's current pick.
+Remove Jynxzi's current pick and every pick after it from the active Fixed draft.
+Jynxzi selects a new player at 5.01.
+The system then fills all subsequent picks until Jynxzi's next pick.
+At Jynxzi's next pick, pause and let me make another decision.
+Repeat through the entire draft.
+
+This needs to behave like a true alternate-history/mock draft rather than editing individual selections in the original draft.
+
+2. Automatically redraft the picks after Jynxzi
+
+After I make a new Jynxzi selection, the remaining picks before his next selection should be automatically generated.
+
+Use a combination of:
+
+Default behavior: Stored/original picks
+
+The default should be to use the existing stored draft picks as the basis for filling the remaining teams.
+
+However, the system must account for the fact that some of those players may now be unavailable because:
+
+Jynxzi selected them
+Another earlier pick in the new timeline selected them
+Their availability has otherwise changed
+
+If the original player is still available, use the stored pick.
+
+If the original player is no longer available, fall back to the existing DraftIQu mock-draft logic to select a replacement.
+
+The generated pick should then be committed to the Fixed draft.
+
+Important
+
+Do NOT simply restore the original future picks.
+
+Every future pick needs to be re-simulated from the current draft state.
+
+The algorithm should effectively be:
+
+Jynxzi makes pick
+        ↓
+Update available player pool
+        ↓
+Take next draft slot
+        ↓
+Try original/stored pick
+        ↓
+Is player available?
+   YES → use stored pick
+   NO  → DraftIQu mock-draft selection
+        ↓
+Commit pick
+        ↓
+Continue until Jynxzi's next pick
+        ↓
+Pause for Jynxzi
+
+This should use the existing DraftIQu mock-draft logic rather than creating a second player-selection algorithm.
+
+3. The stored picks should be the default
+
+I want the video to remain reasonably faithful to the original Flock draft whenever possible.
+
+Therefore:
+
+Priority 1: Original stored pick if available.
+
+Priority 2: Existing DraftIQu mock-draft logic if the original pick is no longer available.
+
+Do not make the DraftIQu mock-draft algorithm replace every pick by default.
+
+This should create a believable alternate version of the Flock draft.
+
+4. Rebuild the draft board dynamically
+
+The draft board currently assumes that the original players will remain in the same locations.
+
+That is no longer true.
+
+The board needs to update dynamically after each Jynxzi selection and the subsequent simulated picks.
+
+For example, if Jynxzi takes a WR that was originally selected by another team later in the draft:
+
+That original player disappears from the later pick.
+The affected team receives the replacement selected by the stored-pick/mock-draft logic.
+The board displays the new player at that pick.
+The rest of the draft continues from the updated state.
+
+The board should therefore represent the current Fixed draft state, not the original Flock League board.
+
+The original Flock League board must remain unchanged and available for comparison.
+
+5. Preserve the snake draft structure
+
+Keep the exact original draft coordinates:
+
+12 teams
+15 rounds
+Snake draft
+Jynxzi's original draft slots remain Jynxzi's decision points
+
+For example:
+
+5.01 → Jynxzi chooses
+5.02–5.12 → automatically simulated
+6.12–6.02 → automatically simulated
+6.01 → Jynxzi chooses
+
+Continue this process through all of Jynxzi's picks.
+
+6. Draft simulation should feel immediate
+
+After I make a Jynxzi pick, automatically populate the subsequent picks.
+
+I should not have to click through every other team's selection.
+
+Ideally:
+
+Jynxzi selects Player X
+
+Then the board quickly fills:
+
+5.02 → Team B: Player
+5.03 → Team C: Player
+5.04 → Team D: Player
+...
+
+until:
+
+JYNXZI — ON THE CLOCK
+
+The next decision point should then be ready.
+
+A short animation/loading state is fine, but don't require manual confirmation for each simulated pick.
+
+7. Important: Do not corrupt player availability
+
+The active Fixed draft needs a single authoritative available-player state.
+
+When a player is selected in the new timeline:
+
+Remove them from available players.
+Do not allow them to be selected later.
+If an original stored pick references an unavailable player, immediately use DraftIQu mock-draft fallback.
+Never create duplicate players across rosters.
+
+Add validation that the final Fixed draft contains exactly one occurrence of every drafted player.
+
+8. Fix "TAKE RECOMMENDED PLAYER" UI overflow
+
+There is currently a UI bug where:
+
+TAKE RECOMMENDED PLAYER
+
+extends outside of / leaks out of its background button.
+
+Fix the button styling so the text stays completely inside the button.
+
+Requirements:
+
+Text must never overflow the button.
+Keep the button large enough to be easily clickable.
+Preserve the existing visual style.
+Use appropriate padding, font sizing, line-height, and/or white-space behavior.
+The button should remain responsive at the existing supported screen sizes.
+
+If necessary, change the text to:
+
+TAKE RECOMMENDED
+
+but only if that produces a significantly cleaner UI.
+
+9. Keep Original vs Fixed completely separate
+
+Original:
+
+Flock League
+
+Immutable
+Original 180 picks
+Never changed
+
+Fixed:
+
+Fixed
+
+Alternate draft timeline
+Starts from Flock League
+Future picks are regenerated after every Jynxzi decision
+Uses stored picks first
+Uses DraftIQu mock-draft fallback when necessary
+
+The Fixed league should be its own persisted state.
+
+10. Regression tests
+
+Add tests for the actual alternate-draft behavior.
+
+At minimum:
+
+Jynxzi changes an early pick.
+All future picks are removed/reopened from the active Fixed timeline.
+Jynxzi's new player is committed.
+Subsequent picks are automatically regenerated.
+Stored original picks are used when available.
+DraftIQu mock-draft logic is used when the stored player is unavailable.
+A player selected by Jynxzi cannot subsequently be selected by another team.
+A player selected by another regenerated pick cannot subsequently be selected by Jynxzi.
+The regenerated draft contains no duplicate players.
+The draft pauses correctly at Jynxzi's next original draft slot.
+The board reflects the newly generated players rather than the original players.
+The original Flock League remains completely unchanged.
+Reset Fixed restores the original starting state.
+Undo still works correctly.
+The recommendation button text stays within its container.
+
+Please inspect and reuse the existing DraftIQu mock-draft implementation rather than duplicating its logic. The goal is for Fixed to function as a true alternate-history mock draft where I control every Jynxzi pick and DraftIQu controls the picks between them.
