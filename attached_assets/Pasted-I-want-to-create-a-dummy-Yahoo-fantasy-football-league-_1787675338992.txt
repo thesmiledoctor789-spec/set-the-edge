@@ -1,0 +1,95 @@
+I want to create a dummy Yahoo fantasy football league called "Flock League" so I can use it to demonstrate DraftIQu in a YouTube video.
+
+I have attached a screenshot of the completed draft board.
+
+DO NOT make me manually enter every player.
+
+Use the attached screenshot as the source of truth and create an imported/seeded historical draft from it.
+
+LEAGUE SETTINGS:
+- League name: Flock League
+- Platform: Yahoo
+- Teams: 12
+- Scoring: PPR / Yahoo Default
+- QB: 1
+- RB: 2
+- WR: 2
+- TE: 1
+- FLEX: 2
+- DEF: 1
+- Bench: 6
+- Total roster spots: 15
+- Total draft rounds: 15
+- Total picks: 180
+- Draft format: Snake
+
+TEAM ORDER:
+1. Sal Vetri
+2. Rome Fan #2
+3. Zoofuh Fan #1
+4. Corey FSE
+5. Jynxzi
+6. Devs / FlockFantasy
+7. Avery Domain
+8. Mason Flock
+9. Zach Land
+10. Nathan Domain
+11. Thomas & Nick Editors
+12. Sammy & Danny
+
+The screenshot uses standard snake draft order:
+Round 1: 1.01 -> 1.12
+Round 2: 2.12 -> 2.01
+Round 3: 3.01 -> 3.12
+etc.
+
+IMPORTANT:
+- Extract every player and pick number from the screenshot.
+- Preserve the exact pick number shown on every selection.
+- Do not infer a player based solely on their ADP if the screenshot contains enough information to identify them.
+- Some names are truncated visually, so resolve them using the displayed position, team, pick number, and recognizable player information.
+- Validate that there are exactly 180 picks.
+- Validate that every pick from 1.01 through 15.12 exists exactly once.
+- The final missing pick, 15.12, is Kayshoun Boutte.
+- Do not randomly generate or replace any picks.
+
+Create a structured draft data object/database table with at least:
+
+{
+  pick_number,
+  round,
+  pick_in_round,
+  overall_pick,
+  team_id,
+  team_name,
+  player_name,
+  position,
+  nfl_team
+}
+
+Then create the 12 fantasy rosters from the imported draft.
+
+I want the resulting league to behave exactly like a normal completed fantasy league inside the existing DraftIQu application.
+
+Most importantly, do NOT break any existing DraftIQu functionality.
+
+I should be able to:
+1. Open the Flock League.
+2. See all 12 completed rosters.
+3. Select Jynxzi's roster.
+4. Run DraftIQu analysis/recommendations against that roster.
+5. Make hypothetical roster changes to Jynxzi's team.
+6. Compare Jynxzi's original team vs. the improved team.
+7. Compare both versions against all other teams in the league.
+8. Calculate roster strength/value using the existing DraftIQu methodology.
+
+Also add a simple "Historical Draft / Imported League" designation so it is clear this is a completed draft rather than a live league.
+
+Before considering the task complete, run validation and report:
+- Number of picks imported
+- Number of teams
+- Number of players
+- Any unresolved player names
+- Any duplicate picks
+- Any missing picks
+- Final roster for all 12 teams

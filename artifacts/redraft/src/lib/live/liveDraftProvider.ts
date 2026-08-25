@@ -76,7 +76,6 @@ export class SleeperProvider implements LiveDraftProvider {
    *  the league import so polling can stop once the board is full — Sleeper
    *  keeps returning the same full snapshot forever otherwise. */
   protected expectedTotalPicks: number | null = null;
-
   /** True once the draft board is full (or Sleeper reports it complete). Used
    *  by the polling loop to stop cleanly at completion. */
   protected isDraftComplete(picks: LivePick[]): boolean {
