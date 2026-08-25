@@ -1,15 +1,15 @@
 import {
   createDraft,
   draftPlayer,
-  undoLastPick,
-  type KeeperAssignment,
 } from "@/lib/draft/engine";
 import type {
   Draft,
+  DraftPick,
   PickDecisionSnapshot,
   Player,
   PlayerSeed,
 } from "@/lib/draft/models";
+import { simulateNextPick } from "@/lib/simulation/simulationEngine";
 import {
   FLOCK_DRAFT,
   FLOCK_LEAGUE,
@@ -29,6 +29,21 @@ export const JYNXZI_PICK_OVERALLS = FLOCK_DRAFT.draftHistory
 
 function deepClone<T>(value: T): T {
   return JSON.parse(JSON.stringify(value)) as T;
+}
+
+function stableJson(value: unknown): string {
+  const normalize = (item: unknown): unknown => {
+    if (Array.isArray(item)) return item.map(normalize);
+    if (item && typeof item === "object") {
+      return Object.fromEntries(
+        Object.entries(item)
+          .sort(([left], [right]) => left.localeCompare(right))
+          .map(([key, nested]) => [key, normalize(nested)]),
+      );
+    }
+    return item;
+  };
+  return JSON.stringify(normalize(value));
 }
 
 function toSeed(player: Player): PlayerSeed {
@@ -54,31 +69,20 @@ function originalPool(): PlayerSeed[] {
   return [...unique.values()];
 }
 
-function lockedKeepers(): KeeperAssignment[] {
-  return FLOCK_DRAFT.draftHistory
-    .filter((pick) => pick.teamId !== JYNXZI_TEAM_ID)
-    .map((pick) => {
-      const team = FLOCK_DRAFT.teams.find((item) => item.id === pick.teamId);
-      if (!team) throw new Error(`Missing original team ${pick.teamId}.`);
-      return {
-        draftSlot: team.draftSlot,
-        playerId: pick.player.playerId,
-        round: pick.round,
-      };
-    });
-}
+const originalPickByOverall = new Map(
+  FLOCK_DRAFT.draftHistory.map((pick) => [pick.overallPick, pick]),
+);
 
-export function createFlockFixedDraft(): Draft {
+function createTimelineBase(): Draft {
   const league = { ...FLOCK_LEAGUE, name: FLOCK_FIXED_LEAGUE_NAME };
   const draft = createDraft(league, originalPool(), {
     userDraftSlot: JYNXZI_DRAFT_SLOT,
     teamNames: FLOCK_TEAM_NAMES,
-    keepers: lockedKeepers(),
     ...(FLOCK_DRAFT.marketContext
       ? { marketContext: deepClone(FLOCK_DRAFT.marketContext) }
       : {}),
   });
-  const fixed: Draft = {
+  return {
     ...draft,
     source: {
       kind: "historical-fixed",
@@ -89,6 +93,92 @@ export function createFlockFixedDraft(): Draft {
       editablePickOveralls: [...JYNXZI_PICK_OVERALLS],
     },
   };
+}
+
+function timelineSeed(draft: Draft): number {
+  const key = `${draft.currentOverallPick}:${draft.draftHistory
+    .map((pick) => pick.player.playerId)
+    .join("|")}`;
+  let hash = 2166136261;
+  for (let index = 0; index < key.length; index += 1) {
+    hash ^= key.charCodeAt(index);
+    hash = Math.imul(hash, 16777619);
+  }
+  return hash >>> 0;
+}
+
+function deterministicTimelineRng(draft: Draft): () => number {
+  let state = timelineSeed(draft);
+  return () => {
+    state += 0x6d2b79f5;
+    let value = state;
+    value = Math.imul(value ^ (value >>> 15), value | 1);
+    value ^= value + Math.imul(value ^ (value >>> 7), value | 61);
+    return ((value ^ (value >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+function originalPlayerIdForCurrentPick(draft: Draft): string {
+  const original = originalPickByOverall.get(draft.currentOverallPick);
+  if (!original || original.teamId !== draft.currentTeamOnClock) {
+    throw new Error(
+      `Flock League source pick ${draft.currentOverallPick} does not match the active timeline.`,
+    );
+  }
+  return original.player.playerId;
+}
+
+function opponentPlayerId(draft: Draft): string {
+  const originalPlayerId = originalPlayerIdForCurrentPick(draft);
+  if (
+    draft.availablePlayers.some(
+      (player) => player.playerId === originalPlayerId,
+    )
+  ) {
+    return originalPlayerId;
+  }
+  return simulateNextPick(draft, {
+    rng: deterministicTimelineRng(draft),
+  }).playerId;
+}
+
+function advanceOpponentsToJynxzi(draft: Draft): Draft {
+  let current = draft;
+  while (
+    !current.draftComplete &&
+    current.currentTeamOnClock !== JYNXZI_TEAM_ID
+  ) {
+    current = draftPlayer(current, opponentPlayerId(current));
+  }
+  return current;
+}
+
+function replayCommittedPicks(picks: readonly DraftPick[]): Draft {
+  let draft = createTimelineBase();
+  for (const pick of picks) {
+    if (
+      draft.draftComplete ||
+      draft.currentOverallPick !== pick.overallPick ||
+      draft.currentTeamOnClock !== pick.teamId
+    ) {
+      throw new Error(
+        `Fixed draft history diverged at pick ${pick.overallPick}.`,
+      );
+    }
+    draft = draftPlayer(draft, pick.player.playerId, {
+      ...(pick.teamId === JYNXZI_TEAM_ID && pick.decisionSnapshot
+        ? { decisionSnapshot: pick.decisionSnapshot }
+        : {}),
+    });
+  }
+  return draft;
+}
+
+export function createFlockFixedDraft(): Draft {
+  let fixed = createTimelineBase();
+  while (fixed.currentOverallPick < JYNXZI_PICK_OVERALLS[0]) {
+    fixed = draftPlayer(fixed, originalPlayerIdForCurrentPick(fixed));
+  }
   assertValidFlockFixedDraft(fixed);
   return fixed;
 }
@@ -108,62 +198,35 @@ export function draftFlockFixedPlayer(
   if (draft.currentTeamOnClock !== JYNXZI_TEAM_ID || draft.draftComplete) {
     throw new Error("Jynxzi is not currently on the clock.");
   }
-  const next = draftPlayer(draft, playerId, { decisionSnapshot });
+  const next = advanceOpponentsToJynxzi(
+    draftPlayer(draft, playerId, { decisionSnapshot }),
+  );
   assertValidFlockFixedDraft(next);
   return next;
 }
 
 export function undoFlockFixedPick(draft: Draft): Draft {
   assertValidFlockFixedDraft(draft);
-  const next = undoLastPick(draft);
+  let lastJynxziIndex = -1;
+  for (let index = draft.draftHistory.length - 1; index >= 0; index -= 1) {
+    if (draft.draftHistory[index].teamId === JYNXZI_TEAM_ID) {
+      lastJynxziIndex = index;
+      break;
+    }
+  }
+  if (lastJynxziIndex === -1) return draft;
+  const next = replayCommittedPicks(
+    draft.draftHistory.slice(0, lastJynxziIndex),
+  );
   assertValidFlockFixedDraft(next);
   return next;
 }
 
-/** The engine replays locked selections as scheduled keepers. For the video
- *  board, materialize future locked picks from the immutable original so all
- *  11 frozen teams are visibly complete from the first Jynxzi decision. */
+/** The Fixed board is the committed alternate timeline. Future cells remain
+ * empty until Jynxzi picks and the opponent regeneration pass fills them. */
 export function materializeFlockFixedDraft(draft: Draft): Draft {
   assertValidFlockFixedDraft(draft);
-  const user = draft.teams.find((team) => team.id === JYNXZI_TEAM_ID);
-  if (!user) throw new Error("Fixed draft is missing Jynxzi.");
-
-  const teams = FLOCK_DRAFT.teams.map((originalTeam) =>
-    originalTeam.id === JYNXZI_TEAM_ID
-      ? {
-          ...user,
-          roster: user.roster.map((player) => deepClone(player)),
-        }
-      : {
-          ...originalTeam,
-          isUserTeam: false,
-          roster: originalTeam.roster.map((player) => deepClone(player)),
-        },
-  );
-  const allUserHistory = draft.draftHistory.filter(
-    (pick) => pick.teamId === JYNXZI_TEAM_ID,
-  );
-  if (allUserHistory.some((pick) => pick.isKeeper)) {
-    throw new Error("Jynxzi cannot have a keeper pick in Fixed.");
-  }
-  const userPicks = allUserHistory;
-  const lockedPicks = FLOCK_DRAFT.draftHistory
-    .filter((pick) => pick.teamId !== JYNXZI_TEAM_ID)
-    .map((pick) => ({
-      ...pick,
-      player: deepClone(pick.player),
-      isKeeper: true,
-    }));
-  const history = [...lockedPicks, ...userPicks].sort(
-    (a, b) => a.overallPick - b.overallPick,
-  );
-
-  return {
-    ...draft,
-    teams,
-    draftHistory: history,
-    draftedPlayers: teams.flatMap((team) => team.roster),
-  };
+  return draft;
 }
 
 export function assertValidFlockFixedDraft(draft: Draft): void {
@@ -198,202 +261,75 @@ export function assertValidFlockFixedDraft(draft: Draft): void {
   if (Object.keys(draft.pickOwnerOverrides).length > 0) {
     throw new Error("Fixed draft cannot change pick ownership.");
   }
-
-  const originalPlayers = new Map(
-    [...FLOCK_DRAFT.draftedPlayers, ...FLOCK_DRAFT.availablePlayers].map(
-      (player) => [player.playerId, player],
-    ),
-  );
-  const immutablePlayerData = (player: Player) => ({
-    playerId: player.playerId,
-    name: player.name,
-    position: player.position,
-    nflTeam: player.nflTeam,
-    adp: player.adp,
-    byeWeek: player.byeWeek,
-    defaultProjection: player.defaultProjection,
-    customProjection: player.customProjection,
-    activeProjection: player.activeProjection,
-  });
-  const allStatePlayers = [
-    ...draft.draftedPlayers,
-    ...draft.availablePlayers,
-    ...Object.values(draft.pendingKeepers).map((keeper) => keeper.player),
-  ];
-  if (
-    allStatePlayers.length !== originalPlayers.size ||
-    new Set(allStatePlayers.map((player) => player.playerId)).size !==
-      originalPlayers.size
-  ) {
-    throw new Error(
-      `Fixed draft player state is incomplete or duplicated (${allStatePlayers.length} state rows, ${new Set(allStatePlayers.map((player) => player.playerId)).size} unique, ${originalPlayers.size} expected).`,
-    );
-  }
-  for (const player of allStatePlayers) {
-    const original = originalPlayers.get(player.playerId);
-    if (
-      !original ||
-      JSON.stringify(immutablePlayerData(player)) !==
-        JSON.stringify(immutablePlayerData(original))
-    ) {
-      throw new Error(`Fixed draft player ${player.playerId} was altered.`);
-    }
+  if (Object.keys(draft.pendingKeepers).length > 0) {
+    throw new Error("Fixed alternate timelines cannot contain keepers.");
   }
 
-  const expectedTeams = new Map(
-    FLOCK_DRAFT.teams.map((team) => [team.id, team]),
-  );
-  if (
-    draft.teams.length !== expectedTeams.size ||
-    new Set(draft.teams.map((team) => team.id)).size !== expectedTeams.size
-  ) {
-    throw new Error("Fixed draft team structure was altered.");
-  }
-  for (const team of draft.teams) {
-    const expected = expectedTeams.get(team.id);
-    if (
-      !expected ||
-      team.name !== expected.name ||
-      team.draftSlot !== expected.draftSlot ||
-      team.isUserTeam !== (team.id === JYNXZI_TEAM_ID)
-    ) {
-      throw new Error(`Fixed draft team ${team.id} was altered.`);
-    }
-  }
-
-  const allUserHistory = draft.draftHistory.filter(
-    (pick) => pick.teamId === JYNXZI_TEAM_ID,
-  );
-  if (allUserHistory.some((pick) => pick.isKeeper)) {
-    throw new Error("Jynxzi cannot have a keeper pick in Fixed.");
-  }
-
+  let reconstructed = createTimelineBase();
+  let userPickCount = 0;
   for (const pick of draft.draftHistory) {
-    const expectedRound = Math.ceil(
-      pick.overallPick / FLOCK_DRAFT.teams.length,
-    );
-    const expectedPickInRound =
-      ((pick.overallPick - 1) % FLOCK_DRAFT.teams.length) + 1;
-    const canonicalPlayer = originalPlayers.get(pick.player.playerId);
-    const draftedPlayer = draft.draftedPlayers.find(
-      (player) => player.playerId === pick.player.playerId,
-    );
     if (
-      pick.round !== expectedRound ||
-      pick.pickInRound !== expectedPickInRound ||
-      pick.originalTeamId !== undefined
+      reconstructed.draftComplete ||
+      reconstructed.currentOverallPick !== pick.overallPick ||
+      reconstructed.currentTeamOnClock !== pick.teamId
     ) {
-      throw new Error(`Draft pick ${pick.overallPick} moved coordinates.`);
+      throw new Error(`Fixed timeline diverged at pick ${pick.overallPick}.`);
     }
-    if (
-      !canonicalPlayer ||
-      pick.marketAdp !== canonicalPlayer.adp ||
-      JSON.stringify(immutablePlayerData(pick.player)) !==
-        JSON.stringify(immutablePlayerData(canonicalPlayer)) ||
-      pick.player.draftedByTeamId !== pick.teamId ||
-      !draftedPlayer ||
-      JSON.stringify(pick.player) !== JSON.stringify(draftedPlayer)
-    ) {
-      throw new Error(`Draft pick ${pick.overallPick} player data was altered.`);
+    if (pick.isKeeper || pick.originalTeamId !== undefined) {
+      throw new Error("Fixed alternate timelines cannot contain keeper picks.");
     }
-  }
 
-  const userPicks = allUserHistory;
-  if (userPicks.length > JYNXZI_PICK_OVERALLS.length) {
-    throw new Error("Fixed draft has too many Jynxzi selections.");
-  }
-  userPicks.forEach((pick, index) => {
-    if (pick.overallPick !== JYNXZI_PICK_OVERALLS[index]) {
+    let expectedPlayerId: string;
+    if (pick.teamId === JYNXZI_TEAM_ID) {
+      if (pick.overallPick !== JYNXZI_PICK_OVERALLS[userPickCount]) {
+        throw new Error(
+          `Jynxzi selection ${userPickCount + 1} moved from its original draft slot.`,
+        );
+      }
+      expectedPlayerId = pick.player.playerId;
+      userPickCount += 1;
+    } else {
+      expectedPlayerId = opponentPlayerId(reconstructed);
+      if (pick.player.playerId !== expectedPlayerId) {
+        throw new Error(
+          `Regenerated pick ${pick.overallPick} does not match the stored-pick-first timeline.`,
+        );
+      }
+    }
+
+    try {
+      reconstructed = draftPlayer(reconstructed, expectedPlayerId, {
+        ...(pick.teamId === JYNXZI_TEAM_ID && pick.decisionSnapshot
+          ? { decisionSnapshot: pick.decisionSnapshot }
+          : {}),
+      });
+    } catch {
       throw new Error(
-        `Jynxzi selection ${index + 1} moved from its original draft slot.`,
+        `Fixed timeline player ${expectedPlayerId} was unavailable or duplicated.`,
       );
     }
-  });
-
-  const expectedLocked = FLOCK_DRAFT.draftHistory.filter(
-    (pick) => pick.teamId !== JYNXZI_TEAM_ID,
-  );
-  let appliedLockedCount = 0;
-  for (const expected of expectedLocked) {
-    const applied = draft.draftHistory.find(
-      (pick) => pick.overallPick === expected.overallPick,
-    );
-    const pending = draft.pendingKeepers[expected.overallPick];
-    if (
-      applied &&
-      (pending ||
-        applied.teamId !== expected.teamId ||
-        applied.player.playerId !== expected.player.playerId ||
-        applied.round !== expected.round ||
-        applied.pickInRound !== expected.pickInRound ||
-        !applied.isKeeper)
-    ) {
-      throw new Error(`Frozen pick ${expected.overallPick} was altered.`);
-    }
-    if (
-      !applied &&
-      (!pending ||
-        pending.teamId !== expected.teamId ||
-        pending.player.playerId !== expected.player.playerId)
-    ) {
-      throw new Error(`Frozen pick ${expected.overallPick} is missing.`);
-    }
-    if (applied) appliedLockedCount += 1;
   }
-  const nonUserHistory = draft.draftHistory.filter(
-    (pick) => pick.teamId !== JYNXZI_TEAM_ID,
-  );
+
   if (
-    nonUserHistory.length !== appliedLockedCount ||
-    draft.draftHistory.length !== appliedLockedCount + userPicks.length ||
-    Object.keys(draft.pendingKeepers).length !==
-      expectedLocked.length - appliedLockedCount
+    !reconstructed.draftComplete &&
+    reconstructed.currentTeamOnClock !== JYNXZI_TEAM_ID
   ) {
-    throw new Error("Fixed draft contains an unexpected frozen pick.");
+    throw new Error("Fixed timeline stopped before Jynxzi's next decision.");
   }
-
-  const historyIds = draft.draftHistory.map((pick) => pick.player.playerId);
   if (
-    new Set(historyIds).size !== historyIds.length ||
-    historyIds.length !== draft.draftedPlayers.length ||
-    historyIds.some(
-      (playerId) =>
-        !draft.draftedPlayers.some((player) => player.playerId === playerId),
-    )
+    !reconstructed.draftComplete &&
+    reconstructed.currentOverallPick !== JYNXZI_PICK_OVERALLS[userPickCount]
   ) {
-    throw new Error("Fixed draft history and drafted players disagree.");
+    throw new Error("Fixed draft clock moved from Jynxzi's canonical slot.");
   }
-  for (const team of draft.teams) {
-    const expectedRoster = draft.draftHistory
-      .filter((pick) => pick.teamId === team.id)
-      .map((pick) => pick.player.playerId);
-    if (
-      team.roster.length !== expectedRoster.length ||
-      team.roster.some(
-        (player, index) => player.playerId !== expectedRoster[index],
-      )
-    ) {
-      throw new Error(`Fixed draft roster ${team.id} disagrees with history.`);
-    }
-  }
-
-  if (!draft.draftComplete && draft.currentTeamOnClock !== JYNXZI_TEAM_ID) {
-    throw new Error("A non-Jynxzi team cannot be editable in Fixed.");
-  }
-  if (!draft.draftComplete) {
-    const expectedOverall = JYNXZI_PICK_OVERALLS[userPicks.length];
-    const expectedRound = Math.ceil(expectedOverall / FLOCK_DRAFT.teams.length);
-    const expectedPick = ((expectedOverall - 1) % FLOCK_DRAFT.teams.length) + 1;
-    if (
-      draft.currentOverallPick !== expectedOverall ||
-      draft.currentRound !== expectedRound ||
-      draft.currentPick !== expectedPick
-    ) {
-      throw new Error("Fixed draft clock moved from Jynxzi's canonical slot.");
-    }
-  }
-  if (draft.draftComplete && userPicks.length !== JYNXZI_PICK_OVERALLS.length) {
+  if (
+    reconstructed.draftComplete &&
+    userPickCount !== JYNXZI_PICK_OVERALLS.length
+  ) {
     throw new Error("Fixed draft completed without all 15 Jynxzi selections.");
+  }
+  if (stableJson(reconstructed) !== stableJson(draft)) {
+    throw new Error("Fixed timeline state does not match its committed history.");
   }
 }
 

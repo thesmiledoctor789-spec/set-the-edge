@@ -57,7 +57,7 @@ export function VideoRecommendation({ data, onTake }: { data: RecommendationData
         <Button 
           size="lg"
           onClick={() => onTake(top.playerId)}
-          className="w-full h-12 text-lg font-bold rounded-lg uppercase tracking-widest transition-shadow shadow-[0_0_15px_rgba(var(--primary),0.2)] hover:shadow-[0_0_25px_rgba(var(--primary),0.4)]"
+          className="h-auto min-h-12 w-full whitespace-normal break-words rounded-lg px-3 py-3 text-center text-sm font-bold uppercase leading-tight tracking-wide shadow-[0_0_15px_rgba(var(--primary),0.2)] transition-shadow hover:shadow-[0_0_25px_rgba(var(--primary),0.4)] sm:text-base"
           data-testid="video-take-recommended"
         >
           Take Recommended Player

@@ -76,8 +76,8 @@ export function VideoLaunchpad({
             Video
           </h1>
           <p className="mx-auto max-w-2xl text-lg font-medium text-muted-foreground">
-            Redraft Jynxzi&apos;s team while every other Flock League selection
-            stays locked to the original Yahoo draft.
+            Redraft Jynxzi&apos;s team while DraftIQu rebuilds the picks between
+            each decision from the original Yahoo draft.
          </p>
        </div>
 
@@ -124,7 +124,7 @@ export function VideoLaunchpad({
                   ? existingDraft.draftComplete
                     ? "Jynxzi redraft complete"
                     : `Jynxzi: ${completed} / 15 picks completed`
-                  : "Ready to create an isolated deep copy"}
+                  : "Ready to create an isolated alternate timeline"}
               </p>
               <p className="mt-1 text-sm text-muted-foreground">
                 The immutable Flock League remains available for comparison at every step.

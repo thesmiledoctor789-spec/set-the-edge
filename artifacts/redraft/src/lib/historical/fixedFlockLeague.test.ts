@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { computeDraftGrade } from "@/lib/analysis/draftGrade";
+import { draftPlayer } from "@/lib/draft/engine";
 import { deserializeDraft, serializeDraft } from "@/lib/draft/serialization";
 import {
   deleteSavedLeague,
@@ -18,15 +19,27 @@ import {
   createFlockFixedDraft,
   draftFlockFixedPlayer,
   fixedPickCount,
-  materializeFlockFixedDraft,
   isValidFlockFixedDraft,
+  materializeFlockFixedDraft,
   undoFlockFixedPick,
 } from "./fixedFlockLeague";
 
 afterEach(() => deleteSavedLeague(FLOCK_FIXED_LEAGUE_ID));
 
-describe("Flock League Fixed draft", () => {
-  it("deep-copies the source while reopening only Jynxzi's 15 coordinates", () => {
+function sourcePick(overall: number) {
+  const pick = FLOCK_DRAFT.draftHistory.find(
+    (candidate) => candidate.overallPick === overall,
+  );
+  if (!pick) throw new Error(`Missing source pick ${overall}.`);
+  return pick;
+}
+
+function playerIds(draft: ReturnType<typeof createFlockFixedDraft>) {
+  return draft.draftHistory.map((pick) => pick.player.playerId);
+}
+
+describe("Flock League Fixed alternate timeline", () => {
+  it("deep-copies the source and commits only history before Jynxzi's first decision", () => {
     const before = JSON.stringify(FLOCK_DRAFT);
     const fixed = createFlockFixedDraft();
     const materialized = materializeFlockFixedDraft(fixed);
@@ -40,7 +53,16 @@ describe("Flock League Fixed draft", () => {
     });
     expect(JYNXZI_PICK_OVERALLS).toHaveLength(15);
     expect(fixed.currentOverallPick).toBe(JYNXZI_PICK_OVERALLS[0]);
+    expect(fixed.currentTeamOnClock).toBe(JYNXZI_TEAM_ID);
     expect(fixedPickCount(fixed)).toBe(0);
+    expect(fixed.draftHistory).toHaveLength(4);
+    expect(playerIds(fixed)).toEqual(
+      FLOCK_DRAFT.draftHistory
+        .slice(0, 4)
+        .map((pick) => pick.player.playerId),
+    );
+    expect(materialized.draftHistory).toEqual(fixed.draftHistory);
+    expect(fixed.pendingKeepers).toEqual({});
 
     const originalJynxzi = FLOCK_DRAFT.teams.find(
       (team) => team.id === JYNXZI_TEAM_ID,
@@ -53,31 +75,10 @@ describe("Flock League Fixed draft", () => {
       ).toBe(true);
     }
 
-    for (const originalTeam of FLOCK_DRAFT.teams.filter(
-      (team) => team.id !== JYNXZI_TEAM_ID,
-    )) {
-      const fixedTeam = materialized.teams.find(
-        (team) => team.id === originalTeam.id,
-      )!;
-      expect(fixedTeam.roster.map((player) => player.playerId)).toEqual(
-        originalTeam.roster.map((player) => player.playerId),
-      );
-      for (const player of originalTeam.roster) {
-        expect(
-          fixed.availablePlayers.some(
-            (available) => available.playerId === player.playerId,
-          ),
-        ).toBe(false);
-      }
-    }
-    expect(materialized.draftHistory).toHaveLength(165);
-
     const originalPlayer = FLOCK_DRAFT.draftedPlayers[0];
-    const fixedPlayer = [
-      ...fixed.draftedPlayers,
-      ...fixed.availablePlayers,
-      ...Object.values(fixed.pendingKeepers).map((keeper) => keeper.player),
-    ].find((player) => player.playerId === originalPlayer.playerId)!;
+    const fixedPlayer = [...fixed.draftedPlayers, ...fixed.availablePlayers].find(
+      (player) => player.playerId === originalPlayer.playerId,
+    )!;
     expect(fixedPlayer.defaultProjection).not.toBe(
       originalPlayer.defaultProjection,
     );
@@ -97,51 +98,111 @@ describe("Flock League Fixed draft", () => {
     }
   });
 
-  it("makes a manual or recommended pick unavailable and advances over locked teams", () => {
+  it("uses every stored opponent pick that remains available", () => {
     const fixed = createFlockFixedDraft();
-    const selected = fixed.availablePlayers[0];
-    const next = draftFlockFixedPlayer(fixed, selected.playerId, {
-      recommendationRank: 1,
-      overallScore: 9.4,
-      positiveFactors: ["value", "rosterFit"],
-    });
+    const originalJynxziPick = sourcePick(JYNXZI_PICK_OVERALLS[0]);
+    const next = draftFlockFixedPlayer(
+      fixed,
+      originalJynxziPick.player.playerId,
+      {
+        recommendationRank: 1,
+        overallScore: 9.4,
+        positiveFactors: ["value", "rosterFit"],
+      },
+    );
 
     expect(fixedPickCount(next)).toBe(1);
     expect(next.currentOverallPick).toBe(JYNXZI_PICK_OVERALLS[1]);
+    expect(next.draftHistory).toHaveLength(JYNXZI_PICK_OVERALLS[1] - 1);
+    for (
+      let overall = JYNXZI_PICK_OVERALLS[0] + 1;
+      overall < JYNXZI_PICK_OVERALLS[1];
+      overall += 1
+    ) {
+      expect(
+        next.draftHistory.find((pick) => pick.overallPick === overall)?.player
+          .playerId,
+      ).toBe(sourcePick(overall).player.playerId);
+    }
+    expect(next.draftHistory.every((pick) => !pick.isKeeper)).toBe(true);
+    expect(
+      next.draftHistory.find(
+        (pick) => pick.overallPick === JYNXZI_PICK_OVERALLS[0],
+      )?.decisionSnapshot?.recommendationRank,
+    ).toBe(1);
+  });
+
+  it("falls back to the existing simulator when Jynxzi takes a future stored pick", () => {
+    const fixed = createFlockFixedDraft();
+    const stolen = sourcePick(JYNXZI_PICK_OVERALLS[0] + 1).player;
+    const next = draftFlockFixedPlayer(fixed, stolen.playerId);
+    const repeated = draftFlockFixedPlayer(
+      createFlockFixedDraft(),
+      stolen.playerId,
+    );
+    const fallback = next.draftHistory.find(
+      (pick) => pick.overallPick === JYNXZI_PICK_OVERALLS[0] + 1,
+    )!;
+
+    expect(fallback.player.playerId).not.toBe(stolen.playerId);
+    expect(playerIds(next)).toEqual(playerIds(repeated));
+    expect(
+      next.draftHistory.filter(
+        (pick) => pick.player.playerId === stolen.playerId,
+      ),
+    ).toHaveLength(1);
     expect(
       next.availablePlayers.some(
-        (player) => player.playerId === selected.playerId,
+        (player) => player.playerId === fallback.player.playerId,
       ),
     ).toBe(false);
-    const pick = next.draftHistory.find(
-      (item) => item.teamId === JYNXZI_TEAM_ID && !item.isKeeper,
-    );
-    expect(pick?.overallPick).toBe(JYNXZI_PICK_OVERALLS[0]);
-    expect(pick?.decisionSnapshot?.recommendationRank).toBe(1);
+    expect(new Set(playerIds(next)).size).toBe(next.draftHistory.length);
     expect(
       next.draftHistory
-        .filter((item) => item.teamId !== JYNXZI_TEAM_ID)
-        .every((item) => item.isKeeper),
+        .filter(
+          (pick) =>
+            pick.overallPick > JYNXZI_PICK_OVERALLS[0] + 1 &&
+            pick.overallPick < JYNXZI_PICK_OVERALLS[1],
+        )
+        .some(
+          (pick) =>
+            pick.player.playerId ===
+            sourcePick(pick.overallPick).player.playerId,
+        ),
     ).toBe(true);
   });
 
-  it("undo restores the selected player and exact previous Jynxzi slot", () => {
+  it("undo removes the last Jynxzi branch and all generated picks after it", () => {
     const fixed = createFlockFixedDraft();
-    const selected = fixed.availablePlayers[0];
-    const picked = draftFlockFixedPlayer(fixed, selected.playerId);
-    const undone = undoFlockFixedPick(picked);
+    const stolen = sourcePick(JYNXZI_PICK_OVERALLS[0] + 1).player;
+    const firstBranch = draftFlockFixedPlayer(fixed, stolen.playerId);
+    const generatedIds = firstBranch.draftHistory
+      .slice(fixed.draftHistory.length)
+      .map((pick) => pick.player.playerId);
+    const undone = undoFlockFixedPick(firstBranch);
 
     expect(fixedPickCount(undone)).toBe(0);
     expect(undone.currentOverallPick).toBe(JYNXZI_PICK_OVERALLS[0]);
-    expect(
-      undone.availablePlayers.some(
-        (player) => player.playerId === selected.playerId,
-      ),
-    ).toBe(true);
-    expect(materializeFlockFixedDraft(undone).draftHistory).toHaveLength(165);
+    expect(playerIds(undone)).toEqual(playerIds(fixed));
+    for (const playerId of generatedIds) {
+      expect(
+        undone.availablePlayers.some(
+          (player) => player.playerId === playerId,
+        ),
+      ).toBe(true);
+    }
+
+    const secondBranch = draftFlockFixedPlayer(
+      firstBranch,
+      firstBranch.availablePlayers[0].playerId,
+    );
+    const undoSecond = undoFlockFixedPick(secondBranch);
+    expect(playerIds(undoSecond)).toEqual(playerIds(firstBranch));
+    expect(undoSecond.currentOverallPick).toBe(JYNXZI_PICK_OVERALLS[1]);
   });
 
-  it("completes a valid 12-team draft without moving any frozen selection", () => {
+  it("completes a valid dynamic 12-team timeline without duplicates", () => {
+    const before = JSON.stringify(FLOCK_DRAFT);
     let fixed = createFlockFixedDraft();
     while (!fixed.draftComplete) {
       fixed = draftFlockFixedPlayer(
@@ -157,30 +218,34 @@ describe("Flock League Fixed draft", () => {
     expect(new Set(fixed.draftedPlayers.map((player) => player.playerId)).size).toBe(
       180,
     );
+    expect(new Set(playerIds(fixed)).size).toBe(180);
     expect(
       fixed.draftHistory
-        .filter((pick) => pick.teamId === JYNXZI_TEAM_ID && !pick.isKeeper)
+        .filter((pick) => pick.teamId === JYNXZI_TEAM_ID)
         .map((pick) => pick.overallPick),
     ).toEqual(JYNXZI_PICK_OVERALLS);
-
-    for (const originalPick of FLOCK_DRAFT.draftHistory.filter(
-      (pick) => pick.teamId !== JYNXZI_TEAM_ID,
-    )) {
-      const fixedPick = fixed.draftHistory.find(
-        (pick) => pick.overallPick === originalPick.overallPick,
-      );
-      expect(fixedPick?.teamId).toBe(originalPick.teamId);
-      expect(fixedPick?.player.playerId).toBe(originalPick.player.playerId);
-    }
+    expect(
+      fixed.draftHistory
+        .filter((pick) => pick.teamId !== JYNXZI_TEAM_ID)
+        .some(
+          (pick) =>
+            pick.player.playerId !==
+            sourcePick(pick.overallPick).player.playerId,
+        ),
+    ).toBe(true);
+    expect(materializeFlockFixedDraft(fixed).draftHistory).toEqual(
+      fixed.draftHistory,
+    );
+    expect(JSON.stringify(FLOCK_DRAFT)).toBe(before);
     expect(computeDraftGrade(fixed)).not.toBeNull();
     expect(computeDraftGrade(FLOCK_DRAFT)).not.toBeNull();
   });
 
-  it("persists progress independently and keeps deterministic creation idempotent", () => {
+  it("persists progress independently and restores the committed branch", () => {
     const fixed = createFlockFixedDraft();
     const progressed = draftFlockFixedPlayer(
       fixed,
-      fixed.availablePlayers[0].playerId,
+      sourcePick(JYNXZI_PICK_OVERALLS[0] + 1).player.playerId,
     );
     saveLeagueWithId(FLOCK_FIXED_LEAGUE_ID, progressed.leagueSettings, {
       draft: serializeDraft(progressed),
@@ -194,12 +259,14 @@ describe("Flock League Fixed draft", () => {
     );
     expect(restored?.source?.kind).toBe("historical-fixed");
     expect(restored && fixedPickCount(restored)).toBe(1);
+    expect(restored && isValidFlockFixedDraft(restored)).toBe(true);
+    expect(restored && playerIds(restored)).toEqual(playerIds(progressed));
     expect(getSavedLeague(FLOCK_LEAGUE_ID)?.draft?.draftHistory).toHaveLength(
       180,
     );
   });
 
-  it("rejects persisted snapshots that alter provenance or any frozen pick", () => {
+  it("rejects corrupted, partial, duplicated, or keeper-based persisted timelines", () => {
     const metadataCorruption = deserializeDraft(
       serializeDraft(createFlockFixedDraft()),
     )!;
@@ -209,72 +276,60 @@ describe("Flock League Fixed draft", () => {
     metadataCorruption.source.editablePickOveralls[0] = 1;
     expect(isValidFlockFixedDraft(metadataCorruption)).toBe(false);
 
-    const frozenPickCorruption = deserializeDraft(
+    const stateCorruption = deserializeDraft(
       serializeDraft(createFlockFixedDraft()),
     )!;
-    frozenPickCorruption.draftHistory[0].player =
-      frozenPickCorruption.availablePlayers[0];
-    expect(() => assertValidFlockFixedDraft(frozenPickCorruption)).toThrow(
-      /altered|disagree/i,
+    stateCorruption.availablePlayers[0].name = "Tampered";
+    expect(() => assertValidFlockFixedDraft(stateCorruption)).toThrow(
+      /state does not match/i,
     );
 
-    const pendingProjectionCorruption = deserializeDraft(
+    const keeperCorruption = deserializeDraft(
       serializeDraft(createFlockFixedDraft()),
     )!;
-    const pending = Object.values(pendingProjectionCorruption.pendingKeepers)[0];
-    (pending.player.defaultProjection.stats as Record<string, number>).__tamper =
-      1;
-    expect(() =>
-      assertValidFlockFixedDraft(pendingProjectionCorruption),
-    ).toThrow(/player .* altered/i);
+    keeperCorruption.draftHistory[0].isKeeper = true;
+    expect(() => assertValidFlockFixedDraft(keeperCorruption)).toThrow(
+      /keeper/i,
+    );
 
-    const injectedJynxziKeeper = deserializeDraft(
+    const pendingKeeperCorruption = deserializeDraft(
       serializeDraft(createFlockFixedDraft()),
     )!;
-    const injectedPlayer = {
-      ...injectedJynxziKeeper.availablePlayers[0],
-      draftedByTeamId: JYNXZI_TEAM_ID,
-    };
-    injectedJynxziKeeper.availablePlayers =
-      injectedJynxziKeeper.availablePlayers.filter(
-        (player) => player.playerId !== injectedPlayer.playerId,
-      );
-    injectedJynxziKeeper.draftedPlayers.push(injectedPlayer);
-    injectedJynxziKeeper.teams
-      .find((team) => team.id === JYNXZI_TEAM_ID)!
-      .roster.push(injectedPlayer);
-    injectedJynxziKeeper.draftHistory.push({
-      overallPick: JYNXZI_PICK_OVERALLS[1],
-      round: 2,
-      pickInRound: 8,
+    pendingKeeperCorruption.pendingKeepers[20] = {
       teamId: JYNXZI_TEAM_ID,
-      player: injectedPlayer,
-      isKeeper: true,
-    });
-    expect(() =>
-      assertValidFlockFixedDraft(injectedJynxziKeeper),
-    ).toThrow(/Jynxzi cannot have a keeper/i);
-
-    const coordinateCorruption = draftFlockFixedPlayer(
-      createFlockFixedDraft(),
-      createFlockFixedDraft().availablePlayers[0].playerId,
+      player: pendingKeeperCorruption.availablePlayers[0],
+    };
+    expect(() => assertValidFlockFixedDraft(pendingKeeperCorruption)).toThrow(
+      /cannot contain keepers/i,
     );
-    coordinateCorruption.draftHistory.find(
-      (pick) => pick.teamId === JYNXZI_TEAM_ID,
-    )!.round = 15;
+
+    const progressed = draftFlockFixedPlayer(
+      createFlockFixedDraft(),
+      sourcePick(JYNXZI_PICK_OVERALLS[0] + 1).player.playerId,
+    );
+    const coordinateCorruption = deserializeDraft(serializeDraft(progressed))!;
+    coordinateCorruption.draftHistory[4].round = 15;
     expect(() => assertValidFlockFixedDraft(coordinateCorruption)).toThrow(
-      /moved coordinates/i,
+      /state does not match/i,
     );
 
-    const marketCorruption = draftFlockFixedPlayer(
-      createFlockFixedDraft(),
-      createFlockFixedDraft().availablePlayers[0].playerId,
-    );
-    marketCorruption.draftHistory.find(
-      (pick) => pick.teamId === JYNXZI_TEAM_ID,
-    )!.marketAdp = 999;
+    const marketCorruption = deserializeDraft(serializeDraft(progressed))!;
+    marketCorruption.draftHistory[4].marketAdp = 999;
     expect(() => assertValidFlockFixedDraft(marketCorruption)).toThrow(
-      /player data was altered/i,
+      /state does not match/i,
     );
+
+    const stoppedOnOpponent = draftPlayer(
+      createFlockFixedDraft(),
+      sourcePick(JYNXZI_PICK_OVERALLS[0]).player.playerId,
+    );
+    expect(() => assertValidFlockFixedDraft(stoppedOnOpponent)).toThrow(
+      /stopped before Jynxzi/i,
+    );
+
+    const duplicateCorruption = deserializeDraft(serializeDraft(progressed))!;
+    duplicateCorruption.draftHistory[5].player =
+      duplicateCorruption.draftHistory[4].player;
+    expect(() => assertValidFlockFixedDraft(duplicateCorruption)).toThrow();
   });
 });
