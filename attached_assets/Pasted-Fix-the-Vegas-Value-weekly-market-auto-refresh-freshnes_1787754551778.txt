@@ -1,0 +1,133 @@
+Fix the Vegas Value weekly market auto-refresh/freshness bug.
+
+The attached screenshot shows the live production issue:
+- Weekly board says "Updated 8d ago"
+- It says "Showing cached lines from ~192h ago; the last provider refresh did not update them."
+- The current board is still showing those stale lines.
+
+The weekly SportsGameOdds data is supposed to refresh automatically. Investigate why the scheduled/provider refresh is not keeping the active weekly board current.
+
+Trace the complete flow:
+
+SportsGameOdds scheduler
+→ provider fetch
+→ quota/budget check
+→ event ingestion
+→ database persistence
+→ active-week selection
+→ frontend freshness/status query
+→ weekly board
+
+Requirements:
+
+1. AUTOMATIC REFRESH
+The weekly data must automatically refresh on the existing schedule without requiring the user to manually press Refresh.
+
+Preserve the existing Tuesday 2 AM Central week rollover.
+
+For the active week, refresh frequently enough to keep sportsbook lines reasonably current while respecting the existing SportsGameOdds monthly quota.
+
+Do NOT blindly increase polling/API usage.
+
+2. FIND THE ACTUAL FAILURE
+Determine why the current production dataset became ~8 days stale.
+
+Specifically check:
+- Whether the scheduler is actually running in production
+- Whether the scheduled job is enabled after deployment/restart
+- Whether the provider refresh is failing
+- Whether the quota ledger is incorrectly preventing refreshes
+- Whether the refresh is being skipped because of stale/incorrect week detection
+- Whether successful provider responses are failing to persist
+- Whether old events are incorrectly retained as the active dataset
+- Whether frontend freshness is reading stale metadata
+- Whether deployment restarts are disabling/resetting the scheduler
+
+Do not simply suppress the stale warning.
+
+3. FRESHNESS
+The UI should accurately distinguish:
+- Fresh live data
+- Successfully refreshed cached data
+- Stale cached data
+- Provider refresh failure
+- No markets available
+
+Never display stale data as fresh.
+
+If a refresh fails, preserve the last valid dataset and clearly report the failure, as the existing safety behavior intends.
+
+4. PRODUCTION SCHEDULER
+Verify that the scheduled refresh mechanism actually runs in the production deployment environment.
+
+If the current scheduler relies on a process that may sleep/restart or otherwise isn't reliable in production, replace it with the most reliable existing Replit-compatible scheduled mechanism available in the project.
+
+Do not create duplicate schedulers.
+
+There should be exactly one authoritative weekly refresh mechanism.
+
+5. MANUAL REFRESH
+Keep the existing manual Refresh button.
+
+After a successful manual refresh:
+- Database updates
+- Active weekly board updates
+- Market-data status updates
+- "Updated X ago" resets correctly
+- Stale warning disappears
+
+6. FRONTEND
+The weekly page should automatically re-check freshness/status without requiring a full page reload.
+
+If the page remains open:
+- It should detect a newer successful refresh
+- Update the board/status automatically
+- Avoid unnecessary provider calls from the browser
+
+The browser should NEVER call SportsGameOdds directly. Continue using the server-side provider.
+
+7. QUOTA SAFETY
+Preserve the existing SportsGameOdds budget protection.
+
+Before any provider call:
+- Check the persisted monthly budget
+- Respect the existing reserved headroom for season-long/other pipelines
+- Never exceed the configured monthly cap
+
+Do not solve stale data by simply increasing API calls.
+
+8. TESTING
+Add regression coverage for:
+- Scheduled refresh executes
+- Successful refresh updates timestamps
+- Successful refresh replaces active cached data
+- Failed refresh preserves previous valid data
+- Quota exhaustion skips refresh safely
+- Deployment/restart does not create duplicate schedulers
+- Active week remains correct
+- Tuesday rollover still works
+- Frontend detects updated data without a hard reload
+- Stale data is correctly labeled
+
+Then run:
+- Weekly odds tests
+- Vegas Value tests
+- Typecheck
+- Production build
+- Browser test at desktop and mobile widths
+
+IMPORTANT:
+Do not modify Season Long Vegas Value, BettingPros ingestion, projections, rankings, Draft Profile, or Redraft logic unless directly required.
+
+This is specifically a weekly sportsbook data freshness/refresh issue.
+
+The screenshot's ~8-day stale state should be reproduced and resolved rather than merely hiding the warning.
+
+Report:
+1. Root cause of the 8-day stale data
+2. Why the automatic refresh failed
+3. Exact scheduler/refresh fix
+4. How quota protection is preserved
+5. How frontend freshness updates
+6. Tests passing
+7. Confirmation that production will continue refreshing automatically
