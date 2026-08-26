@@ -14,6 +14,7 @@ import { DraftProfile } from "@/components/DraftProfile";
 import { useProps } from "@/hooks/useProps";
 import { useBookStatus } from "@/hooks/useBookStatus";
 import { useWeeklyBoard } from "@/hooks/useWeeklyBoard";
+import { useWeeklyAdminRefresh } from "@/hooks/useWeeklyAdminRefresh";
 import { WeeklyView } from "@/components/weekly/WeeklyView";
 import { WeeklyGate } from "@/components/weekly/WeeklyGate";
 import { ParlaySlip } from "@/components/weekly/parlay/ParlaySlip";
@@ -69,7 +70,17 @@ function App() {
     data: weeklyBoard,
     loading: weeklyLoading,
     error: weeklyError,
+    refetch: refetchWeeklyBoard,
   } = useWeeklyBoard(viewMode === "weekly" && weeklyUnlocked);
+  const {
+    isAdmin: canRefreshWeekly,
+    refreshing: weeklyRefreshing,
+    error: weeklyRefreshError,
+    refresh: refreshWeekly,
+  } = useWeeklyAdminRefresh(
+    refetchWeeklyBoard,
+    viewMode === "weekly" && weeklyUnlocked,
+  );
   const {
     data: bookStatus,
     loading: bookStatusLoading,
@@ -221,6 +232,10 @@ function App() {
                 board={weeklyBoard}
                 loading={weeklyLoading}
                 error={weeklyError}
+                canRefresh={canRefreshWeekly}
+                refreshing={weeklyRefreshing}
+                refreshError={weeklyRefreshError}
+                onRefresh={() => void refreshWeekly()}
               />
               <ParlaySlip board={weeklyBoard} />
             </ParlayProvider>

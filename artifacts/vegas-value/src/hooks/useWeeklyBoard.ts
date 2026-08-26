@@ -39,6 +39,7 @@ export function useWeeklyBoard(
       try {
         const res = await fetch("/api/weekly-odds/board", {
           signal: controller.signal,
+          cache: "no-store",
         });
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         const contentType = res.headers.get("content-type") ?? "";

@@ -40,14 +40,25 @@ vi.mock("@/hooks/usePlatformData", () => ({
 }));
 
 // Spy for the weekly board hook so we can assert enable/disable.
+const refetchWeeklyBoardSpy = vi.fn();
 const useWeeklyBoardSpy = vi.fn(() => ({
   data: null,
   loading: false,
   error: null,
-  refetch: () => {},
+  refetch: refetchWeeklyBoardSpy,
 }));
 vi.mock("@/hooks/useWeeklyBoard", () => ({
   useWeeklyBoard: (...args: unknown[]) => useWeeklyBoardSpy(...(args as [])),
+}));
+const refreshWeeklySpy = vi.fn();
+let weeklyAdminRefresh = {
+  isAdmin: false,
+  refreshing: false,
+  error: null as string | null,
+  refresh: refreshWeeklySpy,
+};
+vi.mock("@/hooks/useWeeklyAdminRefresh", () => ({
+  useWeeklyAdminRefresh: () => weeklyAdminRefresh,
 }));
 
 import App from "@/App";
@@ -60,10 +71,18 @@ beforeEach(() => {
     isFounder: false,
     refetch: () => {},
   };
+  weeklyAdminRefresh = {
+    isAdmin: false,
+    refreshing: false,
+    error: null,
+    refresh: refreshWeeklySpy,
+  };
 });
 afterEach(() => {
   cleanup();
   useWeeklyBoardSpy.mockClear();
+  refreshWeeklySpy.mockClear();
+  refetchWeeklyBoardSpy.mockClear();
 });
 
 describe("App — SEASON LONG | THIS WEEK mode switch", () => {
@@ -126,6 +145,18 @@ describe("App — weekly gating (freemium)", () => {
     expect(screen.queryByTestId("market-data-strip")).toBeNull();
     // Weekly board hook now enabled.
     expect(useWeeklyBoardSpy).toHaveBeenLastCalledWith(true);
+  });
+
+  it("admin manual Refresh uses the weekly server refresh path", () => {
+    entitlements = { ...entitlements, isPremium: true, isSignedIn: true };
+    weeklyAdminRefresh = {
+      ...weeklyAdminRefresh,
+      isAdmin: true,
+    };
+    render(<App />);
+    fireEvent.click(screen.getByTestId("mode-weekly"));
+    fireEvent.click(screen.getByTestId("weekly-refresh"));
+    expect(refreshWeeklySpy).toHaveBeenCalledTimes(1);
   });
 
   it("signed-in user with entitlements still loading: shows loading, not the gate or board", () => {

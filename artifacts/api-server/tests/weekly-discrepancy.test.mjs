@@ -42,17 +42,31 @@ async function loadEngine() {
                 // A db whose select().from().where() resolves to scripted rows.
                 contents: `
                   const rowsHandle = () => {
+                    let table = null;
                     const h = {
                       select(){ return h; },
-                      from(){ return h; },
-                      where(){ return Promise.resolve(globalThis.__discRows || []); },
-                      then(res){ res(globalThis.__discRows || []); },
+                      from(value){ table = value; return h; },
+                      where(){
+                        return Promise.resolve(
+                          table?.__name === "refresh"
+                            ? []
+                            : (globalThis.__discRows || [])
+                        );
+                      },
+                      then(res){
+                        res(
+                          table?.__name === "refresh"
+                            ? []
+                            : (globalThis.__discRows || [])
+                        );
+                      },
                     };
                     return h;
                   };
                   export const db = { select: (...a)=> rowsHandle().select(...a) };
-                  export const weeklyOddsLinesTable = {};
+                  export const weeklyOddsLinesTable = { __name: "lines" };
                   export const weeklyOddsBudgetTable = {};
+                  export const weeklyOddsRefreshStateTable = { __name: "refresh" };
                 `,
                 loader: "js",
               };

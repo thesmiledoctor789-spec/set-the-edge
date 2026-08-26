@@ -29,6 +29,7 @@ router.get("/board", async (req, res) => {
   try {
     const season = Number(req.query.season) || SEASON;
     const board = await getBoard(season);
+    res.set("Cache-Control", "no-store");
     res.json(board);
   } catch (err) {
     logger.error({ err }, "[weekly-odds] failed to build board");

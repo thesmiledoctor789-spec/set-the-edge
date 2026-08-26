@@ -7,10 +7,12 @@
     "dev": "export NODE_ENV=development && pnpm run build && pnpm run start",
     "build": "node ./build.mjs",
     "start": "node --enable-source-maps ./dist/index.mjs",
+    "start:weekly-refresh": "node --enable-source-maps ./dist/weeklyRefreshJob.mjs",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "test:advisor": "node ./tests/advisor-bugcases.mjs",
     "test:adp": "node --test tests/adp-parser.test.mjs tests/adp-updater-failure.test.mjs",
     "test:draft-profile": "node --test tests/draft-profile.test.mjs",
+    "test:weekly-odds": "node --test tests/weekly-odds.test.mjs",
     "update-adp": "node ./scripts/update-adp.mjs"
   },
   "dependencies": {

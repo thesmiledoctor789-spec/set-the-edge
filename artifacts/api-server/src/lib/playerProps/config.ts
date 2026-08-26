@@ -155,9 +155,10 @@ export const WEEKLY_ODDS_REFRESH_HOURS_UTC: number[] = (
   .map((s) => Number(s.trim()))
   .filter((n) => Number.isInteger(n) && n >= 0 && n <= 23);
 
-// Hard cap on event pages fetched per weekly refresh (budget guard). Each page
-// returns up to `WEEKLY_ODDS_PAGE_LIMIT` events. With the windowed query a
-// single page suffices, but we keep a small cap for safety.
+// Hard cap on event pages fetched per weekly refresh (budget guard).
+// SportsGameOdds bills /events by event object, regardless of nested odds.
+// weeklyRequestLimits() additionally clamps pageLimit*maxPages to the pre-call
+// reservation so env overrides cannot consume more entities than admitted.
 export const WEEKLY_ODDS_MAX_PAGES = Number(
   process.env.WEEKLY_ODDS_MAX_PAGES ?? 2,
 );
@@ -176,17 +177,16 @@ export const WEEKLY_ODDS_WINDOW_LOOKAHEAD_DAYS = Number(
   process.env.WEEKLY_ODDS_WINDOW_LOOKAHEAD_DAYS ?? 16,
 );
 
-// ENFORCED monthly admission budget. Before ANY provider call (scheduled,
-// startup, or admin manual), we check a persisted monthly ledger of estimated
-// entities consumed; if ledger + this run's estimate would exceed the budget,
-// the run is skipped with an honest 'budget_exhausted' status — NO provider
-// call is made. Default 1800 leaves headroom under the 2500 amateur cap for
-// the season-long pipeline sharing the same API key.
+// ENFORCED monthly admission budget. After a non-billable account-usage
+// preflight, but before any billable /events call, current account-wide usage +
+// this reservation must fit. Default 1800 leaves 700 entities of headroom under
+// the 2500 amateur cap for the season-long pipeline sharing the same API key.
 export const WEEKLY_ODDS_MONTHLY_ENTITY_BUDGET = Number(
   process.env.WEEKLY_ODDS_MONTHLY_ENTITY_BUDGET ?? 1800,
 );
-// Pre-call estimate (entities) reserved for a run when we have no measured
-// history yet. Sized to the windowed query's observed estimate with margin.
+// Absolute safety envelope for one weekly run. weeklyRequestLimits() clamps the
+// real request below this and admission reserves that exact enforced maximum
+// (100 with the default 2 pages × 50 events), not this legacy fixed estimate.
 export const WEEKLY_ODDS_PRECALL_ESTIMATE = Number(
   process.env.WEEKLY_ODDS_PRECALL_ESTIMATE ?? 450,
 );

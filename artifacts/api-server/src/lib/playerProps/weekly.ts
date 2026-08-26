@@ -12,6 +12,7 @@ import {
   db,
   weeklyOddsLinesTable,
   weeklyOddsBudgetTable,
+  weeklyOddsRefreshStateTable,
   type InsertWeeklyOddsLine,
 } from "@workspace/db";
 import { logger } from "../logger.js";
@@ -32,7 +33,9 @@ import {
 } from "./config.js";
 import {
   fetchWeeklyEvents,
+  fetchWeeklyUsage,
   parseWeeklyEvents,
+  weeklyRequestLimits,
   WEEKLY_PROVIDER_NAME,
   type WeeklyLineRow,
   type WeeklyFetchWindow,
@@ -400,7 +403,13 @@ export async function readWeeklyRows(season: number): Promise<WeeklyDbRow[]> {
 
 // ── Board builder (pure, from DB rows) ───────────────────────────────────────
 
-export type BoardStatus = "live" | "stale" | "unavailable" | "rate_limited" | "error";
+export type BoardStatus =
+  | "live"
+  | "stale"
+  | "unavailable"
+  | "rate_limited"
+  | "budget_exhausted"
+  | "error";
 
 export interface BoardResponse {
   season: number;
@@ -705,9 +714,11 @@ export interface WeeklyDiagnostics {
     | "rate_limited"
     | "error"
     | "budget_exhausted"
-    | "implausible_response";
+     | "implausible_response"
+     | "no_markets";
   lastAttemptedAt: string | null;
   lastSuccessAt: string | null;
+  statusNote: string | null;
   eventsIngested: number;
   rowsAccepted: number;
   staleRowsRemoved: number;
@@ -744,6 +755,7 @@ const weeklyDiag: WeeklyDiagnostics = {
   status: "idle",
   lastAttemptedAt: null,
   lastSuccessAt: null,
+  statusNote: null,
   eventsIngested: 0,
   rowsAccepted: 0,
   staleRowsRemoved: 0,
@@ -782,6 +794,122 @@ export function getWeeklyDiagnostics(): WeeklyDiagnostics {
     budget: { ...weeklyDiag.budget },
     detectedWeek: weeklyDiag.detectedWeek ? { ...weeklyDiag.detectedWeek } : null,
   };
+}
+
+interface PersistedRefreshState {
+  status: WeeklyDiagnostics["status"];
+  lastAttemptedAt: Date | null;
+  lastSuccessAt: Date | null;
+  statusNote: string | null;
+  consecutiveFailures: number;
+  nextEligibleAt: Date | null;
+  detectedSeason: number | null;
+  detectedWeek: number | null;
+  detectedWeekType: string | null;
+  detectedWeekLabel: string | null;
+}
+
+async function readRefreshState(): Promise<PersistedRefreshState | null> {
+  const [row] = await db
+    .select({
+      status: weeklyOddsRefreshStateTable.status,
+      lastAttemptedAt: weeklyOddsRefreshStateTable.lastAttemptedAt,
+      lastSuccessAt: weeklyOddsRefreshStateTable.lastSuccessAt,
+      statusNote: weeklyOddsRefreshStateTable.statusNote,
+      consecutiveFailures: weeklyOddsRefreshStateTable.consecutiveFailures,
+      nextEligibleAt: weeklyOddsRefreshStateTable.nextEligibleAt,
+      detectedSeason: weeklyOddsRefreshStateTable.detectedSeason,
+      detectedWeek: weeklyOddsRefreshStateTable.detectedWeek,
+      detectedWeekType: weeklyOddsRefreshStateTable.detectedWeekType,
+      detectedWeekLabel: weeklyOddsRefreshStateTable.detectedWeekLabel,
+    })
+    .from(weeklyOddsRefreshStateTable)
+    .where(eq(weeklyOddsRefreshStateTable.key, "weekly"));
+  return (row as PersistedRefreshState | undefined) ?? null;
+}
+
+function hydrateDiagnostics(state: PersistedRefreshState | null): void {
+  if (!state) return;
+  weeklyDiag.status = state.status;
+  weeklyDiag.lastAttemptedAt = state.lastAttemptedAt?.toISOString() ?? null;
+  weeklyDiag.lastSuccessAt = state.lastSuccessAt?.toISOString() ?? null;
+  weeklyDiag.statusNote = state.statusNote;
+  weeklyDiag.consecutiveFailures = state.consecutiveFailures;
+  weeklyDiag.nextEligibleAt = state.nextEligibleAt?.toISOString() ?? null;
+  weeklyDiag.rateLimited = state.status === "rate_limited";
+  weeklyDiag.detectedWeek = state.detectedWeekType
+    ? {
+        week: state.detectedWeek,
+        weekType: state.detectedWeekType,
+        weekLabel: state.detectedWeekLabel,
+      }
+    : null;
+}
+
+interface RefreshStateWrite {
+  status: WeeklyDiagnostics["status"];
+  attemptedAt: Date;
+  statusNote: string | null;
+  consecutiveFailures: number;
+  nextEligibleAt: Date | null;
+  lastSuccessAt?: Date | null;
+  detectedWeek?: ActiveWeek | null;
+}
+
+async function persistRefreshState(
+  input: RefreshStateWrite,
+  tx?: DbTx,
+): Promise<void> {
+  const executor = tx ?? db;
+  const detected = input.detectedWeek;
+  const values = {
+    key: "weekly",
+    status: input.status,
+    lastAttemptedAt: input.attemptedAt,
+    lastSuccessAt: input.lastSuccessAt ?? null,
+    statusNote: input.statusNote,
+    consecutiveFailures: input.consecutiveFailures,
+    nextEligibleAt: input.nextEligibleAt,
+    detectedSeason: detected?.season ?? null,
+    detectedWeek: detected?.week ?? null,
+    detectedWeekType: detected?.weekType ?? null,
+    detectedWeekLabel: detected?.weekLabel ?? null,
+    updatedAt: new Date(),
+  };
+  await executor
+    .insert(weeklyOddsRefreshStateTable)
+    .values(values)
+    .onConflictDoUpdate({
+      target: weeklyOddsRefreshStateTable.key,
+      set: {
+        status: input.status,
+        lastAttemptedAt: input.attemptedAt,
+        lastSuccessAt:
+          input.lastSuccessAt === undefined
+            ? sql`${weeklyOddsRefreshStateTable.lastSuccessAt}`
+            : input.lastSuccessAt,
+        statusNote: input.statusNote,
+        consecutiveFailures: input.consecutiveFailures,
+        nextEligibleAt: input.nextEligibleAt,
+        detectedSeason:
+          input.detectedWeek === undefined
+            ? sql`${weeklyOddsRefreshStateTable.detectedSeason}`
+            : (detected?.season ?? null),
+        detectedWeek:
+          input.detectedWeek === undefined
+            ? sql`${weeklyOddsRefreshStateTable.detectedWeek}`
+            : (detected?.week ?? null),
+        detectedWeekType:
+          input.detectedWeek === undefined
+            ? sql`${weeklyOddsRefreshStateTable.detectedWeekType}`
+            : (detected?.weekType ?? null),
+        detectedWeekLabel:
+          input.detectedWeek === undefined
+            ? sql`${weeklyOddsRefreshStateTable.detectedWeekLabel}`
+            : (detected?.weekLabel ?? null),
+        updatedAt: new Date(),
+      },
+    });
 }
 
 /** Exponential backoff delay for N consecutive failures. */
@@ -829,15 +957,49 @@ export function computeBoardStatus(
         status: "error",
         note: "The weekly odds provider is temporarily unavailable and no games have been cached yet.",
       };
+    if (diag.status === "budget_exhausted")
+      return {
+        status: "budget_exhausted",
+        note:
+          diag.statusNote ??
+          "The monthly SportsGameOdds allowance is exhausted. Updates resume next month.",
+      };
     return {
       status: "unavailable",
-      note: "No weekly NFL games are posted yet. Season-long data remains available on the Season Long tab.",
+      note:
+        diag.statusNote ??
+        "No weekly NFL games are posted yet. Season-long data remains available on the Season Long tab.",
     };
   }
   if (diag.rateLimited)
     return {
       status: "rate_limited",
       note: "SportsGameOdds rate limit reached; showing the last cached lines. Updates resume after backoff.",
+    };
+  if (diag.status === "budget_exhausted")
+    return {
+      status: "budget_exhausted",
+      note:
+        diag.statusNote ??
+        "The monthly SportsGameOdds allowance is exhausted; showing the last cached lines.",
+    };
+  if (
+    diag.status === "fetch_failed" ||
+    diag.status === "error" ||
+    diag.status === "implausible_response"
+  )
+    return {
+      status: "error",
+      note:
+        diag.statusNote ??
+        "The weekly odds provider refresh failed; showing the last cached lines.",
+    };
+  if (diag.status === "no_markets")
+    return {
+      status: "unavailable",
+      note:
+        diag.statusNote ??
+        "No current NFL markets are posted. The last valid snapshot remains cached.",
     };
   if (ageHours !== null && ageHours > WEEKLY_ODDS_STALE_AFTER_HOURS) {
     return {
@@ -874,11 +1036,16 @@ export function persistedAgeHours(rows: WeeklyDbRow[], now = Date.now()): number
 
 export async function getBoard(season = SEASON): Promise<BoardResponse> {
   const rows = await readWeeklyRows(season);
-  const active = determineActiveWeek(rows);
+  const persistedState = await readRefreshState();
+  hydrateDiagnostics(persistedState);
+  const active =
+    persistedState?.status === "no_markets" ? null : determineActiveWeek(rows);
   // Derive freshness + last-successful-update from PERSISTED data (fetched_at),
   // so a cold process serves 'live' for data that was committed pre-restart.
   const ageHours = persistedAgeHours(rows);
-  const lastSuccessfulUpdate = persistedLastSuccessfulUpdate(rows);
+  const lastSuccessfulUpdate =
+    persistedState?.lastSuccessAt?.toISOString() ??
+    persistedLastSuccessfulUpdate(rows);
   const { status, note } = computeBoardStatus(weeklyDiag, ageHours, rows.length > 0);
   return buildBoard(rows, active, status, lastSuccessfulUpdate, note);
 }
@@ -989,7 +1156,7 @@ export function monthKeyFor(now: Date): string {
   return `${y}-${m}`;
 }
 
-interface BudgetRow {
+export interface BudgetRow {
   monthKey: string;
   estimatedEntities: number;
   runCount: number;
@@ -1022,17 +1189,41 @@ export function budgetAdmits(
   return used + estimate <= budget;
 }
 
-/** Increment the persisted ledger for this month after a run is admitted. */
+/**
+ * Prefer the provider's authoritative account-wide month usage when present.
+ * It includes the season-long pipeline too, so enforcing the 1,800 ceiling on
+ * it is conservative and preserves the reserved 700-entity headroom.
+ */
+export function budgetUsageForAdmission(ledger: BudgetRow): number {
+  return ledger.lastUsageObserved ?? ledger.estimatedEntities;
+}
+
+/**
+ * Reconcile a completed provider call. A post-call usage snapshot supersedes
+ * stale estimates; without one, reserve the conservative fallback cost.
+ */
+export function reconciledBudgetUsage(
+  ledger: BudgetRow,
+  postCallUsage: number | null,
+  fallbackCharge: number,
+): number {
+  if (postCallUsage !== null && Number.isFinite(postCallUsage)) {
+    return Math.max(0, postCallUsage);
+  }
+  return Math.max(0, budgetUsageForAdmission(ledger) + fallbackCharge);
+}
+
+/** Persist the absolute reconciled usage after an admitted provider call. */
 async function chargeBudget(
   monthKey: string,
-  estimate: number,
+  reconciledUsage: number,
   usageObserved: number | null,
 ): Promise<void> {
   await db
     .insert(weeklyOddsBudgetTable)
     .values({
       monthKey,
-      estimatedEntities: estimate,
+      estimatedEntities: reconciledUsage,
       runCount: 1,
       lastUsageObserved: usageObserved,
       updatedAt: new Date(),
@@ -1040,9 +1231,33 @@ async function chargeBudget(
     .onConflictDoUpdate({
       target: weeklyOddsBudgetTable.monthKey,
       set: {
-        estimatedEntities: sql`${weeklyOddsBudgetTable.estimatedEntities} + ${estimate}`,
+        estimatedEntities: reconciledUsage,
         runCount: sql`${weeklyOddsBudgetTable.runCount} + 1`,
         lastUsageObserved: usageObserved ?? sql`${weeklyOddsBudgetTable.lastUsageObserved}`,
+        updatedAt: new Date(),
+      },
+    });
+}
+
+/** Reconcile the ledger to a current account-wide usage observation pre-call. */
+async function observeBudgetUsage(
+  monthKey: string,
+  usageObserved: number,
+): Promise<void> {
+  await db
+    .insert(weeklyOddsBudgetTable)
+    .values({
+      monthKey,
+      estimatedEntities: usageObserved,
+      runCount: 0,
+      lastUsageObserved: usageObserved,
+      updatedAt: new Date(),
+    })
+    .onConflictDoUpdate({
+      target: weeklyOddsBudgetTable.monthKey,
+      set: {
+        estimatedEntities: usageObserved,
+        lastUsageObserved: usageObserved,
         updatedAt: new Date(),
       },
     });
@@ -1076,45 +1291,92 @@ export function buildFetchWindow(now: Date): WeeklyFetchWindow {
  * Serialize via the shared scheduler mutex (the caller enqueues this) so weekly
  * / BP / SGO-season refreshes never interleave. Only touches weekly tables.
  */
-export async function refreshWeeklyOdds(now: Date = new Date()): Promise<{
+export interface WeeklyRefreshResult {
   committed: boolean;
   rows: number;
-}> {
+  status: WeeklyDiagnostics["status"] | "backoff";
+}
+
+export async function refreshWeeklyOdds(
+  now: Date = new Date(),
+): Promise<WeeklyRefreshResult> {
   const startedAt = now;
+  const persistedState = await readRefreshState();
+  hydrateDiagnostics(persistedState);
   weeklyDiag.lastAttemptedAt = startedAt.toISOString();
   weeklyDiag.apiErrors = [];
   weeklyDiag.rateLimited = false;
 
   // Backoff gate: if we're inside a backoff window, skip without a provider call.
   if (weeklyDiag.nextEligibleAt && new Date(weeklyDiag.nextEligibleAt).getTime() > startedAt.getTime()) {
+    await persistRefreshState({
+      status: weeklyDiag.status,
+      attemptedAt: startedAt,
+      statusNote: weeklyDiag.statusNote,
+      consecutiveFailures: weeklyDiag.consecutiveFailures,
+      nextEligibleAt: new Date(weeklyDiag.nextEligibleAt),
+    });
     logger.info(
       { nextEligibleAt: weeklyDiag.nextEligibleAt },
       "[weekly-odds] inside backoff window; skipping refresh",
     );
-    return { committed: false, rows: 0 };
+    return { committed: false, rows: 0, status: "backoff" };
   }
 
-  // ── ENFORCED monthly admission budget (BEFORE any provider call) ───────────
+  // ── ENFORCED monthly admission budget (before any BILLABLE provider call) ─
   const monthKey = monthKeyFor(startedAt);
-  const ledger = await readBudget(monthKey);
-  const estimate = WEEKLY_ODDS_PRECALL_ESTIMATE;
+  let ledger = await readBudget(monthKey);
+  // Reserve the request's enforced event-entity maximum, not the obsolete
+  // fixed 450 estimate. Defaults are 2 pages × 50 events = 100 entities.
+  const estimate = weeklyRequestLimits().maxEventEntities;
+  // This usage endpoint does not consume entities. Reading it under the shared
+  // advisory lock captures season-long SGO usage that occurred after the prior
+  // weekly run, closing the stale-ledger reserve gap.
+  const currentUsage = await fetchWeeklyUsage();
+  const currentUsageValue = currentUsage?.monthlyEntitiesUsed;
+  if (currentUsageValue === null || currentUsageValue === undefined) {
+    weeklyDiag.status = "fetch_failed";
+    weeklyDiag.apiErrors = ["account usage preflight unavailable"];
+    weeklyDiag.statusNote =
+      "SportsGameOdds usage could not be verified, so the refresh was safely skipped to protect the monthly reserve.";
+    await registerFailure(startedAt);
+    return { committed: false, rows: 0, status: "fetch_failed" };
+  }
+  await observeBudgetUsage(monthKey, currentUsageValue);
+  ledger = {
+    ...ledger,
+    estimatedEntities: currentUsageValue,
+    lastUsageObserved: currentUsageValue,
+  };
+  const budgetUsed = budgetUsageForAdmission(ledger);
   weeklyDiag.budget.monthKey = monthKey;
   weeklyDiag.budget.monthlyEntityBudget = WEEKLY_ODDS_MONTHLY_ENTITY_BUDGET;
-  weeklyDiag.budget.estimatedEntitiesUsed = ledger.estimatedEntities;
+  weeklyDiag.budget.estimatedEntitiesUsed = budgetUsed;
   weeklyDiag.budget.runCount = ledger.runCount;
   weeklyDiag.budget.lastCallEstimate = estimate;
-  if (!budgetAdmits(ledger.estimatedEntities, estimate)) {
+  if (!budgetAdmits(budgetUsed, estimate)) {
     weeklyDiag.status = "budget_exhausted";
+    weeklyDiag.statusNote =
+      `Monthly SportsGameOdds allowance reached (${budgetUsed}/${WEEKLY_ODDS_MONTHLY_ENTITY_BUDGET}). ` +
+      "Showing the last cached lines; automatic updates resume next month.";
     weeklyDiag.budget.note =
-      `Monthly SGO entity budget reached (${ledger.estimatedEntities}/${WEEKLY_ODDS_MONTHLY_ENTITY_BUDGET} est). ` +
+      `Monthly SGO entity budget reached (${budgetUsed}/${WEEKLY_ODDS_MONTHLY_ENTITY_BUDGET}). ` +
       `Skipping the refresh to protect the shared API key; cached lines are served. Resets next month.`;
+    await persistRefreshState({
+      status: weeklyDiag.status,
+      attemptedAt: startedAt,
+      statusNote: weeklyDiag.statusNote,
+      consecutiveFailures: weeklyDiag.consecutiveFailures,
+      nextEligibleAt: null,
+    });
     logger.warn(
-      { monthKey, used: ledger.estimatedEntities, budget: WEEKLY_ODDS_MONTHLY_ENTITY_BUDGET },
-      "[weekly-odds] monthly budget exhausted; skipping refresh (no provider call)",
+      { monthKey, used: budgetUsed, budget: WEEKLY_ODDS_MONTHLY_ENTITY_BUDGET },
+      "[weekly-odds] monthly budget exhausted; skipping billable events request",
     );
-    return { committed: false, rows: 0 };
+    return { committed: false, rows: 0, status: "budget_exhausted" };
   }
   weeklyDiag.budget.note = null;
+  weeklyDiag.statusNote = null;
 
   // ── Windowed provider query (active + next week only) ──────────────────────
   const window = buildFetchWindow(startedAt);
@@ -1127,8 +1389,10 @@ export async function refreshWeeklyOdds(now: Date = new Date()): Promise<{
   } catch (err) {
     weeklyDiag.status = "error";
     weeklyDiag.apiErrors = [String((err as Error)?.message ?? err)];
-    registerFailure(startedAt);
-    return { committed: false, rows: 0 };
+    weeklyDiag.statusNote =
+      "The weekly odds provider could not be reached; showing the last cached lines.";
+    await registerFailure(startedAt);
+    return { committed: false, rows: 0, status: "error" };
   }
 
   weeklyDiag.rateLimit = {
@@ -1144,32 +1408,40 @@ export async function refreshWeeklyOdds(now: Date = new Date()): Promise<{
   // rate-limited (HTTP 429 → request rejected, no entities billed), CHARGE the
   // monthly ledger now — before we know the parse outcome — so entity
   // consumption is always bounded, even on a partial/implausible response.
-  // Prefer the authoritative /account/usage delta when measurable; else the
-  // pre-call estimate (or the conservative objectsReturned tally).
+  // Prefer the authoritative POST-CALL account usage when available; otherwise
+  // add the larger of the pre-call reservation and objects-returned estimate.
   const usedNow = fetched.usage?.monthlyEntitiesUsed ?? null;
   if (!fetched.rateLimited) {
-    let charged = estimate;
-    if (usedNow !== null && ledger.lastUsageObserved !== null && usedNow >= ledger.lastUsageObserved) {
-      charged = Math.max(estimate, usedNow - ledger.lastUsageObserved);
-    } else if (fetched.objectsReturned > 0) {
-      charged = Math.max(estimate, Math.min(fetched.objectsReturned, WEEKLY_ODDS_MONTHLY_ENTITY_BUDGET));
-    }
-    await chargeBudget(monthKey, charged, usedNow);
+    const fallbackCharge = Math.max(
+      estimate,
+      Math.min(fetched.objectsReturned, WEEKLY_ODDS_MONTHLY_ENTITY_BUDGET),
+    );
+    const reconciledUsage = reconciledBudgetUsage(
+      ledger,
+      usedNow,
+      fallbackCharge,
+    );
+    await chargeBudget(monthKey, reconciledUsage, usedNow);
     const postLedger = await readBudget(monthKey);
-    weeklyDiag.budget.estimatedEntitiesUsed = postLedger.estimatedEntities;
+    weeklyDiag.budget.estimatedEntitiesUsed =
+      budgetUsageForAdmission(postLedger);
     weeklyDiag.budget.runCount = postLedger.runCount;
-    weeklyDiag.budget.lastCallEstimate = charged;
+    weeklyDiag.budget.lastCallEstimate =
+      Math.max(0, reconciledUsage - budgetUsed);
   }
 
   // ALL-OR-NOTHING: any provider error/rate limit ⇒ no commit, preserve data.
   if (fetched.apiErrors.length > 0 || fetched.rateLimited) {
     weeklyDiag.status = fetched.rateLimited ? "rate_limited" : "fetch_failed";
-    registerFailure(startedAt);
+    weeklyDiag.statusNote = fetched.rateLimited
+      ? "SportsGameOdds rate limited the refresh; showing the last cached lines until backoff ends."
+      : "The weekly odds provider refresh failed; showing the last cached lines.";
+    await registerFailure(startedAt);
     logger.warn(
       { apiErrors: fetched.apiErrors, rateLimited: fetched.rateLimited },
       "[weekly-odds] refresh failed/rate-limited; keeping cached dataset",
     );
-    return { committed: false, rows: 0 };
+    return { committed: false, rows: 0, status: weeklyDiag.status };
   }
 
   const parsed = parseWeeklyEvents(fetched.events);
@@ -1181,6 +1453,26 @@ export async function refreshWeeklyOdds(now: Date = new Date()): Promise<{
 
   const insertRows = dedupeWeeklyRows(parsed.rows.map(toInsertRow));
 
+  // A clean empty result means there are currently no posted NFL markets. Keep
+  // the last valid snapshot in storage, but surface an honest empty board.
+  if (fetched.events.length === 0 && parsed.eventsParsed === 0) {
+    weeklyDiag.status = "no_markets";
+    weeklyDiag.statusNote =
+      "No current NFL markets are posted. Automatic refreshes will keep checking.";
+    weeklyDiag.consecutiveFailures = 0;
+    weeklyDiag.nextEligibleAt = null;
+    weeklyDiag.detectedWeek = null;
+    await persistRefreshState({
+      status: weeklyDiag.status,
+      attemptedAt: startedAt,
+      statusNote: weeklyDiag.statusNote,
+      consecutiveFailures: 0,
+      nextEligibleAt: null,
+      detectedWeek: null,
+    });
+    return { committed: false, rows: 0, status: "no_markets" };
+  }
+
   // ── SANITY FLOOR: reject an empty / implausibly-small "successful" response.
   // A clean-but-empty (or partial) parse MUST NOT commit — otherwise the
   // per-event cleanup below could wipe a valid snapshot. Preserve prior rows.
@@ -1190,12 +1482,14 @@ export async function refreshWeeklyOdds(now: Date = new Date()): Promise<{
       ...weeklyDiag.apiErrors,
       `implausible response: ${parsed.eventsParsed} event(s), ${insertRows.length} row(s) (< floor ${WEEKLY_ODDS_MIN_EVENTS}); no commit`,
     ];
-    registerFailure(startedAt);
+    weeklyDiag.statusNote =
+      "SportsGameOdds returned an incomplete weekly snapshot; showing the last valid cached lines.";
+    await registerFailure(startedAt);
     logger.warn(
       { eventsParsed: parsed.eventsParsed, rows: insertRows.length, floor: WEEKLY_ODDS_MIN_EVENTS },
       "[weekly-odds] implausible/empty response; keeping cached dataset",
     );
-    return { committed: false, rows: 0 };
+    return { committed: false, rows: 0, status: "implausible_response" };
   }
 
   // Determine + record the detected active week from the freshly parsed rows.
@@ -1234,6 +1528,18 @@ export async function refreshWeeklyOdds(now: Date = new Date()): Promise<{
           ),
         )) as unknown as { rowCount?: number };
       staleRemoved = del?.rowCount ?? 0;
+      await persistRefreshState(
+        {
+          status: "success",
+          attemptedAt: startedAt,
+          lastSuccessAt: new Date(),
+          statusNote: null,
+          consecutiveFailures: 0,
+          nextEligibleAt: null,
+          detectedWeek: active,
+        },
+        tx,
+      );
     });
     weeklyDiag.staleRowsRemoved = staleRemoved;
   } catch (err) {
@@ -1242,13 +1548,16 @@ export async function refreshWeeklyOdds(now: Date = new Date()): Promise<{
       ...weeklyDiag.apiErrors,
       `commit failed: ${String((err as Error)?.message ?? err)}`,
     ];
-    registerFailure(startedAt);
+    weeklyDiag.statusNote =
+      "The refreshed weekly snapshot could not be saved; showing the last valid cached lines.";
+    await registerFailure(startedAt);
     logger.error({ err }, "[weekly-odds] commit failed; dataset preserved");
-    return { committed: false, rows: 0 };
+    return { committed: false, rows: 0, status: "error" };
   }
 
   // Success.
   weeklyDiag.status = "success";
+  weeklyDiag.statusNote = null;
   weeklyDiag.lastSuccessAt = new Date().toISOString();
   weeklyDiag.rowsAccepted = insertRows.length;
   weeklyDiag.consecutiveFailures = 0;
@@ -1265,13 +1574,20 @@ export async function refreshWeeklyOdds(now: Date = new Date()): Promise<{
     },
     "[weekly-odds] refresh committed",
   );
-  return { committed: true, rows: insertRows.length };
+  return { committed: true, rows: insertRows.length, status: "success" };
 }
 
-function registerFailure(now: Date): void {
+async function registerFailure(now: Date): Promise<void> {
   weeklyDiag.consecutiveFailures += 1;
   const delay = backoffMs(weeklyDiag.consecutiveFailures);
   weeklyDiag.nextEligibleAt = new Date(now.getTime() + delay).toISOString();
+  await persistRefreshState({
+    status: weeklyDiag.status,
+    attemptedAt: now,
+    statusNote: weeklyDiag.statusNote,
+    consecutiveFailures: weeklyDiag.consecutiveFailures,
+    nextEligibleAt: new Date(weeklyDiag.nextEligibleAt),
+  });
 }
 
 export { WEEKLY_PROVIDER_NAME };

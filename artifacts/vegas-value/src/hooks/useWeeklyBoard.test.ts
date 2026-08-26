@@ -34,6 +34,7 @@ describe("useWeeklyBoard", () => {
     const { result } = renderHook(() => useWeeklyBoard(true, 0));
     await waitFor(() => expect(result.current.loading).toBe(false));
     expect(String(fetchMock.mock.calls[0][0])).toBe("/api/weekly-odds/board");
+    expect(fetchMock.mock.calls[0][1]).toMatchObject({ cache: "no-store" });
     expect(result.current.data?.status).toBe("live");
     expect(result.current.error).toBeNull();
   });

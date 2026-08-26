@@ -17,10 +17,18 @@ export function WeeklyView({
   board,
   loading,
   error,
+  canRefresh,
+  refreshing,
+  refreshError,
+  onRefresh,
 }: {
   board: WeeklyBoard | null;
   loading: boolean;
   error: string | null;
+  canRefresh?: boolean;
+  refreshing?: boolean;
+  refreshError?: string | null;
+  onRefresh?: () => void;
 }) {
   // Only one game expanded at a time keeps the board scannable and limits
   // concurrent props fetches.
@@ -53,7 +61,14 @@ export function WeeklyView({
 
   return (
     <div className="flex flex-col gap-4" data-testid="weekly-view">
-      <WeeklyStatus board={board} loading={loading} />
+      <WeeklyStatus
+        board={board}
+        loading={loading}
+        canRefresh={canRefresh}
+        refreshing={refreshing}
+        refreshError={refreshError}
+        onRefresh={onRefresh}
+      />
 
       {/* Top-10 discrepancies — collapsed by default, above the game board. */}
       <DiscrepancyPanel onNavigate={handleNavigate} />

@@ -21,5 +21,6 @@ export * from "./seasonWinOdds";
 export * from "./playerPropLines";
 export * from "./weeklyOddsLines";
 export * from "./weeklyOddsBudget";
+export * from "./weeklyOddsRefreshState";
 export * from "./appTables";
 export * from "./userDraftProfiles";

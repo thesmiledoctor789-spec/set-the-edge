@@ -30,6 +30,7 @@ export type BoardStatus =
   | "stale"
   | "unavailable"
   | "rate_limited"
+  | "budget_exhausted"
   | "error";
 
 /** Per-book availability summary for the weekly status indicator. */

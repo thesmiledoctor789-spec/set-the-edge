@@ -99,6 +99,10 @@ async function loadScheduler() {
             path: "weekly-stub",
             namespace: "stub",
           }));
+          b.onResolve({ filter: /@workspace\/db/ }, () => ({
+            path: "db-stub",
+            namespace: "stub",
+          }));
           b.onLoad({ filter: /.*/, namespace: "stub" }, (args) => {
             if (args.path === "logger-stub")
               return { contents: "export const logger={info(){},warn(){},error(){}};", loader: "js" };
@@ -110,6 +114,19 @@ async function loadScheduler() {
                     globalThis.__weeklyRefreshCalls.push(Date.now());
                     return { committed: true, rows: 0 };
                   }
+                `,
+                loader: "js",
+              };
+            if (args.path === "db-stub")
+              return {
+                contents: `
+                  const client = {
+                    query: async (text) => ({
+                      rows: [{ locked: true }],
+                    }),
+                    release() {},
+                  };
+                  export const pool = { connect: async () => client };
                 `,
                 loader: "js",
               };

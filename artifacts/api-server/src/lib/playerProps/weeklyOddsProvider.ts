@@ -33,6 +33,7 @@ import {
   SPORTSBOOKS,
   WEEKLY_ODDS_MAX_PAGES,
   WEEKLY_ODDS_PAGE_LIMIT,
+  WEEKLY_ODDS_PRECALL_ESTIMATE,
   type MarketKey,
 } from "./config.js";
 import {
@@ -149,7 +150,7 @@ export interface WeeklyFetchResult {
   usage: SgoUsageSnapshot | null;
   apiErrors: string[];
   rateLimited: boolean; // any request returned HTTP 429
-  objectsReturned: number; // approximate entity cost (events + odds seen)
+  objectsReturned: number; // billed entity cost: one object per returned event
   notice: string | null;
 }
 
@@ -158,6 +159,39 @@ export interface WeeklyFetchWindow {
   startsAfter: string;
   /** Inclusive upper bound on event start (ISO). */
   startsBefore: string;
+}
+
+/**
+ * Non-billable account-usage preflight. Call while holding the shared SGO lock
+ * immediately before admitting a billable weekly events request.
+ */
+export async function fetchWeeklyUsage(): Promise<SgoUsageSnapshot | null> {
+  return fetchUsage();
+}
+
+/**
+ * SportsGameOdds bills /events by event object, regardless of nested odds.
+ * Clamp pagination so env overrides cannot return more event entities than the
+ * amount reserved by the admission gate.
+ */
+export function weeklyRequestLimits(): {
+  pageLimit: number;
+  maxPages: number;
+  maxEventEntities: number;
+} {
+  const reservation = Math.max(1, Math.floor(WEEKLY_ODDS_PRECALL_ESTIMATE));
+  const pageLimit = Math.max(
+    1,
+    Math.min(100, Math.floor(WEEKLY_ODDS_PAGE_LIMIT), reservation),
+  );
+  const maxPages = Math.max(
+    1,
+    Math.min(
+      Math.floor(WEEKLY_ODDS_MAX_PAGES),
+      Math.floor(reservation / pageLimit),
+    ),
+  );
+  return { pageLimit, maxPages, maxEventEntities: pageLimit * maxPages };
 }
 
 /**
@@ -172,21 +206,21 @@ export interface WeeklyFetchWindow {
 export async function fetchWeeklyEvents(
   window?: WeeklyFetchWindow,
 ): Promise<WeeklyFetchResult> {
-  const usage = await fetchUsage();
   const events: WeeklySgoEvent[] = [];
   const apiErrors: string[] = [];
   let rateLimited = false;
   let notice: string | null = null;
   let cursor: string | undefined;
   let objectsReturned = 0;
+  const limits = weeklyRequestLimits();
 
   try {
-    for (let page = 0; page < WEEKLY_ODDS_MAX_PAGES; page++) {
+    for (let page = 0; page < limits.maxPages; page++) {
       const params: Record<string, string> = {
         leagueID: SGO_LEAGUE_ID,
         type: "match",
         finalized: "false",
-        limit: String(WEEKLY_ODDS_PAGE_LIMIT),
+        limit: String(limits.pageLimit),
       };
       if (window) {
         params.startsAfter = window.startsAfter;
@@ -205,9 +239,7 @@ export async function fetchWeeklyEvents(
         break;
       }
       const page_events = res.data.data ?? [];
-      for (const ev of page_events) {
-        objectsReturned += 1 + Object.keys(ev.odds ?? {}).length;
-      }
+      objectsReturned += page_events.length;
       events.push(...page_events);
       cursor = res.data.nextCursor;
       if (!cursor) break;
@@ -216,6 +248,11 @@ export async function fetchWeeklyEvents(
     apiErrors.push(`fetch threw: ${String((err as Error)?.message ?? err)}`);
   }
 
+  // Read usage AFTER the events request so the persisted admission ledger can
+  // reconcile to the provider's authoritative post-call monthly total. The
+  // previous pre-call snapshot left every run charged at the conservative
+  // reservation and exhausted the month after only four runs.
+  const usage = await fetchUsage();
   return { events, usage, apiErrors, rateLimited, objectsReturned, notice };
 }
 

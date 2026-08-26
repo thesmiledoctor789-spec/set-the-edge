@@ -40,7 +40,7 @@ async function loadPure(entry) {
             if (args.path === "db-stub")
               return {
                 contents:
-                  "export const db={};export const weeklyOddsLinesTable={};export const weeklyOddsBudgetTable={};",
+                  "export const db={};export const weeklyOddsLinesTable={};export const weeklyOddsBudgetTable={};export const weeklyOddsRefreshStateTable={};",
                 loader: "js",
               };
             if (args.path === "drizzle-stub")
@@ -93,6 +93,18 @@ async function loadRefreshDbSpy() {
                     globalThis.__weeklyFetchArgs = window; // capture window for assertions
                     return globalThis.__weeklyFetch();
                   }
+                  export async function fetchWeeklyUsage(){
+                    globalThis.__weeklyUsageCalls = (globalThis.__weeklyUsageCalls || 0) + 1;
+                    if(globalThis.__weeklyUsage === "unavailable") return null;
+                    return globalThis.__weeklyUsage ?? {
+                      tier: "amateur",
+                      monthlyEntitiesUsed: 0,
+                      monthlyEntitiesMax: 2500
+                    };
+                  }
+                  export function weeklyRequestLimits(){
+                    return { pageLimit: 50, maxPages: 2, maxEventEntities: 100 };
+                  }
                   // Identity parse: the scripted fetch already returns parsed rows
                   // packaged into .events as { __rows } so we can bypass parsing.
                   export function parseWeeklyEvents(events){ return globalThis.__weeklyParse(events); }
@@ -116,8 +128,10 @@ async function loadRefreshDbSpy() {
                 const mkTable = (tn) => new Proxy({ __table:tn }, { get:(t,p)=> (p==="__table"? tn : named(String(p))) });
                 export const weeklyOddsLinesTable = mkTable("weekly_odds_lines");
                 export const weeklyOddsBudgetTable = mkTable("weekly_odds_budget");
+                export const weeklyOddsRefreshStateTable = mkTable("weekly_odds_refresh_state");
                 globalThis.__wrows = globalThis.__wrows || [];
                 globalThis.__budget = globalThis.__budget || {}; // monthKey -> ledger row
+                globalThis.__refreshState = globalThis.__refreshState || null;
                 globalThis.__failCommit = false;
                 const keyOf = (r)=> [r.providerEventId, r.marketKey, r.side, r.providerPlayerId ?? "", r.sportsbook].join("\\u0001");
                 function tableOf(x){ return x && (x.__table || (x.__name && undefined)); }
@@ -142,22 +156,38 @@ async function loadRefreshDbSpy() {
                       const row = key!=null ? globalThis.__budget[key] : null;
                       return row ? [ { ...row } ] : [];
                     }
+                    if(pending.tbl === "weekly_odds_refresh_state"){
+                      return globalThis.__refreshState ? [ { ...globalThis.__refreshState } ] : [];
+                    }
                     return [{ newest: newest() }];
                   }
                   function doUpsert(p, spec){
                     const vals = Array.isArray(p.values) ? p.values : [p.values];
                     if(p.tbl === "weekly_odds_budget"){
-                      // Budget ledger upsert (increment estimated_entities/run_count).
+                      // Budget ledger upsert (absolute reconciled usage + run count).
                       for(const v of vals){
                         const key = v.monthKey;
                         const cur = globalThis.__budget[key];
                         if(!cur){
                           globalThis.__budget[key] = { monthKey:key, estimatedEntities: v.estimatedEntities||0, runCount: v.runCount||0, lastUsageObserved: v.lastUsageObserved ?? null };
                         } else {
-                          cur.estimatedEntities = (cur.estimatedEntities||0) + (v.estimatedEntities||0);
+                          cur.estimatedEntities = v.estimatedEntities||0;
                           cur.runCount = (cur.runCount||0) + (v.runCount||0);
                           if(v.lastUsageObserved != null) cur.lastUsageObserved = v.lastUsageObserved;
                         }
+                      }
+                      return;
+                    }
+                    if(p.tbl === "weekly_odds_refresh_state"){
+                      for(const v of vals){
+                        globalThis.__refreshState = {
+                          ...(globalThis.__refreshState || {}),
+                          ...v,
+                          lastSuccessAt:
+                            v.lastSuccessAt ??
+                            globalThis.__refreshState?.lastSuccessAt ??
+                            null,
+                        };
                       }
                       return;
                     }
@@ -211,13 +241,14 @@ async function loadRefreshDbSpy() {
                   delete(t){ return makeHandle().delete(t); },
                   async transaction(fn){
                     const snap = globalThis.__wrows.map(r=>({...r}));
+                    const stateSnap = globalThis.__refreshState ? {...globalThis.__refreshState} : null;
                     const tx = {
                       insert(t){ return makeHandle().insert(t); },
                       delete(t){ return makeHandle().delete(t); },
                       select(c){ return makeHandle().select(c); },
                     };
                     try { return await fn(tx); }
-                    catch(e){ globalThis.__wrows = snap; throw e; }
+                    catch(e){ globalThis.__wrows = snap; globalThis.__refreshState = stateSnap; throw e; }
                   },
                 };
               `,
@@ -326,6 +357,18 @@ test("[11] a book absent from a market is simply not emitted (never fabricated)"
   // total 'under' only has draftkings in the fixture — no betmgm/fanduel rows.
   const under = r.rows.filter((x) => x.marketKey === "total" && x.side === "under");
   assert.deepEqual(new Set(under.map((x) => x.sportsbook)), new Set(["draftkings"]));
+});
+
+test("[quota-cap] request pagination cannot exceed the admitted reservation", async () => {
+  const { weeklyRequestLimits } = await providerP;
+  const limits = weeklyRequestLimits();
+  assert.ok(limits.pageLimit >= 1);
+  assert.ok(limits.maxPages >= 1);
+  assert.equal(limits.maxEventEntities, limits.pageLimit * limits.maxPages);
+  assert.ok(
+    limits.maxEventEntities <= 450,
+    "event entity cap must fit inside the pre-call reservation",
+  );
 });
 
 // ── 12. Missing market ───────────────────────────────────────────────────────
@@ -529,6 +572,49 @@ test("[18b] cold process (idle in-memory) serves 'live' when persisted rows are 
   assert.equal(persistedAgeHours([], now), null);
 });
 
+test("[18c] persisted provider failure overrides a fresh cached-row status after restart", async () => {
+  const { getBoard } = await refreshP;
+  globalThis.__wrows = [
+    {
+      providerEventId: "PERSISTED",
+      marketKey: "moneyline",
+      side: "home",
+      providerPlayerId: "",
+      sportsbook: "draftkings",
+      season: 2026,
+      week: 5,
+      weekType: "regular",
+      eventStart: new Date("2026-10-08T00:00:00Z"),
+      homeTeam: "KC",
+      awayTeam: "CIN",
+      marketClass: "game",
+      category: "game",
+      playerName: null,
+      line: null,
+      odds: -140,
+      available: true,
+      lastUpdated: new Date(),
+      fetchedAt: new Date(),
+    },
+  ];
+  globalThis.__refreshState = {
+    key: "weekly",
+    status: "fetch_failed",
+    lastAttemptedAt: new Date(),
+    lastSuccessAt: new Date(),
+    statusNote: "The provider refresh failed; showing cached lines.",
+    consecutiveFailures: 1,
+    nextEligibleAt: null,
+    detectedSeason: 2026,
+    detectedWeek: 5,
+    detectedWeekType: "regular",
+    detectedWeekLabel: "Week 5",
+  };
+  const board = await getBoard(2026);
+  assert.equal(board.status, "error");
+  assert.match(board.statusNote, /showing cached lines/i);
+});
+
 // ── Successful commit path ───────────────────────────────────────────────────
 test("[commit] a clean fetch upserts weekly rows transactionally", async () => {
   const { refreshWeeklyOdds, getWeeklyDiagnostics } = await refreshP;
@@ -581,6 +667,7 @@ test("[budget-scheduled] a refresh is SKIPPED (no provider call) when the monthl
   const mk = monthKeyFor(now);
   // Pre-seed the ledger at the budget so any estimate exceeds it.
   globalThis.__budget = { [mk]: { monthKey: mk, estimatedEntities: 1800, runCount: 4, lastUsageObserved: 1800 } };
+  globalThis.__weeklyUsage = { tier: "amateur", monthlyEntitiesUsed: 1800, monthlyEntitiesMax: 2500 };
   // A tripwire: the provider must NOT be called at all.
   let called = false;
   globalThis.__weeklyFetch = async () => { called = true; return { events: [], usage: null, apiErrors: [], rateLimited: false, objectsReturned: 0, notice: null }; };
@@ -592,6 +679,7 @@ test("[budget-scheduled] a refresh is SKIPPED (no provider call) when the monthl
   assert.equal(d.status, "budget_exhausted");
   assert.ok(d.budget.note && d.budget.note.includes("budget"));
   assert.equal(globalThis.__wrows.length, 1); // cached lines preserved
+  delete globalThis.__weeklyUsage;
 });
 
 // ── Budget admission (admin manual path) ─────────────────────────────────────
@@ -603,6 +691,7 @@ test("[budget-admin] the same budget gate blocks the admin manual refresh", asyn
   const now = new Date("2030-09-10T13:00:00Z");
   const mk = monthKeyFor(now);
   globalThis.__budget = { [mk]: { monthKey: mk, estimatedEntities: 1800, runCount: 4, lastUsageObserved: null } };
+  globalThis.__weeklyUsage = { tier: "amateur", monthlyEntitiesUsed: 1800, monthlyEntitiesMax: 2500 };
   let called = false;
   globalThis.__weeklyFetch = async () => { called = true; return { events: [], usage: null, apiErrors: [], rateLimited: false, objectsReturned: 0, notice: null }; };
   const res = await refreshWeeklyOdds(now);
@@ -612,6 +701,67 @@ test("[budget-admin] the same budget gate blocks the admin manual refresh", asyn
   // Also verify the admin router delegates to this function (no bypass path).
   const adminSrc = readFileSync(path.join(__dirname, "..", "src", "routes", "adminWeeklyOdds.ts"), "utf8");
   assert.ok(/triggerWeeklyRefresh|refreshWeeklyOdds/.test(adminSrc), "admin refresh must delegate to the guarded refresh");
+  delete globalThis.__weeklyUsage;
+});
+
+test("[budget-preflight-failure] unavailable account usage fails closed", async () => {
+  const { refreshWeeklyOdds, getWeeklyDiagnostics } = await refreshP;
+  globalThis.__weeklyUsage = "unavailable";
+  let eventsCalled = false;
+  globalThis.__weeklyFetch = async () => {
+    eventsCalled = true;
+    return {
+      events: [],
+      usage: null,
+      apiErrors: [],
+      rateLimited: false,
+      objectsReturned: 0,
+      notice: null,
+    };
+  };
+  const now = new Date("2031-01-20T13:00:00Z");
+  const res = await refreshWeeklyOdds(now);
+  assert.equal(res.status, "fetch_failed");
+  assert.equal(eventsCalled, false);
+  assert.match(getWeeklyDiagnostics().statusNote, /safely skipped/i);
+  assert.ok(new Date(getWeeklyDiagnostics().nextEligibleAt).getTime() > now.getTime());
+  delete globalThis.__weeklyUsage;
+});
+
+test("[budget-shared-key] current account usage blocks after season-long usage", async () => {
+  const { refreshWeeklyOdds, monthKeyFor } = await refreshP;
+  const now = new Date("2032-08-20T13:00:00Z");
+  const mk = monthKeyFor(now);
+  globalThis.__budget = {
+    [mk]: {
+      monthKey: mk,
+      estimatedEntities: 500,
+      runCount: 2,
+      lastUsageObserved: 500,
+    },
+  };
+  globalThis.__weeklyUsage = {
+    tier: "amateur",
+    monthlyEntitiesUsed: 1750,
+    monthlyEntitiesMax: 2500,
+  };
+  let eventsCalled = false;
+  globalThis.__weeklyFetch = async () => {
+    eventsCalled = true;
+    return {
+      events: [],
+      usage: null,
+      apiErrors: [],
+      rateLimited: false,
+      objectsReturned: 0,
+      notice: null,
+    };
+  };
+  const res = await refreshWeeklyOdds(now);
+  assert.equal(res.status, "budget_exhausted");
+  assert.equal(eventsCalled, false);
+  assert.equal(globalThis.__budget[mk].lastUsageObserved, 1750);
+  delete globalThis.__weeklyUsage;
 });
 
 // ── Budget admission (charging + admits again next month) ────────────────────
@@ -633,6 +783,45 @@ test("[budget-charge] an admitted run charges the ledger; a fresh month admits a
   assert.ok(d.budget.estimatedEntitiesUsed >= 380, "ledger charged the run cost");
   assert.equal(d.budget.runCount, 1);
   assert.ok(globalThis.__budget[mk].estimatedEntities >= 380); // persisted
+});
+
+test("[budget-reconcile] authoritative usage supersedes stale fixed estimates", async () => {
+  const {
+    budgetAdmits,
+    budgetUsageForAdmission,
+    reconciledBudgetUsage,
+  } = await weeklyP;
+  const staleLedger = {
+    monthKey: "2026-08",
+    estimatedEntities: 1800,
+    runCount: 4,
+    lastUsageObserved: 1318,
+  };
+  const used = budgetUsageForAdmission(staleLedger);
+  assert.equal(used, 1318);
+  assert.equal(budgetAdmits(used, 450, 1800), true);
+  assert.equal(
+    budgetAdmits(1581, 100, 1800),
+    true,
+    "current shared usage still safely admits the enforced 100-event request cap",
+  );
+  assert.equal(reconciledBudgetUsage(staleLedger, 1420, 450), 1420);
+  assert.equal(reconciledBudgetUsage(staleLedger, null, 450), 1768);
+});
+
+test("[scheduler-authority] weekly refresh is one-shot, not armed by the autoscale API", () => {
+  const schedulerSrc = readFileSync(
+    path.join(__dirname, "..", "src", "lib", "playerProps", "scheduler.ts"),
+    "utf8",
+  );
+  const jobSrc = readFileSync(
+    path.join(__dirname, "..", "src", "weeklyRefreshJob.ts"),
+    "utf8",
+  );
+  assert.ok(!/function scheduleWeekly/.test(schedulerSrc));
+  assert.ok(!/scheduleWeekly\(\)/.test(schedulerSrc));
+  assert.match(jobSrc, /triggerWeeklyRefresh\("scheduled-deployment"\)/);
+  assert.match(schedulerSrc, /pg_try_advisory_lock/);
 });
 
 // ── Window-constrained provider query ────────────────────────────────────────
@@ -695,7 +884,7 @@ test("[cleanup-scope] stale cleanup is per-event; archived weeks + page-omitted 
 });
 
 // ── Empty / partial successful response preserves prior rows (sanity floor) ───
-test("[sanity-floor] a clean-but-empty parse does NOT commit or wipe prior rows", async () => {
+test("[no-markets] a clean empty response preserves rows and reports no current markets", async () => {
   const { refreshWeeklyOdds, getWeeklyDiagnostics } = await refreshP;
   globalThis.__budget = {};
   globalThis.__nowForDelete = undefined;
@@ -709,7 +898,8 @@ test("[sanity-floor] a clean-but-empty parse does NOT commit or wipe prior rows"
   globalThis.__weeklyParse = () => ({ rows: [], eventsParsed: 0, booksDetected: new Set(), otherBooksSeen: {}, marketsDetected: new Set(), rejectedByReason: {} });
   const res = await refreshWeeklyOdds(now);
   assert.equal(res.committed, false);
-  assert.equal(getWeeklyDiagnostics().status, "implausible_response");
+  assert.equal(getWeeklyDiagnostics().status, "no_markets");
+  assert.match(getWeeklyDiagnostics().statusNote, /No current NFL markets/i);
   assert.equal(globalThis.__wrows.length, 1); // prior snapshot untouched
   assert.equal(globalThis.__wrows[0].providerEventId, "PRIOR");
 });

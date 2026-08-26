@@ -2,7 +2,10 @@ import { Router, type IRouter } from "express";
 import { requireAuth, requireAdmin } from "../lib/adminAuth";
 import { logger } from "../lib/logger.js";
 import { triggerWeeklyRefresh } from "../lib/playerProps/scheduler.js";
-import { getWeeklyDiagnostics } from "../lib/playerProps/weekly.js";
+import {
+  getBoard,
+  getWeeklyDiagnostics,
+} from "../lib/playerProps/weekly.js";
 
 const router: IRouter = Router();
 
@@ -13,8 +16,15 @@ router.use(requireAuth, requireAdmin);
 // Routes through the shared refresh mutex so it serializes with BP / SGO-season.
 router.post("/refresh", async (_req, res) => {
   try {
-    await triggerWeeklyRefresh("admin");
-    res.json({ ok: true, diagnostics: getWeeklyDiagnostics() });
+    const result = await triggerWeeklyRefresh("admin");
+    const board = await getBoard();
+    res.set("Cache-Control", "no-store");
+    res.json({
+      ok: result.committed,
+      result,
+      board,
+      diagnostics: getWeeklyDiagnostics(),
+    });
   } catch (err) {
     logger.error({ err }, "[weekly-odds] admin refresh failed");
     res.status(500).json({ error: "Weekly refresh failed" });

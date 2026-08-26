@@ -8,11 +8,11 @@
 // remains intact but DORMANT (no scheduled polls).
 
 import { logger } from "../logger.js";
+import { pool } from "@workspace/db";
 import {
   REFRESH_INTERVAL_MS,
   BETTINGPROS_REFRESH_HOUR_UTC,
   BETTINGPROS_STARTUP_STALE_HOURS,
-  WEEKLY_ODDS_REFRESH_HOURS_UTC,
 } from "./config.js";
 import {
   refreshPlayerProps,
@@ -20,7 +20,10 @@ import {
   bettingProsDatasetAgeHours,
   seedIfEmpty,
 } from "./refresh.js";
-import { refreshWeeklyOdds } from "./weekly.js";
+import {
+  refreshWeeklyOdds,
+  type WeeklyRefreshResult,
+} from "./weekly.js";
 
 let started = false;
 
@@ -30,20 +33,61 @@ let started = false;
 // (SGO + BP) against one another; the next refresh awaits the previous one's
 // completion instead of running concurrently. This subsumes the old per-source
 // booleans: overlapping same-type runs are naturally chained too.
-let refreshChain: Promise<void> = Promise.resolve();
+let refreshChain: Promise<unknown> = Promise.resolve();
 
 /** Enqueue `task` to run after any in-flight refresh completes (serialized). */
-function enqueueRefresh(task: () => Promise<void>): Promise<void> {
+function enqueueRefresh<T>(task: () => Promise<T>): Promise<T> {
   const run = refreshChain.then(task, task);
-  // Keep the chain alive even if a task rejects (task swallows its own errors).
+  // Keep the chain alive even if a task rejects.
   refreshChain = run.catch(() => {});
   return run;
+}
+
+/**
+ * Cross-process SportsGameOdds mutex. The autoscale API and the one-shot
+ * Scheduled Deployment run in separate processes, so the old promise-chain
+ * alone could not prevent overlapping provider calls.
+ */
+async function withSgoAdvisoryLock<T>(
+  task: () => Promise<T>,
+): Promise<T | null> {
+  const databaseUrl = process.env.DATABASE_URL;
+  if (!databaseUrl) {
+    throw new Error("DATABASE_URL is required for the SportsGameOdds refresh lock");
+  }
+  const client = await pool.connect();
+  let locked = false;
+  try {
+    const result = await client.query<{ locked: boolean }>(
+      `SELECT pg_try_advisory_lock(hashtext('sportsgameodds_refresh')) AS locked`,
+    );
+    locked = result.rows[0]?.locked === true;
+    if (!locked) return null;
+    return await task();
+  } finally {
+    if (locked) {
+      await client
+        .query(`SELECT pg_advisory_unlock(hashtext('sportsgameodds_refresh'))`)
+        .catch((err) =>
+          logger.error({ err }, "[player-props] failed to release SGO refresh lock"),
+        );
+    }
+    client.release();
+  }
 }
 
 async function runOnce(trigger: string): Promise<void> {
   return enqueueRefresh(async () => {
     try {
-      const { rows } = await refreshPlayerProps();
+      const result = await withSgoAdvisoryLock(() => refreshPlayerProps());
+      if (!result) {
+        logger.info(
+          { trigger },
+          "[player-props] refresh skipped; another SGO refresh owns the lock",
+        );
+        return;
+      }
+      const { rows } = result;
       logger.info({ trigger, rows }, "[player-props] scheduled refresh finished");
     } catch (err) {
       logger.error({ err, trigger }, "[player-props] scheduled refresh failed");
@@ -84,48 +128,33 @@ export async function triggerBettingProsRefresh(trigger: string): Promise<void> 
 // shared). A small number of scheduled runs per day (config), plus an admin
 // trigger. Honest status + exponential backoff live inside refreshWeeklyOdds.
 
-async function runWeeklyOnce(trigger: string): Promise<void> {
+export type WeeklyTriggerResult =
+  | WeeklyRefreshResult
+  | { committed: false; rows: 0; status: "already_running" };
+
+async function runWeeklyOnce(trigger: string): Promise<WeeklyTriggerResult> {
   return enqueueRefresh(async () => {
-    try {
-      const { committed, rows } = await refreshWeeklyOdds();
+    const result = await withSgoAdvisoryLock(() => refreshWeeklyOdds());
+    if (!result) {
       logger.info(
-        { trigger, committed, rows },
-        "[weekly-odds] scheduled refresh finished",
+        { trigger },
+        "[weekly-odds] refresh skipped; another SGO refresh owns the lock",
       );
-    } catch (err) {
-      logger.error({ err, trigger }, "[weekly-odds] scheduled refresh failed");
+      return { committed: false, rows: 0, status: "already_running" };
     }
+    logger.info(
+      { trigger, committed: result.committed, rows: result.rows, status: result.status },
+      "[weekly-odds] refresh finished",
+    );
+    return result;
   });
 }
 
 /** Exposed so the manual admin weekly refresh shares the mutex + no-overlap. */
-export async function triggerWeeklyRefresh(trigger: string): Promise<void> {
-  await runWeeklyOnce(trigger);
-}
-
-function scheduleWeekly(): void {
-  const hours =
-    WEEKLY_ODDS_REFRESH_HOURS_UTC.length > 0
-      ? [...WEEKLY_ODDS_REFRESH_HOURS_UTC].sort((a, b) => a - b)
-      : [13];
-  // Run shortly after boot so a fresh deploy populates the board.
-  setTimeout(() => void runWeeklyOnce("startup"), 25_000).unref?.();
-
-  // Schedule each configured UTC hour daily. Each timer reschedules itself.
-  for (const hour of hours) {
-    const arm = () => {
-      const delay = msUntilNextUtcHour(hour);
-      setTimeout(() => {
-        void runWeeklyOnce("daily");
-        arm();
-      }, delay).unref?.();
-    };
-    arm();
-  }
-  logger.info(
-    { refreshHoursUtc: hours },
-    "[weekly-odds] scheduled refreshes armed",
-  );
+export async function triggerWeeklyRefresh(
+  trigger: string,
+): Promise<WeeklyTriggerResult> {
+  return runWeeklyOnce(trigger);
 }
 
 /** Milliseconds until the next occurrence of the given UTC hour (0-23). */
@@ -206,6 +235,7 @@ export function startPlayerPropsScheduler(): void {
     "[player-props] scheduler started",
   );
 
-  // Weekly board refresh (Milestone 2) — requires the SGO key (guarded above).
-  scheduleWeekly();
+  // Weekly odds are intentionally NOT scheduled in this autoscale process.
+  // A one-shot Replit Scheduled Deployment invokes triggerWeeklyRefresh through
+  // src/weeklyRefreshJob.ts. The admin route remains an explicit manual trigger.
 }

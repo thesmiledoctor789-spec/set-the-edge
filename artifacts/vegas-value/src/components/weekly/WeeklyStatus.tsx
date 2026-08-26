@@ -1,8 +1,8 @@
 // Compact "LIVE MARKET DATA" status indicator for the THIS WEEK tab. Separate
 // from the season-long market-data strip. Only labels data "Live" when
-// status === "live"; every other state (stale/rate_limited/unavailable/error)
+// status === "live"; every other state (stale/rate_limited/budget/unavailable/error)
 // is rendered honestly with the backend statusNote.
-import { AlertTriangle, Check, Minus, Radio } from "lucide-react";
+import { AlertTriangle, Check, Minus, Radio, RefreshCw } from "lucide-react";
 import {
   BOOK_LABELS,
   WEEKLY_BOOKS,
@@ -11,6 +11,7 @@ import {
 } from "@/lib/weekly/weeklyModels";
 import { timeAgo } from "@/lib/format";
 import { cn } from "@/lib/utils";
+import { Button } from "@/components/ui/button";
 
 const STATUS_META: Record<
   WeeklyBoard["status"],
@@ -19,6 +20,11 @@ const STATUS_META: Record<
   live: { label: "Live Market Data", live: true, tone: "live" },
   stale: { label: "Stale Market Data", live: false, tone: "warn" },
   rate_limited: { label: "Rate Limited", live: false, tone: "warn" },
+  budget_exhausted: {
+    label: "Monthly Update Limit Reached",
+    live: false,
+    tone: "warn",
+  },
   unavailable: { label: "Market Data Unavailable", live: false, tone: "bad" },
   error: { label: "Market Data Error", live: false, tone: "bad" },
 };
@@ -26,9 +32,17 @@ const STATUS_META: Record<
 export function WeeklyStatus({
   board,
   loading,
+  canRefresh = false,
+  refreshing = false,
+  refreshError = null,
+  onRefresh,
 }: {
   board: WeeklyBoard | null;
   loading?: boolean;
+  canRefresh?: boolean;
+  refreshing?: boolean;
+  refreshError?: string | null;
+  onRefresh?: () => void;
 }) {
   const meta = board ? STATUS_META[board.status] : null;
   const byKey = new Map(
@@ -92,6 +106,21 @@ export function WeeklyStatus({
             </span>
           );
         })}
+
+        {canRefresh && onRefresh ? (
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            className="ml-auto"
+            onClick={onRefresh}
+            disabled={refreshing}
+            data-testid="weekly-refresh"
+          >
+            <RefreshCw className={cn(refreshing && "animate-spin")} />
+            {refreshing ? "Refreshing…" : "Refresh"}
+          </Button>
+        ) : null}
       </div>
 
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-muted-foreground/80">
@@ -129,6 +158,14 @@ export function WeeklyStatus({
           </span>
         </div>
       )}
+      {refreshError ? (
+        <div
+          className="text-xs font-bold text-destructive"
+          data-testid="weekly-refresh-error"
+        >
+          {refreshError}
+        </div>
+      ) : null}
     </div>
   );
 }
