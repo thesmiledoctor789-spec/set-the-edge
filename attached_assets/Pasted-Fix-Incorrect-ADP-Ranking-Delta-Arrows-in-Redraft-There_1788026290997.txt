@@ -1,0 +1,160 @@
+Fix Incorrect ADP + Ranking Delta Arrows in Redraft
+
+There are two bugs in the Redraft Rankings / Draft Profile ranking editor that need to be investigated and fixed.
+
+Issue 1: ADP values are inaccurate
+
+The ADP displayed in the Rankings tool appears incorrect for multiple players.
+
+Example:
+
+Marvin Harrison Jr. currently displays ADP 82.6
+His actual/current ADP should be approximately 75
+
+This is happening with multiple players, so do not hardcode fixes for individual players.
+
+Investigate the complete ADP data path
+
+Trace:
+
+ADP provider/source → ingestion/cache → player mapping → Draft Profile/Rankings API → frontend display
+
+Determine whether the incorrect values are caused by:
+
+stale ADP data
+an incorrect provider/source
+an old cached snapshot
+player ID or name mapping problems
+Rankings using a different ADP dataset than the draft engine
+provider data being mixed
+fallback or seed data overriding newer authoritative data
+the UI reading the wrong ADP field
+Required behavior
+
+For any given player and configured ADP source:
+
+The ADP displayed in Rankings should match the authoritative ADP dataset being used by DraftIQu's Redraft system.
+
+If multiple ADP providers exist, such as Sleeper and ESPN:
+
+Do not silently mix them.
+Make sure Rankings is reading the intended source.
+Ensure the displayed ADP and the ADP used by the Redraft engine are consistent when they are supposed to reference the same dataset.
+
+Use Marvin Harrison Jr. as one regression case, but also spot-check at least 10 additional players across positions.
+
+Do not change individual player values manually. Fix the underlying data pipeline.
+
+Issue 2: Higher/lower arrows are using the wrong calculation
+
+The green/red arrows beside players in the Rankings editor should represent only how much higher or lower the user ranks that player compared with ADP.
+
+Right now, the numbers appear arbitrary and may be using another ranking or movement calculation.
+
+Required calculation
+
+Use:
+
+Difference = ADP Rank − User Rank
+
+Examples:
+
+ADP	User Rank	Result
+75	50	▲25
+75	90	▼15
+
+If the user's ranking is effectively equal to ADP, show a neutral state or no arrow.
+
+The indicator should answer only:
+
+How much higher or lower is the user ranking this player compared with ADP?
+
+It must not use:
+
+previous ranking position
+player movement
+imported rank movement
+consensus ranking
+recommendation score
+Vegas rank
+another ADP provider
+stale cached values
+any other ranking metric
+
+The calculation must use the same authoritative ADP currently displayed for that player.
+
+When a user reorders players, the arrows should immediately update.
+
+Important scope constraints
+
+Do not unnecessarily rewrite the Redraft architecture.
+
+Preserve:
+
+Account-level Draft Profile persistence and cross-device sync
+Guest profiles
+Templates
+Imported rankings
+Tier lists
+Notes
+Favorites
+Per-league profiles
+Existing live draft functionality
+Existing Decision Engine methodology
+
+Do not alter recommendation logic unless investigation proves the recommendation system itself is consuming incorrect ADP data.
+
+Avoid unrelated database/schema changes unless genuinely required.
+
+Mobile and desktop must use the same corrected ADP and delta calculation.
+
+Verification Required
+
+Before marking this complete:
+
+ADP
+Identify and document the actual authoritative ADP source currently intended for Rankings.
+Verify Marvin Harrison Jr.'s corrected ADP against that source.
+Spot-check at least 10 additional players.
+Confirm Rankings and the Redraft draft/recommendation/grading systems use the same ADP dataset where intended.
+Verify stale or fallback data cannot silently override newer authoritative data.
+Ranking delta
+
+Add regression coverage for:
+
+Player ranked significantly higher than ADP
+Player ranked significantly lower than ADP
+Equal/near-equal rank
+Decimal ADP values
+Drag/reorder updates
+Tier mode
+Imported profiles
+Mobile rendering
+Desktop rendering
+
+Required regression examples:
+
+ADP: 75
+User Rank: 50
+Expected: ▲25
+
+ADP: 75
+User Rank: 90
+Expected: ▼15
+Final checks
+Run the full Redraft regression suite.
+Run typecheck.
+Run production build.
+Browser-test the Rankings editor on desktop and mobile.
+Confirm Draft Profile account sync still works.
+Confirm live drafts and recommendations are unaffected.
+Final report
+
+When complete, report:
+
+Root cause of the incorrect ADP values.
+The ADP source/snapshot Rankings now uses.
+Whether Rankings and the Redraft engine now share the same ADP data path.
+The exact formula used for the higher/lower arrows.
+Regression tests added and final test counts.
+Any unrelated issues discovered, but do not expand scope without approval.
