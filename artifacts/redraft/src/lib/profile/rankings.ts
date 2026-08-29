@@ -21,6 +21,20 @@ export interface RankablePlayer {
   adp: number;
 }
 
+/**
+ * Difference shown beside a user's rank.
+ *
+ * This intentionally compares the exact displayed ADP value with the current
+ * 1-based user rank. It is not consensus-order movement, prior rank movement,
+ * or a recommendation score.
+ */
+export function rankingDeltaFromAdp(adp: number, userRank: number): number {
+  if (!Number.isFinite(adp) || !Number.isFinite(userRank) || userRank < 1) {
+    return 0;
+  }
+  return Math.round(adp - userRank);
+}
+
 /** Consensus rank map (1-based) from the pool, ordered by ADP ascending. */
 export function consensusRanks(
   pool: readonly RankablePlayer[],

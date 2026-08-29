@@ -18,6 +18,7 @@ import { defaultLeague } from "@/lib/league";
 const league = {
   ...defaultLeague,
   name: "Market snapshot regression",
+  scoring: "Full PPR" as const,
 };
 
 function emptyForecast(): Forecast {
@@ -39,14 +40,14 @@ describe("draft grade market context", () => {
   it("keeps an advisor-backed p113 pick tied to the same Sleeper ADP baseline", () => {
     const sleeper = resolveMarketData({
       selection: { adpProviderId: "sleeper" },
-      format: "Half PPR",
+      format: "Full PPR",
     });
     const espn = resolveMarketData({
       selection: { adpProviderId: "espn" },
-      format: "Half PPR",
+      format: "Full PPR",
     });
     const pool = buildPlayerPool(sleeper, league);
-    expect(pool.find((player) => player.playerId === "p113")?.adp).toBe(116);
+    expect(pool.find((player) => player.playerId === "p113")?.adp).toBe(112.9);
     expect(
       buildPlayerPool(espn, league).find(
         (player) => player.playerId === "p113",
@@ -109,8 +110,8 @@ describe("draft grade market context", () => {
 
     const grade = computeDraftGrade(draft)!;
     expect(grade.marketLabel).toBe("Sleeper market");
-    expect(grade.biggestReach?.marketAdp).toBe(116);
-    expect(grade.biggestReach?.adpDelta).toBe(-47);
+    expect(grade.biggestReach?.marketAdp).toBe(112.9);
+    expect(grade.biggestReach?.adpDelta).toBeCloseTo(-43.9);
     expect(
       grade.biggestReach?.pick.decisionSnapshot?.recommendationRank,
     ).toBe(1);

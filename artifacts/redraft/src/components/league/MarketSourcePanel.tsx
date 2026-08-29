@@ -9,6 +9,7 @@ import {
   LEAGUE_FORMATS,
   type LeagueFormat,
   type MarketProviderId,
+  type MarketSelection,
 } from "@/lib/market/marketModels";
 import {
   MARKET_PROVIDERS,
@@ -30,6 +31,9 @@ interface MarketSourcePanelProps {
   /** Bumped when linked-platform datasets are (re)synced, so the resolved
    *  summary re-reads the registry. */
   marketVersion?: number;
+  /** Persist the complete next selection synchronously when a saved league is
+   * active, so navigating away cannot cancel a debounced snapshot write. */
+  onSelectionChange?: (selection: MarketSelection) => void;
 }
 
 const selectClass =
@@ -39,6 +43,7 @@ export function MarketSourcePanel({
   league,
   linkedPlatform,
   marketVersion = 0,
+  onSelectionChange,
 }: MarketSourcePanelProps) {
   const selection = useMarketSelection();
   const leagueFormat = formatFromLeague(league);
@@ -57,6 +62,12 @@ export function MarketSourcePanel({
 
   const optionsFor = (kind: "adp" | "projections") =>
     MARKET_PROVIDERS.filter((p) => hasDataset(kind, p.id, format));
+
+  const applySelection = (patch: Partial<MarketSelection>) => {
+    const next = { ...selection, ...patch };
+    setMarketSelection(patch);
+    onSelectionChange?.(next);
+  };
 
   return (
     <div
@@ -90,7 +101,7 @@ export function MarketSourcePanel({
                 data-testid="market-format-select"
                 value={format}
                 onChange={(e) =>
-                  setMarketSelection({
+                  applySelection({
                     format:
                       e.target.value === leagueFormat
                         ? null
@@ -115,7 +126,7 @@ export function MarketSourcePanel({
                 data-testid="market-adp-select"
                 value={selection.adpProviderId ?? "draftiqu"}
                 onChange={(e) =>
-                  setMarketSelection({
+                  applySelection({
                     adpProviderId:
                       e.target.value === "draftiqu"
                         ? null
@@ -139,7 +150,7 @@ export function MarketSourcePanel({
                 data-testid="market-projection-select"
                 value={selection.projectionProviderId ?? "draftiqu"}
                 onChange={(e) =>
-                  setMarketSelection({
+                  applySelection({
                     projectionProviderId:
                       e.target.value === "draftiqu"
                         ? null

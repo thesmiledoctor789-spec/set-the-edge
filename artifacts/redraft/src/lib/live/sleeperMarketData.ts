@@ -6,7 +6,7 @@
 // Pure data layer: no engine or recommendation logic is touched — the
 // datasets flow through the same buildPlayerPool() path as CSV imports.
 import { MOCK_PLAYERS } from "@/lib/draft/mockPlayers";
-import { normalizeName } from "@/lib/live/liveDraftEngine";
+import { buildPlayerMatcher } from "@/lib/live/liveDraftEngine";
 import { saveDataset } from "@/lib/market/marketRegistry";
 import type {
   AdpEntry,
@@ -88,23 +88,26 @@ export async function syncSleeperMarketData(
     throw new Error("Unexpected Sleeper projections response shape");
   }
 
-  // Index Sleeper rows by normalized name|position (first occurrence wins —
-  // rows are ordered by ADP, so the fantasy-relevant entry comes first).
-  const byKey = new Map<string, SleeperProjectionRow>();
+  // Match through the same ambiguity-safe exact/initial+surname resolver used
+  // by live drafts, so provider nicknames (Kenny/Kenneth, Nick/Nicholas) do
+  // not silently lose valid ADP while duplicate identities are never guessed.
+  const matcher = buildPlayerMatcher(MOCK_PLAYERS);
+  const byPlayerId = new Map<string, SleeperProjectionRow>();
   for (const row of rows) {
     const p = row.player;
     if (!p?.position || (!p.first_name && !p.last_name)) continue;
-    const key = `${normalizeName(`${p.first_name ?? ""} ${p.last_name ?? ""}`)}|${p.position.toUpperCase()}`;
-    if (!byKey.has(key)) byKey.set(key, row);
+    const playerId = matcher.matchIdentity(
+      `${p.first_name ?? ""} ${p.last_name ?? ""}`,
+      p.position,
+    );
+    if (playerId && !byPlayerId.has(playerId)) byPlayerId.set(playerId, row);
   }
 
   const adpField = ADP_FIELD[format];
   const adpEntries: AdpEntry[] = [];
   const projectionEntries: ProjectionEntry[] = [];
   for (const base of MOCK_PLAYERS) {
-    const row = byKey.get(
-      `${normalizeName(base.name)}|${base.position.toUpperCase()}`,
-    );
+    const row = byPlayerId.get(base.playerId);
     const stats = row?.stats;
     if (!stats) continue;
     const adp = stats[adpField];

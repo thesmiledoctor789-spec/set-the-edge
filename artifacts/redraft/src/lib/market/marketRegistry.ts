@@ -17,7 +17,11 @@ import type {
   ProjectionDataset,
 } from "./marketModels";
 import { LEAGUE_FORMATS } from "./marketModels";
-import { SEEDED_SLEEPER_ADP, SEEDED_ESPN_ADP } from "./seededAdp";
+import { SEEDED_ESPN_ADP } from "./seededAdp";
+import {
+  SEEDED_SLEEPER_ADP,
+  SLEEPER_PPR_SNAPSHOT_UPDATED,
+} from "./sleeperAdpSnapshot";
 import { resolveYahooAdp } from "./yahooAdp";
 import { KICKER_PLAYERS, DST_PLAYERS } from "@/lib/draft/kdstSeed";
 
@@ -138,13 +142,25 @@ function seededAdp(
   providerId: MarketProviderId,
   format: LeagueFormat,
 ): AdpDataset | null {
+  // The checked-in Sleeper fallback is generated specifically from adp_ppr.
+  // Never relabel it as Standard/Half-PPR/Superflex; those formats require a
+  // matching synced/imported dataset or resolve honestly to DraftIQu Default.
+  if (
+    (providerId === "sleeper" || providerId === "espn") &&
+    format !== "Full PPR"
+  ) {
+    return null;
+  }
   const entries = SEEDED_ADP[providerId];
   if (!entries || entries.length === 0) return null;
   return {
     kind: "adp",
     providerId,
     format,
-    lastUpdated: BUILT_IN_UPDATED,
+    lastUpdated:
+      providerId === "sleeper"
+        ? SLEEPER_PPR_SNAPSHOT_UPDATED
+        : BUILT_IN_UPDATED,
     entries,
   };
 }

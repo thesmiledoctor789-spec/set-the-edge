@@ -6,6 +6,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { act } from "react";
 import App from "@/App";
+import DraftProfilePage from "@/pages/DraftProfilePage";
 import {
   deleteSavedLeague,
   listSavedLeagues,
@@ -358,5 +359,58 @@ describe("re-opening a completed league draft does not duplicate its archive", (
     await settlePersistence();
     expect(listArchivedDrafts()).toHaveLength(1);
     expect(listArchivedDrafts()[0].source).toBe("league");
+  });
+});
+
+describe("restoring linked market context", () => {
+  it("keeps the saved linked provider authoritative after a fresh mount", async () => {
+    saveLeague(
+      { ...savedLeagueSettings, scoring: "Full PPR" },
+      {
+        link: {
+          provider: "sleeper",
+          leagueId: "linked-league",
+          draftId: "linked-draft",
+        },
+        marketSelection: {
+          adpProviderId: "espn",
+          projectionProviderId: null,
+          format: "Full PPR",
+        },
+      },
+    );
+
+    render(<App />);
+
+    expect(
+      (await screen.findByTestId("market-resolved-summary")).textContent,
+    ).toContain("Resolved: ADP Sleeper");
+  });
+
+  it("carries a manual source change into Rankings without waiting for debounce", async () => {
+    saveLeague(
+      { ...savedLeagueSettings, scoring: "Full PPR" },
+      {
+        marketSelection: {
+          adpProviderId: null,
+          projectionProviderId: null,
+          format: "Full PPR",
+        },
+      },
+    );
+    const app = render(<App />);
+    fireEvent.change(await screen.findByTestId("market-adp-select"), {
+      target: { value: "sleeper" },
+    });
+
+    app.unmount();
+    render(<DraftProfilePage />);
+
+    expect(screen.getByTestId("profile-adp-source").textContent).toContain(
+      "Sleeper · Full PPR",
+    );
+    expect(screen.getByTestId("profile-row-p069").textContent).toContain(
+      "ADP 75.8",
+    );
   });
 });

@@ -7,6 +7,7 @@ import {
   completeRanking,
   consensusRanks,
   deriveRankOverrides,
+  rankingDeltaFromAdp,
   type RankablePlayer,
 } from "./rankings";
 
@@ -75,6 +76,27 @@ describe("completeRanking invariants", () => {
     const resolvedForB = completeRanking(storedForA, POOL_B);
     for (const p of POOL_B) expect(resolvedForB).toContain(p.playerId);
     assertCompleteInvariants(resolvedForB, POOL_B);
+  });
+});
+
+describe("rankingDeltaFromAdp", () => {
+  it("shows how much higher the user ranks a player than displayed ADP", () => {
+    expect(rankingDeltaFromAdp(75, 50)).toBe(25);
+  });
+
+  it("shows how much lower the user ranks a player than displayed ADP", () => {
+    expect(rankingDeltaFromAdp(75, 90)).toBe(-15);
+  });
+
+  it("rounds the exact decimal difference and keeps near-equal ranks neutral", () => {
+    expect(rankingDeltaFromAdp(75.8, 50)).toBe(26);
+    expect(rankingDeltaFromAdp(75.4, 75)).toBe(0);
+    expect(rankingDeltaFromAdp(75, 75)).toBe(0);
+  });
+
+  it("is neutral for an unavailable ADP or invalid user rank", () => {
+    expect(rankingDeltaFromAdp(Number.NaN, 50)).toBe(0);
+    expect(rankingDeltaFromAdp(75, 0)).toBe(0);
   });
 });
 

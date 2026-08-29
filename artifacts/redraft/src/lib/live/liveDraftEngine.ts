@@ -39,6 +39,8 @@ export function normalizePosition(position: string): string {
 }
 
 export interface PlayerMatcher {
+  /** Resolve provider identity metadata without constructing a draft pick. */
+  matchIdentity(playerName: string, position: string): string | null;
   /** Resolve a provider pick to a local pool playerId, or null. */
   match(pick: LivePick): string | null;
 }
@@ -80,16 +82,23 @@ export function buildPlayerMatcher(pool: readonly PlayerSeed[]): PlayerMatcher {
       byInitialLastPos.set(key, byInitialLastPos.has(key) ? null : p.playerId);
     }
   }
-  return {
-    match(pick: LivePick): string | null {
-      const name = normalizeName(pick.playerName);
-      const pos = normalizePosition(pick.position);
+  const matchIdentity = (
+    playerName: string,
+    position: string,
+  ): string | null => {
+      const name = normalizeName(playerName);
+      const pos = normalizePosition(position);
       const exact = byNamePos.get(`${name}|${pos}`) ?? byName.get(name);
       if (exact != null) return exact;
       if (exact === null) return null; // ambiguous full name (± position) — never guess
-      const il = initialLastKey(pick.playerName);
+      const il = initialLastKey(playerName);
       if (il === null) return null;
       return byInitialLastPos.get(`${il}|${pos}`) ?? null;
+  };
+  return {
+    matchIdentity,
+    match(pick: LivePick): string | null {
+      return matchIdentity(pick.playerName, pick.position);
     },
   };
 }

@@ -185,10 +185,15 @@ function App() {
   // Platform of the linked league — set once a Sleeper league is imported.
   // The market resolver then prefers Sleeper ADP/projections IF such
   // datasets exist, falling back per-source otherwise.
+  const persistedLinkedPlatform = activeLeagueId
+    ? getSavedLeague(activeLeagueId)?.link?.provider ?? null
+    : null;
   const linkedPlatform = liveImport
     ? liveImport.provider.id === "espn"
       ? "espn"
       : "sleeper"
+    : persistedLinkedPlatform
+      ? persistedLinkedPlatform
     : provider === "sleeper" || provider === "espn"
       ? provider
       : provider === "sleeper-mock"
@@ -917,6 +922,12 @@ function App() {
                 marketVersion={marketVersion}
                 league={savedLeague}
                 linkedPlatform={linkedPlatform}
+                onSelectionChange={(selection) => {
+                  if (!activeLeagueId) return;
+                  patchSavedLeague(activeLeagueId, {
+                    marketSelection: selection,
+                  });
+                }}
               />
 
               <DraftSetupPanel

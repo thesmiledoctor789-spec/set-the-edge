@@ -24,8 +24,13 @@ import {
   TrendingDown,
 } from "lucide-react";
 import { BrandLogo, BrandWordmark } from "@workspace/brand";
-import { buildBasePool } from "@/lib/draft/mockPlayers";
 import { defaultLeague } from "@/lib/league";
+import {
+  buildPlayerPool,
+  formatFromLeague,
+  resolveMarketData,
+} from "@/lib/market/marketDataProvider";
+import { defaultMarketSelection } from "@/lib/market/marketModels";
 import {
   PREFERENCE_STRENGTHS,
   PREFERENCE_STRENGTH_DESCRIPTIONS,
@@ -46,9 +51,14 @@ import {
   setRanking,
   updateDraftProfile,
   useDraftProfile,
+  useMarketSelection,
   useProfileTemplates,
 } from "@/lib/profile/draftProfileStore";
-import { completeRanking, moveInRanking } from "@/lib/profile/rankings";
+import {
+  completeRanking,
+  moveInRanking,
+  rankingDeltaFromAdp,
+} from "@/lib/profile/rankings";
 import {
   getSavedLeague,
   setActiveLeagueId,
@@ -69,6 +79,7 @@ export default function DraftProfilePage() {
   const activeLeagueId = useActiveLeagueId();
   const savedLeagues = useSavedLeagues();
   const templates = useProfileTemplates();
+  const globalMarketSelection = useMarketSelection();
   const syncStatus = useDraftProfileSyncStatus();
   const [view, setView] = useState<"list" | "tiers" | "projections">("list");
   const [query, setQuery] = useState("");
@@ -101,25 +112,43 @@ export default function DraftProfilePage() {
     return saved?.league ?? defaultLeague;
   }, [activeLeagueId]);
 
-  // League-aware player pool: the profile resolves rankings against the SAME
-  // pool the draft room uses, so a league with K/DST slots keeps kickers and
-  // defenses rankable here (Bug 3, test 6). Switching leagues re-reconciles the
-  // stored ranking against the new pool (completeRanking appends missing rows /
-  // drops stale ones on read; the persisted order is preserved for shared ids).
-  const pool = useMemo(() => buildBasePool(league), [league]);
+  // Resolve the profile through the SAME market-data path as the draft room.
+  // A saved league owns its pinned source/format and linked platform; the
+  // default profile uses the current global selection. This prevents base/mock
+  // ADP from silently replacing a selected Sleeper/ESPN dataset.
+  const profileMarket = useMemo(() => {
+    const saved = activeLeagueId ? getSavedLeague(activeLeagueId) : null;
+    const selection = saved
+      ? saved.marketSelection ?? defaultMarketSelection
+      : globalMarketSelection;
+    return resolveMarketData({
+      linkedPlatform: saved?.link?.provider ?? null,
+      selection,
+      format: formatFromLeague(saved?.league ?? defaultLeague),
+    });
+  }, [activeLeagueId, globalMarketSelection]);
+
+  // League-aware player pool: rankings, displayed ADP, projection overrides,
+  // drafting, recommendations, and grading now share this resolver output.
+  const pool = useMemo(
+    () => buildPlayerPool(profileMarket, league),
+    [league, profileMarket],
+  );
 
   // Bug 2: the profile now stores the COMPLETE ordered ranking. Materialize
   // the complete display order purely (merges new players by ADP, drops stale
   // ids) — no store writes during render.
   const ordered = useMemo(() => {
     const base = [...pool].sort((a, b) => a.adp - b.adp);
-    const consensus = new Map(base.map((p, i) => [p.playerId, i + 1]));
     const byId = new Map(base.map((p) => [p.playerId, p]));
     const rankedIds = completeRanking(profile.rankings, base);
     const players = rankedIds
       .map((id) => byId.get(id))
       .filter((p): p is (typeof base)[number] => p !== undefined);
-    return { consensus, players };
+    const userRanks = new Map(
+      players.map((player, index) => [player.playerId, index + 1]),
+    );
+    return { players, userRanks };
   }, [profile.rankings, pool]);
 
   // Persist the reconciled order once when the stored ranking drifts from the
@@ -454,6 +483,13 @@ export default function DraftProfilePage() {
                 {overrideCount} player{overrideCount === 1 ? "" : "s"} customized
               </span>
             </div>
+            <p
+              className="text-xs text-muted-foreground"
+              data-testid="profile-adp-source"
+            >
+              ADP source: {profileMarket.adpSource.providerLabel} ·{" "}
+              {profileMarket.adpSource.format}
+            </p>
 
             <div className="flex flex-wrap items-center justify-between sm:justify-end gap-2">
               <span className="text-xs text-muted-foreground sm:hidden font-medium">
@@ -507,9 +543,8 @@ export default function DraftProfilePage() {
           <div data-testid="profile-player-list">
             {filtered.slice(0, 250).map((p, index) => {
               const pref = profile.players[p.playerId] ?? {};
-              const consensus = ordered.consensus.get(p.playerId)!;
-              const effective = pref.rankOverride ?? consensus;
-              const delta = consensus - effective;
+              const userRank = ordered.userRanks.get(p.playerId)!;
+              const delta = rankingDeltaFromAdp(p.adp, userRank);
               return (
                 <div
                   key={p.playerId}
@@ -586,8 +621,16 @@ export default function DraftProfilePage() {
                       </button>
                     </div>
                     <div className="flex flex-col items-center flex-1">
-                      <span className="font-mono font-bold text-base sm:text-base">{effective}</span>
-                      <span className="text-[10px] sm:text-xs font-mono text-muted-foreground text-center">
+                      <span
+                        className="font-mono font-bold text-base sm:text-base"
+                        data-testid={`profile-user-rank-${p.playerId}`}
+                      >
+                        {userRank}
+                      </span>
+                      <span
+                        className="text-[10px] sm:text-xs font-mono text-muted-foreground text-center"
+                        data-testid={`profile-rank-delta-${p.playerId}`}
+                      >
                         {delta > 0 ? (
                           <span className="text-success">▲{delta}</span>
                         ) : delta < 0 ? (
