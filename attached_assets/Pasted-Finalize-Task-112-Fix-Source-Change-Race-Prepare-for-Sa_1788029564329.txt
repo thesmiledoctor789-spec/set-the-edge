@@ -1,0 +1,80 @@
+Finalize Task #112: Fix Source-Change Race + Prepare for Safe Publish
+
+The implementation is nearly complete, but the completion validator found one remaining race condition:
+
+If a user changes a manual league's ADP source and immediately navigates to Rankings within the existing save/debounce window, Rankings can briefly resolve the previous saved source instead of the newly selected source.
+
+Fix this race condition, then perform a final publish-readiness verification.
+
+Required fix
+
+When the user changes the ADP/provider source for the active manual league:
+
+The active league's source selection must become authoritative immediately.
+Navigating directly to Rankings must use the newly selected source without requiring the user to wait for a debounce/save timer.
+Do not rely on eventual background persistence for correctness.
+Preserve existing debounce behavior for unrelated edits if appropriate.
+Avoid introducing duplicate saves, race conditions, or unnecessary writes.
+
+The correct invariant is:
+
+Once the user changes the active league's ADP source, every subsequent view, including Rankings, must resolve against that newly selected source immediately.
+
+Add a regression test for this exact flow:
+
+Open a manual league.
+Change the ADP/provider source.
+Immediately navigate to Rankings with no delay.
+Verify Rankings resolves the newly selected source.
+Reload and verify the selection persists.
+Repeat as appropriate for supported provider/source combinations.
+
+Also confirm this does not break:
+
+Account-level Draft Profile persistence
+Cross-device sync
+Guest profiles
+Imported profiles
+Templates
+Per-league profiles
+Existing draft-room provider resolution
+Recommendation/grading ADP consistency
+Final verification and publish readiness
+
+After fixing the race, do not make any additional feature changes unless required to fix a failing regression.
+
+Run:
+
+Full Redraft test suite
+All focused ADP/ranking regression tests
+API persistence tests
+TypeScript/typecheck
+Production build
+Desktop browser verification
+Mobile browser verification
+Fresh reload verification for the provider/source change flow
+Independent code review/completion review
+
+Specifically verify:
+
+Rankings uses the same resolved ADP dataset as the applicable Redraft path.
+Marvin Harrison Jr. and the existing cross-position regression players show the correct values from the active source.
+No silent mixing occurs between Sleeper, ESPN, cached, seed, or fallback data.
+PPR-specific fallback data cannot be incorrectly used for Half-PPR, Standard, or other scoring formats.
+Rank arrows use exactly:
+Math.round(displayedADP - userRank)
+Reordering players updates the arrow immediately.
+The exact ADP displayed in the Rankings row is the ADP used for its delta calculation.
+The source-change race is eliminated even with immediate navigation.
+Publish safety check
+
+Before declaring this ready to publish, inspect the pending production schema/database diff.
+
+Confirm explicitly:
+
+No existing production tables will be dropped.
+No user data will be deleted.
+No unrelated tables or indexes are being removed.
+No destructive migration is included.
+Any schema change is required and additive.
+If there are no schema changes, state that clearly.
