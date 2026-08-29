@@ -28,3 +28,10 @@ uri = "file://data-imports/bettingpros_unmatched_2026.csv"
 type = "table"
 title = "BettingPros Unmatched Players Report"
 description = "Players found on BettingPros that don't exist in the DraftIQu canonical pool (2 players, 4 rows)."
+
+[[outputs]]
+id = "2ZfT22le1SA8tSmWyow0m"
+uri = "file://scripts/sleeper_projections.csv"
+type = "table"
+title = "Sleeper 2026 PPR Projections & ADP"
+description = "Fresh Sleeper pull generated August 29, 2026: 3,303 players, 69 columns, full-PPR ADP and projected PPR points. CSV is Excel-ready."
