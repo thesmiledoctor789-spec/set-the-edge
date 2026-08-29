@@ -68,7 +68,7 @@ export function DraftGradeCard({ draft }: { draft: Draft }) {
           </div>
         </div>
 
-        <div className="flex-1 min-w-[16rem] grid gap-2">
+        <div className="flex-1 min-w-[16rem] grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-3">
           {grade.components.map((c) => (
             <div key={c.key} data-testid={`grade-component-${c.key}`}>
               <div className="flex items-baseline justify-between gap-2">
@@ -80,7 +80,7 @@ export function DraftGradeCard({ draft }: { draft: Draft }) {
               <div className="h-1.5 rounded-full bg-border/40 overflow-hidden">
                 <div
                   className="h-full rounded-full bg-primary"
-                  style={{ width: `${(c.score / c.max) * 100}%` }}
+                  style={{ width: `${Math.max(0, Math.min(100, (c.score / c.max) * 100))}%` }}
                 />
               </div>
               <p className="text-[11px] text-muted-foreground/70 mt-0.5">{c.detail}</p>

@@ -159,7 +159,7 @@ describe("draft grade market context", () => {
     const grade = computeDraftGrade(draft)!;
     const timing = grade.components.find((component) => component.key === "value")!;
 
-    expect(timing.score).toBe(15);
+    expect(timing.score).toBe(5);
     expect(timing.detail).toContain("No Yahoo ADP values were available");
     expect(grade.marketPickCount).toBe(0);
     expect(grade.marketMissingPickCount).toBe(1);

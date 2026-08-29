@@ -1,11 +1,11 @@
 import type { Draft, DraftPick } from "@/lib/draft/models";
 import { isPlaceholderPlayerId } from "@/lib/draft/engine";
 
-export const MARKET_TIMING_MAX_SCORE = 30;
-export const MARKET_TIMING_NEUTRAL_SCORE = 15;
+export const MARKET_TIMING_MAX_SCORE = 10;
+export const MARKET_TIMING_NEUTRAL_SCORE = 5;
 
 /** A weighted swing of eight picks moves an individual pick from neutral to
- * either edge of the 0–30 Market Timing scale. Round damping prevents one
+ * either edge of the 0–10 Market Timing scale. Round damping prevents one
  * ordinary late-round ADP disagreement from dominating the whole draft. */
 const FULL_SCALE_WEIGHTED_DELTA = 8;
 
@@ -19,7 +19,7 @@ export interface MarketTimingPickAudit {
   adpDelta: number | null;
   /** Round-dampened delta used by the aggregate. */
   weightedDelta: number | null;
-  /** Signed points this pick adds to/subtracts from the neutral 15/30. */
+  /** Signed points this pick adds to/subtracts from the neutral 5/10. */
   contribution: number;
 }
 
@@ -55,7 +55,7 @@ function pickTimeMarketAdp(draft: Draft, pick: DraftPick): number | null {
  * Pure, advisor-independent Market Timing evidence.
  *
  * Every covered pick starts from the neutral midpoint and contributes its
- * bounded, round-dampened share to the final /30 score. Missing provider ADP
+ * bounded, round-dampened share to the final /10 score. Missing provider ADP
  * is explicit N/A with zero contribution and is excluded from the denominator.
  */
 export function computeMarketTimingAudit(

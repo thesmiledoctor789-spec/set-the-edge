@@ -24,3 +24,4 @@
 - [Publish schema safety](publish-schema-safety.md) — register every public table in Drizzle and gate publishing on the live diff containing only intended compatible SQL.
 - [Iron Throne canonical runs](iron-throne-canonical-runs.md) — regenerate the bundled study after engine changes; deterministic shards need exact accumulator-level merging.
 - [Market snapshot format honesty](market-snapshot-format-honesty.md) — static provider ADP snapshots are eligible only for the exact scoring format they were generated from.
+- [Post-draft capital replay](post-draft-capital-replay.md) — grade picks from retained history; keepers/placeholders consume players but are not future discretionary opportunities.

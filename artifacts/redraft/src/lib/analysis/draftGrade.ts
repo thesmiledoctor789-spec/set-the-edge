@@ -1,12 +1,13 @@
 // Post-draft grading — a 0–100 grade for the user's completed draft.
 //
-// The grade blends three components:
+// The grade blends four components:
 //   1. Lineup strength (50 pts): the user's optimal starting-lineup projected
-//      points vs the rest of the league (percentile within this draft).
-//   2. Market timing (30 pts): how much ADP value the user captured across
+//      points vs the rest of the league (rank and projected-point separation).
+//   2. Roster construction (30 pts): coverage, starter quality, and useful depth.
+//   3. Market timing (10 pts): how much ADP value the user captured across
 //      their picks. This is opportunity-cost context, not a projection verdict.
-//   3. Roster construction (20 pts): every starter slot fillable + sensible
-//      positional depth behind the starters.
+//   4. Draft capital efficiency (10 pts): pick-time roster utility versus the
+//      alternatives retained in this draft.
 //
 // Placeholder picks (K/DST display-name picks) carry no projections; they
 // count toward construction (their slots are considered filled) and are
@@ -19,9 +20,16 @@ import {
   computeMarketTimingAudit,
   type MarketTimingAudit,
 } from "./marketTiming";
+import {
+  computeDraftCapitalEfficiencyAudit,
+  type DraftCapitalEfficiencyAudit,
+} from "./draftCapitalEfficiency";
+import { optimalLineupPoints } from "./optimalLineup";
+
+export { optimalLineupPoints } from "./optimalLineup";
 
 export interface GradeComponent {
-  key: "lineup" | "value" | "construction";
+  key: "lineup" | "construction" | "value" | "capital";
   label: string;
   score: number;
   max: number;
@@ -51,6 +59,8 @@ export interface DraftGrade {
   marketMissingPickCount: number;
   /** Complete pick-level evidence behind the Market Timing component. */
   marketTimingAudit: MarketTimingAudit;
+  /** Pick-time, retained-data evidence behind Draft Capital Efficiency. */
+  capitalEfficiencyAudit: DraftCapitalEfficiencyAudit;
   bestPick: PickNote | null;
   biggestReach: PickNote | null;
 }
@@ -59,46 +69,6 @@ const CORE_POSITIONS = ["QB", "RB", "WR", "TE"] as const;
 
 function playerPoints(p: Player, league: League): number {
   return calculateFantasyPoints(p.activeProjection.stats, league, p.position);
-}
-
-/** Optimal projected starting-lineup points for a roster under the league slots. */
-export function optimalLineupPoints(roster: Player[], league: League): number {
-  const byPos: Record<string, number[]> = { QB: [], RB: [], WR: [], TE: [] };
-  for (const p of roster) {
-    if (isPlaceholderPlayerId(p.playerId)) continue;
-    const pos = p.position.toUpperCase();
-    if (pos in byPos) byPos[pos].push(playerPoints(p, league));
-  }
-  for (const pos of CORE_POSITIONS) byPos[pos].sort((a, b) => b - a);
-
-  let total = 0;
-  const take = (pos: string, n: number) => {
-    for (let i = 0; i < n; i++) total += byPos[pos].shift() ?? 0;
-  };
-  take("QB", league.qbSlots);
-  take("RB", league.rbSlots);
-  take("WR", league.wrSlots);
-  take("TE", league.teSlots);
-
-  // Flex: best remaining RB/WR/TE; superflex adds QB to the pool.
-  const flexPool = (positions: readonly string[]) =>
-    positions
-      .flatMap((pos) => byPos[pos].map((pts, i) => ({ pos, i, pts })))
-      .sort((a, b) => b.pts - a.pts);
-  for (let f = 0; f < league.flexSlots; f++) {
-    const best = flexPool(["RB", "WR", "TE"])[0];
-    if (!best) break;
-    byPos[best.pos].splice(best.i, 1);
-    total += best.pts;
-  }
-  if (league.superflex) {
-    const best = flexPool(CORE_POSITIONS)[0];
-    if (best) {
-      byPos[best.pos].splice(best.i, 1);
-      total += best.pts;
-    }
-  }
-  return total;
 }
 
 function letterFor(grade: number): string {
@@ -116,7 +86,11 @@ function letterFor(grade: number): string {
 }
 
 /** Count how many starter slots the roster can fill (placeholders fill K/DST). */
-function constructionScore(team: Team, draft: Draft): { score: number; detail: string } {
+function constructionScore(
+  team: Team,
+  draft: Draft,
+  bestLineupPoints: number,
+): { score: number; detail: string } {
   const league = draft.leagueSettings;
   const counts: Record<string, number> = { QB: 0, RB: 0, WR: 0, TE: 0 };
   // Real K/DST are ordinary rostered players (position "K"/"DST"). Live-sync
@@ -169,27 +143,103 @@ function constructionScore(team: Team, draft: Draft): { score: number; detail: s
   const sfSlots = league.superflex ? 1 : 0;
   const sfFilled = Math.min(sfSurplus, sfSlots);
 
-  let needed = league.flexSlots + sfSlots;
-  let filled = flexFilled + sfFilled;
+  const fixedWeights: Record<string, number> = {
+    QB: league.superflex ? 1.35 : 1,
+    RB: 1,
+    WR: 1,
+    TE: league.tePremium ? 1.2 : 1,
+    K: 0.35,
+    DST: 0.35,
+  };
+  let neededWeight = league.flexSlots + sfSlots * 1.25;
+  let filledWeight = flexFilled + sfFilled * 1.25;
   const gaps: string[] = [];
   for (const [pos, need, have] of required) {
-    needed += need;
-    filled += Math.min(have, need);
+    const weight = fixedWeights[pos] ?? 1;
+    neededWeight += need * weight;
+    filledWeight += Math.min(have, need) * weight;
     if (have < need) gaps.push(`${pos} ${have}/${need}`);
   }
   if (flexFilled < league.flexSlots) gaps.push(`FLEX ${flexFilled}/${league.flexSlots}`);
   if (sfFilled < sfSlots) gaps.push(`SFLX ${sfFilled}/${sfSlots}`);
 
-  // Depth bonus: at least one bench player behind RB and WR starters.
-  const depthOk =
-    counts.RB > league.rbSlots && counts.WR > league.wrSlots;
-  const slotFraction = needed > 0 ? filled / needed : 1;
-  const score = slotFraction * 0.85 + (depthOk ? 0.15 : 0);
+  const slotFraction = neededWeight > 0 ? filledWeight / neededWeight : 1;
+  const userLineupPoints = optimalLineupPoints(team.roster, league);
+  const starterQuality =
+    bestLineupPoints > 0
+      ? Math.min(1, userLineupPoints / bestLineupPoints)
+      : slotFraction;
+
+  // Only a league-shaped portion of the bench is useful. QB2/TE2 are lightly
+  // weighted in ordinary 1QB/1TE leagues, but become starters or premium depth
+  // in SF, multiple-TE, and TE-premium formats.
+  const flexShare = league.flexSlots / 2;
+  const starterBaselines: Record<string, number> = {
+    QB: league.qbSlots + (league.superflex ? 1 : 0),
+    RB: league.rbSlots + Math.ceil(flexShare),
+    WR: league.wrSlots + Math.floor(flexShare),
+    TE: league.teSlots,
+  };
+  const rawDepthTargets: Record<string, number> = {
+    QB:
+      league.qbSlots + (league.superflex ? 1 : 0) > 0
+        ? league.superflex
+          ? 1.25
+          : 0.55
+        : 0,
+    RB: Math.max(0.75, league.benchSpots * 0.3),
+    WR: Math.max(0.75, league.benchSpots * 0.3),
+    TE:
+      league.teSlots > 0
+        ? 0.45 +
+          Math.max(0, league.teSlots - 1) * 0.7 +
+          (league.tePremium ? 0.75 : 0)
+        : 0,
+  };
+  const targetTotal = Object.values(rawDepthTargets).reduce((a, b) => a + b, 0);
+  const depthScale =
+    targetTotal > 0 ? Math.min(1, league.benchSpots / targetTotal) : 0;
+  let depthEarned = 0;
+  let depthPossible = 0;
+  for (const pos of CORE_POSITIONS) {
+    const target = rawDepthTargets[pos] * depthScale;
+    depthPossible += target;
+    const surplus = Math.max(0, counts[pos] - starterBaselines[pos]);
+    const usefulCount = Math.min(target, surplus);
+    const positional = team.roster
+      .filter((player) => player.position.toUpperCase() === pos)
+      .map((player) => playerPoints(player, league))
+      .sort((a, b) => b - a);
+    const starterIndex = Math.max(0, Math.ceil(starterBaselines[pos]) - 1);
+    const starterReference = Math.max(1, positional[starterIndex] ?? positional[0] ?? 1);
+    for (let index = 0; index < Math.ceil(usefulCount); index++) {
+      const fraction = Math.min(1, usefulCount - index);
+      const depthPlayer = positional[Math.ceil(starterBaselines[pos]) + index];
+      const quality = Math.min(1, Math.max(0, (depthPlayer ?? 0) / starterReference));
+      depthEarned += fraction * quality;
+    }
+    // Overflow has deliberately tiny utility, with modestly more in scarce formats.
+    const overflow = Math.max(0, surplus - target);
+    const overflowRate =
+      pos === "QB"
+        ? league.superflex
+          ? 0.08
+          : 0.015
+        : pos === "TE"
+          ? league.tePremium || league.teSlots > 1
+            ? 0.08
+            : 0.015
+          : 0.04;
+    depthEarned += Math.min(target * 0.15, overflow * overflowRate);
+  }
+  const depthQuality =
+    depthPossible > 0 ? Math.min(1, depthEarned / depthPossible) : 1;
+  const score = slotFraction * 0.5 + starterQuality * 0.3 + depthQuality * 0.2;
   const detail =
     gaps.length === 0
-      ? depthOk
-        ? "Every starting slot filled with depth behind RB/WR."
-        : "Every starting slot filled — thin bench depth at RB/WR."
+      ? `All required slots are covered; starter quality is ${Math.round(
+          starterQuality * 100,
+        )}% of the league best with ${Math.round(depthQuality * 100)}% useful depth.`
       : `Unfilled starting slots: ${gaps.join(", ")}.`;
   return { score, detail };
 }
@@ -204,12 +254,21 @@ export function computeDraftGrade(draft: Draft): DraftGrade | null {
   const lineups = draft.teams
     .map((t) => ({ id: t.id, pts: optimalLineupPoints(t.roster, league) }))
     .sort((a, b) => b.pts - a.pts);
-  const rank = lineups.findIndex((l) => l.id === user.id) + 1;
+  const userPoints = lineups.find((lineup) => lineup.id === user.id)?.pts ?? 0;
+  const rank = lineups.filter((lineup) => lineup.pts > userPoints).length + 1;
   const n = draft.teams.length;
-  // Percentile (1st of n → 1.0; last → 0). Spread grades so a mid finish
-  // still lands in a respectable band.
+  // Blend league rank with actual separation. Rank alone overstates tiny gaps;
+  // the points term preserves how far the lineup is from this draft's best.
   const pct = n > 1 ? (n - rank) / (n - 1) : 1;
-  const lineupScore = 0.35 + 0.65 * pct; // floor: even last place drafted a team
+  const bestPoints = lineups[0]?.pts ?? 0;
+  const worstPoints = lineups[lineups.length - 1]?.pts ?? 0;
+  const separation =
+    bestPoints > worstPoints
+      ? (userPoints - worstPoints) / (bestPoints - worstPoints)
+      : bestPoints > 0
+        ? 1
+        : 0;
+  const lineupScore = 0.25 + 0.75 * (pct * 0.45 + separation * 0.55);
 
   // ── Draft value vs ADP ───────────────────────────────────────────────────
   const marketTimingAudit = computeMarketTimingAudit(draft, user.id);
@@ -233,7 +292,18 @@ export function computeDraftGrade(draft: Draft): DraftGrade | null {
   const biggestReach = last && last.adpDelta < -4 ? last : null;
 
   // ── Roster construction ──────────────────────────────────────────────────
-  const construction = constructionScore(user, draft);
+  const construction = constructionScore(user, draft, bestPoints);
+  const capitalAudit = computeDraftCapitalEfficiencyAudit(draft, user.id);
+  const capitalEntries = capitalAudit.entries;
+  const strongestCapital = [...capitalEntries].sort((a, b) => b.score - a.score)[0];
+  const quietestCapital = [...capitalEntries].sort((a, b) => a.score - b.score)[0];
+  const needsMatched =
+    capitalEntries.length > 0 &&
+    capitalEntries.filter(
+      (entry) => entry.lineupGain > 0 || entry.depthUtility >= 0.2,
+    ).length /
+      capitalEntries.length >=
+      0.6;
 
   const components: GradeComponent[] = [
     {
@@ -242,14 +312,21 @@ export function computeDraftGrade(draft: Draft): DraftGrade | null {
       score: Math.round(lineupScore * 50),
       max: 50,
       detail: `Projected starting lineup ranks #${rank} of ${n} teams (${Math.round(
-        lineups[rank - 1]?.pts ?? 0,
+         userPoints,
       )} pts).`,
+    },
+    {
+      key: "construction",
+      label: "Roster construction",
+      score: Math.round(construction.score * 30),
+      max: 30,
+      detail: construction.detail,
     },
     {
       key: "value",
       label: "Market timing",
       score: marketTimingAudit.score,
-      max: 30,
+      max: 10,
       detail:
         notes.length === 0
           ? `No ${draft.marketContext?.adp.providerLabel ?? "market"} ADP values were available; Market Timing is neutral.`
@@ -264,11 +341,24 @@ export function computeDraftGrade(draft: Draft): DraftGrade | null {
             }`,
     },
     {
-      key: "construction",
-      label: "Roster construction",
-      score: Math.round(construction.score * 20),
-      max: 20,
-      detail: construction.detail,
+      key: "capital",
+      label: "Draft capital efficiency",
+      score: capitalAudit.score,
+      max: 10,
+      detail:
+        capitalEntries.length === 0
+          ? "No eligible selections to replay; Draft Capital Efficiency is neutral."
+          : `${capitalEntries.length} selections replayed against each pick's next opportunity. ${
+              needsMatched
+                ? "Opportunities generally matched roster needs."
+                : "The replay found a mix of immediate needs and depth opportunities."
+            } Strongest fit: ${strongestCapital.pick.player.name} (pick ${
+              strongestCapital.pick.overallPick
+            }, ${Math.round(strongestCapital.waitCost)}-point wait cost). ${
+              quietestCapital.pick.overallPick !== strongestCapital.pick.overallPick
+                ? `Most nuanced decision: ${quietestCapital.pick.player.name} (pick ${quietestCapital.pick.overallPick}, ${Math.round(quietestCapital.waitCost)}-point wait cost).`
+                : ""
+            }`,
     },
   ];
 
@@ -289,6 +379,7 @@ export function computeDraftGrade(draft: Draft): DraftGrade | null {
     marketPickCount: notes.length,
     marketMissingPickCount: missingMarketPicks,
     marketTimingAudit,
+    capitalEfficiencyAudit: capitalAudit,
     bestPick,
     biggestReach,
   };

@@ -112,7 +112,7 @@ describe("Market Timing audit", () => {
       actualPick: 1,
       marketAdp: 9,
       adpDelta: -8,
-      contribution: -15,
+      contribution: -5,
     });
     expect(before.score).toBe(0);
     expect({
