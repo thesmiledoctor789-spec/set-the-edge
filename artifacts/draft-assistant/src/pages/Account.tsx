@@ -562,7 +562,7 @@ function FreePlanCard() {
             "Content-Type": "application/json",
             ...(token ? { Authorization: `Bearer ${token}` } : {}),
           },
-          body: JSON.stringify({ priceId, returnPath: "/best-ball/account" }),
+          body: JSON.stringify({ priceId, returnPath: "/account" }),
         });
         if (res.status === 403) throw new Error("Founders already have lifetime Premium.");
         if (res.status === 409) throw new Error("You're already on Premium.");
@@ -686,7 +686,7 @@ function PremiumPlanCard({
           "Content-Type": "application/json",
           ...(token ? { Authorization: `Bearer ${token}` } : {}),
         },
-        body: JSON.stringify({ returnPath: "/best-ball/account" }),
+        body: JSON.stringify({ returnPath: "/account" }),
       });
       if (!res.ok) throw new Error("Couldn't open billing portal. Please try again.");
       const { url } = (await res.json()) as { url: string };
@@ -1308,7 +1308,7 @@ export function Account() {
           </div>
           {!isSignedIn && isLoaded && (
             <button
-              onClick={() => setLocation("/sign-in")}
+              onClick={() => { window.location.href = "/sign-in"; }}
               className="flex items-center gap-2 px-4 py-2 bg-primary text-primary-foreground rounded-xl text-sm font-bold hover:bg-primary/90 transition-colors"
             >
               <LogIn className="w-4 h-4" /> Sign In

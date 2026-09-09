@@ -11,6 +11,8 @@ import { FAQ } from "./pages/FAQ";
 import { AdminEmail } from "./pages/AdminEmail";
 import { AdminFeedback } from "./pages/AdminFeedback";
 import { AdminAnalytics } from "./pages/AdminAnalytics";
+import { Account } from "./pages/Account";
+import { SignInPage, SignUpPage } from "./pages/Auth";
 
 const queryClient = new QueryClient();
 
@@ -53,12 +55,15 @@ function App() {
       publishableKey={clerkPubKey!}
       proxyUrl={clerkProxyUrl}
       appearance={clerkAppearance}
-      signInUrl="/best-ball/sign-in"
-      signUpUrl="/best-ball/sign-up"
+      signInUrl="/sign-in"
+      signUpUrl="/sign-up"
     >
       <QueryClientProvider client={queryClient}>
         <Layout>
           <Switch>
+            <Route path="/sign-in/*?" component={SignInPage} />
+            <Route path="/sign-up/*?" component={SignUpPage} />
+            <Route path="/account" component={Account} />
             <Route path="/" component={Home} />
             <Route path="/pricing" component={Pricing} />
             <Route path="/faq" component={FAQ} />

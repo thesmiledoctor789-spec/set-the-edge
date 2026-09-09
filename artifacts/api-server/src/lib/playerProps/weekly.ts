@@ -1091,10 +1091,12 @@ function toInsertRow(r: WeeklyLineRow): InsertWeeklyOddsLine {
 
 // Postgres bind-parameter limit is 65535; each row binds ~20 params, and a
 // single INSERT..ON CONFLICT statement cannot touch the same conflict target
-// row twice. So we DEDUPE by the unique key (last write wins) and CHUNK.
+// row twice. So we DEDUPE by the unique key and CHUNK.  Selection is
+// deterministic (never last-write-wins), which keeps retries and provider row
+// order from changing the persisted quote.
 const WEEKLY_UPSERT_CHUNK = 500;
 
-/** Dedupe insert rows by the unique-index tuple (last occurrence wins). */
+/** Dedupe insert rows by the unique-index tuple, independent of input order. */
 export function dedupeWeeklyRows(rows: InsertWeeklyOddsLine[]): InsertWeeklyOddsLine[] {
   const byKey = new Map<string, InsertWeeklyOddsLine>();
   for (const r of rows) {
@@ -1105,9 +1107,27 @@ export function dedupeWeeklyRows(rows: InsertWeeklyOddsLine[]): InsertWeeklyOdds
       r.providerPlayerId ?? "",
       r.sportsbook,
     ].join("\u0001");
-    byKey.set(key, r);
+    const previous = byKey.get(key);
+    if (!previous) {
+      byKey.set(key, r);
+      continue;
+    }
+    const sameQuote =
+      previous.line === r.line &&
+      previous.odds === r.odds &&
+      previous.playerName === r.playerName &&
+      previous.providerPlayerId === r.providerPlayerId &&
+      previous.marketClass === r.marketClass;
+    if (!sameQuote) {
+      throw new Error(`conflicting weekly rows for unique key ${key}`);
+    }
+    const previousTime = new Date(previous.lastUpdated).getTime();
+    const currentTime = new Date(r.lastUpdated).getTime();
+    if (currentTime > previousTime) byKey.set(key, r);
   }
-  return [...byKey.values()];
+  return [...byKey.entries()]
+    .sort(([a], [b]) => a.localeCompare(b))
+    .map(([, row]) => row);
 }
 
 async function upsertWeeklyTx(tx: DbTx, rows: InsertWeeklyOddsLine[]): Promise<void> {
@@ -1451,7 +1471,20 @@ export async function refreshWeeklyOdds(
   weeklyDiag.otherBooksSeen = parsed.otherBooksSeen;
   weeklyDiag.rejectedByReason = parsed.rejectedByReason;
 
-  const insertRows = dedupeWeeklyRows(parsed.rows.map(toInsertRow));
+  let insertRows: InsertWeeklyOddsLine[];
+  try {
+    insertRows = dedupeWeeklyRows(parsed.rows.map(toInsertRow));
+  } catch (err) {
+    weeklyDiag.status = "implausible_response";
+    weeklyDiag.apiErrors = [
+      ...weeklyDiag.apiErrors,
+      `conflicting weekly rows: ${String((err as Error)?.message ?? err)}`,
+    ];
+    weeklyDiag.statusNote =
+      "SportsGameOdds returned conflicting main lines; showing the last valid cached lines.";
+    await registerFailure(startedAt);
+    return { committed: false, rows: 0, status: "implausible_response" };
+  }
 
   // A clean empty result means there are currently no posted NFL markets. Keep
   // the last valid snapshot in storage, but surface an honest empty board.

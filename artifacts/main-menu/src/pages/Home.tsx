@@ -1,7 +1,6 @@
-import { useEffect } from "react";
 import { motion } from "framer-motion";
-import { Target, ClipboardList, LineChart, Trophy, Sparkles, ArrowRight } from "lucide-react";
-import { track, founderWindowOpen, ShareDraftIQu } from "@workspace/access";
+import { Target, ClipboardList, LineChart, Trophy, ArrowRight } from "lucide-react";
+import { founderWindowOpen, ShareDraftIQu } from "@workspace/access";
 import { FounderModal } from "../components/FounderModal";
 
 type Tool = {
@@ -11,24 +10,23 @@ type Tool = {
   href?: string;
   available: boolean;
   premium?: boolean;
+  section: "live-season" | "pre-season";
 };
 
 const TOOLS: Tool[] = [
-  // Redraft is the flagship tool — always listed first (top of the grid on
-  // mobile, leading card on desktop).
   {
-    name: "Redraft Draft Assistant",
-    description: "Season-long redraft guidance with live pick recommendations tuned for head-to-head and points leagues.",
-    icon: ClipboardList,
-    href: "/redraft/",
-    available: true,
+    name: "Trade Tool",
+    description: "Evaluate trades with context from your league, roster, and the season ahead.",
+    icon: Target,
+    available: false,
+    section: "live-season",
   },
   {
-    name: "Best Ball Draft Assistant",
-    description: "Live pick-by-pick advice powered by ~2M historical Underdog BBM teams. Get real advance-rate data after every pick.",
-    icon: Target,
-    href: "/best-ball/",
-    available: true,
+    name: "Waiver Wire Tool",
+    description: "Find the best adds and drops as roles, matchups, and opportunity change each week.",
+    icon: ClipboardList,
+    available: false,
+    section: "live-season",
   },
   {
     name: "Season Record Predictor",
@@ -36,6 +34,7 @@ const TOOLS: Tool[] = [
     icon: Trophy,
     href: "/record-predictor/",
     available: true,
+    section: "live-season",
   },
   {
     name: "Vegas Value",
@@ -44,12 +43,23 @@ const TOOLS: Tool[] = [
     href: "/vegas-value/",
     available: true,
     premium: true,
+    section: "live-season",
   },
   {
-    name: "More tools on the way",
-    description: "New tools are in the works. Send feedback to tell us what you'd find most valuable next.",
-    icon: Sparkles,
-    available: false,
+    name: "Best Ball Draft Assistant",
+    description: "Live pick-by-pick advice powered by ~2M historical Underdog BBM teams. Get real advance-rate data after every pick.",
+    icon: Target,
+    href: "/best-ball/",
+    available: true,
+    section: "pre-season",
+  },
+  {
+    name: "Redraft Draft Assistant",
+    description: "Season-long redraft guidance with live pick recommendations tuned for head-to-head and points leagues.",
+    icon: ClipboardList,
+    href: "/redraft/",
+    available: true,
+    section: "pre-season",
   },
 ];
 
@@ -85,8 +95,8 @@ function ToolCard({ tool }: { tool: Tool }) {
             </span>
           )
         ) : (
-          <span className="inline-flex items-center rounded-full border border-border/60 bg-background/60 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-widest text-muted-foreground">
-            Coming soon
+          <span data-testid={`status-${tool.name.toLowerCase().replaceAll(" ", "-")}`} className="inline-flex items-center rounded-full border border-primary/30 bg-primary/10 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-widest text-primary">
+            In Development
           </span>
         )}
       </div>
@@ -105,7 +115,11 @@ function ToolCard({ tool }: { tool: Tool }) {
 
   if (tool.href) {
     return (
-      <a href={tool.href} className="block h-full">
+      <a
+        href={tool.href}
+        data-testid={`link-${tool.name.toLowerCase().replaceAll(" ", "-")}`}
+        className="block h-full"
+      >
         {inner}
       </a>
     );
@@ -124,17 +138,17 @@ export function Home() {
         className="mb-10 sm:mb-12"
       >
         <h1 className="font-display text-3xl font-extrabold tracking-tight text-foreground sm:text-4xl">
-          Your edge for every <span className="text-primary">fantasy draft</span>.
+          Your edge for every <span className="text-primary">fantasy season</span>.
         </h1>
         <p className="mt-3 max-w-2xl text-base text-muted-foreground">
-          A growing suite of data-driven fantasy football tools. Pick a tool below to get started.
+          Data-driven fantasy football tools for draft decisions, weekly moves, trades, and season-long planning.
         </p>
         
         {founderWindowOpen() && (
           <div className="mt-6 flex">
             <FounderModal>
               <button className="inline-flex items-center gap-2 rounded-full border border-primary/30 bg-primary/10 px-4 py-2 text-sm font-medium text-primary transition-colors hover:bg-primary/20">
-                <Sparkles className="h-4 w-4" />
+                <LineChart className="h-4 w-4" />
                 Learn about the Founder Program
               </button>
             </FounderModal>
@@ -142,16 +156,27 @@ export function Home() {
         )}
       </motion.div>
 
-      <motion.div
-        initial={{ opacity: 0, y: 12 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.35, delay: 0.05 }}
-        className="grid grid-cols-1 gap-4 sm:grid-cols-2"
-      >
-        {TOOLS.map((tool) => (
-          <ToolCard key={tool.name} tool={tool} />
-        ))}
-      </motion.div>
+      {(["live-season", "pre-season"] as const).map((section, sectionIndex) => (
+        <motion.section
+          key={section}
+          data-testid={`section-${section}`}
+          initial={{ opacity: 0, y: 12 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.35, delay: 0.05 + sectionIndex * 0.05 }}
+          className={sectionIndex > 0 ? "mt-10" : ""}
+        >
+          <h2 className="mb-4 font-display text-xl font-bold text-foreground">
+            {section === "live-season" ? "Live Season" : "Pre-Season / Draft Season"}
+          </h2>
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            {TOOLS.filter((tool) => tool.section === section).map((tool) => (
+              <div key={tool.name} data-testid={`card-${tool.name.toLowerCase().replaceAll(" ", "-")}`}>
+                <ToolCard tool={tool} />
+              </div>
+            ))}
+          </div>
+        </motion.section>
+      ))}
 
       <motion.div
         initial={{ opacity: 0, y: 12 }}

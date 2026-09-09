@@ -73,7 +73,7 @@ export function Layout({ children }: { children: ReactNode }) {
             
             {isSignedIn ? (
               <a
-                href="/best-ball/account"
+                href="/account"
                 className="flex items-center gap-2 rounded-md px-3 py-2 text-sm font-medium text-muted-foreground transition-colors hover:bg-secondary/50 hover:text-foreground"
               >
                 <span className="flex h-6 w-6 items-center justify-center rounded-full bg-primary/20 text-[11px] font-bold text-primary">
@@ -84,14 +84,14 @@ export function Layout({ children }: { children: ReactNode }) {
             ) : (
               <div className="flex items-center gap-2">
                 <a
-                  href="/best-ball/sign-in"
+                  href="/sign-in"
                   className="flex items-center gap-2 rounded-md px-3 py-2 text-sm font-medium text-muted-foreground transition-colors hover:bg-secondary/50 hover:text-foreground"
                 >
                   <User className="h-4 w-4" />
                   <span>Sign in</span>
                 </a>
                 <a
-                  href="/best-ball/sign-up"
+                  href="/sign-up"
                   className="rounded-md bg-primary px-3.5 py-2 text-sm font-semibold text-background transition-colors hover:bg-primary/90"
                 >
                   Sign up

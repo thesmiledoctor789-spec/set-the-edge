@@ -6,7 +6,7 @@ import {
   useQueryClient,
 } from "@tanstack/react-query";
 import { ClerkProvider, useClerk } from "@clerk/react";
-import { FeedbackButton } from "@workspace/access";
+import { FeedbackButton, resolveClerkNavigation } from "@workspace/access";
 import { publishableKeyFromHost } from "@clerk/react/internal";
 import { shadcn } from "@clerk/themes";
 import { DraftProfileSync } from "./DraftProfileSync";
@@ -29,12 +29,6 @@ const clerkPubKey = publishableKeyFromHost(
 );
 
 const clerkProxyUrl = import.meta.env.VITE_CLERK_PROXY_URL;
-
-function stripBase(path: string): string {
-  return basePath && path.startsWith(basePath)
-    ? path.slice(basePath.length) || "/"
-    : path;
-}
 
 const clerkAppearance = {
   theme: shadcn,
@@ -110,6 +104,20 @@ function ClerkQueryClientCacheInvalidator() {
   return null;
 }
 
+function clerkNavigate(
+  to: string,
+  setLocation: (path: string, options?: { replace?: boolean }) => void,
+  replace = false,
+) {
+  const target = resolveClerkNavigation(to, window.location.origin, basePath);
+  if (target.kind === "global") {
+    if (replace) window.location.replace(target.destination);
+    else window.location.assign(target.destination);
+    return;
+  }
+  setLocation(target.destination, { replace });
+}
+
 /**
  * Wires Clerk + React Query for the Redraft tool. ClerkProvider lives inside
  * QueryClientProvider so `useEntitlements` (from @workspace/access) can run.
@@ -122,10 +130,10 @@ export function AppProviders({ children }: { children: ReactNode }) {
       publishableKey={clerkPubKey!}
       proxyUrl={clerkProxyUrl}
       appearance={clerkAppearance}
-      signInUrl="/best-ball/sign-in"
-      signUpUrl="/best-ball/sign-up"
-      routerPush={(to) => setLocation(stripBase(to))}
-      routerReplace={(to) => setLocation(stripBase(to), { replace: true })}
+      signInUrl="/sign-in"
+      signUpUrl="/sign-up"
+      routerPush={(to) => clerkNavigate(to, setLocation)}
+      routerReplace={(to) => clerkNavigate(to, setLocation, true)}
     >
       <QueryClientProvider client={queryClient}>
         <ClerkQueryClientCacheInvalidator />

@@ -49,3 +49,7 @@ export { SignupPromptModal } from "./SignupPromptModal";
 export { UpgradeModal } from "./UpgradeModal";
 export { FounderCountdown } from "./FounderCountdown";
 export { BetaBadge, FounderBadge } from "./badges";
+export {
+  resolveClerkNavigation,
+  type ClerkNavigationTarget,
+} from "./clerkNavigation";

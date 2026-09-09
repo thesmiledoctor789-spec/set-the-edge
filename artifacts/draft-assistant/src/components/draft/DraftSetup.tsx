@@ -167,7 +167,7 @@ function AuthStrip() {
 
   return (
     <button
-      onClick={() => setLocation("/sign-in")}
+      onClick={() => { window.location.href = "/sign-in"; }}
       className="flex items-center justify-center gap-2 text-xs text-muted-foreground/60 hover:text-muted-foreground py-1 transition-colors"
     >
       <LogIn className="w-3 h-3" />

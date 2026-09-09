@@ -119,8 +119,8 @@ test("parses single-event shape with team in outcome description", async () => {
       away_team: null,
       bookmakers: [
         {
-          key: "fanduel",
-          title: "FanDuel",
+          key: "draftkings",
+          title: "DraftKings",
           last_update: "2026-07-26T05:00:00Z",
           markets: [
             {
@@ -141,7 +141,7 @@ test("parses single-event shape with team in outcome description", async () => {
   const bills = rows.find((r) => r.team === "Buffalo Bills");
   assert.deepEqual(
     { line: bills.line, overOdds: bills.overOdds, underOdds: bills.underOdds, sportsbook: bills.sportsbook },
-    { line: 10.5, overOdds: 105, underOdds: -125, sportsbook: "FanDuel" },
+    { line: 10.5, overOdds: 105, underOdds: -125, sportsbook: "DraftKings" },
   );
   const jets = rows.find((r) => r.team === "New York Jets");
   assert.equal(jets.underOdds, null);

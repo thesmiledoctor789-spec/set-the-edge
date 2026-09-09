@@ -17,7 +17,6 @@ import { usePicks } from "@/hooks/use-picks";
 import { countPicked, simulateRemainingSeason, TOTAL_GAMES } from "@/lib/season";
 import { Progress } from "@/components/ui/progress";
 import { ExportPdfButton } from "@/components/export-pdf";
-import { PatchNotesButton } from "@/components/patch-notes";
 import { cn } from "@/lib/utils";
 import { Dices, RotateCcw } from "lucide-react";
 
@@ -60,7 +59,6 @@ export function Layout({ children }: { children: React.ReactNode }) {
               <Dices className="w-3.5 h-3.5" />
               Simulate
             </Button>
-            <PatchNotesButton />
             <ExportPdfButton />
             <AlertDialog>
               <AlertDialogTrigger asChild>

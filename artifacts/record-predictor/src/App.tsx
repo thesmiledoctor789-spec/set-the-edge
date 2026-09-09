@@ -16,6 +16,7 @@ import {
   track,
   trackPageView,
   useEntitlements,
+  resolveClerkNavigation,
 } from '@workspace/access';
 import { useUser } from '@clerk/react';
 import { Layout } from '@/components/layout';
@@ -36,10 +37,18 @@ const clerkPubKey = publishableKeyFromHost(
 
 const clerkProxyUrl = import.meta.env.VITE_CLERK_PROXY_URL;
 
-function stripBase(path: string): string {
-  return basePath && path.startsWith(basePath)
-    ? path.slice(basePath.length) || '/'
-    : path;
+function clerkNavigate(
+  to: string,
+  setLocation: (path: string, options?: { replace?: boolean }) => void,
+  replace = false,
+) {
+  const target = resolveClerkNavigation(to, window.location.origin, basePath);
+  if (target.kind === "global") {
+    if (replace) window.location.replace(target.destination);
+    else window.location.assign(target.destination);
+    return;
+  }
+  setLocation(target.destination, { replace });
 }
 
 const clerkAppearance = {
@@ -179,10 +188,10 @@ function AppRoutes() {
       publishableKey={clerkPubKey!}
       proxyUrl={clerkProxyUrl}
       appearance={clerkAppearance}
-      signInUrl={`${basePath}/sign-in`}
-      signUpUrl={`${basePath}/sign-up`}
-      routerPush={(to) => setLocation(stripBase(to))}
-      routerReplace={(to) => setLocation(stripBase(to), { replace: true })}
+      signInUrl="/sign-in"
+      signUpUrl="/sign-up"
+      routerPush={(to) => clerkNavigate(to, setLocation)}
+      routerReplace={(to) => clerkNavigate(to, setLocation, true)}
     >
       <QueryClientProvider client={queryClient}>
         <ClerkQueryClientCacheInvalidator />

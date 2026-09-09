@@ -2,8 +2,6 @@ import { SignIn } from "@clerk/react";
 import { authCardAppearance } from "@/App";
 import { founderWindowOpen, FounderBadge } from "@workspace/access";
 
-const basePath = import.meta.env.BASE_URL.replace(/\/$/, "");
-
 export function SignInPage() {
   return (
     <div className="min-h-screen bg-background flex items-center justify-center px-4">
@@ -24,9 +22,9 @@ export function SignInPage() {
         <SignIn
           appearance={authCardAppearance}
           routing="path"
-          path={`${basePath}/sign-in`}
-          signUpUrl={`${basePath}/sign-up`}
-          fallbackRedirectUrl={basePath || "/"}
+          path="/sign-in"
+          signUpUrl="/sign-up"
+          fallbackRedirectUrl="/"
         />
       </div>
     </div>

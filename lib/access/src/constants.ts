@@ -12,9 +12,9 @@ export const APP_VERSION = "1.0.0-beta";
 export const URLS = {
   home: "/",
   pricing: "/pricing",
-  account: "/best-ball/account",
-  signIn: "/best-ball/sign-in",
-  signUp: "/best-ball/sign-up",
+  account: "/account",
+  signIn: "/sign-in",
+  signUp: "/sign-up",
 } as const;
 
 export const PRICING = {

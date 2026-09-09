@@ -125,7 +125,7 @@ router.post("/checkout", requireAuth, async (req: any, res) => {
     }
 
     const origin = getOrigin();
-    const path = sanitizeReturnPath(returnPath, "/best-ball/account");
+    const path = sanitizeReturnPath(returnPath, "/account");
     const session = await stripe.checkout.sessions.create({
       customer: customerId,
       mode: "subscription",
@@ -157,7 +157,7 @@ router.post("/portal", requireAuth, async (req: any, res) => {
     }
     const stripe = await getUncachableStripeClient();
     const origin = getOrigin();
-    const path = sanitizeReturnPath(req.body?.returnPath, "/best-ball/account");
+    const path = sanitizeReturnPath(req.body?.returnPath, "/account");
     const session = await stripe.billingPortal.sessions.create({
       customer: user.stripe_customer_id,
       return_url: `${origin}${path}`,

@@ -10,21 +10,18 @@ import { shadcn } from "@clerk/themes";
 
 import { Assistant } from "@/pages/Assistant";
 import { Historical } from "@/pages/Historical";
-import { Account } from "@/pages/Account";
-import { SignInPage } from "@/pages/SignInPage";
-import { SignUpPage } from "@/pages/SignUpPage";
 import NotFound from "@/pages/not-found";
 import { BottomBar } from "@/components/layout/BottomBar";
 import {
   AnalyticsEvents,
   identify,
   initAnalytics,
-  RequireAuth,
   resolveAccountState,
   setAnalyticsAccountState,
   track,
   trackPageView,
   useEntitlements,
+  resolveClerkNavigation,
 } from "@workspace/access";
 import { useUser } from "@clerk/react";
 
@@ -47,10 +44,25 @@ const clerkPubKey = publishableKeyFromHost(
 
 const clerkProxyUrl = import.meta.env.VITE_CLERK_PROXY_URL;
 
-function stripBase(path: string): string {
-  return basePath && path.startsWith(basePath)
-    ? path.slice(basePath.length) || "/"
-    : path;
+function clerkNavigate(
+  to: string,
+  setLocation: (path: string, options?: { replace?: boolean }) => void,
+  replace = false,
+) {
+  const target = resolveClerkNavigation(to, window.location.origin, basePath);
+  if (target.kind === "global") {
+    if (replace) window.location.replace(target.destination);
+    else window.location.assign(target.destination);
+    return;
+  }
+  setLocation(target.destination, { replace });
+}
+
+function LegacyGlobalRedirect({ to }: { to: string }) {
+  useEffect(() => {
+    window.location.replace(to);
+  }, [to]);
+  return <div className="min-h-screen bg-background" data-testid="legacy-route-redirect" />;
 }
 
 const clerkAppearance = {
@@ -219,10 +231,10 @@ function AppRoutes() {
       publishableKey={clerkPubKey!}
       proxyUrl={clerkProxyUrl}
       appearance={clerkAppearance}
-      signInUrl={`${basePath}/sign-in`}
-      signUpUrl={`${basePath}/sign-up`}
-      routerPush={(to) => setLocation(stripBase(to))}
-      routerReplace={(to) => setLocation(stripBase(to), { replace: true })}
+      signInUrl="/sign-in"
+      signUpUrl="/sign-up"
+      routerPush={(to) => clerkNavigate(to, setLocation)}
+      routerReplace={(to) => clerkNavigate(to, setLocation, true)}
     >
       <QueryClientProvider client={queryClient}>
         <ClerkQueryClientCacheInvalidator />
@@ -230,17 +242,14 @@ function AppRoutes() {
         <DraftProvider key={draftId} draftId={draftId} onNewDraft={handleNewDraft} onResumeDraft={handleResumeDraft}>
           <TooltipProvider>
             <Switch>
-              <Route path="/sign-in/*?" component={SignInPage} />
-              <Route path="/sign-up/*?" component={SignUpPage} />
+              {/* Auth and account are globally owned by main-menu. Keep old
+                  deep links redirecting instead of rendering an empty page. */}
+              <Route path="/account" component={() => <LegacyGlobalRedirect to="/account" />} />
+              <Route path="/sign-in/*?" component={() => <LegacyGlobalRedirect to="/sign-in" />} />
+              <Route path="/sign-up/*?" component={() => <LegacyGlobalRedirect to="/sign-up" />} />
               {/* Tool routes are public — guests get full local functionality. */}
               <Route path="/" component={Assistant} />
               <Route path="/historical" component={Historical} />
-              {/* Account is the dashboard — keep it walled. */}
-              <Route path="/account">
-                <RequireAuth>
-                  <Account />
-                </RequireAuth>
-              </Route>
               <Route component={NotFound} />
             </Switch>
             <Toaster />

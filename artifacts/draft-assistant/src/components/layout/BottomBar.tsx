@@ -1,106 +1,10 @@
-import { useState, useEffect } from "react";
-import { ScrollText } from "lucide-react";
+import { useEffect } from "react";
 import { useUser, useAuth } from "@clerk/react";
 import { FeedbackButton } from "@workspace/access";
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
 
 const BASE = "";
 
-type PatchEntry = { version: string; date: string; notes: string[] };
-type PatchCategory = { category: string; entries: PatchEntry[] };
-
-const PATCH_NOTES: PatchCategory[] = [
-  {
-    category: "General",
-    entries: [
-      {
-        version: "0.6",
-        date: "June 1, 2026",
-        notes: [
-          "Rebranded to DraftIQu with a new home screen for all tools",
-          "Patch notes are now split by tool so updates are easier to follow",
-        ],
-      },
-    ],
-  },
-  {
-    category: "Best Ball Assistant",
-    entries: [
-      {
-        version: "0.6",
-        date: "June 1, 2026",
-        notes: [
-          "Added automatic and manual modes for locking in your roster build",
-          "Smarter recommendation logic: every pick option stays visible with consistent, honest advance rates",
-          "Added confidence signals so you can see how strong each recommendation is",
-          "The advisor now explains which positions your locked build rules out",
-          "Various bug fixes and reliability improvements",
-          "The assistant now opens from the new DraftIQu home screen",
-          "Added a Back button to return to the home screen from any tool",
-          "Cleaned up wording throughout the tool",
-        ],
-      },
-      {
-        version: "0.5",
-        date: "May 16, 2026",
-        notes: [
-          "Swapped WR and TE colors throughout the app",
-          "Pressing Enter on a player search now immediately logs the top result to your team",
-          "Clicking a player in the search dropdown now logs the pick directly, no extra step",
-        ],
-      },
-      {
-        version: "0.4",
-        date: "May 12, 2026",
-        notes: [
-          "Updated ADP and team data for all 388 players",
-          "Stacks tab now correctly detects multi-player team groupings",
-          "Draft history entries now show players last names as the title",
-          "Draft list order is now stable, sorted by start date",
-        ],
-      },
-      {
-        version: "0.3",
-        date: "May 10, 2026",
-        notes: [
-          "Updated player pool and ADP rankings",
-          "Improved recommendation logic to better reflect high-volume draft scenarios",
-          "Simplified language throughout",
-          "Trash icon mid-draft now permanently deletes the draft",
-          "New Home button saves your current draft and returns to setup",
-        ],
-      },
-      {
-        version: "0.2",
-        date: "May 8, 2026",
-        notes: [
-          "Added Account page with exposure, stacks, and draft history",
-          "Cross-device draft sync via cloud save",
-          "Draft position selector on setup screen",
-        ],
-      },
-      {
-        version: "0.1",
-        date: "March 24, 2026",
-        notes: [
-          "Initial release",
-          "Live draft advisor powered by 1.96M historical BBM teams",
-          "Position recommendations with advance rate data",
-          "ADP lookup and player search",
-        ],
-      },
-    ],
-  },
-];
-
 export function BottomBar() {
-  const [patchOpen, setPatchOpen] = useState(false);
-
   const { user, isSignedIn } = useUser();
   const { getToken } = useAuth();
 
@@ -125,63 +29,17 @@ export function BottomBar() {
     <>
       {/* Bottom bar — full-width with background so it never bleeds over content on mobile */}
       <div className="fixed bottom-0 left-0 right-0 z-50 flex items-center justify-between px-4 py-2 bg-background border-t border-border/40">
-        {/* Left: BETA + Patch Notes */}
+        {/* Left: BETA */}
         <div className="flex items-center gap-2">
           <span className="inline-flex items-center rounded-md border border-primary/40 bg-primary/10 px-2 py-0.5 text-[11px] font-bold uppercase tracking-widest text-primary">
             Beta
           </span>
-          <button
-            onClick={() => setPatchOpen(true)}
-            className="inline-flex items-center gap-1.5 rounded-md px-2 py-1 text-[12px] font-medium text-muted-foreground hover:text-foreground hover:bg-secondary/50 transition-colors"
-          >
-            <ScrollText className="h-3.5 w-3.5" />
-            Patch Notes
-          </button>
         </div>
 
       </div>
 
       {/* Shared feedback entry point — floats above the bottom bar */}
       <FeedbackButton buttonClassName="bottom-12 right-3" />
-
-      {/* Patch Notes dialog */}
-      <Dialog open={patchOpen} onOpenChange={setPatchOpen}>
-        <DialogContent className="max-w-md">
-          <DialogHeader>
-            <DialogTitle className="flex items-center gap-2">
-              <ScrollText className="h-4 w-4 text-primary" />
-              Patch Notes
-            </DialogTitle>
-          </DialogHeader>
-          <div className="space-y-6 max-h-[60vh] overflow-y-auto pr-1">
-            {PATCH_NOTES.map((group) => (
-              <div key={group.category}>
-                <h3 className="mb-2.5 text-[11px] font-bold uppercase tracking-widest text-foreground/60">
-                  {group.category}
-                </h3>
-                <div className="space-y-5 border-l border-border/40 pl-3.5">
-                  {group.entries.map((entry) => (
-                    <div key={entry.version}>
-                      <div className="flex items-baseline gap-2 mb-1.5">
-                        <span className="text-sm font-bold text-primary">v{entry.version}</span>
-                        <span className="text-xs text-muted-foreground">{entry.date}</span>
-                      </div>
-                      <ul className="space-y-1">
-                        {entry.notes.map((note, i) => (
-                          <li key={i} className="flex items-start gap-2 text-sm text-foreground/80">
-                            <span className="mt-1.5 h-1 w-1 shrink-0 rounded-full bg-primary/60" />
-                            {note}
-                          </li>
-                        ))}
-                      </ul>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            ))}
-          </div>
-        </DialogContent>
-      </Dialog>
 
     </>
   );

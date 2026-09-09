@@ -44,7 +44,7 @@ export function Pricing() {
           "Content-Type": "application/json",
           "Authorization": `Bearer ${token}`
         },
-        body: JSON.stringify({ priceId, returnPath: "/pricing" })
+        body: JSON.stringify({ priceId, returnPath: "/account" })
       });
       
       if (!checkoutRes.ok) {

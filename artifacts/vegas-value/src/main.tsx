@@ -66,8 +66,8 @@ createRoot(document.getElementById("root")!).render(
   <ClerkProvider
     publishableKey={clerkPubKey!}
     proxyUrl={clerkProxyUrl}
-    signInUrl="/best-ball/sign-in"
-    signUpUrl="/best-ball/sign-up"
+    signInUrl="/sign-in"
+    signUpUrl="/sign-up"
   >
     <QueryClientProvider client={queryClient}>
       {/* Public tool — no auth wall. */}

@@ -306,6 +306,139 @@ test("[4/5/6] parses events, teams, and only supported sportsbooks", async () =>
   assert.ok(r.otherBooksSeen.espnbet >= 1);
 });
 
+test("[main-line] provider main/alternate designations are fail-closed", async () => {
+  const { parseWeeklyEvents } = await providerP;
+  const base = mkEvent();
+  base.odds["points-all-game-ou-over"].main = true;
+  base.odds["points-all-game-ou-over"].byBookmaker.betmgm.main = true;
+  base.odds["noncanonical-main"] = {
+    oddID: "provider-offer-noncanonical",
+    statID: "points",
+    statEntityID: "home",
+    periodID: "game",
+    betTypeID: "sp",
+    sideID: "home",
+    byBookmaker: {
+      draftkings: { odds: "-110", spread: "-2.5", main: true },
+      betmgm: { odds: "-110", spread: "-2.5", main: true, alternate: true },
+    },
+  };
+  base.odds["points-all-game-ou-under"].alternate = true;
+  base.odds["points-home-game-ml-home"].byBookmaker.betmgm = {
+    odds: "-135",
+    alternate: true,
+  };
+  const rows = parseWeeklyEvents([base]).rows;
+  assert.ok(rows.some((r) => r.marketKey === "total" && r.side === "over" && r.sportsbook === "betmgm"));
+  assert.ok(rows.some((r) => r.marketKey === "spread" && r.side === "home" && r.sportsbook === "draftkings" && r.line === -2.5));
+  assert.equal(rows.some((r) => r.marketKey === "spread" && r.side === "home" && r.sportsbook === "betmgm" && r.line === -2.5), false);
+  assert.equal(rows.some((r) => r.marketKey === "total" && r.side === "under"), false);
+  assert.equal(rows.some((r) => r.marketKey === "moneyline" && r.side === "home" && r.sportsbook === "betmgm"), false);
+});
+
+test("[main-line] unmarked canonical rows are admitted, noncanonical rows are rejected, and permutations agree", async () => {
+  const { parseWeeklyEvents } = await providerP;
+  const canonical = mkEvent();
+  const noncanonical = {
+    ...mkEvent(),
+    odds: {
+      mystery: {
+        oddID: "provider-offer-1",
+        statID: "points",
+        statEntityID: "home",
+        periodID: "game",
+        betTypeID: "sp",
+        sideID: "home",
+        byBookmaker: { draftkings: { odds: "-110", spread: "-2.5" } },
+      },
+    },
+  };
+  const one = parseWeeklyEvents([canonical, noncanonical]);
+  const reversed = parseWeeklyEvents([noncanonical, canonical]);
+  assert.ok(one.rows.some((r) => r.marketKey === "moneyline" && r.side === "away"));
+  assert.equal(one.rows.some((r) => r.line === -2.5), false);
+  assert.deepEqual(
+    one.rows.map((r) => [r.marketKey, r.side, r.sportsbook, r.line, r.odds]).sort(),
+    reversed.rows.map((r) => [r.marketKey, r.side, r.sportsbook, r.line, r.odds]).sort(),
+  );
+});
+
+test("[main-line] residual DB-key duplicates collapse only when quote-equivalent", async () => {
+  const { dedupeWeeklyRows } = await weeklyP;
+  const row = {
+    providerEventId: "EVT1", marketKey: "spread", side: "home",
+    providerPlayerId: "", sportsbook: "draftkings", line: -2.5, odds: -110,
+    playerName: null, marketClass: "game", lastUpdated: new Date("2026-10-01T00:00:00Z"),
+  };
+  const newer = { ...row, lastUpdated: new Date("2026-10-01T01:00:00Z") };
+  assert.equal(dedupeWeeklyRows([newer, row]).length, 1);
+  assert.equal(dedupeWeeklyRows([newer, row])[0].lastUpdated.toISOString(), newer.lastUpdated.toISOString());
+  assert.throws(() => dedupeWeeklyRows([row, { ...row, line: -3 }]), /conflicting weekly rows/);
+});
+
+test("[main-line] explicit main outranks conflicting canonical fallbacks in every order", async () => {
+  const { parseWeeklyEvents } = await providerP;
+  const canonical = (line, odds) => ({
+    oddID: "points-home-game-sp-home", statID: "points", statEntityID: "home",
+    periodID: "game", betTypeID: "sp", sideID: "home",
+    byBookmaker: { draftkings: { spread: String(line), odds: String(odds), available: true, lastUpdatedAt: "2026-10-01T00:00:00Z" } },
+  });
+  const explicit = {
+    oddID: "provider-main-offer", statID: "points", statEntityID: "home",
+    periodID: "game", betTypeID: "sp", sideID: "home", main: true,
+    byBookmaker: { draftkings: { spread: "-1.5", odds: "-105", available: false, lastUpdatedAt: "2026-10-02T03:04:05Z" } },
+  };
+  const offers = [canonical(-2.5, -110), canonical(-3, -115), explicit];
+  for (let mainAt = 0; mainAt < 3; mainAt++) {
+    const ordered = offers.filter((x) => x !== explicit);
+    ordered.splice(mainAt, 0, explicit);
+    const event = mkEvent();
+    event.odds = Object.fromEntries(ordered.map((odd, i) => [`offer-${i}`, odd]));
+    const rows = parseWeeklyEvents([event]).rows;
+    assert.equal(rows.length, 1);
+    assert.deepEqual(
+      {
+        book: rows[0].sportsbook, line: rows[0].line, odds: rows[0].odds,
+        playerName: rows[0].playerName, playerId: rows[0].providerPlayerId,
+        available: rows[0].available, timestamp: rows[0].lastUpdated.toISOString(),
+      },
+      {
+        book: "draftkings", line: -1.5, odds: -105, playerName: null,
+        playerId: "", available: false, timestamp: "2026-10-02T03:04:05.000Z",
+      },
+    );
+  }
+});
+
+test("[main-line] bookmaker main outranks canonical fallback; equal explicit conflicts reject", async () => {
+  const { parseWeeklyEvents } = await providerP;
+  const event = mkEvent();
+  event.odds = {
+    canonical: {
+      oddID: "points-home-game-sp-home", statID: "points", statEntityID: "home",
+      periodID: "game", betTypeID: "sp", sideID: "home",
+      byBookmaker: { draftkings: { spread: "-3", odds: "-110" } },
+    },
+    bookMain: {
+      oddID: "book-designated", statID: "points", statEntityID: "home",
+      periodID: "game", betTypeID: "sp", sideID: "home",
+      byBookmaker: { draftkings: { spread: "-2", odds: "-105", main: true } },
+    },
+  };
+  let rows = parseWeeklyEvents([event]).rows;
+  assert.equal(rows.length, 1);
+  assert.equal(rows[0].line, -2);
+  assert.equal(rows[0].odds, -105);
+
+  event.odds.otherMain = {
+    ...event.odds.bookMain,
+    oddID: "other-designated",
+    byBookmaker: { draftkings: { spread: "-1", odds: "-101", main: true } },
+  };
+  rows = parseWeeklyEvents([event]).rows;
+  assert.equal(rows.length, 0);
+});
+
 // ── 7. Moneyline ─────────────────────────────────────────────────────────────
 test("[7] moneyline rows carry no line and correct sides", async () => {
   const { parseWeeklyEvents } = await providerP;

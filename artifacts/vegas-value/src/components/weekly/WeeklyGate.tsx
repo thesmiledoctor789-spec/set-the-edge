@@ -1,7 +1,7 @@
-// PREMIUM gate for the entire "This Week" experience. The mode switch stays
-// visible in App; when a non-premium user selects THIS WEEK we render this
-// panel INSTEAD of the weekly board (and App withholds the weekly fetch), so
-// no live weekly data loads for free users. Uses the standard DraftIQu gating:
+// PREMIUM gate for the weekly Vegas Value experience. App renders this panel
+// instead of the weekly board for non-premium users and withholds the weekly
+// fetch, so no live weekly data loads for free users. Uses the standard
+// DraftIQu gating:
 //   guest  → useAccountGate signup modal
 //   free   → UpgradeModal (with weekly-scoped feature bullets)
 //   premium → never sees this panel (App renders the board directly)
@@ -77,8 +77,8 @@ export function WeeklyGate() {
           </span>
         </div>
         <p className="mt-1.5 text-sm text-muted-foreground">
-          The Season Long browser stays free. Upgrade to unlock the full weekly
-          betting experience.
+          Upgrade to compare the full weekly sportsbook board, player props,
+          market discrepancies, and parlay prices.
         </p>
         <div className="mt-4">
           <Button

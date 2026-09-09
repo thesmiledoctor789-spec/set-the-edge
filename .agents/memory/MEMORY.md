@@ -25,3 +25,5 @@
 - [Iron Throne canonical runs](iron-throne-canonical-runs.md) — regenerate the bundled study after engine changes; deterministic shards need exact accumulator-level merging.
 - [Market snapshot format honesty](market-snapshot-format-honesty.md) — static provider ADP snapshots are eligible only for the exact scoring format they were generated from.
 - [Post-draft capital replay](post-draft-capital-replay.md) — grade picks from retained history; keepers/placeholders consume players but are not future discretionary opportunities.
+- [Clerk auth across artifact base paths](clerk-auth-artifact-routing.md) — normalize base-prefixed/query-bearing Clerk targets before document navigation to global auth routes.
+- [Provider offer ranking](provider-offer-ranking.md) — group offers by persisted identity and select the highest proof rank before checking ambiguity.

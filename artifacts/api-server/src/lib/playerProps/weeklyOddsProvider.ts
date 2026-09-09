@@ -71,6 +71,12 @@ export interface WeeklySgoByBookmaker {
   spread?: string;
   lastUpdatedAt?: string;
   available?: boolean;
+  /** SGO may mark the provider's primary offer at either level. */
+  main?: boolean;
+  isMain?: boolean;
+  alternate?: boolean;
+  isAlternate?: boolean;
+  lineType?: string;
 }
 export interface WeeklySgoOdd {
   oddID: string;
@@ -83,6 +89,13 @@ export interface WeeklySgoOdd {
   bookSpread?: string;
   fairOverUnder?: string;
   fairSpread?: string;
+  /** Optional provider designation fields (not present on every endpoint). */
+  main?: boolean;
+  isMain?: boolean;
+  alternate?: boolean;
+  isAlternate?: boolean;
+  lineType?: string;
+  marketType?: string;
   byBookmaker?: Record<string, WeeklySgoByBookmaker>;
 }
 export interface WeeklySgoPlayer {
@@ -285,6 +298,70 @@ export interface WeeklyParseResult {
   rejectedByReason: Record<string, number>;
 }
 
+/**
+ * SportsGameOdds returns alternate lines as additional odds objects.  They
+ * cannot share the board identity with the main offer: doing so makes the
+ * result depend on Object.values() order and can overwrite the main line at
+ * the database upsert.  Prefer explicit provider metadata, then the canonical
+ * SGO odd-id shape.  Unknown/alternate designations are never admitted.
+ */
+function oddDesignation(
+  odd: WeeklySgoOdd,
+): { alternate: boolean; main: boolean; canonical: boolean } {
+  const raw = odd as WeeklySgoOdd & Record<string, unknown>;
+  const text = [raw.oddID, raw.betTypeID, raw.periodID, raw.marketType, raw.lineType]
+    .filter((v): v is string => typeof v === "string")
+    .join(" ")
+    .toLowerCase();
+  const explicitAlternate =
+    raw.alternate === true ||
+    raw.isAlternate === true ||
+    text.includes("alternate") ||
+    /\balt(?:ernate)?(?:line)?\b/.test(text);
+  if (explicitAlternate)
+    return { alternate: true, main: false, canonical: false };
+  const main = raw.main === true || raw.isMain === true;
+  // The documented primary shape is stat-entity-game-{ml|sp|ou}-side.
+  // Prefixes (stat IDs and player IDs) may themselves contain dashes, so use
+  // the stable canonical suffix rather than splitting on "-".
+  const canonical =
+    odd.oddID ===
+    [odd.statID, odd.statEntityID, odd.periodID, odd.betTypeID, odd.sideID].join(
+      "-",
+    ) &&
+    odd.periodID === "game" &&
+    ["ml", "sp", "ou"].includes(odd.betTypeID) &&
+    ["home", "away", "over", "under"].includes(odd.sideID);
+  return { alternate: false, main, canonical };
+}
+
+function bookmakerDesignation(
+  entry: WeeklySgoByBookmaker,
+): { rejected: boolean; main: boolean } {
+  const raw = entry as WeeklySgoByBookmaker & Record<string, unknown>;
+  const alternate =
+    raw.alternate === true ||
+    raw.isAlternate === true ||
+    (typeof raw.lineType === "string" &&
+      /\balt(?:ernate)?(?:line)?\b/i.test(raw.lineType))
+  if (alternate) return { rejected: true, main: false };
+  return {
+    rejected: false,
+    main: raw.main === true || raw.isMain === true,
+  };
+}
+
+function rowIdentity(r: WeeklyLineRow): string {
+  return [
+    r.providerEventId,
+    r.marketKey,
+    r.marketClass,
+    r.side,
+    r.providerPlayerId,
+    r.sportsbook,
+  ].join("\u0001");
+}
+
 /** Team abbreviation from an SGO team object. */
 function teamAbbrev(t: WeeklySgoTeam | undefined): string | null {
   return t?.names?.short ?? null;
@@ -302,7 +379,7 @@ function parseAmerican(v: string | undefined): number | null {
  * total game markets and player-prop ou markets, filtered to our four books.
  */
 export function parseWeeklyEvents(events: WeeklySgoEvent[]): WeeklyParseResult {
-  const rows: WeeklyLineRow[] = [];
+  const candidates: { row: WeeklyLineRow; rank: number; oddID: string }[] = [];
   const booksDetected = new Set<string>();
   const otherBooksSeen: Record<string, number> = {};
   const marketsDetected = new Set<string>();
@@ -333,6 +410,15 @@ export function parseWeeklyEvents(events: WeeklySgoEvent[]): WeeklyParseResult {
     eventsParsed++;
 
     for (const odd of Object.values(ev.odds ?? {})) {
+      const designation = oddDesignation(odd);
+      if (designation.alternate) {
+        for (const bookKey of Object.keys(odd.byBookmaker ?? {})) {
+          if (!SGO_BOOK_KEYS.has(bookKey))
+            otherBooksSeen[bookKey] = (otherBooksSeen[bookKey] ?? 0) + 1;
+        }
+        reject("alternate_line");
+        continue;
+      }
       // Only game-period markets on the weekly board.
       if (odd.periodID !== "game") {
         reject("non_game_period");
@@ -411,6 +497,17 @@ export function parseWeeklyEvents(events: WeeklySgoEvent[]): WeeklyParseResult {
       const books = odd.byBookmaker ?? {};
       let anyBook = false;
       for (const [bookKey, entry] of Object.entries(books)) {
+        const bookDesignation = bookmakerDesignation(entry);
+        if (bookDesignation.rejected) {
+          reject("alternate_line");
+          continue;
+        }
+        if (!designation.main && !bookDesignation.main && !designation.canonical) {
+          if (!SGO_BOOK_KEYS.has(bookKey))
+            otherBooksSeen[bookKey] = (otherBooksSeen[bookKey] ?? 0) + 1;
+          reject("noncanonical_offer");
+          continue;
+        }
         if (!SGO_BOOK_KEYS.has(bookKey)) {
           otherBooksSeen[bookKey] = (otherBooksSeen[bookKey] ?? 0) + 1;
           continue;
@@ -446,7 +543,7 @@ export function parseWeeklyEvents(events: WeeklySgoEvent[]): WeeklyParseResult {
         booksDetected.add(bookKey);
         marketsDetected.add(marketKey);
         const ts = entry.lastUpdatedAt ? new Date(entry.lastUpdatedAt) : new Date();
-        rows.push({
+        candidates.push({ row: {
           providerEventId: ev.eventID,
           homeTeam: home,
           awayTeam: away,
@@ -463,10 +560,50 @@ export function parseWeeklyEvents(events: WeeklySgoEvent[]): WeeklyParseResult {
           odds,
           available: entry.available !== false,
           lastUpdated: ts,
-        });
+        }, rank: designation.main || bookDesignation.main ? 3 : 2, oddID: odd.oddID });
       }
       if (!anyBook) reject("no_supported_book_odds");
     }
+  }
+
+  // Select once per persisted identity.  This is deliberately independent of
+  // provider object order and therefore safe before DB dedupe/upsert.
+  const grouped = new Map<
+    string,
+    { row: WeeklyLineRow; rank: number; oddID: string }[]
+  >();
+  for (const candidate of candidates) {
+    const key = rowIdentity(candidate.row);
+    const group = grouped.get(key) ?? [];
+    group.push(candidate);
+    grouped.set(key, group);
+  }
+
+  const rows: WeeklyLineRow[] = [];
+  for (const key of [...grouped.keys()].sort()) {
+    const group = grouped.get(key)!;
+    const maxRank = Math.max(...group.map((candidate) => candidate.rank));
+    const top = group.filter((candidate) => candidate.rank === maxRank);
+    const baseline = top[0].row;
+    const equivalent = top.every(
+      ({ row }) =>
+        row.line === baseline.line &&
+        row.odds === baseline.odds &&
+        row.playerName === baseline.playerName &&
+        row.providerPlayerId === baseline.providerPlayerId &&
+        row.marketClass === baseline.marketClass &&
+        row.available === baseline.available,
+    );
+    if (!equivalent) {
+      reject("ambiguous_main_offer");
+      continue;
+    }
+    let selected = top[0].row;
+    for (const candidate of top.slice(1)) {
+      if (candidate.row.lastUpdated.getTime() > selected.lastUpdated.getTime())
+        selected = candidate.row;
+    }
+    rows.push(selected);
   }
 
   return {

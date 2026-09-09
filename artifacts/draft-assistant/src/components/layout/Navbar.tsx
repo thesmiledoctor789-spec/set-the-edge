@@ -73,7 +73,7 @@ export function Navbar() {
             <span className="hidden sm:inline">Historical Data</span>
           </Link>
 
-          <Link
+          <a
             href="/account"
             className={cn(
               "flex items-center gap-2 px-3 py-2 rounded-md text-sm font-medium transition-colors",
@@ -90,7 +90,7 @@ export function Navbar() {
               <User className="h-4 w-4" />
             )}
             <span className="hidden sm:inline">Account</span>
-          </Link>
+          </a>
 
           {/* Trash — only mid-draft; permanently deletes the draft */}
           {isStarted && (
