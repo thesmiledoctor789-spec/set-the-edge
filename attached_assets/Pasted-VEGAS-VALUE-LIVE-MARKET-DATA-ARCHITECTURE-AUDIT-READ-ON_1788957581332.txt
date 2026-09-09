@@ -1,0 +1,666 @@
+VEGAS VALUE — LIVE MARKET DATA ARCHITECTURE AUDIT
+READ-ONLY — DO NOT MODIFY CODE, DATABASE, SCHEMA, MIGRATIONS, CONFIG, OR PRODUCTION
+
+Goal:
+Audit the current Vegas Value implementation end-to-end before we redesign it into a lightweight OddsJam-style market intelligence product.
+
+IMPORTANT:
+This is an investigation only.
+
+DO NOT:
+- modify application code
+- modify database schemas
+- create migrations
+- modify environment variables/secrets
+- change API providers
+- change schedulers
+- change quota logic
+- change frontend behavior
+- publish/deploy anything
+- delete or alter existing data
+
+You may run read-only commands, inspect code, inspect database metadata/data, inspect logs, and run existing tests if they do not modify state.
+
+==================================================
+1. MAP THE CURRENT VEGAS VALUE ARCHITECTURE
+==================================================
+
+Trace Vegas Value from provider → ingestion → database → backend API → frontend.
+
+Create a concrete architecture map showing:
+
+SportsGameOdds / BettingPros
+        ↓
+API/request functions
+        ↓
+quota accounting
+        ↓
+scheduler/manual refresh
+        ↓
+normalization
+        ↓
+database tables
+        ↓
+consensus/calculation logic
+        ↓
+Vegas Value backend endpoints
+        ↓
+frontend components
+
+For every step, identify the actual file/function/table involved.
+
+Do not give generic descriptions. Give exact repository paths and function/class names.
+
+==================================================
+2. SPORTS GAME ODDS — CURRENT API USAGE
+==================================================
+
+Audit every current SportsGameOdds integration.
+
+Identify:
+
+- exact endpoint(s)
+- HTTP method
+- request parameters
+- league parameters
+- event filters
+- sportsbook/bookmaker filters
+- market/stat filters
+- whether alt lines are requested
+- whether main-line filtering occurs server-side or after retrieval
+- pagination behavior
+- maximum objects requested
+- number of requests per refresh
+- estimated/actual objects consumed per request
+- how provider usage is measured
+- how provider quota is reconciled
+- timeout/retry behavior
+- error handling
+- stale-data behavior
+- caching behavior
+
+Specifically determine whether we are making:
+A) one event-level request containing many markets/books
+or
+B) many narrow requests for individual markets/players/books.
+
+Quantify the current behavior.
+
+Example:
+
+Refresh:
+- X API requests
+- Y events
+- Z provider objects
+- N player prop markets
+- M sportsbooks
+
+Do not estimate if the code/logs provide the actual values.
+
+==================================================
+3. SPORTSBOOK COVERAGE
+==================================================
+
+Determine exactly which sportsbooks are currently available from SportsGameOdds for NFL.
+
+Separate:
+
+- sportsbooks requested by DraftIQu
+- sportsbooks actually returned
+- sportsbooks currently displayed
+- sportsbooks stored in the database
+
+Identify whether sportsbook filtering is unnecessarily restricting the dataset.
+
+Do not add or change sportsbooks. This is audit-only.
+
+==================================================
+4. MARKET COVERAGE
+==================================================
+
+Inventory every market currently retrieved or capable of being retrieved.
+
+Separate:
+
+GAME MARKETS
+- Moneyline
+- Spread
+- Total
+- Any other game markets
+
+PLAYER MARKETS
+- Passing yards
+- Passing TDs
+- Interceptions
+- Rushing yards
+- Rushing TDs
+- Receptions
+- Receiving yards
+- Receiving TDs
+- Anytime TD
+- Any other player markets
+
+OTHER MARKETS
+- list everything else you find
+
+For each market identify:
+
+- SGO statID
+- betTypeID if applicable
+- period
+- side
+- whether it is main or alternate
+- whether it is stored
+- whether it is displayed
+- whether it is used by the discrepancy engine
+- whether it is used by the parlay builder
+
+Again, do not change anything.
+
+==================================================
+5. MAIN VS ALTERNATE LINE LOGIC
+==================================================
+
+Audit the current main/alternate selection logic in detail.
+
+We recently fixed provider selection so that:
+
+- alternate offers are rejected
+- explicit main lines are preferred
+- ambiguous candidates are rejected
+- selection is row-order invariant
+- bookmaker-level main metadata can prove an offer when appropriate
+- alternate designation wins and rejects the offer
+
+Verify exactly how this is currently implemented.
+
+Identify:
+
+- the relevant functions
+- proof/priority ranking
+- ambiguity handling
+- grouping identity
+- deduplication
+- whether line selection can accidentally discard a legitimate main market
+- whether the current logic prevents us from eventually storing alternate lines separately
+
+DO NOT modify this logic.
+
+==================================================
+6. DATABASE AUDIT
+==================================================
+
+Inventory all database tables involved in Vegas Value.
+
+For each table provide:
+
+- table name
+- relevant columns
+- primary key
+- important indexes
+- relationships
+- approximate row count
+- what data lifecycle it represents
+
+Pay particular attention to:
+
+- weekly odds
+- season-long odds
+- sportsbook prices
+- player props
+- events/games
+- provider coverage
+- refresh state
+- quota ledger
+- historical snapshots, if any
+
+Determine whether we currently preserve historical odds snapshots.
+
+For example, can we answer:
+
+"What was Bijan Robinson's rushing-yard line at DraftKings yesterday at noon?"
+
+If yes, explain exactly how.
+
+If no, explicitly say historical snapshots are not currently preserved.
+
+==================================================
+7. REFRESH / SCHEDULING ARCHITECTURE
+==================================================
+
+Trace every mechanism that refreshes Vegas data.
+
+Identify:
+
+- startup refresh
+- scheduled refresh
+- manual admin refresh
+- one-shot deployment
+- cron/scheduler
+- advisory lock
+- concurrency protection
+- refresh frequency
+- rollover behavior
+- week detection
+- live-game behavior
+- failed-refresh behavior
+
+Explain exactly what happens when:
+
+1. API succeeds
+2. API partially succeeds
+3. API returns zero events
+4. API times out
+5. provider quota is exhausted
+6. provider usage endpoint is unavailable
+7. two refreshes happen simultaneously
+8. a refresh happens while the previous data is still valid
+
+Confirm whether last-known-good data is preserved in every failure scenario.
+
+==================================================
+8. QUOTA SYSTEM
+==================================================
+
+Audit the current quota architecture.
+
+We previously had a bug where the internal ledger reserved 450 objects despite actual requests being much smaller.
+
+Verify the current implementation after the fixes.
+
+Identify:
+
+- provider quota ceiling
+- internal safety ceiling
+- request admission logic
+- reservation logic
+- actual usage reconciliation
+- release of unused reservations
+- pagination caps
+- behavior when usage preflight fails
+- behavior when quota admission fails
+- behavior when provider usage differs from internal estimates
+
+Give an example using actual current code values.
+
+Also determine whether the quota system is currently optimized for:
+
+A) narrow market requests
+or
+B) event-level requests containing many markets/books.
+
+==================================================
+9. PARLAY BUILDER / CHECKER
+==================================================
+
+Trace exactly how the parlay builder obtains its odds.
+
+Determine:
+
+- database/table source
+- whether it calls SportsGameOdds directly
+- whether it uses normalized Vegas data
+- sportsbook matching
+- exact line matching
+- missing-leg behavior
+- standard parlay calculation
+- SGP calculation
+- cross-game behavior
+- same-game behavior
+- estimated vs directly quoted pricing
+
+This functionality must be preserved in any future architecture.
+
+Identify dependencies that a future ingestion rewrite must not break.
+
+==================================================
+10. DISCREPANCY ENGINE
+==================================================
+
+Trace the current discrepancy engine.
+
+Document:
+
+- consensus calculation
+- line discrepancy calculation
+- price discrepancy calculation
+- sportsbook comparison logic
+- minimum book count
+- stale penalty
+- confidence calculation
+- normalization
+- ranking
+- filtering
+- top-10 generation
+
+Give the exact formula currently implemented.
+
+Identify what data structures it expects from ingestion.
+
+==================================================
+11. FANTASY PROJECTION PIPELINE
+==================================================
+
+Audit the connection between Vegas market data and fantasy projections.
+
+Trace:
+
+Sportsbook prop
+↓
+Vegas implied projection
+↓
+fantasy points
+↓
+Vegas rank
+↓
+ADP comparison
+↓
+Draft Profile
+
+Identify:
+
+- current projection formulas
+- scoring assumptions
+- platform assumptions
+- ADP source
+- position ranking logic
+- where season-long data is used
+- whether weekly/live data feeds fantasy projections
+- whether these systems are coupled unnecessarily
+
+Important:
+Do not change any projection logic.
+
+We need to know what a future live-market architecture must preserve.
+
+==================================================
+12. BETTINGPROS / SEASON-LONG SYSTEM
+==================================================
+
+Audit the current BettingPros season-long ingestion.
+
+Identify:
+
+- API/page source
+- endpoints
+- refresh schedule
+- markets
+- sportsbooks
+- normalization
+- database tables
+- provider precedence
+- stale-data behavior
+- relationship to SportsGameOdds
+- relationship to Vegas fantasy projections
+
+We specifically want to distinguish:
+
+PUBLIC UI
+
+from
+
+INTERNAL DATA DEPENDENCY.
+
+The public Season Long tab is supposed to be removed from Vegas Value, but season-long data may still be required internally for Draft Profile/fantasy functionality.
+
+Find exactly where the Season Long UI is currently rendered.
+
+Search the entire repository for:
+
+- "Season Long"
+- season-long tab labels
+- season-long route references
+- season-long navigation
+- Vegas Value tab definitions
+
+Report every public-facing occurrence.
+
+Do not remove anything yet.
+
+==================================================
+13. FRONTEND AUDIT
+==================================================
+
+Map the Vegas Value frontend.
+
+Identify:
+
+- route
+- page component
+- tabs
+- game board
+- player props
+- discrepancy panel
+- parlay builder
+- premium gating
+- Season Long UI
+- loading states
+- stale states
+- empty states
+- error states
+- data-fetching hooks
+- polling behavior
+
+Determine exactly which backend endpoints the frontend calls.
+
+Identify any browser-side provider calls.
+
+There should be no direct browser → SportsGameOdds calls.
+
+==================================================
+14. TEST COVERAGE
+==================================================
+
+Inventory existing Vegas Value tests.
+
+Group them by:
+
+- provider ingestion
+- normalization
+- main/alternate selection
+- quota
+- refresh
+- stale data
+- discrepancy engine
+- parlay builder
+- fantasy projection
+- frontend
+- premium access
+- Season Long UI
+
+Report current test counts and exact test file paths.
+
+Identify important gaps, particularly around:
+
+- provider response shape changes
+- row-order invariance
+- main vs alternate lines
+- multiple sportsbooks
+- missing books
+- line movement
+- historical snapshots
+- quota consumption
+- failed refresh preservation
+- event-level ingestion
+- duplicate markets
+
+Do not write new tests yet.
+
+==================================================
+15. PROPOSED ODDSJAM-LITE ARCHITECTURE
+==================================================
+
+After completing the audit, provide a proposed architecture WITHOUT IMPLEMENTING IT.
+
+The desired direction is:
+
+SportsGameOdds
+        ↓
+Event-Level Ingestion
+        ↓
+Normalization Layer
+        ↓
+Current Market Store
+        +
+Historical Market Snapshots
+        ↓
+Vegas Value API
+        ↓
+Frontend
+
+The normalized system should eventually support:
+
+GAME MARKETS
+- ML
+- Spread
+- Total
+
+PLAYER PROPS
+- Main lines initially
+- Alternate lines stored separately for future use
+
+SPORTSBOOK COMPARISON
+- best line
+- best price
+- consensus
+- book-by-book comparison
+
+MARKET INTELLIGENCE
+- line movement
+- price movement
+- biggest movers
+- largest sportsbook discrepancies
+- stale markets
+
+FUTURE FEATURES
+- arbitrage
+- middles
+- player prop screen
+- fantasy market discrepancies
+- Vegas projection vs ADP
+- Vegas projection vs platform projection
+
+Do NOT implement any of these yet.
+
+Instead, tell me what existing architecture should be retained, what should be refactored, and what should be newly introduced.
+
+==================================================
+16. RECOMMENDED DATA MODEL
+==================================================
+
+Propose, but do not create, the minimum data model needed for the future system.
+
+Think in terms of:
+
+EVENT
+MARKET
+OFFER
+SPORTSBOOK PRICE
+CURRENT STATE
+HISTORICAL SNAPSHOT
+
+Explain whether our existing tables can be adapted or whether new tables are justified.
+
+Avoid recommending a schema rewrite unless necessary.
+
+==================================================
+17. QUOTA-EFFICIENT INGESTION STRATEGY
+==================================================
+
+Propose a concrete future refresh strategy based on the actual provider behavior you discover.
+
+Consider:
+
+- event-level ingestion
+- live games
+- games starting soon
+- upcoming games
+- finished games
+- main vs alternate handling
+- sportsbook coverage
+- refresh frequency
+- quota budgeting
+- historical snapshots
+
+The goal is to make the system behave like an OddsJam-lite product without burning through the SGO quota.
+
+Give a sample schedule such as:
+
+LIVE
+X minutes
+
+STARTING SOON
+X minutes
+
+UPCOMING
+X minutes
+
+But derive the recommendation from the actual current API/request structure and quota behavior rather than guessing.
+
+==================================================
+18. FINAL REPORT FORMAT
+==================================================
+
+Finish with exactly these sections:
+
+A. CURRENT ARCHITECTURE
+Concrete file/function/table map.
+
+B. CURRENT PROVIDER USAGE
+Exact SGO + BettingPros behavior.
+
+C. CURRENT QUOTA ECONOMICS
+Actual request/object behavior.
+
+D. CURRENT DATA MODEL
+Tables and relationships.
+
+E. CURRENT VEGAS VALUE DEPENDENCIES
+What depends on what.
+
+F. PROBLEMS / BOTTLENECKS
+Ranked from most important to least important.
+
+G. PROPOSED ODDSJAM-LITE ARCHITECTURE
+No code changes.
+
+H. PROPOSED DATA MODEL
+No migrations.
+
+I. PROPOSED QUOTA-EFFICIENT REFRESH STRATEGY
+Concrete recommendation.
+
+J. MIGRATION PLAN
+A staged plan that minimizes production risk and preserves:
+- parlay builder
+- discrepancy engine
+- fantasy projections
+- Draft Profile
+- premium gating
+- last-known-good data
+- quota safety
+
+K. SEASON LONG UI FINDINGS
+Every remaining public Season Long occurrence and where it lives.
+
+L. TEST GAPS
+What must be tested before implementation.
+
+M. IMPLEMENTATION ORDER
+The exact order you recommend we execute the work.
+
+IMPORTANT FINAL REQUIREMENT:
+
+Do not make any changes.
+
+Do not publish.
+
+Do not create migrations.
+
+Do not modify the database.
+
+Do not modify secrets.
+
+Do not "fix" anything discovered during the audit.
+
+This report is the prerequisite for the implementation phase.
