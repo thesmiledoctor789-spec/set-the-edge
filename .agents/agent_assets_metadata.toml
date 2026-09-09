@@ -7,6 +7,7 @@ uri = "file://sleeper_projections.csv"
 type = "table"
 title = "Sleeper NFL Season Projections"
 description = "2026 season projections for 3,299 players — 68 columns covering every stat Sleeper exposes."
+logical_id = "1b56c02d-46ea-419e-9510-a44638ac2172"
 
 [[outputs]]
 id = "qNG97H-7l-5wQBEy8WTs_"
@@ -14,6 +15,7 @@ uri = "file://season_player_props.xlsx"
 type = "table"
 title = "NFL Season Player Props (FanDuel + DraftKings + Consensus)"
 description = "133 offensive players — FanDuel and DraftKings line totals plus consensus averages; no awards, no odds."
+logical_id = "a7bbf6c5-6bf5-4363-a63f-39a0b91c9b0f"
 
 [[outputs]]
 id = "dBHGx_w8ampTHGuXIHUsV"
@@ -21,6 +23,7 @@ uri = "file://data-imports/bettingpros_season_props_2026.csv"
 type = "table"
 title = "BettingPros 2026 Season Props — Import Dataset"
 description = "1,050 normalized rows (Player+Sportsbook+Market+Side) of 2026 NFL season-long player props from BettingPros, ready for player_prop_lines import."
+logical_id = "7a95912f-a427-4300-8aaa-b10b7a28b6f8"
 
 [[outputs]]
 id = "t503ert0fXlAPEN6FHiOG"
@@ -28,6 +31,7 @@ uri = "file://data-imports/bettingpros_unmatched_2026.csv"
 type = "table"
 title = "BettingPros Unmatched Players Report"
 description = "Players found on BettingPros that don't exist in the DraftIQu canonical pool (2 players, 4 rows)."
+logical_id = "d95aef15-5842-46fb-9f4f-47cd5c79c9ef"
 
 [[outputs]]
 id = "2ZfT22le1SA8tSmWyow0m"
@@ -35,3 +39,18 @@ uri = "file://scripts/sleeper_projections.csv"
 type = "table"
 title = "Sleeper 2026 PPR Projections & ADP"
 description = "Fresh Sleeper pull generated August 29, 2026: 3,303 players, 69 columns, full-PPR ADP and projected PPR points. CSV is Excel-ready."
+logical_id = "87462fdd-39ec-4530-9884-98fc0cdf1551"
+
+[[outputs]]
+id = "FfSGYIswATqwwdlXKx0WF"
+uri = "file://docs/vegas-live-market-architecture-audit.md"
+type = "text"
+title = "Vegas Value Live-Market Architecture Audit"
+description = "Complete read-only A–M audit covering current providers, quota economics, data model, dependencies, bottlenecks, proposed OddsJam-lite architecture, migration strategy, Season Long findings, and test gaps."
+logical_id = "715d7379-a233-4416-bc7c-21553d4f8984"
+content_hash = "sha256:05ba1d3ce43b84eaaea62bfdfb38a54ec82bb84d621270ac13f9f3aed3ccc64a"
+size = 52688
+mtime_ms = 1788958129827
+storage_uri = "gcs://replit-rams-assets-worf/rams/assets/repl:12126e63-ceb2-4e6e-a0c7-3f80b5d7e825/715d7379-a233-4416-bc7c-21553d4f8984/3ef33d55-0fae-4511-b5b6-b7b32d52c22d"
+storage_version_token = "1788958347431359"
+content_type = "text/markdown"
