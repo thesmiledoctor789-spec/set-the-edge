@@ -17,6 +17,7 @@ import {
   selectLeagueTeam,
   type ImportInput,
 } from "../lib/leagueFoundation";
+import { synchronizeLeague } from "../lib/leagueSync";
 
 const router = Router();
 
@@ -126,6 +127,27 @@ router.post(
     }
     const result = await importLeague(userId, inputFromBody(parsed.data));
     res.status(201).json(result);
+  }),
+);
+
+router.post(
+  "/:leagueId/sync",
+  withAuth(async (_userId, req, res) => {
+    const body = req.body;
+    const isEmptyBody =
+      body === undefined ||
+      (body !== null &&
+        typeof body === "object" &&
+        !Array.isArray(body) &&
+        Object.keys(body).length === 0);
+    if (!isEmptyBody) {
+      res.status(400).json({
+        error: "League synchronization accepts an empty body only",
+        code: "INVALID_REQUEST",
+      });
+      return;
+    }
+    res.status(200).json(await synchronizeLeague(_userId, leagueIdFrom(req)));
   }),
 );
 

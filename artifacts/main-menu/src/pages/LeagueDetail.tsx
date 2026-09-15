@@ -16,13 +16,17 @@ import {
   useGetLeague,
   useListLeagueTeams,
   useSelectLeagueTeam,
+  useSyncLeague,
+  type LeagueSyncResponse,
+  type LeagueDetail,
   LeagueTeam,
   getGetLeagueQueryKey,
   getListLeagueTeamsQueryKey,
   getListLeaguesQueryKey,
+  getGetLeagueSettingsQueryKey,
 } from "@workspace/api-client-react";
 import { useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -39,6 +43,16 @@ export function LeagueDetail() {
   const id = params?.id || "";
   const { userId, isLoaded } = useAuth();
   const queryClient = useQueryClient();
+  const activeIdentityRef = useRef<{
+    leagueId: string;
+    userId: string | null | undefined;
+  }>({
+    leagueId: id,
+    userId,
+  });
+  // Update during render so a promise that settles between a route render and
+  // its effects cannot write the previous league's result into this view.
+  activeIdentityRef.current = { leagueId: id, userId };
 
   const { data: league, isLoading, error } = useGetLeague(id, {
     query: {
@@ -58,10 +72,97 @@ export function LeagueDetail() {
     },
   });
   const selectTeam = useSelectLeagueTeam();
+  const syncLeague = useSyncLeague();
 
   const [isTeamDialogOpen, setIsTeamDialogOpen] = useState(false);
   const [draftSelectedTeamId, setDraftSelectedTeamId] = useState<string>("");
   const [teamError, setTeamError] = useState<string | null>(null);
+  const [syncError, setSyncError] = useState<string | null>(null);
+  const [syncResponse, setSyncResponse] = useState<LeagueSyncResponse | null>(null);
+  const syncResponseBaselineRef = useRef<LeagueDetail["sync"] | undefined>(undefined);
+
+  // Reset mutation state when the active account or league changes. The
+  // account keying in LeagueAuthBoundary protects query caches; this also
+  // prevents a prior league's sync response from flashing on the new route.
+  useEffect(() => {
+    syncLeague.reset?.();
+    setSyncError(null);
+    syncResponseBaselineRef.current = undefined;
+    setSyncResponse(null);
+  }, [id, userId]);
+
+  // Once a query refetch (including one from another actor) supplies newer
+  // metadata, stop overlaying the mutation response on top of it. In tests
+  // and other callers without a query-cache write, the baseline remains
+  // unchanged and the completed response remains visible.
+  useEffect(() => {
+    if (
+      syncResponse &&
+      league &&
+      league.sync !== syncResponseBaselineRef.current
+    ) {
+      syncResponseBaselineRef.current = undefined;
+      setSyncResponse(null);
+    }
+  }, [league?.sync, syncResponse]);
+
+  const invalidateSyncQueries = async () => {
+    if (!userId) return;
+    await Promise.all([
+      queryClient.invalidateQueries({
+        queryKey: userQueryKey(userId, getListLeaguesQueryKey()),
+        exact: true,
+      }),
+      queryClient.invalidateQueries({
+        queryKey: userQueryKey(userId, getGetLeagueQueryKey(id)),
+        exact: true,
+      }),
+      queryClient.invalidateQueries({
+        queryKey: userQueryKey(userId, getListLeagueTeamsQueryKey(id)),
+        exact: true,
+      }),
+      queryClient.invalidateQueries({
+        queryKey: userQueryKey(userId, getGetLeagueSettingsQueryKey(id)),
+        exact: true,
+      }),
+    ]);
+  };
+
+  const handleSync = async () => {
+    if (!isLoaded || !userId || !id || !league || league.provider !== "sleeper") return;
+    const requestIdentity = { leagueId: id, userId };
+    const isCurrentRequest = () =>
+      activeIdentityRef.current.leagueId === requestIdentity.leagueId &&
+      activeIdentityRef.current.userId === requestIdentity.userId;
+
+    setSyncError(null);
+    try {
+      syncResponseBaselineRef.current = league.sync;
+      const response = await syncLeague.mutateAsync({ leagueId: id });
+      if (isCurrentRequest()) {
+        // The query cache is the source of truth after the mutation. This
+        // lets a later authoritative GET replace the result instead of a
+        // local response shadowing another actor's update indefinitely.
+        if (queryClient.setQueryData) {
+          queryClient.setQueryData<LeagueDetail>(
+            userQueryKey(userId, getGetLeagueQueryKey(id)),
+            (current) => (current ? { ...current, sync: response.sync } : current),
+          );
+        }
+        setSyncResponse(response);
+      }
+    } catch (e) {
+      if (isCurrentRequest()) {
+        setSyncError(
+          getApiErrorMessage(e, "We couldn't synchronize this Sleeper league. Please try again."),
+        );
+      }
+    } finally {
+      // FAILED runs are returned as HTTP 200, but rejected auth/provider
+      // requests also settle here so account-scoped data is never left stale.
+      await invalidateSyncQueries();
+    }
+  };
 
   const handleSelectTeam = async () => {
     if (!draftSelectedTeamId) return;
@@ -114,7 +215,12 @@ export function LeagueDetail() {
     );
   }
 
-  if (error || !league) {
+  const status = error && typeof error === "object"
+    ? (error as { status?: unknown }).status
+    : undefined;
+  const isHiddenLeagueError = status === 401 || status === 403 || status === 404;
+
+  if (!league || (error && isHiddenLeagueError)) {
     return (
       <div className="container mx-auto py-16 max-w-3xl text-center">
         <div className="mx-auto w-16 h-16 rounded-full bg-destructive/10 flex items-center justify-center mb-4">
@@ -125,6 +231,18 @@ export function LeagueDetail() {
       </div>
     );
   }
+
+  const isSleeperLeague = league.provider === "sleeper";
+  const displayedSync = syncResponse?.sync ?? league.sync;
+  const lastAttempt = displayedSync?.lastAttempt ?? syncResponse?.run ?? null;
+  const lastSuccessfulSyncAt = displayedSync?.lastSuccessfulSyncAt ?? null;
+  const syncStatus = syncLeague.isPending
+    ? "RUNNING"
+    : lastAttempt?.status ?? "NOT_SYNCHRONIZED";
+  const isPartial = lastAttempt?.status === "PARTIAL";
+  const isFailed = lastAttempt?.status === "FAILED";
+  const hasRefetchError = Boolean(error);
+  const isStale = displayedSync?.isStale || isPartial || isFailed || hasRefetchError;
 
   return (
     <div className="container mx-auto py-8 max-w-6xl">
@@ -140,18 +258,107 @@ export function LeagueDetail() {
           <h1 className="text-3xl md:text-4xl font-display font-bold text-foreground">
             {league.name}
           </h1>
-          <div className="flex items-center gap-2 mt-3 text-sm text-muted-foreground">
-            <RefreshCw className="h-3.5 w-3.5" />
-            <span>
-              Last successful sync:{" "}
-              {league.lastSuccessfulImport ? formatDistanceToNow(new Date(league.lastSuccessfulImport), { addSuffix: true }) : "Never"}
-            </span>
-          </div>
+          {hasRefetchError && (
+            <p
+              role="alert"
+              className="mt-3 rounded-md border border-warning/50 bg-warning/10 px-3 py-2 text-sm text-warning-foreground"
+            >
+              The latest league refresh failed. Showing cached details; data may be stale.
+              {" "}{getApiErrorMessage(error, "Please try again shortly.")}
+            </p>
+          )}
+          {isSleeperLeague ? (
+            <div className="mt-3 space-y-2 text-sm">
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-muted-foreground">
+                <span className="inline-flex items-center gap-2">
+                  <RefreshCw className="h-3.5 w-3.5" />
+                  <span>
+                    Last successful sync:{" "}
+                    {lastSuccessfulSyncAt
+                      ? formatDistanceToNow(new Date(lastSuccessfulSyncAt), { addSuffix: true })
+                      : "Never"}
+                  </span>
+                </span>
+                <span className="inline-flex items-center gap-2">
+                  <span className="text-foreground">Sync status:</span>
+                  <Badge
+                    variant={
+                      isFailed || isStale
+                        ? "destructive"
+                        : syncStatus === "SUCCESS"
+                          ? "default"
+                          : "secondary"
+                    }
+                    className="text-xs"
+                  >
+                    {syncStatus}
+                  </Badge>
+                </span>
+                {lastAttempt && (
+                  <span>
+                    Latest attempt: {lastAttempt.status}
+                  </span>
+                )}
+              </div>
+              {isFailed && (
+                <p className="rounded-md border border-destructive/40 bg-destructive/10 px-3 py-2 text-destructive">
+                  Latest sync failed. Existing league data is still available, but it is not current.
+                  {lastAttempt?.error ? ` ${lastAttempt.error}` : ""}
+                </p>
+              )}
+              {isPartial && (
+                <p className="rounded-md border border-warning/50 bg-warning/10 px-3 py-2 text-warning-foreground">
+                  Latest sync was partial. Displayed data may be incomplete and is not guaranteed fresh.
+                  {Object.keys(lastAttempt?.counts ?? {}).length > 0 && (
+                    <span className="block text-xs mt-1">
+                      Resolution/processing counts:{" "}
+                      {Object.entries(lastAttempt?.counts ?? {})
+                        .map(([key, value]) => `${key} ${value}`)
+                        .join(", ")}
+                    </span>
+                  )}
+                </p>
+              )}
+              {!isFailed && !isPartial && displayedSync?.isStale && (
+                <p className="rounded-md border border-warning/50 bg-warning/10 px-3 py-2 text-warning-foreground">
+                  Data is stale{displayedSync.staleReason ? `: ${displayedSync.staleReason}` : "."}
+                </p>
+              )}
+              {syncStatus === "SUCCESS" && !isStale && (
+                <p className="text-xs text-muted-foreground">Data is current.</p>
+              )}
+              {syncError && (
+                <p
+                  role="alert"
+                  className="rounded-md border border-destructive/40 bg-destructive/10 px-3 py-2 text-destructive"
+                >
+                  {syncError}
+                </p>
+              )}
+            </div>
+          ) : (
+            <div className="flex items-center gap-2 mt-3 text-sm text-muted-foreground">
+              <RefreshCw className="h-3.5 w-3.5" />
+              <span>Not synchronized</span>
+            </div>
+          )}
         </div>
-        <Button variant="outline" className="gap-2">
-          <RefreshCw className="h-4 w-4" />
-          Sync Now
-        </Button>
+        {isSleeperLeague && (
+          <Button
+            variant="outline"
+            className="gap-2"
+            onClick={handleSync}
+            disabled={syncLeague.isPending}
+            aria-busy={syncLeague.isPending}
+          >
+            {syncLeague.isPending ? (
+              <Loader2 className="h-4 w-4 animate-spin" />
+            ) : (
+              <RefreshCw className="h-4 w-4" />
+            )}
+            {syncLeague.isPending ? "Syncing…" : "Sync Now"}
+          </Button>
+        )}
       </div>
 
       <Tabs defaultValue="overview" className="w-full">

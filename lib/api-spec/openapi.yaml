@@ -204,6 +204,40 @@ paths:
         "404":
           $ref: "#/components/responses/NotFound"
 
+  /leagues/{leagueId}/sync:
+    post:
+      operationId: syncLeague
+      tags: [leagues]
+      summary: Synchronize an authenticated Sleeper league
+      description: Fetches authoritative Sleeper data and records the synchronization attempt. A failed run returns HTTP 200 with the failed run and the existing stale-data state.
+      security:
+        - clerkSession: []
+      parameters:
+        - $ref: "#/components/parameters/LeagueId"
+      responses:
+        "200":
+          description: Synchronization attempt completed, including failed and partial attempts
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LeagueSyncResponse"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          description: A synchronization is already running for this league
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "422":
+          $ref: "#/components/responses/UnprocessableEntity"
+
   /leagues/{leagueId}/teams:
     get:
       operationId: listLeagueTeams
@@ -548,7 +582,74 @@ components:
           type: string
           format: date-time
           nullable: true
+        sync:
+          $ref: "#/components/schemas/LeagueSyncState"
       required: [id, name, provider, providerLeagueId, season, status, teamCount, settings, access, lastSuccessfulImport]
+
+    LeagueSyncRunStatus:
+      type: string
+      enum: [RUNNING, SUCCESS, PARTIAL, FAILED]
+
+    LeagueSyncRun:
+      type: object
+      properties:
+        id:
+          type: string
+        status:
+          $ref: "#/components/schemas/LeagueSyncRunStatus"
+        startedAt:
+          type: string
+          format: date-time
+        completedAt:
+          type: string
+          format: date-time
+          nullable: true
+        season:
+          type: string
+        week:
+          type: integer
+          nullable: true
+        counts:
+          type: object
+          additionalProperties:
+            type: number
+        warnings:
+          type: array
+          items:
+            type: string
+        error:
+          type: string
+          nullable: true
+      required: [id, status, startedAt, completedAt, season, week, counts, warnings, error]
+
+    LeagueSyncState:
+      type: object
+      properties:
+        lastSuccessfulSyncAt:
+          type: string
+          format: date-time
+          nullable: true
+        lastAttempt:
+          allOf:
+            - $ref: "#/components/schemas/LeagueSyncRun"
+          nullable: true
+        isStale:
+          type: boolean
+        staleReason:
+          type: string
+          nullable: true
+      required: [lastSuccessfulSyncAt, lastAttempt, isStale, staleReason]
+
+    LeagueSyncResponse:
+      type: object
+      properties:
+        leagueId:
+          type: string
+        run:
+          $ref: "#/components/schemas/LeagueSyncRun"
+        sync:
+          $ref: "#/components/schemas/LeagueSyncState"
+      required: [leagueId, run, sync]
 
     LeagueTeamsResponse:
       type: object

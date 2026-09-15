@@ -14,11 +14,18 @@ const mocks = vi.hoisted(() => ({
   getLeague: vi.fn(),
   listTeams: vi.fn(),
   selectTeam: vi.fn(),
+  syncLeague: vi.fn(),
+  syncPending: false,
+  syncReset: vi.fn(),
   previewImport: vi.fn(),
   importLeague: vi.fn(),
   setLocation: vi.fn(),
   refetchTeams: vi.fn(),
-  queryClient: { invalidateQueries: vi.fn(() => Promise.resolve()) },
+  routeId: "league-1",
+  queryClient: {
+    invalidateQueries: vi.fn(() => Promise.resolve()),
+    setQueryData: vi.fn(),
+  },
 }));
 
 vi.mock("@clerk/react", () => ({
@@ -38,7 +45,7 @@ vi.mock("wouter", () => ({
       {children}
     </a>
   ),
-  useRoute: () => [true, { id: "league-1" }],
+  useRoute: () => [true, { id: mocks.routeId }],
   useLocation: () => ["/", mocks.setLocation],
 }));
 
@@ -50,12 +57,18 @@ vi.mock("@workspace/api-client-react", () => ({
   getListLeaguesQueryKey: () => ["/api/leagues"],
   getGetLeagueQueryKey: (id: string) => [`/api/leagues/${id}`],
   getListLeagueTeamsQueryKey: (id: string) => [`/api/leagues/${id}/teams`],
+  getGetLeagueSettingsQueryKey: (id: string) => [`/api/leagues/${id}/settings`],
   useListLeagues: (...args: unknown[]) => mocks.listLeagues(...args),
   useGetLeague: (...args: unknown[]) => mocks.getLeague(...args),
   useListLeagueTeams: (...args: unknown[]) => mocks.listTeams(...args),
   useSelectLeagueTeam: () => ({
     mutateAsync: mocks.selectTeam,
     isPending: false,
+  }),
+  useSyncLeague: () => ({
+    mutateAsync: mocks.syncLeague,
+    isPending: mocks.syncPending,
+    reset: mocks.syncReset,
   }),
   usePreviewLeagueImport: () => ({
     mutateAsync: mocks.previewImport,
@@ -87,6 +100,31 @@ const league = {
     ownershipVerified: false,
   },
   lastSuccessfulImport: null,
+};
+
+const sleeperSyncState = {
+  lastSuccessfulSyncAt: "2025-09-01T00:01:00.000Z",
+  lastAttempt: {
+    id: "run-1",
+    status: "SUCCESS" as const,
+    startedAt: "2025-09-01T00:00:00.000Z",
+    completedAt: "2025-09-01T00:01:00.000Z",
+    season: "2025",
+    week: 1,
+    counts: { teams: 12, rosters: 12 },
+    warnings: [],
+    error: null,
+  },
+  isStale: false,
+  staleReason: null,
+};
+
+const sleeperLeague = {
+  ...league,
+  provider: "sleeper" as const,
+  providerLeagueId: "sleeper-1",
+  status: "SYNCED" as const,
+  sync: sleeperSyncState,
 };
 
 const preview = {
@@ -125,11 +163,16 @@ beforeEach(() => {
   mocks.getLeague.mockReset();
   mocks.listTeams.mockReset();
   mocks.selectTeam.mockReset();
+  mocks.syncLeague.mockReset();
+  mocks.syncPending = false;
+  mocks.syncReset.mockClear();
   mocks.previewImport.mockReset();
   mocks.importLeague.mockReset();
   mocks.setLocation.mockReset();
   mocks.refetchTeams.mockReset();
   mocks.queryClient.invalidateQueries.mockClear();
+  mocks.queryClient.setQueryData.mockClear();
+  mocks.routeId = "league-1";
   localStorage.clear();
 
   mocks.listLeagues.mockReturnValue({
@@ -153,6 +196,26 @@ beforeEach(() => {
     selectedTeamId: null,
     selectedTeam: null,
     ownershipVerified: false,
+  });
+  mocks.syncLeague.mockResolvedValue({
+    leagueId: "league-1",
+    run: {
+      id: "run-1",
+      status: "SUCCESS",
+      startedAt: "2025-09-01T00:00:00.000Z",
+      completedAt: "2025-09-01T00:01:00.000Z",
+      season: "2025",
+      week: 1,
+      counts: {},
+      warnings: [],
+      error: null,
+    },
+    sync: {
+      lastSuccessfulSyncAt: "2025-09-01T00:01:00.000Z",
+      lastAttempt: null,
+      isStale: false,
+      staleReason: null,
+    },
   });
   mocks.previewImport.mockResolvedValue(preview);
   mocks.importLeague.mockResolvedValue({ league, status: "IMPORTED", idempotent: false });
@@ -234,6 +297,218 @@ describe("League detail rendered states", () => {
     });
     view.rerender(<LeagueDetail />);
     expect(screen.getByRole("heading", { name: "League not found" })).toBeTruthy();
+  });
+
+  it("renders a successful Sleeper sync and invalidates account-scoped data", async () => {
+    mocks.getLeague.mockReturnValue({ data: sleeperLeague, isLoading: false, error: null });
+    render(<LeagueDetail />);
+
+    expect(screen.getByText("Sync status:")).toBeTruthy();
+    expect(screen.getByText("SUCCESS")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Sync Now" }));
+
+    await waitFor(() => expect(mocks.syncLeague).toHaveBeenCalledWith({ leagueId: "league-1" }));
+    expect(mocks.queryClient.setQueryData).toHaveBeenCalledWith(
+      ["clerk-user", "user-a", "/api/leagues/league-1"],
+      expect.any(Function),
+    );
+    expect(mocks.queryClient.invalidateQueries).toHaveBeenCalledWith({
+      queryKey: ["clerk-user", "user-a", "/api/leagues"],
+      exact: true,
+    });
+    expect(mocks.queryClient.invalidateQueries).toHaveBeenCalledWith({
+      queryKey: ["clerk-user", "user-a", "/api/leagues/league-1"],
+      exact: true,
+    });
+    expect(mocks.queryClient.invalidateQueries).toHaveBeenCalledWith({
+      queryKey: ["clerk-user", "user-a", "/api/leagues/league-1/teams"],
+      exact: true,
+    });
+    expect(mocks.queryClient.invalidateQueries).toHaveBeenCalledWith({
+      queryKey: ["clerk-user", "user-a", "/api/leagues/league-1/settings"],
+      exact: true,
+    });
+  });
+
+  it("renders partial sync warnings and resolution counts without hiding league content", () => {
+    mocks.getLeague.mockReturnValue({
+      data: {
+        ...sleeperLeague,
+        sync: {
+          ...sleeperSyncState,
+          lastAttempt: {
+            ...sleeperSyncState.lastAttempt,
+            status: "PARTIAL" as const,
+            counts: { unresolvedPlayers: 2, ambiguousPlayers: 1 },
+            warnings: ["Two player IDs need review"],
+          },
+          isStale: true,
+          staleReason: "The roster snapshot is incomplete",
+        },
+      },
+      isLoading: false,
+      error: null,
+    });
+    render(<LeagueDetail />);
+
+    expect(screen.getByRole("heading", { name: "The Historical League" })).toBeTruthy();
+    expect(screen.getByText("League Settings")).toBeTruthy();
+    expect(screen.getByText(/Latest sync was partial\. Displayed data may be incomplete and is not guaranteed fresh\./)).toBeTruthy();
+    expect(screen.getByText(/Resolution\/processing counts: unresolvedPlayers 2, ambiguousPlayers 1/)).toBeTruthy();
+  });
+
+  it("renders failed sync status while preserving existing league data", () => {
+    mocks.getLeague.mockReturnValue({
+      data: {
+        ...sleeperLeague,
+        sync: {
+          ...sleeperSyncState,
+          lastAttempt: {
+            ...sleeperSyncState.lastAttempt,
+            status: "FAILED" as const,
+            error: "Sleeper is temporarily unavailable",
+          },
+          isStale: true,
+          staleReason: "The latest sync failed",
+        },
+      },
+      isLoading: false,
+      error: null,
+    });
+    render(<LeagueDetail />);
+
+    expect(screen.getByRole("heading", { name: "The Historical League" })).toBeTruthy();
+    expect(screen.getByText("League Settings")).toBeTruthy();
+    expect(screen.getByText(/Latest sync failed/)).toBeTruthy();
+    expect(screen.getByText(/not current/)).toBeTruthy();
+    expect(screen.getByText(/Sleeper is temporarily unavailable/)).toBeTruthy();
+    expect(screen.getByText(/Last successful sync:/)).toBeTruthy();
+  });
+
+  it("keeps cached league content visible when a transient detail refresh fails", () => {
+    mocks.getLeague.mockReturnValue({
+      data: sleeperLeague,
+      isLoading: false,
+      error: {
+        status: 503,
+        data: { error: "League service temporarily unavailable" },
+      },
+    });
+    render(<LeagueDetail />);
+
+    expect(screen.getByRole("heading", { name: "The Historical League" })).toBeTruthy();
+    expect(screen.getByText("League Settings")).toBeTruthy();
+    expect(screen.getByRole("alert").textContent).toMatch(/cached details; data may be stale/i);
+    expect(screen.getByRole("alert").textContent).toMatch(/temporarily unavailable/i);
+    expect(screen.queryByText("Data is current.")).toBeNull();
+  });
+
+  it("hides cached league content for an authorization or not-found detail error", () => {
+    mocks.getLeague.mockReturnValue({
+      data: sleeperLeague,
+      isLoading: false,
+      error: { status: 403, data: { error: "You do not have access to this league" } },
+    });
+    render(<LeagueDetail />);
+
+    expect(screen.getByRole("heading", { name: "League not found" })).toBeTruthy();
+    expect(screen.queryByRole("heading", { name: "The Historical League" })).toBeNull();
+  });
+
+  it("lets a later authoritative GET replace the completed sync metadata", async () => {
+    mocks.getLeague.mockReturnValue({ data: sleeperLeague, isLoading: false, error: null });
+    const view = render(<LeagueDetail />);
+    fireEvent.click(screen.getByRole("button", { name: "Sync Now" }));
+    await waitFor(() => expect(mocks.syncLeague).toHaveBeenCalledWith({ leagueId: "league-1" }));
+
+    const refreshedLeague = {
+      ...sleeperLeague,
+      sync: {
+        ...sleeperSyncState,
+        lastAttempt: {
+          ...sleeperSyncState.lastAttempt,
+          status: "FAILED" as const,
+          error: "A different session's refresh failed",
+        },
+        isStale: true,
+        staleReason: "The latest refresh failed",
+      },
+    };
+    mocks.getLeague.mockReturnValue({ data: refreshedLeague, isLoading: false, error: null });
+    view.rerender(<LeagueDetail />);
+
+    expect(screen.getByText(/Latest sync failed/)).toBeTruthy();
+    expect(screen.getByText(/A different session's refresh failed/)).toBeTruthy();
+    expect(screen.queryByText("Data is current.")).toBeNull();
+  });
+
+  it("ignores a late sync response after navigating to another league", async () => {
+    let rejectSync: (reason?: unknown) => void = () => {};
+    mocks.syncLeague.mockReturnValue(
+      new Promise((_, reject) => {
+        rejectSync = reject;
+      }),
+    );
+    mocks.getLeague.mockImplementation((leagueId: string) => ({
+      data:
+        leagueId === "league-1"
+          ? sleeperLeague
+          : {
+              ...sleeperLeague,
+              id: "league-2",
+              name: "Another League",
+              providerLeagueId: "sleeper-2",
+            },
+      isLoading: false,
+      error: null,
+    }));
+
+    const view = render(<LeagueDetail />);
+    fireEvent.click(screen.getByRole("button", { name: "Sync Now" }));
+    await waitFor(() => expect(mocks.syncLeague).toHaveBeenCalledWith({ leagueId: "league-1" }));
+
+    mocks.routeId = "league-2";
+    view.rerender(<LeagueDetail />);
+    expect(screen.getByRole("heading", { name: "Another League" })).toBeTruthy();
+
+    rejectSync({ data: { error: "Late result from the previous league" } });
+    await waitFor(() => expect(mocks.queryClient.invalidateQueries).toHaveBeenCalled());
+    expect(screen.queryByText("Late result from the previous league")).toBeNull();
+    expect(screen.getByRole("heading", { name: "Another League" })).toBeTruthy();
+  });
+
+  it("does not show Sleeper sync controls for local leagues", () => {
+    render(<LeagueDetail />);
+
+    expect(screen.getByText("Not synchronized")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Sync Now" })).toBeNull();
+  });
+
+  it("keeps Sync Now busy while the sync mutation is pending", () => {
+    mocks.getLeague.mockReturnValue({ data: sleeperLeague, isLoading: false, error: null });
+    mocks.syncPending = true;
+    render(<LeagueDetail />);
+
+    const button = screen.getByRole("button", { name: "Syncing…" }) as HTMLButtonElement;
+    expect(button.disabled).toBe(true);
+    expect(button.getAttribute("aria-busy")).toBe("true");
+  });
+
+  it("renders authenticated/provider sync errors without hiding league data", async () => {
+    mocks.getLeague.mockReturnValue({ data: sleeperLeague, isLoading: false, error: null });
+    mocks.syncLeague.mockRejectedValue({
+      status: 422,
+      data: { error: "Only Sleeper leagues support season synchronization" },
+    });
+    render(<LeagueDetail />);
+
+    fireEvent.click(screen.getByRole("button", { name: "Sync Now" }));
+
+    expect(
+      await screen.findByText("Only Sleeper leagues support season synchronization"),
+    ).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "The Historical League" })).toBeTruthy();
+    expect(mocks.queryClient.invalidateQueries).toHaveBeenCalled();
   });
 
   it("shows team loading errors with a retry action", () => {

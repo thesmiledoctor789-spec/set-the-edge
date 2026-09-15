@@ -40,7 +40,11 @@ function scoringFormatFromPpr(pprValue: number | null): string {
   return "Custom";
 }
 
-async function sleeperJson<T>(path: string): Promise<T> {
+/**
+ * The single Sleeper HTTP client used by league import and season sync. Keep
+ * provider requests here so timeout/error semantics stay identical.
+ */
+export async function sleeperJson<T>(path: string): Promise<T> {
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), 8_000);
   try {
@@ -68,24 +72,60 @@ async function sleeperJson<T>(path: string): Promise<T> {
   }
 }
 
-interface SleeperLeague {
+export interface SleeperLeague {
   league_id?: string;
+  sport?: string | null;
   name?: string;
   season?: string;
   total_rosters?: number;
   roster_positions?: unknown;
   scoring_settings?: Record<string, unknown>;
+  settings?: Record<string, unknown> | null;
 }
 
-interface SleeperUser {
+export interface SleeperUser {
   user_id?: string;
   display_name?: string | null;
   metadata?: { team_name?: string | null };
 }
 
-interface SleeperRoster {
+export interface SleeperRoster {
   roster_id?: number | string;
   owner_id?: string | null;
+  players?: unknown;
+  starters?: unknown;
+  reserve?: unknown;
+  taxi?: unknown;
+  settings?: Record<string, unknown> | null;
+  metadata?: Record<string, unknown> | null;
+}
+
+export interface SleeperCoreData {
+  league: SleeperLeague;
+  users: SleeperUser[];
+  rosters: SleeperRoster[];
+}
+
+export async function fetchSleeperCore(
+  providerLeagueId: string,
+): Promise<SleeperCoreData> {
+  const league = await sleeperJson<SleeperLeague>(
+    `/league/${encodeURIComponent(providerLeagueId)}`,
+  );
+  const users = await sleeperJson<SleeperUser[]>(
+    `/league/${encodeURIComponent(providerLeagueId)}/users`,
+  );
+  const rosters = await sleeperJson<SleeperRoster[]>(
+    `/league/${encodeURIComponent(providerLeagueId)}/rosters`,
+  );
+  if (!Array.isArray(users) || !Array.isArray(rosters)) {
+    throw new LeagueDomainError(
+      "Sleeper returned invalid league users or rosters",
+      422,
+      "INVALID_PROVIDER_DATA",
+    );
+  }
+  return { league, users, rosters };
 }
 
 /**
@@ -106,9 +146,25 @@ export async function buildSleeperFacts(
       "INVALID_PROVIDER_LEAGUE_ID",
     );
   }
-  const league = await sleeperJson<SleeperLeague>(
-    `/league/${encodeURIComponent(providerLeagueId)}`,
+  return buildSleeperFactsFromCore(input, await fetchSleeperCore(providerLeagueId));
+}
+
+export function buildSleeperFactsFromCore(
+  input: ImportInput,
+  core: SleeperCoreData,
+): LeagueFacts {
+  const providerLeagueId = requiredString(
+    input.providerLeagueId,
+    "providerLeagueId",
   );
+  if (!/^[0-9]+$/.test(providerLeagueId)) {
+    throw new LeagueDomainError(
+      "Sleeper providerLeagueId must be the exact numeric native league id",
+      422,
+      "INVALID_PROVIDER_LEAGUE_ID",
+    );
+  }
+  const { league, users, rosters } = core;
   if (league.league_id && league.league_id !== providerLeagueId) {
     throw new LeagueDomainError(
       "Sleeper returned a different league identity",
@@ -169,19 +225,6 @@ export async function buildSleeperFacts(
       scoringSettings: scoring,
     },
   };
-  const users = await sleeperJson<SleeperUser[]>(
-    `/league/${encodeURIComponent(providerLeagueId)}/users`,
-  );
-  const rosters = await sleeperJson<SleeperRoster[]>(
-    `/league/${encodeURIComponent(providerLeagueId)}/rosters`,
-  );
-  if (!Array.isArray(users) || !Array.isArray(rosters)) {
-    throw new LeagueDomainError(
-      "Sleeper returned invalid league users or rosters",
-      422,
-      "INVALID_PROVIDER_DATA",
-    );
-  }
   const userById = new Map(
     users
       .filter((user) => typeof user.user_id === "string")

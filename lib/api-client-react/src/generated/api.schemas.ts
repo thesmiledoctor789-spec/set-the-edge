@@ -139,6 +139,37 @@ export interface LeagueListResponse {
   leagues: LeagueListItem[];
 }
 
+export type LeagueSyncRunStatus =
+  (typeof LeagueSyncRunStatus)[keyof typeof LeagueSyncRunStatus];
+
+export const LeagueSyncRunStatus = {
+  RUNNING: "RUNNING",
+  SUCCESS: "SUCCESS",
+  PARTIAL: "PARTIAL",
+  FAILED: "FAILED",
+} as const;
+
+export type LeagueSyncRunCounts = { [key: string]: number };
+
+export interface LeagueSyncRun {
+  id: string;
+  status: LeagueSyncRunStatus;
+  startedAt: string;
+  completedAt: string | null;
+  season: string;
+  week: number | null;
+  counts: LeagueSyncRunCounts;
+  warnings: string[];
+  error: string | null;
+}
+
+export interface LeagueSyncState {
+  lastSuccessfulSyncAt: string | null;
+  lastAttempt: LeagueSyncRun | null;
+  isStale: boolean;
+  staleReason: string | null;
+}
+
 export interface LeagueDetail {
   id: string;
   name: string;
@@ -150,6 +181,13 @@ export interface LeagueDetail {
   settings: LeagueSettings;
   access: LeagueAccess;
   lastSuccessfulImport: string | null;
+  sync?: LeagueSyncState;
+}
+
+export interface LeagueSyncResponse {
+  leagueId: string;
+  run: LeagueSyncRun;
+  sync: LeagueSyncState;
 }
 
 export interface LeagueTeamsResponse {

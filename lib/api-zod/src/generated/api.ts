@@ -390,6 +390,68 @@ export const GetLeagueResponse = zod.object({
       ),
   }),
   lastSuccessfulImport: zod.date().nullable(),
+  sync: zod
+    .object({
+      lastSuccessfulSyncAt: zod.date().nullable(),
+      lastAttempt: zod
+        .object({
+          id: zod.string(),
+          status: zod.enum(["RUNNING", "SUCCESS", "PARTIAL", "FAILED"]),
+          startedAt: zod.date(),
+          completedAt: zod.date().nullable(),
+          season: zod.string(),
+          week: zod.number().nullable(),
+          counts: zod.record(zod.string(), zod.number()),
+          warnings: zod.array(zod.string()),
+          error: zod.string().nullable(),
+        })
+        .nullable(),
+      isStale: zod.boolean(),
+      staleReason: zod.string().nullable(),
+    })
+    .optional(),
+});
+
+/**
+ * Fetches authoritative Sleeper data and records the synchronization attempt. A failed run returns HTTP 200 with the failed run and the existing stale-data state.
+ * @summary Synchronize an authenticated Sleeper league
+ */
+
+export const SyncLeagueParams = zod.object({
+  leagueId: zod.coerce.string().min(1),
+});
+
+export const SyncLeagueResponse = zod.object({
+  leagueId: zod.string(),
+  run: zod.object({
+    id: zod.string(),
+    status: zod.enum(["RUNNING", "SUCCESS", "PARTIAL", "FAILED"]),
+    startedAt: zod.date(),
+    completedAt: zod.date().nullable(),
+    season: zod.string(),
+    week: zod.number().nullable(),
+    counts: zod.record(zod.string(), zod.number()),
+    warnings: zod.array(zod.string()),
+    error: zod.string().nullable(),
+  }),
+  sync: zod.object({
+    lastSuccessfulSyncAt: zod.date().nullable(),
+    lastAttempt: zod
+      .object({
+        id: zod.string(),
+        status: zod.enum(["RUNNING", "SUCCESS", "PARTIAL", "FAILED"]),
+        startedAt: zod.date(),
+        completedAt: zod.date().nullable(),
+        season: zod.string(),
+        week: zod.number().nullable(),
+        counts: zod.record(zod.string(), zod.number()),
+        warnings: zod.array(zod.string()),
+        error: zod.string().nullable(),
+      })
+      .nullable(),
+    isStale: zod.boolean(),
+    staleReason: zod.string().nullable(),
+  }),
 });
 
 /**

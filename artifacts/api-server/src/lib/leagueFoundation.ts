@@ -3,6 +3,7 @@ import type { PoolClient, QueryResultRow } from "pg";
 import { pool } from "@workspace/db";
 import { buildSleeperFacts } from "./leagueProviderNormalization";
 import { LeagueDomainError } from "./leagueErrors";
+import { getLeagueSyncState } from "./leagueSync";
 
 export type LeagueProvider = "sleeper" | "local";
 export type ImportStatus = "IMPORTED" | "SYNCED";
@@ -446,7 +447,7 @@ async function ensureUser(client: PoolClient, userId: string): Promise<void> {
   );
 }
 
-async function authorizeLeague(
+export async function authorizeLeague(
   client: PoolClient,
   userId: string,
   leagueId: string,
@@ -537,6 +538,9 @@ async function loadLeagueDetail(
     lastSuccessfulImport: league.last_successful_import_at
       ? new Date(league.last_successful_import_at).toISOString()
       : null,
+    ...(league.provider === "sleeper"
+      ? { sync: await getLeagueSyncState(client, leagueId) }
+      : {}),
   };
 }
 

@@ -1,4 +1,5 @@
 import { pool } from "@workspace/db";
+import type { QueryResult, QueryResultRow } from "pg";
 
 export type PlayerResolution =
   | {
@@ -25,6 +26,12 @@ export interface ResolvePlayerInput {
   nflTeam?: string | null;
 }
 
+type QueryRunner = {
+  query<T extends QueryResultRow = QueryResultRow>(
+    ...args: any[]
+  ): Promise<QueryResult<T>>;
+};
+
 function normalizeAlias(value: string): string {
   return value
     .normalize("NFKD")
@@ -41,8 +48,10 @@ function normalizeAlias(value: string): string {
  */
 export async function resolveCanonicalPlayer(
   input: ResolvePlayerInput,
+  options: { client?: QueryRunner } = {},
 ): Promise<PlayerResolution> {
-  const providerMapping = await pool.query<{
+  const runner = options.client ?? pool;
+  const providerMapping = await runner.query<{
     id: string;
   }>(
     `SELECT canonical_player_id AS id
@@ -61,7 +70,7 @@ export async function resolveCanonicalPlayer(
     return { status: "UNRESOLVED", canonicalPlayerId: null, candidates: [] };
   }
   const normalized = normalizeAlias(input.displayName);
-  const candidates = await pool.query<{
+  const candidates = await runner.query<{
     id: string;
     display_name: string;
   }>(

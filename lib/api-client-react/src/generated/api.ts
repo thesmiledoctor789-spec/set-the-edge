@@ -33,6 +33,7 @@ import type {
   LeagueListResponse,
   LeaguePreview,
   LeagueSettings,
+  LeagueSyncResponse,
   LeagueTeamsResponse,
   NotFoundResponse,
   PositionOptionsResponse,
@@ -823,6 +824,112 @@ export function useGetLeague<
 
   return { ...query, queryKey: queryOptions.queryKey };
 }
+
+/**
+ * Fetches authoritative Sleeper data and records the synchronization attempt. A failed run returns HTTP 200 with the failed run and the existing stale-data state.
+ * @summary Synchronize an authenticated Sleeper league
+ */
+export const getSyncLeagueUrl = (leagueId: string) => {
+  return `/api/leagues/${leagueId}/sync`;
+};
+
+export const syncLeague = async (
+  leagueId: string,
+  options?: RequestInit,
+): Promise<LeagueSyncResponse> => {
+  return customFetch<LeagueSyncResponse>(getSyncLeagueUrl(leagueId), {
+    ...options,
+    method: "POST",
+  });
+};
+
+export const getSyncLeagueMutationOptions = <
+  TError = ErrorType<
+    | BadRequestResponse
+    | UnauthorizedResponse
+    | ForbiddenResponse
+    | NotFoundResponse
+    | ErrorResponse
+    | UnprocessableEntityResponse
+  >,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof syncLeague>>,
+    TError,
+    { leagueId: string },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof syncLeague>>,
+  TError,
+  { leagueId: string },
+  TContext
+> => {
+  const mutationKey = ["syncLeague"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof syncLeague>>,
+    { leagueId: string }
+  > = (props) => {
+    const { leagueId } = props ?? {};
+
+    return syncLeague(leagueId, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type SyncLeagueMutationResult = NonNullable<
+  Awaited<ReturnType<typeof syncLeague>>
+>;
+
+export type SyncLeagueMutationError = ErrorType<
+  | BadRequestResponse
+  | UnauthorizedResponse
+  | ForbiddenResponse
+  | NotFoundResponse
+  | ErrorResponse
+  | UnprocessableEntityResponse
+>;
+
+/**
+ * @summary Synchronize an authenticated Sleeper league
+ */
+export const useSyncLeague = <
+  TError = ErrorType<
+    | BadRequestResponse
+    | UnauthorizedResponse
+    | ForbiddenResponse
+    | NotFoundResponse
+    | ErrorResponse
+    | UnprocessableEntityResponse
+  >,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof syncLeague>>,
+    TError,
+    { leagueId: string },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof syncLeague>>,
+  TError,
+  { leagueId: string },
+  TContext
+> => {
+  return useMutation(getSyncLeagueMutationOptions(options));
+};
 
 /**
  * @summary List teams in an authenticated league

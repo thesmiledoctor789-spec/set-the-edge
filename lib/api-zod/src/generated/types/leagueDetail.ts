@@ -9,6 +9,7 @@ import type { ImportStatus } from "./importStatus";
 import type { LeagueAccess } from "./leagueAccess";
 import type { LeagueProvider } from "./leagueProvider";
 import type { LeagueSettings } from "./leagueSettings";
+import type { LeagueSyncState } from "./leagueSyncState";
 
 export interface LeagueDetail {
   id: string;
@@ -21,4 +22,5 @@ export interface LeagueDetail {
   settings: LeagueSettings;
   access: LeagueAccess;
   lastSuccessfulImport: Date | null;
+  sync?: LeagueSyncState;
 }
