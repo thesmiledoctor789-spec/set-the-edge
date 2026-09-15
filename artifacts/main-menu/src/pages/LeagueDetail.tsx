@@ -22,6 +22,7 @@ import {
   LeagueTeam,
   getGetLeagueOverviewQueryKey,
   getGetLeagueQueryKey,
+  getGetPowerRankingsQueryKey,
   getListLeagueTeamsQueryKey,
   getListLeaguesQueryKey,
   getGetLeagueSettingsQueryKey,
@@ -39,14 +40,25 @@ import { getApiErrorMessage } from "@/lib/api-errors";
 import { LeagueOverviewTab } from "@/components/league/LeagueOverviewTab";
 import { LeagueMatchupsTab } from "@/components/league/LeagueMatchupsTab";
 import { LeagueRostersTab } from "@/components/league/LeagueRostersTab";
+import { LeaguePowerRankingsTab } from "@/components/league/LeaguePowerRankingsTab";
 import { LeagueSelector } from "@/components/leagues/LeagueSelector";
 
 const NO_TEAM_SELECTION = "__none__";
+const KNOWN_LEAGUE_TABS = new Set([
+  "overview",
+  "matchups",
+  "rosters",
+  "power-rankings",
+  "trades",
+  "waivers",
+]);
 
 export function LeagueDetail() {
-  const [match, params] = useRoute("/leagues/:id");
+  const [match1, params1] = useRoute("/leagues/:id");
+  const [match2, params2] = useRoute("/leagues/:id/:tab");
   const [, setLocation] = useLocation();
-  const id = params?.id || "";
+  const id = params2?.id || params1?.id || "";
+  const activeTab = params2?.tab || "overview";
   const { userId, isLoaded } = useAuth();
   const queryClient = useQueryClient();
   const activeIdentityRef = useRef<{
@@ -59,6 +71,17 @@ export function LeagueDetail() {
   // Update during render so a promise that settles between a route render and
   // its effects cannot write the previous league's result into this view.
   activeIdentityRef.current = { leagueId: id, userId };
+  const mountedRef = useRef(false);
+  const syncInFlightRef = useRef<{
+    leagueId: string;
+    userId: string;
+    token: symbol;
+  } | null>(null);
+  const teamSelectInFlightRef = useRef<{
+    leagueId: string;
+    userId: string;
+    token: symbol;
+  } | null>(null);
 
   const { data: overview, isLoading, error, refetch } = useGetLeagueOverview(id, {
     query: {
@@ -82,8 +105,19 @@ export function LeagueDetail() {
   const [teamError, setTeamError] = useState<string | null>(null);
   const [syncError, setSyncError] = useState<string | null>(null);
   const [syncResponse, setSyncResponse] = useState<LeagueSyncResponse | null>(null);
-  const [activeTab, setActiveTab] = useState("overview");
   const syncResponseBaselineRef = useRef<LeagueDetail["sync"] | undefined>(undefined);
+
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+    };
+  }, []);
+
+  const handleTabChange = (tab: string) => {
+    if (tab === "overview") setLocation(`/leagues/${id}`);
+    else setLocation(`/leagues/${id}/${tab}`);
+  };
 
   // Reset mutation state when the active account or league changes. The
   // account keying in LeagueAuthBoundary protects query caches; this also
@@ -97,7 +131,8 @@ export function LeagueDetail() {
     setSyncError(null);
     syncResponseBaselineRef.current = undefined;
     setSyncResponse(null);
-    setActiveTab("overview");
+    syncInFlightRef.current = null;
+    teamSelectInFlightRef.current = null;
   }, [id, userId]);
 
   // Once a query refetch (including one from another actor) supplies newer
@@ -115,47 +150,69 @@ export function LeagueDetail() {
     }
   }, [league?.sync, syncResponse]);
 
+  const isCurrentRequest = (requestIdentity: {
+    leagueId: string;
+    userId: string;
+  }) =>
+    mountedRef.current &&
+    activeIdentityRef.current.leagueId === requestIdentity.leagueId &&
+    activeIdentityRef.current.userId === requestIdentity.userId;
+
   const invalidateSyncQueries = async (requestIdentity: {
     leagueId: string;
     userId: string;
   }) => {
-    if (!requestIdentity.userId) return;
-    await Promise.all([
-      queryClient.invalidateQueries({
-        queryKey: userQueryKey(requestIdentity.userId, getListLeaguesQueryKey()),
-        exact: true,
-      }),
-      queryClient.invalidateQueries({
-        queryKey: userQueryKey(requestIdentity.userId, getGetLeagueOverviewQueryKey(requestIdentity.leagueId)),
-        exact: true,
-      }),
-      queryClient.invalidateQueries({
-        queryKey: userQueryKey(requestIdentity.userId, getGetLeagueQueryKey(requestIdentity.leagueId)),
-        exact: true,
-      }),
-      queryClient.invalidateQueries({
-        queryKey: userQueryKey(requestIdentity.userId, getListLeagueTeamsQueryKey(requestIdentity.leagueId)),
-        exact: true,
-      }),
-      queryClient.invalidateQueries({
-        queryKey: userQueryKey(requestIdentity.userId, getGetLeagueSettingsQueryKey(requestIdentity.leagueId)),
-        exact: true,
-      }),
-    ]);
+    if (!requestIdentity.userId || !isCurrentRequest(requestIdentity)) return;
+    await queryClient.invalidateQueries({
+      queryKey: userQueryKey(requestIdentity.userId, getListLeaguesQueryKey()),
+      exact: true,
+    });
+    if (!isCurrentRequest(requestIdentity)) return;
+    await queryClient.invalidateQueries({
+      queryKey: userQueryKey(requestIdentity.userId, getGetLeagueOverviewQueryKey(requestIdentity.leagueId)),
+      exact: true,
+    });
+    if (!isCurrentRequest(requestIdentity)) return;
+    await queryClient.invalidateQueries({
+      queryKey: userQueryKey(requestIdentity.userId, getGetLeagueQueryKey(requestIdentity.leagueId)),
+      exact: true,
+    });
+    if (!isCurrentRequest(requestIdentity)) return;
+    await queryClient.invalidateQueries({
+      queryKey: userQueryKey(requestIdentity.userId, getGetPowerRankingsQueryKey(requestIdentity.leagueId)),
+      exact: true,
+    });
+    if (!isCurrentRequest(requestIdentity)) return;
+    await queryClient.invalidateQueries({
+      queryKey: userQueryKey(requestIdentity.userId, getListLeagueTeamsQueryKey(requestIdentity.leagueId)),
+      exact: true,
+    });
+    if (!isCurrentRequest(requestIdentity)) return;
+    await queryClient.invalidateQueries({
+      queryKey: userQueryKey(requestIdentity.userId, getGetLeagueSettingsQueryKey(requestIdentity.leagueId)),
+      exact: true,
+    });
   };
 
   const handleSync = async () => {
-    if (!isLoaded || !userId || !id || !league || league.provider !== "sleeper") return;
+    if (
+      !isLoaded ||
+      !userId ||
+      !id ||
+      !league ||
+      league.provider !== "sleeper" ||
+      syncLeague.isPending ||
+      syncInFlightRef.current
+    ) return;
     const requestIdentity = { leagueId: id, userId };
-    const isCurrentRequest = () =>
-      activeIdentityRef.current.leagueId === requestIdentity.leagueId &&
-      activeIdentityRef.current.userId === requestIdentity.userId;
+    const requestToken = Symbol("league-sync");
+    syncInFlightRef.current = { ...requestIdentity, token: requestToken };
 
     setSyncError(null);
     try {
       syncResponseBaselineRef.current = league.sync;
       const response = await syncLeague.mutateAsync({ leagueId: id });
-      if (isCurrentRequest()) {
+      if (isCurrentRequest(requestIdentity)) {
         // The query cache is the source of truth after the mutation. This
         // lets a later authoritative GET replace the result instead of a
         // local response shadowing another actor's update indefinitely.
@@ -172,7 +229,7 @@ export function LeagueDetail() {
         setSyncResponse(response);
       }
     } catch (e) {
-      if (isCurrentRequest()) {
+      if (isCurrentRequest(requestIdentity)) {
         setSyncError(
           getApiErrorMessage(e, "We couldn't synchronize this Sleeper league. Please try again."),
         );
@@ -180,16 +237,30 @@ export function LeagueDetail() {
     } finally {
       // FAILED runs are returned as HTTP 200, but rejected auth/provider
       // requests also settle here so account-scoped data is never left stale.
-      await invalidateSyncQueries(requestIdentity);
+      try {
+        if (isCurrentRequest(requestIdentity)) {
+          await invalidateSyncQueries(requestIdentity);
+        }
+      } finally {
+        if (syncInFlightRef.current?.token === requestToken) {
+          syncInFlightRef.current = null;
+        }
+      }
     }
   };
 
   const handleSelectTeam = async () => {
-    if (!draftSelectedTeamId) return;
+    if (
+      !isLoaded ||
+      !draftSelectedTeamId ||
+      !userId ||
+      !id ||
+      selectTeam.isPending ||
+      teamSelectInFlightRef.current
+    ) return;
     const requestIdentity = { leagueId: id, userId };
-    const isCurrentRequest = () =>
-      activeIdentityRef.current.leagueId === requestIdentity.leagueId &&
-      activeIdentityRef.current.userId === requestIdentity.userId;
+    const requestToken = Symbol("team-selection");
+    teamSelectInFlightRef.current = { ...requestIdentity, token: requestToken };
 
     setTeamError(null);
     try {
@@ -202,42 +273,56 @@ export function LeagueDetail() {
               : draftSelectedTeamId,
         },
       });
-      if (!isCurrentRequest()) return;
+      if (!isCurrentRequest(requestIdentity)) return;
 
       // Invalidate generated detail/list/team keys, scoped to the account and
       // league that initiated this request. A late response must not affect
       // the account or league that is now active in this view.
-      await Promise.all([
-        queryClient.invalidateQueries({
-          queryKey: userQueryKey(requestIdentity.userId, getGetLeagueOverviewQueryKey(requestIdentity.leagueId)),
-          exact: true,
-        }),
-        queryClient.invalidateQueries({
-          queryKey: userQueryKey(requestIdentity.userId, getGetLeagueQueryKey(requestIdentity.leagueId)),
-          exact: true,
-        }),
-        queryClient.invalidateQueries({
-          queryKey: userQueryKey(requestIdentity.userId, getListLeaguesQueryKey()),
-          exact: true,
-        }),
-        queryClient.invalidateQueries({
-          queryKey: userQueryKey(requestIdentity.userId, getListLeagueTeamsQueryKey(requestIdentity.leagueId)),
-          exact: true,
-        }),
-      ]);
-      if (!isCurrentRequest()) return;
+      await queryClient.invalidateQueries({
+        queryKey: userQueryKey(requestIdentity.userId, getGetLeagueOverviewQueryKey(requestIdentity.leagueId)),
+        exact: true,
+      });
+      if (!isCurrentRequest(requestIdentity)) return;
+      await queryClient.invalidateQueries({
+        queryKey: userQueryKey(requestIdentity.userId, getGetLeagueQueryKey(requestIdentity.leagueId)),
+        exact: true,
+      });
+      if (!isCurrentRequest(requestIdentity)) return;
+      await queryClient.invalidateQueries({
+        queryKey: userQueryKey(requestIdentity.userId, getListLeaguesQueryKey()),
+        exact: true,
+      });
+      if (!isCurrentRequest(requestIdentity)) return;
+      await queryClient.invalidateQueries({
+        queryKey: userQueryKey(requestIdentity.userId, getListLeagueTeamsQueryKey(requestIdentity.leagueId)),
+        exact: true,
+      });
+      if (!isCurrentRequest(requestIdentity)) return;
       setIsTeamDialogOpen(false);
       setDraftSelectedTeamId("");
     } catch (e) {
-      if (isCurrentRequest()) {
+      if (isCurrentRequest(requestIdentity)) {
         setTeamError(
           getApiErrorMessage(e, "We couldn't save your team preference. Please try again."),
         );
+      }
+    } finally {
+      if (teamSelectInFlightRef.current?.token === requestToken) {
+        teamSelectInFlightRef.current = null;
       }
     }
   };
 
   const isOverviewForActiveLeague = !overview || overview.league.id === id;
+
+  if (!KNOWN_LEAGUE_TABS.has(activeTab)) {
+    return (
+      <div className="container mx-auto py-16 max-w-3xl text-center">
+        <h2 className="text-2xl font-bold mb-2">League tab not found</h2>
+        <p className="text-muted-foreground">The requested league section doesn't exist.</p>
+      </div>
+    );
+  }
 
   if (isLoading || !isOverviewForActiveLeague) {
     return (
@@ -412,7 +497,7 @@ export function LeagueDetail() {
 
       <Tabs
         value={activeTab}
-        onValueChange={setActiveTab}
+        onValueChange={handleTabChange}
         className="w-full"
       >
         <TabsList className="mb-8 w-full justify-start overflow-x-auto border-b rounded-none p-0 h-auto bg-transparent">
@@ -436,10 +521,9 @@ export function LeagueDetail() {
           </TabsTrigger>
           <TabsTrigger
             value="power-rankings"
-            disabled 
-            className="data-[state=active]:bg-transparent border-b-2 border-transparent rounded-none px-4 py-3 opacity-50"
+            className="data-[state=active]:bg-transparent data-[state=active]:border-primary border-b-2 border-transparent rounded-none px-4 py-3"
           >
-            Power Rankings <Badge variant="secondary" className="ml-2 text-[10px] px-1.5 py-0">Coming Soon</Badge>
+            Power Rankings
           </TabsTrigger>
           <TabsTrigger 
             value="trades" 
@@ -464,7 +548,7 @@ export function LeagueDetail() {
               setDraftSelectedTeamId(teamId);
               setIsTeamDialogOpen(true);
             }}
-            onViewRoster={() => setActiveTab("rosters")}
+            onViewRoster={() => handleTabChange("rosters")}
           />
         </TabsContent>
 
@@ -474,6 +558,26 @@ export function LeagueDetail() {
 
         <TabsContent value="rosters" className="mt-0 outline-none">
           <LeagueRostersTab overview={overview} />
+        </TabsContent>
+
+        <TabsContent value="power-rankings" className="mt-0 outline-none">
+          <LeaguePowerRankingsTab overview={overview} />
+        </TabsContent>
+        <TabsContent value="trades" className="mt-0 outline-none">
+          <div className="rounded-lg border bg-card p-8 text-center">
+            <h2 className="text-xl font-display font-bold">Trades Coming Soon</h2>
+            <p className="mt-2 text-sm text-muted-foreground">
+              Trade analysis will be available in a future update.
+            </p>
+          </div>
+        </TabsContent>
+        <TabsContent value="waivers" className="mt-0 outline-none">
+          <div className="rounded-lg border bg-card p-8 text-center">
+            <h2 className="text-xl font-display font-bold">Waivers Coming Soon</h2>
+            <p className="mt-2 text-sm text-muted-foreground">
+              Waiver analysis will be available in a future update.
+            </p>
+          </div>
         </TabsContent>
       </Tabs>
       <Dialog

@@ -67,6 +67,14 @@ function NotFound() {
   );
 }
 
+function AuthenticatedLeagueDetail() {
+  return (
+    <LeagueAuthBoundary>
+      <LeagueDetail />
+    </LeagueAuthBoundary>
+  );
+}
+
 function App() {
   return (
     <ClerkProvider
@@ -85,7 +93,12 @@ function App() {
             <Route path="/account" component={Account} />
             <Route path="/leagues"><LeagueAuthBoundary><Leagues /></LeagueAuthBoundary></Route>
             <Route path="/leagues/add"><LeagueAuthBoundary><AddLeague /></LeagueAuthBoundary></Route>
-            <Route path="/leagues/:id"><LeagueAuthBoundary><LeagueDetail /></LeagueAuthBoundary></Route>
+            <Route path="/leagues/:id/power-rankings" component={AuthenticatedLeagueDetail} />
+            <Route path="/leagues/:id/matchups" component={AuthenticatedLeagueDetail} />
+            <Route path="/leagues/:id/rosters" component={AuthenticatedLeagueDetail} />
+            <Route path="/leagues/:id/trades" component={AuthenticatedLeagueDetail} />
+            <Route path="/leagues/:id/waivers" component={AuthenticatedLeagueDetail} />
+            <Route path="/leagues/:id" component={AuthenticatedLeagueDetail} />
             <Route path="/" component={Home} />
             <Route path="/pricing" component={Pricing} />
             <Route path="/faq" component={FAQ} />
