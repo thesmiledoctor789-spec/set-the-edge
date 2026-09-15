@@ -1,0 +1,496 @@
+PHASE 5E — AUTHORIZED LIVE FANTASYCALC END-TO-END VALIDATION
+
+This is a validation/configuration phase, NOT a new feature-development phase.
+
+DraftIQu currently has:
+
+Phase 3:
+- Persistent leagues
+- Canonical player identity
+- Provider mappings
+- League access
+
+Phase 4:
+- Sleeper synchronization
+- Rosters
+- Matchups
+- Standings
+- Settings
+
+Phase 5A:
+- League Hub
+- Consolidated league overview
+
+Phase 5B:
+- Power Rankings engine v1.0
+- Starting lineup optimizer
+- Power Score methodology
+
+Phase 5C:
+- FantasyCalc market-value integration
+- Historical market-value storage
+- FantasyCalc → canonical player mapping
+- Manual market-value refresh
+- Power Rankings adapter
+
+Phase 5D:
+- Power Rankings UI
+- Readiness states
+- Market-value coverage
+- Freshness
+- FantasyCalc attribution
+
+IMPORTANT:
+
+DO NOT build new features.
+
+DO NOT redesign anything.
+
+DO NOT modify the Power Rankings methodology.
+
+DO NOT modify the FantasyCalc integration architecture unless a concrete live-validation issue requires a minimal correction.
+
+DO NOT modify Sleeper synchronization.
+
+DO NOT implement:
+- Trade Calculator
+- Waiver Wire
+- Start/Sit
+- AI
+- Yahoo
+- ESPN
+- Scheduled synchronization
+- Billing
+- Production deployment
+
+The goal is to validate the complete pipeline using authorized live FantasyCalc access if the required configuration/permission is available.
+
+==================================================
+1. VERIFY CONFIGURATION FIRST
+==================================================
+
+Inspect the existing FantasyCalc configuration requirements.
+
+Current known configuration includes:
+
+FANTASYCALC_ENABLED
+FANTASYCALC_CURRENT_SEASON
+
+Verify whether the development environment has the required values.
+
+DO NOT print secrets.
+
+DO NOT expose API credentials in logs.
+
+DO NOT guess missing configuration.
+
+If live FantasyCalc access is not authorized/configured:
+
+STOP live testing.
+
+Report:
+
+- Which non-secret configuration is missing
+- Whether the implementation is otherwise ready
+- What exact authorization/configuration is required
+
+Do not fake successful live retrieval.
+
+==================================================
+2. VERIFY OFFICIAL API CONTRACT
+==================================================
+
+Use the official FantasyCalc API documentation already verified during Phase 5C.
+
+Confirm that the current client still uses:
+
+- Correct endpoint
+- Correct request parameters
+- Correct response format
+- Correct league/scoring configuration
+- Correct market-value field
+
+Do not use web scraping.
+
+Do not invent undocumented parameters.
+
+If the current implementation conflicts with the documented API:
+
+Report the discrepancy before making a change.
+
+Only make a minimal correction if clearly required.
+
+==================================================
+3. TEST WITH ONE REAL AUTHORIZED SLEEPER LEAGUE
+==================================================
+
+Use one real Sleeper league for validation.
+
+Do not test every league.
+
+Do not bulk synchronize accounts.
+
+The league must be one that the authenticated user is authorized to access.
+
+First verify:
+
+- League exists in DraftIQu
+- Provider = Sleeper
+- Season is correct
+- League settings are persisted
+- Current roster data exists
+- Canonical player mappings exist
+
+Then perform the existing manual FantasyCalc market-value refresh.
+
+Do not create a new refresh mechanism.
+
+==================================================
+4. VALIDATE SETTINGS TRANSLATION
+==================================================
+
+Before retrieving values, verify the exact DraftIQu league settings being translated into FantasyCalc context.
+
+Record non-sensitive diagnostic information such as:
+
+- League size
+- PPR
+- QB/Superflex
+- TE premium
+- Dynasty/redraft mode
+- Season
+
+Confirm that unsupported settings are handled according to Phase 5C behavior.
+
+IMPORTANT:
+
+Do not silently fall back to a default configuration.
+
+If this league's settings cannot be represented correctly:
+
+- Do not retrieve incompatible values.
+- Mark the operation unavailable.
+- Report the exact incompatibility.
+
+==================================================
+5. VALIDATE LIVE MARKET-VALUE RETRIEVAL
+==================================================
+
+Perform ONE authorized live FantasyCalc refresh.
+
+Record:
+
+- Request success/failure
+- Number of values returned
+- Snapshot created/reused
+- Retrieval timestamp
+- Coverage counts
+
+Do not log raw provider payloads if they contain unnecessary information.
+
+Do not expose credentials.
+
+Do not make repeated requests if the first request succeeds.
+
+Respect the existing provider cooldown/rate-limit behavior.
+
+==================================================
+6. VALIDATE PLAYER MAPPING
+==================================================
+
+Inspect the live result.
+
+Determine:
+
+- Number of FantasyCalc players returned
+- Number mapped to canonical players
+- Number unresolved
+- Number ambiguous
+- Number missing from the returned market-value set
+
+Pay particular attention to players actually present on the test league's rosters.
+
+A global FantasyCalc catalog being available does not automatically prove that every DraftIQu canonical player is correctly mapped.
+
+The test must specifically validate the players used by the league.
+
+If any player is unresolved:
+
+DO NOT manually force a mapping merely to make rankings work.
+
+Determine whether the issue is:
+
+- Missing provider mapping
+- Alias issue
+- Canonical identity issue
+- Unsupported player
+- Actual FantasyCalc coverage gap
+
+==================================================
+7. VALIDATE SNAPSHOT STORAGE
+==================================================
+
+Confirm that the live values are stored correctly.
+
+Verify:
+
+- Canonical player relationship
+- FantasyCalc provider identity
+- League/settings context
+- Market value
+- Retrieval timestamp
+- Snapshot identity/version
+
+Then perform a second read without refreshing.
+
+Verify that the Power Rankings endpoint consumes the stored values without calling FantasyCalc.
+
+==================================================
+8. VALIDATE POWER RANKINGS
+==================================================
+
+After successful market-value retrieval:
+
+Call:
+
+GET /api/leagues/:leagueId/power-rankings
+
+Verify that the result transitions appropriately from:
+
+NOT_READY
+
+to:
+
+READY
+
+provided all required inputs are available.
+
+Verify:
+
+- Rankings exist
+- Every ranked team has a Power Score
+- Starting roster market values are present
+- Bench values are present
+- Record values are present
+- PF/PA are present
+- SOS is present where sufficient matchup data exists
+
+Do not modify the methodology if the result is unexpected.
+
+Instead, diagnose the underlying input.
+
+==================================================
+9. VALIDATE STARTING LINEUP OPTIMIZATION
+==================================================
+
+For the real league:
+
+Verify that the starting roster value reflects the legal optimal lineup according to the persisted league settings.
+
+Check:
+
+- Mandatory positions
+- FLEX
+- Superflex where applicable
+- Multi-position eligibility
+- No duplicate player use
+- Bench exclusion
+- IR/taxi exclusion
+
+Do not manually override the optimizer.
+
+If the optimizer produces an unexpected result, diagnose it using the actual league settings and player eligibility.
+
+==================================================
+10. VALIDATE POWER SCORE MATH
+==================================================
+
+Do not rewrite the calculation engine.
+
+For at least one team, independently verify that:
+
+Power Score =
+Starting Roster Value Score × 35%
++
+Record Score × 20%
++
+Points For Score × 15%
++
+SOS Score × 15%
++
+Points Against Score × 10%
++
+Bench Value Score × 5%
+
+Confirm that:
+
+- No intermediate rounding occurred
+- PA is inverted
+- League-relative normalization is used
+- Final score is 0–100
+- Ranking order matches descending Power Score
+
+Do not modify the engine simply to make an expected result appear.
+
+==================================================
+11. VALIDATE POWER RANKINGS UI
+==================================================
+
+Open the actual Power Rankings page for the test league.
+
+Verify:
+
+- Rankings render
+- Power Scores render
+- Starting roster values render
+- Bench values render
+- Selected team highlights correctly
+- Team detail expansion works
+- "Why You're Ranked Here" uses actual values
+- FantasyCalc attribution is visible
+- League freshness is visible
+- Market-value freshness is visible
+
+Confirm that the UI is using real server-returned data.
+
+No mock fixtures should be used for this browser validation.
+
+==================================================
+12. VALIDATE FAILURE SAFETY
+==================================================
+
+Do NOT intentionally abuse the live FantasyCalc API.
+
+Instead, use existing controlled test infrastructure to verify:
+
+- Previous successful snapshot survives failure
+- Failed refresh does not erase values
+- Stale state remains visible
+- Power Rankings can continue using valid previous data
+
+Do not perform unnecessary live failure requests.
+
+==================================================
+13. VALIDATE SECOND REFRESH BEHAVIOR
+==================================================
+
+Do not make a second live request if the provider cooldown prevents it.
+
+Instead verify that the existing cooldown behavior correctly prevents unnecessary requests.
+
+The desired behavior is:
+
+Successful refresh
+↓
+Stored market values
+↓
+Power Rankings consume stored values
+↓
+Subsequent page load does NOT call FantasyCalc
+↓
+Manual refresh respects cooldown
+
+==================================================
+14. SECURITY CHECK
+==================================================
+
+Verify:
+
+- Authentication remains required
+- League membership remains required
+- FantasyCalc credentials remain server-side
+- No secrets appear in logs
+- Browser does not call FantasyCalc directly
+
+Do not expose any secret values in the final report.
+
+==================================================
+15. PERFORMANCE CHECK
+==================================================
+
+Confirm:
+
+- Power Rankings does not call FantasyCalc
+- Page refresh does not call FantasyCalc unnecessarily
+- Stored market values are reused
+- No repeated provider calls occur for each team/player
+
+==================================================
+16. TESTING
+==================================================
+
+Run only targeted validation.
+
+Run:
+
+- Existing FantasyCalc tests
+- Existing Power Rankings tests
+- Existing league tests
+- API typecheck
+- Main-menu typecheck
+- Main-menu build if frontend behavior was changed
+
+Then perform the one authorized live-league validation described above.
+
+Do NOT run the entire workspace suite.
+
+Do NOT run a bulk live sync.
+
+Report exact test counts/results.
+
+==================================================
+17. NO PRODUCTION CHANGES
+==================================================
+
+Absolutely no:
+
+- Production database changes
+- Production secrets changes
+- Publishing
+- Deployment
+
+Development-only validation is permitted.
+
+==================================================
+18. FINAL REPORT
+==================================================
+
+Return:
+
+### Configuration
+State whether live FantasyCalc access was configured.
+
+### Live League Validation
+State whether one real authorized Sleeper league was tested.
+
+### FantasyCalc Retrieval
+Report success/failure and non-sensitive coverage counts.
+
+### Player Mapping
+Report mapped/unresolved/ambiguous counts.
+
+### Market Value Storage
+Confirm snapshot persistence and historical behavior.
+
+### Power Rankings
+Report whether the real league reached READY and produced rankings.
+
+### Optimizer
+Report whether the real league's starting lineup market values were calculated successfully.
+
+### UI
+Report whether the real data appeared correctly in the Power Rankings UI.
+
+### Tests
+List exact test suites and results.
+
+### Issues Found
+List any problems discovered.
+
+### Changes Made
+List only actual code/schema/configuration changes.
+
+### Recommendation For Phase 6
+Recommend the next development phase based on the actual validation results.
+
+Do not publish or deploy.
