@@ -1,5 +1,5 @@
 import { Link, useLocation } from "wouter";
-import { BrandLogo, BrandWordmark } from "@workspace/brand";
+import { BrandHeader, BrandIdentity } from "@workspace/brand";
 import { BetaBadge, FeedbackButton } from "@workspace/access";
 import { Button } from "@/components/ui/button";
 import {
@@ -28,26 +28,27 @@ export function Layout({ children }: { children: React.ReactNode }) {
 
   return (
     <div className="min-h-[100dvh] flex flex-col bg-background text-foreground">
-      <header className="sticky top-0 z-50 w-full border-b border-border bg-card/80 backdrop-blur-md">
-        <div className="container mx-auto flex h-16 items-center justify-between px-4">
-          <a href="/" className="flex items-center gap-2 hover:opacity-80 transition-opacity" title="Back to all tools">
-            <BrandLogo className="h-8 w-8" />
-            <BrandWordmark className="text-xl hidden sm:inline-block" />
-            <BetaBadge className="hidden sm:inline-flex" />
-          </a>
-          
-          <nav className="flex items-center gap-1 sm:gap-2 overflow-x-auto no-scrollbar mx-4">
-            <NavTab href="/" current={location === "/"}>Regular Season</NavTab>
-            <NavTab href="/playoffs" current={location === "/playoffs"}>Playoffs</NavTab>
-            <NavTab href="/vegas" current={location === "/vegas"}>Vegas Verdicts</NavTab>
-            <NavTab href="/tiers" current={location === "/tiers"}>Tiers</NavTab>
-          </nav>
+      <BrandHeader variant="tool" innerClassName="container mx-auto px-4">
+        <a href="/" className="brand-identity shrink-0 hover:opacity-80 transition-opacity" title="Back to all tools">
+          <BrandIdentity
+            variant="tool"
+            wordmark="responsive"
+            badge={<BetaBadge />}
+          />
+        </a>
 
-          <div className="flex items-center gap-4 shrink-0">
-            <div className="hidden md:flex flex-col items-end">
-              <span className="text-xs text-muted-foreground font-mono font-medium">{picked} / {TOTAL_GAMES}</span>
-              <Progress value={progress} className="w-24 h-1.5 mt-1 bg-secondary [&>div]:bg-primary" />
-            </div>
+        <nav className="brand-nav flex-1">
+          <NavTab href="/" current={location === "/"}>Regular Season</NavTab>
+          <NavTab href="/playoffs" current={location === "/playoffs"}>Playoffs</NavTab>
+          <NavTab href="/vegas" current={location === "/vegas"}>Vegas Verdicts</NavTab>
+          <NavTab href="/tiers" current={location === "/tiers"}>Tiers</NavTab>
+        </nav>
+
+        <div className="flex shrink-0 items-center gap-4">
+          <div className="hidden flex-col items-end md:flex">
+            <span className="text-xs font-mono font-medium text-muted-foreground">{picked} / {TOTAL_GAMES}</span>
+            <Progress value={progress} className="mt-1 h-1.5 w-24 bg-secondary [&>div]:bg-primary" />
+          </div>
             <Button
               variant="outline"
               size="sm"
@@ -83,8 +84,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
               </AlertDialogContent>
             </AlertDialog>
           </div>
-        </div>
-      </header>
+      </BrandHeader>
       <main className="flex-1 flex flex-col overflow-hidden relative">
         {children}
       </main>
@@ -97,8 +97,8 @@ export function Layout({ children }: { children: React.ReactNode }) {
 function NavTab({ href, current, children }: { href: string; current: boolean; children: React.ReactNode }) {
   return (
     <Link href={href} className={cn(
-      "px-3 py-2 text-sm font-semibold rounded-md transition-colors whitespace-nowrap",
-      current ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground hover:bg-secondary/80"
+      "brand-nav__link whitespace-nowrap",
+      current ? "brand-nav__link--active" : ""
     )}>
       {children}
     </Link>

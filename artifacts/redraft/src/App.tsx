@@ -15,7 +15,7 @@ import { defaultMarketSelection } from "@/lib/market/marketModels";
 import type { SavedImportedInfo } from "@/lib/league/leagueStore";
 import { SavedLeaguesList } from "@/components/league/SavedLeaguesList";
 import { UserRound, Plus, ArrowLeft, FlaskConical } from "lucide-react";
-import { BrandLogo, BrandWordmark } from "@workspace/brand";
+import { BrandHeader, BrandIdentity } from "@workspace/brand";
 import { LeagueProviderGrid, Provider } from "@/components/league/LeagueProviderGrid";
 import { LeagueSetupForm } from "@/components/league/LeagueSetupForm";
 import { LeagueSummary } from "@/components/league/LeagueSummary";
@@ -715,21 +715,25 @@ function App() {
   if (draft) {
     return (
       <div className="h-[100dvh] bg-background flex flex-col selection:bg-primary/30 overflow-hidden">
-        <header className="shrink-0 sticky top-0 z-50 w-full border-b border-border/50 bg-background/90 backdrop-blur-xl">
-          <div className="flex h-14 items-center justify-between px-4 sm:px-6">
-            <div className="flex items-center gap-2.5">
-              <BrandLogo className="h-7 w-7 shrink-0" />
-              <BrandWordmark className="font-display font-extrabold text-lg tracking-tight text-foreground" />
-              <BetaBadge />
-              {mockMode && (
-                <span
-                  className="text-[10px] font-bold uppercase tracking-wider text-primary bg-primary/10 border border-primary/30 rounded px-1.5 py-0.5"
-                  data-testid="mock-mode-badge"
-                >
-                  {mockMode === "sleeper-mock" ? "Sleeper Mock" : "Mock Draft"}
-                </span>
-              )}
-            </div>
+        <BrandHeader variant="compact" className="shrink-0">
+          <div className="flex min-w-0 flex-1 items-center gap-2.5">
+            <a href="/" className="min-w-0">
+              <BrandIdentity
+                variant="compact"
+                wordmark="responsive"
+                badge={<BetaBadge />}
+              />
+            </a>
+            {mockMode && (
+              <span
+                className="shrink-0 rounded border border-primary/30 bg-primary/10 px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-primary"
+                data-testid="mock-mode-badge"
+              >
+                {mockMode === "sleeper-mock" ? "Sleeper Mock" : "Mock Draft"}
+              </span>
+            )}
+          </div>
+          <div className="shrink-0">
             <Button
               variant="ghost"
               size="sm"
@@ -762,7 +766,7 @@ function App() {
               </span>
             </Button>
           </div>
-        </header>
+        </BrandHeader>
         {liveSession && <LiveDraftBanner session={liveSession} />}
         <main className="flex-1 min-h-0 w-full max-w-[1600px] mx-auto overflow-y-auto custom-scrollbar">
           <DraftBoard 
@@ -783,43 +787,40 @@ function App() {
   // Otherwise render Setup UI
   return (
     <div className="min-h-screen bg-background flex flex-col selection:bg-primary/30">
-      <header className="sticky top-0 z-50 w-full border-b border-border/50 bg-background/90 backdrop-blur-xl">
-        <div className="flex h-16 items-center justify-between px-4 sm:px-6">
-          <div className="flex items-center gap-2.5">
-            <a href="/" className="flex items-center gap-2.5">
-              <BrandLogo className="h-9 w-9 shrink-0" />
-              <BrandWordmark className="font-display font-extrabold text-xl tracking-tight text-foreground" />
-            </a>
-            <BetaBadge />
-          </div>
-          <div className="flex items-center gap-1">
-            <AdminVideoNavLink />
-            <a
-              href={`${import.meta.env.BASE_URL}lab`}
-              data-testid="nav-lab"
-              className="flex items-center gap-2 rounded-md px-3 py-2 text-sm font-medium text-muted-foreground transition-colors hover:bg-secondary/50 hover:text-foreground"
-            >
-              <FlaskConical className="h-4 w-4" />
-              <span className="hidden sm:inline">Simulation Lab</span>
-            </a>
-            <a
-              href={`${import.meta.env.BASE_URL}profile`}
-              data-testid="nav-profile"
-              className="flex items-center gap-2 rounded-md px-3 py-2 text-sm font-medium text-muted-foreground transition-colors hover:bg-secondary/50 hover:text-foreground"
-            >
-              <UserRound className="h-4 w-4" />
-              <span className="hidden sm:inline">Draft Profile</span>
-            </a>
-            <a
-              href="/"
-              className="flex items-center gap-2 rounded-md px-3 py-2 text-sm font-medium text-muted-foreground transition-colors hover:bg-secondary/50 hover:text-foreground"
-            >
-              <ArrowLeft className="h-4 w-4" />
-              <span className="hidden sm:inline">All tools</span>
-            </a>
-          </div>
+      <BrandHeader variant="application">
+        <div className="flex min-w-0 flex-1 items-center gap-2.5">
+          <a href="/" className="min-w-0">
+            <BrandIdentity
+              variant="application"
+              wordmark="responsive"
+              badge={<BetaBadge />}
+            />
+          </a>
         </div>
-      </header>
+        <nav className="brand-nav justify-end" aria-label="Redraft navigation">
+          <AdminVideoNavLink />
+          <a
+            href={`${import.meta.env.BASE_URL}lab`}
+            data-testid="nav-lab"
+            className="brand-nav__link"
+          >
+            <FlaskConical className="h-4 w-4" />
+            <span className="hidden sm:inline">Simulation Lab</span>
+          </a>
+          <a
+            href={`${import.meta.env.BASE_URL}profile`}
+            data-testid="nav-profile"
+            className="brand-nav__link"
+          >
+            <UserRound className="h-4 w-4" />
+            <span className="hidden sm:inline">Draft Profile</span>
+          </a>
+          <a href="/" className="brand-nav__link">
+            <ArrowLeft className="h-4 w-4" />
+            <span className="hidden sm:inline">All tools</span>
+          </a>
+        </nav>
+      </BrandHeader>
 
       <main className="flex-1 w-full max-w-4xl mx-auto px-4 py-12 flex flex-col items-center">
         

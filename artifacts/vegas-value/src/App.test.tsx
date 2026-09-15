@@ -2,8 +2,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 
 vi.mock("@workspace/brand", () => ({
-  BrandLogo: () => <div data-testid="brand-logo" />,
-  BrandWordmark: () => <div data-testid="brand-wordmark" />,
+  BrandHeader: ({ children }: { children: React.ReactNode }) => (
+    <header data-testid="brand-header">{children}</header>
+  ),
+  BrandIdentity: () => <div data-testid="brand-identity" />,
 }));
 
 let entitlements = {
@@ -14,6 +16,7 @@ let entitlements = {
   refetch: () => {},
 };
 vi.mock("@workspace/access", () => ({
+  BetaBadge: () => <span data-testid="beta-badge">Beta</span>,
   FeedbackButton: () => <div data-testid="feedback" />,
   UpgradeModal: () => null,
   track: () => {},

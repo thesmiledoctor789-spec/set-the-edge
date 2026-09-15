@@ -1,1 +1,16 @@
 export { BrandLogo, BrandWordmark } from "./BrandLogo";
+export type { BrandLogoProps } from "./BrandLogo";
+export {
+  BrandHeader,
+  BrandIdentity,
+  type BrandHeaderProps,
+  type BrandHeaderVariant,
+  type BrandIdentityProps,
+  type BrandWordmarkOption,
+} from "./BrandHeader";
+export {
+  clerkAppearance,
+  brandClerkAppearance,
+  createClerkAppearance,
+  type BrandClerkAppearance,
+} from "./clerkAppearance";

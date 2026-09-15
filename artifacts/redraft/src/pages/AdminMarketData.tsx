@@ -25,7 +25,8 @@ import {
   type ProjectionStats,
 } from "@/lib/projections/types";
 import { Button } from "@/components/ui/button";
-import { UpgradeModal, useEntitlements } from "@workspace/access";
+import { BetaBadge, UpgradeModal, useEntitlements } from "@workspace/access";
+import { BrandHeader, BrandIdentity } from "@workspace/brand";
 
 const STAT_COLUMNS = Object.keys(EMPTY_PROJECTION_STATS) as (keyof ProjectionStats)[];
 
@@ -158,6 +159,20 @@ export default function AdminMarketData() {
 
   return (
     <div className="min-h-screen bg-background text-foreground selection:bg-primary/30">
+      <BrandHeader variant="application">
+        <a href={import.meta.env.BASE_URL} className="min-w-0">
+          <BrandIdentity
+            variant="application"
+            wordmark="responsive"
+            badge={<BetaBadge />}
+          />
+        </a>
+        <nav className="brand-nav justify-end" aria-label="Admin navigation">
+          <a href={import.meta.env.BASE_URL} className="brand-nav__link">
+            <span>Back to Redraft</span>
+          </a>
+        </nav>
+      </BrandHeader>
       <main className="max-w-5xl mx-auto px-4 py-8 space-y-6">
         <div className="flex items-center gap-2">
           <Database className="h-5 w-5 text-primary" />

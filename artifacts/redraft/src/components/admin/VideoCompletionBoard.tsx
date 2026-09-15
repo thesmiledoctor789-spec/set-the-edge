@@ -22,6 +22,8 @@ import {
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 import { ArrowLeft, Columns3 } from "lucide-react";
+import { BrandHeader, BrandIdentity } from "@workspace/brand";
+import { BetaBadge } from "@workspace/access";
 
 export function VideoCompletionBoard({
   draft,
@@ -49,16 +51,31 @@ export function VideoCompletionBoard({
 
   return (
     <div className="min-h-[100dvh] bg-background p-4 sm:p-8 flex flex-col gap-8 sm:gap-10 overflow-auto selection:bg-primary/30">
-      <header className="relative text-center space-y-3">
-        <Button variant="ghost" size="sm" onClick={onExit} className="absolute left-0 top-0" data-testid="video-complete-exit">
+      <BrandHeader
+        variant="application"
+        className="static shrink-0 border-0 bg-transparent"
+        innerClassName="relative flex-col gap-3 px-0 text-center"
+      >
+        <Button
+          variant="ghost"
+          size="sm"
+          onClick={onExit}
+          className="absolute left-0 top-0"
+          data-testid="video-complete-exit"
+        >
           <ArrowLeft className="mr-2 h-4 w-4" /> Video
         </Button>
+        <BrandIdentity
+          variant="application"
+          wordmark="responsive"
+          badge={<BetaBadge />}
+        />
         <p className="text-xs font-bold uppercase tracking-[0.22em] text-primary">
           Flock League — Fixed
         </p>
         <h1 className="text-3xl sm:text-5xl font-display font-extrabold uppercase tracking-tight text-foreground" data-testid="video-complete-title">Jynxzi&apos;s Redraft Is Complete</h1>
         <p className="text-base sm:text-xl text-muted-foreground font-medium">Original Flock League vs. Fixed</p>
-      </header>
+      </BrandHeader>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 items-stretch gap-6 xl:gap-12 max-w-[1400px] mx-auto w-full">
         {/* ORIGINAL */}

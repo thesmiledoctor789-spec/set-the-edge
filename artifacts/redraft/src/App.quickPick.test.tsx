@@ -69,6 +69,13 @@ afterEach(() => cleanup());
 describe("Quick Pick mutates real draft state", () => {
   it("records an opponent pick: player removed from availability + clock advances", async () => {
     render(<App />);
+    const applicationHeader = document.querySelector(
+      '[data-brand-variant="application"]',
+    );
+    expect(applicationHeader).toBeTruthy();
+    expect(screen.getByTestId("nav-lab").className).toContain(
+      "brand-nav__link",
+    );
 
     // The built-in Flock historical league keeps the library non-empty, so
     // intentionally switch to New League before starting a mock.
@@ -79,6 +86,9 @@ describe("Quick Pick mutates real draft state", () => {
 
     // Real draft room is up.
     const room = await screen.findByTestId("draft-room");
+    expect(
+      document.querySelector('[data-brand-variant="compact"]'),
+    ).toBeTruthy();
 
     // The user drafts on slot 1, so pick 1.01 is the user's turn — Quick Pick
     // blocks entry there. Simulate ONE pick to move the clock to an opponent.

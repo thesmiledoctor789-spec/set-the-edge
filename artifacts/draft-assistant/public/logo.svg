@@ -1,6 +1,10 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" fill="none">
-  <rect width="48" height="48" rx="12" fill="#111111"/>
-  <text x="24" y="24" text-anchor="middle" dominant-baseline="central" font-family="Outfit, sans-serif" font-weight="900" font-style="italic" font-size="26">
-    <tspan fill="#ffffff">D</tspan><tspan dx="-1.5" fill="#FFC21A">I</tspan>
-  </text>
+<svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 40 40" fill="none">
+  <!-- Outfit Black (900) glyph outlines, 1000 units/em. Matches BrandLogo:
+       21px, centered central baseline, synthetic 14deg italic, second glyph dx=-1.
+       Outlines avoid font loading dependencies in browser and touch icons. -->
+  <rect width="40" height="40" rx="9" fill="#111111"/>
+  <path fill="#FFFFFF" transform="matrix(.021 0 .005235 -.021 9.097 27.77)"
+    d="M193 0V170H359Q415 170 456 190.5Q497 211 519 253Q541 295 541 357Q541 419 518.5 460Q496 501 455.5 521.5Q415 542 359 542H183V712H359Q443 712 513.5 687Q584 662 636 615Q688 568 716.5 502.5Q745 437 745 356Q745 275 716.5 209.5Q688 144 636 97Q584 50 514 25Q444 0 361 0ZM59 0V712H259V0Z"/>
+  <path fill="#FFC21A" transform="matrix(.021 0 .005235 -.021 24.225 27.77)"
+    d="M59 0V712H259V0Z"/>
 </svg>

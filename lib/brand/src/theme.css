@@ -57,29 +57,42 @@
 }
 
 :root {
-  /* BALLHAWK DARK THEME — Underdog-style black + yellow */
-  --background: 220 6% 7%;       /* Near-black */
-  --foreground: 0 0% 96%;        /* Crisp white text */
+  /* DraftIQu dark theme — canonical near-black surfaces + yellow accent. */
+  --brand-background: 220 6% 7%;
+  --brand-foreground: 0 0% 96%;
+  --brand-card: 220 6% 10%;
+  --brand-border: 220 6% 17%;
+  --brand-secondary: 220 6% 14%;
+  --brand-muted-foreground: 220 6% 58%;
+  --brand-accent: 45 100% 55%;
+  --brand-accent-foreground: 220 6% 8%;
+  --brand-radius: 0.75rem;
+  --brand-logo-surface: 0 0% 6.6667%;
+  --brand-logo-foreground: 0 0% 100%;
+  --brand-logo-accent: var(--brand-accent);
 
-  --card: 220 6% 10%;            /* Dark panel surface */
-  --card-foreground: 0 0% 96%;
-  --card-border: 220 6% 17%;
+  --background: var(--brand-background);
+  --foreground: var(--brand-foreground);
 
-  --border: 220 6% 17%;
-  --input: 220 6% 17%;
-  --ring: 45 100% 55%;           /* BallHawk Yellow focus ring */
+  --card: var(--brand-card);
+  --card-foreground: var(--brand-foreground);
+  --card-border: var(--brand-border);
 
-  --primary: 45 100% 55%;        /* BallHawk Yellow — #FFC21A */
-  --primary-foreground: 220 6% 8%; /* Dark text on yellow */
+  --border: var(--brand-border);
+  --input: var(--brand-border);
+  --ring: var(--brand-accent);
 
-  --secondary: 220 6% 14%;
-  --secondary-foreground: 0 0% 96%;
+  --primary: var(--brand-accent);
+  --primary-foreground: var(--brand-accent-foreground);
 
-  --muted: 220 6% 14%;
-  --muted-foreground: 220 6% 58%;
+  --secondary: var(--brand-secondary);
+  --secondary-foreground: var(--brand-foreground);
 
-  --accent: 45 100% 55%;         /* BallHawk Yellow accent */
-  --accent-foreground: 220 6% 8%;
+  --muted: var(--brand-secondary);
+  --muted-foreground: var(--brand-muted-foreground);
+
+  --accent: var(--brand-accent);
+  --accent-foreground: var(--brand-accent-foreground);
 
   --success: 142 71% 45%;        /* Green for positive stats */
   --success-foreground: 144 100% 11%;
@@ -98,7 +111,321 @@
   --pos-k: 330 75% 63%;         /* Pink — kickers */
   --pos-dst: 190 70% 50%;       /* Teal — team defenses */
 
-  --radius: 0.75rem;
+  --radius: var(--brand-radius);
+}
+
+/*
+ * Shared brand components use plain CSS rather than Tailwind utility classes.
+ * That keeps their visual contract available to every Vite consumer even
+ * when the consumer's source scan does not include this package.
+ */
+@layer components {
+  .brand-header {
+    position: sticky;
+    top: 0;
+    z-index: 50;
+    width: 100%;
+    border-bottom: 1px solid hsl(var(--border) / 0.5);
+    background: hsl(var(--background) / 0.9);
+    backdrop-filter: blur(16px);
+  }
+
+  .brand-header__inner {
+    display: flex;
+    width: 100%;
+    min-height: 4rem;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    padding-inline: 1rem;
+  }
+
+  .brand-header__secondary {
+    display: flex;
+    min-height: 2.5rem;
+    width: 100%;
+    align-items: center;
+    gap: 0.5rem;
+    border-top: 1px solid hsl(var(--border) / 0.35);
+    padding: 0.25rem 1rem;
+  }
+
+  .brand-header--compact .brand-header__inner {
+    min-height: 3rem;
+    padding-inline: 0.75rem;
+  }
+
+  .brand-header--compact .brand-header__secondary {
+    min-height: 2rem;
+    padding-inline: 0.75rem;
+  }
+
+  .brand-identity {
+    display: inline-flex;
+    min-width: 0;
+    align-items: center;
+    gap: 0.625rem;
+    color: hsl(var(--foreground));
+    line-height: 1;
+    text-decoration: none;
+    white-space: nowrap;
+  }
+
+  .brand-identity__logo {
+    display: block;
+    flex: none;
+  }
+
+  .brand-identity--marketing .brand-identity__logo {
+    width: 2.25rem;
+    height: 2.25rem;
+  }
+
+  .brand-identity--tool .brand-identity__logo,
+  .brand-identity--application .brand-identity__logo {
+    width: 2rem;
+    height: 2rem;
+  }
+
+  .brand-identity--compact .brand-identity__logo {
+    width: 1.625rem;
+    height: 1.625rem;
+  }
+
+  .brand-wordmark {
+    display: inline-block;
+    font-family: "Outfit", sans-serif;
+    line-height: 1;
+  }
+
+  .brand-identity__wordmark {
+    flex: none;
+  }
+
+  .brand-identity--marketing .brand-identity__wordmark {
+    font-size: 1.25rem;
+    font-weight: 800;
+    letter-spacing: -0.025em;
+  }
+
+  .brand-identity--tool .brand-identity__wordmark,
+  .brand-identity--application .brand-identity__wordmark {
+    font-size: 1.125rem;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+  }
+
+  .brand-identity--compact .brand-identity__wordmark {
+    font-size: 1rem;
+    font-weight: 800;
+    letter-spacing: -0.015em;
+  }
+
+  .brand-identity__badge {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+  }
+
+  .brand-nav {
+    display: flex;
+    min-width: 0;
+    align-items: center;
+    gap: 0.25rem;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .brand-nav::-webkit-scrollbar {
+    display: none;
+  }
+
+  .brand-nav__link {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    min-height: 2.25rem;
+    border: 1px solid transparent;
+    border-radius: 0.5rem;
+    color: hsl(var(--muted-foreground));
+    padding: 0.5rem 0.75rem;
+    font-family: "Inter", sans-serif;
+    font-size: 0.875rem;
+    font-weight: 600;
+    line-height: 1.25;
+    text-decoration: none;
+    transition:
+      color 150ms ease,
+      background-color 150ms ease,
+      border-color 150ms ease;
+  }
+
+  .brand-nav__link:hover {
+    background: hsl(var(--secondary) / 0.5);
+    color: hsl(var(--foreground));
+  }
+
+  .brand-nav__link--active,
+  .brand-nav__link[aria-current="page"] {
+    border-color: hsl(var(--primary) / 0.25);
+    background: hsl(var(--primary) / 0.15);
+    color: hsl(var(--primary));
+  }
+
+  .brand-beta-badge,
+  .brand-founder-badge {
+    display: inline-flex;
+    align-items: center;
+    border: 1px solid hsl(var(--primary) / 0.4);
+    border-radius: 999px;
+    color: hsl(var(--primary));
+    font-family: "Inter", sans-serif;
+    font-size: 0.5625rem;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    line-height: 1;
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+
+  .brand-beta-badge {
+    background: hsl(var(--primary) / 0.1);
+    padding: 0.1875rem 0.375rem;
+  }
+
+  .brand-founder-badge {
+    gap: 0.25rem;
+    background: linear-gradient(
+      90deg,
+      hsl(var(--primary) / 0.2),
+      hsl(var(--primary) / 0.1)
+    );
+    border-color: hsl(var(--primary) / 0.5);
+  }
+
+  .brand-founder-badge--sm {
+    padding: 0.125rem 0.5rem;
+    font-size: 0.5625rem;
+  }
+
+  .brand-founder-badge--md {
+    padding: 0.25rem 0.625rem;
+    font-size: 0.6875rem;
+  }
+
+  .brand-founder-badge__icon {
+    width: 0.625rem;
+    height: 0.625rem;
+  }
+
+  .brand-founder-badge--md .brand-founder-badge__icon {
+    width: 0.875rem;
+    height: 0.875rem;
+  }
+
+  .brand-clerk-root {
+    width: 100%;
+    display: flex;
+    justify-content: center;
+  }
+
+  .brand-clerk-card-box {
+    max-width: 100%;
+    border: 1px solid hsl(var(--border));
+    border-radius: 1rem;
+    background: hsl(var(--card));
+  }
+
+  .brand-clerk-card,
+  .brand-clerk-footer {
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+  }
+
+  .brand-clerk-title {
+    color: hsl(var(--foreground));
+    font-family: "Inter", sans-serif;
+    font-weight: 700;
+  }
+
+  .brand-clerk-subtitle,
+  .brand-clerk-footer-action-text,
+  .brand-clerk-divider-text {
+    color: hsl(var(--muted-foreground));
+  }
+
+  .brand-clerk-social-button {
+    border: 1px solid hsl(var(--border));
+    background: hsl(var(--secondary));
+  }
+
+  .brand-clerk-social-button-text,
+  .brand-clerk-field-label,
+  .brand-clerk-alert-text {
+    color: hsl(var(--foreground));
+  }
+
+  .brand-clerk-input {
+    border: 1px solid hsl(var(--border));
+    background: hsl(var(--secondary));
+    color: hsl(var(--foreground));
+  }
+
+  .brand-clerk-primary-button {
+    background: hsl(var(--primary));
+    color: hsl(var(--primary-foreground));
+    font-weight: 700;
+  }
+
+  .brand-clerk-link {
+    color: hsl(var(--primary));
+  }
+
+  .brand-clerk-divider-line {
+    background: hsl(var(--border));
+  }
+
+  .brand-clerk-alert {
+    border: 1px solid hsl(var(--border));
+    background: hsl(var(--secondary));
+  }
+
+  .brand-clerk-success {
+    color: hsl(var(--success));
+  }
+
+  .brand-clerk-logo-box {
+    margin-bottom: 0.5rem;
+  }
+
+  .brand-clerk-logo {
+    width: 2.5rem;
+    height: 2.5rem;
+  }
+
+  .brand-clerk-field-row {
+    gap: 0.75rem;
+  }
+
+  .brand-clerk-main {
+    gap: 1rem;
+  }
+}
+
+@media (max-width: 639px) {
+  .brand-header__inner {
+    padding-inline: 0.75rem;
+  }
+
+  .brand-header__secondary {
+    padding-inline: 0.75rem;
+  }
+
+  .brand-identity__wordmark--responsive {
+    display: none;
+  }
 }
 
 @layer base {

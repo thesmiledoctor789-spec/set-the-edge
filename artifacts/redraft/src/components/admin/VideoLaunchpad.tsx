@@ -12,7 +12,8 @@ import { serializeDraft } from "@/lib/draft/serialization";
 import { deserializeDraft } from "@/lib/draft/serialization";
 import { Button } from "@/components/ui/button";
 import type { SavedLeague } from "@/lib/league/leagueStore";
-import { BrandLogo, BrandWordmark } from "@workspace/brand";
+import { BrandHeader, BrandIdentity } from "@workspace/brand";
+import { BetaBadge } from "@workspace/access";
 import { ArrowLeft, Clapperboard, LockKeyhole, Play } from "lucide-react";
 
 export function VideoLaunchpad({
@@ -52,19 +53,32 @@ export function VideoLaunchpad({
   return (
     <div className="min-h-[100dvh] bg-background relative overflow-hidden">
       <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top,rgba(245,184,0,0.12)_0%,transparent_48%)] pointer-events-none" />
-      <header className="relative z-10 flex h-16 items-center justify-between border-b border-border/50 bg-background/80 px-5 backdrop-blur-xl">
-        <a href={import.meta.env.BASE_URL} className="flex items-center gap-2.5" data-testid="video-home-link">
-          <BrandLogo className="h-8 w-8" />
-          <BrandWordmark className="font-display text-xl font-extrabold" />
-        </a>
+      <BrandHeader
+        variant="application"
+        className="relative z-10"
+        innerClassName="px-5"
+      >
         <a
           href={import.meta.env.BASE_URL}
-          className="flex items-center gap-2 rounded-md px-3 py-2 text-sm font-medium text-muted-foreground transition-colors hover:bg-secondary/50 hover:text-foreground"
-          data-testid="video-back-redraft"
+          className="min-w-0"
+          data-testid="video-home-link"
         >
-          <ArrowLeft className="h-4 w-4" /> Back to Redraft
+          <BrandIdentity
+            variant="application"
+            wordmark="responsive"
+            badge={<BetaBadge />}
+          />
         </a>
-      </header>
+        <nav className="brand-nav justify-end" aria-label="Video navigation">
+          <a
+            href={import.meta.env.BASE_URL}
+            className="brand-nav__link"
+            data-testid="video-back-redraft"
+          >
+            <ArrowLeft className="h-4 w-4" /> Back to Redraft
+          </a>
+        </nav>
+      </BrandHeader>
 
       <main className="relative z-10 mx-auto flex w-full max-w-5xl flex-col gap-10 px-5 py-14">
         <div className="text-center space-y-5">

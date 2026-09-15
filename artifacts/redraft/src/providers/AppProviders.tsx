@@ -7,6 +7,7 @@ import {
 } from "@tanstack/react-query";
 import { ClerkProvider, useClerk } from "@clerk/react";
 import { FeedbackButton, resolveClerkNavigation } from "@workspace/access";
+import { createClerkAppearance } from "@workspace/brand";
 import { publishableKeyFromHost } from "@clerk/react/internal";
 import { shadcn } from "@clerk/themes";
 import { DraftProfileSync } from "./DraftProfileSync";
@@ -30,7 +31,7 @@ const clerkPubKey = publishableKeyFromHost(
 
 const clerkProxyUrl = import.meta.env.VITE_CLERK_PROXY_URL;
 
-const clerkAppearance = {
+const clerkAppearance = createClerkAppearance({
   theme: shadcn,
   cssLayerName: "clerk",
   options: {
@@ -38,49 +39,34 @@ const clerkAppearance = {
     logoLinkUrl: basePath || "/",
     logoImageUrl: `${window.location.origin}${basePath}/logo.svg`,
   },
-  variables: {
-    colorPrimary: "#FFC21A",
-    colorForeground: "#f5f5f5",
-    colorMutedForeground: "#8a8c96",
-    colorDanger: "#ef4444",
-    colorBackground: "#10111a",
-    colorInput: "#252729",
-    colorInputForeground: "#f5f5f5",
-    colorNeutral: "#252729",
-    fontFamily: "'Inter', sans-serif",
-    borderRadius: "0.75rem",
-  },
   elements: {
-    rootBox: "w-full flex justify-center",
-    cardBox:
-      "bg-[#161719] rounded-2xl w-[440px] max-w-full overflow-hidden border border-[#252729]",
-    card: "!shadow-none !border-0 !bg-transparent !rounded-none",
-    footer: "!shadow-none !border-0 !bg-transparent !rounded-none",
-    headerTitle: "text-[#f5f5f5] font-bold",
-    headerSubtitle: "text-[#8a8c96]",
-    socialButtonsBlockButtonText: "text-[#f5f5f5]",
-    formFieldLabel: "text-[#f5f5f5]",
-    footerActionLink: "text-[#FFC21A] hover:text-[#FFC21A]/80",
-    footerActionText: "text-[#8a8c96]",
-    dividerText: "text-[#8a8c96]",
-    identityPreviewEditButton: "text-[#FFC21A]",
-    formFieldSuccessText: "text-green-400",
-    alertText: "text-[#f5f5f5]",
-    logoBox: "mb-2",
-    logoImage: "h-10 w-10",
-    socialButtonsBlockButton:
-      "border border-[#252729] bg-[#1c1e21] hover:bg-[#252729]",
-    formButtonPrimary:
-      "bg-[#FFC21A] text-[#10111a] hover:bg-[#FFB800] font-bold",
-    formFieldInput: "bg-[#252729] border-[#333538] text-[#f5f5f5]",
-    footerAction: "bg-[#10111a]",
-    dividerLine: "bg-[#252729]",
-    alert: "bg-[#1c1e21] border border-[#252729]",
-    otpCodeFieldInput: "bg-[#252729] border-[#333538] text-[#f5f5f5]",
-    formFieldRow: "gap-3",
-    main: "gap-4",
+    rootBox: "brand-clerk-root",
+    cardBox: "brand-clerk-card-box",
+    card: "brand-clerk-card",
+    footer: "brand-clerk-footer",
+    headerTitle: "brand-clerk-title",
+    headerSubtitle: "brand-clerk-subtitle",
+    socialButtonsBlockButton: "brand-clerk-social-button",
+    socialButtonsBlockButtonText: "brand-clerk-social-button-text",
+    formFieldLabel: "brand-clerk-field-label",
+    formFieldInput: "brand-clerk-input",
+    formButtonPrimary: "brand-clerk-primary-button",
+    footerActionLink: "brand-clerk-link",
+    footerActionText: "brand-clerk-footer-action-text",
+    dividerText: "brand-clerk-divider-text",
+    dividerLine: "brand-clerk-divider-line",
+    alert: "brand-clerk-alert",
+    alertText: "brand-clerk-alert-text",
+    otpCodeFieldInput: "brand-clerk-input",
+    identityPreviewEditButton: "brand-clerk-link",
+    formFieldSuccessText: "brand-clerk-success",
+    logoBox: "brand-clerk-logo-box",
+    logoImage: "brand-clerk-logo",
+    formFieldRow: "brand-clerk-field-row",
+    main: "brand-clerk-main",
+    footerAction: "bg-background",
   },
-};
+});
 
 function ClerkQueryClientCacheInvalidator() {
   const { addListener } = useClerk();

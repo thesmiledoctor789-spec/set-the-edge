@@ -21,6 +21,8 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
+import { BrandHeader, BrandIdentity } from "@workspace/brand";
+import { BetaBadge } from "@workspace/access";
 
 import {
   DEFAULT_IRON_THRONE_CSV,
@@ -215,24 +217,37 @@ export default function IronThroneLab() {
 
   return (
     <div className="min-h-screen bg-slate-950 text-slate-100 font-sans selection:bg-amber-500/30 pb-20">
-      <header className="sticky top-0 z-50 w-full border-b border-slate-800 bg-slate-950/80 backdrop-blur-xl">
-        <div className="flex h-16 items-center justify-between px-4 sm:px-6 max-w-7xl mx-auto">
-          <div className="flex items-center gap-3">
-            <Link href="/" className="text-slate-400 hover:text-slate-200 transition-colors">
+      <BrandHeader variant="tool" innerClassName="mx-auto max-w-7xl">
+        <div className="flex min-w-0 flex-wrap items-center gap-3">
+            <Link
+              href="/"
+              aria-label="Back to Draft Assistant"
+              className="brand-nav__link shrink-0 px-2"
+            >
               <ArrowLeft className="h-5 w-5" />
             </Link>
-            <Crown className="h-6 w-6 text-amber-500" />
-            <h1 className="font-display font-bold text-xl tracking-tight text-slate-100">
-              The Iron Throne <span className="text-slate-500 font-normal ml-2 hidden sm:inline">Simulation Lab</span>
+            <Link href="/" className="min-w-0 shrink-0">
+              <BrandIdentity
+                variant="tool"
+                wordmark="responsive"
+                badge={<BetaBadge />}
+              />
+            </Link>
+            <div className="hidden h-6 w-px bg-border/70 sm:block" />
+            <Crown className="h-5 w-5 shrink-0 text-primary" />
+            <h1 className="truncate font-display text-lg font-bold tracking-tight text-foreground sm:text-xl">
+              The Iron Throne{" "}
+              <span className="ml-2 hidden font-normal text-muted-foreground sm:inline">
+                Simulation Lab
+              </span>
             </h1>
           </div>
-          <div className="flex items-center gap-3">
-            <Badge variant="outline" className="border-slate-700 text-slate-400 bg-slate-900/50">
+          <div className="shrink-0">
+            <Badge variant="outline" className="text-xs text-muted-foreground">
               v1.2.0
             </Badge>
           </div>
-        </div>
-      </header>
+      </BrandHeader>
 
       <main className="max-w-7xl mx-auto px-4 sm:px-6 pt-8 space-y-8">
         {!result && !running && (

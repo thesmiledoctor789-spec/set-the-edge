@@ -7,6 +7,7 @@ import { Route, Switch, Router as WouterRouter, useLocation } from 'wouter';
 import { ClerkProvider, useClerk } from '@clerk/react';
 import { publishableKeyFromHost } from '@clerk/react/internal';
 import { shadcn } from '@clerk/themes';
+import { createClerkAppearance } from '@workspace/brand';
 import {
   AnalyticsEvents,
   identify,
@@ -51,54 +52,20 @@ function clerkNavigate(
   setLocation(target.destination, { replace });
 }
 
-const clerkAppearance = {
+const clerkAppearance = createClerkAppearance({
   theme: shadcn,
-  cssLayerName: 'clerk',
   options: {
     logoPlacement: 'inside' as const,
     logoLinkUrl: basePath || '/',
     logoImageUrl: `${window.location.origin}${basePath}/logo.svg`,
   },
-  variables: {
-    colorPrimary: '#FFC21A',
-    colorForeground: '#f5f5f5',
-    colorMutedForeground: '#8a8c96',
-    colorDanger: '#ef4444',
-    colorBackground: '#10111a',
-    colorInput: '#252729',
-    colorInputForeground: '#f5f5f5',
-    colorNeutral: '#252729',
-    fontFamily: "'Inter', sans-serif",
-    borderRadius: '0.75rem',
-  },
   elements: {
     rootBox: 'w-full flex justify-center',
-    cardBox: 'bg-[#161719] rounded-2xl w-[440px] max-w-full overflow-hidden border border-[#252729]',
-    card: '!shadow-none !border-0 !bg-transparent !rounded-none',
-    footer: '!shadow-none !border-0 !bg-transparent !rounded-none',
-    headerTitle: 'text-[#f5f5f5] font-bold',
-    headerSubtitle: 'text-[#8a8c96]',
-    socialButtonsBlockButtonText: 'text-[#f5f5f5]',
-    formFieldLabel: 'text-[#f5f5f5]',
-    footerActionLink: 'text-[#FFC21A] hover:text-[#FFC21A]/80',
-    footerActionText: 'text-[#8a8c96]',
-    dividerText: 'text-[#8a8c96]',
-    identityPreviewEditButton: 'text-[#FFC21A]',
-    formFieldSuccessText: 'text-green-400',
-    alertText: 'text-[#f5f5f5]',
-    logoBox: 'mb-2',
-    logoImage: 'h-10 w-10',
-    socialButtonsBlockButton: 'border border-[#252729] bg-[#1c1e21] hover:bg-[#252729]',
-    formButtonPrimary: 'bg-[#FFC21A] text-[#10111a] hover:bg-[#FFB800] font-bold',
-    formFieldInput: 'bg-[#252729] border-[#333538] text-[#f5f5f5]',
-    footerAction: 'bg-[#10111a]',
-    dividerLine: 'bg-[#252729]',
-    alert: 'bg-[#1c1e21] border border-[#252729]',
-    otpCodeFieldInput: 'bg-[#252729] border-[#333538] text-[#f5f5f5]',
-    formFieldRow: 'gap-3',
-    main: 'gap-4',
+    cardBox: 'brand-clerk-card-box w-[440px] max-w-full',
+    formFieldRow: 'brand-clerk-field-row',
+    main: 'brand-clerk-main',
   },
-};
+});
 
 function ClerkQueryClientCacheInvalidator() {
   const { addListener } = useClerk();

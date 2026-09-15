@@ -2,7 +2,7 @@ import { ReactNode, useEffect } from "react";
 import { Link, useLocation } from "wouter";
 import { useAuth, useUser } from "@clerk/react";
 import { User } from "lucide-react";
-import { BrandLogo, BrandWordmark } from "@workspace/brand";
+import { BrandHeader, BrandIdentity } from "@workspace/brand";
 import {
   FounderCountdown,
   BetaBadge,
@@ -52,55 +52,47 @@ export function Layout({ children }: { children: ReactNode }) {
   const initial = isSignedIn
     ? (user?.firstName?.[0] ?? user?.primaryEmailAddress?.emailAddress?.[0] ?? "?").toUpperCase()
     : null;
+  const headerVariant = location.startsWith("/account") ? "application" : "marketing";
 
   return (
     <div className="min-h-screen bg-background flex flex-col selection:bg-primary/30">
       <FounderCountdown variant="banner" />
-      <header className="sticky top-0 z-50 w-full border-b border-border/50 bg-background/90 backdrop-blur-xl">
-        <div className="flex h-16 items-center justify-between px-4 sm:px-6">
-          <Link href="/" className="flex items-center gap-2.5">
-            <BrandLogo className="h-9 w-9 shrink-0" />
-            <div className="flex items-center gap-2">
-              <BrandWordmark className="font-display font-extrabold text-xl tracking-tight text-foreground" />
-              <BetaBadge />
-            </div>
+      <BrandHeader variant={headerVariant}>
+        <Link href="/" className="brand-identity" title="DraftIQu home">
+          <BrandIdentity
+            variant={headerVariant}
+            badge={<BetaBadge />}
+          />
+        </Link>
+
+        <nav className="brand-nav gap-2" aria-label="Global navigation">
+          <Link href="/pricing" className="brand-nav__link hidden sm:inline-flex">
+            Pricing
           </Link>
 
-          <div className="flex items-center gap-4">
-            <Link href="/pricing" className="hidden sm:inline-block text-sm font-medium text-muted-foreground hover:text-foreground transition-colors">
-              Pricing
-            </Link>
-            
-            {isSignedIn ? (
-              <a
-                href="/account"
-                className="flex items-center gap-2 rounded-md px-3 py-2 text-sm font-medium text-muted-foreground transition-colors hover:bg-secondary/50 hover:text-foreground"
-              >
-                <span className="flex h-6 w-6 items-center justify-center rounded-full bg-primary/20 text-[11px] font-bold text-primary">
-                  {initial}
-                </span>
-                <span className="hidden sm:inline">Account</span>
+          {isSignedIn ? (
+            <a href="/account" className="brand-nav__link">
+              <span className="flex h-6 w-6 items-center justify-center rounded-full bg-primary/20 text-[11px] font-bold text-primary">
+                {initial}
+              </span>
+              <span className="hidden sm:inline">Account</span>
+            </a>
+          ) : (
+            <div className="brand-nav gap-2">
+              <a href="/sign-in" className="brand-nav__link">
+                <User className="h-4 w-4" />
+                <span>Sign in</span>
               </a>
-            ) : (
-              <div className="flex items-center gap-2">
-                <a
-                  href="/sign-in"
-                  className="flex items-center gap-2 rounded-md px-3 py-2 text-sm font-medium text-muted-foreground transition-colors hover:bg-secondary/50 hover:text-foreground"
-                >
-                  <User className="h-4 w-4" />
-                  <span>Sign in</span>
-                </a>
-                <a
-                  href="/sign-up"
-                  className="rounded-md bg-primary px-3.5 py-2 text-sm font-semibold text-background transition-colors hover:bg-primary/90"
-                >
-                  Sign up
-                </a>
-              </div>
-            )}
-          </div>
-        </div>
-      </header>
+              <a
+                href="/sign-up"
+                className="brand-nav__link bg-primary text-primary-foreground hover:bg-primary/90"
+              >
+                Sign up
+              </a>
+            </div>
+          )}
+        </nav>
+      </BrandHeader>
       
       <main className="flex-1 w-full flex flex-col">{children}</main>
 

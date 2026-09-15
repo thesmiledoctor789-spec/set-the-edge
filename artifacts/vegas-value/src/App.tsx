@@ -1,6 +1,6 @@
 import { ArrowLeft } from "lucide-react";
-import { BrandLogo, BrandWordmark } from "@workspace/brand";
-import { FeedbackButton, useEntitlements } from "@workspace/access";
+import { BrandHeader, BrandIdentity } from "@workspace/brand";
+import { BetaBadge, FeedbackButton, useEntitlements } from "@workspace/access";
 import { useWeeklyBoard } from "@/hooks/useWeeklyBoard";
 import { useWeeklyAdminRefresh } from "@/hooks/useWeeklyAdminRefresh";
 import { WeeklyView } from "@/components/weekly/WeeklyView";
@@ -26,21 +26,21 @@ function App() {
 
   return (
     <div className="flex min-h-screen flex-col bg-background selection:bg-primary/30">
-      <header className="sticky top-0 z-50 w-full border-b border-border/50 bg-background/90 backdrop-blur-xl">
-        <div className="flex h-16 items-center justify-between px-4 sm:px-6">
-          <a href="/" className="flex items-center gap-2.5">
-            <BrandLogo className="h-9 w-9 shrink-0" />
-            <BrandWordmark className="font-display text-xl font-extrabold tracking-tight text-foreground" />
-          </a>
-          <a
-            href="/"
-            className="flex items-center gap-2 rounded-md px-3 py-2 text-sm font-medium text-muted-foreground transition-colors hover:bg-secondary/50 hover:text-foreground"
-          >
+      <BrandHeader variant="tool">
+        <a href="/" className="brand-identity" title="DraftIQu home">
+          <BrandIdentity
+            variant="tool"
+            wordmark="responsive"
+            badge={<BetaBadge />}
+          />
+        </a>
+        <nav className="brand-nav" aria-label="Tool navigation">
+          <a href="/" className="brand-nav__link">
             <ArrowLeft className="h-4 w-4" />
             <span className="hidden sm:inline">All tools</span>
           </a>
-        </div>
-      </header>
+        </nav>
+      </BrandHeader>
 
       <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-5 sm:px-6">
         <div className="mb-4">

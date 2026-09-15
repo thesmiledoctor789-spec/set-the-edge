@@ -33,6 +33,8 @@ import type { DecisionEvaluation } from "@/lib/decision/decisionModels";
 import type { PlayerValue } from "@/lib/values/playerValueService";
 import { computePlayerValues } from "@/lib/values/playerValueService";
 import { ArrowLeft } from "lucide-react";
+import { BrandHeader, BrandIdentity } from "@workspace/brand";
+import { BetaBadge } from "@workspace/access";
 import {
   FLOCK_FIXED_DECISION_CONFIG,
   FLOCK_FIXED_RECOMMENDATION_POLICY,
@@ -110,8 +112,17 @@ export function VideoDraftRoom({
   return (
     <div className="flex min-h-[100dvh] flex-col gap-3 overflow-auto bg-background p-2 sm:gap-4 sm:p-4 xl:h-[100dvh] xl:overflow-hidden">
       {/* TOP BAR */}
-      <header className="flex shrink-0 flex-col items-stretch gap-3 rounded-xl border border-border/50 bg-background/50 p-3 shadow-sm glass-panel sm:p-4 xl:flex-row xl:items-center xl:justify-between xl:gap-5">
+      <BrandHeader
+        variant="compact"
+        className="static shrink-0 rounded-xl border border-border/50 bg-background/50 shadow-sm glass-panel"
+        innerClassName="flex-col items-stretch gap-3 p-3 sm:p-4 xl:flex-row xl:items-center xl:justify-between xl:gap-5"
+      >
         <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:gap-5 2xl:gap-8">
+          <BrandIdentity
+            variant="compact"
+            wordmark="responsive"
+            badge={<BetaBadge />}
+          />
           <Button variant="ghost" size="sm" onClick={onExit} data-testid="video-exit-fixed">
             <ArrowLeft className="mr-2 h-4 w-4" /> Video
           </Button>
@@ -163,7 +174,7 @@ export function VideoDraftRoom({
             </AlertDialogContent>
           </AlertDialog>
         </div>
-      </header>
+      </BrandHeader>
 
       {/* MAIN SPLIT */}
       <div className="flex min-h-0 flex-col gap-4 xl:flex-1 xl:flex-row">

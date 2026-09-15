@@ -1,19 +1,11 @@
 import { SignIn, SignUp } from "@clerk/react";
+import { createClerkAppearance } from "@workspace/brand";
 
-const appearance = {
+const appearance = createClerkAppearance({
   elements: {
-    cardBox: "w-[440px] max-w-full rounded-2xl border border-border/60 bg-[#161719] overflow-hidden",
-    card: "!border-0 !bg-transparent !shadow-none",
-    footer: "!border-0 !bg-transparent",
-    headerTitle: "text-[#f5f5f5] font-bold",
-    headerSubtitle: "text-[#8a8c96]",
-    formFieldLabel: "text-[#f5f5f5]",
-    formFieldInput: "bg-[#252729] border-[#333538] text-[#f5f5f5]",
-    formButtonPrimary: "bg-[#FFC21A] text-[#10111a] hover:bg-[#FFB800] font-bold",
-    footerActionLink: "text-[#FFC21A]",
-    footerActionText: "text-[#8a8c96]",
+    cardBox: "brand-clerk-card-box w-[440px] max-w-full",
   },
-};
+});
 
 export function SignInPage() {
   return (

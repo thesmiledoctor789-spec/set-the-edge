@@ -1,0 +1,624 @@
+I want to execute Phase 2 of the DraftIQu rebuild:
+
+# GLOBAL DRAFTIQU BRANDING + SHARED UI FOUNDATION
+
+You have already audited the codebase and identified that DraftIQu has an existing shared branding package at:
+
+@workspace/brand
+
+The goal of this prompt is to make the entire production DraftIQu application consistently use that brand foundation.
+
+IMPORTANT:
+- DO NOT implement the League Hub yet.
+- DO NOT add league functionality.
+- DO NOT add FantasyCalc integration.
+- DO NOT change the database schema.
+- DO NOT change player/league data architecture.
+- DO NOT modify the behavior or business logic of existing tools.
+- DO NOT remove existing routes.
+- DO NOT rewrite existing tools unnecessarily.
+- DO NOT change authentication architecture.
+- DO NOT change Stripe/billing functionality.
+- DO NOT publish/deploy as part of this prompt.
+- Preserve all existing functionality.
+- This is a branding/shared UI foundation pass only.
+
+The objective is:
+
+ONE DRAFTIQU BRAND
+ONE VISUAL LANGUAGE
+MULTIPLE APPROPRIATE HEADER VARIANTS
+
+Do NOT force every page to have an identical header. Marketing, application, draft-board, and compact/popout contexts can have different dimensions. They must nevertheless clearly belong to the same DraftIQu design system.
+
+==================================================
+1. ESTABLISH @workspace/brand AS THE SINGLE SOURCE OF TRUTH
+==================================================
+
+Inspect the existing @workspace/brand package before making changes.
+
+Use the existing canonical values wherever possible.
+
+The existing brand foundation includes:
+
+- DraftIQu logo
+- DI icon
+- DraftIQu wordmark
+- Inter body typography
+- Outfit display/headline typography
+- DraftIQu black/dark surfaces
+- DraftIQu yellow accent
+- Semantic colors
+- Existing theme tokens
+
+Do not create a competing branding system.
+
+If a necessary token/component is missing, add it to the existing brand package rather than hardcoding it inside an individual application.
+
+==================================================
+2. STANDARDIZE BRAND COLORS
+==================================================
+
+Use the existing DraftIQu brand tokens as the source of truth.
+
+The current canonical values identified during the audit are approximately:
+
+Background:
+hsl(220 6% 7%)
+
+Foreground:
+hsl(0 0% 96%)
+
+Card:
+hsl(220 6% 10%)
+
+Border/input:
+hsl(220 6% 17%)
+
+Secondary/muted surface:
+hsl(220 6% 14%)
+
+Muted text:
+hsl(220 6% 58%)
+
+Primary DraftIQu yellow:
+hsl(45 100% 55%)
+approximately #FFC21A
+
+Base radius:
+0.75rem
+
+DO NOT blindly replace colors if an existing semantic token already represents the correct value.
+
+Instead, make sure production components consume the shared semantic tokens.
+
+Remove unnecessary hardcoded brand colors from application-local headers/components where they duplicate the shared system.
+
+==================================================
+3. STANDARDIZE TYPOGRAPHY
+==================================================
+
+DraftIQu should consistently use:
+
+BODY:
+Inter
+
+HEADINGS / DISPLAY:
+Outfit
+
+Preserve appropriate font-weight variation.
+
+Use Outfit for major marketing/display headings and Inter for body/interface/data text.
+
+Audit the five production React applications and remove local font definitions that conflict with the shared brand system.
+
+Do not alter typography inside specialized data visualizations unless necessary.
+
+The objective is for the entire product to immediately feel like the same website.
+
+==================================================
+4. CREATE A SHARED DRAFTIQU HEADER SYSTEM
+==================================================
+
+The audit identified duplicated headers across:
+
+- Main Menu
+- Best Ball
+- Redraft
+- Record Predictor
+- Vegas Value
+- Redraft profile
+- Draft board/popout
+- Labs/admin pages
+
+Do not force all of these into one identical header.
+
+Instead, create a shared header implementation with intentional variants.
+
+At minimum support:
+
+A. MARKETING HEADER
+
+For:
+- Main homepage
+- Public marketing pages
+
+Characteristics:
+- Standard desktop header
+- DraftIQu logo + wordmark
+- Appropriate Beta badge placement
+- Global navigation
+- Account/auth controls where applicable
+
+B. TOOL HEADER
+
+For:
+- Best Ball
+- Vegas Value
+- Record Predictor
+- Other standalone tools
+
+Characteristics:
+- Same canonical logo
+- Same typography
+- Same colors
+- Consistent height and spacing
+- Tool-specific navigation where necessary
+
+C. APPLICATION HEADER
+
+For:
+- Future League Hub
+- Account/application pages
+
+Design this variant so it can support:
+- DraftIQu logo
+- Global navigation
+- My Leagues
+- Tools
+- Research
+- Account
+
+Do NOT build the League Hub navigation yet.
+
+D. COMPACT HEADER
+
+For:
+- Draft board
+- Board popout
+- Specialized dense interfaces
+
+This may use a smaller logo and shorter height.
+
+The important requirement is that it uses the SAME brand assets and design tokens.
+
+==================================================
+5. STANDARDIZE THE LOGO
+==================================================
+
+Create/use ONE canonical React DraftIQu logo component from @workspace/brand.
+
+The canonical logo consists of:
+
+- DI icon
+- DraftIQu wordmark
+
+Do not recreate the logo with text or separate SVG markup inside individual applications.
+
+Where a page intentionally needs only the DI icon, use the canonical DI icon asset/component.
+
+Where a page needs the full brand, use the canonical full logo/wordmark component.
+
+Do not replace the existing logo design.
+
+==================================================
+6. STANDARDIZE LOGO SIZING BY HEADER VARIANT
+==================================================
+
+Do NOT make every logo the exact same pixel dimensions.
+
+Instead define intentional size variants.
+
+For example:
+
+- Marketing/header: approximately 36px icon
+- Standard application: approximately 32–36px
+- Compact: approximately 24–28px
+- Mobile: appropriate responsive size
+
+Use named component variants rather than arbitrary per-page CSS.
+
+The exact values should be based on the existing brand implementation and the audit.
+
+The important thing is that every size still uses the same canonical asset.
+
+==================================================
+7. BETA BADGE
+==================================================
+
+Standardize the DraftIQu Beta badge.
+
+Determine the appropriate global placement rules.
+
+The Beta badge should not appear inconsistently between applications.
+
+Use the shared access/badge infrastructure where appropriate.
+
+Do not remove the Beta badge globally unless there is a clear existing product rule indicating it should be removed.
+
+Create a consistent visual treatment and spacing.
+
+==================================================
+8. STANDARDIZE NAVIGATION
+==================================================
+
+Do not redesign the entire navigation system yet.
+
+Instead establish consistent:
+
+- Font
+- Font weight
+- Text color
+- Hover state
+- Active state
+- Spacing
+- Yellow accent behavior
+- Header height
+- Border treatment
+- Background/surface treatment
+
+The eventual DraftIQu global navigation will conceptually be:
+
+Home
+My Leagues
+Tools
+Research
+Account
+
+DO NOT implement My Leagues or League Hub functionality during this prompt.
+
+If the current navigation needs placeholder positioning for future expansion, prepare the shared component architecture without creating nonfunctional League Hub pages.
+
+==================================================
+9. FIX THE FAVICON / BROWSER BRANDING
+==================================================
+
+This is a specific requirement.
+
+The current favicon is NOT the correct DraftIQu mark.
+
+The audit confirmed that the existing favicon is a separate stylized yellow D / white IQu graphic while the canonical DraftIQu logo uses the compact DI mark.
+
+Replace the favicon system with assets derived from the canonical DraftIQu DI mark.
+
+Create a proper favicon asset set if needed.
+
+At minimum ensure:
+
+- Browser favicon
+- SVG favicon if supported
+- PNG fallback
+- Apple/touch icon if applicable
+- Web manifest icon if applicable
+
+all represent the same canonical DraftIQu brand.
+
+Do NOT use the old stylized D/IQu favicon.
+
+==================================================
+10. FIX ALL ARTIFACT-SPECIFIC FAVICON PATHS
+==================================================
+
+The audit found:
+
+- Most HTML files reference /favicon.png
+- Record Predictor references /record-predictor/favicon.png
+- SVG favicon assets also exist
+- Multiple static branding assets have separate ownership
+
+Make sure each production artifact resolves to the canonical DraftIQu favicon.
+
+Pay special attention to:
+
+- /
+- /best-ball/
+- /redraft/
+- /record-predictor/
+- /vegas-value/
+
+Do not break the existing SPA base paths.
+
+==================================================
+11. PAGE TITLE + METADATA
+==================================================
+
+Audit and standardize browser metadata.
+
+Ensure each production application has:
+
+- Appropriate page title
+- DraftIQu branding
+- Favicon
+- Open Graph metadata where appropriate
+
+Do not make every page have the exact same title.
+
+Use a consistent pattern such as:
+
+DraftIQu — [Tool/Page]
+
+where appropriate.
+
+Preserve any existing useful SEO metadata.
+
+==================================================
+12. CLERK BRANDING
+==================================================
+
+The audit identified separate hard-coded Clerk appearance colors/logo references.
+
+Update Clerk appearance configuration so that:
+
+- Logo matches canonical DraftIQu branding
+- Yellow accent matches DraftIQu
+- Dark surfaces match DraftIQu where applicable
+- Typography is as consistent as Clerk permits
+
+Do not change Clerk authentication behavior.
+
+Do not change sign-in/sign-up routing.
+
+Do not change authentication providers.
+
+==================================================
+13. STANDARDIZE COMMON UI PRIMITIVES SELECTIVELY
+==================================================
+
+The audit found duplicated buttons, cards, dialogs, dropdowns, tables, and other UI primitives across artifacts.
+
+DO NOT attempt to consolidate every shadcn/UI component into a new package during this prompt.
+
+Instead:
+
+1. Identify the most important repeated branding primitives.
+2. Standardize them where doing so is low-risk.
+3. Prioritize:
+   - Buttons
+   - Cards
+   - Inputs
+   - Tabs
+   - Badges
+   - Tables
+   - Headers
+   - Navigation
+4. Preserve specialized tool components.
+
+If a shared component already exists and is suitable, reuse it.
+
+Do not introduce unnecessary abstraction.
+
+==================================================
+14. PRESERVE SPECIALIZED HEADER VARIANTS
+==================================================
+
+The audit specifically recommends intentional header variants.
+
+Preserve the functional differences between:
+
+- Marketing header
+- Standard tool header
+- Redraft header
+- Draft profile header
+- Compact draft board header
+- Popout header
+- Admin/lab headers
+
+However, make all of them clearly part of the same DraftIQu visual system.
+
+Do not force the dense draft board to look like the marketing homepage.
+
+==================================================
+15. RESPONSIVE DESIGN
+==================================================
+
+Audit the branding/header behavior at:
+
+- Desktop
+- Tablet
+- Mobile
+
+Pay special attention to:
+
+- Logo sizing
+- Wordmark visibility
+- Navigation collapse
+- Beta badge
+- Account controls
+- Header height
+- Horizontal overflow
+
+Do not redesign mobile layouts for the individual tools unless a branding change requires it.
+
+==================================================
+16. DO NOT BREAK EXISTING APPLICATIONS
+==================================================
+
+After implementation, verify:
+
+MAIN MENU:
+- /
+- sign-in
+- sign-up
+- account
+- pricing
+- FAQ
+
+BEST BALL:
+- /best-ball/
+- /best-ball/historical
+
+REDRAFT:
+- /redraft/
+- /redraft/profile
+- /redraft/board
+- /redraft/lab
+- /redraft/lab/validation
+- /redraft/forecast
+- /redraft/decisions
+
+RECORD PREDICTOR:
+- /record-predictor/
+- /record-predictor/playoffs
+- /record-predictor/vegas
+- /record-predictor/tiers
+
+VEGAS:
+- /vegas-value/
+
+Ensure navigation and base paths remain functional.
+
+==================================================
+17. DO NOT TOUCH THESE SYSTEMS
+==================================================
+
+Do not modify:
+
+- Database schemas
+- Database data
+- League architecture
+- Player architecture
+- FantasyCalc integration
+- Sleeper integration
+- Existing draft engines
+- Draft recommendation logic
+- Best Ball analytics
+- Vegas data contracts
+- Season Record Predictor calculations
+- Stripe
+- Billing
+- Clerk authentication behavior
+- Existing API contracts unless absolutely required for branding
+- Production deployment configuration
+
+==================================================
+18. VISUAL QUALITY TARGET
+==================================================
+
+The target is NOT:
+
+"Every page looks identical."
+
+The target is:
+
+"Every page unmistakably looks like DraftIQu."
+
+DraftIQu should feel like one coherent product even though it contains multiple applications.
+
+Use the existing:
+
+- Black/dark background
+- DraftIQu yellow
+- Inter
+- Outfit
+- DI mark
+- DraftIQu wordmark
+
+The visual language should be:
+
+- Clean
+- Data-oriented
+- Modern
+- Restrained
+- High information density where appropriate
+- Minimal unnecessary decoration
+
+Do not introduce Flock-style rainbow-colored UI.
+
+Do not introduce a light-theme redesign.
+
+Do not copy FantasyCalc's exact visual design.
+
+==================================================
+19. IMPLEMENTATION REQUIREMENT
+==================================================
+
+Before changing anything:
+
+1. Inspect @workspace/brand.
+2. Inspect all current header implementations.
+3. Identify which components can be shared safely.
+4. Identify all favicon/static asset references.
+5. Identify Clerk branding configuration.
+
+Then implement the smallest safe architecture that accomplishes the goal.
+
+Prefer extending existing shared packages/components rather than creating duplicate systems.
+
+==================================================
+20. VERIFICATION
+==================================================
+
+After implementation:
+
+Run the existing typecheck/build/test processes.
+
+Verify all five production React applications still build.
+
+Check for:
+
+- Broken imports
+- Broken asset paths
+- Broken base paths
+- Broken navigation
+- Broken authentication pages
+- Broken responsive headers
+- Missing favicons
+- Incorrect fonts
+- Hardcoded conflicting brand colors
+- Console errors
+
+Verify that no existing tool functionality was removed.
+
+==================================================
+21. FINAL REPORT
+==================================================
+
+When finished, report:
+
+### Files Changed
+
+List every changed file and why.
+
+### Shared Brand Changes
+
+Explain changes made to @workspace/brand.
+
+### Header Changes
+
+Explain the header variants and which applications use each.
+
+### Favicon Changes
+
+Explain exactly which assets were replaced and how each production path resolves the favicon.
+
+### Clerk Changes
+
+Explain branding changes without changing authentication behavior.
+
+### Existing Tool Changes
+
+List which tools were touched and confirm that their functionality was preserved.
+
+### Tests
+
+List the build/typecheck/tests you ran and whether they passed.
+
+### Remaining Branding Inconsistencies
+
+If anything could not safely be standardized, identify it.
+
+### Recommendation For Prompt 3
+
+Briefly explain what should be done next for the persistent My Leagues / League architecture based on the audited codebase.
+
+DO NOT implement Prompt 3 during this task.

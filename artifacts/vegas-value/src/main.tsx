@@ -3,6 +3,7 @@ import { createRoot } from "react-dom/client";
 import { ClerkProvider, useUser } from "@clerk/react";
 import { publishableKeyFromHost } from "@clerk/react/internal";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { createClerkAppearance } from "@workspace/brand";
 import {
   AnalyticsEvents,
   identify,
@@ -21,6 +22,15 @@ const clerkPubKey = publishableKeyFromHost(
   import.meta.env.VITE_CLERK_PUBLISHABLE_KEY,
 );
 const clerkProxyUrl = import.meta.env.VITE_CLERK_PROXY_URL;
+const basePath = import.meta.env.BASE_URL.replace(/\/$/, "");
+
+const clerkAppearance = createClerkAppearance({
+  options: {
+    logoPlacement: "inside" as const,
+    logoLinkUrl: basePath || "/",
+    logoImageUrl: `${window.location.origin}${basePath}/logo.svg`,
+  },
+});
 
 const queryClient = new QueryClient();
 
@@ -66,6 +76,7 @@ createRoot(document.getElementById("root")!).render(
   <ClerkProvider
     publishableKey={clerkPubKey!}
     proxyUrl={clerkProxyUrl}
+    appearance={clerkAppearance}
     signInUrl="/sign-in"
     signUpUrl="/sign-up"
   >

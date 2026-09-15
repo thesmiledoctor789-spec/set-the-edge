@@ -23,7 +23,8 @@ import {
   Star,
   TrendingDown,
 } from "lucide-react";
-import { BrandLogo, BrandWordmark } from "@workspace/brand";
+import { BrandHeader, BrandIdentity } from "@workspace/brand";
+import { BetaBadge } from "@workspace/access";
 import { defaultLeague } from "@/lib/league";
 import {
   buildPlayerPool,
@@ -197,22 +198,28 @@ export default function DraftProfilePage() {
 
   return (
     <div className="min-h-screen bg-background selection:bg-primary/30 pb-20">
-      <header className="sticky top-0 z-50 w-full border-b border-border/50 bg-background/90 backdrop-blur-xl">
-        <div className="flex h-14 items-center justify-between px-4 sm:px-6 max-w-5xl mx-auto">
-          <a href={import.meta.env.BASE_URL} className="flex items-center gap-2.5">
-            <BrandLogo className="h-6 w-6 sm:h-7 sm:w-7 shrink-0" />
-            <BrandWordmark className="font-display font-extrabold text-base sm:text-lg tracking-tight text-foreground" />
-          </a>
+      <BrandHeader
+        variant="application"
+        innerClassName="mx-auto max-w-5xl"
+      >
+        <a href={import.meta.env.BASE_URL} className="min-w-0">
+          <BrandIdentity
+            variant="application"
+            wordmark="responsive"
+            badge={<BetaBadge />}
+          />
+        </a>
+        <nav className="brand-nav justify-end" aria-label="Profile navigation">
           <a
             href={import.meta.env.BASE_URL}
-            className="flex items-center gap-1.5 sm:gap-2 rounded-md px-2 sm:px-3 py-2 text-xs sm:text-sm font-medium text-muted-foreground transition-colors hover:bg-secondary/50 hover:text-foreground"
+            className="brand-nav__link"
           >
             <ArrowLeft className="h-4 w-4 shrink-0" />
             <span className="hidden sm:inline">Back to Draft Assistant</span>
             <span className="sm:hidden">Back</span>
           </a>
-        </div>
-      </header>
+        </nav>
+      </BrandHeader>
 
       <main className="max-w-5xl mx-auto px-3 sm:px-4 py-6 sm:py-8 space-y-4 sm:space-y-6">
         <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3">

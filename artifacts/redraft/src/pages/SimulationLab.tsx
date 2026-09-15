@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import { FlaskConical, Download, Loader2 } from "lucide-react";
-import { BrandLogo, BrandWordmark } from "@workspace/brand";
+import { BrandHeader, BrandIdentity } from "@workspace/brand";
+import { BetaBadge } from "@workspace/access";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -156,19 +157,18 @@ export default function SimulationLab() {
 
   return (
     <div className="min-h-screen bg-background">
-      <header className="border-b">
-        <div className="mx-auto flex max-w-7xl items-center gap-3 px-4 py-3">
-          <BrandLogo className="h-8 w-8" />
-          <BrandWordmark className="h-5" />
-          <div className="ml-2 flex items-center gap-2 text-muted-foreground">
+      <BrandHeader variant="tool" innerClassName="mx-auto max-w-7xl">
+        <div className="flex min-w-0 flex-wrap items-center gap-3">
+          <BrandIdentity variant="tool" wordmark="responsive" badge={<BetaBadge />} />
+          <div className="flex min-w-0 flex-wrap items-center gap-2 text-muted-foreground">
             <FlaskConical className="h-4 w-4" />
-            <span className="text-sm font-semibold">
+            <span className="truncate text-sm font-semibold">
               Simulation Validation Lab
             </span>
             <Badge variant="outline">Developer Tool</Badge>
           </div>
         </div>
-      </header>
+      </BrandHeader>
 
       <main className="mx-auto max-w-7xl space-y-6 px-4 py-6">
         <Card>

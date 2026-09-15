@@ -3,6 +3,7 @@ import { ClerkProvider } from "@clerk/react";
 import { publishableKeyFromHost } from "@clerk/react/internal";
 import { shadcn } from "@clerk/themes";
 import { Switch, Route } from "wouter";
+import { createClerkAppearance } from "@workspace/brand";
 
 import { Layout } from "./components/Layout";
 import { Home } from "./pages/Home";
@@ -22,23 +23,16 @@ const clerkPubKey = publishableKeyFromHost(
 );
 
 const clerkProxyUrl = import.meta.env.VITE_CLERK_PROXY_URL;
+const basePath = import.meta.env.BASE_URL.replace(/\/$/, "");
 
-const clerkAppearance = {
+const clerkAppearance = createClerkAppearance({
   theme: shadcn,
-  cssLayerName: "clerk",
-  variables: {
-    colorPrimary: "#FFC21A",
-    colorForeground: "#f5f5f5",
-    colorMutedForeground: "#8a8c96",
-    colorDanger: "#ef4444",
-    colorBackground: "#10111a",
-    colorInput: "#252729",
-    colorInputForeground: "#f5f5f5",
-    colorNeutral: "#252729",
-    fontFamily: "'Inter', sans-serif",
-    borderRadius: "0.75rem",
+  options: {
+    logoPlacement: "inside" as const,
+    logoLinkUrl: basePath || "/",
+    logoImageUrl: `${window.location.origin}${basePath}/logo.svg`,
   },
-};
+});
 
 function NotFound() {
   return (
