@@ -26,3 +26,4 @@ export * from "./appTables";
 export * from "./userDraftProfiles";
 export * from "./leagueFoundation";
 export * from "./playerIdentity";
+export * from "./marketValues";

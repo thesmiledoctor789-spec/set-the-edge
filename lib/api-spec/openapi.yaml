@@ -235,11 +235,10 @@ paths:
       summary: Calculate authenticated league power rankings
       description: >-
         Calculates deterministic league-relative power rankings from the
-        persisted League Overview projection. This endpoint never accepts
+        persisted League Overview projection and the compatible persisted
+        FantasyCalc market-value snapshot. This endpoint never accepts
         browser-supplied user ids or player market values and never calls a
-        provider. Market values are a future server-side dependency, so the
-        current response explicitly reports NOT_READY/PARTIAL readiness while
-        exposing all available non-market components.
+        provider.
       security:
         - clerkSession: []
       parameters:
@@ -257,6 +256,66 @@ paths:
           $ref: "#/components/responses/Forbidden"
         "404":
           $ref: "#/components/responses/NotFound"
+
+  /leagues/{leagueId}/market-values:
+    get:
+      operationId: getLeagueMarketValues
+      tags: [leagues]
+      summary: Get compatible persisted FantasyCalc market-value metadata
+      description: Read-only. Does not call FantasyCalc or any other provider.
+      security:
+        - clerkSession: []
+      parameters:
+        - $ref: "#/components/parameters/LeagueId"
+      responses:
+        "200":
+          description: Persisted market-value status, coverage, and freshness
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MarketValueMetadata"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+
+  /leagues/{leagueId}/market-values/sync:
+    post:
+      operationId: syncLeagueMarketValues
+      tags: [leagues]
+      summary: Explicitly refresh compatible FantasyCalc market values
+      description: Uses only persisted league settings. The request body must be an empty object and provider values are never accepted from the browser.
+      security:
+        - clerkSession: []
+      parameters:
+        - $ref: "#/components/parameters/LeagueId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/MarketValueSyncInput"
+      responses:
+        "200":
+          description: Completed synchronization attempt and persisted market-value status
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MarketValueMetadata"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/BadRequest"
+        "429":
+          $ref: "#/components/responses/BadRequest"
 
   /leagues/{leagueId}/sync:
     post:
@@ -1203,11 +1262,103 @@ components:
           $ref: "#/components/schemas/PowerRankingConfiguration"
         cohortCompleteness:
           $ref: "#/components/schemas/PowerRankingCohortCompleteness"
+        marketValues:
+          $ref: "#/components/schemas/MarketValueMetadata"
         rankings:
           type: array
           items:
             $ref: "#/components/schemas/PowerRankingTeam"
-      required: [version, calculationVersion, status, reasons, freshness, configuration, cohortCompleteness, rankings]
+      required: [version, calculationVersion, status, reasons, freshness, configuration, cohortCompleteness, marketValues, rankings]
+
+    MarketValueSyncInput:
+      type: object
+      additionalProperties: false
+      description: Empty object; settings, season, identities, and values are server-derived.
+
+    MarketValueContext:
+      type: object
+      properties:
+        season: { type: integer }
+        isDynasty: { type: boolean }
+        numQbs: { type: string, enum: ["1", "2"] }
+        numTeams: { type: string, enum: ["8", "10", "12", "14"] }
+        ppr: { type: string, enum: ["0", "0.5", "1"] }
+        tep: { type: string, enum: [none, "te+", "te++"] }
+        contextKey: { type: string }
+        version: { type: string }
+      required: [season, isDynasty, numQbs, numTeams, ppr, tep, contextKey, version]
+
+    MarketValueCoverage:
+      type: object
+      properties:
+        activeRosterPlayers: { type: integer }
+        activeCanonicalPlayers: { type: integer }
+        valuedActiveCanonicalPlayers: { type: integer }
+        missingActiveCanonicalPlayers: { type: integer }
+        unresolvedActivePlayers: { type: integer }
+        ambiguousActivePlayers: { type: integer }
+        excludedInactivePlayers: { type: integer }
+        excludedPickRows: { type: integer }
+        missingCanonicalPlayerIds:
+          type: array
+          items: { type: string }
+        unresolvedActiveProviderPlayerIds:
+          type: array
+          items: { type: string }
+        ambiguousActiveProviderPlayerIds:
+          type: array
+          items: { type: string }
+      required: [activeRosterPlayers, activeCanonicalPlayers, valuedActiveCanonicalPlayers, missingActiveCanonicalPlayers, unresolvedActivePlayers, ambiguousActivePlayers, excludedInactivePlayers, excludedPickRows, missingCanonicalPlayerIds, unresolvedActiveProviderPlayerIds, ambiguousActiveProviderPlayerIds]
+
+    MarketValueAttempt:
+      type: object
+      properties:
+        id: { type: string }
+        status: { type: string, enum: [RUNNING, SUCCESS, PARTIAL, FAILED] }
+        startedAt: { type: string, format: date-time }
+        completedAt: { type: ["string", "null"], format: date-time }
+        recordsFetched: { type: ["integer", "null"] }
+        recordsAccepted: { type: ["integer", "null"] }
+        counts:
+          type: object
+          additionalProperties: { type: number }
+        warnings:
+          type: array
+          items: { type: string }
+        error: { type: ["string", "null"] }
+        retryAfterSeconds: { type: ["integer", "null"] }
+      required: [id, status, startedAt, completedAt, recordsFetched, recordsAccepted, counts, warnings, error, retryAfterSeconds]
+
+    MarketValueMetadata:
+      type: object
+      properties:
+        provider: { type: string, enum: [fantasycalc] }
+        context:
+          allOf:
+            - $ref: "#/components/schemas/MarketValueContext"
+          nullable: true
+        snapshotId: { type: ["string", "null"] }
+        snapshotVersion: { type: ["string", "null"] }
+        retrievedAt: { type: ["string", "null"], format: date-time }
+        lastObservedAt: { type: ["string", "null"], format: date-time }
+        lastSuccessfulRetrieval: { type: ["string", "null"], format: date-time }
+        latestAttempt:
+          allOf:
+            - $ref: "#/components/schemas/MarketValueAttempt"
+          nullable: true
+        latestFailure:
+          allOf:
+            - $ref: "#/components/schemas/MarketValueAttempt"
+          nullable: true
+        status: { type: string, enum: [AVAILABLE, STALE, UNAVAILABLE, UNSUPPORTED] }
+        isStale: { type: boolean }
+        staleReason: { type: ["string", "null"] }
+        coverage:
+          $ref: "#/components/schemas/MarketValueCoverage"
+        warnings:
+          type: array
+          items: { type: string }
+      required: [provider, context, snapshotId, snapshotVersion, retrievedAt, lastObservedAt, lastSuccessfulRetrieval, latestAttempt, latestFailure, status, isStale, staleReason, coverage, warnings]
 
     TeamSelectionRequest:
       type: object

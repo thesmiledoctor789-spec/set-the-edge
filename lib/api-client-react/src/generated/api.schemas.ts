@@ -500,6 +500,137 @@ export const PowerRankingsResponseCalculationVersion = {
   "10": "1.0",
 } as const;
 
+export type MarketValueMetadataProvider =
+  (typeof MarketValueMetadataProvider)[keyof typeof MarketValueMetadataProvider];
+
+export const MarketValueMetadataProvider = {
+  fantasycalc: "fantasycalc",
+} as const;
+
+export type MarketValueContextNumQbs =
+  (typeof MarketValueContextNumQbs)[keyof typeof MarketValueContextNumQbs];
+
+export const MarketValueContextNumQbs = {
+  NUMBER_1: "1",
+  NUMBER_2: "2",
+} as const;
+
+export type MarketValueContextNumTeams =
+  (typeof MarketValueContextNumTeams)[keyof typeof MarketValueContextNumTeams];
+
+export const MarketValueContextNumTeams = {
+  NUMBER_8: "8",
+  NUMBER_10: "10",
+  NUMBER_12: "12",
+  NUMBER_14: "14",
+} as const;
+
+export type MarketValueContextPpr =
+  (typeof MarketValueContextPpr)[keyof typeof MarketValueContextPpr];
+
+export const MarketValueContextPpr = {
+  NUMBER_0: "0",
+  "05": "0.5",
+  NUMBER_1: "1",
+} as const;
+
+export type MarketValueContextTep =
+  (typeof MarketValueContextTep)[keyof typeof MarketValueContextTep];
+
+export const MarketValueContextTep = {
+  none: "none",
+  "te+": "te+",
+  "te++": "te++",
+} as const;
+
+export interface MarketValueContext {
+  season: number;
+  isDynasty: boolean;
+  numQbs: MarketValueContextNumQbs;
+  numTeams: MarketValueContextNumTeams;
+  ppr: MarketValueContextPpr;
+  tep: MarketValueContextTep;
+  contextKey: string;
+  version: string;
+}
+
+export type MarketValueAttemptStatus =
+  (typeof MarketValueAttemptStatus)[keyof typeof MarketValueAttemptStatus];
+
+export const MarketValueAttemptStatus = {
+  RUNNING: "RUNNING",
+  SUCCESS: "SUCCESS",
+  PARTIAL: "PARTIAL",
+  FAILED: "FAILED",
+} as const;
+
+export type MarketValueAttemptCounts = { [key: string]: number };
+
+export interface MarketValueAttempt {
+  id: string;
+  status: MarketValueAttemptStatus;
+  startedAt: string;
+  /** @nullable */
+  completedAt: string | null;
+  /** @nullable */
+  recordsFetched: number | null;
+  /** @nullable */
+  recordsAccepted: number | null;
+  counts: MarketValueAttemptCounts;
+  warnings: string[];
+  /** @nullable */
+  error: string | null;
+  /** @nullable */
+  retryAfterSeconds: number | null;
+}
+
+export type MarketValueMetadataStatus =
+  (typeof MarketValueMetadataStatus)[keyof typeof MarketValueMetadataStatus];
+
+export const MarketValueMetadataStatus = {
+  AVAILABLE: "AVAILABLE",
+  STALE: "STALE",
+  UNAVAILABLE: "UNAVAILABLE",
+  UNSUPPORTED: "UNSUPPORTED",
+} as const;
+
+export interface MarketValueCoverage {
+  activeRosterPlayers: number;
+  activeCanonicalPlayers: number;
+  valuedActiveCanonicalPlayers: number;
+  missingActiveCanonicalPlayers: number;
+  unresolvedActivePlayers: number;
+  ambiguousActivePlayers: number;
+  excludedInactivePlayers: number;
+  excludedPickRows: number;
+  missingCanonicalPlayerIds: string[];
+  unresolvedActiveProviderPlayerIds: string[];
+  ambiguousActiveProviderPlayerIds: string[];
+}
+
+export interface MarketValueMetadata {
+  provider: MarketValueMetadataProvider;
+  context: MarketValueContext | null;
+  /** @nullable */
+  snapshotId: string | null;
+  /** @nullable */
+  snapshotVersion: string | null;
+  /** @nullable */
+  retrievedAt: string | null;
+  /** @nullable */
+  lastObservedAt: string | null;
+  /** @nullable */
+  lastSuccessfulRetrieval: string | null;
+  latestAttempt: MarketValueAttempt | null;
+  latestFailure: MarketValueAttempt | null;
+  status: MarketValueMetadataStatus;
+  isStale: boolean;
+  /** @nullable */
+  staleReason: string | null;
+  coverage: MarketValueCoverage;
+  warnings: string[];
+}
+
 export interface PowerRankingsResponse {
   version: PowerRankingsResponseVersion;
   calculationVersion: PowerRankingsResponseCalculationVersion;
@@ -508,7 +639,15 @@ export interface PowerRankingsResponse {
   freshness: PowerRankingFreshness;
   configuration: PowerRankingConfiguration;
   cohortCompleteness: PowerRankingCohortCompleteness;
+  marketValues: MarketValueMetadata;
   rankings: PowerRankingTeam[];
+}
+
+/**
+ * Empty object; settings, season, identities, and values are server-derived.
+ */
+export interface MarketValueSyncInput {
+  [key: string]: unknown;
 }
 
 export interface TeamSelectionRequest {

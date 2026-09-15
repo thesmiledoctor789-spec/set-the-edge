@@ -5,6 +5,7 @@
  * DraftIQu API
  * OpenAPI spec version: 0.2.0
  */
+import type { MarketValueMetadata } from "./marketValueMetadata";
 import type { PowerRankingCohortCompleteness } from "./powerRankingCohortCompleteness";
 import type { PowerRankingConfiguration } from "./powerRankingConfiguration";
 import type { PowerRankingFreshness } from "./powerRankingFreshness";
@@ -21,5 +22,6 @@ export interface PowerRankingsResponse {
   freshness: PowerRankingFreshness;
   configuration: PowerRankingConfiguration;
   cohortCompleteness: PowerRankingCohortCompleteness;
+  marketValues: MarketValueMetadata;
   rankings: PowerRankingTeam[];
 }

@@ -36,6 +36,8 @@ import type {
   LeagueSettings,
   LeagueSyncResponse,
   LeagueTeamsResponse,
+  MarketValueMetadata,
+  MarketValueSyncInput,
   NotFoundResponse,
   PositionOptionsResponse,
   PowerRankingsResponse,
@@ -924,7 +926,7 @@ export function useGetLeagueOverview<
 }
 
 /**
- * Calculates deterministic league-relative power rankings from the persisted League Overview projection. This endpoint never accepts browser-supplied user ids or player market values and never calls a provider. Market values are a future server-side dependency, so the current response explicitly reports NOT_READY/PARTIAL readiness while exposing all available non-market components.
+ * Calculates deterministic league-relative power rankings from the persisted League Overview projection and the compatible persisted FantasyCalc market-value snapshot. This endpoint never accepts browser-supplied user ids or player market values and never calls a provider.
  * @summary Calculate authenticated league power rankings
  */
 export const getGetPowerRankingsUrl = (leagueId: string) => {
@@ -1017,6 +1019,211 @@ export function useGetPowerRankings<
 
   return { ...query, queryKey: queryOptions.queryKey };
 }
+
+/**
+ * Read-only. Does not call FantasyCalc or any other provider.
+ * @summary Get compatible persisted FantasyCalc market-value metadata
+ */
+export const getGetLeagueMarketValuesUrl = (leagueId: string) => {
+  return `/api/leagues/${leagueId}/market-values`;
+};
+
+export const getLeagueMarketValues = async (
+  leagueId: string,
+  options?: RequestInit,
+): Promise<MarketValueMetadata> => {
+  return customFetch<MarketValueMetadata>(
+    getGetLeagueMarketValuesUrl(leagueId),
+    {
+      ...options,
+      method: "GET",
+    },
+  );
+};
+
+export const getGetLeagueMarketValuesQueryKey = (leagueId: string) => {
+  return [`/api/leagues/${leagueId}/market-values`] as const;
+};
+
+export const getGetLeagueMarketValuesQueryOptions = <
+  TData = Awaited<ReturnType<typeof getLeagueMarketValues>>,
+  TError = ErrorType<
+    UnauthorizedResponse | ForbiddenResponse | NotFoundResponse
+  >,
+>(
+  leagueId: string,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof getLeagueMarketValues>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey =
+    queryOptions?.queryKey ?? getGetLeagueMarketValuesQueryKey(leagueId);
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof getLeagueMarketValues>>
+  > = ({ signal }) =>
+    getLeagueMarketValues(leagueId, { signal, ...requestOptions });
+
+  return {
+    queryKey,
+    queryFn,
+    enabled: !!leagueId,
+    ...queryOptions,
+  } as UseQueryOptions<
+    Awaited<ReturnType<typeof getLeagueMarketValues>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type GetLeagueMarketValuesQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getLeagueMarketValues>>
+>;
+export type GetLeagueMarketValuesQueryError = ErrorType<
+  UnauthorizedResponse | ForbiddenResponse | NotFoundResponse
+>;
+
+/**
+ * @summary Get compatible persisted FantasyCalc market-value metadata
+ */
+
+export function useGetLeagueMarketValues<
+  TData = Awaited<ReturnType<typeof getLeagueMarketValues>>,
+  TError = ErrorType<
+    UnauthorizedResponse | ForbiddenResponse | NotFoundResponse
+  >,
+>(
+  leagueId: string,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof getLeagueMarketValues>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getGetLeagueMarketValuesQueryOptions(leagueId, options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+/**
+ * Uses only persisted league settings. The request body must be an empty object and provider values are never accepted from the browser.
+ * @summary Explicitly refresh compatible FantasyCalc market values
+ */
+export const getSyncLeagueMarketValuesUrl = (leagueId: string) => {
+  return `/api/leagues/${leagueId}/market-values/sync`;
+};
+
+export const syncLeagueMarketValues = async (
+  leagueId: string,
+  marketValueSyncInput: MarketValueSyncInput,
+  options?: RequestInit,
+): Promise<MarketValueMetadata> => {
+  return customFetch<MarketValueMetadata>(
+    getSyncLeagueMarketValuesUrl(leagueId),
+    {
+      ...options,
+      method: "POST",
+      headers: { "Content-Type": "application/json", ...options?.headers },
+      body: JSON.stringify(marketValueSyncInput),
+    },
+  );
+};
+
+export const getSyncLeagueMarketValuesMutationOptions = <
+  TError = ErrorType<
+    | BadRequestResponse
+    | UnauthorizedResponse
+    | ForbiddenResponse
+    | NotFoundResponse
+  >,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof syncLeagueMarketValues>>,
+    TError,
+    { leagueId: string; data: BodyType<MarketValueSyncInput> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof syncLeagueMarketValues>>,
+  TError,
+  { leagueId: string; data: BodyType<MarketValueSyncInput> },
+  TContext
+> => {
+  const mutationKey = ["syncLeagueMarketValues"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof syncLeagueMarketValues>>,
+    { leagueId: string; data: BodyType<MarketValueSyncInput> }
+  > = (props) => {
+    const { leagueId, data } = props ?? {};
+
+    return syncLeagueMarketValues(leagueId, data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type SyncLeagueMarketValuesMutationResult = NonNullable<
+  Awaited<ReturnType<typeof syncLeagueMarketValues>>
+>;
+export type SyncLeagueMarketValuesMutationBody = BodyType<MarketValueSyncInput>;
+export type SyncLeagueMarketValuesMutationError = ErrorType<
+  | BadRequestResponse
+  | UnauthorizedResponse
+  | ForbiddenResponse
+  | NotFoundResponse
+>;
+
+/**
+ * @summary Explicitly refresh compatible FantasyCalc market values
+ */
+export const useSyncLeagueMarketValues = <
+  TError = ErrorType<
+    | BadRequestResponse
+    | UnauthorizedResponse
+    | ForbiddenResponse
+    | NotFoundResponse
+  >,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof syncLeagueMarketValues>>,
+    TError,
+    { leagueId: string; data: BodyType<MarketValueSyncInput> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof syncLeagueMarketValues>>,
+  TError,
+  { leagueId: string; data: BodyType<MarketValueSyncInput> },
+  TContext
+> => {
+  return useMutation(getSyncLeagueMarketValuesMutationOptions(options));
+};
 
 /**
  * Fetches authoritative Sleeper data and records the synchronization attempt. A failed run returns HTTP 200 with the failed run and the existing stale-data state.

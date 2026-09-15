@@ -589,7 +589,7 @@ export const GetLeagueOverviewResponse = zod.object({
 });
 
 /**
- * Calculates deterministic league-relative power rankings from the persisted League Overview projection. This endpoint never accepts browser-supplied user ids or player market values and never calls a provider. Market values are a future server-side dependency, so the current response explicitly reports NOT_READY/PARTIAL readiness while exposing all available non-market components.
+ * Calculates deterministic league-relative power rankings from the persisted League Overview projection and the compatible persisted FantasyCalc market-value snapshot. This endpoint never accepts browser-supplied user ids or player market values and never calls a provider.
  * @summary Calculate authenticated league power rankings
  */
 
@@ -640,6 +640,71 @@ export const GetPowerRankingsResponse = zod.object({
     sosDefinition: zod.string(),
   }),
   cohortCompleteness: zod.enum(["COMPLETE", "INCOMPLETE"]),
+  marketValues: zod.object({
+    provider: zod.enum(["fantasycalc"]),
+    context: zod
+      .object({
+        season: zod.number(),
+        isDynasty: zod.boolean(),
+        numQbs: zod.enum(["1", "2"]),
+        numTeams: zod.enum(["8", "10", "12", "14"]),
+        ppr: zod.enum(["0", "0.5", "1"]),
+        tep: zod.enum(["none", "te+", "te++"]),
+        contextKey: zod.string(),
+        version: zod.string(),
+      })
+      .nullable(),
+    snapshotId: zod.string().nullable(),
+    snapshotVersion: zod.string().nullable(),
+    retrievedAt: zod.date().nullable(),
+    lastObservedAt: zod.date().nullable(),
+    lastSuccessfulRetrieval: zod.date().nullable(),
+    latestAttempt: zod
+      .object({
+        id: zod.string(),
+        status: zod.enum(["RUNNING", "SUCCESS", "PARTIAL", "FAILED"]),
+        startedAt: zod.date(),
+        completedAt: zod.date().nullable(),
+        recordsFetched: zod.number().nullable(),
+        recordsAccepted: zod.number().nullable(),
+        counts: zod.record(zod.string(), zod.number()),
+        warnings: zod.array(zod.string()),
+        error: zod.string().nullable(),
+        retryAfterSeconds: zod.number().nullable(),
+      })
+      .nullable(),
+    latestFailure: zod
+      .object({
+        id: zod.string(),
+        status: zod.enum(["RUNNING", "SUCCESS", "PARTIAL", "FAILED"]),
+        startedAt: zod.date(),
+        completedAt: zod.date().nullable(),
+        recordsFetched: zod.number().nullable(),
+        recordsAccepted: zod.number().nullable(),
+        counts: zod.record(zod.string(), zod.number()),
+        warnings: zod.array(zod.string()),
+        error: zod.string().nullable(),
+        retryAfterSeconds: zod.number().nullable(),
+      })
+      .nullable(),
+    status: zod.enum(["AVAILABLE", "STALE", "UNAVAILABLE", "UNSUPPORTED"]),
+    isStale: zod.boolean(),
+    staleReason: zod.string().nullable(),
+    coverage: zod.object({
+      activeRosterPlayers: zod.number(),
+      activeCanonicalPlayers: zod.number(),
+      valuedActiveCanonicalPlayers: zod.number(),
+      missingActiveCanonicalPlayers: zod.number(),
+      unresolvedActivePlayers: zod.number(),
+      ambiguousActivePlayers: zod.number(),
+      excludedInactivePlayers: zod.number(),
+      excludedPickRows: zod.number(),
+      missingCanonicalPlayerIds: zod.array(zod.string()),
+      unresolvedActiveProviderPlayerIds: zod.array(zod.string()),
+      ambiguousActiveProviderPlayerIds: zod.array(zod.string()),
+    }),
+    warnings: zod.array(zod.string()),
+  }),
   rankings: zod.array(
     zod.object({
       rank: zod.number().nullable(),
@@ -768,6 +833,162 @@ export const GetPowerRankingsResponse = zod.object({
         .nullable(),
     }),
   ),
+});
+
+/**
+ * Read-only. Does not call FantasyCalc or any other provider.
+ * @summary Get compatible persisted FantasyCalc market-value metadata
+ */
+
+export const GetLeagueMarketValuesParams = zod.object({
+  leagueId: zod.coerce.string().min(1),
+});
+
+export const GetLeagueMarketValuesResponse = zod.object({
+  provider: zod.enum(["fantasycalc"]),
+  context: zod
+    .object({
+      season: zod.number(),
+      isDynasty: zod.boolean(),
+      numQbs: zod.enum(["1", "2"]),
+      numTeams: zod.enum(["8", "10", "12", "14"]),
+      ppr: zod.enum(["0", "0.5", "1"]),
+      tep: zod.enum(["none", "te+", "te++"]),
+      contextKey: zod.string(),
+      version: zod.string(),
+    })
+    .nullable(),
+  snapshotId: zod.string().nullable(),
+  snapshotVersion: zod.string().nullable(),
+  retrievedAt: zod.date().nullable(),
+  lastObservedAt: zod.date().nullable(),
+  lastSuccessfulRetrieval: zod.date().nullable(),
+  latestAttempt: zod
+    .object({
+      id: zod.string(),
+      status: zod.enum(["RUNNING", "SUCCESS", "PARTIAL", "FAILED"]),
+      startedAt: zod.date(),
+      completedAt: zod.date().nullable(),
+      recordsFetched: zod.number().nullable(),
+      recordsAccepted: zod.number().nullable(),
+      counts: zod.record(zod.string(), zod.number()),
+      warnings: zod.array(zod.string()),
+      error: zod.string().nullable(),
+      retryAfterSeconds: zod.number().nullable(),
+    })
+    .nullable(),
+  latestFailure: zod
+    .object({
+      id: zod.string(),
+      status: zod.enum(["RUNNING", "SUCCESS", "PARTIAL", "FAILED"]),
+      startedAt: zod.date(),
+      completedAt: zod.date().nullable(),
+      recordsFetched: zod.number().nullable(),
+      recordsAccepted: zod.number().nullable(),
+      counts: zod.record(zod.string(), zod.number()),
+      warnings: zod.array(zod.string()),
+      error: zod.string().nullable(),
+      retryAfterSeconds: zod.number().nullable(),
+    })
+    .nullable(),
+  status: zod.enum(["AVAILABLE", "STALE", "UNAVAILABLE", "UNSUPPORTED"]),
+  isStale: zod.boolean(),
+  staleReason: zod.string().nullable(),
+  coverage: zod.object({
+    activeRosterPlayers: zod.number(),
+    activeCanonicalPlayers: zod.number(),
+    valuedActiveCanonicalPlayers: zod.number(),
+    missingActiveCanonicalPlayers: zod.number(),
+    unresolvedActivePlayers: zod.number(),
+    ambiguousActivePlayers: zod.number(),
+    excludedInactivePlayers: zod.number(),
+    excludedPickRows: zod.number(),
+    missingCanonicalPlayerIds: zod.array(zod.string()),
+    unresolvedActiveProviderPlayerIds: zod.array(zod.string()),
+    ambiguousActiveProviderPlayerIds: zod.array(zod.string()),
+  }),
+  warnings: zod.array(zod.string()),
+});
+
+/**
+ * Uses only persisted league settings. The request body must be an empty object and provider values are never accepted from the browser.
+ * @summary Explicitly refresh compatible FantasyCalc market values
+ */
+
+export const SyncLeagueMarketValuesParams = zod.object({
+  leagueId: zod.coerce.string().min(1),
+});
+
+export const SyncLeagueMarketValuesBody = zod
+  .object({})
+  .describe(
+    "Empty object; settings, season, identities, and values are server-derived.",
+  );
+
+export const SyncLeagueMarketValuesResponse = zod.object({
+  provider: zod.enum(["fantasycalc"]),
+  context: zod
+    .object({
+      season: zod.number(),
+      isDynasty: zod.boolean(),
+      numQbs: zod.enum(["1", "2"]),
+      numTeams: zod.enum(["8", "10", "12", "14"]),
+      ppr: zod.enum(["0", "0.5", "1"]),
+      tep: zod.enum(["none", "te+", "te++"]),
+      contextKey: zod.string(),
+      version: zod.string(),
+    })
+    .nullable(),
+  snapshotId: zod.string().nullable(),
+  snapshotVersion: zod.string().nullable(),
+  retrievedAt: zod.date().nullable(),
+  lastObservedAt: zod.date().nullable(),
+  lastSuccessfulRetrieval: zod.date().nullable(),
+  latestAttempt: zod
+    .object({
+      id: zod.string(),
+      status: zod.enum(["RUNNING", "SUCCESS", "PARTIAL", "FAILED"]),
+      startedAt: zod.date(),
+      completedAt: zod.date().nullable(),
+      recordsFetched: zod.number().nullable(),
+      recordsAccepted: zod.number().nullable(),
+      counts: zod.record(zod.string(), zod.number()),
+      warnings: zod.array(zod.string()),
+      error: zod.string().nullable(),
+      retryAfterSeconds: zod.number().nullable(),
+    })
+    .nullable(),
+  latestFailure: zod
+    .object({
+      id: zod.string(),
+      status: zod.enum(["RUNNING", "SUCCESS", "PARTIAL", "FAILED"]),
+      startedAt: zod.date(),
+      completedAt: zod.date().nullable(),
+      recordsFetched: zod.number().nullable(),
+      recordsAccepted: zod.number().nullable(),
+      counts: zod.record(zod.string(), zod.number()),
+      warnings: zod.array(zod.string()),
+      error: zod.string().nullable(),
+      retryAfterSeconds: zod.number().nullable(),
+    })
+    .nullable(),
+  status: zod.enum(["AVAILABLE", "STALE", "UNAVAILABLE", "UNSUPPORTED"]),
+  isStale: zod.boolean(),
+  staleReason: zod.string().nullable(),
+  coverage: zod.object({
+    activeRosterPlayers: zod.number(),
+    activeCanonicalPlayers: zod.number(),
+    valuedActiveCanonicalPlayers: zod.number(),
+    missingActiveCanonicalPlayers: zod.number(),
+    unresolvedActivePlayers: zod.number(),
+    ambiguousActivePlayers: zod.number(),
+    excludedInactivePlayers: zod.number(),
+    excludedPickRows: zod.number(),
+    missingCanonicalPlayerIds: zod.array(zod.string()),
+    unresolvedActiveProviderPlayerIds: zod.array(zod.string()),
+    ambiguousActiveProviderPlayerIds: zod.array(zod.string()),
+  }),
+  warnings: zod.array(zod.string()),
 });
 
 /**

@@ -1,0 +1,721 @@
+PHASE 5C — FANTASYCALC MARKET VALUE INTEGRATION
+
+We are continuing DraftIQu development after Phase 5B.
+
+Phase 3 established:
+- Persistent My Leagues
+- Canonical player identity
+- Provider player mappings
+- Persistent leagues
+- League membership/access
+- Versioned league settings
+- Stable fantasy team identities
+- Roster snapshot foundation
+
+Phase 4 established:
+- Explicit Sleeper season synchronization
+- Authoritative Sleeper settings
+- Stable Sleeper teams using roster_id
+- Current roster snapshots
+- Starter slot data
+- Matchups
+- Standings
+- Canonical player resolution
+- Sync-run tracking
+- Stale/partial/failed synchronization
+
+Phase 5A established:
+- Consolidated league overview read layer
+- GET /api/leagues/:leagueId/overview
+- League Hub
+- Selected-team context
+- Standings
+- Matchups
+- Roster presentation
+- Persisted settings
+
+Phase 5B established:
+- Power Rankings calculation engine v1.0
+- Deterministic league-relative normalization
+- Starting lineup optimizer
+- Bench market-value calculation
+- Explicit market-value dependency
+- GET /api/leagues/:leagueId/power-rankings
+- Readiness states
+- Calculation versioning
+
+IMPORTANT:
+
+This phase is ONLY the FantasyCalc market-value integration and the adapter that supplies compatible market values to the existing Power Rankings engine.
+
+DO NOT build the Power Rankings UI in this phase.
+
+DO NOT redesign the League Hub.
+
+DO NOT implement:
+- Trade Calculator
+- Waiver Wire
+- Start/Sit
+- AI analysis
+- Yahoo/ESPN synchronization
+- Scheduled Sleeper synchronization
+- Billing
+- Production deployment
+
+==================================================
+1. FIRST — INSPECT EXISTING IMPLEMENTATION
+==================================================
+
+Before changing code, inspect:
+
+- Phase 3 canonical player tables/resolver
+- Phase 4 Sleeper player mappings
+- Phase 5B Power Rankings input contract
+- Starting lineup optimizer
+- Existing FantasyCalc-related code
+- Existing API client patterns
+- Existing database migration conventions
+- Existing caching patterns
+- Existing authentication/access control
+- Existing environment/configuration conventions
+
+IMPORTANT:
+
+The existing FantasyCalc integration mentioned in the original codebase audit was related to ADP/market data administration.
+
+Do NOT assume that existing ADP integration is equivalent to FantasyCalc trade market value.
+
+Inspect it and reuse only genuinely applicable infrastructure.
+
+Do not create a second canonical player system.
+
+==================================================
+2. PRODUCT DEFINITION
+==================================================
+
+FantasyCalc Market Value is DraftIQu's PLAYER MARKET VALUE SOURCE.
+
+It is NOT:
+
+- DraftIQu's own player valuation
+- A fantasy points projection
+- ADP
+- Expert rankings
+- A Power Score
+
+DraftIQu should display/store the FantasyCalc market value as an external market-value input.
+
+The conceptual pipeline is:
+
+FantasyCalc
+↓
+FantasyCalc player identity
+↓
+DraftIQu canonical player
+↓
+league/settings-compatible market value
+↓
+Starting Lineup Optimizer
+↓
+Power Rankings
+
+Do not alter the Power Rankings methodology in this phase.
+
+==================================================
+3. USE OFFICIAL FANTASYCALC API DOCUMENTATION
+==================================================
+
+Use FantasyCalc's official API documentation as the source of truth for:
+
+- Endpoints
+- Request parameters
+- League settings
+- Player identifiers
+- Value format
+- Supported scoring formats
+- Authentication requirements
+- Rate limits
+- Terms/usage restrictions
+
+Do not scrape FantasyCalc web pages if an API endpoint exists.
+
+Do not guess undocumented endpoints.
+
+Do not hardcode API URLs without verifying them against the official documentation.
+
+If API credentials or configuration are required and are not already available:
+
+- Add the configuration interface/env variable expected by the architecture.
+- Do NOT invent credentials.
+- Do NOT attempt to bypass authentication.
+- Do NOT publish secrets.
+
+If the required FantasyCalc API access cannot be safely implemented with the currently available configuration, stop at the integration boundary and report exactly what is missing.
+
+==================================================
+4. LEAGUE SETTINGS COMPATIBILITY
+==================================================
+
+FantasyCalc market values must correspond to the league's settings.
+
+Use the persisted DraftIQu league settings.
+
+At minimum account for:
+
+- League size
+- PPR
+- Superflex
+- TE Premium
+
+Also preserve other FantasyCalc-supported league configuration where applicable.
+
+Do not silently use a generic/default FantasyCalc value for a league whose settings require a different market-value context.
+
+The market-value request should be deterministic from:
+
+- League settings
+- Season
+- Relevant FantasyCalc configuration
+
+==================================================
+5. MARKET VALUE DATA MODEL
+==================================================
+
+Inspect the existing schema before adding anything.
+
+If no suitable persistent market-value structure exists, add a narrowly scoped schema.
+
+The system needs to support:
+
+- Canonical player
+- FantasyCalc player identifier
+- League/settings context
+- Market value
+- Source
+- Retrieved timestamp
+- Relevant season/configuration
+- Snapshot identity/version
+
+The architecture must support historical values.
+
+For example, future DraftIQu features should eventually be able to answer:
+
+"What was this player's FantasyCalc market value when this Power Ranking was generated?"
+
+Do not overwrite historical values without preserving the previous snapshot.
+
+Do not store only one mutable global value if the FantasyCalc value is settings-dependent.
+
+==================================================
+6. HISTORICAL SNAPSHOTS
+==================================================
+
+Store market-value snapshots in a way that allows future trend analysis.
+
+At minimum distinguish:
+
+- Player
+- FantasyCalc value
+- Settings context
+- Retrieval time
+- Source/version information where available
+
+Repeated retrieval of unchanged values should be idempotent.
+
+Do not create duplicate snapshots unnecessarily if the architecture already has a suitable fingerprint/content-hash approach.
+
+However, do not destroy legitimate historical changes.
+
+The design should eventually support:
+
+Player:
+Week/Date:
+Market Value:
+Change:
+
+without requiring a second player database.
+
+==================================================
+7. FANTASYCALC → CANONICAL PLAYER MAPPING
+==================================================
+
+This is critical.
+
+FantasyCalc players must map into the existing DraftIQu canonical player system.
+
+DO NOT create:
+
+- A separate FantasyCalc player database
+- A second canonical player table
+- Tool-specific player IDs
+
+Use the existing provider mapping architecture.
+
+If FantasyCalc player IDs can be treated as a provider identifier, integrate them into the existing provider mapping model.
+
+If FantasyCalc's identity model requires a separate external-source mapping table, make the smallest architectural extension necessary and explain why.
+
+Preferred identity chain:
+
+DraftIQu canonical player
+├── Sleeper provider ID
+├── FantasyCalc provider ID
+├── future ESPN provider ID
+└── future Yahoo provider ID
+
+==================================================
+8. PLAYER MATCHING SAFETY
+==================================================
+
+Never silently make dangerous player merges.
+
+Resolution priority:
+
+1. Existing FantasyCalc → canonical mapping
+2. Deterministic known identity
+3. Controlled alias mapping if safe
+4. Explicit unresolved/ambiguous state
+
+DO NOT use unrestricted fuzzy matching.
+
+DO NOT map based solely on:
+
+- Similar names
+- Team abbreviations
+- Position
+- Approximate spelling
+
+If a player cannot be confidently mapped:
+
+- Preserve the FantasyCalc provider ID
+- Mark unresolved/ambiguous
+- Do not attach the value to an incorrect canonical player
+
+The integration must report mapping coverage.
+
+==================================================
+9. MARKET VALUE RETRIEVAL
+==================================================
+
+Create a server-side FantasyCalc client/service.
+
+Do not call FantasyCalc directly from browser components.
+
+The server should:
+
+1. Determine league settings.
+2. Determine the relevant FantasyCalc market-value context.
+3. Request values from FantasyCalc.
+4. Validate the response.
+5. Resolve players to canonical IDs.
+6. Store/update market-value snapshots.
+7. Return coverage/status information.
+
+Use bounded request timeouts.
+
+Handle:
+
+- HTTP errors
+- Timeouts
+- Malformed responses
+- Rate limits
+- Authentication errors
+- Empty responses
+
+Do not retry indefinitely.
+
+Do not make uncontrolled repeated provider requests.
+
+==================================================
+10. CACHE STRATEGY
+==================================================
+
+Market values do not need to be retrieved on every Power Rankings request.
+
+Implement an appropriate server-side cache/persistence strategy using the existing architecture.
+
+Do NOT introduce:
+
+- Redis
+- A new caching service
+- A queue
+- A microservice
+
+PostgreSQL-backed snapshots plus reasonable in-process caching are acceptable if consistent with the existing architecture.
+
+The exact refresh policy should be explicit.
+
+Do not make a fresh FantasyCalc request merely because a user opens the Power Rankings page.
+
+==================================================
+11. MARKET VALUE REFRESH
+==================================================
+
+Create an explicit market-value refresh operation.
+
+Suggested endpoint:
+
+POST /api/leagues/:leagueId/market-values/sync
+
+Requirements:
+
+- Authentication required
+- League membership required
+- Uses persisted league settings
+- Retrieves FantasyCalc values
+- Persists a successful snapshot
+- Reports mapping coverage
+- Does not alter Sleeper data
+- Does not alter Power Rankings weights
+
+If the current API architecture suggests a different endpoint name, follow existing conventions.
+
+Do not automatically add scheduled refreshing.
+
+Manual synchronization is sufficient for this phase.
+
+==================================================
+12. FAILURE HANDLING
+==================================================
+
+A FantasyCalc failure must NOT erase the last successful market-value snapshot.
+
+If FantasyCalc is unavailable:
+
+- Record/report the failed attempt
+- Preserve previous values
+- Mark market-value data stale
+- Allow the Power Rankings endpoint to identify stale market values
+
+Do not replace valid historical values with null because a refresh failed.
+
+If only some players fail to resolve:
+
+- Preserve resolved values
+- Preserve unresolved provider IDs
+- Report incomplete coverage
+
+Do not discard the entire snapshot.
+
+==================================================
+13. MARKET VALUE FRESHNESS
+==================================================
+
+Expose:
+
+- Last successful market-value retrieval
+- Latest attempted retrieval
+- Status
+- Coverage
+- Stale indicator
+- Warnings/errors where safe
+
+Use timestamps from the persisted source data.
+
+Do not present stale market values as freshly retrieved.
+
+Power Rankings must be able to inherit this freshness state.
+
+==================================================
+14. POWER RANKINGS INTEGRATION
+==================================================
+
+Connect the market-value layer to the existing Phase 5B Power Rankings input contract.
+
+DO NOT modify the Power Rankings weights.
+
+DO NOT modify the normalization methodology.
+
+DO NOT modify the SOS methodology.
+
+DO NOT modify record/PF/PA calculations.
+
+The only change should be that the Power Rankings engine can now receive real FantasyCalc market values.
+
+The existing Power Rankings endpoint should eventually transition from:
+
+NOT_READY because market values are unavailable
+
+to:
+
+READY
+
+when all required market-value inputs and other ranking inputs are available.
+
+If coverage is incomplete:
+
+Return the existing readiness state with explicit missing-player information.
+
+Do not silently substitute values.
+
+==================================================
+15. LEAGUE-SCOPED MARKET VALUE CONTEXT
+==================================================
+
+Market values must remain tied to the league configuration that generated them.
+
+Do not assume:
+
+One global FantasyCalc value = valid for every league.
+
+If two leagues have different:
+
+- PPR
+- Superflex
+- TE Premium
+- league size
+
+they may require different market-value contexts.
+
+Store enough configuration identity to prevent accidental cross-league misuse.
+
+If two leagues legitimately share identical FantasyCalc configuration, reuse the snapshot where the architecture safely permits it.
+
+Do not duplicate data unnecessarily.
+
+==================================================
+16. PLAYER COVERAGE REPORT
+==================================================
+
+The integration should expose a useful coverage report.
+
+For example:
+
+- Total roster players requiring values
+- Successfully mapped
+- Successfully valued
+- Unresolved
+- Ambiguous
+- Missing market values
+
+This is important because Power Rankings should be able to explain:
+
+"Rankings unavailable because 7 roster players do not have compatible market values."
+
+Do not generate AI explanations.
+
+==================================================
+17. ADMIN/DEBUG VISIBILITY
+==================================================
+
+If the existing application has an appropriate developer/admin diagnostics pattern, expose enough information to troubleshoot:
+
+- FantasyCalc request status
+- Number of players returned
+- Number mapped
+- Number unresolved
+- Snapshot timestamp
+- Settings context
+
+Do NOT expose API credentials.
+
+Do NOT build a large admin dashboard.
+
+==================================================
+18. DATABASE DISCIPLINE
+==================================================
+
+Prefer extending existing provider mapping infrastructure.
+
+If a new table is necessary for historical market-value snapshots:
+
+Keep it narrowly scoped.
+
+Use:
+
+- Foreign keys
+- Appropriate uniqueness constraints
+- Indexes for canonical player + settings context + timestamp
+- Idempotency/content fingerprints where appropriate
+
+Do not modify unrelated tables.
+
+Do not create a separate player database.
+
+Do not create a Power Rankings cache table.
+
+Do not touch production.
+
+Create a reviewable SQL migration reference.
+
+==================================================
+19. API CONTRACT
+==================================================
+
+The market-value API should return enough information for future UI and Power Rankings.
+
+Include:
+
+- Status
+- Last successful retrieval
+- Latest attempt
+- Freshness
+- Coverage
+- Settings context
+- Snapshot identifier/version where appropriate
+- Warnings/errors
+- Mapping counts
+
+Do not expose unnecessary provider internals.
+
+==================================================
+20. SECURITY
+==================================================
+
+Every league-specific market-value request must verify:
+
+- Clerk authentication
+- League membership
+
+Never trust browser-supplied user IDs.
+
+Never trust browser-supplied league settings over persisted settings.
+
+Never expose credentials.
+
+Keep provider credentials server-side.
+
+==================================================
+21. TESTING
+==================================================
+
+Use targeted tests only.
+
+Test:
+
+### FantasyCalc Client
+- Successful response
+- Timeout
+- HTTP error
+- Rate limit
+- Malformed response
+- Empty response
+
+### Settings
+- Correct league settings passed
+- Different settings produce distinct contexts
+- No accidental generic/default values
+
+### Player Mapping
+- Existing provider mapping
+- Deterministic mapping
+- Alias mapping
+- Unresolved
+- Ambiguous
+- No dangerous fuzzy merge
+
+### Snapshot Persistence
+- Successful snapshot stored
+- Historical values preserved
+- Unchanged values are idempotent
+- Changed values create a new historical state
+- Failed refresh preserves previous values
+
+### Coverage
+- Full coverage
+- Partial coverage
+- Zero coverage
+
+### Power Rankings
+- Real market values satisfy the existing dependency
+- Missing values keep appropriate readiness state
+- Power Score weights remain unchanged
+- Existing optimizer tests still pass
+
+### Security
+- Unauthenticated rejected
+- Non-member rejected
+
+### API
+- Response schema valid
+- Freshness metadata present
+- Coverage present
+
+Do NOT run the entire workspace suite unless shared infrastructure changes require it.
+
+Run:
+
+- New FantasyCalc tests
+- Existing league/API tests
+- Existing Power Rankings tests
+- API typecheck
+- Main-menu typecheck/build if affected
+
+Report exact results.
+
+==================================================
+22. NON-GOALS
+==================================================
+
+DO NOT implement:
+
+- Power Rankings UI
+- Trade Calculator
+- Waiver Wire
+- Start/Sit
+- AI
+- Yahoo
+- ESPN
+- Scheduled market-value updates
+- Scheduled Sleeper sync
+- Billing
+- Production deployment
+
+==================================================
+23. STOP CONDITIONS
+==================================================
+
+If FantasyCalc API access cannot be implemented because required credentials, authorization, or documented API access is unavailable:
+
+DO NOT fake the integration.
+
+Instead:
+
+1. Implement the clean provider interface/adapter boundary.
+2. Implement tests with controlled fixtures.
+3. Implement persistence and readiness handling where possible.
+4. Clearly report the exact external configuration/access still required.
+
+Do not invent API responses.
+
+==================================================
+24. FINAL VERIFICATION
+==================================================
+
+Before completion verify:
+
+1. FantasyCalc is treated strictly as an external market-value source.
+2. No DraftIQu player valuation model was created.
+3. No fantasy-point substitute values exist.
+4. Existing canonical player identity is reused.
+5. No duplicate player database exists.
+6. League settings determine market-value context.
+7. Historical values are preserved.
+8. Failed refreshes preserve the last successful snapshot.
+9. Unresolved players cannot silently receive another player's value.
+10. Coverage is explicit.
+11. Freshness is explicit.
+12. Power Rankings methodology remains unchanged.
+13. Power Rankings can consume real market values.
+14. No browser-side provider calls were introduced.
+15. Credentials remain server-side.
+16. No unnecessary schema changes were made.
+17. Existing Sleeper synchronization remains unchanged.
+18. Existing standalone tools remain unchanged.
+19. No production deployment occurred.
+
+FINAL REPORT FORMAT:
+
+### Implementation Summary
+### FantasyCalc Integration
+### Player Mapping
+### Market Value Storage
+### Settings Context
+### Refresh / Failure Handling
+### Power Rankings Integration
+### API
+### Tests
+### Known Limitations
+### Recommendation For Phase 5D
+
+Do not publish or deploy.
