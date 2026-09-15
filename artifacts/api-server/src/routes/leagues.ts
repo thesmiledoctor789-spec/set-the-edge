@@ -2,6 +2,7 @@ import { Router, type Request, type Response } from "express";
 import { getAuth } from "@clerk/express";
 import {
   GetLeagueOverviewParams,
+  GetPowerRankingsParams,
   ImportLeagueBody,
   PreviewLeagueImportBody,
   SelectLeagueTeamBody,
@@ -20,6 +21,7 @@ import {
 } from "../lib/leagueFoundation";
 import { synchronizeLeague } from "../lib/leagueSync";
 import { getLeagueOverview } from "../lib/leagueOverview";
+import { getPowerRankings } from "../lib/powerRankings";
 
 const router = Router();
 
@@ -166,6 +168,22 @@ router.get(
       return;
     }
     res.json(await getLeagueOverview(userId, parsed.data.leagueId));
+  }),
+);
+
+router.get(
+  "/:leagueId/power-rankings",
+  withAuth(async (userId, req, res) => {
+    const parsed = GetPowerRankingsParams.safeParse(req.params);
+    if (!parsed.success) {
+      res.status(400).json({
+        error: "Invalid league power rankings request",
+        code: "INVALID_REQUEST",
+        details: parsed.error.flatten(),
+      });
+      return;
+    }
+    res.json(await getPowerRankings(userId, parsed.data.leagueId));
   }),
 );
 

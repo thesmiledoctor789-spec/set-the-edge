@@ -330,6 +330,7 @@ async function loadRosters(client: PoolClient, leagueId: string) {
             rsp.roster_status,
             rsp.lineup_status,
             rsp.resolution_status,
+             rsp.raw_metadata -> 'providerPlayer' -> 'fantasy_positions' AS eligible_positions,
             p.display_name AS canonical_display_name,
             p.position AS canonical_position,
             p.nfl_team AS canonical_nfl_team,
@@ -388,6 +389,13 @@ async function loadRosters(client: PoolClient, leagueId: string) {
       providerPlayerId: text(row.provider_player_id),
       displayName: text(row.display_name),
       position: text(row.position),
+      // Preserve provider eligibility independently of canonical primary position.
+      // An explicit empty list remains empty rather than inventing eligibility.
+      eligiblePositions: Array.isArray(row.eligible_positions)
+        ? [...new Set(row.eligible_positions
+            .filter((position: unknown): position is string => typeof position === "string" && position.trim().length > 0)
+            .map((position: string) => position.trim().toUpperCase()))].sort()
+        : text(row.position) ? [text(row.position)!.toUpperCase()] : [],
       nflTeam: text(row.nfl_team),
       rosterStatus: String(row.roster_status),
       lineupStatus: text(row.lineup_status),

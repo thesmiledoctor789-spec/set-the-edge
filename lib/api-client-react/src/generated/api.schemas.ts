@@ -294,6 +294,8 @@ export interface LeagueOverviewRosterPlayer {
   /** @nullable */
   lineupStatus: string | null;
   resolutionStatus: string;
+  /** Optional canonical/provider position eligibility used by lineup optimization. */
+  eligiblePositions?: string[];
 }
 
 export interface LeagueOverviewRosterSlot {
@@ -326,6 +328,187 @@ export interface LeagueOverview {
   standings: LeagueOverviewStandings;
   matchups: LeagueOverviewMatchup[];
   rosters: LeagueOverviewRoster[];
+}
+
+export type PowerRankingReadiness =
+  (typeof PowerRankingReadiness)[keyof typeof PowerRankingReadiness];
+
+export const PowerRankingReadiness = {
+  READY: "READY",
+  PARTIAL: "PARTIAL",
+  NOT_READY: "NOT_READY",
+} as const;
+
+export type PowerRankingComponentStatus =
+  (typeof PowerRankingComponentStatus)[keyof typeof PowerRankingComponentStatus];
+
+export const PowerRankingComponentStatus = {
+  READY: "READY",
+  UNAVAILABLE: "UNAVAILABLE",
+  INCOMPLETE: "INCOMPLETE",
+  DERIVED: "DERIVED",
+} as const;
+
+export type PowerRankingCohortCompleteness =
+  (typeof PowerRankingCohortCompleteness)[keyof typeof PowerRankingCohortCompleteness];
+
+export const PowerRankingCohortCompleteness = {
+  COMPLETE: "COMPLETE",
+  INCOMPLETE: "INCOMPLETE",
+} as const;
+
+export type PowerRankingComponentMetadataNormalization =
+  | (typeof PowerRankingComponentMetadataNormalization)[keyof typeof PowerRankingComponentMetadataNormalization]
+  | null;
+
+export const PowerRankingComponentMetadataNormalization = {
+  MIN_MAX: "MIN_MAX",
+} as const;
+
+export type PowerRankingComponentMetadataDirection =
+  (typeof PowerRankingComponentMetadataDirection)[keyof typeof PowerRankingComponentMetadataDirection];
+
+export const PowerRankingComponentMetadataDirection = {
+  HIGHER_IS_BETTER: "HIGHER_IS_BETTER",
+  LOWER_IS_BETTER: "LOWER_IS_BETTER",
+} as const;
+
+export interface PowerRankingComponentMetadata {
+  cohortCompleteness: PowerRankingCohortCompleteness;
+  availableTeamCount: number;
+  cohortTeamCount: number;
+  normalization: PowerRankingComponentMetadataNormalization;
+  direction: PowerRankingComponentMetadataDirection;
+}
+
+export interface PowerRankingComponent {
+  raw: number | null;
+  normalized: number | null;
+  status: PowerRankingComponentStatus;
+  reasons: string[];
+  derivedMetadata: PowerRankingComponentMetadata;
+}
+
+export interface PowerRankingRecord {
+  wins: number | null;
+  losses: number | null;
+  ties: number | null;
+  games: number;
+  winPercentage: number | null;
+}
+
+export interface PowerRankingFreshness {
+  lastSuccessfulSyncAt: string | null;
+  isStale: boolean;
+  staleReason: string | null;
+  latestFailedAttempt: LeagueSyncRun | null;
+}
+
+export interface PowerRankingOptimizerStarter {
+  slotIndex: number;
+  slotName: string;
+  canonicalPlayerId: string;
+  marketValue: number;
+}
+
+export interface PowerRankingOptimizer {
+  status: PowerRankingReadiness;
+  startingValue: number | null;
+  benchValue: number | null;
+  starters: PowerRankingOptimizerStarter[];
+  benchPlayerIds: string[];
+  excludedPlayerIds: string[];
+  missingPlayerIds: string[];
+  reasons: string[];
+}
+
+export type PowerRankingTeamComponents = {
+  startingRosterValue: PowerRankingComponent;
+  record: PowerRankingComponent;
+  pointsFor: PowerRankingComponent;
+  strengthOfSchedule: PowerRankingComponent;
+  pointsAgainst: PowerRankingComponent;
+  benchValue: PowerRankingComponent;
+};
+
+export interface PowerRankingTeam {
+  rank: number | null;
+  teamId: string;
+  teamName: string;
+  powerScore: number | null;
+  status: PowerRankingReadiness;
+  reasons: string[];
+  missingComponents: string[];
+  startingRosterValue: number | null;
+  startingRosterValueScore: number | null;
+  benchValue: number | null;
+  benchValueScore: number | null;
+  record: PowerRankingRecord;
+  recordScore: number | null;
+  pointsFor: number | null;
+  pointsForScore: number | null;
+  pointsAgainst: number | null;
+  pointsAgainstScore: number | null;
+  strengthOfSchedule: number | null;
+  strengthOfScheduleScore: number | null;
+  components: PowerRankingTeamComponents;
+  optimizer: PowerRankingOptimizer | null;
+}
+
+export interface PowerRankingWeights {
+  startingRosterValue: number;
+  record: number;
+  pointsFor: number;
+  strengthOfSchedule: number;
+  pointsAgainst: number;
+  benchValue: number;
+}
+
+export type PowerRankingConfigurationNormalizationMethod =
+  (typeof PowerRankingConfigurationNormalizationMethod)[keyof typeof PowerRankingConfigurationNormalizationMethod];
+
+export const PowerRankingConfigurationNormalizationMethod = {
+  MIN_MAX: "MIN_MAX",
+} as const;
+
+export type PowerRankingConfigurationNormalization = {
+  method: PowerRankingConfigurationNormalizationMethod;
+  scaleMin: number;
+  scaleMax: number;
+  neutralValue: number;
+};
+
+export interface PowerRankingConfiguration {
+  version: string;
+  weights: PowerRankingWeights;
+  normalization: PowerRankingConfigurationNormalization;
+  tieBreakers: string[];
+  sosDefinition: string;
+}
+
+export type PowerRankingsResponseVersion =
+  (typeof PowerRankingsResponseVersion)[keyof typeof PowerRankingsResponseVersion];
+
+export const PowerRankingsResponseVersion = {
+  "10": "1.0",
+} as const;
+
+export type PowerRankingsResponseCalculationVersion =
+  (typeof PowerRankingsResponseCalculationVersion)[keyof typeof PowerRankingsResponseCalculationVersion];
+
+export const PowerRankingsResponseCalculationVersion = {
+  "10": "1.0",
+} as const;
+
+export interface PowerRankingsResponse {
+  version: PowerRankingsResponseVersion;
+  calculationVersion: PowerRankingsResponseCalculationVersion;
+  status: PowerRankingReadiness;
+  reasons: string[];
+  freshness: PowerRankingFreshness;
+  configuration: PowerRankingConfiguration;
+  cohortCompleteness: PowerRankingCohortCompleteness;
+  rankings: PowerRankingTeam[];
 }
 
 export interface TeamSelectionRequest {

@@ -38,6 +38,7 @@ import type {
   LeagueTeamsResponse,
   NotFoundResponse,
   PositionOptionsResponse,
+  PowerRankingsResponse,
   TeamSelectionRequest,
   UnauthorizedResponse,
   UnprocessableEntityResponse,
@@ -914,6 +915,101 @@ export function useGetLeagueOverview<
   },
 ): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
   const queryOptions = getGetLeagueOverviewQueryOptions(leagueId, options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+/**
+ * Calculates deterministic league-relative power rankings from the persisted League Overview projection. This endpoint never accepts browser-supplied user ids or player market values and never calls a provider. Market values are a future server-side dependency, so the current response explicitly reports NOT_READY/PARTIAL readiness while exposing all available non-market components.
+ * @summary Calculate authenticated league power rankings
+ */
+export const getGetPowerRankingsUrl = (leagueId: string) => {
+  return `/api/leagues/${leagueId}/power-rankings`;
+};
+
+export const getPowerRankings = async (
+  leagueId: string,
+  options?: RequestInit,
+): Promise<PowerRankingsResponse> => {
+  return customFetch<PowerRankingsResponse>(getGetPowerRankingsUrl(leagueId), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getGetPowerRankingsQueryKey = (leagueId: string) => {
+  return [`/api/leagues/${leagueId}/power-rankings`] as const;
+};
+
+export const getGetPowerRankingsQueryOptions = <
+  TData = Awaited<ReturnType<typeof getPowerRankings>>,
+  TError = ErrorType<
+    UnauthorizedResponse | ForbiddenResponse | NotFoundResponse
+  >,
+>(
+  leagueId: string,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof getPowerRankings>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey =
+    queryOptions?.queryKey ?? getGetPowerRankingsQueryKey(leagueId);
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof getPowerRankings>>
+  > = ({ signal }) => getPowerRankings(leagueId, { signal, ...requestOptions });
+
+  return {
+    queryKey,
+    queryFn,
+    enabled: !!leagueId,
+    ...queryOptions,
+  } as UseQueryOptions<
+    Awaited<ReturnType<typeof getPowerRankings>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type GetPowerRankingsQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getPowerRankings>>
+>;
+export type GetPowerRankingsQueryError = ErrorType<
+  UnauthorizedResponse | ForbiddenResponse | NotFoundResponse
+>;
+
+/**
+ * @summary Calculate authenticated league power rankings
+ */
+
+export function useGetPowerRankings<
+  TData = Awaited<ReturnType<typeof getPowerRankings>>,
+  TError = ErrorType<
+    UnauthorizedResponse | ForbiddenResponse | NotFoundResponse
+  >,
+>(
+  leagueId: string,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof getPowerRankings>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getGetPowerRankingsQueryOptions(leagueId, options);
 
   const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
     queryKey: QueryKey;

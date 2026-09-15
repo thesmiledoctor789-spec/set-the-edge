@@ -228,6 +228,36 @@ paths:
         "404":
           $ref: "#/components/responses/NotFound"
 
+  /leagues/{leagueId}/power-rankings:
+    get:
+      operationId: getPowerRankings
+      tags: [leagues]
+      summary: Calculate authenticated league power rankings
+      description: >-
+        Calculates deterministic league-relative power rankings from the
+        persisted League Overview projection. This endpoint never accepts
+        browser-supplied user ids or player market values and never calls a
+        provider. Market values are a future server-side dependency, so the
+        current response explicitly reports NOT_READY/PARTIAL readiness while
+        exposing all available non-market components.
+      security:
+        - clerkSession: []
+      parameters:
+        - $ref: "#/components/parameters/LeagueId"
+      responses:
+        "200":
+          description: Deterministic power-rankings calculation and readiness
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PowerRankingsResponse"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+
   /leagues/{leagueId}/sync:
     post:
       operationId: syncLeague
@@ -843,6 +873,11 @@ components:
           type: ["string", "null"]
         resolutionStatus:
           type: string
+        eligiblePositions:
+          type: array
+          items:
+            type: string
+          description: Optional canonical/provider position eligibility used by lineup optimization.
       required:
         [id, canonicalPlayerId, providerPlayerId, displayName, position, nflTeam, rosterStatus, lineupStatus, resolutionStatus]
 
@@ -884,6 +919,295 @@ components:
           items:
             $ref: "#/components/schemas/LeagueOverviewRosterSlot"
       required: [teamId, snapshotId, capturedAt, scoringPeriod, source, players, slots]
+
+    PowerRankingReadiness:
+      type: string
+      enum: [READY, PARTIAL, NOT_READY]
+
+    PowerRankingComponentStatus:
+      type: string
+      enum: [READY, UNAVAILABLE, INCOMPLETE, DERIVED]
+
+    PowerRankingCohortCompleteness:
+      type: string
+      enum: [COMPLETE, INCOMPLETE]
+
+    PowerRankingComponentMetadata:
+      type: object
+      properties:
+        cohortCompleteness:
+          $ref: "#/components/schemas/PowerRankingCohortCompleteness"
+        availableTeamCount:
+          type: integer
+        cohortTeamCount:
+          type: integer
+        normalization:
+          type: string
+          enum: [MIN_MAX]
+          nullable: true
+        direction:
+          type: string
+          enum: [HIGHER_IS_BETTER, LOWER_IS_BETTER]
+      required: [cohortCompleteness, availableTeamCount, cohortTeamCount, normalization, direction]
+
+    PowerRankingComponent:
+      type: object
+      properties:
+        raw:
+          type: number
+          nullable: true
+        normalized:
+          type: number
+          nullable: true
+        status:
+          $ref: "#/components/schemas/PowerRankingComponentStatus"
+        reasons:
+          type: array
+          items:
+            type: string
+        derivedMetadata:
+          $ref: "#/components/schemas/PowerRankingComponentMetadata"
+      required: [raw, normalized, status, reasons, derivedMetadata]
+
+    PowerRankingRecord:
+      type: object
+      properties:
+        wins:
+          type: integer
+          nullable: true
+        losses:
+          type: integer
+          nullable: true
+        ties:
+          type: integer
+          nullable: true
+        games:
+          type: integer
+        winPercentage:
+          type: number
+          nullable: true
+      required: [wins, losses, ties, games, winPercentage]
+
+    PowerRankingFreshness:
+      type: object
+      properties:
+        lastSuccessfulSyncAt:
+          type: string
+          format: date-time
+          nullable: true
+        isStale:
+          type: boolean
+        staleReason:
+          type: string
+          nullable: true
+        latestFailedAttempt:
+          allOf:
+            - $ref: "#/components/schemas/LeagueSyncRun"
+          nullable: true
+      required: [lastSuccessfulSyncAt, isStale, staleReason, latestFailedAttempt]
+
+    PowerRankingOptimizerStarter:
+      type: object
+      properties:
+        slotIndex:
+          type: integer
+        slotName:
+          type: string
+        canonicalPlayerId:
+          type: string
+        marketValue:
+          type: number
+      required: [slotIndex, slotName, canonicalPlayerId, marketValue]
+
+    PowerRankingOptimizer:
+      type: object
+      properties:
+        status:
+          $ref: "#/components/schemas/PowerRankingReadiness"
+        startingValue:
+          type: number
+          nullable: true
+        benchValue:
+          type: number
+          nullable: true
+        starters:
+          type: array
+          items:
+            $ref: "#/components/schemas/PowerRankingOptimizerStarter"
+        benchPlayerIds:
+          type: array
+          items:
+            type: string
+        excludedPlayerIds:
+          type: array
+          items:
+            type: string
+        missingPlayerIds:
+          type: array
+          items:
+            type: string
+        reasons:
+          type: array
+          items:
+            type: string
+      required: [status, startingValue, benchValue, starters, benchPlayerIds, excludedPlayerIds, missingPlayerIds, reasons]
+
+    PowerRankingTeam:
+      type: object
+      properties:
+        rank:
+          type: integer
+          nullable: true
+        teamId:
+          type: string
+        teamName:
+          type: string
+        powerScore:
+          type: number
+          nullable: true
+        status:
+          $ref: "#/components/schemas/PowerRankingReadiness"
+        reasons:
+          type: array
+          items:
+            type: string
+        missingComponents:
+          type: array
+          items:
+            type: string
+        startingRosterValue:
+          type: number
+          nullable: true
+        startingRosterValueScore:
+          type: number
+          nullable: true
+        benchValue:
+          type: number
+          nullable: true
+        benchValueScore:
+          type: number
+          nullable: true
+        record:
+          $ref: "#/components/schemas/PowerRankingRecord"
+        recordScore:
+          type: number
+          nullable: true
+        pointsFor:
+          type: number
+          nullable: true
+        pointsForScore:
+          type: number
+          nullable: true
+        pointsAgainst:
+          type: number
+          nullable: true
+        pointsAgainstScore:
+          type: number
+          nullable: true
+        strengthOfSchedule:
+          type: number
+          nullable: true
+        strengthOfScheduleScore:
+          type: number
+          nullable: true
+        components:
+          type: object
+          properties:
+            startingRosterValue:
+              $ref: "#/components/schemas/PowerRankingComponent"
+            record:
+              $ref: "#/components/schemas/PowerRankingComponent"
+            pointsFor:
+              $ref: "#/components/schemas/PowerRankingComponent"
+            strengthOfSchedule:
+              $ref: "#/components/schemas/PowerRankingComponent"
+            pointsAgainst:
+              $ref: "#/components/schemas/PowerRankingComponent"
+            benchValue:
+              $ref: "#/components/schemas/PowerRankingComponent"
+          required: [startingRosterValue, record, pointsFor, strengthOfSchedule, pointsAgainst, benchValue]
+        optimizer:
+          allOf:
+            - $ref: "#/components/schemas/PowerRankingOptimizer"
+          nullable: true
+      required:
+        [rank, teamId, teamName, powerScore, status, reasons, missingComponents,
+         startingRosterValue, startingRosterValueScore, benchValue, benchValueScore,
+         record, recordScore, pointsFor, pointsForScore, pointsAgainst,
+         pointsAgainstScore, strengthOfSchedule, strengthOfScheduleScore,
+         components, optimizer]
+
+    PowerRankingWeights:
+      type: object
+      properties:
+        startingRosterValue:
+          type: number
+        record:
+          type: number
+        pointsFor:
+          type: number
+        strengthOfSchedule:
+          type: number
+        pointsAgainst:
+          type: number
+        benchValue:
+          type: number
+      required: [startingRosterValue, record, pointsFor, strengthOfSchedule, pointsAgainst, benchValue]
+
+    PowerRankingConfiguration:
+      type: object
+      properties:
+        version:
+          type: string
+        weights:
+          $ref: "#/components/schemas/PowerRankingWeights"
+        normalization:
+          type: object
+          properties:
+            method:
+              type: string
+              enum: [MIN_MAX]
+            scaleMin:
+              type: number
+            scaleMax:
+              type: number
+            neutralValue:
+              type: number
+          required: [method, scaleMin, scaleMax, neutralValue]
+        tieBreakers:
+          type: array
+          items:
+            type: string
+        sosDefinition:
+          type: string
+      required: [version, weights, normalization, tieBreakers, sosDefinition]
+
+    PowerRankingsResponse:
+      type: object
+      properties:
+        version:
+          type: string
+          enum: ["1.0"]
+        calculationVersion:
+          type: string
+          enum: ["1.0"]
+        status:
+          $ref: "#/components/schemas/PowerRankingReadiness"
+        reasons:
+          type: array
+          items:
+            type: string
+        freshness:
+          $ref: "#/components/schemas/PowerRankingFreshness"
+        configuration:
+          $ref: "#/components/schemas/PowerRankingConfiguration"
+        cohortCompleteness:
+          $ref: "#/components/schemas/PowerRankingCohortCompleteness"
+        rankings:
+          type: array
+          items:
+            $ref: "#/components/schemas/PowerRankingTeam"
+      required: [version, calculationVersion, status, reasons, freshness, configuration, cohortCompleteness, rankings]
 
     TeamSelectionRequest:
       type: object

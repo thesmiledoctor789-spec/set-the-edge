@@ -567,6 +567,12 @@ export const GetLeagueOverviewResponse = zod.object({
           rosterStatus: zod.string(),
           lineupStatus: zod.string().nullable(),
           resolutionStatus: zod.string(),
+          eligiblePositions: zod
+            .array(zod.string())
+            .optional()
+            .describe(
+              "Optional canonical\/provider position eligibility used by lineup optimization.",
+            ),
         }),
       ),
       slots: zod.array(
@@ -578,6 +584,188 @@ export const GetLeagueOverviewResponse = zod.object({
           playerId: zod.string().nullable(),
         }),
       ),
+    }),
+  ),
+});
+
+/**
+ * Calculates deterministic league-relative power rankings from the persisted League Overview projection. This endpoint never accepts browser-supplied user ids or player market values and never calls a provider. Market values are a future server-side dependency, so the current response explicitly reports NOT_READY/PARTIAL readiness while exposing all available non-market components.
+ * @summary Calculate authenticated league power rankings
+ */
+
+export const GetPowerRankingsParams = zod.object({
+  leagueId: zod.coerce.string().min(1),
+});
+
+export const GetPowerRankingsResponse = zod.object({
+  version: zod.enum(["1.0"]),
+  calculationVersion: zod.enum(["1.0"]),
+  status: zod.enum(["READY", "PARTIAL", "NOT_READY"]),
+  reasons: zod.array(zod.string()),
+  freshness: zod.object({
+    lastSuccessfulSyncAt: zod.date().nullable(),
+    isStale: zod.boolean(),
+    staleReason: zod.string().nullable(),
+    latestFailedAttempt: zod
+      .object({
+        id: zod.string(),
+        status: zod.enum(["RUNNING", "SUCCESS", "PARTIAL", "FAILED"]),
+        startedAt: zod.date(),
+        completedAt: zod.date().nullable(),
+        season: zod.string(),
+        week: zod.number().nullable(),
+        counts: zod.record(zod.string(), zod.number()),
+        warnings: zod.array(zod.string()),
+        error: zod.string().nullable(),
+      })
+      .nullable(),
+  }),
+  configuration: zod.object({
+    version: zod.string(),
+    weights: zod.object({
+      startingRosterValue: zod.number(),
+      record: zod.number(),
+      pointsFor: zod.number(),
+      strengthOfSchedule: zod.number(),
+      pointsAgainst: zod.number(),
+      benchValue: zod.number(),
+    }),
+    normalization: zod.object({
+      method: zod.enum(["MIN_MAX"]),
+      scaleMin: zod.number(),
+      scaleMax: zod.number(),
+      neutralValue: zod.number(),
+    }),
+    tieBreakers: zod.array(zod.string()),
+    sosDefinition: zod.string(),
+  }),
+  cohortCompleteness: zod.enum(["COMPLETE", "INCOMPLETE"]),
+  rankings: zod.array(
+    zod.object({
+      rank: zod.number().nullable(),
+      teamId: zod.string(),
+      teamName: zod.string(),
+      powerScore: zod.number().nullable(),
+      status: zod.enum(["READY", "PARTIAL", "NOT_READY"]),
+      reasons: zod.array(zod.string()),
+      missingComponents: zod.array(zod.string()),
+      startingRosterValue: zod.number().nullable(),
+      startingRosterValueScore: zod.number().nullable(),
+      benchValue: zod.number().nullable(),
+      benchValueScore: zod.number().nullable(),
+      record: zod.object({
+        wins: zod.number().nullable(),
+        losses: zod.number().nullable(),
+        ties: zod.number().nullable(),
+        games: zod.number(),
+        winPercentage: zod.number().nullable(),
+      }),
+      recordScore: zod.number().nullable(),
+      pointsFor: zod.number().nullable(),
+      pointsForScore: zod.number().nullable(),
+      pointsAgainst: zod.number().nullable(),
+      pointsAgainstScore: zod.number().nullable(),
+      strengthOfSchedule: zod.number().nullable(),
+      strengthOfScheduleScore: zod.number().nullable(),
+      components: zod.object({
+        startingRosterValue: zod.object({
+          raw: zod.number().nullable(),
+          normalized: zod.number().nullable(),
+          status: zod.enum(["READY", "UNAVAILABLE", "INCOMPLETE", "DERIVED"]),
+          reasons: zod.array(zod.string()),
+          derivedMetadata: zod.object({
+            cohortCompleteness: zod.enum(["COMPLETE", "INCOMPLETE"]),
+            availableTeamCount: zod.number(),
+            cohortTeamCount: zod.number(),
+            normalization: zod.enum(["MIN_MAX"]).nullable(),
+            direction: zod.enum(["HIGHER_IS_BETTER", "LOWER_IS_BETTER"]),
+          }),
+        }),
+        record: zod.object({
+          raw: zod.number().nullable(),
+          normalized: zod.number().nullable(),
+          status: zod.enum(["READY", "UNAVAILABLE", "INCOMPLETE", "DERIVED"]),
+          reasons: zod.array(zod.string()),
+          derivedMetadata: zod.object({
+            cohortCompleteness: zod.enum(["COMPLETE", "INCOMPLETE"]),
+            availableTeamCount: zod.number(),
+            cohortTeamCount: zod.number(),
+            normalization: zod.enum(["MIN_MAX"]).nullable(),
+            direction: zod.enum(["HIGHER_IS_BETTER", "LOWER_IS_BETTER"]),
+          }),
+        }),
+        pointsFor: zod.object({
+          raw: zod.number().nullable(),
+          normalized: zod.number().nullable(),
+          status: zod.enum(["READY", "UNAVAILABLE", "INCOMPLETE", "DERIVED"]),
+          reasons: zod.array(zod.string()),
+          derivedMetadata: zod.object({
+            cohortCompleteness: zod.enum(["COMPLETE", "INCOMPLETE"]),
+            availableTeamCount: zod.number(),
+            cohortTeamCount: zod.number(),
+            normalization: zod.enum(["MIN_MAX"]).nullable(),
+            direction: zod.enum(["HIGHER_IS_BETTER", "LOWER_IS_BETTER"]),
+          }),
+        }),
+        strengthOfSchedule: zod.object({
+          raw: zod.number().nullable(),
+          normalized: zod.number().nullable(),
+          status: zod.enum(["READY", "UNAVAILABLE", "INCOMPLETE", "DERIVED"]),
+          reasons: zod.array(zod.string()),
+          derivedMetadata: zod.object({
+            cohortCompleteness: zod.enum(["COMPLETE", "INCOMPLETE"]),
+            availableTeamCount: zod.number(),
+            cohortTeamCount: zod.number(),
+            normalization: zod.enum(["MIN_MAX"]).nullable(),
+            direction: zod.enum(["HIGHER_IS_BETTER", "LOWER_IS_BETTER"]),
+          }),
+        }),
+        pointsAgainst: zod.object({
+          raw: zod.number().nullable(),
+          normalized: zod.number().nullable(),
+          status: zod.enum(["READY", "UNAVAILABLE", "INCOMPLETE", "DERIVED"]),
+          reasons: zod.array(zod.string()),
+          derivedMetadata: zod.object({
+            cohortCompleteness: zod.enum(["COMPLETE", "INCOMPLETE"]),
+            availableTeamCount: zod.number(),
+            cohortTeamCount: zod.number(),
+            normalization: zod.enum(["MIN_MAX"]).nullable(),
+            direction: zod.enum(["HIGHER_IS_BETTER", "LOWER_IS_BETTER"]),
+          }),
+        }),
+        benchValue: zod.object({
+          raw: zod.number().nullable(),
+          normalized: zod.number().nullable(),
+          status: zod.enum(["READY", "UNAVAILABLE", "INCOMPLETE", "DERIVED"]),
+          reasons: zod.array(zod.string()),
+          derivedMetadata: zod.object({
+            cohortCompleteness: zod.enum(["COMPLETE", "INCOMPLETE"]),
+            availableTeamCount: zod.number(),
+            cohortTeamCount: zod.number(),
+            normalization: zod.enum(["MIN_MAX"]).nullable(),
+            direction: zod.enum(["HIGHER_IS_BETTER", "LOWER_IS_BETTER"]),
+          }),
+        }),
+      }),
+      optimizer: zod
+        .object({
+          status: zod.enum(["READY", "PARTIAL", "NOT_READY"]),
+          startingValue: zod.number().nullable(),
+          benchValue: zod.number().nullable(),
+          starters: zod.array(
+            zod.object({
+              slotIndex: zod.number(),
+              slotName: zod.string(),
+              canonicalPlayerId: zod.string(),
+              marketValue: zod.number(),
+            }),
+          ),
+          benchPlayerIds: zod.array(zod.string()),
+          excludedPlayerIds: zod.array(zod.string()),
+          missingPlayerIds: zod.array(zod.string()),
+          reasons: zod.array(zod.string()),
+        })
+        .nullable(),
     }),
   ),
 });

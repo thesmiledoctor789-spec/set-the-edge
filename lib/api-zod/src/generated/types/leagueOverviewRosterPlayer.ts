@@ -22,4 +22,6 @@ export interface LeagueOverviewRosterPlayer {
   /** @nullable */
   lineupStatus: string | null;
   resolutionStatus: string;
+  /** Optional canonical/provider position eligibility used by lineup optimization. */
+  eligiblePositions?: string[];
 }

@@ -31,3 +31,4 @@
 - [Atomic sync acceptance](sync-atomic-acceptance.md) — accepted data and terminal run metadata commit together on one connection; never overwrite a terminal result after an uncertain COMMIT.
 - [Deduplicated roster recency](roster-observation-recency.md) — distinguish first capture from last accepted observation; an old composition can become current again.
 - [Sleeper standing provenance](sleeper-standing-provenance.md) — older accepted totals need the shared raw-data projection; sync success alone does not validate legacy PF/PA.
+- [League analytics readiness](league-analytics-readiness.md) — validate expected league population and component coverage; complete local inputs do not guarantee ranking readiness.
