@@ -1,9 +1,10 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { ClerkProvider } from "@clerk/react";
+import { ClerkProvider, useAuth } from "@clerk/react";
 import { publishableKeyFromHost } from "@clerk/react/internal";
 import { shadcn } from "@clerk/themes";
 import { Switch, Route } from "wouter";
 import { createClerkAppearance } from "@workspace/brand";
+import { useEffect, useRef } from "react";
 
 import { Layout } from "./components/Layout";
 import { Home } from "./pages/Home";
@@ -14,6 +15,10 @@ import { AdminFeedback } from "./pages/AdminFeedback";
 import { AdminAnalytics } from "./pages/AdminAnalytics";
 import { Account } from "./pages/Account";
 import { SignInPage, SignUpPage } from "./pages/Auth";
+import { Leagues } from "./pages/Leagues";
+import { LeagueDetail } from "./pages/LeagueDetail";
+import { AddLeague } from "./pages/AddLeague";
+import { LeagueAuthBoundary } from "./components/leagues/LeagueAuthBoundary";
 
 const queryClient = new QueryClient();
 
@@ -34,6 +39,25 @@ const clerkAppearance = createClerkAppearance({
   },
 });
 
+function UserQueryCacheBoundary() {
+  const { userId, isLoaded } = useAuth();
+  const previousUserId = useRef<string | null | undefined>(undefined);
+
+  useEffect(() => {
+    if (!isLoaded) return;
+
+    if (
+      previousUserId.current !== undefined &&
+      previousUserId.current !== userId
+    ) {
+      queryClient.clear();
+    }
+    previousUserId.current = userId;
+  }, [isLoaded, userId]);
+
+  return null;
+}
+
 function NotFound() {
   return (
     <div className="flex h-[50vh] flex-col items-center justify-center text-center">
@@ -52,12 +76,16 @@ function App() {
       signInUrl="/sign-in"
       signUpUrl="/sign-up"
     >
+      <UserQueryCacheBoundary />
       <QueryClientProvider client={queryClient}>
         <Layout>
           <Switch>
             <Route path="/sign-in/*?" component={SignInPage} />
             <Route path="/sign-up/*?" component={SignUpPage} />
             <Route path="/account" component={Account} />
+            <Route path="/leagues"><LeagueAuthBoundary><Leagues /></LeagueAuthBoundary></Route>
+            <Route path="/leagues/add"><LeagueAuthBoundary><AddLeague /></LeagueAuthBoundary></Route>
+            <Route path="/leagues/:id"><LeagueAuthBoundary><LeagueDetail /></LeagueAuthBoundary></Route>
             <Route path="/" component={Home} />
             <Route path="/pricing" component={Pricing} />
             <Route path="/faq" component={FAQ} />

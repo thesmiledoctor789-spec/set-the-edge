@@ -1,8 +1,8 @@
 openapi: 3.1.0
 info:
   title: Api
-  version: 0.1.0
-  description: Underdog Fantasy Draft Assistant API
+  version: 0.2.0
+  description: DraftIQu API
 servers:
   - url: /api
     description: Base API path
@@ -11,6 +11,8 @@ tags:
     description: Health operations
   - name: draft
     description: Draft assistant operations
+  - name: leagues
+    description: Persistent league foundation operations
 paths:
   /healthz:
     get:
@@ -100,8 +102,511 @@ paths:
               schema:
                 $ref: "#/components/schemas/HistoricalDataResponse"
 
+  /leagues:
+    get:
+      operationId: listLeagues
+      tags: [leagues]
+      summary: List the authenticated user's leagues
+      security:
+        - clerkSession: []
+      responses:
+        "200":
+          description: Lightweight league metadata
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LeagueListResponse"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+
+  /leagues/preview:
+    post:
+      operationId: previewLeagueImport
+      tags: [leagues]
+      summary: Preview a league before importing it
+      description: Sleeper facts are fetched by the server and are never taken from browser-supplied canonical fields.
+      security:
+        - clerkSession: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LeagueImportRequest"
+      responses:
+        "200":
+          description: Server-authoritative league preview
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LeaguePreview"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "422":
+          $ref: "#/components/responses/UnprocessableEntity"
+
+  /leagues/import:
+    post:
+      operationId: importLeague
+      tags: [leagues]
+      summary: Atomically import a league for the authenticated user
+      description: Imports are idempotent by idempotencyKey. Sleeper leagues are reused across users; local import identities are namespaced to the authenticated user and import session.
+      security:
+        - clerkSession: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LeagueImportRequest"
+      responses:
+        "201":
+          description: New or reused persistent league
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LeagueImportResponse"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "409":
+          description: Idempotency key conflicts with an existing import
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "422":
+          $ref: "#/components/responses/UnprocessableEntity"
+
+  /leagues/{leagueId}:
+    get:
+      operationId: getLeague
+      tags: [leagues]
+      summary: Get an authenticated league
+      security:
+        - clerkSession: []
+      parameters:
+        - $ref: "#/components/parameters/LeagueId"
+      responses:
+        "200":
+          description: League detail
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LeagueDetail"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+
+  /leagues/{leagueId}/teams:
+    get:
+      operationId: listLeagueTeams
+      tags: [leagues]
+      summary: List teams in an authenticated league
+      security:
+        - clerkSession: []
+      parameters:
+        - $ref: "#/components/parameters/LeagueId"
+      responses:
+        "200":
+          description: League teams
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LeagueTeamsResponse"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+
+  /leagues/{leagueId}/settings:
+    get:
+      operationId: getLeagueSettings
+      tags: [leagues]
+      summary: Get the current league settings revision
+      security:
+        - clerkSession: []
+      parameters:
+        - $ref: "#/components/parameters/LeagueId"
+      responses:
+        "200":
+          description: Current settings
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LeagueSettings"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+
+  /leagues/{leagueId}/access:
+    get:
+      operationId: getLeagueAccess
+      tags: [leagues]
+      summary: Get the authenticated user's access and team preference
+      security:
+        - clerkSession: []
+      parameters:
+        - $ref: "#/components/parameters/LeagueId"
+      responses:
+        "200":
+          description: Authenticated user's league access
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LeagueAccess"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+
+  /leagues/{leagueId}/team-selection:
+    put:
+      operationId: selectLeagueTeam
+      tags: [leagues]
+      summary: Set the authenticated user's preferred team
+      description: Selection is an explicit preference and is not an ownership verification.
+      security:
+        - clerkSession: []
+      parameters:
+        - $ref: "#/components/parameters/LeagueId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TeamSelectionRequest"
+      responses:
+        "200":
+          description: Updated preference
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LeagueAccess"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+
 components:
+  securitySchemes:
+    clerkSession:
+      type: http
+      scheme: bearer
+      bearerFormat: Clerk session token
+  parameters:
+    LeagueId:
+      name: leagueId
+      in: path
+      required: true
+      schema:
+        type: string
+        minLength: 1
+  responses:
+    Unauthorized:
+      description: Authentication is required
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorResponse"
+    Forbidden:
+      description: The authenticated user is not a member of this league
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorResponse"
+    NotFound:
+      description: Resource not found
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorResponse"
+    BadRequest:
+      description: Invalid request
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorResponse"
+    UnprocessableEntity:
+      description: Valid JSON with unsupported or inconsistent domain values
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorResponse"
+
   schemas:
+    ErrorResponse:
+      type: object
+      properties:
+        error:
+          type: string
+        code:
+          type: string
+        details:
+          type: object
+          additionalProperties: true
+      required: [error]
+
+    LeagueProvider:
+      type: string
+      enum: [sleeper, local]
+
+    ImportStatus:
+      type: string
+      enum: [IMPORTED, SYNCED]
+
+    LeagueImportRequest:
+      type: object
+      additionalProperties: false
+      properties:
+        provider:
+          $ref: "#/components/schemas/LeagueProvider"
+        providerLeagueId:
+          type: string
+          minLength: 1
+          description: Sleeper native league id.
+        season:
+          type: string
+          minLength: 1
+        idempotencyKey:
+          type: string
+          minLength: 1
+          description: Client-generated stable key for an atomic retry.
+        selectedTeamKey:
+          type: string
+          minLength: 1
+          description: Optional provider/local team key to store as a preference after import.
+        snapshot:
+          type: object
+          additionalProperties: true
+          description: Complete original SavedLeague/local snapshot. Stored privately for the importing user.
+      required: [provider, idempotencyKey]
+
+    LeagueTeam:
+      type: object
+      properties:
+        id:
+          type: string
+        providerTeamId:
+          type: string
+          nullable: true
+        teamKey:
+          type: string
+        name:
+          type: string
+        managerName:
+          type: string
+          nullable: true
+        source:
+          type: string
+          enum: [sleeper, local]
+        isSelected:
+          type: boolean
+        ownershipVerified:
+          type: boolean
+          description: Always false in this foundation; a public league/team selection is not ownership proof.
+      required: [id, teamKey, name, managerName, source, isSelected, ownershipVerified]
+
+    LeagueSettings:
+      type: object
+      properties:
+        id:
+          type: string
+        revision:
+          type: integer
+        scoringFormat:
+          type: string
+        pprValue:
+          type: number
+          nullable: true
+        teamCount:
+          type: integer
+        qbSlots:
+          type: integer
+        rbSlots:
+          type: integer
+        wrSlots:
+          type: integer
+        teSlots:
+          type: integer
+        flexSlots:
+          type: integer
+        superflex:
+          type: boolean
+        kSlots:
+          type: integer
+        defSlots:
+          type: integer
+        benchSpots:
+          type: integer
+        values:
+          type: object
+          additionalProperties: true
+        source:
+          type: string
+          enum: [sleeper, local]
+      required: [id, revision, scoringFormat, pprValue, teamCount, qbSlots, rbSlots, wrSlots, teSlots, flexSlots, superflex, kSlots, defSlots, benchSpots, values, source]
+
+    LeagueAccess:
+      type: object
+      properties:
+        role:
+          type: string
+          enum: [owner, member]
+        selectedTeamId:
+          type: string
+          nullable: true
+        selectedTeam:
+          allOf:
+            - $ref: "#/components/schemas/LeagueTeam"
+          nullable: true
+        ownershipVerified:
+          type: boolean
+          description: Always false unless a future provider authorization verifies ownership.
+      required: [role, selectedTeamId, selectedTeam, ownershipVerified]
+
+    LeagueListItem:
+      type: object
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        provider:
+          $ref: "#/components/schemas/LeagueProvider"
+        providerLeagueId:
+          type: string
+        season:
+          type: string
+        teamCount:
+          type: integer
+        scoringFormat:
+          type: string
+        pprValue:
+          type: number
+          nullable: true
+        selectedTeam:
+          allOf:
+            - $ref: "#/components/schemas/LeagueTeam"
+          nullable: true
+        syncStatus:
+          $ref: "#/components/schemas/ImportStatus"
+        lastSuccessfulImport:
+          type: string
+          format: date-time
+          nullable: true
+      required: [id, name, provider, providerLeagueId, season, teamCount, scoringFormat, pprValue, selectedTeam, syncStatus, lastSuccessfulImport]
+
+    LeagueListResponse:
+      type: object
+      properties:
+        leagues:
+          type: array
+          items:
+            $ref: "#/components/schemas/LeagueListItem"
+      required: [leagues]
+
+    LeagueDetail:
+      type: object
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        provider:
+          $ref: "#/components/schemas/LeagueProvider"
+        providerLeagueId:
+          type: string
+        season:
+          type: string
+        status:
+          $ref: "#/components/schemas/ImportStatus"
+        teamCount:
+          type: integer
+        settings:
+          $ref: "#/components/schemas/LeagueSettings"
+        access:
+          $ref: "#/components/schemas/LeagueAccess"
+        lastSuccessfulImport:
+          type: string
+          format: date-time
+          nullable: true
+      required: [id, name, provider, providerLeagueId, season, status, teamCount, settings, access, lastSuccessfulImport]
+
+    LeagueTeamsResponse:
+      type: object
+      properties:
+        teams:
+          type: array
+          items:
+            $ref: "#/components/schemas/LeagueTeam"
+      required: [teams]
+
+    LeaguePreview:
+      type: object
+      properties:
+        provider:
+          $ref: "#/components/schemas/LeagueProvider"
+        providerLeagueId:
+          type: string
+        name:
+          type: string
+        season:
+          type: string
+        teamCount:
+          type: integer
+        settings:
+          $ref: "#/components/schemas/LeagueSettings"
+        teams:
+          type: array
+          items:
+            $ref: "#/components/schemas/LeagueTeam"
+        status:
+          type: string
+          enum: [PREVIEW]
+        warnings:
+          type: array
+          items:
+            type: string
+      required: [provider, providerLeagueId, name, season, teamCount, settings, teams, status, warnings]
+
+    LeagueImportResponse:
+      type: object
+      properties:
+        league:
+          $ref: "#/components/schemas/LeagueDetail"
+        status:
+          $ref: "#/components/schemas/ImportStatus"
+        idempotent:
+          type: boolean
+      required: [league, status, idempotent]
+
+    TeamSelectionRequest:
+      type: object
+      additionalProperties: false
+      properties:
+        teamId:
+          type: string
+          nullable: true
+      required: [teamId]
+
     HealthStatus:
       type: object
       properties:

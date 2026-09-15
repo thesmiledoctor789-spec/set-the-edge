@@ -68,6 +68,9 @@ app.post(
 );
 
 app.use(cors({ credentials: true, origin: true }));
+// SavedLeague snapshots contain draft state and are intentionally accepted
+// only on the league foundation surface. Keep the global parser conservative.
+app.use("/api/leagues", express.json({ limit: "5mb" }));
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 

@@ -71,12 +71,17 @@ export function Layout({ children }: { children: ReactNode }) {
           </Link>
 
           {isSignedIn ? (
-            <a href="/account" className="brand-nav__link">
-              <span className="flex h-6 w-6 items-center justify-center rounded-full bg-primary/20 text-[11px] font-bold text-primary">
-                {initial}
-              </span>
-              <span className="hidden sm:inline">Account</span>
-            </a>
+            <>
+              <Link href="/leagues" className="brand-nav__link hidden sm:inline-flex">
+                My Leagues
+              </Link>
+              <a href="/account" className="brand-nav__link">
+                <span className="flex h-6 w-6 items-center justify-center rounded-full bg-primary/20 text-[11px] font-bold text-primary">
+                  {initial}
+                </span>
+                <span className="hidden sm:inline">Account</span>
+              </a>
+            </>
           ) : (
             <div className="brand-nav gap-2">
               <a href="/sign-in" className="brand-nav__link">

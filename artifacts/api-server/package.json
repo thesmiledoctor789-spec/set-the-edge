@@ -13,6 +13,7 @@
     "test:adp": "node --test tests/adp-parser.test.mjs tests/adp-updater-failure.test.mjs",
     "test:draft-profile": "node --test tests/draft-profile.test.mjs",
     "test:weekly-odds": "node --test tests/weekly-odds.test.mjs",
+    "test:league": "node --import tsx --test tests/league-*.test.ts",
     "update-adp": "node ./scripts/update-adp.mjs"
   },
   "dependencies": {
@@ -43,6 +44,7 @@
     "esbuild": "^0.27.3",
     "esbuild-plugin-pino": "^2.3.3",
     "pino-pretty": "^13",
-    "thread-stream": "3.1.0"
+    "thread-stream": "3.1.0",
+    "tsx": "catalog:"
   }
 }

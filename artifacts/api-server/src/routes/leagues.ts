@@ -1,0 +1,178 @@
+import { Router, type Request, type Response } from "express";
+import { getAuth } from "@clerk/express";
+import {
+  ImportLeagueBody,
+  PreviewLeagueImportBody,
+  SelectLeagueTeamBody,
+} from "@workspace/api-zod";
+import {
+  getLeague,
+  getLeagueAccess,
+  getLeagueSettings,
+  importLeague,
+  LeagueDomainError,
+  listLeagueTeams,
+  listLeagues,
+  previewLeagueImport,
+  selectLeagueTeam,
+  type ImportInput,
+} from "../lib/leagueFoundation";
+
+const router = Router();
+
+export function authenticatedClerkUserId(req: Request): string | null {
+  const auth = getAuth(req);
+  const claims = auth?.sessionClaims as
+    | { userId?: unknown; sub?: unknown }
+    | undefined;
+  const userId =
+    (typeof auth?.userId === "string" && auth.userId) ||
+    (typeof claims?.userId === "string" && claims.userId) ||
+    (typeof claims?.sub === "string" && claims.sub) ||
+    null;
+  return userId;
+}
+
+function inputFromBody(body: unknown): ImportInput {
+  return body as ImportInput;
+}
+
+export function parseLeagueImportBody(body: unknown) {
+  return ImportLeagueBody.strict().safeParse(body);
+}
+
+export function parseLeaguePreviewBody(body: unknown) {
+  return PreviewLeagueImportBody.strict().safeParse(body);
+}
+
+export function parseTeamSelectionBody(body: unknown) {
+  return SelectLeagueTeamBody.strict().safeParse(body);
+}
+
+function leagueIdFrom(req: Request): string {
+  const value = req.params.leagueId;
+  return Array.isArray(value) ? value[0] ?? "" : value;
+}
+
+function errorResponse(error: unknown, res: Response): void {
+  if (error instanceof LeagueDomainError) {
+    res.status(error.status).json({
+      error: error.message,
+      code: error.code,
+      ...(error.details === undefined ? {} : { details: error.details }),
+    });
+    return;
+  }
+  console.error("[leagues] request failed", error);
+  res.status(500).json({
+    error: "League service unavailable",
+    code: "LEAGUE_SERVICE_ERROR",
+  });
+}
+
+function withAuth(
+  handler: (userId: string, req: Request, res: Response) => Promise<void>,
+) {
+  return async (req: Request, res: Response) => {
+    try {
+      const userId = authenticatedClerkUserId(req);
+      if (!userId) {
+        res.status(401).json({ error: "Authentication is required", code: "UNAUTHORIZED" });
+        return;
+      }
+      await handler(userId, req, res);
+    } catch (error) {
+      // Keep this local to the league routes so database/domain errors do not
+      // leak through the generic Express error middleware.
+      errorResponse(error, res);
+    }
+  };
+}
+
+router.get(
+  "/",
+  withAuth(async (userId, _req, res) => {
+    res.json(await listLeagues(userId));
+  }),
+);
+
+router.post(
+  "/preview",
+  withAuth(async (userId, req, res) => {
+    const parsed = parseLeaguePreviewBody(req.body);
+    if (!parsed.success) {
+      res.status(400).json({
+        error: "Invalid league preview request",
+        code: "INVALID_REQUEST",
+        details: parsed.error.flatten(),
+      });
+      return;
+    }
+    res.json(await previewLeagueImport(userId, inputFromBody(parsed.data)));
+  }),
+);
+
+router.post(
+  "/import",
+  withAuth(async (userId, req, res) => {
+    const parsed = parseLeagueImportBody(req.body);
+    if (!parsed.success) {
+      res.status(400).json({
+        error: "Invalid league import request",
+        code: "INVALID_REQUEST",
+        details: parsed.error.flatten(),
+      });
+      return;
+    }
+    const result = await importLeague(userId, inputFromBody(parsed.data));
+    res.status(201).json(result);
+  }),
+);
+
+router.get(
+  "/:leagueId",
+  withAuth(async (userId, req, res) => {
+    res.json(await getLeague(userId, leagueIdFrom(req)));
+  }),
+);
+
+router.get(
+  "/:leagueId/teams",
+  withAuth(async (userId, req, res) => {
+    res.json(await listLeagueTeams(userId, leagueIdFrom(req)));
+  }),
+);
+
+router.get(
+  "/:leagueId/settings",
+  withAuth(async (userId, req, res) => {
+    res.json(await getLeagueSettings(userId, leagueIdFrom(req)));
+  }),
+);
+
+router.get(
+  "/:leagueId/access",
+  withAuth(async (userId, req, res) => {
+    res.json(await getLeagueAccess(userId, leagueIdFrom(req)));
+  }),
+);
+
+router.put(
+  "/:leagueId/team-selection",
+  withAuth(async (userId, req, res) => {
+    const parsed = parseTeamSelectionBody(req.body);
+    if (!parsed.success) {
+      res.status(400).json({
+        error: "Invalid team selection request",
+        code: "INVALID_REQUEST",
+        details: parsed.error.flatten(),
+      });
+      return;
+    }
+    res.json(
+      await selectLeagueTeam(userId, leagueIdFrom(req), parsed.data.teamId),
+    );
+  }),
+);
+
+export default router;
