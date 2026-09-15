@@ -31,6 +31,10 @@ test("Sleeper season sync persists repeatable history, safe resolutions, decimal
   let failedCore = false;
   let emptyMatchups = false;
   let scoring = 0.5;
+  let teamPointsFor = 100;
+  let teamPointsForDecimal = 12.5;
+  let teamWins = 2;
+  let teamStarters = ["p-known", "0"];
   const originalFetch = globalThis.fetch;
   globalThis.fetch = (async (input) => {
     const url = String(input);
@@ -80,15 +84,17 @@ test("Sleeper season sync persists repeatable history, safe resolutions, decimal
                   roster_id: 1,
                   owner_id: "provider-a",
                   players: ["p-known", "p-unresolved", "p-ambiguous"],
-                  starters: ["p-known", "0"],
+                   starters: teamStarters,
                   reserve: ["p-unresolved"],
                   taxi: ["p-ambiguous"],
                   settings: {
-                    wins: 2,
+                    wins: teamWins,
                     losses: 1,
                     ties: 0,
-                    fpts_decimal: "100.125",
-                    ppts_decimal: "90.875",
+                    fpts: teamPointsFor,
+                    fpts_decimal: teamPointsForDecimal,
+                    fpts_against: 90,
+                    fpts_against_decimal: 87.5,
                   },
                 },
                 {
@@ -96,7 +102,7 @@ test("Sleeper season sync persists repeatable history, safe resolutions, decimal
                   owner_id: null,
                   players: [],
                   starters: [],
-                  settings: { wins: 1, losses: 2, fpts_decimal: "80.5" },
+                   settings: { wins: 1, losses: 2, fpts: 80, fpts_decimal: 50 },
                 },
               ]
             : suffixPath === "/matchups/1"
@@ -226,6 +232,9 @@ test("Sleeper season sync persists repeatable history, safe resolutions, decimal
     assert.equal(slots.rows[1]?.provider_player_id, null);
     assert.equal(slots.rows[1]?.raw_metadata?.sentinel, "0");
 
+    teamPointsFor = 105;
+    teamPointsForDecimal = 37.5;
+    teamWins = 3;
     const repeat = await synchronizeLeague(userId, leagueId);
     assert.equal(repeat.run.status, "SUCCESS");
     const repeatCounts = await db.pool.query(
@@ -242,6 +251,38 @@ test("Sleeper season sync persists repeatable history, safe resolutions, decimal
       snapshots: "2",
       matchups: "2",
     });
+    const refreshedStanding = await db.pool.query(
+      `SELECT wins, points_for FROM league_standings
+        WHERE league_id = $1 AND provider_team_id = '1'`,
+      [leagueId],
+    );
+    assert.equal(refreshedStanding.rows[0]?.wins, 3);
+    assert.equal(refreshedStanding.rows[0]?.points_for, "105.375");
+
+    // Returning to an earlier lineup must reactivate that snapshot without
+    // replacing its history or creating another copy.
+    teamStarters = ["0", "p-known"];
+    assert.equal((await synchronizeLeague(userId, leagueId)).run.status, "SUCCESS");
+    teamStarters = ["p-known", "0"];
+    assert.equal((await synchronizeLeague(userId, leagueId)).run.status, "SUCCESS");
+    const latestLineup = await db.pool.query(
+      `SELECT slots.provider_player_id
+         FROM roster_snapshot_slots slots
+        WHERE slots.snapshot_id = (
+          SELECT snapshots.id FROM roster_snapshots snapshots
+          JOIN league_teams teams ON teams.id = snapshots.team_id
+          WHERE snapshots.league_id = $1 AND teams.provider_team_id = '1'
+          ORDER BY snapshots.updated_at DESC, snapshots.captured_at DESC, snapshots.id DESC
+          LIMIT 1
+        ) AND slots.slot_index = 0`,
+      [leagueId],
+    );
+    assert.equal(latestLineup.rows[0]?.provider_player_id, "p-known");
+    const historyCount = await db.pool.query(
+      `SELECT count(*) AS count FROM roster_snapshots WHERE league_id = $1`,
+      [leagueId],
+    );
+    assert.equal(historyCount.rows[0]?.count, "3");
 
     scoring = 1;
     const changed = await synchronizeLeague(userId, leagueId);

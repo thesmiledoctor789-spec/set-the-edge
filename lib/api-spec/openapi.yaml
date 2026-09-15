@@ -204,6 +204,30 @@ paths:
         "404":
           $ref: "#/components/responses/NotFound"
 
+  /leagues/{leagueId}/overview:
+    get:
+      operationId: getLeagueOverview
+      tags: [leagues]
+      summary: Get the authenticated league overview
+      description: Returns a coherent read-only League Hub projection from the latest persisted league data.
+      security:
+        - clerkSession: []
+      parameters:
+        - $ref: "#/components/parameters/LeagueId"
+      responses:
+        "200":
+          description: League overview
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LeagueOverview"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+
   /leagues/{leagueId}/sync:
     post:
       operationId: syncLeague
@@ -698,6 +722,168 @@ components:
         idempotent:
           type: boolean
       required: [league, status, idempotent]
+
+    LeagueOverview:
+      type: object
+      properties:
+        league:
+          $ref: "#/components/schemas/LeagueDetail"
+        teams:
+          type: array
+          items:
+            $ref: "#/components/schemas/LeagueTeam"
+        observedWeek:
+          type: ["integer", "null"]
+        standings:
+          $ref: "#/components/schemas/LeagueOverviewStandings"
+        matchups:
+          type: array
+          items:
+            $ref: "#/components/schemas/LeagueOverviewMatchup"
+        rosters:
+          type: array
+          items:
+            $ref: "#/components/schemas/LeagueOverviewRoster"
+      required: [league, teams, observedWeek, standings, matchups, rosters]
+
+    LeagueOverviewStandings:
+      type: object
+      properties:
+        rankSource:
+          type: string
+          enum: [PROVIDER, UNAVAILABLE]
+        rows:
+          type: array
+          items:
+            $ref: "#/components/schemas/LeagueStandingRow"
+      required: [rankSource, rows]
+
+    LeagueStandingRow:
+      type: object
+      properties:
+        id:
+          type: string
+        teamId:
+          type: ["string", "null"]
+        providerTeamId:
+          type: string
+        teamName:
+          type: string
+        managerName:
+          type: ["string", "null"]
+        rank:
+          type: ["integer", "null"]
+        wins:
+          type: ["integer", "null"]
+        losses:
+          type: ["integer", "null"]
+        ties:
+          type: ["integer", "null"]
+        pointsFor:
+          type: ["number", "null"]
+        pointsAgainst:
+          type: ["number", "null"]
+      required:
+        [id, teamId, providerTeamId, teamName, managerName, rank, wins, losses, ties, pointsFor, pointsAgainst]
+
+    LeagueOverviewMatchupParticipant:
+      type: object
+      properties:
+        teamId:
+          type: ["string", "null"]
+        providerTeamId:
+          type: ["string", "null"]
+        teamName:
+          type: string
+        points:
+          type: ["number", "null"]
+        customPoints:
+          type: ["number", "null"]
+        score:
+          type: ["number", "null"]
+      required: [teamId, providerTeamId, teamName, points, customPoints, score]
+
+    LeagueOverviewMatchup:
+      type: object
+      properties:
+        id:
+          type: string
+        season:
+          type: integer
+        week:
+          type: integer
+        matchupId:
+          type: ["string", "null"]
+        completionState:
+          type: string
+        participants:
+          type: array
+          items:
+            $ref: "#/components/schemas/LeagueOverviewMatchupParticipant"
+      required: [id, season, week, matchupId, completionState, participants]
+
+    LeagueOverviewRosterPlayer:
+      type: object
+      properties:
+        id:
+          type: string
+        canonicalPlayerId:
+          type: ["string", "null"]
+        providerPlayerId:
+          type: ["string", "null"]
+        displayName:
+          type: ["string", "null"]
+        position:
+          type: ["string", "null"]
+        nflTeam:
+          type: ["string", "null"]
+        rosterStatus:
+          type: string
+        lineupStatus:
+          type: ["string", "null"]
+        resolutionStatus:
+          type: string
+      required:
+        [id, canonicalPlayerId, providerPlayerId, displayName, position, nflTeam, rosterStatus, lineupStatus, resolutionStatus]
+
+    LeagueOverviewRosterSlot:
+      type: object
+      properties:
+        slotIndex:
+          type: integer
+        slotName:
+          type: ["string", "null"]
+        slotStatus:
+          type: string
+        providerPlayerId:
+          type: ["string", "null"]
+        playerId:
+          type: ["string", "null"]
+      required: [slotIndex, slotName, slotStatus, providerPlayerId, playerId]
+
+    LeagueOverviewRoster:
+      type: object
+      properties:
+        teamId:
+          type: string
+        snapshotId:
+          type: string
+        capturedAt:
+          type: string
+          format: date-time
+        scoringPeriod:
+          type: ["integer", "null"]
+        source:
+          type: string
+        players:
+          type: array
+          items:
+            $ref: "#/components/schemas/LeagueOverviewRosterPlayer"
+        slots:
+          type: array
+          items:
+            $ref: "#/components/schemas/LeagueOverviewRosterSlot"
+      required: [teamId, snapshotId, capturedAt, scoringPeriod, source, players, slots]
 
     TeamSelectionRequest:
       type: object

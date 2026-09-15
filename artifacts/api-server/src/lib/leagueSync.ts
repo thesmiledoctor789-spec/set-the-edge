@@ -11,6 +11,7 @@ import {
 import { LeagueDomainError } from "./leagueErrors";
 import { resolveCanonicalPlayer } from "./playerIdentity";
 import { settingsMaterial } from "./leagueSyncMaterials";
+import { projectSleeperStandingPoints } from "./sleeperStandingPoints";
 
 export type LeagueSyncStatus = "RUNNING" | "SUCCESS" | "PARTIAL" | "FAILED";
 
@@ -875,7 +876,7 @@ async function persistPayload(
         (id, league_id, team_id, settings_revision, scoring_period, source,
          content_fingerprint, captured_at)
        VALUES ($1, $2, $3, $4, $5, 'sleeper', $6, NOW())
-       ON CONFLICT DO NOTHING`,
+       ON CONFLICT (id) DO UPDATE SET updated_at = NOW()`,
       [snapshotId, league.id, teamId, settingsRevision, scoringPeriod, contentFingerprint],
     );
     const actualSnapshot = await client.query<{ id: string }>(
@@ -918,11 +919,9 @@ async function persistPayload(
       `SELECT 1 FROM roster_snapshot_players WHERE snapshot_id = $1 LIMIT 1`,
       [persistedSnapshotId],
     );
-    if ((existingPlayers.rowCount ?? 0) > 0) {
-      counts.rosters += 1;
-      continue;
-    }
-    for (const providerPlayerId of providerPlayers) {
+    // Snapshot deduplication must not skip fresh standings for this team.
+    const playersToInsert = (existingPlayers.rowCount ?? 0) > 0 ? [] : providerPlayers;
+    for (const providerPlayerId of playersToInsert) {
       const player = catalog.get(providerPlayerId);
       const resolution = playerResolutions.get(providerPlayerId);
       if (!resolution) continue;
@@ -964,14 +963,15 @@ async function persistPayload(
     const wins = asInteger(rosterSettings.wins);
     const losses = asInteger(rosterSettings.losses);
     const ties = asInteger(rosterSettings.ties);
-    const pointsFor = asNumeric(rosterSettings.fpts_decimal ?? rosterSettings.fpts);
-    const pointsAgainst = asNumeric(rosterSettings.ppts_decimal ?? rosterSettings.ppts);
+    const { pointsFor, pointsAgainst } = projectSleeperStandingPoints(rosterSettings);
     if (wins !== null || losses !== null || ties !== null || pointsFor !== null || pointsAgainst !== null) {
       const standingWeek = payload.week;
       const standingRaw = {
         settings: rosterSettings,
+        fpts: rosterSettings.fpts ?? null,
         fptsDecimal: rosterSettings.fpts_decimal ?? null,
-        pptsDecimal: rosterSettings.ppts_decimal ?? null,
+        fptsAgainst: rosterSettings.fpts_against ?? null,
+        fptsAgainstDecimal: rosterSettings.fpts_against_decimal ?? null,
       };
       await client.query(
         `INSERT INTO league_standings

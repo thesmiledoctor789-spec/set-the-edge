@@ -1,6 +1,7 @@
 import { Router, type Request, type Response } from "express";
 import { getAuth } from "@clerk/express";
 import {
+  GetLeagueOverviewParams,
   ImportLeagueBody,
   PreviewLeagueImportBody,
   SelectLeagueTeamBody,
@@ -18,6 +19,7 @@ import {
   type ImportInput,
 } from "../lib/leagueFoundation";
 import { synchronizeLeague } from "../lib/leagueSync";
+import { getLeagueOverview } from "../lib/leagueOverview";
 
 const router = Router();
 
@@ -148,6 +150,22 @@ router.post(
       return;
     }
     res.status(200).json(await synchronizeLeague(_userId, leagueIdFrom(req)));
+  }),
+);
+
+router.get(
+  "/:leagueId/overview",
+  withAuth(async (userId, req, res) => {
+    const parsed = GetLeagueOverviewParams.safeParse(req.params);
+    if (!parsed.success) {
+      res.status(400).json({
+        error: "Invalid league overview request",
+        code: "INVALID_REQUEST",
+        details: parsed.error.flatten(),
+      });
+      return;
+    }
+    res.json(await getLeagueOverview(userId, parsed.data.leagueId));
   }),
 );
 

@@ -1,0 +1,622 @@
+PHASE 5A — LEAGUE HUB READ LAYER + CORE LEAGUE EXPERIENCE
+
+We are continuing development of DraftIQu after the completed Phase 3 and Phase 4 implementations.
+
+Phase 3 established:
+- Persistent My Leagues
+- Canonical player identity
+- Provider mappings
+- Persistent leagues
+- League membership/access
+- Versioned settings
+- Stable fantasy team identities
+- Roster snapshot foundation
+
+Phase 4 established:
+- Explicit Sleeper season synchronization
+- Authoritative Sleeper settings
+- Stable Sleeper teams using roster_id
+- Current roster snapshots
+- Starter slot data
+- Matchups
+- Standings
+- Canonical player resolution
+- Sync-run tracking
+- Stale/partial/failed synchronization handling
+
+IMPORTANT:
+This phase is ONLY the League Hub read layer and core League Hub experience.
+
+DO NOT implement:
+- FantasyCalc
+- FantasyCalc market values
+- Power Rankings calculations
+- Power Score
+- Trade Calculator
+- Waiver Wire
+- Start/Sit
+- AI analysis
+- Yahoo/ESPN synchronization
+- Scheduled synchronization
+- Major changes to the existing standalone tools
+- Production deployment
+
+We will build Power Rankings in a separate phase.
+
+==================================================
+1. FIRST — INSPECT EXISTING IMPLEMENTATION
+==================================================
+
+Before writing code, inspect the actual Phase 3 and Phase 4 implementation.
+
+Identify:
+
+- Existing league API endpoints
+- Existing League Hub routes/components
+- Existing league/team/settings queries
+- Existing roster snapshot queries
+- Existing matchup queries
+- Existing standings queries
+- Existing sync metadata
+- Existing canonical-player read utilities
+- Existing query/cache conventions
+- Existing database relations
+- Existing TypeScript/API contracts
+- Existing reusable UI components from @workspace/brand
+
+DO NOT recreate existing APIs or data-access logic.
+
+Determine the smallest set of additional read endpoints/hooks/components necessary to build the League Hub.
+
+Do not modify the database unless absolutely necessary.
+
+If the current data model already supports the required UI, do not add tables.
+
+==================================================
+2. PRODUCT GOAL
+==================================================
+
+The League Hub should become the central experience for a user's fantasy league.
+
+The user should be able to open a league and immediately understand:
+
+- What league this is
+- Their team
+- Their current record
+- Their current standing
+- Their current matchup
+- Their recent matchup result
+- Their roster
+- League standings
+- League settings
+- Data freshness
+- When the league was last synchronized
+
+This is NOT yet the analytics dashboard.
+
+The purpose of this phase is to establish the league-centric foundation that future Power Rankings, Trade, Waiver, and Start/Sit features will build upon.
+
+==================================================
+3. LEAGUE HUB INFORMATION ARCHITECTURE
+==================================================
+
+Use the existing DraftIQu branding established in Phase 2.
+
+Keep the visual language:
+- Black/yellow DraftIQu identity
+- Clean data-first interface
+- Dense where useful
+- Minimal unnecessary decoration
+- Strong hierarchy
+- Responsive desktop/mobile behavior
+
+Do NOT redesign the entire site.
+
+League Hub navigation should establish this structure:
+
+League Overview
+Power Rankings — Coming Soon
+Matchups
+Rosters
+Trades — Coming Soon
+Waivers — Coming Soon
+
+Only implement the functional pieces explicitly described in this phase.
+
+Power Rankings should remain clearly marked Coming Soon.
+
+Do not create fake ranking data.
+
+==================================================
+4. LEAGUE HEADER
+==================================================
+
+At the top of the League Hub display:
+
+- League name
+- Season
+- League size
+- Scoring format
+- Provider indicator
+- Sync status
+- Last successful sync
+- Sync Now control for Sleeper leagues
+
+Use existing Phase 4 synchronization status.
+
+Do not duplicate synchronization logic.
+
+If data is stale:
+- Clearly identify it as stale.
+
+If the most recent sync failed:
+- Keep the last successful data visible.
+- Clearly indicate that the latest synchronization failed.
+
+If the league is a local unsynchronized league:
+- Do not show misleading Sleeper synchronization controls.
+
+==================================================
+5. USER TEAM SUMMARY
+==================================================
+
+Make the user's selected team the primary focus of the League Hub.
+
+Display:
+
+- Team name
+- Manager/display name when available
+- Record
+- Standing/rank
+- Points For
+- Points Against
+- Current matchup
+- Opponent
+- Current matchup score/status when available
+- Next relevant matchup information if already available from persisted data
+
+If no team is selected:
+
+Display a clear "Choose Your Team" state.
+
+Use the existing Phase 3 team-selection mechanism.
+
+Do not infer ownership from a Sleeper owner ID.
+
+Remember:
+Sleeper team selection is an unverified preference, not verified ownership.
+
+==================================================
+6. CURRENT MATCHUP
+==================================================
+
+Use persisted Phase 4 matchup data.
+
+Display the current matchup in a compact card:
+
+- User's team
+- Opponent
+- Current points
+- Opponent points
+- Week
+- Result/status when known
+
+If the matchup is not complete or completion is unknown:
+
+Do not fabricate a result.
+
+Use an appropriate state such as:
+- In Progress
+- Pending
+- Completion Unknown
+
+If there is no matchup for the selected team:
+
+Show an appropriate empty state.
+
+Do not make additional provider requests from the client merely to populate this card.
+
+Use the persisted DraftIQu data layer.
+
+==================================================
+7. LEAGUE STANDINGS
+==================================================
+
+Add a standings section/table.
+
+Display at minimum:
+
+- Rank
+- Team
+- Record
+- Points For
+- Points Against
+
+Use the authoritative/persisted Phase 4 standings data where appropriate.
+
+Preserve stable team identity.
+
+Do not use manager names as team identity.
+
+For the user's selected team:
+
+Clearly highlight the row.
+
+For ownerless teams:
+
+Display the available team identity without inventing an owner.
+
+Do not implement advanced rankings yet.
+
+Do not calculate Power Score.
+
+==================================================
+8. ROSTER PREVIEW
+==================================================
+
+Add a compact current-roster preview for the selected team.
+
+Show:
+
+- Starters
+- Bench
+- IR
+- Taxi when applicable
+
+Use the latest successful roster snapshot.
+
+Preserve the actual starting-slot information from Phase 4.
+
+Do not attempt to assign fantasy positions using guessed logic.
+
+Do not calculate:
+
+- FantasyCalc value
+- Player rankings
+- Trade value
+- Power Score
+
+This is strictly a roster/data presentation layer.
+
+Include a clear path to the future full Roster page, but do not build a separate complex Roster application in this phase.
+
+==================================================
+9. LEAGUE SETTINGS
+==================================================
+
+Expose a compact settings section.
+
+Display relevant persisted authoritative settings such as:
+
+- League size
+- Scoring format
+- PPR
+- Superflex
+- TE Premium
+- Starting lineup
+- Bench size
+- Flex configuration
+
+Only display settings that are actually available from the stored league settings.
+
+Do not invent values.
+
+Do not simplify unusual scoring configurations incorrectly.
+
+If a setting is unavailable, omit it rather than displaying a guessed value.
+
+==================================================
+10. RECENT MATCHUP / LEAGUE CONTEXT
+==================================================
+
+Use already-persisted matchup data to provide a small amount of historical context.
+
+For the user's team, show recent completed/persisted matchup results where available.
+
+For example:
+
+Week | Opponent | Result | Points
+
+Keep this compact.
+
+Do not build advanced matchup analytics.
+
+Do not calculate Strength of Schedule yet.
+
+Do not calculate Power Rankings yet.
+
+==================================================
+11. LEAGUE SELECTOR
+==================================================
+
+Use the reusable league selector created in Phase 3.
+
+Ensure it works consistently across the League Hub.
+
+It should show useful context such as:
+
+- League name
+- Season
+- Provider
+
+When the user switches leagues:
+
+- Correct data loads for the selected league
+- Previous league data cannot remain visible accidentally
+- Query/cache state remains account-scoped
+- Late responses from another league cannot overwrite the active league
+
+Preserve the existing Phase 4 cache isolation behavior.
+
+==================================================
+12. LEAGUE ROUTING
+==================================================
+
+Preserve:
+
+/leagues
+/leagues/add
+/leagues/:leagueId
+
+Use nested league routes only if the existing application architecture supports them cleanly.
+
+If you add routes such as:
+
+/leagues/:leagueId/matchups
+/leagues/:leagueId/roster
+
+keep them lightweight and consistent with the existing architecture.
+
+Do not create a new application.
+
+Do not merge the five existing DraftIQu apps.
+
+==================================================
+13. DATA ACCESS ARCHITECTURE
+==================================================
+
+This is important.
+
+Future features will need league-aware data.
+
+Do NOT let each page independently implement its own league/team/player lookup logic.
+
+Create/reuse centralized league data-access functions/hooks where appropriate.
+
+The desired conceptual architecture is:
+
+USER
+ ↓
+LEAGUE
+ ↓
+TEAMS
+ ↓
+ROSTERS / MATCHUPS / STANDINGS
+ ↓
+CANONICAL PLAYERS
+ ↓
+FUTURE MARKET VALUES
+ ↓
+FUTURE ANALYTICS
+
+Power Rankings, Trade, Waiver, and Start/Sit should eventually consume these same league-aware data structures.
+
+Avoid duplicating provider-specific logic in UI components.
+
+==================================================
+14. LOADING / ERROR / EMPTY STATES
+==================================================
+
+Every major League Hub section needs sensible states for:
+
+- Loading
+- Empty
+- Stale
+- Failed
+- Missing selected team
+- Missing matchup
+- Missing roster snapshot
+- Missing standings
+
+Do not display fake placeholder fantasy data.
+
+When stale data is available:
+
+Prefer showing the data with a clear stale indicator rather than replacing the entire page with an error.
+
+When a section has no data:
+
+Explain what is missing without implying the league is broken if the underlying synchronization simply has not populated that data yet.
+
+==================================================
+15. RESPONSIVE DESIGN
+==================================================
+
+The League Hub must work well on:
+
+- Desktop
+- Laptop
+- Tablet
+- Mobile
+
+Desktop can use a denser dashboard layout.
+
+Mobile should prioritize:
+
+1. League header/status
+2. User team summary
+3. Current matchup
+4. Standings
+5. Roster preview
+6. Settings
+7. Recent results
+
+Avoid horizontal overflow.
+
+Do not redesign unrelated mobile pages.
+
+==================================================
+16. PERFORMANCE
+==================================================
+
+Avoid unnecessary API calls.
+
+Prefer a consolidated league overview/read endpoint if the existing architecture benefits from one.
+
+Do not create an endpoint per individual UI card if the data can be safely returned through a coherent league overview contract.
+
+At the same time, do not create an enormous endpoint containing unrelated future analytics.
+
+Use the existing caching/query strategy.
+
+Do not add Redis or another caching service.
+
+==================================================
+17. SECURITY
+==================================================
+
+All league data remains authorization protected.
+
+Every league-specific server request must verify:
+
+- Authenticated Clerk session
+- User has access to the league
+
+Do not trust browser-supplied account IDs.
+
+Do not expose private local import snapshots to other accounts.
+
+Preserve all Phase 3/4 authorization behavior.
+
+==================================================
+18. NO DATABASE CHANGES BY DEFAULT
+==================================================
+
+Prefer using the existing Phase 3/4 schema.
+
+Only modify the schema if the inspection proves something necessary for this phase is genuinely missing.
+
+If schema changes are required:
+
+- Keep them narrowly scoped
+- Use the existing Drizzle development workflow
+- Create a reviewable SQL reference
+- Do not touch production
+- Do not create a new migration runner
+- Do not rename/drop unrelated fields
+
+==================================================
+19. TESTING
+==================================================
+
+Use targeted tests.
+
+Add/update tests for:
+
+### League Overview
+- Authorized user can load league overview
+- Unauthorized user cannot
+- Correct league data returned
+
+### User Team
+- Selected team appears correctly
+- No selected team produces the correct state
+- Switching selected team updates the UI
+
+### Matchup
+- Current matchup renders
+- Completed matchup renders
+- Incomplete matchup does not fabricate a result
+- Missing matchup renders correctly
+
+### Standings
+- Teams render with stable identities
+- User's team is highlighted
+- Ownerless team is handled correctly
+
+### Roster
+- Starters render according to persisted slot data
+- Bench/IR/Taxi render where applicable
+- Missing roster snapshot handled correctly
+
+### Stale Data
+- Last successful data remains visible
+- Failed latest sync is clearly represented
+
+### League Switching
+- Switching leagues loads only the selected league
+- No stale data from the previous league remains visible
+
+### Security
+- Unauthorized league requests rejected
+- Cross-account data cannot be accessed
+
+Run only:
+
+- New/changed League Hub tests
+- Existing league/API tests
+- Main-menu typecheck
+- Main-menu production build
+
+Do NOT run the entire workspace test suite unless required because a shared library was modified.
+
+Report exactly what was run.
+
+==================================================
+20. NON-GOALS
+==================================================
+
+Do NOT implement:
+
+- Power Rankings calculation
+- Power Score
+- FantasyCalc
+- Market values
+- Trade Calculator
+- Waiver Wire
+- Start/Sit
+- AI
+- Strength of Schedule calculation
+- Advanced analytics
+- Scheduled sync
+- Yahoo
+- ESPN
+- Best Ball changes
+- Redraft changes
+- Vegas Value changes
+- Billing
+- Production deployment
+
+==================================================
+21. FINAL QUALITY CHECK
+==================================================
+
+Before completion verify:
+
+1. Phase 3/4 APIs and data models were reused.
+2. No duplicated provider logic was created.
+3. No unnecessary database tables were added.
+4. League switching is safe.
+5. Account isolation remains intact.
+6. Stale data is clearly distinguished.
+7. User team selection remains an unverified preference.
+8. Standings use stable team identities.
+9. Roster slots use actual persisted data.
+10. No fake analytics values were introduced.
+11. Existing standalone DraftIQu tools remain unchanged.
+12. Existing routes continue working.
+13. Responsive layout works.
+14. No production changes were made.
+
+FINAL REPORT FORMAT:
+
+### Implementation Summary
+### Data Access Changes
+### API Changes
+### UI Changes
+### League Hub Structure
+### Tests
+### Known Limitations
+### Recommendation For Phase 5B
+
+Do not publish or deploy.

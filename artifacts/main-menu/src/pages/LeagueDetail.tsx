@@ -1,5 +1,5 @@
 import React from "react";
-import { useRoute } from "wouter";
+import { useLocation, useRoute } from "wouter";
 import { 
   Dialog,
   DialogContent,
@@ -13,13 +13,14 @@ import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Label } from "@/components/ui/label";
 import { useAuth } from "@clerk/react";
 import {
-  useGetLeague,
-  useListLeagueTeams,
+  useGetLeagueOverview,
   useSelectLeagueTeam,
   useSyncLeague,
   type LeagueSyncResponse,
   type LeagueDetail,
+  type LeagueOverview,
   LeagueTeam,
+  getGetLeagueOverviewQueryKey,
   getGetLeagueQueryKey,
   getListLeagueTeamsQueryKey,
   getListLeaguesQueryKey,
@@ -35,11 +36,16 @@ import { AlertCircle, RefreshCw, Trophy, Settings, Users, Activity, BarChart, Fi
 import { formatDistanceToNow } from "date-fns";
 import { userQueryKey } from "@/lib/query-keys";
 import { getApiErrorMessage } from "@/lib/api-errors";
+import { LeagueOverviewTab } from "@/components/league/LeagueOverviewTab";
+import { LeagueMatchupsTab } from "@/components/league/LeagueMatchupsTab";
+import { LeagueRostersTab } from "@/components/league/LeagueRostersTab";
+import { LeagueSelector } from "@/components/leagues/LeagueSelector";
 
 const NO_TEAM_SELECTION = "__none__";
 
 export function LeagueDetail() {
   const [match, params] = useRoute("/leagues/:id");
+  const [, setLocation] = useLocation();
   const id = params?.id || "";
   const { userId, isLoaded } = useAuth();
   const queryClient = useQueryClient();
@@ -54,23 +60,20 @@ export function LeagueDetail() {
   // its effects cannot write the previous league's result into this view.
   activeIdentityRef.current = { leagueId: id, userId };
 
-  const { data: league, isLoading, error } = useGetLeague(id, {
+  const { data: overview, isLoading, error, refetch } = useGetLeagueOverview(id, {
     query: {
       enabled: isLoaded && !!userId && !!id,
-      queryKey: userQueryKey(userId, getGetLeagueQueryKey(id)),
+      queryKey: userQueryKey(userId, getGetLeagueOverviewQueryKey(id)),
     },
   });
-  const {
-    data: teamsData,
-    isLoading: isLoadingTeams,
-    error: teamsError,
-    refetch: refetchTeams,
-  } = useListLeagueTeams(id, {
-    query: {
-      enabled: isLoaded && !!userId && !!league,
-      queryKey: userQueryKey(userId, getListLeagueTeamsQueryKey(id)),
-    },
-  });
+
+  const league = overview?.league;
+
+  // We can just use the teams from overview for the dialog
+  const teamsData = overview ? { teams: overview.teams } : undefined;
+  const isLoadingTeams = isLoading;
+  const teamsError = error;
+  const refetchTeams = refetch;
   const selectTeam = useSelectLeagueTeam();
   const syncLeague = useSyncLeague();
 
@@ -79,6 +82,7 @@ export function LeagueDetail() {
   const [teamError, setTeamError] = useState<string | null>(null);
   const [syncError, setSyncError] = useState<string | null>(null);
   const [syncResponse, setSyncResponse] = useState<LeagueSyncResponse | null>(null);
+  const [activeTab, setActiveTab] = useState("overview");
   const syncResponseBaselineRef = useRef<LeagueDetail["sync"] | undefined>(undefined);
 
   // Reset mutation state when the active account or league changes. The
@@ -86,9 +90,14 @@ export function LeagueDetail() {
   // prevents a prior league's sync response from flashing on the new route.
   useEffect(() => {
     syncLeague.reset?.();
+    selectTeam.reset?.();
+    setIsTeamDialogOpen(false);
+    setDraftSelectedTeamId("");
+    setTeamError(null);
     setSyncError(null);
     syncResponseBaselineRef.current = undefined;
     setSyncResponse(null);
+    setActiveTab("overview");
   }, [id, userId]);
 
   // Once a query refetch (including one from another actor) supplies newer
@@ -106,23 +115,30 @@ export function LeagueDetail() {
     }
   }, [league?.sync, syncResponse]);
 
-  const invalidateSyncQueries = async () => {
-    if (!userId) return;
+  const invalidateSyncQueries = async (requestIdentity: {
+    leagueId: string;
+    userId: string;
+  }) => {
+    if (!requestIdentity.userId) return;
     await Promise.all([
       queryClient.invalidateQueries({
-        queryKey: userQueryKey(userId, getListLeaguesQueryKey()),
+        queryKey: userQueryKey(requestIdentity.userId, getListLeaguesQueryKey()),
         exact: true,
       }),
       queryClient.invalidateQueries({
-        queryKey: userQueryKey(userId, getGetLeagueQueryKey(id)),
+        queryKey: userQueryKey(requestIdentity.userId, getGetLeagueOverviewQueryKey(requestIdentity.leagueId)),
         exact: true,
       }),
       queryClient.invalidateQueries({
-        queryKey: userQueryKey(userId, getListLeagueTeamsQueryKey(id)),
+        queryKey: userQueryKey(requestIdentity.userId, getGetLeagueQueryKey(requestIdentity.leagueId)),
         exact: true,
       }),
       queryClient.invalidateQueries({
-        queryKey: userQueryKey(userId, getGetLeagueSettingsQueryKey(id)),
+        queryKey: userQueryKey(requestIdentity.userId, getListLeagueTeamsQueryKey(requestIdentity.leagueId)),
+        exact: true,
+      }),
+      queryClient.invalidateQueries({
+        queryKey: userQueryKey(requestIdentity.userId, getGetLeagueSettingsQueryKey(requestIdentity.leagueId)),
         exact: true,
       }),
     ]);
@@ -148,6 +164,10 @@ export function LeagueDetail() {
             userQueryKey(userId, getGetLeagueQueryKey(id)),
             (current) => (current ? { ...current, sync: response.sync } : current),
           );
+          queryClient.setQueryData<LeagueOverview>(
+            userQueryKey(userId, getGetLeagueOverviewQueryKey(id)),
+            (current) => (current ? { ...current, league: { ...current.league, sync: response.sync } } : current),
+          );
         }
         setSyncResponse(response);
       }
@@ -160,16 +180,21 @@ export function LeagueDetail() {
     } finally {
       // FAILED runs are returned as HTTP 200, but rejected auth/provider
       // requests also settle here so account-scoped data is never left stale.
-      await invalidateSyncQueries();
+      await invalidateSyncQueries(requestIdentity);
     }
   };
 
   const handleSelectTeam = async () => {
     if (!draftSelectedTeamId) return;
+    const requestIdentity = { leagueId: id, userId };
+    const isCurrentRequest = () =>
+      activeIdentityRef.current.leagueId === requestIdentity.leagueId &&
+      activeIdentityRef.current.userId === requestIdentity.userId;
+
     setTeamError(null);
     try {
       await selectTeam.mutateAsync({
-        leagueId: id,
+        leagueId: requestIdentity.leagueId,
         data: {
           teamId:
             draftSelectedTeamId === NO_TEAM_SELECTION
@@ -177,30 +202,44 @@ export function LeagueDetail() {
               : draftSelectedTeamId,
         },
       });
-      // Invalidate generated detail/list/team keys, scoped to this Clerk user.
+      if (!isCurrentRequest()) return;
+
+      // Invalidate generated detail/list/team keys, scoped to the account and
+      // league that initiated this request. A late response must not affect
+      // the account or league that is now active in this view.
       await Promise.all([
         queryClient.invalidateQueries({
-          queryKey: userQueryKey(userId, getGetLeagueQueryKey(id)),
+          queryKey: userQueryKey(requestIdentity.userId, getGetLeagueOverviewQueryKey(requestIdentity.leagueId)),
           exact: true,
         }),
         queryClient.invalidateQueries({
-          queryKey: userQueryKey(userId, getListLeaguesQueryKey()),
+          queryKey: userQueryKey(requestIdentity.userId, getGetLeagueQueryKey(requestIdentity.leagueId)),
           exact: true,
         }),
         queryClient.invalidateQueries({
-          queryKey: userQueryKey(userId, getListLeagueTeamsQueryKey(id)),
+          queryKey: userQueryKey(requestIdentity.userId, getListLeaguesQueryKey()),
+          exact: true,
+        }),
+        queryClient.invalidateQueries({
+          queryKey: userQueryKey(requestIdentity.userId, getListLeagueTeamsQueryKey(requestIdentity.leagueId)),
           exact: true,
         }),
       ]);
+      if (!isCurrentRequest()) return;
       setIsTeamDialogOpen(false);
+      setDraftSelectedTeamId("");
     } catch (e) {
-      setTeamError(
-        getApiErrorMessage(e, "We couldn't save your team preference. Please try again."),
-      );
+      if (isCurrentRequest()) {
+        setTeamError(
+          getApiErrorMessage(e, "We couldn't save your team preference. Please try again."),
+        );
+      }
     }
   };
 
-  if (isLoading) {
+  const isOverviewForActiveLeague = !overview || overview.league.id === id;
+
+  if (isLoading || !isOverviewForActiveLeague) {
     return (
       <div className="container mx-auto py-8 max-w-6xl">
         <Skeleton className="h-12 w-64 mb-4" />
@@ -246,6 +285,13 @@ export function LeagueDetail() {
 
   return (
     <div className="container mx-auto py-8 max-w-6xl">
+      <div className="mb-6 flex justify-end">
+        <LeagueSelector
+          value={id}
+          onValueChange={(leagueId) => setLocation(`/leagues/${leagueId}`)}
+          className="w-full max-w-xs"
+        />
+      </div>
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-8">
         <div>
           <div className="flex items-center gap-3 mb-2">
@@ -258,6 +304,9 @@ export function LeagueDetail() {
           <h1 className="text-3xl md:text-4xl font-display font-bold text-foreground">
             {league.name}
           </h1>
+          <p className="mt-2 text-sm text-muted-foreground">
+            {league.teamCount} teams · {league.settings.scoringFormat}
+          </p>
           {hasRefetchError && (
             <p
               role="alert"
@@ -361,34 +410,36 @@ export function LeagueDetail() {
         )}
       </div>
 
-      <Tabs defaultValue="overview" className="w-full">
+      <Tabs
+        value={activeTab}
+        onValueChange={setActiveTab}
+        className="w-full"
+      >
         <TabsList className="mb-8 w-full justify-start overflow-x-auto border-b rounded-none p-0 h-auto bg-transparent">
-          <TabsTrigger 
-            value="overview" 
+          <TabsTrigger
+            value="overview"
             className="data-[state=active]:bg-transparent data-[state=active]:border-primary border-b-2 border-transparent rounded-none px-4 py-3"
           >
             Overview
           </TabsTrigger>
-          <TabsTrigger 
-            value="power-rankings" 
+          <TabsTrigger
+            value="matchups"
+            className="data-[state=active]:bg-transparent data-[state=active]:border-primary border-b-2 border-transparent rounded-none px-4 py-3"
+          >
+            Matchups
+          </TabsTrigger>
+          <TabsTrigger
+            value="rosters"
+            className="data-[state=active]:bg-transparent data-[state=active]:border-primary border-b-2 border-transparent rounded-none px-4 py-3"
+          >
+            Rosters
+          </TabsTrigger>
+          <TabsTrigger
+            value="power-rankings"
             disabled 
             className="data-[state=active]:bg-transparent border-b-2 border-transparent rounded-none px-4 py-3 opacity-50"
           >
             Power Rankings <Badge variant="secondary" className="ml-2 text-[10px] px-1.5 py-0">Coming Soon</Badge>
-          </TabsTrigger>
-          <TabsTrigger 
-            value="matchups" 
-            disabled 
-            className="data-[state=active]:bg-transparent border-b-2 border-transparent rounded-none px-4 py-3 opacity-50"
-          >
-            Matchups <Badge variant="secondary" className="ml-2 text-[10px] px-1.5 py-0">Coming Soon</Badge>
-          </TabsTrigger>
-          <TabsTrigger 
-            value="rosters" 
-            disabled 
-            className="data-[state=active]:bg-transparent border-b-2 border-transparent rounded-none px-4 py-3 opacity-50"
-          >
-            Rosters <Badge variant="secondary" className="ml-2 text-[10px] px-1.5 py-0">Coming Soon</Badge>
           </TabsTrigger>
           <TabsTrigger 
             value="trades" 
@@ -407,94 +458,22 @@ export function LeagueDetail() {
         </TabsList>
 
         <TabsContent value="overview" className="mt-0 outline-none">
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-            <div className="md:col-span-2 space-y-6">
-              {/* Context Panel */}
-              <div className="rounded-xl border border-border bg-card p-6">
-                <h3 className="text-lg font-semibold mb-4 flex items-center gap-2">
-                  <Trophy className="h-5 w-5 text-primary" />
-                  Your Team
-                </h3>
-                {league.access?.selectedTeam ? (
-                  <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-4">
-                      <div className="w-16 h-16 rounded-full bg-accent flex items-center justify-center text-xl font-bold text-accent-foreground border-2 border-primary/20">
-                        {league.access.selectedTeam.name.substring(0, 2).toUpperCase()}
-                      </div>
-                      <div>
-                        <h4 className="text-xl font-bold">{league.access.selectedTeam.name}</h4>
-                        <Badge variant="outline" className="mt-1">Unverified Preferences</Badge>
-                      </div>
-                    </div>
-                    <Button variant="outline" size="sm" onClick={() => {
-                      setDraftSelectedTeamId(league.access.selectedTeam!.id);
-                      setIsTeamDialogOpen(true);
-                    }}>
-                      Change Team
-                    </Button>
-                  </div>
-                ) : (
-                  <div className="bg-muted/50 border border-dashed rounded-lg p-6 text-center">
-                    <p className="text-muted-foreground mb-4">No team has been linked to your account yet.</p>
-                     <Button
-                       variant="outline"
-                       size="sm"
-                       onClick={() => {
-                         setDraftSelectedTeamId(NO_TEAM_SELECTION);
-                         setIsTeamDialogOpen(true);
-                       }}
-                     >
-                       Select Your Team
-                     </Button>
-                  </div>
-                )}
-              </div>
+          <LeagueOverviewTab
+            overview={overview}
+            onChangeTeam={(teamId) => {
+              setDraftSelectedTeamId(teamId);
+              setIsTeamDialogOpen(true);
+            }}
+            onViewRoster={() => setActiveTab("rosters")}
+          />
+        </TabsContent>
 
-              {/* Status Warning Panel if imported but not synced */}
-              {league.status === "IMPORTED" && (
-                <div className="rounded-xl border border-warning/50 bg-warning/10 p-6 flex items-start gap-4">
-                  <AlertCircle className="h-6 w-6 text-warning shrink-0" />
-                  <div>
-                    <h3 className="font-semibold text-warning-foreground">League Imported (Not Synchronized)</h3>
-                    <p className="text-sm text-warning-foreground/80 mt-1">
-                      This league was imported from your local library or a provider snapshot. Features like live matchups and accurate power rankings will not be available until a live sync is configured.
-                    </p>
-                    <Button variant="outline" size="sm" className="mt-3 bg-background">Configure Sync</Button>
-                  </div>
-                </div>
-              )}
-            </div>
+        <TabsContent value="matchups" className="mt-0 outline-none">
+          <LeagueMatchupsTab overview={overview} />
+        </TabsContent>
 
-            <div className="space-y-6">
-              {/* Settings Summary */}
-              <div className="rounded-xl border border-border bg-card p-6">
-                <h3 className="text-lg font-semibold mb-4 flex items-center gap-2">
-                  <Settings className="h-5 w-5 text-muted-foreground" />
-                  League Settings
-                </h3>
-                <div className="space-y-4">
-                  <div className="flex justify-between items-center">
-                    <span className="text-sm text-muted-foreground">Teams</span>
-                    <span className="font-medium">{league.teamCount}</span>
-                  </div>
-                  <div className="flex justify-between items-center">
-                    <span className="text-sm text-muted-foreground">Scoring</span>
-                    <span className="font-medium">{league.settings.scoringFormat}</span>
-                  </div>
-                  <div className="flex justify-between items-center">
-                    <span className="text-sm text-muted-foreground">Provider</span>
-                    <span className="font-medium capitalize">{league.provider}</span>
-                  </div>
-                  {league.providerLeagueId && (
-                    <div className="flex justify-between items-center">
-                      <span className="text-sm text-muted-foreground">Provider ID</span>
-                      <span className="font-medium font-mono text-xs">{league.providerLeagueId}</span>
-                    </div>
-                  )}
-                </div>
-              </div>
-            </div>
-          </div>
+        <TabsContent value="rosters" className="mt-0 outline-none">
+          <LeagueRostersTab overview={overview} />
         </TabsContent>
       </Tabs>
       <Dialog

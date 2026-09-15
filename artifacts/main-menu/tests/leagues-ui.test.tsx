@@ -11,6 +11,7 @@ import {
 const mocks = vi.hoisted(() => ({
   auth: { userId: "user-a", isLoaded: true },
   listLeagues: vi.fn(),
+  getLeagueOverview: vi.fn(),
   getLeague: vi.fn(),
   listTeams: vi.fn(),
   selectTeam: vi.fn(),
@@ -55,10 +56,12 @@ vi.mock("@tanstack/react-query", () => ({
 
 vi.mock("@workspace/api-client-react", () => ({
   getListLeaguesQueryKey: () => ["/api/leagues"],
+  getGetLeagueOverviewQueryKey: (id: string) => [`/api/leagues/${id}/overview`],
   getGetLeagueQueryKey: (id: string) => [`/api/leagues/${id}`],
   getListLeagueTeamsQueryKey: (id: string) => [`/api/leagues/${id}/teams`],
   getGetLeagueSettingsQueryKey: (id: string) => [`/api/leagues/${id}/settings`],
   useListLeagues: (...args: unknown[]) => mocks.listLeagues(...args),
+  useGetLeagueOverview: (...args: unknown[]) => mocks.getLeagueOverview(...args),
   useGetLeague: (...args: unknown[]) => mocks.getLeague(...args),
   useListLeagueTeams: (...args: unknown[]) => mocks.listTeams(...args),
   useSelectLeagueTeam: () => ({
@@ -156,10 +159,25 @@ const localSnapshot = {
   },
 };
 
+const leagueOverview = {
+  league,
+  teams: [],
+  observedWeek: null,
+  standings: { rankSource: "UNAVAILABLE", rows: [] },
+  matchups: [],
+  rosters: [],
+};
+
+const sleeperLeagueOverview = {
+  ...leagueOverview,
+  league: sleeperLeague,
+};
+
 beforeEach(() => {
   mocks.auth.userId = "user-a";
   mocks.auth.isLoaded = true;
   mocks.listLeagues.mockReset();
+  mocks.getLeagueOverview.mockReset();
   mocks.getLeague.mockReset();
   mocks.listTeams.mockReset();
   mocks.selectTeam.mockReset();
@@ -179,6 +197,12 @@ beforeEach(() => {
     data: { leagues: [] },
     isLoading: false,
     error: null,
+  });
+  mocks.getLeagueOverview.mockReturnValue({
+    data: leagueOverview,
+    isLoading: false,
+    error: null,
+    refetch: mocks.refetchTeams,
   });
   mocks.getLeague.mockReturnValue({
     data: league,
@@ -290,7 +314,7 @@ describe("League detail rendered states", () => {
     expect(screen.getByRole("heading", { name: "The Historical League" })).toBeTruthy();
     expect(screen.getByText("League Settings")).toBeTruthy();
 
-    mocks.getLeague.mockReturnValue({
+    mocks.getLeagueOverview.mockReturnValue({
       data: undefined,
       isLoading: false,
       error: { data: { error: "League not found" } },
@@ -300,7 +324,7 @@ describe("League detail rendered states", () => {
   });
 
   it("renders a successful Sleeper sync and invalidates account-scoped data", async () => {
-    mocks.getLeague.mockReturnValue({ data: sleeperLeague, isLoading: false, error: null });
+    mocks.getLeagueOverview.mockReturnValue({ data: sleeperLeagueOverview, isLoading: false, error: null });
     render(<LeagueDetail />);
 
     expect(screen.getByText("Sync status:")).toBeTruthy();
@@ -312,8 +336,16 @@ describe("League detail rendered states", () => {
       ["clerk-user", "user-a", "/api/leagues/league-1"],
       expect.any(Function),
     );
+    expect(mocks.queryClient.setQueryData).toHaveBeenCalledWith(
+      ["clerk-user", "user-a", "/api/leagues/league-1/overview"],
+      expect.any(Function),
+    );
     expect(mocks.queryClient.invalidateQueries).toHaveBeenCalledWith({
       queryKey: ["clerk-user", "user-a", "/api/leagues"],
+      exact: true,
+    });
+    expect(mocks.queryClient.invalidateQueries).toHaveBeenCalledWith({
+      queryKey: ["clerk-user", "user-a", "/api/leagues/league-1/overview"],
       exact: true,
     });
     expect(mocks.queryClient.invalidateQueries).toHaveBeenCalledWith({
@@ -331,20 +363,23 @@ describe("League detail rendered states", () => {
   });
 
   it("renders partial sync warnings and resolution counts without hiding league content", () => {
-    mocks.getLeague.mockReturnValue({
+    mocks.getLeagueOverview.mockReturnValue({
       data: {
-        ...sleeperLeague,
-        sync: {
-          ...sleeperSyncState,
-          lastAttempt: {
-            ...sleeperSyncState.lastAttempt,
-            status: "PARTIAL" as const,
-            counts: { unresolvedPlayers: 2, ambiguousPlayers: 1 },
-            warnings: ["Two player IDs need review"],
+        ...sleeperLeagueOverview,
+        league: {
+          ...sleeperLeague,
+          sync: {
+            ...sleeperSyncState,
+            lastAttempt: {
+              ...sleeperSyncState.lastAttempt,
+              status: "PARTIAL" as const,
+              counts: { unresolvedPlayers: 2, ambiguousPlayers: 1 },
+              warnings: ["Two player IDs need review"],
+            },
+            isStale: true,
+            staleReason: "The roster snapshot is incomplete",
           },
-          isStale: true,
-          staleReason: "The roster snapshot is incomplete",
-        },
+        }
       },
       isLoading: false,
       error: null,
@@ -358,19 +393,22 @@ describe("League detail rendered states", () => {
   });
 
   it("renders failed sync status while preserving existing league data", () => {
-    mocks.getLeague.mockReturnValue({
+    mocks.getLeagueOverview.mockReturnValue({
       data: {
-        ...sleeperLeague,
-        sync: {
-          ...sleeperSyncState,
-          lastAttempt: {
-            ...sleeperSyncState.lastAttempt,
-            status: "FAILED" as const,
-            error: "Sleeper is temporarily unavailable",
+        ...sleeperLeagueOverview,
+        league: {
+          ...sleeperLeague,
+          sync: {
+            ...sleeperSyncState,
+            lastAttempt: {
+              ...sleeperSyncState.lastAttempt,
+              status: "FAILED" as const,
+              error: "Sleeper is temporarily unavailable",
+            },
+            isStale: true,
+            staleReason: "The latest sync failed",
           },
-          isStale: true,
-          staleReason: "The latest sync failed",
-        },
+        }
       },
       isLoading: false,
       error: null,
@@ -386,8 +424,8 @@ describe("League detail rendered states", () => {
   });
 
   it("keeps cached league content visible when a transient detail refresh fails", () => {
-    mocks.getLeague.mockReturnValue({
-      data: sleeperLeague,
+    mocks.getLeagueOverview.mockReturnValue({
+      data: sleeperLeagueOverview,
       isLoading: false,
       error: {
         status: 503,
@@ -404,8 +442,8 @@ describe("League detail rendered states", () => {
   });
 
   it("hides cached league content for an authorization or not-found detail error", () => {
-    mocks.getLeague.mockReturnValue({
-      data: sleeperLeague,
+    mocks.getLeagueOverview.mockReturnValue({
+      data: sleeperLeagueOverview,
       isLoading: false,
       error: { status: 403, data: { error: "You do not have access to this league" } },
     });
@@ -416,25 +454,28 @@ describe("League detail rendered states", () => {
   });
 
   it("lets a later authoritative GET replace the completed sync metadata", async () => {
-    mocks.getLeague.mockReturnValue({ data: sleeperLeague, isLoading: false, error: null });
+    mocks.getLeagueOverview.mockReturnValue({ data: sleeperLeagueOverview, isLoading: false, error: null });
     const view = render(<LeagueDetail />);
     fireEvent.click(screen.getByRole("button", { name: "Sync Now" }));
     await waitFor(() => expect(mocks.syncLeague).toHaveBeenCalledWith({ leagueId: "league-1" }));
 
-    const refreshedLeague = {
-      ...sleeperLeague,
-      sync: {
-        ...sleeperSyncState,
-        lastAttempt: {
-          ...sleeperSyncState.lastAttempt,
-          status: "FAILED" as const,
-          error: "A different session's refresh failed",
+    const refreshedLeagueOverview = {
+      ...sleeperLeagueOverview,
+      league: {
+        ...sleeperLeague,
+        sync: {
+          ...sleeperSyncState,
+          lastAttempt: {
+            ...sleeperSyncState.lastAttempt,
+            status: "FAILED" as const,
+            error: "A different session's refresh failed",
+          },
+          isStale: true,
+          staleReason: "The latest refresh failed",
         },
-        isStale: true,
-        staleReason: "The latest refresh failed",
-      },
+      }
     };
-    mocks.getLeague.mockReturnValue({ data: refreshedLeague, isLoading: false, error: null });
+    mocks.getLeagueOverview.mockReturnValue({ data: refreshedLeagueOverview, isLoading: false, error: null });
     view.rerender(<LeagueDetail />);
 
     expect(screen.getByText(/Latest sync failed/)).toBeTruthy();
@@ -449,15 +490,18 @@ describe("League detail rendered states", () => {
         rejectSync = reject;
       }),
     );
-    mocks.getLeague.mockImplementation((leagueId: string) => ({
+    mocks.getLeagueOverview.mockImplementation((leagueId: string) => ({
       data:
         leagueId === "league-1"
-          ? sleeperLeague
+          ? sleeperLeagueOverview
           : {
-              ...sleeperLeague,
-              id: "league-2",
-              name: "Another League",
-              providerLeagueId: "sleeper-2",
+              ...sleeperLeagueOverview,
+              league: {
+                ...sleeperLeague,
+                id: "league-2",
+                name: "Another League",
+                providerLeagueId: "sleeper-2",
+              }
             },
       isLoading: false,
       error: null,
@@ -477,6 +521,115 @@ describe("League detail rendered states", () => {
     expect(screen.getByRole("heading", { name: "Another League" })).toBeTruthy();
   });
 
+  it("mounts the reusable selector with provider context and routes to the selected league", () => {
+    mocks.listLeagues.mockReturnValue({
+      data: {
+        leagues: [
+          {
+            id: "league-1",
+            name: "The Historical League",
+            provider: "local",
+            season: "2025",
+          },
+          {
+            id: "league-2",
+            name: "Another League",
+            provider: "sleeper",
+            season: "2024",
+          },
+        ],
+      },
+      isLoading: false,
+      error: null,
+    });
+
+    render(<LeagueDetail />);
+
+    fireEvent.click(screen.getByRole("combobox", { name: "League" }));
+    expect(
+      screen.getByRole("option", { name: /Another League.*2024.*sleeper/i }),
+    ).toBeTruthy();
+    fireEvent.click(
+      screen.getByRole("option", { name: /Another League.*2024.*sleeper/i }),
+    );
+
+    expect(mocks.setLocation).toHaveBeenCalledWith("/leagues/league-2");
+    expect(mocks.listLeagues.mock.calls[0][0].query.queryKey).toEqual([
+      "clerk-user",
+      "user-a",
+      "/api/leagues",
+    ]);
+  });
+
+  it("ignores a late team-selection response after navigating to another league and account", async () => {
+    let resolveSelection: (value?: unknown) => void = () => {};
+    mocks.selectTeam.mockReturnValue(
+      new Promise((resolve) => {
+        resolveSelection = resolve;
+      }),
+    );
+    mocks.getLeagueOverview.mockImplementation((leagueId: string) => ({
+      data:
+        leagueId === "league-1"
+          ? {
+              ...leagueOverview,
+              teams: [
+                {
+                  id: "team-1",
+                  name: "Team One",
+                  teamKey: "one",
+                  managerName: "Manager",
+                  source: "local",
+                  isSelected: false,
+                  ownershipVerified: false,
+                },
+                {
+                  id: "team-2",
+                  name: "Team Two",
+                  teamKey: "two",
+                  managerName: "Manager Two",
+                  source: "local",
+                  isSelected: false,
+                  ownershipVerified: false,
+                },
+              ],
+            }
+          : {
+              ...leagueOverview,
+              league: {
+                ...league,
+                id: "league-2",
+                name: "Another League",
+                providerLeagueId: "local:league-2",
+              },
+              teams: [],
+            },
+      isLoading: false,
+      error: null,
+      refetch: mocks.refetchTeams,
+    }));
+
+    const view = render(<LeagueDetail />);
+    fireEvent.click(screen.getByRole("button", { name: "Select Your Team" }));
+    fireEvent.click(screen.getByText("Team Two"));
+    fireEvent.click(screen.getByRole("button", { name: "Save Selection" }));
+    await waitFor(() => expect(mocks.selectTeam).toHaveBeenCalledWith({
+      leagueId: "league-1",
+      data: { teamId: "team-2" },
+    }));
+
+    mocks.routeId = "league-2";
+    mocks.auth.userId = "user-b";
+    view.rerender(<LeagueDetail />);
+    expect(screen.getByRole("heading", { name: "Another League" })).toBeTruthy();
+
+    resolveSelection({ role: "owner", selectedTeamId: "team-2" });
+    await waitFor(() => expect(mocks.selectTeam).toHaveBeenCalledTimes(1));
+    expect(mocks.queryClient.invalidateQueries).not.toHaveBeenCalled();
+    expect(screen.queryByText("Team selection was rejected")).toBeNull();
+    expect(screen.getByRole("heading", { name: "Another League" })).toBeTruthy();
+  });
+
   it("does not show Sleeper sync controls for local leagues", () => {
     render(<LeagueDetail />);
 
@@ -485,7 +638,7 @@ describe("League detail rendered states", () => {
   });
 
   it("keeps Sync Now busy while the sync mutation is pending", () => {
-    mocks.getLeague.mockReturnValue({ data: sleeperLeague, isLoading: false, error: null });
+    mocks.getLeagueOverview.mockReturnValue({ data: sleeperLeagueOverview, isLoading: false, error: null });
     mocks.syncPending = true;
     render(<LeagueDetail />);
 
@@ -495,7 +648,7 @@ describe("League detail rendered states", () => {
   });
 
   it("renders authenticated/provider sync errors without hiding league data", async () => {
-    mocks.getLeague.mockReturnValue({ data: sleeperLeague, isLoading: false, error: null });
+    mocks.getLeagueOverview.mockReturnValue({ data: sleeperLeagueOverview, isLoading: false, error: null });
     mocks.syncLeague.mockRejectedValue({
       status: 422,
       data: { error: "Only Sleeper leagues support season synchronization" },
@@ -512,8 +665,8 @@ describe("League detail rendered states", () => {
   });
 
   it("shows team loading errors with a retry action", () => {
-    mocks.listTeams.mockReturnValue({
-      data: undefined,
+    mocks.getLeagueOverview.mockReturnValue({
+      data: sleeperLeagueOverview,
       isLoading: false,
       error: { data: { error: "Teams are temporarily unavailable" } },
       refetch: mocks.refetchTeams,
@@ -531,6 +684,7 @@ describe("League detail rendered states", () => {
       ...league,
       access: {
         ...league.access,
+        selectedTeamId: "team-1",
         selectedTeam: {
           id: "team-1",
           name: "Team One",
@@ -542,9 +696,10 @@ describe("League detail rendered states", () => {
         },
       },
     };
-    mocks.getLeague.mockReturnValue({ data: selectedLeague, isLoading: false, error: null });
-    mocks.listTeams.mockReturnValue({
+    mocks.getLeagueOverview.mockReturnValue({
       data: {
+        ...leagueOverview,
+        league: selectedLeague,
         teams: [
           {
             id: "team-1",
@@ -581,14 +736,19 @@ describe("League detail rendered states", () => {
       data: { teamId: "team-2" },
     }));
     expect(mocks.queryClient.invalidateQueries).toHaveBeenCalledWith({
+      queryKey: ["clerk-user", "user-a", "/api/leagues/league-1/overview"],
+      exact: true,
+    });
+    expect(mocks.queryClient.invalidateQueries).toHaveBeenCalledWith({
       queryKey: ["clerk-user", "user-a", "/api/leagues/league-1"],
       exact: true,
     });
   });
 
   it("shows server team-selection errors so the save button can retry", async () => {
-    mocks.listTeams.mockReturnValue({
+    mocks.getLeagueOverview.mockReturnValue({
       data: {
+        ...leagueOverview,
         teams: [{
           id: "team-1",
           name: "Team One",

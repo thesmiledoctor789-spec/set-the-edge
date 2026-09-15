@@ -334,7 +334,15 @@ test("season sync covers week one through current and preserves provider-only ID
             starters: [starterId, "0"],
             reserve: [reserveId],
             taxi: [taxiId],
-            settings: { wins: 2, losses: 0, ties: 0 },
+            settings: {
+              wins: 2,
+              losses: 0,
+              ties: 0,
+              fpts: 1617,
+              fpts_decimal: 78,
+              fpts_against: 1670,
+              fpts_against_decimal: 32,
+            },
           },
           {
             roster_id: 2,
@@ -343,7 +351,7 @@ test("season sync covers week one through current and preserves provider-only ID
             starters: [],
             reserve: [],
             taxi: [],
-            settings: { wins: 1, losses: 1, ties: 0 },
+            settings: { wins: 1, losses: 1, ties: 0, fpts: 0, fpts_decimal: 0 },
           },
         ]);
       }
@@ -441,6 +449,29 @@ test("season sync covers week one through current and preserves provider-only ID
       [
         [0, starterId, "STARTER", null],
         [1, null, "EMPTY", "0"],
+      ],
+    );
+
+    const standings = await db.pool.query<{
+      provider_team_id: string;
+      points_for: string | null;
+      points_against: string | null;
+    }>(
+      `SELECT provider_team_id, points_for, points_against
+         FROM league_standings
+        WHERE league_id = $1
+        ORDER BY provider_team_id`,
+      [leagueId],
+    );
+    assert.deepEqual(
+      standings.rows.map((row) => [
+        row.provider_team_id,
+        row.points_for,
+        row.points_against,
+      ]),
+      [
+        ["1", "1617.78", "1670.32"],
+        ["2", "0", null],
       ],
     );
 

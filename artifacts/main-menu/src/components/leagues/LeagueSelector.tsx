@@ -33,7 +33,7 @@ export function LeagueSelector({ value, onValueChange, className }: LeagueSelect
   if (!leagues || leagues.length === 0) {
     return (
       <Select disabled>
-        <SelectTrigger className={className}>
+        <SelectTrigger aria-label="League" className={className}>
           <SelectValue placeholder="No leagues available" />
         </SelectTrigger>
       </Select>
@@ -42,13 +42,13 @@ export function LeagueSelector({ value, onValueChange, className }: LeagueSelect
 
   return (
     <Select value={value} onValueChange={onValueChange}>
-      <SelectTrigger className={className}>
+      <SelectTrigger aria-label="League" className={className}>
         <SelectValue placeholder="Select a league" />
       </SelectTrigger>
       <SelectContent>
         {leagues.map((league) => (
           <SelectItem key={league.id} value={league.id}>
-            {league.name} ({league.season})
+            {league.name} ({league.season} · {league.provider})
           </SelectItem>
         ))}
       </SelectContent>

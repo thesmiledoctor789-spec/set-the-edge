@@ -1,0 +1,450 @@
+import type { PoolClient, QueryResultRow } from "pg";
+import { pool } from "@workspace/db";
+import {
+  loadLeagueDetail,
+  teamResponse,
+  authorizeLeague,
+} from "./leagueFoundation";
+import { projectSleeperStandingPoints } from "./sleeperStandingPoints";
+
+type OverviewRow = QueryResultRow & Record<string, unknown>;
+
+type MatchupRow = OverviewRow & {
+  id: string;
+  season: string;
+  week: number;
+  matchup_id: string | null;
+  team_id: string | null;
+  persisted_team_id: string | null;
+  provider_team_id: string | null;
+  points: string | number | null;
+  custom_points: string | number | null;
+  completion_state: string;
+  team_name: string | null;
+};
+
+type MatchupParticipant = {
+  teamId: string | null;
+  providerTeamId: string | null;
+  teamName: string;
+  points: number | null;
+  customPoints: number | null;
+  score: number | null;
+};
+
+function text(value: unknown): string | null {
+  return typeof value === "string" && value.length > 0 ? value : null;
+}
+
+function numberValue(value: unknown): number | null {
+  if (typeof value === "number" && Number.isFinite(value)) return value;
+  if (typeof value === "string" && value.trim() !== "") {
+    const parsed = Number(value);
+    return Number.isFinite(parsed) ? parsed : null;
+  }
+  return null;
+}
+
+function integerValue(value: unknown): number | null {
+  const parsed = numberValue(value);
+  return parsed !== null && Number.isInteger(parsed) ? parsed : null;
+}
+
+function isoDate(value: unknown): string {
+  return new Date(value as string | number | Date).toISOString();
+}
+
+function teamName(
+  providerTeamId: string | null,
+  persistedName: string | null,
+): string {
+  // A provider roster can be retained before its team identity is known. Keep
+  // that provider identity visible instead of inventing a team name.
+  return persistedName ?? providerTeamId ?? "Unknown team";
+}
+
+function matchupParticipant(row: MatchupRow): MatchupParticipant {
+  const points = numberValue(row.points);
+  const customPoints = numberValue(row.custom_points);
+  return {
+    teamId: text(row.persisted_team_id) ?? text(row.team_id),
+    providerTeamId: text(row.provider_team_id),
+    teamName: teamName(text(row.provider_team_id), text(row.team_name)),
+    points,
+    customPoints,
+    // Deliberately use nullish coalescing: a provider custom score of zero
+    // is an authoritative score, not a missing value.
+    score: customPoints ?? points,
+  };
+}
+
+function projectMatchups(rows: MatchupRow[]) {
+  const groups = new Map<
+    string,
+    {
+      id: string;
+      season: number;
+      week: number;
+      matchupId: string | null;
+      completionState: string;
+      participants: MatchupParticipant[];
+    }
+  >();
+
+  for (const row of rows) {
+    const matchupId = text(row.matchup_id);
+    // A null matchup id is not a grouping key. Each such participant remains
+    // an independent incomplete matchup rather than being paired arbitrarily.
+    const key =
+      matchupId === null
+        ? `null:${row.id}`
+        : `${row.season}\u0000${row.week}\u0000${matchupId}`;
+    const existing = groups.get(key);
+    if (!existing) {
+      groups.set(key, {
+        id: row.id,
+        season: Number(row.season),
+        week: Number(row.week),
+        matchupId,
+        completionState: row.completion_state,
+        participants: [matchupParticipant(row)],
+      });
+      continue;
+    }
+    if (existing.completionState !== row.completion_state) {
+      // Conflicting participant lifecycle values do not justify deriving a
+      // stronger group-level state.
+      existing.completionState = "UNKNOWN";
+    }
+    existing.participants.push(matchupParticipant(row));
+  }
+
+  return [...groups.values()];
+}
+
+async function loadTeams(client: PoolClient, leagueId: string, selectedTeamId: string | null) {
+  const result = await client.query(
+    `SELECT id, provider_team_id, team_key, name, manager_name, source
+       FROM league_teams
+      WHERE league_id = $1
+      ORDER BY team_key, id`,
+    [leagueId],
+  );
+  return result.rows.map((row) => teamResponse(row, selectedTeamId));
+}
+
+async function loadObservedWeek(client: PoolClient, leagueId: string): Promise<number | null> {
+  const result = await client.query<{ observed_week: number | string | null }>(
+    `SELECT MAX(week) AS observed_week
+       FROM league_sync_runs
+      WHERE league_id = $1
+        AND status IN ('SUCCESS', 'PARTIAL')
+        AND week IS NOT NULL`,
+    [leagueId],
+  );
+  return integerValue(result.rows[0]?.observed_week);
+}
+
+async function loadStandings(client: PoolClient, leagueId: string) {
+  const result = await client.query(
+    `WITH latest AS (
+       SELECT s.*,
+              ROW_NUMBER() OVER (
+                PARTITION BY s.provider_team_id
+                ORDER BY s.week DESC NULLS LAST, s.created_at DESC, s.id DESC
+              ) AS row_number
+         FROM league_standings s
+        WHERE s.league_id = $1
+     )
+     SELECT latest.id,
+            latest.team_id,
+            latest.provider_team_id,
+            latest.wins,
+            latest.losses,
+            latest.ties,
+            latest.points_for,
+            latest.points_against,
+            COALESCE(
+              latest.raw_metadata ->> 'rank',
+              latest.raw_metadata ->> 'providerRank',
+              latest.raw_metadata -> 'settings' ->> 'rank'
+            ) AS provider_rank,
+             l.provider AS league_provider,
+             latest.raw_metadata,
+            t.id AS persisted_team_id,
+            t.name AS team_name,
+            t.manager_name
+       FROM latest
+        JOIN leagues l
+          ON l.id = latest.league_id
+       LEFT JOIN league_teams t
+         ON t.league_id = latest.league_id
+        AND (
+          t.id = latest.team_id
+          OR (
+            latest.team_id IS NULL
+            AND t.provider_team_id = latest.provider_team_id
+          )
+        )
+      WHERE latest.row_number = 1
+      ORDER BY
+        CASE
+          WHEN COALESCE(
+            latest.raw_metadata ->> 'rank',
+            latest.raw_metadata ->> 'providerRank',
+            latest.raw_metadata -> 'settings' ->> 'rank'
+          ) IS NULL THEN 1
+          ELSE 0
+        END,
+        CASE
+          WHEN COALESCE(
+            latest.raw_metadata ->> 'rank',
+            latest.raw_metadata ->> 'providerRank',
+            latest.raw_metadata -> 'settings' ->> 'rank'
+          ) ~ '^[0-9]+$'
+          THEN COALESCE(
+            latest.raw_metadata ->> 'rank',
+            latest.raw_metadata ->> 'providerRank',
+            latest.raw_metadata -> 'settings' ->> 'rank'
+          )::integer
+          ELSE NULL
+        END,
+        t.team_key NULLS LAST,
+        latest.provider_team_id`,
+    [leagueId],
+  );
+
+  const rows = result.rows.map((row) => {
+    const persistedPointsFor = numberValue(row.points_for);
+    const persistedPointsAgainst = numberValue(row.points_against);
+    const rawMetadata =
+      typeof row.raw_metadata === "object" &&
+      row.raw_metadata !== null &&
+      !Array.isArray(row.raw_metadata)
+        ? (row.raw_metadata as Record<string, unknown>)
+        : null;
+    const rawSettings =
+      typeof rawMetadata?.settings === "object" &&
+      rawMetadata.settings !== null &&
+      !Array.isArray(rawMetadata.settings)
+        ? rawMetadata.settings
+        : null;
+    const isSleeper = text(row.league_provider) === "sleeper";
+    const projected = isSleeper && rawSettings !== null
+      ? projectSleeperStandingPoints(rawSettings)
+      : null;
+
+    return {
+      id: String(row.id),
+      teamId: text(row.persisted_team_id) ?? text(row.team_id),
+      providerTeamId: String(row.provider_team_id),
+      teamName: teamName(
+        text(row.provider_team_id),
+        text(row.team_name),
+      ),
+      managerName: text(row.manager_name),
+      rank: integerValue(row.provider_rank),
+      wins: integerValue(row.wins),
+      losses: integerValue(row.losses),
+      ties: integerValue(row.ties),
+      // A Sleeper row with retained settings is projected from the raw
+      // provider fields. If that provenance is absent or unusable, null is
+      // intentional: the historical normalized columns may use the old
+      // fpts/ppts interpretation and cannot safely be repaired by inference.
+      pointsFor: isSleeper
+        ? projected === null
+          ? null
+          : numberValue(projected.pointsFor)
+        : persistedPointsFor,
+      pointsAgainst: isSleeper
+        ? projected === null
+          ? null
+          : numberValue(projected.pointsAgainst)
+        : persistedPointsAgainst,
+    };
+  });
+
+  return {
+    // A rank is provider data only when it was actually persisted by the
+    // provider layer. Never sort or rank rows from records/points here.
+    rankSource: rows.some((row) => row.rank !== null) ? "PROVIDER" : "UNAVAILABLE",
+    rows,
+  };
+}
+
+async function loadMatchups(client: PoolClient, leagueId: string) {
+  const result = await client.query<MatchupRow>(
+    `SELECT m.id,
+            m.season,
+            m.week,
+            m.matchup_id,
+            m.team_id,
+            t.id AS persisted_team_id,
+            m.provider_team_id,
+            m.points,
+            m.custom_points,
+            m.completion_state,
+            t.name AS team_name
+       FROM league_matchups m
+       LEFT JOIN league_teams t
+         ON t.league_id = m.league_id
+        AND (
+          t.id = m.team_id
+          OR (
+            m.team_id IS NULL
+            AND t.provider_team_id = m.provider_team_id
+          )
+        )
+      WHERE m.league_id = $1
+      ORDER BY m.week DESC, m.id`,
+    [leagueId],
+  );
+  return projectMatchups(result.rows);
+}
+
+async function loadRosters(client: PoolClient, leagueId: string) {
+  const snapshots = await client.query(
+    `WITH ranked AS (
+       SELECT rs.*,
+              ROW_NUMBER() OVER (
+                PARTITION BY rs.team_id
+                ORDER BY rs.updated_at DESC, rs.captured_at DESC, rs.id DESC
+              ) AS row_number
+         FROM roster_snapshots rs
+        WHERE rs.league_id = $1
+     )
+     SELECT id, team_id, captured_at, scoring_period, source
+       FROM ranked
+      WHERE row_number = 1
+      ORDER BY team_id, id`,
+    [leagueId],
+  );
+  if (snapshots.rowCount === 0) return [];
+
+  const snapshotIds = snapshots.rows.map((row) => String(row.id));
+  const players = await client.query(
+    `SELECT rsp.id,
+            rsp.snapshot_id,
+            rsp.canonical_player_id,
+            rsp.provider_player_id,
+            rsp.roster_status,
+            rsp.lineup_status,
+            rsp.resolution_status,
+            p.display_name AS canonical_display_name,
+            p.position AS canonical_position,
+            p.nfl_team AS canonical_nfl_team,
+            COALESCE(
+              p.display_name,
+              NULLIF(rsp.raw_metadata -> 'providerPlayer' ->> 'full_name', ''),
+              NULLIF(rsp.raw_metadata -> 'providerPlayer' ->> 'fullName', ''),
+              NULLIF(
+                CONCAT_WS(
+                  ' ',
+                  NULLIF(rsp.raw_metadata -> 'providerPlayer' ->> 'first_name', ''),
+                  NULLIF(rsp.raw_metadata -> 'providerPlayer' ->> 'last_name', '')
+                ),
+                ''
+              )
+            ) AS display_name,
+            COALESCE(
+              p.position,
+              NULLIF(rsp.raw_metadata -> 'providerPlayer' ->> 'position', '')
+            ) AS position,
+            COALESCE(
+              p.nfl_team,
+              NULLIF(rsp.raw_metadata -> 'providerPlayer' ->> 'team', ''),
+              NULLIF(rsp.raw_metadata -> 'providerPlayer' ->> 'nflTeam', '')
+            ) AS nfl_team
+       FROM roster_snapshot_players rsp
+       LEFT JOIN canonical_players p
+         ON p.id = rsp.canonical_player_id
+      WHERE rsp.snapshot_id = ANY($1::text[])
+      ORDER BY rsp.snapshot_id, rsp.id`,
+    [snapshotIds],
+  );
+  const slots = await client.query(
+    `SELECT rss.snapshot_id,
+            rss.slot_index,
+            rss.slot_name,
+            rss.slot_status,
+            rss.provider_player_id,
+            rsp.id AS player_id
+       FROM roster_snapshot_slots rss
+       LEFT JOIN roster_snapshot_players rsp
+         ON rsp.snapshot_id = rss.snapshot_id
+        AND rsp.provider_player_id = rss.provider_player_id
+      WHERE rss.snapshot_id = ANY($1::text[])
+      ORDER BY rss.snapshot_id, rss.slot_index`,
+    [snapshotIds],
+  );
+
+  const playersBySnapshot = new Map<string, Array<Record<string, unknown>>>();
+  for (const row of players.rows) {
+    const snapshotId = String(row.snapshot_id);
+    const list = playersBySnapshot.get(snapshotId) ?? [];
+    list.push({
+      id: String(row.id),
+      canonicalPlayerId: text(row.canonical_player_id),
+      providerPlayerId: text(row.provider_player_id),
+      displayName: text(row.display_name),
+      position: text(row.position),
+      nflTeam: text(row.nfl_team),
+      rosterStatus: String(row.roster_status),
+      lineupStatus: text(row.lineup_status),
+      resolutionStatus: String(row.resolution_status),
+    });
+    playersBySnapshot.set(snapshotId, list);
+  }
+
+  const slotsBySnapshot = new Map<string, Array<Record<string, unknown>>>();
+  for (const row of slots.rows) {
+    const snapshotId = String(row.snapshot_id);
+    const list = slotsBySnapshot.get(snapshotId) ?? [];
+    list.push({
+      slotIndex: Number(row.slot_index),
+      slotName: text(row.slot_name),
+      slotStatus: String(row.slot_status),
+      providerPlayerId: text(row.provider_player_id),
+      playerId: text(row.player_id),
+    });
+    slotsBySnapshot.set(snapshotId, list);
+  }
+
+  return snapshots.rows.map((row) => {
+    const snapshotId = String(row.id);
+    return {
+      teamId: String(row.team_id),
+      snapshotId,
+      capturedAt: isoDate(row.captured_at),
+      scoringPeriod: integerValue(row.scoring_period),
+      source: String(row.source),
+      players: playersBySnapshot.get(snapshotId) ?? [],
+      slots: slotsBySnapshot.get(snapshotId) ?? [],
+    };
+  });
+}
+
+export async function getLeagueOverview(userId: string, leagueId: string) {
+  const client = await pool.connect();
+  try {
+    // All overview sections are a single read projection. In particular, a
+    // sync cannot make the header come from one committed state and rosters
+    // from another state.
+    await client.query("BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY");
+    await authorizeLeague(client, userId, leagueId);
+    const league = await loadLeagueDetail(client, userId, leagueId);
+    const selectedTeamId = league.access.selectedTeamId;
+    const teams = await loadTeams(client, leagueId, selectedTeamId);
+    const observedWeek = await loadObservedWeek(client, leagueId);
+    const standings = await loadStandings(client, leagueId);
+    const matchups = await loadMatchups(client, leagueId);
+    const rosters = await loadRosters(client, leagueId);
+    await client.query("COMMIT");
+    return { league, teams, observedWeek, standings, matchups, rosters };
+  } catch (error) {
+    await client.query("ROLLBACK").catch(() => undefined);
+    throw error;
+  } finally {
+    client.release();
+  }
+}

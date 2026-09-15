@@ -413,6 +413,176 @@ export const GetLeagueResponse = zod.object({
 });
 
 /**
+ * Returns a coherent read-only League Hub projection from the latest persisted league data.
+ * @summary Get the authenticated league overview
+ */
+
+export const GetLeagueOverviewParams = zod.object({
+  leagueId: zod.coerce.string().min(1),
+});
+
+export const GetLeagueOverviewResponse = zod.object({
+  league: zod.object({
+    id: zod.string(),
+    name: zod.string(),
+    provider: zod.enum(["sleeper", "local"]),
+    providerLeagueId: zod.string(),
+    season: zod.string(),
+    status: zod.enum(["IMPORTED", "SYNCED"]),
+    teamCount: zod.number(),
+    settings: zod.object({
+      id: zod.string(),
+      revision: zod.number(),
+      scoringFormat: zod.string(),
+      pprValue: zod.number().nullable(),
+      teamCount: zod.number(),
+      qbSlots: zod.number(),
+      rbSlots: zod.number(),
+      wrSlots: zod.number(),
+      teSlots: zod.number(),
+      flexSlots: zod.number(),
+      superflex: zod.boolean(),
+      kSlots: zod.number(),
+      defSlots: zod.number(),
+      benchSpots: zod.number(),
+      values: zod.record(zod.string(), zod.unknown()),
+      source: zod.enum(["sleeper", "local"]),
+    }),
+    access: zod.object({
+      role: zod.enum(["owner", "member"]),
+      selectedTeamId: zod.string().nullable(),
+      selectedTeam: zod
+        .object({
+          id: zod.string(),
+          providerTeamId: zod.string().nullish(),
+          teamKey: zod.string(),
+          name: zod.string(),
+          managerName: zod.string().nullable(),
+          source: zod.enum(["sleeper", "local"]),
+          isSelected: zod.boolean(),
+          ownershipVerified: zod
+            .boolean()
+            .describe(
+              "Always false in this foundation; a public league\/team selection is not ownership proof.",
+            ),
+        })
+        .nullable(),
+      ownershipVerified: zod
+        .boolean()
+        .describe(
+          "Always false unless a future provider authorization verifies ownership.",
+        ),
+    }),
+    lastSuccessfulImport: zod.date().nullable(),
+    sync: zod
+      .object({
+        lastSuccessfulSyncAt: zod.date().nullable(),
+        lastAttempt: zod
+          .object({
+            id: zod.string(),
+            status: zod.enum(["RUNNING", "SUCCESS", "PARTIAL", "FAILED"]),
+            startedAt: zod.date(),
+            completedAt: zod.date().nullable(),
+            season: zod.string(),
+            week: zod.number().nullable(),
+            counts: zod.record(zod.string(), zod.number()),
+            warnings: zod.array(zod.string()),
+            error: zod.string().nullable(),
+          })
+          .nullable(),
+        isStale: zod.boolean(),
+        staleReason: zod.string().nullable(),
+      })
+      .optional(),
+  }),
+  teams: zod.array(
+    zod.object({
+      id: zod.string(),
+      providerTeamId: zod.string().nullish(),
+      teamKey: zod.string(),
+      name: zod.string(),
+      managerName: zod.string().nullable(),
+      source: zod.enum(["sleeper", "local"]),
+      isSelected: zod.boolean(),
+      ownershipVerified: zod
+        .boolean()
+        .describe(
+          "Always false in this foundation; a public league\/team selection is not ownership proof.",
+        ),
+    }),
+  ),
+  observedWeek: zod.number().nullable(),
+  standings: zod.object({
+    rankSource: zod.enum(["PROVIDER", "UNAVAILABLE"]),
+    rows: zod.array(
+      zod.object({
+        id: zod.string(),
+        teamId: zod.string().nullable(),
+        providerTeamId: zod.string(),
+        teamName: zod.string(),
+        managerName: zod.string().nullable(),
+        rank: zod.number().nullable(),
+        wins: zod.number().nullable(),
+        losses: zod.number().nullable(),
+        ties: zod.number().nullable(),
+        pointsFor: zod.number().nullable(),
+        pointsAgainst: zod.number().nullable(),
+      }),
+    ),
+  }),
+  matchups: zod.array(
+    zod.object({
+      id: zod.string(),
+      season: zod.number(),
+      week: zod.number(),
+      matchupId: zod.string().nullable(),
+      completionState: zod.string(),
+      participants: zod.array(
+        zod.object({
+          teamId: zod.string().nullable(),
+          providerTeamId: zod.string().nullable(),
+          teamName: zod.string(),
+          points: zod.number().nullable(),
+          customPoints: zod.number().nullable(),
+          score: zod.number().nullable(),
+        }),
+      ),
+    }),
+  ),
+  rosters: zod.array(
+    zod.object({
+      teamId: zod.string(),
+      snapshotId: zod.string(),
+      capturedAt: zod.date(),
+      scoringPeriod: zod.number().nullable(),
+      source: zod.string(),
+      players: zod.array(
+        zod.object({
+          id: zod.string(),
+          canonicalPlayerId: zod.string().nullable(),
+          providerPlayerId: zod.string().nullable(),
+          displayName: zod.string().nullable(),
+          position: zod.string().nullable(),
+          nflTeam: zod.string().nullable(),
+          rosterStatus: zod.string(),
+          lineupStatus: zod.string().nullable(),
+          resolutionStatus: zod.string(),
+        }),
+      ),
+      slots: zod.array(
+        zod.object({
+          slotIndex: zod.number(),
+          slotName: zod.string().nullable(),
+          slotStatus: zod.string(),
+          providerPlayerId: zod.string().nullable(),
+          playerId: zod.string().nullable(),
+        }),
+      ),
+    }),
+  ),
+});
+
+/**
  * Fetches authoritative Sleeper data and records the synchronization attempt. A failed run returns HTTP 200 with the failed run and the existing stale-data state.
  * @summary Synchronize an authenticated Sleeper league
  */

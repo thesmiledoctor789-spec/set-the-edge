@@ -31,6 +31,7 @@ import type {
   LeagueImportRequest,
   LeagueImportResponse,
   LeagueListResponse,
+  LeagueOverview,
   LeaguePreview,
   LeagueSettings,
   LeagueSyncResponse,
@@ -817,6 +818,102 @@ export function useGetLeague<
   },
 ): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
   const queryOptions = getGetLeagueQueryOptions(leagueId, options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+/**
+ * Returns a coherent read-only League Hub projection from the latest persisted league data.
+ * @summary Get the authenticated league overview
+ */
+export const getGetLeagueOverviewUrl = (leagueId: string) => {
+  return `/api/leagues/${leagueId}/overview`;
+};
+
+export const getLeagueOverview = async (
+  leagueId: string,
+  options?: RequestInit,
+): Promise<LeagueOverview> => {
+  return customFetch<LeagueOverview>(getGetLeagueOverviewUrl(leagueId), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getGetLeagueOverviewQueryKey = (leagueId: string) => {
+  return [`/api/leagues/${leagueId}/overview`] as const;
+};
+
+export const getGetLeagueOverviewQueryOptions = <
+  TData = Awaited<ReturnType<typeof getLeagueOverview>>,
+  TError = ErrorType<
+    UnauthorizedResponse | ForbiddenResponse | NotFoundResponse
+  >,
+>(
+  leagueId: string,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof getLeagueOverview>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey =
+    queryOptions?.queryKey ?? getGetLeagueOverviewQueryKey(leagueId);
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof getLeagueOverview>>
+  > = ({ signal }) =>
+    getLeagueOverview(leagueId, { signal, ...requestOptions });
+
+  return {
+    queryKey,
+    queryFn,
+    enabled: !!leagueId,
+    ...queryOptions,
+  } as UseQueryOptions<
+    Awaited<ReturnType<typeof getLeagueOverview>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type GetLeagueOverviewQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getLeagueOverview>>
+>;
+export type GetLeagueOverviewQueryError = ErrorType<
+  UnauthorizedResponse | ForbiddenResponse | NotFoundResponse
+>;
+
+/**
+ * @summary Get the authenticated league overview
+ */
+
+export function useGetLeagueOverview<
+  TData = Awaited<ReturnType<typeof getLeagueOverview>>,
+  TError = ErrorType<
+    UnauthorizedResponse | ForbiddenResponse | NotFoundResponse
+  >,
+>(
+  leagueId: string,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof getLeagueOverview>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getGetLeagueOverviewQueryOptions(leagueId, options);
 
   const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
     queryKey: QueryKey;

@@ -219,6 +219,115 @@ export interface LeagueImportResponse {
   idempotent: boolean;
 }
 
+export type LeagueOverviewStandingsRankSource =
+  (typeof LeagueOverviewStandingsRankSource)[keyof typeof LeagueOverviewStandingsRankSource];
+
+export const LeagueOverviewStandingsRankSource = {
+  PROVIDER: "PROVIDER",
+  UNAVAILABLE: "UNAVAILABLE",
+} as const;
+
+export interface LeagueStandingRow {
+  id: string;
+  /** @nullable */
+  teamId: string | null;
+  providerTeamId: string;
+  teamName: string;
+  /** @nullable */
+  managerName: string | null;
+  /** @nullable */
+  rank: number | null;
+  /** @nullable */
+  wins: number | null;
+  /** @nullable */
+  losses: number | null;
+  /** @nullable */
+  ties: number | null;
+  /** @nullable */
+  pointsFor: number | null;
+  /** @nullable */
+  pointsAgainst: number | null;
+}
+
+export interface LeagueOverviewStandings {
+  rankSource: LeagueOverviewStandingsRankSource;
+  rows: LeagueStandingRow[];
+}
+
+export interface LeagueOverviewMatchupParticipant {
+  /** @nullable */
+  teamId: string | null;
+  /** @nullable */
+  providerTeamId: string | null;
+  teamName: string;
+  /** @nullable */
+  points: number | null;
+  /** @nullable */
+  customPoints: number | null;
+  /** @nullable */
+  score: number | null;
+}
+
+export interface LeagueOverviewMatchup {
+  id: string;
+  season: number;
+  week: number;
+  /** @nullable */
+  matchupId: string | null;
+  completionState: string;
+  participants: LeagueOverviewMatchupParticipant[];
+}
+
+export interface LeagueOverviewRosterPlayer {
+  id: string;
+  /** @nullable */
+  canonicalPlayerId: string | null;
+  /** @nullable */
+  providerPlayerId: string | null;
+  /** @nullable */
+  displayName: string | null;
+  /** @nullable */
+  position: string | null;
+  /** @nullable */
+  nflTeam: string | null;
+  rosterStatus: string;
+  /** @nullable */
+  lineupStatus: string | null;
+  resolutionStatus: string;
+}
+
+export interface LeagueOverviewRosterSlot {
+  slotIndex: number;
+  /** @nullable */
+  slotName: string | null;
+  slotStatus: string;
+  /** @nullable */
+  providerPlayerId: string | null;
+  /** @nullable */
+  playerId: string | null;
+}
+
+export interface LeagueOverviewRoster {
+  teamId: string;
+  snapshotId: string;
+  capturedAt: string;
+  /** @nullable */
+  scoringPeriod: number | null;
+  source: string;
+  players: LeagueOverviewRosterPlayer[];
+  slots: LeagueOverviewRosterSlot[];
+}
+
+export interface LeagueOverview {
+  league: LeagueDetail;
+  teams: LeagueTeam[];
+  /** @nullable */
+  observedWeek: number | null;
+  standings: LeagueOverviewStandings;
+  matchups: LeagueOverviewMatchup[];
+  rosters: LeagueOverviewRoster[];
+}
+
 export interface TeamSelectionRequest {
   teamId: string | null;
 }

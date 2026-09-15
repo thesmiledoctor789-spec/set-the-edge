@@ -29,3 +29,5 @@
 - [Provider offer ranking](provider-offer-ranking.md) — group offers by persisted identity and select the highest proof rank before checking ambiguity.
 - [Database test connections](database-test-connections.md) — passed assertions can still hang at pool shutdown when readiness-probe clients remain checked out.
 - [Atomic sync acceptance](sync-atomic-acceptance.md) — accepted data and terminal run metadata commit together on one connection; never overwrite a terminal result after an uncertain COMMIT.
+- [Deduplicated roster recency](roster-observation-recency.md) — distinguish first capture from last accepted observation; an old composition can become current again.
+- [Sleeper standing provenance](sleeper-standing-provenance.md) — older accepted totals need the shared raw-data projection; sync success alone does not validate legacy PF/PA.

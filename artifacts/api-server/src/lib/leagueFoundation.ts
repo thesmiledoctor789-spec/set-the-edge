@@ -250,7 +250,7 @@ function settingsResponse(
   };
 }
 
-function teamResponse(
+export function teamResponse(
   row: QueryResultRow & Record<string, unknown>,
   selectedTeamId: string | null,
 ) {
@@ -472,7 +472,7 @@ export async function authorizeLeague(
   }
 }
 
-async function loadLeagueDetail(
+export async function loadLeagueDetail(
   client: PoolClient,
   userId: string,
   leagueId: string,
