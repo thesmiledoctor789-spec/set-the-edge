@@ -311,7 +311,7 @@ async function fetchTransactionHistory(providerLeagueId: string): Promise<{
     for (const { week, response } of responses) {
       if (response.error || !Array.isArray(response.value)) {
         throw new LeagueDomainError(
-          `Sleeper trade data for week ${week} was unavailable`,
+          `Sleeper transaction data for week ${week} was unavailable`,
           422,
           "SLEEPER_UNAVAILABLE",
         );

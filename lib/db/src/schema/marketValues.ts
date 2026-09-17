@@ -120,6 +120,11 @@ export const marketValueSyncRunsTable = pgTable(
       table.requestKey,
       table.startedAt.desc(),
     ),
+    index("market_value_sync_runs_request_started_idx").on(
+      table.provider,
+      table.requestKey,
+      table.startedAt.desc(),
+    ),
     index("market_value_sync_runs_league_started_idx").on(
       table.leagueId,
       table.startedAt.desc(),

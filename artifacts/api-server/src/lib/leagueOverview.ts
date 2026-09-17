@@ -407,10 +407,16 @@ async function loadTransactionHistories(
               pp.canonical_player_id,
               p.display_name,
               p.position
-         FROM player_provider_ids pp
+         FROM (
+           SELECT provider_player_id,
+                  canonical_player_id,
+                  COUNT(*) OVER (PARTITION BY canonical_player_id) AS provider_mapping_count
+             FROM player_provider_ids
+            WHERE provider = 'sleeper'
+              AND is_active = TRUE
+         ) pp
          JOIN canonical_players p ON p.id = pp.canonical_player_id
-        WHERE pp.provider = 'sleeper'
-          AND pp.is_active = TRUE
+        WHERE pp.provider_mapping_count = 1
           AND pp.provider_player_id = ANY($1::text[])`,
       [[...playerIds]],
     );

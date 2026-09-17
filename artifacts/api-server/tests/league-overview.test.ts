@@ -61,6 +61,9 @@ test("league overview is an authorized coherent read projection", async (t) => {
   const matchupA = `overview-matchup-a-${suffix}`;
   const matchupB = `overview-matchup-b-${suffix}`;
   const matchupC = `overview-matchup-c-${suffix}`;
+  const transactionCanonical = `overview-transaction-canonical-${suffix}`;
+  const transactionProvider = `provider-waiver-player-${suffix}`;
+  const transactionProviderCollision = `provider-waiver-collision-${suffix}`;
 
   try {
     await db.pool.query(
@@ -195,6 +198,25 @@ test("league overview is an authorized coherent read projection", async (t) => {
         ($2, $3, 'local', '2025', 5, 'FAILED', '{}'::jsonb, '[]'::jsonb)`,
       [`${leagueId}-accepted-run`, `${leagueId}-failed-run`, leagueId],
     );
+    await db.pool.query(
+      `INSERT INTO canonical_players (id, display_name, position, identity_source)
+       VALUES ($1, 'Unsafe Shared Transaction Identity', 'WR', 'manual')`,
+      [transactionCanonical],
+    );
+    await db.pool.query(
+      `INSERT INTO player_provider_ids
+        (id, canonical_player_id, provider, provider_player_id)
+       VALUES
+        ($1, $2, 'sleeper', $3),
+        ($4, $2, 'sleeper', $5)`,
+      [
+        `${transactionProvider}-mapping`,
+        transactionCanonical,
+        transactionProvider,
+        `${transactionProviderCollision}-mapping`,
+        transactionProviderCollision,
+      ],
+    );
 
     const { getLeagueOverview } = await import("../src/lib/leagueOverview");
     const unavailable = await getLeagueOverview(ownerId, leagueId);
@@ -228,7 +250,7 @@ test("league overview is an authorized coherent read projection", async (t) => {
                 status: "complete",
                 created: 1700000000000,
                 settings: { waiver_bid: 0 },
-                adds: { "provider-waiver-player": "provider-a" },
+                adds: { [transactionProvider]: "provider-a" },
                 drops: null,
               },
             },
@@ -243,6 +265,11 @@ test("league overview is an authorized coherent read projection", async (t) => {
     assert.equal(allTypes.waiverHistory.transactions.length, 1);
     assert.equal(allTypes.waiverHistory.transactions[0]?.type, "WAIVER");
     assert.equal(allTypes.waiverHistory.transactions[0]?.waiverBid, 0);
+    assert.equal(
+      allTypes.waiverHistory.transactions[0]?.teams[0]?.added[0]?.canonicalPlayerId,
+      null,
+      "multiple active Sleeper IDs for one canonical remain unresolved in transactions",
+    );
     assert.equal(allTypes.tradeHistory.trades.length, 0);
     assert.equal(overview.league.id, leagueId);
     assert.equal(overview.league.access.selectedTeamId, teamA);
@@ -308,6 +335,7 @@ test("league overview is an authorized coherent read projection", async (t) => {
     );
   } finally {
     await db.pool.query("DELETE FROM leagues WHERE id = $1", [leagueId]);
+    await db.pool.query("DELETE FROM canonical_players WHERE id = $1", [transactionCanonical]);
     await db.pool.query(
       "DELETE FROM users WHERE clerk_user_id = ANY($1::text[])",
       [[ownerId, otherUserId]],

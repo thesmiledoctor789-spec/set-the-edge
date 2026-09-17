@@ -1,0 +1,593 @@
+PHASE 12 — PRODUCTION READINESS AUDIT
+
+The League product is feature-complete through Phase 11B.
+
+Current League product:
+
+- My Leagues
+- League Overview
+- Power Rankings
+- Matchups
+- Rosters
+- Trades
+- Waivers
+- Personalized Home dashboard
+
+Power Rankings v1.0, Stats Guy integration, Sleeper sync, canonical identity, matchup finalization, SOS, transaction history, and League Hub access have all been validated against real development leagues.
+
+THIS PHASE IS AN AUDIT, NOT A FEATURE BUILD.
+
+Primary goal:
+
+Determine whether the League product is safe and technically ready to move toward production.
+
+Inspect first. Fix only genuine launch blockers or low-risk obvious defects.
+
+Do NOT add new product features.
+
+Do NOT redesign the UI.
+
+Do NOT change Power Rankings methodology.
+
+Do NOT deploy/publish anything.
+
+STOP after the audit and targeted fixes.
+
+==================================================
+STRICT SCOPE
+==================================================
+
+DO NOT implement:
+
+- new League Hub features
+- new analytics
+- new providers
+- AI/LLM functionality
+- recommendations
+- trade grades
+- waiver recommendations
+- FAAB strategy
+- new Power Ranking methodology
+- new scoring systems
+- new player valuation models
+- monetization/paywalls
+- social sharing
+- PDF/export
+- new navigation
+- Best Ball changes
+- Redraft changes
+- Record Predictor changes
+- Vegas Value changes
+- production deployment
+- production database migration
+- large refactors
+
+==================================================
+1. AUTHENTICATION / AUTHORIZATION AUDIT
+==================================================
+
+Audit every authenticated League API involved in:
+
+- My Leagues
+- League Overview
+- Power Rankings
+- Matchups
+- Rosters
+- Trades
+- Waivers
+- League sync
+- Team selection
+
+Verify:
+
+- unauthenticated requests are rejected
+- authenticated users only see leagues they have access to
+- league IDs cannot be manipulated to access another user's league
+- team IDs cannot be manipulated to expose unauthorized team data
+- sync operations enforce league ownership/access
+- transaction data respects league access
+- roster data respects league access
+- matchup data respects league access
+- Power Rankings respect league access
+
+Explicit security test:
+
+Create/use two isolated test users if the existing development environment supports this safely.
+
+User A:
+- owns/has access to League A
+
+User B:
+- owns/has access to League B
+
+Attempt:
+
+- User A requesting League B by changing the league ID
+- User B requesting League A
+- User A attempting team-selection mutation against League B
+- User A attempting sync against League B
+- User A requesting any League B overview/Power Rankings/matchup/roster/trade/waiver data
+
+Expected result:
+
+- 401 when unauthenticated
+- 403 or equivalent authorization failure when authenticated but unauthorized
+
+Do not weaken any existing access controls.
+
+Do not expose private data through error messages.
+
+==================================================
+2. API SECURITY / INPUT VALIDATION
+==================================================
+
+Inspect League API inputs for:
+
+- malformed league IDs
+- invalid team IDs
+- invalid week values
+- invalid filters
+- unexpected query parameters
+- missing required values
+
+Verify that invalid input does not cause:
+
+- server crashes
+- stack traces exposed to clients
+- cross-league data access
+- unintended database queries
+- authorization bypasses
+
+Do not add an unnecessary validation framework.
+
+Fix only concrete issues discovered.
+
+==================================================
+3. DATABASE / MIGRATION AUDIT
+==================================================
+
+Inspect all League-related migrations and schema changes.
+
+Pay particular attention to:
+
+- league_trade_snapshots
+- league_sync_runs
+- roster snapshots
+- matchup persistence
+- canonical players
+- provider mappings
+- league memberships
+- league teams
+- settings versions
+
+Verify:
+
+- development schema matches migration expectations
+- migrations are deterministic
+- no migration depends on manually created development state
+- no production-only assumptions are hidden in application code
+- foreign keys/constraints are appropriate where already established
+- duplicate records cannot be created through normal repeated sync behavior
+- existing data is preserved during migrations
+
+IMPORTANT:
+
+DO NOT APPLY ANY PRODUCTION MIGRATION.
+
+DO NOT ALTER THE PRODUCTION DATABASE.
+
+Only audit migration readiness.
+
+If the development-only trade snapshot migration has a clear issue, fix the migration/code if safe.
+
+Otherwise report exactly what migration would need to be applied before production.
+
+==================================================
+4. SYNC RELIABILITY AUDIT
+==================================================
+
+Audit the complete Sleeper synchronization path.
+
+Verify:
+
+- repeated sync is idempotent
+- per-league locking still works
+- successful sync preserves valid data
+- failed sync preserves the last accepted data
+- partial provider failures do not silently erase valid data
+- transaction scans preserve accepted trade/waiver history
+- roster snapshots remain consistent
+- matchup data remains consistent
+- standings remain consistent
+- sync status accurately communicates success/failure/staleness
+
+Test at least:
+
+1. successful sync
+2. repeated sync
+3. simulated provider failure
+4. failed transaction scan
+5. failed later-stage sync
+
+Expected:
+
+Previously accepted valid data remains available after failure.
+
+Do not redesign the sync architecture.
+
+==================================================
+5. STATS GUY AUDIT
+==================================================
+
+Audit the existing Stats Guy integration without changing its methodology.
+
+Verify:
+
+- correct format mapping
+- Sleeper IDs remain the identity key
+- valuesAsOf is handled correctly
+- cached compatible snapshots remain usable
+- failed refresh preserves the prior successful snapshot
+- missing selected-format values preserve existing non-factor/$0 semantics
+- K/DEF exclusions remain intact
+- 429/rate-limit behavior respects existing retry handling
+- no duplicate snapshots are unnecessarily created for identical valuesAsOf data
+
+Do NOT add a second provider.
+
+Do NOT change market-value methodology.
+
+Do NOT make additional bulk requests merely for testing if existing fixtures/cached data can validate behavior.
+
+==================================================
+6. POWER RANKINGS REGRESSION AUDIT
+==================================================
+
+Power Rankings are LOCKED.
+
+Verify only that recent League Hub work did not alter:
+
+- version 1.0
+- weights:
+  - 35% starting market value
+  - 20% record
+  - 15% PF
+  - 15% SOS
+  - 10% PA
+  - 5% bench market value
+- league-relative normalization
+- PA inversion
+- legal lineup optimization
+- K/DEF exclusion
+- missing Stats Guy value semantics
+- SOS finalization
+- deterministic ranking behavior
+
+Use the existing Iron Throne fixture.
+
+Expected:
+
+Existing validated results remain unchanged.
+
+Do not rewrite the engine.
+
+Do not "improve" the methodology.
+
+==================================================
+7. DATA INTEGRITY / IDENTITY AUDIT
+==================================================
+
+Audit canonical player identity.
+
+Verify:
+
+- Sleeper provider IDs map deterministically
+- duplicate mappings cannot silently overwrite each other
+- unresolved players remain unresolved
+- no name-based fallback can accidentally map the wrong player
+- existing league-scoped population behavior remains idempotent
+
+Use the existing real validation data where possible.
+
+Do not add speculative identity matching.
+
+==================================================
+8. TRANSACTION DATA AUDIT
+==================================================
+
+Audit the shared transaction infrastructure used by:
+
+- Trades
+- Waivers
+
+Verify:
+
+- accepted snapshots survive failed scans
+- repeated scans are idempotent
+- trade and waiver projections agree with source data
+- transaction IDs remain stable
+- teams use stable league team identity
+- unresolved players are not guessed
+- transaction type is not inferred incorrectly from roster differences
+
+Use the real Iron Throne transaction data.
+
+Previously validated real data should remain unchanged.
+
+==================================================
+9. MATCHUP / FINALIZATION AUDIT
+==================================================
+
+Verify that Phase 8 finalization remains centralized and deterministic.
+
+Check:
+
+- America/Chicago timezone
+- Tuesday 2:00 AM normal cutoff
+- unusual-schedule six-hour safeguard
+- effective status derived at calculation/read time
+- no cron dependency
+- raw persisted statuses remain unchanged
+- malformed completed matchups invalidate affected SOS samples
+- no score-only finality inference
+
+Do not build a scheduling service.
+
+Do not add cron.
+
+Do not change the cutoff policy.
+
+==================================================
+10. PERFORMANCE AUDIT
+==================================================
+
+Look for obvious production problems in League pages/APIs:
+
+- N+1 database queries
+- N+1 provider requests
+- duplicate API requests
+- repeated Stats Guy bulk requests
+- unnecessary full-table scans
+- large payloads
+- expensive client-side recalculations
+- unnecessary rerenders
+
+Focus only on obvious, demonstrable issues.
+
+Do NOT perform a broad performance rewrite.
+
+If performance is acceptable, report that.
+
+==================================================
+11. FRONTEND / ROUTING AUDIT
+==================================================
+
+Verify direct navigation works for:
+
+- /
+- /leagues
+- /leagues/add
+- /leagues/:leagueId
+- Power Rankings
+- Matchups
+- Rosters
+- Trades
+- Waivers
+- existing tool routes
+
+Verify:
+
+- logged-out Home remains public
+- logged-in Home remains personalized
+- `/?league=<id>` respects authorization
+- unauthorized league IDs do not expose information
+- refresh/direct navigation does not break
+- loading/error/empty states are safe
+
+Do not redesign routing.
+
+==================================================
+12. ENVIRONMENT / CONFIGURATION AUDIT
+==================================================
+
+Inspect required environment variables/configuration for the League product.
+
+Identify:
+
+- required production secrets
+- provider credentials
+- database configuration
+- Clerk configuration
+- Stats Guy configuration if applicable
+- application URLs
+- environment-specific assumptions
+
+Do NOT expose secret values.
+
+Do NOT change production secrets.
+
+Do NOT deploy.
+
+Report:
+
+- required variables
+- missing configuration
+- development-only assumptions
+- anything that must be configured before production
+
+==================================================
+13. ERROR HANDLING / OBSERVABILITY
+==================================================
+
+Check League APIs for:
+
+- unhandled exceptions
+- raw database errors
+- provider errors leaking to users
+- missing error states
+- incorrect HTTP status codes
+
+Expected general behavior:
+
+401 = unauthenticated
+403 = authenticated but unauthorized
+4xx = invalid request
+5xx = server/provider failure
+
+Do not expose sensitive implementation details.
+
+Do not introduce a new observability platform.
+
+==================================================
+14. MOBILE / UI SMOKE TEST
+==================================================
+
+Do a lightweight smoke check of:
+
+- My Leagues
+- Home
+- League Overview
+- Power Rankings
+- Matchups
+- Rosters
+- Trades
+- Waivers
+
+Desktop:
+
+1280px
+
+Mobile:
+
+390px
+
+Verify:
+
+- no obvious overflow
+- no broken navigation
+- no clipped critical information
+- tables/details remain usable
+- loading/error states render correctly
+
+Do not redesign anything.
+
+==================================================
+15. TEST STRATEGY
+==================================================
+
+Keep this audit efficient.
+
+DO NOT automatically run the entire repository's test suite.
+
+First run:
+
+- directly affected League backend tests
+- directly affected League frontend tests
+- security/access tests
+- sync/integrity tests
+- TypeScript check
+- production build
+
+Run broader tests only if a targeted test exposes a likely regression.
+
+==================================================
+FIX POLICY
+==================================================
+
+Classify findings as:
+
+P0 — security/data-loss/production blocker
+P1 — significant production bug
+P2 — non-blocking defect
+P3 — improvement/future work
+
+Fix:
+
+- P0
+- P1
+- obvious low-risk P2 defects when the fix is very small
+
+Do NOT automatically fix:
+
+- cosmetic preferences
+- architecture improvements
+- future feature requests
+- speculative performance concerns
+- broad refactors
+
+After fixing anything, rerun the directly affected tests.
+
+==================================================
+REAL DATA SAFETY
+==================================================
+
+Do not destroy or reset existing development validation data.
+
+Do not re-import leagues unnecessarily.
+
+Do not create duplicate Iron Throne records.
+
+Do not wipe development data.
+
+Use existing persisted data and fixtures whenever possible.
+
+==================================================
+NO DEPLOYMENT
+==================================================
+
+Absolutely do NOT:
+
+- publish
+- deploy
+- apply production migrations
+- modify production database
+- modify production secrets
+- connect production users
+- change production environment
+
+This phase ends with an audit report.
+
+==================================================
+FINAL REPORT
+==================================================
+
+Provide a concise but complete production-readiness report containing:
+
+1. Overall status:
+   - READY FOR PRODUCTION
+   - READY WITH REQUIRED FIXES
+   - NOT READY
+
+Do not use a numerical score.
+
+2. P0 findings
+3. P1 findings
+4. P2/P3 findings
+5. Fixes made
+6. Authentication/authorization results
+7. Cross-league access test results
+8. Sync reliability results
+9. Stats Guy audit results
+10. Power Rankings regression results
+11. Transaction integrity results
+12. Matchup/finalization results
+13. Performance findings
+14. Migration readiness
+15. Required production environment configuration
+16. Tests run/results
+17. Desktop/mobile smoke results
+18. Remaining known limitations
+19. Exact actions required before production deployment
+
+Also explicitly confirm:
+
+- Power Rankings version 1.0 unchanged
+- weights 35/20/15/15/10/5 unchanged
+- Stats Guy integration unchanged
+- Sleeper sync methodology unchanged
+- SOS methodology unchanged
+- no new provider added
+- no production database modified
+- no production deployment performed
+
+STOP AFTER PHASE 12.

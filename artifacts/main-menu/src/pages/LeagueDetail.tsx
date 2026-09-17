@@ -443,7 +443,7 @@ export function LeagueDetail() {
                 </p>
               )}
               {isPartial && (
-                <p className="rounded-md border border-warning/50 bg-warning/10 px-3 py-2 text-warning-foreground">
+                <p className="rounded-md border border-warning/50 bg-warning/10 px-3 py-2 text-warning">
                   Latest sync was partial. Displayed data may be incomplete and is not guaranteed fresh.
                   {Object.keys(lastAttempt?.counts ?? {}).length > 0 && (
                     <span className="block text-xs mt-1">
@@ -456,7 +456,7 @@ export function LeagueDetail() {
                 </p>
               )}
               {!isFailed && !isPartial && displayedSync?.isStale && (
-                <p className="rounded-md border border-warning/50 bg-warning/10 px-3 py-2 text-warning-foreground">
+                <p className="rounded-md border border-warning/50 bg-warning/10 px-3 py-2 text-warning">
                   Data is stale{displayedSync.staleReason ? `: ${displayedSync.staleReason}` : "."}
                 </p>
               )}

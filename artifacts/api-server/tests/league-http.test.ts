@@ -287,6 +287,15 @@ test("league HTTP authorization and imports use real routes and the dev database
 
     expectError(await request(null, "GET", "/api/leagues"), 401, "UNAUTHORIZED");
     expectError(
+      await request(null, "POST", "/api/leagues/preview", {
+        provider: "local",
+        idempotencyKey: `unauthenticated-preview-${fixtureSuffix}`,
+        snapshot: localSnapshot,
+      }),
+      401,
+      "UNAUTHORIZED",
+    );
+    expectError(
       await request(null, "POST", "/api/leagues/import", {
         provider: "local",
         idempotencyKey: `unauthenticated-${fixtureSuffix}`,
@@ -403,6 +412,13 @@ test("league HTTP authorization and imports use real routes and the dev database
     );
 
     const secondLocalTeamId = String((teamsA[1] as JsonObject).id);
+    expectError(
+      await request(userA, "PUT", `/api/leagues/${localLeagueAId}/team-selection`, {
+        teamId: `invalid-team-${fixtureSuffix}`,
+      }),
+      422,
+      "TEAM_LEAGUE_MISMATCH",
+    );
     const teamUpdateA = expectStatus(
       await request(
         userA,
@@ -426,16 +442,52 @@ test("league HTTP authorization and imports use real routes and the dev database
     assert.ok(listedLocalA);
     assert.equal("sync" in listedLocalA, false, "local leagues omit provider sync state");
 
-    for (const path of [
-      `/api/leagues/${localLeagueAId}`,
-      `/api/leagues/${localLeagueAId}/teams`,
-      `/api/leagues/${localLeagueAId}/settings`,
-      `/api/leagues/${localLeagueAId}/access`,
-    ]) {
-      expectError(await request(userB, "GET", path), 403, "LEAGUE_ACCESS_DENIED");
+    const privateLeaguePairs = [
+      { attacker: userA, targetLeagueId: localLeagueBId },
+      { attacker: userB, targetLeagueId: localLeagueAId },
+    ];
+    const privateReadSuffixes = [
+      "",
+      "/teams",
+      "/settings",
+      "/access",
+      "/overview",
+      "/power-rankings",
+      "/market-values",
+    ];
+    for (const { attacker, targetLeagueId } of privateLeaguePairs) {
+      for (const suffix of privateReadSuffixes) {
+        expectError(
+          await request(attacker, "GET", `/api/leagues/${targetLeagueId}${suffix}`),
+          403,
+          "LEAGUE_ACCESS_DENIED",
+        );
+      }
+      expectError(
+        await request(attacker, "POST", `/api/leagues/${targetLeagueId}/sync`, {}),
+        403,
+        "LEAGUE_ACCESS_DENIED",
+      );
+      expectError(
+        await request(
+          attacker,
+          "POST",
+          `/api/leagues/${targetLeagueId}/market-values/sync`,
+          {},
+        ),
+        403,
+        "LEAGUE_ACCESS_DENIED",
+      );
     }
     expectError(
       await request(userB, "PUT", `/api/leagues/${localLeagueAId}/team-selection`, {
+        teamId: secondLocalTeamId,
+      }),
+      403,
+      "LEAGUE_ACCESS_DENIED",
+    );
+    expectError(
+      await request(userA, "PUT", `/api/leagues/${localLeagueBId}/team-selection`, {
         teamId: secondLocalTeamId,
       }),
       403,
@@ -451,6 +503,38 @@ test("league HTTP authorization and imports use real routes and the dev database
       401,
       "UNAUTHORIZED",
     );
+    for (const suffix of privateReadSuffixes) {
+      expectError(
+        await request(null, "GET", `/api/leagues/${localLeagueAId}${suffix}`),
+        401,
+        "UNAUTHORIZED",
+      );
+    }
+    expectError(
+      await request(null, "POST", `/api/leagues/${localLeagueAId}/sync`, {}),
+      401,
+      "UNAUTHORIZED",
+    );
+    expectError(
+      await request(
+        null,
+        "POST",
+        `/api/leagues/${localLeagueAId}/market-values/sync`,
+        {},
+      ),
+      401,
+      "UNAUTHORIZED",
+    );
+    expectError(
+      await request(
+        null,
+        "PUT",
+        `/api/leagues/${localLeagueAId}/team-selection`,
+        { teamId: secondLocalTeamId },
+      ),
+      401,
+      "UNAUTHORIZED",
+    );
 
     const localDetailB = expectStatus(
       await request(userB, "GET", `/api/leagues/${localLeagueBId}`),
@@ -461,7 +545,15 @@ test("league HTTP authorization and imports use real routes and the dev database
       await request(userB, "GET", `/api/leagues/${localLeagueBId}/teams`),
       200,
     );
-    assert.equal((localTeamsB.teams as Array<JsonObject>).length, 2);
+    const teamsB = localTeamsB.teams as Array<JsonObject>;
+    assert.equal(teamsB.length, 2);
+    expectError(
+      await request(userA, "PUT", `/api/leagues/${localLeagueAId}/team-selection`, {
+        teamId: String(teamsB[0]?.id),
+      }),
+      422,
+      "TEAM_LEAGUE_MISMATCH",
+    );
 
     const previewSleeper = expectStatus(
       await request(userA, "POST", "/api/leagues/preview", {

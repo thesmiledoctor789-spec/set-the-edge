@@ -19,3 +19,15 @@ Standalone tools support guest usage. Account-owned pages such as My Leagues req
 **Why:** ticket sessions are the reliable auth path for isolated contexts. Tenant password policy and same-origin Clerk frames caused misleading fixture failures during cross-browser profile-sync testing.
 
 **How to apply:** any future UI/E2E verification of redraft, best-ball, or other Clerk-gated artifacts.
+
+## League browser-response fixtures
+
+For a fixture-backed League browser check, use complete current read-only API
+projections and preserve required nested fields. Minimized historical fixtures
+are evidence for their original tests, not drop-in browser API responses.
+
+**Why:** a historical overview omitted newer transaction-history fields and
+caused a false application-crash finding during an audit.
+
+**How to apply:** check the fixture contract before interpreting UI exceptions;
+label fixture-backed layout evidence separately from authenticated server access.

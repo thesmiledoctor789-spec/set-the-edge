@@ -56,9 +56,13 @@ async function initStripe() {
     try {
       const mode = await getStripeKeyMode();
       const isLive = mode === "live";
-      await client.query(
-        `CREATE TABLE IF NOT EXISTS app_meta (key TEXT PRIMARY KEY, value TEXT)`,
-      );
+      // Public tables must already exist from the reviewed Publish schema diff.
+      // This guard does not affect Stripe's separate, integration-owned schema.
+      if (process.env.NODE_ENV !== "production") {
+        await client.query(
+          `CREATE TABLE IF NOT EXISTS app_meta (key TEXT PRIMARY KEY, value TEXT)`,
+        );
+      }
       // Single transaction + advisory xact lock: concurrent startups
       // serialize here, and detection/deletion/marker-update are atomic.
       await client.query(`BEGIN`);

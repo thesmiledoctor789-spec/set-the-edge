@@ -390,7 +390,26 @@ describe("League detail rendered states", () => {
     expect(screen.getByRole("heading", { name: "The Historical League" })).toBeTruthy();
     expect(screen.getByText("League Settings")).toBeTruthy();
     expect(screen.getByText(/Latest sync was partial\. Displayed data may be incomplete and is not guaranteed fresh\./)).toBeTruthy();
+    expect(screen.getByText(/Latest sync was partial\./).classList.contains("text-warning")).toBe(true);
     expect(screen.getByText(/Resolution\/processing counts: unresolvedPlayers 2, ambiguousPlayers 1/)).toBeTruthy();
+  });
+
+  it("keeps stale-data warning text readable on the dark translucent warning background", () => {
+    mocks.getLeagueOverview.mockReturnValue({
+      data: {
+        ...sleeperLeagueOverview,
+        league: {
+          ...sleeperLeague,
+          sync: { ...sleeperSyncState, isStale: true, staleReason: "Saved data is old" },
+        },
+      },
+      isLoading: false,
+      error: null,
+    });
+    render(<LeagueDetail />);
+    const warning = screen.getByText("Data is stale: Saved data is old");
+    expect(warning.classList.contains("text-warning")).toBe(true);
+    expect(warning.classList.contains("text-warning-foreground")).toBe(false);
   });
 
   it("renders failed sync status while preserving existing league data", () => {

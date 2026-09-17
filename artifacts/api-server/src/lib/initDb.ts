@@ -2,11 +2,12 @@ import { Pool } from "pg";
 import { logger } from "./logger";
 
 /**
- * Idempotent application-schema migration for accounts/founders/billing.
- * Runs on every server start (dev and production), so deploys converge the
- * schema without manual SQL. Uses IF NOT EXISTS everywhere — safe to re-run.
+ * Legacy development-only application bootstrap for accounts/founders/billing.
+ * Production public-schema changes belong to the reviewed Publish schema diff,
+ * never an application startup. Stripe-owned schema setup is handled separately.
  */
 export async function initAppDb(): Promise<void> {
+  if (process.env.NODE_ENV === "production") return;
   const pool = new Pool({ connectionString: process.env.DATABASE_URL });
   try {
     await pool.query(`
