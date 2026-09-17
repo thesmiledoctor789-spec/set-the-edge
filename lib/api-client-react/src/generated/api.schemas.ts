@@ -506,6 +506,89 @@ export interface LeagueOverviewRoster {
   historicalLineups?: LeagueOverviewHistoricalLineup[];
 }
 
+export type LeagueTradeHistoryAvailability =
+  (typeof LeagueTradeHistoryAvailability)[keyof typeof LeagueTradeHistoryAvailability];
+
+export const LeagueTradeHistoryAvailability = {
+  AVAILABLE: "AVAILABLE",
+  UNAVAILABLE: "UNAVAILABLE",
+} as const;
+
+export type LeagueTradeAssetKind =
+  (typeof LeagueTradeAssetKind)[keyof typeof LeagueTradeAssetKind];
+
+export const LeagueTradeAssetKind = {
+  PLAYER: "PLAYER",
+  DRAFT_PICK: "DRAFT_PICK",
+} as const;
+
+export type LeagueTradeAssetMarketValueStatus =
+  (typeof LeagueTradeAssetMarketValueStatus)[keyof typeof LeagueTradeAssetMarketValueStatus];
+
+export const LeagueTradeAssetMarketValueStatus = {
+  VALUE: "VALUE",
+  NON_FACTOR: "NON_FACTOR",
+  EXCLUDED_POSITION: "EXCLUDED_POSITION",
+  UNAVAILABLE: "UNAVAILABLE",
+  UNRESOLVED: "UNRESOLVED",
+  AMBIGUOUS: "AMBIGUOUS",
+  INVALID: "INVALID",
+} as const;
+
+export interface LeagueTradeAsset {
+  kind: LeagueTradeAssetKind;
+  providerPlayerId?: string;
+  /** @nullable */
+  canonicalPlayerId?: string | null;
+  /** @nullable */
+  displayName?: string | null;
+  /** @nullable */
+  position?: string | null;
+  marketValueStatus?: LeagueTradeAssetMarketValueStatus;
+  /** @nullable */
+  providerMarketValue?: number | null;
+  /** @nullable */
+  marketValue?: number | null;
+  /** @nullable */
+  draftIquMarketValue?: number | null;
+  marketValueValuesAsOf?: string;
+  season?: string;
+  round?: number;
+  originalProviderTeamId?: string;
+  /** @nullable */
+  originalTeamName?: string | null;
+}
+
+export interface LeagueTradeTeam {
+  /** @nullable */
+  teamId: string | null;
+  providerTeamId: string;
+  /** @nullable */
+  teamName: string | null;
+  sent: LeagueTradeAsset[];
+  received: LeagueTradeAsset[];
+}
+
+export interface LeagueTrade {
+  id: string;
+  /** @nullable */
+  occurredAt: string | null;
+  /** @nullable */
+  week: number | null;
+  /** @nullable */
+  status: string | null;
+  teams: LeagueTradeTeam[];
+  warnings: string[];
+}
+
+export interface LeagueTradeHistory {
+  availability: LeagueTradeHistoryAvailability;
+  /** @nullable */
+  capturedAt: string | null;
+  trades: LeagueTrade[];
+  marketValueSnapshotFreshness?: MarketValueSnapshotFreshness;
+}
+
 export interface LeagueOverview {
   league: LeagueDetail;
   teams: LeagueTeam[];
@@ -514,6 +597,7 @@ export interface LeagueOverview {
   standings: LeagueOverviewStandings;
   matchups: LeagueOverviewMatchup[];
   rosters: LeagueOverviewRoster[];
+  tradeHistory: LeagueTradeHistory;
 }
 
 export type PowerRankingReadiness =

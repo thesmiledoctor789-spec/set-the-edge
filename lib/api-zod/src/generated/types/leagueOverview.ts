@@ -10,6 +10,7 @@ import type { LeagueOverviewMatchup } from "./leagueOverviewMatchup";
 import type { LeagueOverviewRoster } from "./leagueOverviewRoster";
 import type { LeagueOverviewStandings } from "./leagueOverviewStandings";
 import type { LeagueTeam } from "./leagueTeam";
+import type { LeagueTradeHistory } from "./leagueTradeHistory";
 
 export interface LeagueOverview {
   league: LeagueDetail;
@@ -19,4 +20,5 @@ export interface LeagueOverview {
   standings: LeagueOverviewStandings;
   matchups: LeagueOverviewMatchup[];
   rosters: LeagueOverviewRoster[];
+  tradeHistory: LeagueTradeHistory;
 }

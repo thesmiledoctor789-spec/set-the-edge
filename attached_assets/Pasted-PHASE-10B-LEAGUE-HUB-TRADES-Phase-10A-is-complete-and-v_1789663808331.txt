@@ -1,0 +1,447 @@
+PHASE 10B — LEAGUE HUB: TRADES
+
+Phase 10A is complete and validated.
+
+Current project spend is approximately $188. Keep this phase intentionally scoped and efficient. Inspect existing code/data first and reuse what already exists. Do not build infrastructure that is not required.
+
+IMPORTANT:
+This phase is TRADE HISTORY + TRADE DETAIL ONLY.
+
+Do NOT implement:
+- AI trade grades
+- trade recommendations
+- trade evaluation
+- waiver features
+- waiver recommendations
+- player projections
+- new player valuation systems
+- new external providers
+- changes to the existing Trade Calculator
+- social sharing/export
+- monetization
+- unrelated refactors
+
+STOP after Phase 10B.
+
+==================================================
+OBJECTIVE
+==================================================
+
+Make the existing League Hub "Trades" section functional using the league's existing persisted Sleeper transaction data where available.
+
+The goal is to let a user answer:
+
+- What trades happened in this league?
+- When did they happen?
+- Which teams were involved?
+- Which players/picks changed hands?
+- What did each side receive?
+- What were those players' current DraftIQu/Stats Guy market values, when available?
+
+This is a transaction-history product feature, NOT a trade-analysis feature.
+
+==================================================
+FIRST: INSPECT BEFORE IMPLEMENTING
+==================================================
+
+Before changing code, inspect the existing repository for:
+
+- Sleeper transaction data already being fetched/persisted
+- existing transaction-related schemas/types
+- existing league sync data
+- existing canonical player mappings
+- existing Stats Guy market-value data
+- existing Trade Calculator components/API
+- existing League Hub navigation and Trades placeholder
+
+Do not assume a new transaction system is necessary.
+
+If the current persisted data already contains enough information to render trades, use it.
+
+If transaction data is fetched but not persisted, determine whether the smallest reasonable additive persistence/API change is necessary.
+
+Do NOT create a new architecture or service.
+
+==================================================
+DATA SCOPE
+==================================================
+
+Sleeper is the source of league transaction information.
+
+Use stable league/team identifiers already established by DraftIQu.
+
+Use canonical player identity / Sleeper player IDs for player resolution.
+
+Do not identify teams by mutable manager names, draft slots, or display names internally.
+
+For each trade, capture/display only information actually supported by the source data.
+
+Potential trade information:
+
+- transaction ID
+- transaction date/time
+- week, if available
+- participating teams
+- players sent
+- players received
+- draft picks sent/received, if Sleeper provides them
+- transaction status/type, if available
+
+Do not fabricate missing fields.
+
+If the source does not provide reliable information for a field, omit it or display "Unavailable."
+
+==================================================
+WHAT COUNTS AS A TRADE
+==================================================
+
+Only classify a transaction as a trade when the existing Sleeper transaction data explicitly identifies it as a trade or provides sufficient documented transaction structure to do so.
+
+Do NOT infer trades from:
+
+- roster differences between weeks
+- players appearing/disappearing from rosters
+- waiver claims
+- free-agent pickups
+- drops
+- lineup changes
+
+If a transaction cannot be confidently classified as a trade, do not display it as a trade.
+
+==================================================
+TRADE LIST UI
+==================================================
+
+Replace the existing Trades "Coming Soon" state with a functional trade history.
+
+Recommended structure:
+
+TRADES
+
+[All Teams] [Week / Date Filter]
+
+Recent Trades
+
+DATE / WEEK
+Team A
+received: Player 1, Player 2
+
+Team B
+received: Player 3
+
+--------------------------------
+
+Keep the presentation compact and data-first.
+
+For each trade show:
+
+- date
+- week if available
+- teams involved
+- concise assets exchanged
+
+Sort newest first.
+
+Do not build oversized cards.
+
+==================================================
+TRADE DETAIL
+==================================================
+
+Clicking a trade should expand or open a detail view.
+
+Show:
+
+TRADE DATE
+WEEK
+
+TEAM A
+Sent:
+- Player
+- Position
+- Current market value, if available
+- Draft pick, if applicable
+
+Received:
+- Player
+- Position
+- Current market value, if available
+- Draft pick, if applicable
+
+TEAM B
+Show the inverse exchange.
+
+For multi-team trades, support the actual participating teams if the source data supports them. Do not assume every trade has exactly two teams.
+
+==================================================
+MARKET VALUES
+==================================================
+
+Use the existing Stats Guy market-value infrastructure.
+
+Do NOT create another market-value request system.
+
+Where a traded player has a compatible Stats Guy value:
+
+display the current retained market value.
+
+Clearly label this as:
+
+"Current market value"
+
+or equivalent.
+
+It is NOT the player's historical trade-day value unless the existing data explicitly provides that historical snapshot.
+
+Do not imply historical valuation.
+
+Preserve existing semantics:
+
+- Stats Guy is the external provider.
+- Missing selected-format values are treated as a non-factor/$0 only in DraftIQu calculations.
+- Raw provider absence must not be represented as though Stats Guy explicitly returned "$0."
+- K/DEF market-value exclusion remains unchanged.
+
+For this phase, market value is informational only.
+
+DO NOT calculate a trade grade.
+
+DO NOT declare one side the winner.
+
+DO NOT create "fair/unfair" labels.
+
+==================================================
+DRAFT PICKS
+==================================================
+
+If Sleeper's existing trade transaction data contains draft picks and the existing architecture can represent them cleanly, display them.
+
+Do not create a new draft-pick valuation model.
+
+Do not assign values to picks unless an existing validated DraftIQu system already provides that value.
+
+If picks cannot currently be represented reliably, omit them and report that as a limitation.
+
+==================================================
+CURRENT ROSTER CONTEXT
+==================================================
+
+If inexpensive to derive from already-loaded roster data, optionally show whether traded players are currently on one of the participating teams.
+
+Do NOT reconstruct historical rosters.
+
+Do NOT perform expensive historical roster reconstruction.
+
+Do NOT make this a required part of the feature if the existing data does not support it cleanly.
+
+==================================================
+FILTERS
+==================================================
+
+Keep filters minimal.
+
+Implement only filters that are directly supported by existing data:
+
+- All teams
+- specific team
+- week, if reliable
+- date range, if reliable
+
+Do not build a complex filtering system.
+
+The default should be newest trades first.
+
+==================================================
+EMPTY / ERROR STATES
+==================================================
+
+Handle:
+
+- no trades found
+- transaction data unavailable
+- loading
+- API failure
+- partially unresolved player
+- unavailable market value
+- stale transaction data
+
+Do not display fake trades.
+
+If transaction data has not been synced recently, use the existing league freshness/sync information rather than creating another freshness system.
+
+==================================================
+SECURITY
+==================================================
+
+Continue using the existing Clerk authentication and league membership checks.
+
+Users may only see trade data for leagues they have access to.
+
+Do not expose raw transaction data through a new unauthenticated route.
+
+==================================================
+API / DATABASE GUIDANCE
+==================================================
+
+Prefer the existing League Hub API.
+
+The 10A implementation already extended the authenticated league-overview endpoint.
+
+Before creating anything new, determine whether trades can be added as an additive field to an existing authenticated response.
+
+If the existing response would become unnecessarily large, a narrowly scoped authenticated trade-history endpoint is acceptable.
+
+Do NOT add a new database table unless existing persisted data genuinely cannot support the feature.
+
+If persistence is required, keep it minimal and aligned with the existing league sync architecture.
+
+Do not duplicate player identity data.
+
+Do not duplicate roster data.
+
+Do not create a separate trade database unrelated to league sync.
+
+==================================================
+STATS GUY / PROVIDER CONSTRAINT
+==================================================
+
+Do not add any new provider.
+
+Do not change:
+
+- Stats Guy integration
+- Stats Guy format mapping
+- market-value refresh behavior
+- canonical player identity
+- Sleeper player mappings
+
+Use existing data only.
+
+==================================================
+TRADE CALCULATOR CONSTRAINT
+==================================================
+
+The existing DraftIQu Trade Calculator is a separate product feature.
+
+Do not modify its calculation logic.
+
+Do not merge the League Hub trade-history feature into the Trade Calculator.
+
+If there is an existing reusable player/value component, reuse it where appropriate.
+
+==================================================
+IRON THRONE VALIDATION
+==================================================
+
+Use the real Iron Throne league:
+
+Sleeper:
+1385204614550265856
+
+DraftIQu:
+lg_1e09cb4f87260a71378d5caa6f484adc
+
+2026
+14 teams
+
+Validate against real persisted data.
+
+First determine how many Sleeper trade transactions actually exist for this league.
+
+Do NOT assume there are any.
+
+If trades exist:
+
+- verify transaction IDs
+- verify dates
+- verify participating teams
+- verify assets exchanged
+- verify player identity mappings
+- verify market values where available
+
+If there are zero trades:
+
+- the correct result is a clean empty state
+- do not manufacture fixture trades merely to demonstrate the UI
+- use a sanitized fixture only for component testing if necessary
+
+==================================================
+TESTING
+==================================================
+
+Keep testing targeted.
+
+Test:
+
+- trade list rendering
+- newest-first ordering
+- team filtering
+- week/date filtering if implemented
+- trade detail expansion
+- multi-asset trades
+- player identity
+- unresolved player handling
+- market-value display
+- missing market-value handling
+- empty state
+- API error state
+- authentication/access control
+
+Run only directly affected backend/UI tests plus typecheck/build.
+
+Do NOT run a massive repository-wide regression suite unless a targeted change causes a regression requiring it.
+
+==================================================
+VISUAL VALIDATION
+==================================================
+
+Perform one desktop check and one mobile check.
+
+Prioritize:
+
+- compact trade list
+- clear teams
+- clear assets exchanged
+- readable detail expansion
+- market-value visibility
+- no excessive cards
+- consistency with Phase 9/10A League Hub styling
+
+==================================================
+STRICT EFFICIENCY REQUIREMENT
+==================================================
+
+Keep implementation narrowly scoped.
+
+Before writing substantial new code, determine whether existing APIs, transaction data, components, and market-value infrastructure can be reused.
+
+Do not spend time refactoring unrelated code.
+
+Do not build future functionality "while you're here."
+
+Do not implement speculative abstractions.
+
+If a requested feature is unsupported by the current persisted Sleeper data, prefer a clearly documented limitation over creating a large new subsystem.
+
+==================================================
+FINAL REPORT
+==================================================
+
+Report:
+
+1. How existing Sleeper transaction data is currently available
+2. Files changed
+3. APIs changed, if any
+4. Database changes, if any
+5. Number of real Iron Throne trades found
+6. Iron Throne validation results
+7. Tests run/results
+8. Desktop/mobile validation
+9. Confirmation that Trade Calculator was unchanged
+10. Confirmation that Stats Guy integration was unchanged
+11. Confirmation that Power Rankings were unchanged
+12. Remaining limitations
+
+STOP HERE.
+
+DO NOT BEGIN WAIVERS OR ANY OTHER PHASE.

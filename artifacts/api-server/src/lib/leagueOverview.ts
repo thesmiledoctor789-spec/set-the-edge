@@ -11,6 +11,10 @@ import {
   type MatchupFinalizationEvaluation,
 } from "./powerRankingsFinalization";
 import { addLeagueRosterMarketValues } from "./leagueRosterDetails";
+import {
+  projectLeagueTrades,
+  type LeagueTradeHistory,
+} from "./leagueTrades";
 
 type OverviewRow = QueryResultRow & Record<string, unknown>;
 
@@ -342,6 +346,72 @@ async function loadTeams(client: PoolClient, leagueId: string, selectedTeamId: s
     [leagueId],
   );
   return result.rows.map((row) => teamResponse(row, selectedTeamId));
+}
+
+async function loadTradeHistory(
+  client: PoolClient,
+  leagueId: string,
+  teams: Array<{ id: string; providerTeamId: string | null; name: string }>,
+): Promise<LeagueTradeHistory> {
+  const teamMap = new Map(
+    teams
+      .filter((team): team is typeof team & { providerTeamId: string } => team.providerTeamId !== null)
+      .map((team) => [
+        team.providerTeamId,
+        { teamId: team.id, teamName: team.name },
+      ]),
+  );
+  const snapshot = await client.query(
+    `SELECT trades, captured_at
+       FROM league_trade_snapshots
+      WHERE league_id = $1
+      LIMIT 1`,
+    [leagueId],
+  );
+  const row = snapshot.rows[0];
+  if (!row) {
+    return { availability: "UNAVAILABLE", capturedAt: null, trades: [] };
+  }
+  const trades = Array.isArray(row.trades) ? row.trades : [];
+  const playerIds = new Set<string>();
+  for (const rawEntry of trades) {
+    const entry = record(rawEntry);
+    const transaction = record(entry?.transaction) ?? entry;
+    for (const key of ["adds", "drops"]) {
+      const source = record(transaction?.[key]);
+      for (const providerPlayerId of Object.keys(source ?? {})) playerIds.add(providerPlayerId);
+    }
+  }
+  const providerResolutions = new Map<
+    string,
+    { canonicalPlayerId: string | null; displayName: string | null; position: string | null }
+  >();
+  if (playerIds.size > 0) {
+    const mappings = await client.query(
+      `SELECT pp.provider_player_id,
+              pp.canonical_player_id,
+              p.display_name,
+              p.position
+         FROM player_provider_ids pp
+         JOIN canonical_players p ON p.id = pp.canonical_player_id
+        WHERE pp.provider = 'sleeper'
+          AND pp.is_active = TRUE
+          AND pp.provider_player_id = ANY($1::text[])`,
+      [[...playerIds]],
+    );
+    for (const mapping of mappings.rows) {
+      providerResolutions.set(String(mapping.provider_player_id), {
+        canonicalPlayerId: text(mapping.canonical_player_id),
+        displayName: text(mapping.display_name),
+        position: text(mapping.position),
+      });
+    }
+  }
+  return {
+    availability: "AVAILABLE",
+    capturedAt: new Date(row.captured_at).toISOString(),
+    trades: projectLeagueTrades(trades, teamMap, providerResolutions),
+  };
 }
 
 async function loadObservedWeek(client: PoolClient, leagueId: string): Promise<number | null> {
@@ -698,6 +768,7 @@ export async function getLeagueOverview(userId: string, leagueId: string) {
     const league = await loadLeagueDetail(client, userId, leagueId);
     const selectedTeamId = league.access.selectedTeamId;
     const teams = await loadTeams(client, leagueId, selectedTeamId);
+    const tradeHistory = await loadTradeHistory(client, leagueId, teams);
     const observedWeek = await loadObservedWeek(client, leagueId);
     const standings = await loadStandings(client, leagueId);
     const matchupRows = await loadMatchups(client, leagueId);
@@ -723,6 +794,7 @@ export async function getLeagueOverview(userId: string, leagueId: string) {
       league,
       rosters,
       matchups,
+      tradeHistory,
     );
     await client.query("COMMIT");
     return {
@@ -732,6 +804,7 @@ export async function getLeagueOverview(userId: string, leagueId: string) {
       standings,
       matchups: enriched.matchups as typeof matchups,
       rosters: enriched.rosters as unknown as typeof rosters,
+      tradeHistory: enriched.tradeHistory ?? tradeHistory,
     };
   } catch (error) {
     await client.query("ROLLBACK").catch(() => undefined);

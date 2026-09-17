@@ -27,6 +27,7 @@ import { LeagueMatchupsTab } from "@/components/league/LeagueMatchupsTab";
 import { LeagueOverviewTab } from "@/components/league/LeagueOverviewTab";
 import { LeagueRostersTab } from "@/components/league/LeagueRostersTab";
 import { LeagueSettingsDetails } from "@/components/league/LeagueSettingsDetails";
+import { LeagueTradesTab } from "@/components/league/LeagueTradesTab";
 
 const teamA = {
   id: "team-a",
@@ -589,5 +590,218 @@ describe("League roster sections", () => {
       <LeagueRostersTab overview={makeOverview({ rosters: [] })} />,
     );
     expect(screen.getByText(/No Rosters Available/i)).toBeTruthy();
+  });
+});
+
+describe("League trades tab", () => {
+  const tradeHistory = {
+    availability: "AVAILABLE",
+    capturedAt: "2025-09-01T00:01:00.000Z",
+    marketValueSnapshotFreshness: {
+      isStale: true,
+      providerValueAsOf: "2025-08-31T00:01:00.000Z",
+    },
+    trades: [
+      {
+        // Older trade
+        id: "trade-2",
+        occurredAt: "2025-08-15T10:00:00.000Z",
+        week: null,
+        status: "COMPLETE",
+        teams: [
+          {
+            teamId: "team-a",
+            providerTeamId: "1",
+            teamName: "Alpha Aces",
+            sent: [],
+            received: [
+              {
+                kind: "PLAYER",
+                providerPlayerId: "player-2",
+                displayName: null,
+                marketValueStatus: "UNRESOLVED",
+              },
+            ],
+          },
+          {
+            teamId: null,
+            providerTeamId: "3",
+            teamName: null,
+            sent: [
+              {
+                kind: "PLAYER",
+                providerPlayerId: "player-2",
+                displayName: null,
+                marketValueStatus: "UNRESOLVED",
+              },
+            ],
+            received: [],
+          },
+        ],
+        warnings: ["Some warning"],
+      },
+      {
+        // Newer trade, should be first
+        id: "trade-1",
+        occurredAt: "2025-08-30T10:00:00.000Z",
+        week: 4,
+        status: "PROPOSED",
+        teams: [
+          {
+            teamId: "team-a",
+            providerTeamId: "1",
+            teamName: "Alpha Aces",
+            sent: [
+              {
+                kind: "PLAYER",
+                providerPlayerId: "player-1",
+                canonicalPlayerId: "canonical-1",
+                displayName: "Player One",
+                position: "WR",
+                marketValueStatus: "VALUE",
+                marketValue: 100,
+              },
+            ],
+            received: [
+              {
+                kind: "DRAFT_PICK",
+                season: null,
+                round: null,
+                originalTeamName: null,
+                originalProviderTeamId: "2",
+              },
+            ],
+          },
+          {
+            teamId: "team-b",
+            providerTeamId: "2",
+            teamName: "Beta Bench",
+            sent: [
+              {
+                kind: "DRAFT_PICK",
+                season: null,
+                round: null,
+                originalTeamName: null,
+                originalProviderTeamId: "2",
+              },
+            ],
+            received: [
+              {
+                kind: "PLAYER",
+                providerPlayerId: "player-1",
+                canonicalPlayerId: "canonical-1",
+                displayName: "Player One",
+                position: "WR",
+                marketValueStatus: "VALUE",
+                marketValue: 100,
+              },
+            ],
+          },
+        ],
+      },
+      {
+        // Trade missing occurredAt, should sort last safely
+        id: "trade-3",
+        occurredAt: null,
+        week: null,
+        status: "COMPLETE",
+        teams: [],
+      }
+    ],
+  };
+
+  it("renders a list of trades newest first and allows filtering", () => {
+    render(<LeagueTradesTab overview={makeOverview({ tradeHistory })} />);
+
+    expect(screen.getByText(/3 trades recorded/i)).toBeTruthy();
+    expect(screen.getByText(/Player One/)).toBeTruthy();
+    expect(screen.getAllByText(/Unknown season Round Unknown Pick/).length).toBeGreaterThan(0);
+    expect(screen.getByText(/Player player-2/)).toBeTruthy();
+    
+    // Check newest first sorting
+    const tradeArticles = screen.getAllByRole("article");
+    expect(tradeArticles[0].getAttribute("data-testid")).toBe("trade-trade-1"); // Newest
+    expect(tradeArticles[1].getAttribute("data-testid")).toBe("trade-trade-2"); // Older
+    expect(tradeArticles[2].getAttribute("data-testid")).toBe("trade-trade-3"); // No date
+
+    // Check your trade badge on trade-1
+    const trade1 = screen.getByTestId("trade-trade-1");
+    expect(within(trade1).getByText("Your trade")).toBeTruthy();
+    expect(within(trade1).getByText("PROPOSED")).toBeTruthy();
+
+    // Team Filter
+    const teamFilter = screen.getByTestId("filter-team");
+    fireEvent.change(teamFilter, { target: { value: "team-b" } });
+    
+    // Trade 1 is shown (team-b is involved)
+    expect(screen.queryByTestId("trade-trade-1")).toBeTruthy();
+    // Trade 2 is hidden (team-b is not involved)
+    expect(screen.queryByTestId("trade-trade-2")).toBeNull();
+
+    // Week Filter
+    fireEvent.change(teamFilter, { target: { value: "ALL" } });
+    const weekFilter = screen.getByTestId("filter-week");
+    fireEvent.change(weekFilter, { target: { value: "4" } });
+    
+    expect(screen.queryByTestId("trade-trade-1")).toBeTruthy();
+    expect(screen.queryByTestId("trade-trade-2")).toBeNull();
+  });
+
+  it("expands to show details, empty neutral wording, and missing fallbacks", () => {
+    render(<LeagueTradesTab overview={makeOverview({ tradeHistory })} />);
+    
+    const expandBtn1 = screen.getByTestId("expand-trade-trade-1");
+    fireEvent.click(expandBtn1);
+    const details1 = document.getElementById("trade-details-trade-1");
+    
+    expect(within(details1!).getAllByText("$100").length).toBeGreaterThan(0);
+    expect(within(details1!).getAllByText(/Origin: 2/).length).toBeGreaterThan(0);
+    expect(within(details1!).getByText("Transaction ID: trade-1")).toBeTruthy();
+    
+    const expandBtn2 = screen.getByTestId("expand-trade-trade-2");
+    fireEvent.click(expandBtn2);
+    const details2 = document.getElementById("trade-details-trade-2");
+    
+    expect(within(details2!).getByText("No sent assets recorded")).toBeTruthy();
+    expect(within(details2!).getByText("No received assets recorded")).toBeTruthy();
+  });
+
+  it("resets context filters when league changes", () => {
+    const { rerender } = render(<LeagueTradesTab overview={makeOverview({ tradeHistory })} />);
+    const teamFilter = screen.getByTestId("filter-team") as HTMLSelectElement;
+    fireEvent.change(teamFilter, { target: { value: "team-b" } });
+    expect(teamFilter.value).toBe("team-b");
+    
+    // Rerender with a different league ID
+    const newOverview = makeOverview({
+      league: { ...league, id: "league-2" },
+      tradeHistory
+    });
+    rerender(<LeagueTradesTab overview={newOverview} />);
+    
+    const teamFilterUpdated = screen.getByTestId("filter-team") as HTMLSelectElement;
+    expect(teamFilterUpdated.value).toBe("ALL");
+  });
+
+  it("shows an empty state with explicit sync metadata when trades are unavailable", () => {
+    render(
+      <LeagueTradesTab
+        overview={makeOverview({
+          tradeHistory: { 
+            availability: "UNAVAILABLE", 
+            trades: [],
+            capturedAt: "2025-09-01T00:01:00.000Z",
+            marketValueSnapshotFreshness: { providerValueAsOf: "2025-08-31T00:01:00.000Z" }
+          },
+        })}
+      />,
+    );
+    expect(screen.getByText(/No Trade History Available/i)).toBeTruthy();
+    expect(screen.getByText(/Trades snapshot captured:/)).toBeTruthy();
+  });
+
+  it("shows explicitly stale sync notices in the available path as well", () => {
+    render(<LeagueTradesTab overview={makeOverview({ tradeHistory })} />);
+    expect(screen.getByText(/Trades snapshot captured:/)).toBeTruthy();
   });
 });

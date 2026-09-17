@@ -833,7 +833,103 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/LeagueOverviewRoster"
-      required: [league, teams, observedWeek, standings, matchups, rosters]
+        tradeHistory:
+          $ref: "#/components/schemas/LeagueTradeHistory"
+      required: [league, teams, observedWeek, standings, matchups, rosters, tradeHistory]
+
+    LeagueTradeHistory:
+      type: object
+      properties:
+        availability:
+          type: string
+          enum: [AVAILABLE, UNAVAILABLE]
+        capturedAt:
+          type: ["string", "null"]
+          format: date-time
+        trades:
+          type: array
+          items:
+            $ref: "#/components/schemas/LeagueTrade"
+        marketValueSnapshotFreshness:
+          $ref: "#/components/schemas/MarketValueSnapshotFreshness"
+      required: [availability, capturedAt, trades]
+
+    LeagueTrade:
+      type: object
+      properties:
+        id:
+          type: string
+        occurredAt:
+          type: ["string", "null"]
+          format: date-time
+        week:
+          type: ["integer", "null"]
+        status:
+          type: ["string", "null"]
+        teams:
+          type: array
+          items:
+            $ref: "#/components/schemas/LeagueTradeTeam"
+        warnings:
+          type: array
+          items:
+            type: string
+      required: [id, occurredAt, week, status, teams, warnings]
+
+    LeagueTradeTeam:
+      type: object
+      properties:
+        teamId:
+          type: ["string", "null"]
+        providerTeamId:
+          type: string
+        teamName:
+          type: ["string", "null"]
+        sent:
+          type: array
+          items:
+            $ref: "#/components/schemas/LeagueTradeAsset"
+        received:
+          type: array
+          items:
+            $ref: "#/components/schemas/LeagueTradeAsset"
+      required: [teamId, providerTeamId, teamName, sent, received]
+
+    LeagueTradeAsset:
+      type: object
+      properties:
+        kind:
+          type: string
+          enum: [PLAYER, DRAFT_PICK]
+        providerPlayerId:
+          type: string
+        canonicalPlayerId:
+          type: ["string", "null"]
+        displayName:
+          type: ["string", "null"]
+        position:
+          type: ["string", "null"]
+        marketValueStatus:
+          type: string
+          enum: [VALUE, NON_FACTOR, EXCLUDED_POSITION, UNAVAILABLE, UNRESOLVED, AMBIGUOUS, INVALID]
+        providerMarketValue:
+          type: ["number", "null"]
+        marketValue:
+          type: ["number", "null"]
+        draftIquMarketValue:
+          type: ["number", "null"]
+        marketValueValuesAsOf:
+          type: string
+          format: date-time
+        season:
+          type: string
+        round:
+          type: integer
+        originalProviderTeamId:
+          type: string
+        originalTeamName:
+          type: ["string", "null"]
+      required: [kind]
 
     LeagueOverviewStandings:
       type: object

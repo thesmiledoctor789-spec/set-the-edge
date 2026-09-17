@@ -59,6 +59,7 @@ vi.mock("@workspace/api-client-react", () => ({
   getGetLeagueOverviewQueryKey: (id: string) => [`/api/leagues/${id}/overview`],
   getGetLeagueQueryKey: (id: string) => [`/api/leagues/${id}`],
   getListLeagueTeamsQueryKey: (id: string) => [`/api/leagues/${id}/teams`],
+  getGetPowerRankingsQueryKey: (id: string) => [`/api/leagues/${id}/power-rankings`],
   getGetLeagueSettingsQueryKey: (id: string) => [`/api/leagues/${id}/settings`],
   useListLeagues: (...args: unknown[]) => mocks.listLeagues(...args),
   useGetLeagueOverview: (...args: unknown[]) => mocks.getLeagueOverview(...args),
@@ -516,7 +517,8 @@ describe("League detail rendered states", () => {
     expect(screen.getByRole("heading", { name: "Another League" })).toBeTruthy();
 
     rejectSync({ data: { error: "Late result from the previous league" } });
-    await waitFor(() => expect(mocks.queryClient.invalidateQueries).toHaveBeenCalled());
+    await new Promise((r) => setTimeout(r, 0));
+    expect(mocks.queryClient.invalidateQueries).not.toHaveBeenCalled();
     expect(screen.queryByText("Late result from the previous league")).toBeNull();
     expect(screen.getByRole("heading", { name: "Another League" })).toBeTruthy();
   });

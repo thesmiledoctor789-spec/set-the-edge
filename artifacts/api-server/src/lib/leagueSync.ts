@@ -17,6 +17,7 @@ import {
   reconcileSleeperRosterIdentities,
   type SleeperPlayer,
 } from "./sleeperIdentity";
+import type { TradeSnapshotEntry } from "./leagueTrades";
 
 export type LeagueSyncStatus = "RUNNING" | "SUCCESS" | "PARTIAL" | "FAILED";
 
@@ -53,6 +54,7 @@ interface SyncPayload {
   matchupWeeks: Array<{ week: number; rows: unknown[] }>;
   warnings: string[];
   week: number | null;
+  tradeEntries: TradeSnapshotEntry[];
 }
 
 interface MatchupWeekResponse {
@@ -281,6 +283,65 @@ async function fetchPlayersCatalog(
   return fetchSleeperPlayerCatalogOptional(warnings);
 }
 
+async function fetchTradeTransactions(providerLeagueId: string): Promise<TradeSnapshotEntry[]> {
+  const entries: TradeSnapshotEntry[] = [];
+  const seen = new Map<string, TradeSnapshotEntry>();
+  const weeks = Array.from({ length: 19 }, (_, week) => week);
+  // Sleeper documents transaction coverage by week (including week 0). Keep
+  // this bounded just like matchup coverage and never synthesize a result
+  // from roster differences.
+  for (let offset = 0; offset < weeks.length; offset += 4) {
+    const batch = weeks.slice(offset, offset + 4);
+    const responses = await Promise.all(
+      batch.map(async (week) => ({
+        week,
+        response: await optionalSleeperJson<unknown[]>(
+          `/league/${encodeURIComponent(providerLeagueId)}/transactions/${week}`,
+        ),
+      })),
+    );
+    for (const { week, response } of responses) {
+      if (response.error || !Array.isArray(response.value)) {
+        throw new LeagueDomainError(
+          `Sleeper trade data for week ${week} was unavailable`,
+          422,
+          "SLEEPER_UNAVAILABLE",
+        );
+      }
+      for (const value of response.value) {
+        if (!isObject(value) || asString(value.type)?.toLowerCase() !== "trade") continue;
+        const transactionId = asProviderId(value.transaction_id);
+        if (!transactionId) {
+          throw new LeagueDomainError(
+            `Sleeper returned a trade without a transaction ID for week ${week}`,
+            422,
+            "INVALID_PROVIDER_DATA",
+          );
+        }
+        const existing = seen.get(transactionId);
+        if (existing) {
+          if (fingerprint(existing.transaction) !== fingerprint(value)) {
+            throw new LeagueDomainError(
+              `Sleeper returned conflicting duplicate trade ${transactionId}`,
+              422,
+              "INVALID_PROVIDER_DATA",
+            );
+          }
+          continue;
+        }
+        const entry = {
+          week,
+          transactionId,
+          transaction: value,
+        };
+        seen.set(transactionId, entry);
+        entries.push(entry);
+      }
+    }
+  }
+  return entries;
+}
+
 async function historicalWeeks(
   season: string,
   league: SleeperCoreData["league"],
@@ -371,6 +432,7 @@ async function fetchSyncPayload(league: SyncLeague): Promise<SyncPayload> {
   );
   const warnings: string[] = [];
   const catalog = await fetchPlayersCatalog(warnings);
+  const tradeEntries = await fetchTradeTransactions(league.providerLeagueId);
   const { weeks, currentSeason } = await historicalWeeks(league.season, core.league, warnings);
   const matchupWeeks: Array<{ week: number; rows: unknown[] }> = [];
   const responses: MatchupWeekResponse[] = [];
@@ -440,7 +502,15 @@ async function fetchSyncPayload(league: SyncLeague): Promise<SyncPayload> {
       );
     }
   }
-  return { core, facts, catalog, matchupWeeks, warnings, week: observedCoverageWeek };
+  return {
+    core,
+    facts,
+    catalog,
+    matchupWeeks,
+    warnings,
+    week: observedCoverageWeek,
+    tradeEntries,
+  };
 }
 
 function teamIdFor(leagueId: string, teamKey: string): string {
@@ -696,6 +766,7 @@ async function persistPayload(
     ambiguous: 0,
     matchupParticipants: 0,
     standings: 0,
+    tradeTransactions: 0,
   };
   const rosterProviderIds = new Set<string>();
   const allProviderIds = new Set<string>();
@@ -1067,6 +1138,14 @@ async function persistPayload(
       counts.matchupParticipants += 1;
     }
   }
+  await client.query(
+    `INSERT INTO league_trade_snapshots (id, league_id, trades, captured_at)
+     VALUES ($1, $2, $3, NOW())
+     ON CONFLICT (league_id)
+     DO UPDATE SET trades = EXCLUDED.trades, captured_at = EXCLUDED.captured_at`,
+    [`${league.id}_trades`, league.id, JSON.stringify(payload.tradeEntries)],
+  );
+  counts.tradeTransactions = payload.tradeEntries.length;
   return { counts, warnings, settingsRevision, snapshotId: firstSnapshotId };
 }
 

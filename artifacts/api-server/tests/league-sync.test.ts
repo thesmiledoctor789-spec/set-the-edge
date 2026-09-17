@@ -29,6 +29,7 @@ test("Sleeper season sync persists repeatable history, safe resolutions, decimal
   const ambiguousA = `phase4-ambiguous-a-${suffix}`;
   const ambiguousB = `phase4-ambiguous-b-${suffix}`;
   let failedCore = false;
+  let failedTrade = false;
   let emptyMatchups = false;
   let scoring = 0.5;
   let teamPointsFor = 100;
@@ -59,6 +60,12 @@ test("Sleeper season sync persists repeatable history, safe resolutions, decimal
     const suffixPath = path.slice(expected.length);
     if (suffixPath === "/rosters" && failedCore) {
       return new Response("provider unavailable", { status: 503 });
+    }
+    if (suffixPath.startsWith("/transactions/")) {
+      if (failedTrade && suffixPath === "/transactions/7") {
+        return new Response("provider unavailable", { status: 503 });
+      }
+      return new Response("[]", { status: 200 });
     }
     const payload =
       suffixPath === ""
@@ -192,6 +199,19 @@ test("Sleeper season sync persists repeatable history, safe resolutions, decimal
       matchups: "2",
       standings: "2",
     });
+    const acceptedTradeSnapshot = await db.pool.query(
+      `SELECT trades, captured_at FROM league_trade_snapshots WHERE league_id = $1`,
+      [leagueId],
+    );
+    failedTrade = true;
+    const failedTradeRun = await synchronizeLeague(userId, leagueId);
+    assert.equal(failedTradeRun.run.status, "FAILED");
+    const retainedTradeSnapshot = await db.pool.query(
+      `SELECT trades, captured_at FROM league_trade_snapshots WHERE league_id = $1`,
+      [leagueId],
+    );
+    assert.deepEqual(retainedTradeSnapshot.rows, acceptedTradeSnapshot.rows);
+    failedTrade = false;
     const unresolved = await db.pool.query(
       `SELECT provider_player_id, resolution_status, canonical_player_id
          FROM roster_snapshot_players

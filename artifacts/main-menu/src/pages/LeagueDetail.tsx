@@ -41,6 +41,7 @@ import { LeagueOverviewTab } from "@/components/league/LeagueOverviewTab";
 import { LeagueMatchupsTab } from "@/components/league/LeagueMatchupsTab";
 import { LeagueRostersTab } from "@/components/league/LeagueRostersTab";
 import { LeaguePowerRankingsTab } from "@/components/league/LeaguePowerRankingsTab";
+import { LeagueTradesTab } from "@/components/league/LeagueTradesTab";
 import { LeagueSelector } from "@/components/leagues/LeagueSelector";
 
 const NO_TEAM_SELECTION = "__none__";
@@ -527,10 +528,9 @@ export function LeagueDetail() {
           </TabsTrigger>
           <TabsTrigger 
             value="trades" 
-            disabled 
-            className="data-[state=active]:bg-transparent border-b-2 border-transparent rounded-none px-4 py-3 opacity-50"
+            className="data-[state=active]:bg-transparent data-[state=active]:border-primary border-b-2 border-transparent rounded-none px-4 py-3"
           >
-            Trades <Badge variant="secondary" className="ml-2 text-[10px] px-1.5 py-0">Coming Soon</Badge>
+            Trades
           </TabsTrigger>
           <TabsTrigger 
             value="waivers" 
@@ -564,12 +564,7 @@ export function LeagueDetail() {
           <LeaguePowerRankingsTab overview={overview} />
         </TabsContent>
         <TabsContent value="trades" className="mt-0 outline-none">
-          <div className="rounded-lg border bg-card p-8 text-center">
-            <h2 className="text-xl font-display font-bold">Trades Coming Soon</h2>
-            <p className="mt-2 text-sm text-muted-foreground">
-              Trade analysis will be available in a future update.
-            </p>
-          </div>
+          <LeagueTradesTab key={league.id} overview={overview} />
         </TabsContent>
         <TabsContent value="waivers" className="mt-0 outline-none">
           <div className="rounded-lg border bg-card p-8 text-center">

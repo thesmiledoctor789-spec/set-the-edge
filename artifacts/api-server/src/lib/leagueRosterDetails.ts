@@ -6,6 +6,7 @@ import {
   adaptPersistedMarketValueRows,
   type PersistedMarketValueAdaptation,
 } from "./marketValues";
+import type { LeagueTrade, LeagueTradeHistory } from "./leagueTrades";
 
 type Player = Record<string, unknown>;
 type Roster = {
@@ -149,6 +150,7 @@ export async function addLeagueRosterMarketValues(
   league: { season: string | number; settings: Record<string, unknown> },
   rosters: Roster[],
   matchups: Matchup[],
+  tradeHistory?: LeagueTradeHistory,
 ): Promise<{
   rosters: Array<Roster & {
     startingMarketValue: number | null;
@@ -162,6 +164,7 @@ export async function addLeagueRosterMarketValues(
     };
   }>;
   matchups: Matchup[];
+  tradeHistory?: LeagueTradeHistory;
 }> {
   const overviewLike = { league };
   const resolved = resolveMarketValueContext(overviewLike);
@@ -269,5 +272,32 @@ export async function addLeagueRosterMarketValues(
         : participant.lineup,
     })),
   }));
-  return { rosters: enrichedRosters, matchups: enrichedMatchups };
+  const enrichedTrades = tradeHistory?.trades.map((trade: LeagueTrade) => ({
+    ...trade,
+    teams: trade.teams.map((team) => ({
+      ...team,
+      sent: team.sent.map((asset) =>
+        asset.kind === "PLAYER"
+          ? decoratePlayer(asset, adapted, hasSnapshot, valuesAsOf) as LeagueTrade["teams"][number]["sent"][number]
+          : asset,
+      ),
+      received: team.received.map((asset) =>
+        asset.kind === "PLAYER"
+          ? decoratePlayer(asset, adapted, hasSnapshot, valuesAsOf) as LeagueTrade["teams"][number]["received"][number]
+          : asset,
+      ),
+    })),
+  }));
+  const enrichedTradeHistory = tradeHistory
+    ? {
+        ...tradeHistory,
+        ...(enrichedTrades ? { trades: enrichedTrades } : {}),
+        ...(marketValueSnapshotFreshness ? { marketValueSnapshotFreshness } : {}),
+      }
+    : undefined;
+  return {
+    rosters: enrichedRosters,
+    matchups: enrichedMatchups,
+    ...(enrichedTradeHistory ? { tradeHistory: enrichedTradeHistory } : {}),
+  };
 }

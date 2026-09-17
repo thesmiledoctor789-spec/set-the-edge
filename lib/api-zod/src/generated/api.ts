@@ -694,6 +694,89 @@ export const GetLeagueOverviewResponse = zod.object({
         .optional(),
     }),
   ),
+  tradeHistory: zod.object({
+    availability: zod.enum(["AVAILABLE", "UNAVAILABLE"]),
+    capturedAt: zod.date().nullable(),
+    trades: zod.array(
+      zod.object({
+        id: zod.string(),
+        occurredAt: zod.date().nullable(),
+        week: zod.number().nullable(),
+        status: zod.string().nullable(),
+        teams: zod.array(
+          zod.object({
+            teamId: zod.string().nullable(),
+            providerTeamId: zod.string(),
+            teamName: zod.string().nullable(),
+            sent: zod.array(
+              zod.object({
+                kind: zod.enum(["PLAYER", "DRAFT_PICK"]),
+                providerPlayerId: zod.string().optional(),
+                canonicalPlayerId: zod.string().nullish(),
+                displayName: zod.string().nullish(),
+                position: zod.string().nullish(),
+                marketValueStatus: zod
+                  .enum([
+                    "VALUE",
+                    "NON_FACTOR",
+                    "EXCLUDED_POSITION",
+                    "UNAVAILABLE",
+                    "UNRESOLVED",
+                    "AMBIGUOUS",
+                    "INVALID",
+                  ])
+                  .optional(),
+                providerMarketValue: zod.number().nullish(),
+                marketValue: zod.number().nullish(),
+                draftIquMarketValue: zod.number().nullish(),
+                marketValueValuesAsOf: zod.date().optional(),
+                season: zod.string().optional(),
+                round: zod.number().optional(),
+                originalProviderTeamId: zod.string().optional(),
+                originalTeamName: zod.string().nullish(),
+              }),
+            ),
+            received: zod.array(
+              zod.object({
+                kind: zod.enum(["PLAYER", "DRAFT_PICK"]),
+                providerPlayerId: zod.string().optional(),
+                canonicalPlayerId: zod.string().nullish(),
+                displayName: zod.string().nullish(),
+                position: zod.string().nullish(),
+                marketValueStatus: zod
+                  .enum([
+                    "VALUE",
+                    "NON_FACTOR",
+                    "EXCLUDED_POSITION",
+                    "UNAVAILABLE",
+                    "UNRESOLVED",
+                    "AMBIGUOUS",
+                    "INVALID",
+                  ])
+                  .optional(),
+                providerMarketValue: zod.number().nullish(),
+                marketValue: zod.number().nullish(),
+                draftIquMarketValue: zod.number().nullish(),
+                marketValueValuesAsOf: zod.date().optional(),
+                season: zod.string().optional(),
+                round: zod.number().optional(),
+                originalProviderTeamId: zod.string().optional(),
+                originalTeamName: zod.string().nullish(),
+              }),
+            ),
+          }),
+        ),
+        warnings: zod.array(zod.string()),
+      }),
+    ),
+    marketValueSnapshotFreshness: zod
+      .object({
+        providerValueAsOf: zod.date().nullable(),
+        retrievedAt: zod.date(),
+        lastObservedAt: zod.date(),
+      })
+      .optional(),
+  }),
 });
 
 /**

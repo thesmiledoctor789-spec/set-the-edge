@@ -26,3 +26,13 @@ the response.
 forever for a second. This can stall unrelated endpoints as well as leave
 synchronization locks held. Correct transaction boundaries alone do not prevent
 this read-composition deadlock.
+
+New data sections that share the league's freshness indicator must not silently
+skip failed provider reads while the overall synchronization reports success.
+
+**Why:** Keeping an old snapshot protects data, but a successful shared sync
+indicator would falsely suggest that retained section was refreshed too.
+
+**How to apply:** Require a complete source scan before replacing its snapshot,
+including successful empty scans; route failures through the existing sync
+failure state rather than adding a separate freshness policy.

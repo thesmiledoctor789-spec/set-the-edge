@@ -197,7 +197,17 @@ test("league overview is an authorized coherent read projection", async (t) => {
     );
 
     const { getLeagueOverview } = await import("../src/lib/leagueOverview");
+    const unavailable = await getLeagueOverview(ownerId, leagueId);
+    assert.equal(unavailable.tradeHistory.availability, "UNAVAILABLE");
+    assert.equal(unavailable.tradeHistory.capturedAt, null);
+    await db.pool.query(
+      `INSERT INTO league_trade_snapshots (id, league_id, trades)
+       VALUES ($1, $2, '[]'::jsonb)`,
+      [`${leagueId}-trade-snapshot`, leagueId],
+    );
     const overview = await getLeagueOverview(ownerId, leagueId);
+    assert.equal(overview.tradeHistory.availability, "AVAILABLE");
+    assert.deepEqual(overview.tradeHistory.trades, []);
     assert.equal(overview.league.id, leagueId);
     assert.equal(overview.league.access.selectedTeamId, teamA);
     assert.equal(overview.teams.length, 2);

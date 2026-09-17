@@ -1332,14 +1332,10 @@ describe("Power Rankings loading, errors, mobile, and navigation", () => {
       "/leagues/league-1/power-rankings",
     );
     expect(
-      screen.getByRole("tab", { name: /Trades Coming Soon/ }),
+      screen.getByRole("tab", { name: /^Trades/ }),
     ).toBeTruthy();
     expect(
       screen.getByRole("tab", { name: /Waivers Coming Soon/ }),
     ).toBeTruthy();
-    expect(
-      (screen.getByRole("tab", { name: /Trades Coming Soon/ }) as HTMLButtonElement)
-        .disabled,
-    ).toBe(true);
   });
 });
