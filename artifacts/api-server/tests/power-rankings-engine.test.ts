@@ -166,6 +166,137 @@ test("calculates exact weighted scores without intermediate rounding", () => {
   assert.equal(result.rankings[1]?.components.pointsAgainst.normalized, 0);
 });
 
+test("derives a valid historical UNKNOWN matchup after the DraftIQu cutoff", () => {
+  const fixture = overview();
+  fixture.league.season = "2026";
+  fixture.matchups[0]!.season = 2026;
+  fixture.matchups[0]!.completionState = "UNKNOWN";
+  const result = calculatePowerRankings(
+    fixture,
+    new Map([
+      ["a-start", 100],
+      ["a-bench", 50],
+      ["b-start", 50],
+      ["b-bench", 20],
+    ]),
+    { now: new Date("2026-09-16T00:00:00.000Z") },
+  );
+  assert.equal(result.status, "READY");
+  assert.equal(result.rankings.every((team) => team.strengthOfSchedule !== null), true);
+  assert.equal(result.rankings.every((team) => team.powerScore !== null), true);
+  assert.equal(result.configuration.version, "1.0");
+  assert.deepEqual(result.configuration.weights, {
+    startingRosterValue: 0.35,
+    record: 0.2,
+    pointsFor: 0.15,
+    strengthOfSchedule: 0.15,
+    pointsAgainst: 0.1,
+    benchValue: 0.05,
+  });
+});
+
+test("keeps a current-week UNKNOWN matchup out before its cutoff", () => {
+  const fixture = overview();
+  fixture.league.season = "2026";
+  fixture.matchups[0]!.season = 2026;
+  fixture.matchups[0]!.week = 2;
+  fixture.matchups[0]!.completionState = "UNKNOWN";
+  const result = calculatePowerRankings(
+    fixture,
+    new Map([
+      ["a-start", 100],
+      ["a-bench", 50],
+      ["b-start", 50],
+      ["b-bench", 20],
+    ]),
+    { now: new Date("2026-09-21T23:00:00.000Z") },
+  );
+  assert.equal(result.status, "PARTIAL");
+  assert.equal(result.rankings.every((team) => team.strengthOfSchedule === null), true);
+  assert.equal(result.rankings.every((team) => team.powerScore === null), true);
+});
+
+test("does not apply NFL regular-season cutoffs to explicit postseason or other sports", () => {
+  for (const values of [
+    { sport: "nfl", season_type: "post" },
+    { sport: "nba", season_type: "regular" },
+  ]) {
+    const fixture = overview();
+    fixture.league.season = "2026";
+    fixture.league.settings.values = { ...fixture.league.settings.values, ...values };
+    fixture.matchups[0]!.season = 2026;
+    fixture.matchups[0]!.completionState = "UNKNOWN";
+    const result = calculatePowerRankings(
+      fixture,
+      new Map([["a-start", 100], ["a-bench", 50], ["b-start", 50], ["b-bench", 20]]),
+      { now: new Date("2026-09-16T00:00:00Z") },
+    );
+    assert.equal(result.rankings.every((team) => team.strengthOfSchedule === null), true);
+    assert.equal(result.rankings.every((team) => team.powerScore === null), true);
+  }
+});
+
+test("invalidates SOS rather than shrinking the sample for malformed finalized matchups", () => {
+  const fixture = overview();
+  fixture.league.season = "2026";
+  fixture.matchups[0]!.season = 2026;
+  fixture.matchups[0]!.completionState = "UNKNOWN";
+  fixture.matchups[0]!.participants[1]!.teamId = "team-a";
+  const result = calculatePowerRankings(
+    fixture,
+    new Map([
+      ["a-start", 100],
+      ["a-bench", 50],
+      ["b-start", 50],
+      ["b-bench", 20],
+    ]),
+    { now: new Date("2026-09-16T00:00:00.000Z") },
+  );
+  assert.equal(result.status, "PARTIAL");
+  assert.equal(result.rankings.every((team) => team.strengthOfSchedule === null), true);
+  assert.equal(
+    result.rankings.some((team) =>
+      team.components.strengthOfSchedule.reasons.some((reason) =>
+        reason.includes("malformed"),
+      ),
+    ),
+    true,
+  );
+});
+
+test("counts repeated completed opponents per game and uses season PF, not matchup points", () => {
+  const fixture = overview();
+  fixture.league.season = "2026";
+  fixture.matchups[0]!.season = 2026;
+  fixture.matchups[0]!.completionState = "UNKNOWN";
+  fixture.matchups.push({
+    ...fixture.matchups[0]!,
+    id: "matchup-2",
+    matchupId: "2",
+    week: 2,
+    participants: fixture.matchups[0]!.participants.map((participant) => ({
+      ...participant,
+      points: (participant.points ?? 0) + 999,
+      score: (participant.score ?? 0) + 999,
+    })),
+  });
+  const result = calculatePowerRankings(
+    fixture,
+    new Map([
+      ["a-start", 100],
+      ["a-bench", 50],
+      ["b-start", 50],
+      ["b-bench", 20],
+    ]),
+    { now: new Date("2026-09-23T00:00:00.000Z") },
+  );
+  const teamA = result.rankings.find((team) => team.teamId === "team-a")!;
+  const teamB = result.rankings.find((team) => team.teamId === "team-b")!;
+  assert.equal(teamA.strengthOfSchedule, 100);
+  assert.equal(teamB.strengthOfSchedule, 200);
+  assert.equal(result.status, "READY");
+});
+
 test("keeps non-market components visible while HTTP-style calculation is not ready", () => {
   const result = calculatePowerRankings(overview());
   assert.equal(result.status, "NOT_READY");

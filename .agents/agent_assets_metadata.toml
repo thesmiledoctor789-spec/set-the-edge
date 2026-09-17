@@ -54,3 +54,17 @@ mtime_ms = 1788958129827
 storage_uri = "gcs://replit-rams-assets-worf/rams/assets/repl:12126e63-ceb2-4e6e-a0c7-3f80b5d7e825/715d7379-a233-4416-bc7c-21553d4f8984/3ef33d55-0fae-4511-b5b6-b7b32d52c22d"
 storage_version_token = "1788958347431359"
 content_type = "text/markdown"
+
+[[outputs]]
+id = "EPKGmX-LhVTY7opqyGkzT"
+uri = "file://reports/phase8-iron-throne-validation.csv"
+type = "table"
+title = "Phase 8 — Iron Throne validation"
+description = "All 14 teams: completed games, opponents, opponent PF, SOS, exact Power Scores, and ranks for the current clock and the controlled post–Week 2 cutoff. Both contexts independently verified with zero mismatches."
+logical_id = "b330bb1a-5616-4479-9d93-c609d6413954"
+content_hash = "sha256:6320ff49b369ff222055ebc360c5b16eb7524743da480e53c0be265679bb7e50"
+size = 3035
+mtime_ms = 1789659144531
+storage_uri = "gcs://replit-rams-assets-worf/rams/assets/repl:12126e63-ceb2-4e6e-a0c7-3f80b5d7e825/b330bb1a-5616-4479-9d93-c609d6413954/f850c308-145b-4d41-9429-b3e03dea135b"
+storage_version_token = "1789659146107556"
+content_type = "text/csv"

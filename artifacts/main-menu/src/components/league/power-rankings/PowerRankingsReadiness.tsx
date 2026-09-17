@@ -130,9 +130,10 @@ export function PowerRankingsReadiness({
                   ))}
                   {key === "strengthOfSchedule" && (
                     <div className="mt-1 text-muted-foreground">
-                      SOS requires confirmed matchup completion. UNKNOWN completion
-                      is not evidence of a finished matchup; scores, dates, and
-                      week numbers do not establish completion.
+                      SOS uses valid matchups finalized under DraftIQu's scoring-week
+                      cutoff, or supported provider completion evidence. UNKNOWN
+                      matchups are excluded. Score magnitude and standings do not
+                      determine completion; the cutoff is not a Sleeper-provided flag.
                     </div>
                   )}
                 </li>

@@ -46,6 +46,11 @@ export function MethodologyPanel({ configuration }: { configuration: PowerRankin
             <span className="font-medium">Bench</span> <span className="font-mono font-bold text-foreground">{formatWeight(w.benchValue)}%</span>
           </div>
         </div>
+        {configuration.sosDefinition && (
+          <p className="text-xs leading-relaxed" data-testid="sos-methodology">
+            {configuration.sosDefinition}
+          </p>
+        )}
         <ul className="list-disc pl-5 space-y-2 mt-4 text-[11px] leading-relaxed text-muted-foreground/90 uppercase tracking-wide font-medium">
           <li>Team Power Score is a deterministic DraftIQu calculation.</li>
           <li>Components are normalized min-max from 0 to 100 relative to the league (50 is not the average).</li>

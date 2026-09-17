@@ -21,6 +21,7 @@ export type PowerRankingsWithMarketValues = PowerRankingsResult & {
 export async function getPowerRankings(
   userId: string,
   leagueId: string,
+  options: { now?: Date } = {},
 ): Promise<PowerRankingsWithMarketValues> {
   const overview = await getLeagueOverview(userId, leagueId);
   const market = await getPersistedMarketValuesForPowerRankings(
@@ -28,7 +29,12 @@ export async function getPowerRankings(
     leagueId,
     overview,
   );
-  const calculated = calculatePowerRankings(overview, market.values);
+  // Capture one instant for the complete calculation so every matchup sees
+  // the same cutoff. Browser callers cannot submit this value; this option is
+  // only for deterministic internal/read-only verification harnesses.
+  const calculated = calculatePowerRankings(overview, market.values, {
+    now: options.now ?? new Date(),
+  });
   const marketStaleReason = market.metadata.staleReason;
   return {
     ...calculated,

@@ -1,0 +1,481 @@
+PHASE 8 — DETERMINISTIC FANTASY WEEK FINALIZATION + SOS
+
+Phase 7 established Case C:
+
+Sleeper does not provide a documented per-matchup completion/finality field.
+
+However, DraftIQu has enough persisted matchup data to calculate SOS if DraftIQu defines its own deterministic fantasy-week finalization rule.
+
+We are now implementing that rule.
+
+THIS IS AN IMPLEMENTATION PHASE FOR SOS ONLY.
+
+Do not modify:
+- Stats Guy integration
+- market-value semantics
+- player identity
+- roster synchronization
+- starting-lineup optimizer
+- Power Rankings weights
+- Power Rankings normalization
+- PA inversion
+- tie-breakers
+- calculation version
+
+==================================================
+1. PRODUCT RULE
+==================================================
+
+DraftIQu will define a fantasy matchup as COMPLETE after its fantasy scoring week has passed a deterministic finalization cutoff.
+
+Initial regular-season rule:
+
+A fantasy week becomes COMPLETE at:
+
+TUESDAY 2:00 AM
+
+following that week's Monday Night Football / final scheduled NFL game.
+
+The purpose of this rule is to establish when DraftIQu considers a fantasy scoring period sufficiently complete to use its persisted matchup results for historical SOS.
+
+This is a DraftIQu finalization rule.
+
+Do NOT represent it as a Sleeper-provided completion flag.
+
+Document that distinction clearly in code/documentation/UI where appropriate.
+
+==================================================
+2. IMPORTANT ARCHITECTURE
+==================================================
+
+Do NOT implement this as:
+
+"Every Tuesday at 2 AM, blindly mark last week COMPLETE."
+
+The completion state must be DERIVABLE from the scoring-week finalization cutoff.
+
+A scheduled/background job may be added later, but the correctness of SOS must NOT depend on a cron job having executed.
+
+The system should be able to determine:
+
+Given:
+- league season
+- fantasy week
+- current time
+
+whether that week is:
+
+COMPLETE
+or
+not yet finalized
+
+The existing persisted matchup status field may continue to represent:
+
+- COMPLETE
+- INCOMPLETE
+- UNKNOWN
+
+Before the DraftIQu cutoff:
+- remain UNKNOWN unless authoritative provider evidence exists.
+
+After the DraftIQu cutoff:
+- historical matchup groups for that fantasy week may be normalized to COMPLETE, assuming the persisted matchup itself is structurally valid.
+
+==================================================
+3. NFL WEEK / CUTOFF DESIGN
+==================================================
+
+Do not hard-code "Tuesday at 2 AM" in multiple places.
+
+Create a small deterministic finalization abstraction, for example:
+
+getFantasyWeekFinalizationCutoff(season, week)
+
+or equivalent according to existing architecture.
+
+The implementation must centralize the rule.
+
+For the 2026 NFL regular season, use the actual weekly NFL schedule where available.
+
+The cutoff should occur after the final scheduled game for that fantasy week.
+
+Initial default:
+
+- Tuesday
+- 2:00 AM
+- league/application timezone as explicitly defined by the existing product
+
+IMPORTANT:
+
+Do not blindly assume every NFL week always ends Monday night.
+
+The abstraction should allow unusual schedule weeks to be handled later without rewriting matchup logic.
+
+For this phase, regular-season weekly behavior is the primary requirement.
+
+Do not build a full NFL scheduling service.
+
+Do not add an external NFL provider solely for this phase unless the existing application already has suitable schedule data available.
+
+If the existing architecture has no reliable NFL schedule source, use the smallest deterministic regular-season rule consistent with the current product and document the limitation.
+
+==================================================
+4. TIMEZONE
+==================================================
+
+Do not rely on the server's local timezone.
+
+Use an explicit application/league timezone.
+
+If the existing product already has a canonical timezone configuration, reuse it.
+
+If not, establish one centralized default for this calculation rather than scattering timezone assumptions throughout the code.
+
+Do not make timezone a per-team or per-user calculation.
+
+The same fantasy week must finalize at the same instant for everyone viewing the league.
+
+==================================================
+5. MATCHUP VALIDATION
+==================================================
+
+When a fantasy week passes its cutoff:
+
+A matchup group may become COMPLETE only if it is structurally valid.
+
+A valid matchup group must have:
+
+- exactly two unambiguously identified league teams
+- a valid matchup_id
+- persisted matchup data
+- sufficient participant data to establish the two-team pairing
+
+Do NOT require a provider completion flag.
+
+Do NOT infer completion from:
+- score magnitude
+- nonzero score
+- standings
+- winner/loser
+- week number alone
+
+The cutoff is the completion rule.
+
+If a persisted matchup is malformed or cannot establish two teams:
+
+- do not mark it COMPLETE
+- retain UNKNOWN/INCOMPLETE as appropriate
+- SOS must not silently use malformed data
+
+==================================================
+6. HISTORICAL WEEKS
+==================================================
+
+The rule must work for historical data, not only the current week.
+
+Example:
+
+If current date is after the Week 1 cutoff:
+
+Week 1 → COMPLETE
+
+If current date is after the Week 2 cutoff:
+
+Week 2 → COMPLETE
+
+If Week 3 cutoff has not passed:
+
+Week 3 → UNKNOWN
+
+Do not require a scheduled job to have run on Tuesday.
+
+When Power Rankings reads persisted matchups, it should be able to determine whether each matchup's week has passed its finalization cutoff.
+
+==================================================
+7. FUTURE / CURRENT MATCHUPS
+==================================================
+
+Never mark the current/future fantasy week COMPLETE before its cutoff.
+
+Do not use the current NFL week alone as completion evidence.
+
+Example:
+
+During Week 2:
+
+Week 1 → COMPLETE
+Week 2 → UNKNOWN
+Week 3 → UNKNOWN
+
+After the Week 2 cutoff:
+
+Week 1 → COMPLETE
+Week 2 → COMPLETE
+Week 3 → UNKNOWN
+
+==================================================
+8. PERSISTENCE VS DERIVATION
+==================================================
+
+Prefer the smallest change that fits the existing architecture.
+
+The existing league_matchups table has completion_status.
+
+Determine whether completion should be:
+
+A. persisted/normalized during league sync, or
+B. derived at read/calculation time from matchup week + finalization cutoff.
+
+Prefer derivation if it avoids stale status.
+
+If persistence is used, ensure reads cannot become permanently stale simply because a scheduled process failed.
+
+Do not introduce a new table unless absolutely necessary.
+
+Do not create a scheduled automation in this phase unless the existing architecture genuinely requires one.
+
+==================================================
+9. SOS CALCULATION
+==================================================
+
+Once a matchup is considered COMPLETE:
+
+Use the existing SOS methodology exactly as defined:
+
+Strength of Schedule =
+average opponent Points For over completed persisted matchups.
+
+Important:
+
+- Use the opponent's persisted season Points For.
+- Do not use the individual matchup score as the SOS value.
+- Repeated opponents count once per game.
+- Every COMPLETE game contributes exactly one opponent-PF observation.
+- Only valid two-team matchup groups count.
+- Missing opponent PF invalidates the affected SOS calculation rather than silently shrinking the sample.
+
+Do not change this formula.
+
+==================================================
+10. POWER RANKINGS
+==================================================
+
+Keep the exact existing v1.0 weights:
+
+Starting Roster Market Value = 35%
+Record = 20%
+Points For = 15%
+Strength of Schedule = 15%
+Points Against = 10%
+Bench Market Value = 5%
+
+Calculation version remains:
+
+1.0
+
+Do NOT:
+- redistribute the SOS weight
+- renormalize remaining components
+- create a partial-score formula
+- change tie-breakers
+
+If all required components are now available, final Power Scores and ranks should be produced normally.
+
+==================================================
+11. REAL IRON THRONE VALIDATION
+==================================================
+
+Use the existing imported league only.
+
+Sleeper ID:
+1385204614550265856
+
+DraftIQu ID:
+lg_1e09cb4f87260a71378d5caa6f484adc
+
+Do NOT import another league.
+
+The current development date is after the Week 1 and Week 2 fantasy scoring periods.
+
+Verify that the existing Weeks 1–2 matchup groups are now treated as COMPLETE under the new DraftIQu rule.
+
+Expected:
+
+- 14 matchup groups / Week 1 → COMPLETE where structurally valid
+- 14 matchup groups / Week 2 → COMPLETE only if the Week 2 cutoff has passed in the test's controlled clock/context
+
+IMPORTANT:
+
+Use a controlled/fake clock in tests.
+
+Do not manipulate the production system clock just to force completion.
+
+==================================================
+12. INDEPENDENT SOS VALIDATION
+==================================================
+
+For all 14 Iron Throne teams, independently calculate:
+
+- completed matchup count
+- opponent list
+- each opponent's persisted season PF
+- arithmetic mean opponent PF
+
+Produce:
+
+Team | Completed Games | Opponents | Opponent PF Values | SOS
+
+Verify the API matches the independent calculation.
+
+Check:
+
+- each game counted once
+- repeated opponents count once per game
+- correct opponent identity
+- correct season PF source
+- no malformed matchup included
+
+==================================================
+13. POWER RANKINGS VALIDATION
+==================================================
+
+After SOS becomes available:
+
+Verify all 14 teams have:
+
+- starting market value
+- bench market value
+- record
+- PF
+- PA
+- SOS
+
+Then verify:
+
+- normalized components exist
+- Power Score exists
+- rank exists
+- all 14 teams participate in league-relative normalization
+- weights sum to 100%
+- calculation version remains 1.0
+
+Independently calculate the final Power Score for every team and compare against the API.
+
+ZERO mismatches are expected.
+
+==================================================
+14. UI
+==================================================
+
+Update the Power Rankings UI only as necessary.
+
+The UI should now:
+
+- display SOS when the week has passed the finalization cutoff
+- display completed matchup count if supported by the existing response
+- display final Power Score/rank once all components are ready
+
+The UI should continue to explain that DraftIQu finalizes fantasy scoring weeks after the scheduled cutoff.
+
+Do NOT claim that Sleeper provides a completion flag.
+
+Stats Guy attribution remains unchanged.
+
+==================================================
+15. TESTS
+==================================================
+
+Add targeted tests for:
+
+FINALIZATION:
+1. Before Tuesday 2 AM → prior week's matchup remains UNKNOWN if no provider completion signal exists.
+2. At/after Tuesday 2 AM → prior week's valid matchup becomes COMPLETE.
+3. Current week remains UNKNOWN before its cutoff.
+4. Future week remains UNKNOWN.
+5. Historical weeks correctly become COMPLETE.
+6. Timezone handling is deterministic.
+7. Server timezone does not affect the result.
+
+MATCHUP VALIDITY:
+8. Valid two-team matchup can become COMPLETE after cutoff.
+9. Malformed matchup does not become COMPLETE.
+10. Ambiguous team identity does not become COMPLETE.
+
+SOS:
+11. COMPLETE games are included.
+12. UNKNOWN games are excluded.
+13. Repeated opponents count once per game.
+14. Opponent season PF is used rather than matchup score.
+15. Missing opponent PF invalidates affected SOS as existing logic requires.
+
+POWER RANKINGS:
+16. All six components become available once valid historical matchups are complete.
+17. Final Power Score is calculated.
+18. Existing weights remain 35/20/15/15/10/5.
+19. No silent redistribution occurs.
+20. Calculation version remains 1.0.
+
+Use controlled timestamps/clocks in tests.
+
+Do not rely on real wall-clock time for deterministic unit tests.
+
+==================================================
+16. REGRESSION PROTECTION
+==================================================
+
+Verify that Phase 6D behavior remains unchanged:
+
+- Stats Guy values remain unchanged.
+- absent Stats Guy players remain $0/non-factor.
+- explicit zero remains valid.
+- K/DEF remain excluded from market valuation.
+- legal lineup optimization remains unchanged.
+- bench valuation remains unchanged.
+- market-value normalization remains unchanged.
+
+Do not rerun the entire repository test suite unless required by an actual regression.
+
+Run:
+- affected backend tests
+- relevant frontend tests
+- affected typechecks
+- affected build(s)
+
+==================================================
+17. FINAL REPORT
+==================================================
+
+Report:
+
+1. Finalization rule implemented
+2. Timezone used
+3. Whether finalization is derived or persisted
+4. Files changed
+5. Database changes, if any
+6. Tests passed
+7. Iron Throne matchup status before/after
+8. SOS for all 14 teams
+9. Independent SOS verification
+10. Final Power Score for all 14 teams
+11. Final Power Ranking for all 14 teams
+12. Independent Power Score verification
+13. Confirmation weights remain 35/20/15/15/10/5
+14. Confirmation calculation version remains 1.0
+15. UI result
+16. Remaining limitations
+
+IMPORTANT:
+
+This phase is successful only if the final calculations are independently verified.
+
+Do not fabricate or approximate SOS.
+
+Do not modify the Power Rankings methodology.
+
+Do not modify market-value behavior.
+
+Do not import another league.
+
+Do not deploy or publish.
+
+STOP AFTER THIS PHASE.

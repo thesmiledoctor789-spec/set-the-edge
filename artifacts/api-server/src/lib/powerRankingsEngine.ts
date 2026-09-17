@@ -1,5 +1,10 @@
 import type { getLeagueOverview } from "./leagueOverview";
 import { optimizeStartingLineup } from "./powerRankingsOptimizer";
+import { FINALIZATION_RULE_DESCRIPTION } from "./fantasyWeekFinalization";
+import {
+  evaluateMatchupFinalization,
+  type FinalizationMatchup,
+} from "./powerRankingsFinalization";
 
 /**
  * Power rankings deliberately has no data access of its own.  The overview is
@@ -303,6 +308,7 @@ function rosterFor(
 function sosValues(
   overview: PowerRankingsOverview,
   teamIds: Array<{ teamId: string; providerTeamId: string | null }>,
+  now?: Date,
 ): Array<{ value: number | null; reason: string }> {
   const values = new Map<string, { value: number | null; reason: string }>();
   const pfForTeam = (
@@ -323,15 +329,31 @@ function sosValues(
      * validate its participant shape; filtering malformed games before this
      * point silently biases SOS toward the remaining games.
      */
-    const relevant = overview.matchups.filter(
-      (matchup) =>
-        matchup.completionState === "COMPLETE" &&
-        Array.isArray(matchup.participants) &&
-        matchup.participants.some((participant) =>
-          referencesIdentity(participant, team.teamId, team.providerTeamId),
+    const evaluations = overview.matchups
+      .filter(
+        (matchup) =>
+          Array.isArray(matchup.participants) &&
+          matchup.participants.some((participant) =>
+            referencesIdentity(participant, team.teamId, team.providerTeamId),
+          ),
+      )
+      .map((matchup) => ({
+        matchup,
+        evaluation: evaluateMatchupFinalization(
+          matchup as FinalizationMatchup,
+          teamIds,
+          overview.league.season,
+          now,
         ),
+      }));
+    const relevant = evaluations.filter(
+      ({ evaluation }) => evaluation.completionState === "COMPLETE",
     );
-    if (relevant.length === 0) {
+    const malformedRelevant = evaluations.some(
+      ({ evaluation }) =>
+        evaluation.invalidatesSos,
+    );
+    if (relevant.length === 0 && !malformedRelevant) {
       values.set(team.teamId, {
         value: null,
         reason: "No completed, unambiguous two-participant matchup is available",
@@ -341,7 +363,7 @@ function sosValues(
 
     const opponentPoints: number[] = [];
     let invalid = false;
-    for (const matchup of relevant) {
+    for (const { matchup } of relevant) {
       if (!Array.isArray(matchup.participants) || matchup.participants.length !== 2) {
         invalid = true;
         break;
@@ -385,10 +407,11 @@ function sosValues(
     }
     values.set(
       team.teamId,
-      invalid || opponentPoints.length === 0
+      invalid || malformedRelevant || opponentPoints.length === 0
         ? {
             value: null,
             reason: invalid
+              || malformedRelevant
               ? "A completed matchup is malformed, has conflicting/unknown participants, or lacks opponent Points For"
               : "Opponent Points For is missing for a completed matchup",
           }
@@ -513,6 +536,7 @@ function cohortDiagnostics(
 export function calculatePowerRankings(
   overview: PowerRankingsOverview,
   marketValues?: MarketValues,
+  options: { now?: Date } = {},
 ): PowerRankingsResult {
   const rawOverviewTeams = overview.teams.map((team) => ({
     teamId: text(team.id),
@@ -538,7 +562,15 @@ export function calculatePowerRankings(
     providerTeamId,
   }));
 
-  const sos = sosValues(overview, teamIds);
+  const leagueValues = object(overview.league.settings?.values);
+  // This schedule models NFL regular-season weeks only. An explicitly different
+  // season/sport must not acquire completion from an unrelated calendar.
+  const regularSeasonClock =
+    (leagueValues.season_type != null && leagueValues.season_type !== "regular") ||
+    (leagueValues.sport != null && leagueValues.sport !== "nfl")
+      ? undefined
+      : options.now;
+  const sos = sosValues(overview, teamIds, regularSeasonClock);
   const optimizerResults = overviewTeams.map((team) => {
     const roster = rosterFor(overview, team.teamId);
     if (!roster) return unavailableOptimizer("No current roster snapshot is available");
@@ -896,7 +928,8 @@ export function calculatePowerRankings(
         "teamId lexical ascending",
       ],
       sosDefinition:
-        "Average persisted opponent season Points For for each completed unambiguous two-participant matchup; repeat opponents count per game",
+        "Average persisted opponent season Points For for each completed unambiguous two-participant matchup; repeat opponents count per game. " +
+        FINALIZATION_RULE_DESCRIPTION,
     },
     cohortCompleteness,
     rankings: orderedRankings,

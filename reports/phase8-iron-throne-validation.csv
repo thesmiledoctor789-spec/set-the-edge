@@ -1,0 +1,29 @@
+context,team,completed_games,opponents,opponent_pf,sos,power_score,rank
+actualCurrentClock,"Roster 14",1,"Hoohames","145.42",145.42,82.45839061220859,1
+actualCurrentClock,"Roster 12",1,"HartmanFF","126.7",126.7,74.67345885907115,2
+actualCurrentClock,"Joe Pickem",1,"TDs Are For Chumps","75.2",75.2,68.29667066334525,3
+actualCurrentClock,"Professional Fanatics",1,"Average Fantasy Team","131.86",131.86,62.155163174824196,4
+actualCurrentClock,"Roster 2",1,"Chaos Is Olave","123.2",123.2,59.018987341772146,5
+actualCurrentClock,"Roster 6",1,"Roster 13","133.66",133.66,58.01586238124266,6
+actualCurrentClock,"Chaos Is Olave",1,"Roster 2","108.6",108.6,52.44182268965471,7
+actualCurrentClock,"Nice & Blunt",1,"☣️The Toxic Tower🗼","114.52",114.52,46.38777983428615,8
+actualCurrentClock,"Roster 13",1,"Roster 6","131.16",131.16,45.708003220752246,9
+actualCurrentClock,"Hoohames",1,"Roster 14","147.04",147.04,43.233506768549084,10
+actualCurrentClock,"☣️The Toxic Tower🗼",1,"Nice & Blunt","118.66",118.66,43.052495414506005,11
+actualCurrentClock,"Average Fantasy Team",1,"Professional Fanatics","134.46",134.46,38.05911149229441,12
+actualCurrentClock,"HartmanFF",1,"Roster 12","157.36",157.36,32.64924793541381,13
+actualCurrentClock,"TDs Are For Chumps",1,"Joe Pickem","138.26",138.26,24.11542330431198,14
+controlledAfterWeek2Cutoff,"Roster 14",2,"Hoohames | Roster 6","145.42 | 131.16",138.29,82.9048850666268,1
+controlledAfterWeek2Cutoff,"Roster 12",2,"HartmanFF | Joe Pickem","126.7 | 138.26",132.48,75.7007607699767,2
+controlledAfterWeek2Cutoff,"Joe Pickem",2,"TDs Are For Chumps | Roster 12","75.2 | 157.36",116.28,70.81620191334525,3
+controlledAfterWeek2Cutoff,"Roster 6",2,"Roster 13 | Roster 14","133.66 | 147.04",140.35,61.61524639566575,4
+controlledAfterWeek2Cutoff,"Professional Fanatics",2,"Average Fantasy Team | ☣️The Toxic Tower🗼","131.86 | 114.52",123.19,57.70426800838067,5
+controlledAfterWeek2Cutoff,"Roster 2",2,"Chaos Is Olave | HartmanFF","123.2 | 126.7",124.95,57.0085285190482,6
+controlledAfterWeek2Cutoff,"Chaos Is Olave",2,"Roster 2 | Average Fantasy Team","108.6 | 131.86",120.23,50.79220703879054,7
+controlledAfterWeek2Cutoff,"Nice & Blunt",2,"☣️The Toxic Tower🗼 | Roster 13","114.52 | 133.66",124.09,45.54211189216104,8
+controlledAfterWeek2Cutoff,"☣️The Toxic Tower🗼",2,"Nice & Blunt | Professional Fanatics","118.66 | 134.46",126.56,42.657039900874075,9
+controlledAfterWeek2Cutoff,"Roster 13",2,"Roster 6 | Nice & Blunt","131.16 | 118.66",124.91,42.22475122008282,10
+controlledAfterWeek2Cutoff,"Average Fantasy Team",2,"Professional Fanatics | Chaos Is Olave","134.46 | 123.2",128.83,35.8874390315471,11
+controlledAfterWeek2Cutoff,"Hoohames",2,"Roster 14 | TDs Are For Chumps","147.04 | 75.2",111.12,30.117635298247237,12
+controlledAfterWeek2Cutoff,"HartmanFF",2,"Roster 12 | Roster 2","157.36 | 108.6",132.98000000000002,28.323076060413833,13
+controlledAfterWeek2Cutoff,"TDs Are For Chumps",2,"Joe Pickem | Hoohames","138.26 | 145.42",141.83999999999997,27.602521649005265,14

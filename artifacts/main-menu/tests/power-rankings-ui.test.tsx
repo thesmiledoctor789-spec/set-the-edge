@@ -238,6 +238,24 @@ afterEach(() => {
 });
 
 describe("Power Rankings ready state", () => {
+  it("renders the server's DraftIQu cutoff explanation alongside ready SOS, scores, and ranks", () => {
+    const response = makePowerRankingsResponse();
+    response.configuration.sosDefinition =
+      "Average opponent season Points For over completed persisted matchups. DraftIQu finalizes valid scoring weeks at Tuesday 2:00 AM America/Chicago after the scheduled games, not from a Sleeper completion flag.";
+    mocks.getPowerRankings.mockReturnValue(powerQuery(response));
+
+    render(<LeaguePowerRankingsTab overview={makeOverview()} />);
+
+    expect(screen.getByTestId("sos-methodology").textContent).toBe(response.configuration.sosDefinition);
+    expect(screen.getByRole("columnheader", { name: "SOS", exact: true })).toBeTruthy();
+    const rows = teamRows();
+    expect(rows[0]?.textContent).toContain("420");
+    expect(rows[0]?.textContent).toContain("72.3");
+    expect(rows[0]?.textContent).toContain("#1");
+    expect(screen.queryByTestId("blocked-component-strengthOfSchedule")).toBeNull();
+    expect(screen.getByRole("link", { name: "Stats Guy Fantasy" })).toBeTruthy();
+  });
+
   it("renders the API order and exact scores, and marks the selected team", () => {
     render(<LeaguePowerRankingsTab overview={makeOverview()} />);
 
