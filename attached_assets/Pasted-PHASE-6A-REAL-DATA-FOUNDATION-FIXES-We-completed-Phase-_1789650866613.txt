@@ -1,0 +1,243 @@
+PHASE 6A — REAL DATA FOUNDATION FIXES
+
+We completed Phase 6 real-league validation.
+
+The validation exposed three independent limitations:
+
+1. Development has 30 canonical players but ZERO Sleeper provider-ID mappings.
+2. The tested Fantasy Bros league is unsupported by Stats Guy because it has keeper_limit=1 and TE premium=0.5.
+3. Persisted Sleeper matchups have UNKNOWN completion status, preventing SOS.
+
+This phase is ONLY for investigating/fixing the two DraftIQu data-foundation issues:
+
+A. Canonical Sleeper player identity population
+B. Matchup completion-status handling
+
+Do NOT attempt to make Stats Guy accept unsupported league formats.
+
+Do NOT change Power Rankings methodology.
+
+Do NOT add new fantasy features.
+
+Do NOT deploy or publish.
+
+--------------------------------------------------
+A. CANONICAL SLEEPER PLAYER MAPPINGS
+--------------------------------------------------
+
+OBJECTIVE
+
+Make the existing canonical player architecture usable with real Sleeper roster data.
+
+Current validation finding:
+
+- 186 real roster entries
+- 0 resolved
+- 186 unresolved
+- 0 ambiguous
+- Development contains 30 canonical players
+- Development contains ZERO provider-ID mappings
+
+Investigate the existing canonical player tables and identity-resolution flow.
+
+Determine:
+
+1. How canonical_players are currently populated.
+2. How player_provider_ids are currently populated.
+3. Whether the existing application already has a Sleeper player dataset/provider endpoint that can be reused.
+4. Whether player_provider_ids expects Sleeper player IDs in the existing schema.
+5. Whether canonical players can safely be populated from Sleeper's authoritative player dataset.
+
+IMPLEMENTATION REQUIREMENTS
+
+If an existing Sleeper player metadata source already exists in the codebase, reuse it.
+
+If a server-side Sleeper player endpoint is already available, reuse the existing client/infrastructure.
+
+Do NOT create fuzzy matching.
+
+Do NOT infer identities from player names.
+
+Do NOT automatically merge potentially different players.
+
+Sleeper IDs should be the authoritative provider identity.
+
+Populate canonical_players and player_provider_ids only when the Sleeper identity is sufficiently authoritative.
+
+Preserve unresolved/ambiguous behavior for cases where a safe mapping cannot be established.
+
+PLAYER METADATA
+
+Only populate fields already supported by the existing schema.
+
+Do not create a new player model merely to solve this issue.
+
+Do not duplicate an existing Sleeper player database if one already exists.
+
+IDEMPOTENCY
+
+The population process must be idempotent.
+
+Running it twice must not:
+
+- create duplicate canonical players
+- create duplicate provider mappings
+- change established mappings unnecessarily
+
+If the existing architecture has no safe mechanism to populate these tables, document exactly what is missing rather than inventing a new architecture.
+
+PREFERRED SCOPE
+
+If practical, implement a minimal server-side population/synchronization path for Sleeper player identities.
+
+This does NOT need to become a user-facing feature unless the existing architecture requires one.
+
+A one-time/internal population path is acceptable if that is the smallest safe implementation.
+
+Do not add scheduled synchronization.
+
+--------------------------------------------------
+B. MATCHUP COMPLETION STATUS
+--------------------------------------------------
+
+OBJECTIVE
+
+Determine why real Sleeper matchup records are persisted with:
+
+completion_status = UNKNOWN
+
+for Weeks 1–2.
+
+Inspect the actual Sleeper matchup response/data available to the existing sync implementation.
+
+Determine whether Sleeper provides an authoritative field that can establish matchup completion.
+
+IMPORTANT:
+
+Do NOT infer completion solely from:
+
+- week number
+- nonzero score
+- both teams having scores
+- current date
+- standings
+- points totals
+
+If Sleeper exposes a reliable lifecycle/status signal, persist/use that signal through the existing architecture.
+
+If Sleeper does NOT expose such a signal, document that fact and identify the smallest deterministic approach consistent with the existing data model.
+
+Do not invent an arbitrary completion rule during this phase.
+
+SOS behavior must remain unchanged until the evidence is established.
+
+--------------------------------------------------
+C. TESTS
+--------------------------------------------------
+
+Add targeted tests ONLY for code actually changed.
+
+Minimum required tests:
+
+CANONICAL IDENTITY:
+- known Sleeper ID resolves correctly
+- repeated population is idempotent
+- unknown Sleeper ID remains unresolved
+- no fuzzy name-based resolution occurs
+- duplicate provider IDs are prevented
+
+MATCHUPS:
+- authoritative completion status is preserved if available
+- UNKNOWN remains UNKNOWN when authoritative evidence is unavailable
+- existing SOS readiness behavior remains unchanged when completion evidence is missing
+
+Run:
+
+- affected backend tests
+- affected frontend tests only if frontend code changes
+- affected package typechecks
+- affected app build if application code changes
+
+Do NOT run the entire repository test suite unless a targeted failure indicates a regression requiring it.
+
+--------------------------------------------------
+D. REAL-DATA CHECK
+--------------------------------------------------
+
+After implementing the identity fix, use the EXISTING imported Fantasy Bros development league only to verify player resolution.
+
+Do not import another league.
+
+Expected validation:
+
+- roster entries resolve where authoritative Sleeper mappings exist
+- unresolved players are only genuinely unmapped/unsupported identities
+- no fuzzy matching is introduced
+
+Do NOT attempt Stats Guy market-value sync for Fantasy Bros because its keeper and TE-premium settings are unsupported.
+
+For matchup completion:
+
+- report exactly what Sleeper provides
+- report whether it is sufficient for authoritative completion
+- do not fabricate completion
+
+--------------------------------------------------
+E. NO UNRELATED WORK
+--------------------------------------------------
+
+Do not:
+
+- modify Stats Guy provider behavior
+- modify Stats Guy format compatibility
+- modify Power Rankings weights
+- modify Power Rankings normalization
+- modify starting-lineup optimization
+- modify the Power Score formula
+- add Trade evaluation
+- add draft-pick values
+- add Waivers
+- add Start/Sit
+- add new navigation
+- redesign League Hub
+- add scheduled syncing
+- deploy/publish
+
+--------------------------------------------------
+FINAL REPORT
+--------------------------------------------------
+
+Report:
+
+1. CANONICAL PLAYER FINDINGS
+   - existing population mechanism
+   - Sleeper source used
+   - number of canonical players populated
+   - number of provider mappings populated
+   - number of Fantasy Bros roster entries now resolved
+   - remaining unresolved/ambiguous entries
+
+2. MATCHUP FINDINGS
+   - exact Sleeper fields examined
+   - whether authoritative completion evidence exists
+   - implementation decision
+   - effect on SOS readiness
+
+3. FILES CHANGED
+
+4. DATABASE CHANGES
+   - tables/rows affected
+   - no schema migration unless absolutely necessary
+
+5. TESTS
+   - targeted tests run and results
+
+6. REAL-DATA VALIDATION
+   - before/after player resolution counts
+   - matchup completion result
+
+7. REMAINING BLOCKERS
+
+STOP after this phase.
+
+Do not proceed to another feature or automatically import another league.

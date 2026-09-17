@@ -12,6 +12,11 @@ import { LeagueDomainError } from "./leagueErrors";
 import { resolveCanonicalPlayer } from "./playerIdentity";
 import { settingsMaterial } from "./leagueSyncMaterials";
 import { projectSleeperStandingPoints } from "./sleeperStandingPoints";
+import {
+  fetchSleeperPlayerCatalogOptional,
+  reconcileSleeperRosterIdentities,
+  type SleeperPlayer,
+} from "./sleeperIdentity";
 
 export type LeagueSyncStatus = "RUNNING" | "SUCCESS" | "PARTIAL" | "FAILED";
 
@@ -56,15 +61,6 @@ interface MatchupWeekResponse {
   error: string | null;
 }
 
-interface SleeperPlayer {
-  full_name?: string | null;
-  first_name?: string | null;
-  last_name?: string | null;
-  position?: string | null;
-  team?: string | null;
-  [key: string]: unknown;
-}
-
 interface SleeperState {
   season?: string | number | null;
   week?: number | null;
@@ -89,11 +85,6 @@ interface OptionalFetch<T> {
 
 const RUNNING_TIMEOUT_MS = 10 * 60 * 1000;
 const DEFAULT_FRESHNESS_TTL_MS = 15 * 60 * 1000;
-const PLAYERS_CACHE_TTL_MS = 24 * 60 * 60 * 1000;
-
-let playersCache:
-  | { fetchedAt: number; players: Map<string, SleeperPlayer>; available: boolean }
-  | null = null;
 
 function isObject(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
@@ -287,24 +278,7 @@ async function optionalSleeperJson<T>(path: string): Promise<OptionalFetch<T>> {
 async function fetchPlayersCatalog(
   warnings: string[],
 ): Promise<Map<string, SleeperPlayer>> {
-  if (playersCache && Date.now() - playersCache.fetchedAt < PLAYERS_CACHE_TTL_MS) {
-    if (!playersCache.available) {
-      warnings.push("Sleeper player catalog was unavailable; unresolved roster players were retained");
-    }
-    return playersCache.players;
-  }
-  const result = await optionalSleeperJson<Record<string, SleeperPlayer>>("/players/nfl");
-  if (!result.value || !isObject(result.value)) {
-    playersCache = { fetchedAt: Date.now(), players: new Map(), available: false };
-    warnings.push("Sleeper player catalog was unavailable; unresolved roster players were retained");
-    return new Map();
-  }
-  const players = new Map<string, SleeperPlayer>();
-  for (const [id, player] of Object.entries(result.value)) {
-    if (isObject(player)) players.set(id, player as SleeperPlayer);
-  }
-  playersCache = { fetchedAt: Date.now(), players, available: true };
-  return players;
+  return fetchSleeperPlayerCatalogOptional(warnings);
 }
 
 async function historicalWeeks(
@@ -761,7 +735,7 @@ async function persistPayload(
           position: asString(player?.position),
           nflTeam: asString(player?.team),
         },
-        { client },
+        { client, allowNameFallback: false },
       ),
     );
   }
@@ -1008,6 +982,14 @@ async function persistPayload(
       counts.standings += 1;
     }
   }
+
+  // A previously accepted snapshot is immutable as a roster observation, but
+  // its nullable canonical identity may be safely reconciled after an
+  // authoritative Sleeper mapping is populated. This exact-ID-only update
+  // does not create a snapshot, alter its fingerprint, or rewrite raw
+  // provider metadata. Run it once after all rosters are accepted rather than
+  // rescanning the entire league once per roster.
+  await reconcileSleeperRosterIdentities(client, league.id);
 
   for (const matchupWeek of payload.matchupWeeks) {
     for (const raw of matchupWeek.rows) {

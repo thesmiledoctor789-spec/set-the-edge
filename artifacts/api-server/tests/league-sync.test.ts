@@ -202,7 +202,7 @@ test("Sleeper season sync persists repeatable history, safe resolutions, decimal
     assert.deepEqual(
       unresolved.rows.map((row) => [row.provider_player_id, row.resolution_status]),
       [
-        ["p-ambiguous", "AMBIGUOUS"],
+        ["p-ambiguous", "UNRESOLVED"],
         ["p-known", "RESOLVED"],
         ["p-unresolved", "UNRESOLVED"],
       ],

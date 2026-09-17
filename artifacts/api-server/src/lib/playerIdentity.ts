@@ -48,7 +48,7 @@ function normalizeAlias(value: string): string {
  */
 export async function resolveCanonicalPlayer(
   input: ResolvePlayerInput,
-  options: { client?: QueryRunner } = {},
+  options: { client?: QueryRunner; allowNameFallback?: boolean } = {},
 ): Promise<PlayerResolution> {
   const runner = options.client ?? pool;
   const providerMapping = await runner.query<{
@@ -60,13 +60,41 @@ export async function resolveCanonicalPlayer(
     [input.provider, input.providerPlayerId],
   );
   if (providerMapping.rowCount === 1) {
+    if (options.allowNameFallback === false && input.provider === "sleeper") {
+      const reverseMappings = await runner.query<{
+        id: string;
+        display_name: string;
+        mapping_count: string;
+      }>(
+        `SELECT p.id, p.display_name, COUNT(*) OVER () AS mapping_count
+           FROM player_provider_ids mapping
+           JOIN canonical_players p ON p.id = mapping.canonical_player_id
+          WHERE mapping.provider = $1
+            AND mapping.canonical_player_id = $2
+            AND mapping.is_active = TRUE`,
+        [input.provider, providerMapping.rows[0].id],
+      );
+      if (Number(reverseMappings.rows[0]?.mapping_count ?? 0) > 1) {
+        const candidates = new Map(
+          reverseMappings.rows.map((candidate) => [
+            candidate.id,
+            { canonicalPlayerId: candidate.id, displayName: candidate.display_name },
+          ]),
+        );
+        return {
+          status: "AMBIGUOUS",
+          canonicalPlayerId: null,
+          candidates: [...candidates.values()],
+        };
+      }
+    }
     return {
       status: "RESOLVED",
       canonicalPlayerId: providerMapping.rows[0].id,
       matchedBy: "provider_id",
     };
   }
-  if (!input.displayName) {
+  if (!input.displayName || options.allowNameFallback === false) {
     return { status: "UNRESOLVED", canonicalPlayerId: null, candidates: [] };
   }
   const normalized = normalizeAlias(input.displayName);

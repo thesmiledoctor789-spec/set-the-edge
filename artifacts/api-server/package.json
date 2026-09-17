@@ -15,6 +15,7 @@
     "test:weekly-odds": "node --test tests/weekly-odds.test.mjs",
     "test:league": "node --import tsx --test tests/league-*.test.ts",
     "test:market-values": "node --import tsx --test tests/stats-guy-client.test.ts tests/market-value-context.test.ts tests/stats-guy-integration.test.ts",
+    "identity:populate": "node --import tsx scripts/populate-sleeper-identities.ts",
     "update-adp": "node ./scripts/update-adp.mjs"
   },
   "dependencies": {
