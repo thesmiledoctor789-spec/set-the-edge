@@ -1,88 +1,34 @@
 import React from "react";
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/card";
-import { AlertCircle, Info, CheckCircle2 } from "lucide-react";
-import { PowerRankingTeam } from "@workspace/api-client-react";
+import { PowerRankingTeam, PowerRankingConfiguration } from "@workspace/api-client-react";
+import { TeamComponentBreakdown } from "./TeamComponentBreakdown";
 
-export function SelectedTeamAnalysis({ team, isReady, isPartial }: { team: PowerRankingTeam, isReady: boolean, isPartial: boolean }) {
-  const c = team.components;
-  const comps = [
-     { name: "Starting Roster Market Value", score: c.startingRosterValue.normalized ?? -1 },
-     { name: "Record", score: c.record.normalized ?? -1 },
-     { name: "Points For", score: c.pointsFor.normalized ?? -1 },
-     { name: "Strength of Schedule", score: c.strengthOfSchedule.normalized ?? -1 },
-     { name: "Points Against", score: c.pointsAgainst.normalized ?? -1 },
-     { name: "Bench Market Value", score: c.benchValue.normalized ?? -1 },
-  ].filter(comp => comp.score >= 0).sort((a, b) => b.score - a.score);
-
+export function SelectedTeamAnalysis({ team, isReady, isPartial, configuration }: { team: PowerRankingTeam, isReady: boolean, isPartial: boolean, configuration: PowerRankingConfiguration }) {
   const formatScore = (val: number | null | undefined) => val == null ? "—" : val.toFixed(1);
 
-  let strongest = null;
-  let weakest = null;
-  let allEqual = false;
-
-  if (comps.length > 0) {
-    if (comps[0].score === comps[comps.length - 1].score) {
-      allEqual = true;
-    } else {
-      strongest = comps[0];
-      weakest = comps[comps.length - 1];
-    }
-  }
-
-  const showRank = isReady && !isPartial && team.rank != null;
-
   return (
-    <Card className="border-primary/30 bg-primary/[0.03] shadow-sm">
-      <CardHeader className="pb-4">
-        <div className="flex items-start justify-between">
+    <Card className="border border-primary/20 bg-card shadow-sm mt-6 mb-6 overflow-hidden relative">
+      <div className="absolute top-0 left-0 w-1 h-full bg-primary" />
+      <CardHeader className="pb-4 pt-5 pl-7">
+        <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
           <div>
-            <CardDescription className="font-bold text-primary tracking-widest text-xs uppercase mb-1">Your Team</CardDescription>
-            <CardTitle className="text-2xl font-display">{team.teamName}</CardTitle>
+            <CardDescription className="font-bold text-primary tracking-widest text-[10px] uppercase mb-1">Your Team Analysis</CardDescription>
+            <CardTitle className="text-xl font-display">Why You're Ranked Here</CardTitle>
+            <p className="text-sm text-muted-foreground mt-1">{team.teamName}</p>
           </div>
-          {showRank && (
-            <div className="text-right">
-              <div className="text-4xl font-display font-black text-primary">#{team.rank}</div>
-              <div className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider mt-1">{formatScore(team.powerScore)} Score</div>
+          {(isReady && !isPartial && team.rank != null) && (
+            <div className="sm:text-right">
+              <div className="text-4xl font-display font-black text-foreground">#{team.rank}</div>
+              <div className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider mt-1">{formatScore(team.powerScore)} Power Score</div>
             </div>
           )}
         </div>
       </CardHeader>
-      {showRank && (
-        <CardContent>
-          <div className="text-sm space-y-3 bg-background/60 rounded-md p-4 border border-primary/10 shadow-inner">
-            <h4 className="font-bold text-foreground mb-1 uppercase tracking-wider text-[11px]">Why You're Ranked Here</h4>
-            <p className="text-muted-foreground leading-relaxed mb-3">You rank <strong className="text-foreground">#{team.rank}</strong> with an <strong className="text-foreground">{formatScore(team.powerScore)}</strong> Power Score.</p>
-            
-            {allEqual ? (
-               <div className="flex items-start gap-2.5">
-                <CheckCircle2 className="h-4 w-4 text-primary mt-0.5 shrink-0" />
-                <p className="leading-snug">
-                  <span className="text-muted-foreground">All of your team components are performing equally relative to the league at</span> <strong className="font-mono text-foreground">{formatScore(comps[0].score)}</strong>.
-                </p>
-              </div>
-            ) : (
-              <>
-                {strongest && (
-                  <div className="flex items-start gap-2.5">
-                    <CheckCircle2 className="h-4 w-4 text-green-500 mt-0.5 shrink-0" />
-                    <p className="leading-snug">
-                      <span className="text-muted-foreground">Your strongest component relative to the league is</span> <strong className="text-foreground">{strongest.name}</strong> <span className="text-muted-foreground">with a normalized score of</span> <strong className="font-mono text-foreground">{formatScore(strongest.score)}</strong>.
-                    </p>
-                  </div>
-                )}
-                {weakest && (
-                  <div className="flex items-start gap-2.5">
-                    <AlertCircle className="h-4 w-4 text-destructive mt-0.5 shrink-0" />
-                    <p className="leading-snug">
-                      <span className="text-muted-foreground">Your lowest component relative to the league is</span> <strong className="text-foreground">{weakest.name}</strong> <span className="text-muted-foreground">with a normalized score of</span> <strong className="font-mono text-foreground">{formatScore(weakest.score)}</strong>.
-                    </p>
-                  </div>
-                )}
-              </>
-            )}
-          </div>
-        </CardContent>
-      )}
+      <CardContent className="pl-7 pb-6 pr-7">
+        <div className="text-sm bg-muted/20 rounded-lg p-5 border border-border/50">
+          <TeamComponentBreakdown team={team} configuration={configuration} isPartial={isPartial} />
+        </div>
+      </CardContent>
     </Card>
   );
 }

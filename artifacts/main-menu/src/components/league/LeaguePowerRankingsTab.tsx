@@ -24,12 +24,12 @@ import { MethodologyPanel } from "./power-rankings/MethodologyPanel";
 import { MarketValueCoverageInfo } from "./power-rankings/MarketValueCoverageInfo";
 
 export function LeaguePowerRankingsTab({ overview }: { overview: LeagueOverview }) {
-  const leagueId = overview.league.id;
+  const leagueId = overview?.league?.id;
   const { userId, isLoaded } = useAuth();
   const queryClient = useQueryClient();
 
-  const activeIdentityRef = useRef({ leagueId, userId });
-  activeIdentityRef.current = { leagueId, userId };
+  const activeIdentityRef = useRef({ leagueId: leagueId ?? "", userId });
+  activeIdentityRef.current = { leagueId: leagueId ?? "", userId };
   const mountedRef = useRef(false);
   const refreshInFlightRef = useRef<{
     token: symbol;
@@ -37,10 +37,10 @@ export function LeaguePowerRankingsTab({ overview }: { overview: LeagueOverview 
     userId: string;
   } | null>(null);
 
-  const { data: prResponse, isLoading, error, refetch } = useGetPowerRankings(leagueId, {
+  const { data: prResponse, isLoading, error, refetch } = useGetPowerRankings(leagueId ?? "", {
     query: {
       enabled: isLoaded && !!userId && !!leagueId,
-      queryKey: userQueryKey(userId, getGetPowerRankingsQueryKey(leagueId)),
+      queryKey: userQueryKey(userId, getGetPowerRankingsQueryKey(leagueId ?? "")),
     },
   });
 
@@ -85,17 +85,14 @@ export function LeaguePowerRankingsTab({ overview }: { overview: LeagueOverview 
       syncMarketValues.isPending ||
       refreshInFlightRef.current
     ) return;
-    const requestIdentity = { leagueId, userId };
+    const requestIdentity = { leagueId: leagueId ?? "", userId };
     const requestToken = Symbol("market-value-refresh");
     refreshInFlightRef.current = { ...requestIdentity, token: requestToken };
     setRefreshActive(true);
     setSyncError(null);
     try {
-      const response = await syncMarketValues.mutateAsync({ leagueId, data: {} });
+      const response = await syncMarketValues.mutateAsync({ leagueId: leagueId ?? "", data: {} });
       if (isCurrentRequest(requestIdentity)) {
-        // The refresh response describes the attempted provider run.  It is
-        // not a calculation response and must never be merged into the
-        // currently displayed calculation's marketValues field.
         setLastRefreshResponse({
           response,
           requestedAt: Date.now(),
@@ -109,17 +106,13 @@ export function LeaguePowerRankingsTab({ overview }: { overview: LeagueOverview 
     } finally {
       try {
         if (!isCurrentRequest(requestIdentity)) return;
-
-        // Keep the calculation and the source metadata atomic.  The GET is
-        // the only operation allowed to replace either; this merely asks it
-        // to refetch after the provider attempt has been recorded.
         await queryClient.invalidateQueries({
-          queryKey: userQueryKey(userId, getGetPowerRankingsQueryKey(leagueId)),
+          queryKey: userQueryKey(userId, getGetPowerRankingsQueryKey(leagueId ?? "")),
           exact: true,
         });
         if (!isCurrentRequest(requestIdentity)) return;
         await queryClient.invalidateQueries({
-          queryKey: userQueryKey(userId, getGetLeagueMarketValuesQueryKey(leagueId)),
+          queryKey: userQueryKey(userId, getGetLeagueMarketValuesQueryKey(leagueId ?? "")),
           exact: true,
         });
       } finally {
@@ -147,14 +140,25 @@ export function LeaguePowerRankingsTab({ overview }: { overview: LeagueOverview 
       ? refreshResponse.status !== "UNSUPPORTED" && refreshResponse.context !== null
       : marketValues?.status !== "UNSUPPORTED" && marketValues?.context !== null;
 
-  const isSyncPending =
-    syncMarketValues.isPending || refreshActive;
+  const isSyncPending = syncMarketValues.isPending || refreshActive;
   const cooldownSeconds = useMarketValueCooldown(
     cooldownAttempt,
     syncError,
     `${leagueId}-${userId}`,
     { providerRequestMade },
   );
+
+  if (!leagueId) {
+    return (
+      <div className="rounded-lg border border-border/50 bg-card p-12 text-center shadow-sm">
+        <AlertCircle className="h-8 w-8 mx-auto mb-3 text-muted-foreground/60" />
+        <h3 className="text-lg font-semibold text-foreground font-display">League Not Found</h3>
+        <p className="text-sm text-muted-foreground mt-1.5 max-w-md mx-auto">
+          No league identifier was provided.
+        </p>
+      </div>
+    );
+  }
 
   if (isLoading) {
     return (
@@ -178,7 +182,29 @@ export function LeaguePowerRankingsTab({ overview }: { overview: LeagueOverview 
     );
   }
 
-  if (!prResponse) return null;
+  if (!prResponse) {
+    return (
+      <div className="rounded-lg border border-border/50 bg-card p-12 text-center shadow-sm">
+        <AlertCircle className="h-8 w-8 mx-auto mb-3 text-muted-foreground/60" />
+        <h3 className="text-lg font-semibold text-foreground font-display">Calculation Unavailable</h3>
+        <p className="text-sm text-muted-foreground mt-1.5 max-w-md mx-auto">
+          Power rankings calculation is not yet available for this league. Please ensure the league has synced.
+        </p>
+      </div>
+    );
+  }
+
+  if (prResponse.rankings.length === 0) {
+    return (
+      <div className="rounded-lg border border-border/50 bg-card p-12 text-center shadow-sm">
+        <AlertCircle className="h-8 w-8 mx-auto mb-3 text-muted-foreground/60" />
+        <h3 className="text-lg font-semibold text-foreground font-display">No Rankings Generated</h3>
+        <p className="text-sm text-muted-foreground mt-1.5 max-w-md mx-auto">
+          Power rankings were generated, but no teams were ranked.
+        </p>
+      </div>
+    );
+  }
 
   const isReady = prResponse.status === "READY";
   const isPartial = prResponse.status === "PARTIAL";
@@ -203,118 +229,113 @@ export function LeaguePowerRankingsTab({ overview }: { overview: LeagueOverview 
     (latestAttempt.status === "FAILED" || latestAttempt.status === "PARTIAL");
 
   const cooldownMinutes = Math.ceil(cooldownSeconds / 60);
-  const isRedraftContext =
-    marketValueContext?.format === "sf_redraft" ||
-    marketValueContext?.format === "non_sf_redraft";
 
-  const selectedTeamId = overview.league.access?.selectedTeamId;
+  const selectedTeamId = overview.league.access?.selectedTeamId || overview.league.access?.selectedTeam?.id;
   const selectedTeam = selectedTeamId ? prResponse.rankings.find(t => t.teamId === selectedTeamId) : null;
 
   return (
-    <div className="space-y-8 pb-16">
+    <div className="space-y-6 pb-16">
       
-      {/* HEADER & FRESHNESS */}
-      <div className="flex flex-col md:flex-row md:items-start justify-between gap-4 bg-card border rounded-lg p-5 shadow-sm">
+      {/* COMPACT DATA-FIRST HEADER */}
+      <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4 border-b border-border/50 pb-5">
         <div>
-          <h2 className="text-xl font-display font-bold">
-            Power Rankings <Badge variant="outline" className="ml-2 bg-transparent text-[10px] py-0 px-1.5 uppercase font-mono">v{prResponse.calculationVersion}</Badge>
-          </h2>
-          <p className="text-sm text-muted-foreground mt-1 max-w-xl">
-            Power Score combines starting roster market value, record, points for, strength of schedule, points against, and bench market value.
+          <div className="flex flex-wrap items-center gap-2 mb-1.5">
+            <h2 className="text-2xl font-display font-bold text-foreground tracking-tight">
+              {overview.league.name} <span className="text-muted-foreground font-normal ml-1 tracking-normal">{overview.league.season} Power Rankings</span>
+            </h2>
+            <Badge variant="outline" className="bg-transparent text-[10px] py-0 px-1.5 uppercase font-mono border-border/50 text-muted-foreground ml-1">v{prResponse.calculationVersion}</Badge>
+          </div>
+          <p className="text-xs text-muted-foreground">
+            Your team: <span className="text-foreground">{selectedTeam?.teamName ?? "No ranked team selected"}</span>
           </p>
           
-          <div className="flex flex-wrap gap-4 mt-4 text-xs">
-             <div>
-               <span className="text-muted-foreground">League data: </span>
+          <div className="flex flex-wrap items-center gap-x-5 gap-y-2 mt-3 text-xs">
+             <div className="flex items-center gap-1.5">
+               <span className="text-muted-foreground font-semibold uppercase tracking-wider text-[10px]">Calculation Input</span>
                <span className="text-foreground font-medium">
                  {prResponse.freshness.lastSuccessfulSyncAt ? new Date(prResponse.freshness.lastSuccessfulSyncAt).toLocaleString() : "Never"}
                </span>
-               <span className="ml-1 text-muted-foreground">(calculation input)</span>
              </div>
-             <div>
-               <span className="text-muted-foreground">League sync: </span>
+
+             <div className="flex items-center gap-1.5 border-l border-border/50 pl-5">
+               <span className={`w-1.5 h-1.5 rounded-full ${isLeagueStale ? 'bg-warning' : 'bg-green-500'}`} />
+               <span className="text-muted-foreground font-semibold uppercase tracking-wider text-[10px]">League Sync</span>
                <span className={isLeagueStale ? "text-warning font-semibold" : "text-foreground font-medium"}>
                  {overview.league.sync?.lastSuccessfulSyncAt ? new Date(overview.league.sync.lastSuccessfulSyncAt).toLocaleString() : "Never"}
                  {isLeagueStale && " (Stale)"}
                </span>
              </div>
-             <div>
-               <span className="text-muted-foreground">Market values: </span>
+
+             <div className="flex items-center gap-1.5 border-l border-border/50 pl-5">
+               <span className={`w-1.5 h-1.5 rounded-full ${isMarketStale ? 'bg-warning' : 'bg-primary'}`} />
+               <span className="text-muted-foreground font-semibold uppercase tracking-wider text-[10px]">Stats Guy Values</span>
                <span className={isMarketStale ? "text-warning font-semibold" : "text-foreground font-medium"}>
                  {marketValues?.providerValueAsOf ? new Date(marketValues.providerValueAsOf).toLocaleString() : "Unknown"}
                  {isMarketStale && " (Stale)"}
                </span>
-               <span className="ml-1 text-muted-foreground">(provider value date)</span>
              </div>
-             <div>
-               <span className="text-muted-foreground">Market value retrieval: </span>
-               <span className="text-foreground font-medium">
-                 {marketValues?.lastSuccessfulRetrieval ? new Date(marketValues.lastSuccessfulRetrieval).toLocaleString() : "Never"}
-               </span>
-               <span className="ml-1 text-muted-foreground">(DraftIQu)</span>
-             </div>
+
              {marketValueContext?.format && (
-               <div>
-                 <span className="text-muted-foreground">Value format: </span>
+               <div className="flex items-center gap-1.5 border-l border-border/50 pl-5">
+                 <span className="text-muted-foreground font-semibold uppercase tracking-wider text-[10px]">Format</span>
                  <span className="text-foreground font-medium">{marketValueContext.format}</span>
                </div>
              )}
+             <div className="text-muted-foreground">
+               <span>Market value retrieval:</span> {marketValues?.retrievedAt ? new Date(marketValues.retrievedAt).toLocaleString() : "Never"}
+             </div>
           </div>
-          {isRedraftContext && (
-            <p className="text-xs text-muted-foreground mt-2">
-              Redraft values may be frozen during the offseason; a frozen value is not automatically a refresh failure.
-            </p>
-          )}
 
-          {isCalculationFailure && (
-            <p className="text-xs text-destructive mt-2 flex items-center gap-1 font-medium bg-destructive/10 px-2 py-1 rounded w-fit">
-              <XCircle className="h-3.5 w-3.5 shrink-0" /> Calculation input sync failed: {calculationFailedAttempt.error || "Unknown error"} <span className="font-normal">(calculation input metadata)</span>
-            </p>
-          )}
-          
-          {isLeagueFailed && (
-            <p className="text-xs text-destructive mt-2 flex items-center gap-1 font-medium bg-destructive/10 px-2 py-1 rounded w-fit">
-               <XCircle className="h-3.5 w-3.5 shrink-0" /> Latest league sync failed: {latestLeagueAttempt.error || "Unknown error"}
-            </p>
-          )}
-          {latestMarketFailure && (
-            <p className="text-xs text-destructive mt-2 flex items-center gap-1 font-medium bg-destructive/10 px-2 py-1 rounded w-fit">
-               <XCircle className="h-3.5 w-3.5 shrink-0" /> Latest market value refresh failed: {historicalMarketFailure?.error || "Unknown error"}
-            </p>
-          )}
-          {historicalMarketFailure && !latestMarketFailure && (
-            <p className="text-xs text-muted-foreground mt-2 flex items-center gap-1 bg-muted/50 px-2 py-1 rounded w-fit">
-              <XCircle className="h-3.5 w-3.5 shrink-0" /> Past market value refresh failed: {historicalMarketFailure.error || "Unknown error"} (the latest attempt is not this failure)
-            </p>
-          )}
-          {refreshFailed && (
-            <p role="alert" className="text-xs text-destructive mt-2 flex items-center gap-1 font-medium bg-destructive/10 px-2 py-1 rounded w-fit">
-              <XCircle className="h-3.5 w-3.5 shrink-0" /> Refresh {refreshAttempt?.status === "PARTIAL" ? "partially completed" : "failed"}: {refreshAttempt?.error || refreshAttempt?.warnings?.join(" ") || "No new market values were applied."} The displayed calculation remains unchanged until the read query refetches. <span className="font-normal">Attempted {lastRefreshResponse?.requestedAt ? new Date(lastRefreshResponse.requestedAt).toLocaleString() : "recently"}.</span>
-            </p>
-          )}
-          {syncError && (
-             <p role="alert" className="text-xs text-destructive mt-2 flex items-center gap-1 font-medium bg-destructive/10 px-2 py-1 rounded w-fit">
-               <XCircle className="h-3.5 w-3.5 shrink-0" /> Sync Error: {getApiErrorMessage(syncError, "Unknown error")}
-             </p>
-          )}
-          {error && (
-            <div role="alert" className="text-xs text-warning mt-2 flex flex-wrap items-center gap-2 font-medium bg-warning/10 px-2 py-1 rounded w-fit">
-              <AlertCircle className="h-3.5 w-3.5 shrink-0" />
-              <span>Could not refresh the Power Rankings read query. Showing cached calculation data.</span>
-              <Button variant="outline" size="sm" onClick={() => void refetch()} className="h-7 px-2">
-                Retry
-              </Button>
+          {(isCalculationFailure || isLeagueFailed || latestMarketFailure || refreshFailed || historicalMarketFailure || syncError || error) && (
+            <div className="flex flex-col gap-1.5 mt-3">
+              {isCalculationFailure && (
+                <p className="text-xs text-destructive flex items-center gap-1.5 font-medium bg-destructive/10 px-2 py-1 rounded w-fit">
+                  <XCircle className="h-3.5 w-3.5 shrink-0" /> Calculation input sync failed: {calculationFailedAttempt?.error || "Unknown error"}
+                </p>
+              )}
+              {isLeagueFailed && (
+                <p className="text-xs text-destructive flex items-center gap-1.5 font-medium bg-destructive/10 px-2 py-1 rounded w-fit">
+                  <XCircle className="h-3.5 w-3.5 shrink-0" /> Latest league sync failed: {latestLeagueAttempt?.error || "Unknown error"}
+                </p>
+              )}
+              {latestMarketFailure && (
+                <p className="text-xs text-destructive flex items-center gap-1.5 font-medium bg-destructive/10 px-2 py-1 rounded w-fit">
+                  <XCircle className="h-3.5 w-3.5 shrink-0" /> Latest market value refresh failed: {historicalMarketFailure?.error || "Unknown error"}
+                </p>
+              )}
+              {historicalMarketFailure && !latestMarketFailure && (
+                <p className="text-xs text-muted-foreground flex items-center gap-1.5 bg-muted/50 px-2 py-1 rounded w-fit">
+                  <XCircle className="h-3.5 w-3.5 shrink-0" /> Past market value refresh failed: {historicalMarketFailure.error || "Unknown error"}
+                </p>
+              )}
+              {refreshFailed && (
+                <p role="alert" className="text-xs text-destructive flex items-center gap-1.5 font-medium bg-destructive/10 px-2 py-1 rounded w-fit">
+                  <XCircle className="h-3.5 w-3.5 shrink-0" /> Refresh {refreshAttempt?.status === "PARTIAL" ? "partially completed" : "failed"}: {refreshAttempt?.error || refreshAttempt?.warnings?.join(" ") || "No new market values were applied."} The displayed calculation remains unchanged until the read query refetches.
+                </p>
+              )}
+              {syncError && (
+                 <p role="alert" className="text-xs text-destructive flex items-center gap-1.5 font-medium bg-destructive/10 px-2 py-1 rounded w-fit">
+                   <XCircle className="h-3.5 w-3.5 shrink-0" /> Sync Error: {getApiErrorMessage(syncError, "Unknown error")}
+                 </p>
+              )}
+              {error && (
+                <div role="alert" className="text-xs text-warning flex items-center gap-2 font-medium bg-warning/10 px-2 py-1 rounded w-fit">
+                  <AlertCircle className="h-3.5 w-3.5 shrink-0" />
+                  <span>Could not refresh read query. Showing cached calculation data.</span>
+                  <Button variant="outline" size="sm" onClick={() => void refetch()} className="h-6 text-[10px] px-2 py-0">Retry</Button>
+                </div>
+              )}
             </div>
           )}
         </div>
         
-        <div className="shrink-0 flex flex-col items-end">
+        <div className="shrink-0 flex flex-col lg:items-end gap-2.5">
           <Button 
             variant="outline" 
             size="sm" 
             onClick={handleSync} 
             disabled={isSyncPending || cooldownSeconds > 0}
-            className="w-full md:w-auto font-medium shadow-sm"
+            className="w-full lg:w-auto font-medium shadow-sm transition-all border-border/60 hover:bg-muted"
           >
             {isSyncPending ? (
               <RefreshCw className="h-4 w-4 mr-2 animate-spin" />
@@ -323,21 +344,20 @@ export function LeaguePowerRankingsTab({ overview }: { overview: LeagueOverview 
             )}
             {cooldownSeconds > 0 ? `Refresh in ${cooldownMinutes}m` : "Refresh Market Values"}
           </Button>
+          <div className="text-[10px] text-muted-foreground font-medium w-full lg:w-auto lg:text-right">
+            Market values provided by <a href="https://statsguyfantasy.com" target="_blank" rel="noreferrer" className="underline hover:text-foreground transition-colors font-semibold">Stats Guy Fantasy</a>
+          </div>
         </div>
       </div>
 
       <PowerRankingsReadiness prResponse={prResponse} marketValues={marketValues} overview={overview} />
-
-      {(isReady || isPartial) && selectedTeam && (
-        <SelectedTeamAnalysis team={selectedTeam} isReady={isReady} isPartial={isPartial} />
-      )}
 
       {(isReady || isPartial) && (
          <div className="space-y-4">
            {isCalculationStale && isReady && (
              <div className="bg-warning/10 border border-warning/50 text-warning px-4 py-3 rounded-md text-sm font-medium flex items-start gap-2">
                <AlertCircle className="h-5 w-5 shrink-0" />
-               <p>CALCULATION STALE — STALE DATA — Rankings shown are based on the last successful calculation.</p>
+               <p>STALE DATA — Rankings shown are based on the last successful calculation.</p>
              </div>
            )}
            {refreshFailed && (
@@ -346,16 +366,18 @@ export function LeaguePowerRankingsTab({ overview }: { overview: LeagueOverview 
                <p>Recent market-value refresh {refreshAttempt?.status === "PARTIAL" ? "was partial" : "failed"}; the displayed calculation may be stale until the read query succeeds.</p>
              </div>
            )}
+
            <RankingsTable 
              rankings={prResponse.rankings} 
              isReady={isReady} 
              isPartial={isPartial} 
              overview={overview} 
-             selectedTeamId={selectedTeamId}
+             selectedTeamId={selectedTeamId ?? null}
              configuration={prResponse.configuration}
            />
+
            {isReady && marketValues?.coverage && (
-             <div className="mt-6 border-t pt-6">
+             <div className="mt-6 border-t border-border/50 pt-6">
                 <h3 className="text-sm font-semibold mb-2">Market Value Coverage</h3>
                 <MarketValueCoverageInfo coverage={marketValues.coverage} overview={overview} />
              </div>
@@ -363,11 +385,11 @@ export function LeaguePowerRankingsTab({ overview }: { overview: LeagueOverview 
          </div>
       )}
 
-      <MethodologyPanel configuration={prResponse.configuration} />
+      {selectedTeam && (
+        <SelectedTeamAnalysis team={selectedTeam} isReady={isReady} isPartial={!isReady} configuration={prResponse.configuration} />
+      )}
 
-      <div className="text-center text-xs text-muted-foreground pt-8 border-t border-border/50">
-        Player market values provided by <a href="https://statsguyfantasy.com" target="_blank" rel="noreferrer" className="underline hover:text-foreground transition-colors font-medium">Stats Guy Fantasy</a>.
-      </div>
+      <MethodologyPanel configuration={prResponse.configuration} />
     </div>
   );
 }

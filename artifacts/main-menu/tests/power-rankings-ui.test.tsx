@@ -17,6 +17,7 @@ import {
   makePowerRankingsResponse,
   makeReadinessResponse,
 } from "./power-rankings-fixtures";
+import { makeIronThronePowerRankingsResponse } from "./iron-throne-power-rankings-fixture";
 
 const mocks = vi.hoisted(() => ({
   auth: { userId: "user-a" as string | null, isLoaded: true },
@@ -194,6 +195,10 @@ function teamRows() {
     .filter((row) => /Alpha Aces|Beta Bench|Gamma Grinders/.test(row.textContent ?? ""));
 }
 
+function allRankingRows() {
+  return within(screen.getByRole("table")).getAllByRole("row").slice(1);
+}
+
 beforeEach(() => {
   mocks.auth.userId = "user-a";
   mocks.auth.isLoaded = true;
@@ -238,6 +243,88 @@ afterEach(() => {
 });
 
 describe("Power Rankings ready state", () => {
+  it("renders the independently captured Iron Throne response for all 14 teams in rank order", () => {
+    const response = makeIronThronePowerRankingsResponse();
+    const overview = makeOverview() as any;
+    overview.league.access.selectedTeamId = response.rankings[0]!.teamId;
+    mocks.getPowerRankings.mockReturnValue(powerQuery(response));
+
+    render(<LeaguePowerRankingsTab overview={overview} />);
+
+    const rows = allRankingRows().filter((row) => row.querySelector("td"));
+    expect(rows).toHaveLength(14);
+    expect(rows.map((row) => row.querySelectorAll("td")[1]?.textContent?.trim())).toEqual(
+      Array.from({ length: 14 }, (_, index) => String(index + 1)),
+    );
+    expect(rows.map((row) => row.textContent)).toEqual(
+      response.rankings.map((team) =>
+        expect.stringContaining(`${team.teamName}`),
+      ),
+    );
+    expect(rows[0]?.textContent).toContain("82.5");
+    expect(rows[0]?.textContent).toContain("145.4");
+    expect(rows[13]?.textContent).toContain("24.1");
+    expect(rows[13]?.textContent).toContain("138.26");
+    expect(screen.getAllByRole("link", { name: "Stats Guy Fantasy" }).length).toBeGreaterThan(0);
+  });
+
+  it("uses selected-team response data for the deterministic explanation and does not invent SOS observations", () => {
+    const response = makeIronThronePowerRankingsResponse();
+    const overview = makeOverview() as any;
+    overview.league.access.selectedTeamId = response.rankings[0]!.teamId;
+    // Deliberately provide no overview matchups. The API response has no SOS
+    // observation fields, so the UI must not derive them from record.games or
+    // raw overview matchups.
+    overview.matchups = [];
+    mocks.getPowerRankings.mockReturnValue(powerQuery(response));
+
+    render(<LeaguePowerRankingsTab overview={overview} />);
+
+    const explanation = screen.getByText("Why You're Ranked Here").closest("div.rounded-xl");
+    expect(screen.getAllByText("Roster 14").length).toBeGreaterThanOrEqual(1);
+    expect(screen.getByText(/82\.5 Power Score/)).toBeTruthy();
+    expect(explanation?.textContent).toContain("$25,586");
+    expect(explanation?.textContent).toContain("$5,425");
+    expect(explanation?.textContent).toContain("1-0");
+    expect(explanation?.textContent).toContain("Win percentage: 100.0%");
+    expect(explanation?.textContent).toContain("147.0");
+    expect(explanation?.textContent).toContain("145.4");
+    expect(screen.getByTestId("sos-observations-unavailable").textContent).toMatch(
+      /unavailable/i,
+    );
+    expect(explanation?.textContent).not.toMatch(/1 completed game|Hoohames/);
+  });
+
+  it("shows all six actual component scores, weights, and preserves zero values distinctly from missing values", () => {
+    const response = makeIronThronePowerRankingsResponse();
+    const overview = makeOverview() as any;
+    overview.league.access.selectedTeamId = response.rankings[10]!.teamId;
+    mocks.getPowerRankings.mockReturnValue(powerQuery(response));
+
+    render(<LeaguePowerRankingsTab overview={overview} />);
+    const toggle = within(screen.getByRole("table")).getAllByRole("button", {
+      name: "Toggle details",
+    })[10]!;
+    fireEvent.click(toggle);
+
+    const contributionHeadings = screen.getAllByText("Weighted Contributions (Out of 100)");
+    expect(contributionHeadings.length).toBeGreaterThanOrEqual(1);
+    const details = contributionHeadings.at(-1)?.parentElement?.parentElement;
+    expect(details?.textContent).toContain("Starting Roster MV");
+    expect(details?.textContent).toContain("66.4");
+    expect(details?.textContent).toContain("Record");
+    expect(details?.textContent).toContain("47.9");
+    expect(details?.textContent).toContain("Points For");
+    expect(details?.textContent).toContain("52.9");
+    expect(details?.textContent).toContain("Strength of Schedule");
+    expect(details?.textContent).toContain("52.9");
+    expect(details?.textContent).toContain("Points Against");
+    expect(details?.textContent).toContain("47.1");
+    expect(details?.textContent).toContain("Bench Market Value");
+    expect(details?.textContent).toContain("0.0");
+    expect(details?.textContent).not.toContain("unavailable");
+  });
+
   it("renders the server's DraftIQu cutoff explanation alongside ready SOS, scores, and ranks", () => {
     const response = makePowerRankingsResponse();
     response.configuration.sosDefinition =
@@ -246,12 +333,14 @@ describe("Power Rankings ready state", () => {
 
     render(<LeaguePowerRankingsTab overview={makeOverview()} />);
 
+    expect(screen.getByText(/Strength of Schedule \(SOS\) Definition/)).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Strength of Schedule (SOS) Definition" }));
     expect(screen.getByTestId("sos-methodology").textContent).toBe(response.configuration.sosDefinition);
     expect(screen.getByRole("columnheader", { name: "SOS", exact: true })).toBeTruthy();
     const rows = teamRows();
     expect(rows[0]?.textContent).toContain("420");
     expect(rows[0]?.textContent).toContain("72.3");
-    expect(rows[0]?.textContent).toContain("#1");
+    expect(rows[0]?.querySelectorAll("td")[1]?.textContent?.trim()).toBe("1");
     expect(screen.queryByTestId("blocked-component-strengthOfSchedule")).toBeNull();
     expect(screen.getByRole("link", { name: "Stats Guy Fantasy" })).toBeTruthy();
   });
@@ -261,23 +350,23 @@ describe("Power Rankings ready state", () => {
 
     const rows = teamRows();
     expect(rows).toHaveLength(3);
-    expect(rows.map((row) => row.textContent)).toEqual([
-      expect.stringContaining("#1"),
-      expect.stringContaining("#2"),
-      expect.stringContaining("#3"),
+    expect(rows.map((row) => row.querySelectorAll("td")[1]?.textContent?.trim())).toEqual([
+      "1",
+      "2",
+      "3",
     ]);
     expect(rows[0]?.textContent).toContain("Alpha Aces");
     expect(rows[0]?.textContent).toContain("72.3");
     expect(rows[1]?.textContent).toContain("64.5");
     expect(rows[2]?.textContent).toContain("51.3");
-    const teamMarkers = screen.getAllByText("Your Team");
-    expect(teamMarkers).toHaveLength(2);
+    const teamMarkers = screen.getAllByText("Your Team Analysis");
+    expect(teamMarkers).toHaveLength(1);
     expect(
       teamMarkers.some((marker) =>
         marker.parentElement?.textContent?.includes("Alpha Aces"),
       ),
     ).toBe(true);
-    expect(screen.getAllByText("#1").length).toBeGreaterThanOrEqual(2);
+    expect(screen.getAllByText("1").length).toBeGreaterThanOrEqual(1);
   });
 
   it("renders READY market-value coverage diagnostics", () => {
@@ -302,7 +391,7 @@ describe("Power Rankings ready state", () => {
         makePowerRankingsResponse({
           marketValues: makeMarketValuesMetadata({
             providerValueAsOf,
-            lastSuccessfulRetrieval,
+            retrievedAt: lastSuccessfulRetrieval,
           }),
         }),
       ),
@@ -310,7 +399,7 @@ describe("Power Rankings ready state", () => {
 
     render(<LeaguePowerRankingsTab overview={makeOverview()} />);
 
-    expect(screen.getByText("Market values:").parentElement?.textContent).toContain(
+    expect(screen.getByText("Stats Guy Values").parentElement?.textContent).toContain(
       new Date(providerValueAsOf).toLocaleString(),
     );
     expect(screen.getByText("Market value retrieval:").parentElement?.textContent).toContain(
@@ -319,9 +408,6 @@ describe("Power Rankings ready state", () => {
     expect(screen.getByRole("link", { name: "Stats Guy Fantasy" }).getAttribute("href")).toBe(
       "https://statsguyfantasy.com",
     );
-    expect(
-      screen.getByText(/Redraft values may be frozen during the offseason/),
-    ).toBeTruthy();
   });
 
   it("shows an unknown provider value date instead of treating retrieval time as value freshness", () => {
@@ -336,7 +422,7 @@ describe("Power Rankings ready state", () => {
 
     render(<LeaguePowerRankingsTab overview={makeOverview()} />);
 
-    const marketValuesLabel = screen.getByText("Market values:");
+    const marketValuesLabel = screen.getByText("Stats Guy Values");
     expect(marketValuesLabel.parentElement?.textContent).toContain("Unknown");
     expect(marketValuesLabel.parentElement?.textContent).not.toContain(
       new Date(requestTimestamp).toLocaleString(),
@@ -351,18 +437,12 @@ describe("Power Rankings ready state", () => {
     })[0]!;
     expect(toggle.getAttribute("aria-expanded")).toBe("false");
     expect(toggle.getAttribute("aria-controls")).toBe("team-details-team-alpha");
-    expect((toggle as HTMLButtonElement).tabIndex).toBeGreaterThanOrEqual(0);
-
-    toggle.focus();
-    fireEvent.keyDown(toggle, { key: "Enter", code: "Enter", charCode: 13 });
-    fireEvent.keyUp(toggle, { key: "Enter", code: "Enter", charCode: 13 });
-    // jsdom does not synthesize the browser's native keyboard click; the
-    // click below represents that activation while retaining the keyboard
-    // focus/semantics assertions above.
-    fireEvent.click(toggle);
+    const row = screen.getByTestId("row-team-team-alpha");
+    expect((row as HTMLTableRowElement).tabIndex).toBeGreaterThanOrEqual(0);
+    fireEvent.keyDown(row, { key: "Enter", code: "Enter" });
 
     expect(toggle.getAttribute("aria-expanded")).toBe("true");
-    expect(screen.getByText("Power Score Factors")).toBeTruthy();
+    expect(screen.getAllByText("Weighted Contributions (Out of 100)").length).toBeGreaterThanOrEqual(1);
   });
 
   it("shows raw values beside normalized component scores and uses API weights", () => {
@@ -389,16 +469,44 @@ describe("Power Rankings ready state", () => {
       })[0]!,
     );
 
-    const details = screen.getByText("Power Score Factors").parentElement;
-    expect(details?.textContent).toContain("Starting Roster Market Value");
+    const details = screen.getAllByText("Weighted Contributions (Out of 100)").at(-1)?.parentElement?.parentElement;
+    expect(details?.textContent).toContain("Starting Roster MV");
     expect(details?.textContent).toContain("100");
     expect(details?.textContent).toContain("80.0");
-    expect(details?.textContent).toContain("(41%)");
-    expect(screen.getAllByText("Record", { exact: true }).some((node) => node.parentElement?.textContent?.includes("(7%)"))).toBe(true);
-    expect(screen.getAllByText("Points For", { exact: true }).some((node) => node.parentElement?.textContent?.includes("(18%)"))).toBe(true);
-    expect(screen.getAllByText("Strength of Schedule", { exact: true }).some((node) => node.parentElement?.textContent?.includes("(16%)"))).toBe(true);
-    expect(screen.getAllByText("Points Against", { exact: true }).some((node) => node.parentElement?.textContent?.includes("(11%)"))).toBe(true);
-    expect(screen.getAllByText("Bench Market Value", { exact: true }).some((node) => node.parentElement?.textContent?.includes("(7%)"))).toBe(true);
+    expect(details?.textContent).toContain("× 41% weight");
+    expect(screen.getAllByText("Record", { exact: true }).some((node) => node.parentElement?.parentElement?.textContent?.includes("× 7% weight"))).toBe(true);
+    expect(screen.getAllByText("Points For", { exact: true }).some((node) => node.parentElement?.parentElement?.textContent?.includes("× 18% weight"))).toBe(true);
+    expect(screen.getAllByText("Strength of Schedule", { exact: true }).some((node) => node.parentElement?.parentElement?.textContent?.includes("× 16% weight"))).toBe(true);
+    expect(screen.getAllByText("Points Against", { exact: true }).some((node) => node.parentElement?.parentElement?.textContent?.includes("× 11% weight"))).toBe(true);
+    expect(screen.getAllByText("Bench Market Value", { exact: true }).some((node) => node.parentElement?.parentElement?.textContent?.includes("× 7% weight"))).toBe(true);
+  });
+
+  it("does not award weighted points when a raw component value is null", () => {
+    const response = makePowerRankingsResponse({
+      rankings: [
+        makePowerRankingTeam({
+          components: {
+            startingRosterValue: makePowerRankingComponent({
+              raw: null,
+              normalized: 80,
+            }),
+          },
+        }),
+      ],
+    });
+    mocks.getPowerRankings.mockReturnValue(powerQuery(response));
+
+    render(<LeaguePowerRankingsTab overview={makeOverview()} />);
+    fireEvent.click(
+      within(screen.getByRole("table")).getByRole("button", {
+        name: "Toggle details",
+      }),
+    );
+
+    const details = screen.getAllByText("Starting Roster MV", { exact: true })[0]?.parentElement?.parentElement;
+    expect(details?.textContent).toContain("Normalized: —");
+    expect(details?.textContent).toContain("Data unavailable");
+    expect(details?.textContent).not.toContain("28.0 pts");
   });
 
   it("displays the server power score without recalculating a weighted score", () => {
@@ -417,6 +525,7 @@ describe("Power Rankings ready state", () => {
     render(<LeaguePowerRankingsTab overview={makeOverview()} />);
 
     expect(screen.getAllByText("91.7")).toHaveLength(2);
+    expect(screen.getByText(/91\.7 Power Score/)).toBeTruthy();
     expect(screen.queryByText("72.3")).toBeNull();
   });
 
@@ -450,13 +559,14 @@ describe("Power Rankings ready state", () => {
 
     render(<LeaguePowerRankingsTab overview={makeOverview()} />);
 
-    const explanation = screen.getByText("Why You're Ranked Here").parentElement;
+    const explanation = screen.getByText("Why You're Ranked Here").closest("div.rounded-xl");
     expect(explanation?.textContent).toContain("Bench Market Value");
     expect(explanation?.textContent).toContain("95.0");
-    expect(explanation?.textContent).toContain("Starting Roster Market Value");
+    expect(explanation?.textContent).toContain("Starting Roster MV");
     expect(explanation?.textContent).toContain("40.0");
     expect(explanation?.textContent).not.toContain("900");
-    expect(explanation?.textContent).not.toContain("50.0");
+    expect(explanation?.textContent).not.toContain("Normalized: 50.0");
+    expect(explanation?.textContent).toContain("4.8 pts");
   });
 });
 
@@ -730,8 +840,8 @@ describe("Power Rankings readiness and freshness", () => {
     expect(screen.getByText(/STALE DATA/)).toBeTruthy();
     expect(screen.getByText(/Latest market value refresh failed: Stats Guy refresh failed/)).toBeTruthy();
     expect(screen.getAllByText("Alpha Aces").length).toBeGreaterThanOrEqual(2);
-    expect(screen.getByText("League data:").parentElement?.textContent).toMatch(/2025/);
-    expect(screen.getByText("Market values:").parentElement?.textContent).toMatch(/2024/);
+    expect(screen.getByText("Calculation Input").parentElement?.textContent).toMatch(/2025/);
+    expect(screen.getByText("Stats Guy Values").parentElement?.textContent).toMatch(/2024/);
     expect(screen.getByText(/Latest league sync failed: Sleeper refresh failed/)).toBeTruthy();
     expect(screen.getByText(/Stats Guy refresh failed/)).toBeTruthy();
   });
@@ -791,9 +901,8 @@ describe("Power Rankings readiness and freshness", () => {
     render(<LeaguePowerRankingsTab overview={overview} />);
 
     expect(screen.getByText(/STALE DATA/)).toBeTruthy();
-    expect(screen.getByText("League sync:").parentElement?.textContent).toContain("(Stale)");
-    expect(screen.getByText("League data:").parentElement?.textContent).not.toContain("(Stale)");
-    expect(screen.getByText("Market values:").parentElement?.textContent).not.toContain("(Stale)");
+    expect(screen.getByText("League Sync").parentElement?.textContent).toContain("(Stale)");
+    expect(screen.getByText("Stats Guy Values").parentElement?.textContent).not.toContain("(Stale)");
   });
 
   it("distinguishes stale market values while league data remains current", () => {
@@ -810,8 +919,8 @@ describe("Power Rankings readiness and freshness", () => {
     render(<LeaguePowerRankingsTab overview={makeOverview()} />);
 
     expect(screen.getByText(/STALE DATA/)).toBeTruthy();
-    expect(screen.getByText("League data:").parentElement?.textContent).not.toContain("(Stale)");
-    expect(screen.getByText("Market values:").parentElement?.textContent).toContain("(Stale)");
+    expect(screen.getByText("League Sync").parentElement?.textContent).not.toContain("(Stale)");
+    expect(screen.getByText("Stats Guy Values").parentElement?.textContent).toContain("(Stale)");
   });
 
   it("does not poll rankings and keeps the request account-scoped", () => {
@@ -954,11 +1063,11 @@ describe("Power Rankings refresh behavior", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "Refresh Market Values" }));
     await waitFor(() => expect(mocks.syncMarketValues).toHaveBeenCalledTimes(1));
-    expect(screen.getByText("Market values:").parentElement?.textContent).not.toContain("2026");
+    expect(screen.getByText("Stats Guy Values").parentElement?.textContent).not.toContain("2026");
 
     mocks.getPowerRankings.mockReturnValue(powerQuery(updated));
     view.rerender(<LeaguePowerRankingsTab overview={makeOverview()} />);
-    expect(screen.getByText("Market values:").parentElement?.textContent).toContain("2026");
+    expect(screen.getByText("Stats Guy Values").parentElement?.textContent).toContain("2026");
   });
 
   it("disables refresh during the provider cooldown after HTTP 429", async () => {
@@ -1075,6 +1184,29 @@ describe("Power Rankings refresh behavior", () => {
 });
 
 describe("Power Rankings loading, errors, mobile, and navigation", () => {
+  it("shows an explicit no-league state before querying rankings", () => {
+    render(<LeaguePowerRankingsTab overview={makeOverview("")} />);
+
+    expect(screen.getByText("League Not Found")).toBeTruthy();
+    expect(screen.getByText("No league identifier was provided.")).toBeTruthy();
+    expect(mocks.getPowerRankings).toHaveBeenCalledTimes(1);
+    expect(mocks.getPowerRankings.mock.calls[0]?.[1]?.query?.enabled).toBe(false);
+  });
+
+  it("shows explicit empty and unavailable calculation states", () => {
+    mocks.getPowerRankings.mockReturnValue(powerQuery(undefined));
+    const view = render(<LeaguePowerRankingsTab overview={makeOverview()} />);
+    expect(screen.getByText("Calculation Unavailable")).toBeTruthy();
+    expect(screen.getByText(/calculation is not yet available/i)).toBeTruthy();
+
+    mocks.getPowerRankings.mockReturnValue(
+      powerQuery(makePowerRankingsResponse({ rankings: [] })),
+    );
+    view.rerender(<LeaguePowerRankingsTab overview={makeOverview()} />);
+    expect(screen.getByText("No Rankings Generated")).toBeTruthy();
+    expect(screen.getByText(/no teams were ranked/i)).toBeTruthy();
+  });
+
   it("does not flash rankings while loading and exposes a retry action on errors", () => {
     mocks.getPowerRankings.mockReturnValue(
       powerQuery(undefined, { isLoading: true }),
@@ -1114,12 +1246,29 @@ describe("Power Rankings loading, errors, mobile, and navigation", () => {
 
     render(<LeaguePowerRankingsTab overview={makeOverview()} />);
 
-    expect(teamRows()[0]?.textContent).toContain("#1");
+    expect(teamRows()[0]?.querySelectorAll("td")[1]?.textContent?.trim()).toBe("1");
     expect(teamRows()[0]?.textContent).toContain("72.3");
     expect(screen.getByRole("alert").textContent).toMatch(/cached calculation data/i);
     expect(screen.getByRole("alert").textContent).toMatch(/Retry/);
     fireEvent.click(screen.getByRole("button", { name: "Retry" }));
     expect(refetch).toHaveBeenCalledTimes(1);
+  });
+
+  it("keeps the selected-team analysis explicitly partial without exposing rank or score", () => {
+    const response = makeReadinessResponse("PARTIAL");
+    response.rankings = response.rankings.map((team, index) => ({
+      ...team,
+      rank: index + 1,
+      powerScore: 72.3 - index,
+    }));
+    mocks.getPowerRankings.mockReturnValue(powerQuery(response));
+
+    render(<LeaguePowerRankingsTab overview={makeOverview()} />);
+
+    expect(screen.getByText("Why You're Ranked Here")).toBeTruthy();
+    expect(screen.getByText("Power Score Unavailable")).toBeTruthy();
+    expect(screen.queryByText("#1")).toBeNull();
+    expect(screen.queryByText("72.3")).toBeNull();
   });
 
   it("guards private data until auth loads and changes account-scoped query keys", () => {
@@ -1163,10 +1312,10 @@ describe("Power Rankings loading, errors, mobile, and navigation", () => {
     });
     try {
       render(<LeaguePowerRankingsTab overview={makeOverview()} />);
-      expect(screen.getByText("Power Rankings")).toBeTruthy();
+      expect(screen.getByText(/Power Rankings/)).toBeTruthy();
       expect(screen.getAllByText("Alpha Aces").length).toBeGreaterThanOrEqual(2);
-      expect(screen.getAllByText("72.3").length).toBeGreaterThanOrEqual(2);
-      expect(screen.getAllByText("Your Team").length).toBeGreaterThanOrEqual(2);
+      expect(screen.getAllByText("72.3").length).toBeGreaterThanOrEqual(1);
+      expect(screen.getAllByText("Your Team Analysis").length).toBeGreaterThanOrEqual(1);
     } finally {
       Object.defineProperty(window, "innerWidth", {
         configurable: true,

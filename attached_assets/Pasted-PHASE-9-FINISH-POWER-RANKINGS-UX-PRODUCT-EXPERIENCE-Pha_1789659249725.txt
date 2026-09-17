@@ -1,0 +1,326 @@
+PHASE 9 — FINISH POWER RANKINGS UX / PRODUCT EXPERIENCE
+
+Phase 8 is complete and validated. Do NOT reopen or redesign the Power Rankings calculation engine, market-value provider integration, identity system, league sync, matchup finalization, SOS methodology, weights, or database schema.
+
+This phase is UI/product only.
+
+OBJECTIVE
+
+Turn the existing Power Rankings page into the polished flagship DraftIQu league analytics experience.
+
+The underlying endpoint and calculation system are already validated against the real 14-team Iron Throne league.
+
+Preserve the existing API contract and calculation behavior.
+
+LOCKED POWER RANKINGS METHODOLOGY
+
+Calculation version remains 1.0.
+
+Weights:
+- Starting Roster Market Value: 35%
+- Record: 20%
+- Points For: 15%
+- Strength of Schedule: 15%
+- Points Against: 10%
+- Bench Market Value: 5%
+
+Market value:
+- Stats Guy Fantasy is the current external provider.
+- Preserve visible Stats Guy attribution/link.
+- Missing selected-format Stats Guy values are interpreted as $0/non-factor by the calculation layer.
+- K/DEF are excluded from market valuation but remain part of legal lineup optimization.
+- Do not fabricate provider values.
+
+SOS:
+- DraftIQu-owned deterministic fantasy-week finalization.
+- Normal cutoff: Tuesday 2:00 AM America/Chicago.
+- Effective completion is derived at calculation/read time.
+- Only valid, unambiguous two-team matchup groups qualify.
+- Malformed completed games invalidate affected SOS samples.
+- SOS is the arithmetic mean of opponents' persisted season Points For.
+- Repeat opponents count once per completed game.
+
+DO NOT CHANGE ANY OF THE ABOVE.
+
+CURRENT REAL-WORLD VALIDATION
+
+Real Iron Throne league:
+- 14 teams
+- 2026
+- 1QB
+- Full PPR
+- TE premium 0
+- Sleeper source
+- Stats Guy format: non_sf_redraft
+
+Current data has all 14 teams market-value ready and all 14 teams have qualifying Week 1 SOS.
+
+Phase 8 independently verified:
+- matchup eligibility
+- participant identity
+- game counts
+- opponent season PF
+- SOS arithmetic
+- repeated-opponent handling
+- all six normalized components
+- PA inversion
+- final Power Scores
+- ranks
+- zero mismatches
+
+Do not change these systems during this phase.
+
+UX GOALS
+
+The Power Rankings page should feel like a polished fantasy analytics terminal: clean, data-first, modern, information-dense without being cluttered.
+
+Use the existing DraftIQu black/yellow branding and shared brand components.
+
+Do NOT copy FantasyCalc, Flock Fantasy, or any other site. We previously used those only as high-level design references.
+
+POWER RANKINGS PAGE STRUCTURE
+
+1. HEADER
+
+Show:
+- League name
+- Season
+- Current user's selected team
+- Last successful sync / freshness state
+- Calculation version 1.0
+- Stats Guy attribution where appropriate
+
+Keep the header compact.
+
+2. POWER RANKINGS TABLE
+
+Make this the dominant element.
+
+Columns:
+- Rank
+- Team
+- Record
+- Starting Roster Market Value
+- Points For
+- SOS
+- Points Against
+- Bench Market Value
+- Power Score
+
+Use appropriate formatting:
+- currency values
+- decimal values
+- records
+- Power Score to 1–2 decimal places
+
+Rank 1 should be visually distinguishable without making the page look like a gaming leaderboard.
+
+Do not use giant cards for every team.
+
+3. TEAM ROW EXPANSION
+
+Clicking a team row should expand a detailed breakdown.
+
+Show:
+- Power Score
+- all six component scores
+- each component's weight
+- the team's raw value for each component
+- normalized contribution where appropriate
+- starting lineup market value
+- bench market value
+- SOS
+- completed qualifying games used for SOS
+- opponents contributing to SOS
+
+For SOS, make it clear that the opponent's SEASON POINTS FOR are being used.
+
+Do not imply SOS is based on individual matchup scores.
+
+The expanded section should remain readable on desktop and usable on smaller screens.
+
+4. "WHY YOU'RE RANKED HERE"
+
+For the currently selected user's team, provide a deterministic explanation generated entirely from the existing calculation response.
+
+Example structure:
+
+WHY YOU'RE RANKED HERE
+
+Power Score: XX.XX
+
+Market Value
+- Starting roster: $X
+- Bench: $X
+
+Record
+- X-X-X
+- Win percentage: X%
+
+Production
+- Points For: X
+- Points Against: X
+
+Schedule
+- SOS: X
+- X completed games used
+- Opponents: Team A, Team B
+
+Then explain the contribution of each component using the existing normalized component values and weights.
+
+This must be deterministic/template-based.
+
+NO AI-generated explanation.
+NO LLM API.
+NO random language generation.
+
+If required fields are unavailable, clearly display the relevant unavailable state rather than inventing a value.
+
+5. COMPONENT VISUALIZATION
+
+Add a compact visual breakdown for the selected team.
+
+Possible implementation:
+- horizontal contribution bars
+- compact component cards
+- weighted contribution bars
+
+Show the six components and their weights.
+
+Do not create a giant dashboard.
+
+The user should be able to immediately understand:
+"Why is this team ranked here?"
+
+6. METHODOLOGY
+
+Keep the existing Methodology panel, but polish its presentation.
+
+It should clearly explain:
+- what Power Score is
+- six components
+- weights
+- league-relative normalization
+- PA inversion
+- legal lineup optimization
+- bench valuation
+- SOS definition
+- DraftIQu Tuesday 2 AM finalization policy
+- Stats Guy market-value attribution
+
+Explicitly distinguish:
+- external player market values = Stats Guy
+- DraftIQu Power Score = DraftIQu calculation
+
+Do not describe market values as a DraftIQu proprietary valuation.
+
+7. DATA / READINESS STATES
+
+Preserve and improve existing readiness states.
+
+Handle:
+- READY
+- PARTIAL
+- NOT_READY
+- stale/failed sync
+
+The page should explain what is missing and why.
+
+Examples:
+- no market-value snapshot
+- incompatible league format
+- missing SOS
+- insufficient completed matchup data
+- stale sync
+
+Do not silently substitute or redistribute weights.
+
+8. EMPTY / LOADING / ERROR STATES
+
+Create polished states for:
+- loading
+- no league selected
+- no rankings available
+- calculation unavailable
+- sync failed
+- partial data
+
+Do not show fake placeholder teams or fake values.
+
+9. RESPONSIVE DESIGN
+
+Desktop is the primary target, but ensure:
+- table does not overflow unnecessarily
+- expanded rows remain readable
+- key ranking information remains accessible on smaller screens
+- methodology/details can collapse appropriately
+
+Do not redesign the entire DraftIQu navigation.
+
+10. SHAREABLE / EXPORTABLE
+
+Do NOT implement social image generation or PDF export in this phase.
+
+If the architecture already has an obvious place for future export, keep it clean, but do not build the feature.
+
+TECHNICAL CONSTRAINTS
+
+- Reuse existing Power Rankings API.
+- Reuse existing calculation response.
+- No database migration.
+- No new external provider.
+- No new market-value source.
+- No changes to Stats Guy integration.
+- No changes to Sleeper sync.
+- No changes to matchup finalization.
+- No changes to SOS formulas.
+- No changes to Power Ranking weights.
+- No changes to normalization.
+- No changes to lineup optimizer.
+- No new AI/LLM service.
+- Keep existing React + TypeScript + Tailwind + shadcn architecture.
+- Reuse existing shared DraftIQu brand components.
+- Preserve existing routes and navigation.
+- Do not refactor unrelated applications.
+
+IMPORTANT PRODUCT RULE
+
+Do not make the Power Rankings page look like a generic admin dashboard.
+
+It should feel like a consumer-facing fantasy analytics product.
+
+Prioritize:
+1. ranking table
+2. selected-team explanation
+3. component breakdown
+4. methodology/transparency
+5. freshness/readiness
+
+TESTING
+
+Run targeted Power Rankings UI tests and any directly affected component tests.
+
+Verify:
+- all 14 Iron Throne teams render
+- correct rank order
+- correct Power Score display
+- SOS displays correctly
+- selected team explanation uses actual response data
+- expanded team details use actual component values
+- missing/partial states render correctly
+- Stats Guy attribution remains visible
+- no fabricated values
+- no API/calculation regressions
+
+Do not run an unnecessarily broad repository-wide test suite unless a targeted failure requires it.
+
+At the end report:
+- files changed
+- UI changes
+- tests run/results
+- whether API behavior changed
+- whether calculation behavior changed
+- whether database changed
+- any remaining UX limitations
+
+STOP after Phase 9. Do not begin Phase 10.

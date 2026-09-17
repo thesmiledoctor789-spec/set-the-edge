@@ -16,3 +16,14 @@ failure records are not proof that the latest attempt failed.
 label current league state separately. Preserve usable cached calculations on
 refresh failure, show the failure explicitly, and compare attempt chronology
 before describing a failure as the latest outcome.
+
+Do not reconstruct SOS observation counts or opponent lists from record games
+or independently fetched overview matchups.
+
+**Why:** Record games can differ from qualifying SOS games, and raw overview
+completion evidence deliberately differs from DraftIQu's derived finalization.
+The user requires UI-only work to preserve the validated calculation contract.
+
+**How to apply:** Show unavailable evidence explicitly until that same
+calculation response supplies it. Displaying an SOS value does not authorize
+inventing the observation list behind it.
