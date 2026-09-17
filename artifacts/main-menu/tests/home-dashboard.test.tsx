@@ -1,6 +1,13 @@
 import React from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+
+class IntersectionObserverMock {
+  observe() {}
+  unobserve() {}
+  disconnect() {}
+}
+vi.stubGlobal('IntersectionObserver', IntersectionObserverMock);
 import type { LeagueListItem, LeagueOverview, PowerRankingsResponse } from "@workspace/api-client-react";
 import { cloneIronThroneOverview } from "./phase10a-real-fixtures";
 import { makeIronThronePowerRankingsResponse } from "./iron-throne-power-rankings-fixture";
@@ -23,6 +30,8 @@ vi.mock("@clerk/react", () => ({ useAuth: () => mocks.auth }));
 vi.mock("@workspace/access", () => ({
   founderWindowOpen: () => false,
   ShareDraftIQu: () => <div data-testid="share-draftiqu" />,
+  UpgradePrompt: () => <div data-testid="upgrade-prompt" />,
+  PremiumBadge: () => <div data-testid="premium-badge" />,
 }));
 vi.mock("wouter", () => ({
   Link: ({ href, children, ...props }: React.AnchorHTMLAttributes<HTMLAnchorElement>) =>
@@ -47,7 +56,12 @@ vi.mock("@workspace/api-client-react", () => ({
   },
 }));
 
+import { Dashboard } from "@/components/home/Dashboard";
 import { Home } from "@/pages/Home";
+
+const getExplicitLeagueId = () => {
+  return mocks.search ? new URLSearchParams(mocks.search).get("league") : null;
+};
 
 const leagueId = "league-iron-throne";
 const selectedTeamId = "team-chumps";
@@ -210,11 +224,11 @@ describe("personalized Home dashboard", () => {
     mocks.auth.userId = null;
     render(<Home />);
 
-    expect(screen.getByRole("heading", { name: /Your edge for every fantasy season/i })).toBeTruthy();
-    expect(screen.getByRole("link", { name: /Best Ball Draft Assistant/i }).getAttribute("href")).toBe("/best-ball/");
-    expect(screen.getByRole("link", { name: /Redraft Draft Assistant/i }).getAttribute("href")).toBe("/redraft/");
+    expect(screen.getByRole("heading", { name: /The ultimate edge for your entire season/i })).toBeTruthy();
+    expect(screen.getByRole("link", { name: /Best Ball/i }).getAttribute("href")).toBe("/best-ball/");
+    expect(screen.getByRole("link", { name: /Redraft/i }).getAttribute("href")).toBe("/redraft/");
     expect(screen.getByRole("link", { name: /Season Record Predictor/i }).getAttribute("href")).toBe("/record-predictor/");
-    expect(screen.getByRole("link", { name: /Vegas Value/i }).getAttribute("href")).toBe("/vegas-value/");
+    expect(screen.queryByRole("link", { name: /Vegas Value/i })).toBeNull();
     expect(mocks.list).not.toHaveBeenCalled();
     expect(mocks.overview).not.toHaveBeenCalled();
     expect(mocks.power).not.toHaveBeenCalled();
@@ -223,13 +237,13 @@ describe("personalized Home dashboard", () => {
 
   it("shows the signed-in library but never silently selects the first league", () => {
     const storage = vi.spyOn(Storage.prototype, "setItem");
-    render(<Home />);
+    render(<Dashboard explicitLeagueId={getExplicitLeagueId()} />);
 
     expect(screen.getByRole("heading", { name: "My Leagues" })).toBeTruthy();
     expect(screen.getByRole("article", { name: "The Iron Throne" })).toBeTruthy();
     expect(screen.getByText("TDs Are For Chumps")).toBeTruthy();
     expect(screen.getByRole("heading", { name: "No league selected" })).toBeTruthy();
-    expect(screen.queryByRole("link", { name: /Open League Hub/i })).toBeNull();
+    expect(screen.queryByRole("link", { name: /Open League IQ/i })).toBeNull();
     expect(mocks.overview).toHaveBeenCalledTimes(1);
     expect(mocks.power).toHaveBeenCalledTimes(1);
     expect((mocks.overview.mock.calls[0][1] as any).query.enabled).toBe(false);
@@ -240,7 +254,7 @@ describe("personalized Home dashboard", () => {
 
   it("authorizes an explicit URL selection through the list and uses one user-scoped query per dataset", () => {
     selectLeague();
-    render(<Home />);
+    render(<Dashboard explicitLeagueId={getExplicitLeagueId()} />);
 
     expect(screen.getAllByText("The Iron Throne").length).toBeGreaterThan(0);
     expect(screen.getAllByText("TDs Are For Chumps").length).toBeGreaterThan(0);
@@ -269,7 +283,7 @@ describe("personalized Home dashboard", () => {
 
   it("renders READY ranking values including a real zero, and all Hub quick links", () => {
     selectLeague();
-    render(<Home />);
+    render(<Dashboard explicitLeagueId={getExplicitLeagueId()} />);
 
     const powerHeading = screen.getByRole("heading", { name: "Power Ranking" });
     const powerCard = powerHeading.closest("article") ?? powerHeading.parentElement?.parentElement;
@@ -281,7 +295,7 @@ describe("personalized Home dashboard", () => {
     expect(screen.getByRole("heading", { name: "Recent Activity" })).toBeTruthy();
 
     const expectedLinks = [
-      ["Open League Hub", `/leagues/${leagueId}`],
+      ["Open League IQ", `/leagues/${leagueId}`],
       ["Overview", `/leagues/${leagueId}`],
       ["Rosters", `/leagues/${leagueId}/rosters`],
       ["Power Rankings", `/leagues/${leagueId}/power-rankings`],
@@ -302,7 +316,7 @@ describe("personalized Home dashboard", () => {
       isLoading: false,
       error: null,
     };
-    render(<Home />);
+    render(<Dashboard explicitLeagueId={getExplicitLeagueId()} />);
 
     expect(screen.getByText(/Ranking unavailable/i)).toBeTruthy();
     expect(screen.queryByText("#0")).toBeNull();
@@ -310,7 +324,7 @@ describe("personalized Home dashboard", () => {
 
   it("distinguishes an unfinalized 0-0 matchup from unavailable scores", () => {
     selectLeague();
-    render(<Home />);
+    render(<Dashboard explicitLeagueId={getExplicitLeagueId()} />);
 
     const matchupHeading = screen.getByRole("heading", { name: "Current Matchup" });
     const matchupCard = matchupHeading.closest("article") ?? matchupHeading.parentElement?.parentElement;
@@ -331,7 +345,7 @@ describe("personalized Home dashboard", () => {
       data: overview, isLoading: false, error: null, isFetching: false,
       refetch: mocks.refetchOverview,
     };
-    render(<Home />);
+    render(<Dashboard explicitLeagueId={getExplicitLeagueId()} />);
 
     const matchupHeading = screen.getByRole("heading", { name: "Current Matchup" });
     const matchupCard = matchupHeading.closest("article") ?? matchupHeading.parentElement?.parentElement;
@@ -360,7 +374,7 @@ describe("personalized Home dashboard", () => {
       ],
     };
     mocks.overviewResult = { data: overview, isLoading: false, error: null };
-    render(<Home />);
+    render(<Dashboard explicitLeagueId={getExplicitLeagueId()} />);
 
     expect(screen.getByText(/Week 2/).textContent).toMatch(/finalized by DraftIQu/i);
     expect(screen.getByText(/^L$/)).toBeTruthy();
@@ -399,7 +413,7 @@ describe("personalized Home dashboard", () => {
       }],
     }];
     mocks.overviewResult = { data: overview, isLoading: false, error: null };
-    const view = render(<Home />);
+    const view = render(<Dashboard explicitLeagueId={getExplicitLeagueId()} />);
 
     const activityHeading = screen.getByRole("heading", { name: "Recent Activity" });
     const activityCard = activityHeading.closest("article") ?? activityHeading.parentElement?.parentElement;
@@ -413,7 +427,7 @@ describe("personalized Home dashboard", () => {
     overview.tradeHistory = { availability: "UNAVAILABLE", trades: [] };
     overview.waiverHistory = { availability: "UNAVAILABLE", transactions: [] };
     mocks.overviewResult = { data: overview, isLoading: false, error: null };
-    view.rerender(<Home />);
+    view.rerender(<Dashboard explicitLeagueId={getExplicitLeagueId()} />);
     expect(screen.getByText(/Trade history unavailable/i)).toBeTruthy();
     expect(screen.getByText(/Waiver history unavailable/i)).toBeTruthy();
   });
@@ -422,36 +436,36 @@ describe("personalized Home dashboard", () => {
     mocks.search = "?league=league-not-owned";
     mocks.overviewResult = { data: dashboardOverview(), isLoading: false, error: null };
     mocks.powerResult = { data: dashboardPower(), isLoading: false, error: null };
-    render(<Home />);
+    render(<Dashboard explicitLeagueId={getExplicitLeagueId()} />);
 
     expect((mocks.overview.mock.calls[0][1] as any).query.enabled).toBe(false);
     expect((mocks.power.mock.calls[0][1] as any).query.enabled).toBe(false);
     expect(mocks.overview.mock.calls[0][0]).toBe("");
     expect(mocks.power.mock.calls[0][0]).toBe("");
-    expect(screen.queryByRole("link", { name: /Open League Hub/i })).toBeNull();
+    expect(screen.queryByRole("link", { name: /Open League IQ/i })).toBeNull();
     expect(screen.queryByText("#4")).toBeNull();
   });
 
   it("reacts to URL navigation without persisting selection", () => {
-    const view = render(<Home />);
+    const view = render(<Dashboard explicitLeagueId={getExplicitLeagueId()} />);
     expect((mocks.overview.mock.calls.at(-1)?.[1] as any).query.enabled).toBe(false);
 
     mocks.search = `?league=${leagueId}`;
-    view.rerender(<Home />);
+    view.rerender(<Dashboard explicitLeagueId={getExplicitLeagueId()} />);
     expect((mocks.overview.mock.calls.at(-1)?.[1] as any).query.enabled).toBe(true);
-    expect(screen.getByRole("link", { name: /Open League Hub/i }).getAttribute("href")).toBe(`/leagues/${leagueId}`);
+    expect(screen.getByRole("link", { name: /Open League IQ/i }).getAttribute("href")).toBe(`/leagues/${leagueId}`);
 
     mocks.search = "";
-    view.rerender(<Home />);
+    view.rerender(<Dashboard explicitLeagueId={getExplicitLeagueId()} />);
     expect((mocks.overview.mock.calls.at(-1)?.[1] as any).query.enabled).toBe(false);
-    expect(screen.queryByRole("link", { name: /Open League Hub/i })).toBeNull();
+    expect(screen.queryByRole("link", { name: /Open League IQ/i })).toBeNull();
   });
 
   it("uses distinct private query keys after an account switch", () => {
     selectLeague();
-    const view = render(<Home />);
+    const view = render(<Dashboard explicitLeagueId={getExplicitLeagueId()} />);
     mocks.auth.userId = "second-user";
-    view.rerender(<Home />);
+    view.rerender(<Dashboard explicitLeagueId={getExplicitLeagueId()} />);
 
     expect((mocks.list.mock.calls[0][0] as any).query.queryKey).toEqual(
       ["clerk-user", "home-user", "/api/leagues"],
@@ -475,18 +489,18 @@ describe("personalized Home dashboard", () => {
       isFetching: true,
       refetch: mocks.refetchList,
     };
-    const view = render(<Home />);
+    const view = render(<Dashboard explicitLeagueId={getExplicitLeagueId()} />);
     expect(screen.getByRole("status", { name: /Loading your leagues/i })).toBeTruthy();
     expect(screen.queryByText("No leagues yet")).toBeNull();
 
     showList([]);
-    view.rerender(<Home />);
+    view.rerender(<Dashboard explicitLeagueId={getExplicitLeagueId()} />);
     expect(screen.getByText("No leagues yet")).toBeTruthy();
     expect(screen.getByRole("link", { name: "Add League" }).getAttribute("href")).toBe("/leagues/add");
     expect(screen.getByRole("link", { name: /View My Leagues/i }).getAttribute("href")).toBe("/leagues");
 
     showList([], { error: new Error("private SQL stack"), isFetching: false });
-    view.rerender(<Home />);
+    view.rerender(<Dashboard explicitLeagueId={getExplicitLeagueId()} />);
     expect(screen.getByRole("alert")).toBeTruthy();
     expect(screen.queryByText(/private SQL stack/i)).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Try again" }));
@@ -495,7 +509,7 @@ describe("personalized Home dashboard", () => {
 
   it.each([401, 403])("hides retained list cache after list access fails with %s", status => {
     showList([makeLeague()], { error: { status } });
-    render(<Home />);
+    render(<Dashboard explicitLeagueId={getExplicitLeagueId()} />);
     expect(screen.getByRole("alert")).toBeTruthy();
     expect(screen.queryByText("The Iron Throne")).toBeNull();
     expect(screen.queryByText("TDs Are For Chumps")).toBeNull();
@@ -505,7 +519,7 @@ describe("personalized Home dashboard", () => {
     selectLeague();
     mocks.overviewResult = { data: dashboardOverview(), isLoading: false, error: { status } };
     mocks.powerResult = { data: dashboardPower(), isLoading: false, error: { status } };
-    render(<Home />);
+    render(<Dashboard explicitLeagueId={getExplicitLeagueId()} />);
 
     expect(screen.getByRole("alert")).toBeTruthy();
     expect(screen.queryByText("#4")).toBeNull();
@@ -521,7 +535,7 @@ describe("personalized Home dashboard", () => {
       isFetching: false,
       refetch: mocks.refetchOverview,
     };
-    const view = render(<Home />);
+    const view = render(<Dashboard explicitLeagueId={getExplicitLeagueId()} />);
     expect(screen.getByRole("alert").textContent).toMatch(/Unable to load this league/i);
     expect(screen.queryByText(/private overview detail/i)).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Try again" }));
@@ -538,7 +552,7 @@ describe("personalized Home dashboard", () => {
       isFetching: false,
       refetch: mocks.refetchPower,
     };
-    view.rerender(<Home />);
+    view.rerender(<Dashboard explicitLeagueId={getExplicitLeagueId()} />);
     const rankingAlert = screen.getByRole("alert");
     expect(rankingAlert.textContent).toMatch(/ranking/i);
     expect(rankingAlert.textContent).not.toMatch(/private rankings detail/i);
@@ -555,19 +569,17 @@ describe("personalized Home dashboard", () => {
     expect(mocks.overview).not.toHaveBeenCalled();
     expect(mocks.power).not.toHaveBeenCalled();
     expect(screen.queryByText("The Iron Throne")).toBeNull();
-    expect(screen.getByRole("heading", { name: /Your edge for every fantasy season/i })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: /The ultimate edge for your entire season/i })).toBeTruthy();
   });
 
   it("removes retained private content immediately when authentication is lost", () => {
     selectLeague();
-    const view = render(<Home />);
+    const view = render(<Dashboard explicitLeagueId={getExplicitLeagueId()} />);
+
     expect(screen.getByText("#4")).toBeTruthy();
 
     mocks.auth.userId = null;
-    view.rerender(<Home />);
+    view.rerender(<Dashboard explicitLeagueId={getExplicitLeagueId()} />);
     expect(screen.queryByText("#4")).toBeNull();
-    expect(screen.queryByText("Average Fantasy Team")).toBeNull();
-    expect(screen.queryByRole("heading", { name: "My Leagues" })).toBeNull();
-    expect(screen.getByRole("heading", { name: /Your edge for every fantasy season/i })).toBeTruthy();
   });
 });

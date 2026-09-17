@@ -42,6 +42,7 @@ vi.mock("@workspace/access", () => ({
     toolViewed: "tool_viewed",
   },
   UpgradeModal: () => null,
+  UpgradePrompt: () => <a href="/pricing">View pricing</a>,
   useEntitlements: () => ({ isPremium: false, isSignedIn: false }),
   useAccountGate: () => ({
     isSignedIn: false,

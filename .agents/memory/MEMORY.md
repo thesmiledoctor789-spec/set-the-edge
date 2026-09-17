@@ -36,4 +36,6 @@
 - [Stats Guy provider semantics](statsguy-provider-semantics.md) — raw format absence stays missing; valid-identity calculation absence is $0; snapshot and timestamp evidence stay unchanged.
 - [Fantasy-week finalization](fantasy-week-finalization.md) — DraftIQu cutoff policy supersedes provider-finality gating; elapsed cutoff does not refresh saved scores or standings.
 - [Sleeper identity bootstrap](sleeper-identity-bootstrap.md) — legacy names/source labels do not establish provider identity; population must not merge unmapped canonicals by name.
-- [Home league context](home-league-context.md) — explicit URL selection is approved; no remembered current league or automatic first-league default.
+- [Home league context](home-league-context.md) — root is a shared landing page; preserve reusable dashboard logic, with no automatic or remembered league selection.
+- [Shared nav state ownership](shared-nav-state-ownership.md) — disclosure visibility comes from component state; CSS hover/focus reveals leave collapsed links exposed.
+- [Dormant product visibility](dormant-product-visibility.md) — Vegas Value is retired from all UI; its shared data infrastructure and Record Predictor's Vegas Verdicts remain.

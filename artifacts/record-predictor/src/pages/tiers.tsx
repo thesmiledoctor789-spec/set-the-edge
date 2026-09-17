@@ -3,6 +3,23 @@ import { usePicks } from '@/hooks/use-picks';
 import { computeRecords, computeTiers, getTeam } from '@/lib/season';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { cn } from '@/lib/utils';
+import { UpgradePrompt, useEntitlements } from '@workspace/access';
+
+function PremiumAnalysisPrompt() {
+  const { isPremium, isFounder, isLoading } = useEntitlements();
+
+  if (isLoading || isPremium || isFounder) return null;
+
+  return (
+    <section
+      className="mx-auto mb-12 max-w-3xl"
+      aria-label="DraftIQu Premium"
+      data-testid="record-predictor-premium-entry"
+    >
+      <UpgradePrompt className="border-amber-400/20 bg-card/80 shadow-sm [&_h3]:text-sm [&_p]:text-xs [&_a]:mt-3 [&_a]:py-1.5" />
+    </section>
+  );
+}
 
 export function Tiers() {
   const { picks } = usePicks();
@@ -72,6 +89,7 @@ export function Tiers() {
               </div>
             ))}
           </div>
+          <PremiumAnalysisPrompt />
         </div>
       </ScrollArea>
     </div>

@@ -1,0 +1,29 @@
+import type { ReactElement } from "react";
+import { describe, expect, it } from "vitest";
+import { UpgradePrompt, type UpgradePromptProps } from "./UpgradePrompt";
+
+const contents = (props: UpgradePromptProps) =>
+  UpgradePrompt(props).props.children as ReactElement<{
+    children: string;
+    href?: string;
+  }>[];
+
+describe("Premium promotional presentation", () => {
+  it("supports neutral product copy while retaining the existing pricing destination", () => {
+    const [heading, description, link] = contents({
+      variant: "card",
+      title: "Get More From DraftIQu",
+      description: "Explore the current Premium options.",
+      ctaLabel: "Explore Premium",
+    });
+    expect(heading.props.children).toBe("Get More From DraftIQu");
+    expect(description.props.children).toBe("Explore the current Premium options.");
+    expect(link.props.children).toBe("Explore Premium");
+    expect(link.props.href).toBe("/pricing");
+  });
+
+  it("preserves the existing default and feature-lock copy", () => {
+    expect(contents({})[0].props.children).toBe("Upgrade to Premium");
+    expect(contents({ feature: "PDF Export" })[0].props.children).toBe("PDF Export requires Premium");
+  });
+});

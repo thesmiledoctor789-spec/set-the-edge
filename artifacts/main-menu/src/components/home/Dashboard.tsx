@@ -90,7 +90,7 @@ export function Dashboard({ explicitLeagueId }: { explicitLeagueId: string | nul
               {activeLeague.season} · {activeLeague.provider === "sleeper" ? "Sleeper" : "Local import"} · {activeLeague.teamCount} teams
             </p>
           </div>
-          <Button asChild size="sm"><Link href={`/leagues/${leagueId}`}>Open League Hub<ArrowRight aria-hidden="true" className="h-4 w-4" /></Link></Button>
+          <Button asChild size="sm"><Link href={`/leagues/${leagueId}`}>Open League IQ<ArrowRight aria-hidden="true" className="h-4 w-4" /></Link></Button>
         </header>
         {overview.error || rankingAccessDenied ? <LoadError
           retry={() => { void overview.refetch(); if (rankingAccessDenied) void rankings.refetch(); }}

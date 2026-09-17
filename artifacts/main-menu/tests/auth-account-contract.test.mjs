@@ -14,7 +14,6 @@ const billing = read("../api-server/src/routes/billing.ts");
 const bestBall = read("../draft-assistant/src/App.tsx");
 const predictor = read("../record-predictor/src/App.tsx");
 const redraft = read("../redraft/src/providers/AppProviders.tsx");
-const vegas = read("../vegas-value/src/main.tsx");
 
 test("shared auth URLs are global", () => {
   assert.match(constants, /account:\s*"\/account"/);
@@ -60,8 +59,6 @@ test("product Clerk transitions use document navigation globally and wouter loca
   assert.match(bestBall, /signInUrl="\/sign-in"/);
   assert.match(bestBall, /signUpUrl="\/sign-up"/);
   assert.doesNotMatch(bestBall, /signInUrl=\{`\$\{basePath\}\/sign-in/);
-  assert.match(vegas, /signInUrl="\/sign-in"/);
-  assert.match(vegas, /signUpUrl="\/sign-up"/);
 });
 
 test("billing defaults return to the global account", () => {

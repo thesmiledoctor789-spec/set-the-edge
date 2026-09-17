@@ -111,6 +111,8 @@ function rangeFor(
 // ── Formatting helpers ──────────────────────────────────────────────────────
 const fmt = (n: number) => n.toLocaleString();
 const pct = (r: number) => `${(r * 100).toFixed(1)}%`;
+const isRetiredProductValue = (value: string) =>
+  value.toLowerCase().replace(/[^a-z0-9]/g, "").startsWith("vegasvalue");
 function duration(seconds: number): string {
   const s = Math.max(0, Math.round(seconds));
   const m = Math.floor(s / 60);
@@ -162,6 +164,14 @@ export function AdminAnalytics() {
   const [funnelState, setFunnelState] = useState<Sect>({ loading: true, error: null });
   const [behavior, setBehavior] = useState<Behavior | null>(null);
   const [behaviorState, setBehaviorState] = useState<Sect>({ loading: true, error: null });
+  const visibleSources = useMemo(
+    () => sources?.filter((row) => !isRetiredProductValue(row.source)) ?? null,
+    [sources],
+  );
+  const visibleTools = useMemo(
+    () => tools?.filter((row) => !isRetiredProductValue(row.tool)) ?? null,
+    [tools],
+  );
 
   const api = useCallback(
     async (path: string) => {
@@ -340,8 +350,8 @@ export function AdminAnalytics() {
       </Section>
 
       {/* (b) Traffic Sources */}
-      <Section title="Traffic Sources" state={sourcesState} empty={!sources?.length}>
-        {sources && sources.length > 0 && (
+      <Section title="Traffic Sources" state={sourcesState} empty={!visibleSources?.length}>
+        {visibleSources && visibleSources.length > 0 && (
           <div className="overflow-x-auto rounded-2xl border border-border/60">
             <table className="w-full min-w-[640px] text-sm">
               <thead>
@@ -356,7 +366,7 @@ export function AdminAnalytics() {
                 </tr>
               </thead>
               <tbody>
-                {sources.map((s) => (
+                {visibleSources.map((s) => (
                   <tr key={s.source} className="border-b border-border/30 last:border-0">
                     <Td className="font-medium text-foreground">{s.source}</Td>
                     <Td right>{fmt(s.visitors)}</Td>
@@ -374,8 +384,8 @@ export function AdminAnalytics() {
       </Section>
 
       {/* (c) Tool Usage */}
-      <Section title="Tool Usage" state={toolsState} empty={!tools?.length}>
-        {tools && tools.length > 0 && (
+      <Section title="Tool Usage" state={toolsState} empty={!visibleTools?.length}>
+        {visibleTools && visibleTools.length > 0 && (
           <div className="overflow-x-auto rounded-2xl border border-border/60">
             <table className="w-full min-w-[560px] text-sm">
               <thead>
@@ -389,7 +399,7 @@ export function AdminAnalytics() {
                 </tr>
               </thead>
               <tbody>
-                {tools.map((t) => (
+                {visibleTools.map((t) => (
                   <tr key={t.tool} className="border-b border-border/30 last:border-0">
                     <Td className="font-medium text-foreground">{t.tool}</Td>
                     <Td right>{fmt(t.visitors)}</Td>
@@ -418,7 +428,7 @@ export function AdminAnalytics() {
             data-testid="analytics-funnel-source"
           >
             <option value="">All sources</option>
-            {(sources ?? []).map((s) => (
+            {(visibleSources ?? []).map((s) => (
               <option key={s.source} value={s.source}>
                 {s.source}
               </option>

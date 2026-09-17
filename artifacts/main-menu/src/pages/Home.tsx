@@ -1,217 +1,234 @@
 import { motion } from "framer-motion";
-import { Target, ClipboardList, LineChart, Trophy, ArrowRight } from "lucide-react";
-import { founderWindowOpen, ShareDraftIQu } from "@workspace/access";
-import { FounderModal } from "../components/FounderModal";
+import { Link } from "wouter";
 import { useAuth } from "@clerk/react";
-import { useSearch } from "wouter";
-import { Dashboard } from "../components/home/Dashboard";
+import { ArrowRight, Trophy, Target, ClipboardList, Zap, Shield, LineChart, Sparkles } from "lucide-react";
+import { UpgradePrompt, ShareDraftIQu, PremiumBadge } from "@workspace/access";
 
-type Tool = {
-  name: string;
-  description: string;
-  icon: any;
-  href?: string;
-  available: boolean;
-  premium?: boolean;
-  section: "live-season" | "pre-season";
-};
+function Hero() {
+  const { isLoaded, userId } = useAuth();
 
-const TOOLS: Tool[] = [
-  {
-    name: "Trade Tool",
-    description: "Evaluate trades with context from your league, roster, and the season ahead.",
-    icon: Target,
-    available: false,
-    section: "live-season",
-  },
-  {
-    name: "Waiver Wire Tool",
-    description: "Find the best adds and drops as roles, matchups, and opportunity change each week.",
-    icon: ClipboardList,
-    available: false,
-    section: "live-season",
-  },
-  {
-    name: "Season Record Predictor",
-    description: "Pick every 2026 NFL game week by week, build the standings live, play out the playoffs, and see how your season stacks up against Vegas win totals.",
-    icon: Trophy,
-    href: "/record-predictor/",
-    available: true,
-    section: "live-season",
-  },
-  {
-    name: "Vegas Value",
-    description: "Compare sportsbook lines, Vegas fantasy projections, and ADP to find market discrepancies and draft-day value.",
-    icon: LineChart,
-    href: "/vegas-value/",
-    available: true,
-    premium: true,
-    section: "live-season",
-  },
-  {
-    name: "Best Ball Draft Assistant",
-    description: "Live pick-by-pick advice powered by ~2M historical Underdog BBM teams. Get real advance-rate data after every pick.",
-    icon: Target,
-    href: "/best-ball/",
-    available: true,
-    section: "pre-season",
-  },
-  {
-    name: "Redraft Draft Assistant",
-    description: "Season-long redraft guidance with live pick recommendations tuned for head-to-head and points leagues.",
-    icon: ClipboardList,
-    href: "/redraft/",
-    available: true,
-    section: "pre-season",
-  },
-];
-
-function ToolCard({ tool }: { tool: Tool }) {
-  const Icon = tool.icon;
-
-  const inner = (
-    <div
-      className={
-        tool.available
-          ? "group relative h-full rounded-2xl border border-border/50 bg-secondary/20 p-6 transition-all hover:border-primary/50 hover:bg-secondary/40"
-          : "relative h-full rounded-2xl border border-border/30 bg-secondary/10 p-6 opacity-60"
-      }
+  return (
+    <motion.section
+      initial={{ opacity: 0, y: 12 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.35 }}
+      className="py-16 sm:py-24 text-center max-w-4xl mx-auto"
+      data-testid="section-hero"
     >
-      <div className="flex items-start justify-between gap-3">
-        <div
-          className={
-            tool.available
-              ? "flex h-11 w-11 items-center justify-center rounded-xl bg-primary/15 text-primary"
-              : "flex h-11 w-11 items-center justify-center rounded-xl bg-secondary text-muted-foreground"
-          }
-        >
-          <Icon className="h-5 w-5" />
-        </div>
-        {tool.available ? (
-          tool.premium ? (
-            <span className="inline-flex items-center rounded-full border border-primary/50 bg-primary/15 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-widest text-primary">
-              Premium
-            </span>
-          ) : (
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-border/60 bg-background/60 px-2.5 py-0.5 text-xs font-medium text-muted-foreground">
-              Free
-            </span>
-          )
+      <h1 className="font-display text-4xl font-extrabold tracking-tight text-foreground sm:text-6xl mb-6">
+        The ultimate edge for your <span className="text-primary">entire season</span>.
+      </h1>
+      <p className="mt-4 text-lg sm:text-xl text-muted-foreground mb-10 max-w-2xl mx-auto leading-relaxed">
+        Data-driven fantasy football analytics that don't stop after the draft.
+        Connect your league for power rankings, matchup breakdowns, roster analysis, and
+        transaction context all season long.
+      </p>
+
+      <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
+        {isLoaded && userId ? (
+          <>
+            <Link href="/leagues" className="inline-flex items-center justify-center h-12 px-8 rounded-full bg-primary text-primary-foreground font-bold text-base hover:bg-primary/90 transition-colors shadow-lg shadow-primary/20">
+              Open League IQ
+              <ArrowRight className="ml-2 h-5 w-5" />
+            </Link>
+          </>
         ) : (
-          <span data-testid={`status-${tool.name.toLowerCase().replaceAll(" ", "-")}`} className="inline-flex items-center rounded-full border border-primary/30 bg-primary/10 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-widest text-primary">
-            In Development
-          </span>
+          <>
+            <a href="/sign-up?redirect_url=/leagues" className="inline-flex items-center justify-center h-12 px-8 rounded-full bg-primary text-primary-foreground font-bold text-base hover:bg-primary/90 transition-colors shadow-lg shadow-primary/20">
+              Get Started for Free
+              <ArrowRight className="ml-2 h-5 w-5" />
+            </a>
+            <Link href="/leagues" className="inline-flex items-center justify-center h-12 px-8 rounded-full bg-secondary/50 text-foreground font-semibold text-base hover:bg-secondary transition-colors border border-border">
+              Explore League IQ
+            </Link>
+          </>
         )}
       </div>
-
-      <h3 className="mt-4 font-display text-lg font-bold text-foreground">{tool.name}</h3>
-      <p className="mt-1.5 text-sm leading-relaxed text-muted-foreground">{tool.description}</p>
-
-      {tool.available && (
-        <span className="mt-4 flex items-center gap-1 text-sm font-semibold text-primary">
-          Open tool
-          <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" />
-        </span>
-      )}
-    </div>
+    </motion.section>
   );
+}
 
-  if (tool.href) {
-    return (
-      <a
-        href={tool.href}
-        data-testid={`link-${tool.name.toLowerCase().replaceAll(" ", "-")}`}
-        className="block h-full"
-      >
-        {inner}
-      </a>
-    );
-  }
-  return <div className="h-full cursor-default">{inner}</div>;
+function LeagueIQSection() {
+  return (
+    <motion.section
+      initial={{ opacity: 0, y: 12 }}
+      whileInView={{ opacity: 1, y: 0 }}
+      viewport={{ once: true, margin: "-100px" }}
+      transition={{ duration: 0.4 }}
+      className="py-16 border-t border-border/50"
+      data-testid="section-league-iq"
+    >
+      <div className="mb-10 text-center">
+        <span className="inline-flex items-center rounded-full border border-primary/30 bg-primary/10 px-3 py-1 text-xs font-bold uppercase tracking-widest text-primary mb-4">
+          Flagship Product
+        </span>
+        <h2 className="font-display text-3xl sm:text-4xl font-bold text-foreground mb-4">
+          League IQ
+        </h2>
+        <p className="text-muted-foreground text-base max-w-2xl mx-auto">
+          Connect your leagues to unlock deep, context-aware analysis tailored to your exact format, scoring, and competitors.
+        </p>
+      </div>
+
+      <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3 max-w-5xl mx-auto">
+        {[
+          { name: "Power Rankings", desc: "See where your roster truly stands against the rest of the league.", icon: Trophy },
+          { name: "Matchups", desc: "Weekly matchup breakdowns with predictive analytics.", icon: Target },
+          { name: "Trades", desc: "Review your league's trade history with player values on both sides.", icon: ArrowRight },
+          { name: "Waivers", desc: "Follow waiver and free agent moves across the league week by week.", icon: Zap },
+          { name: "Rosters", desc: "Deep dive into every team's strengths and weaknesses.", icon: Shield },
+          { name: "League Overview", desc: "Activity feeds and top-level league insights in one place.", icon: LineChart }
+        ].map((feature, i) => (
+          <div key={i} className="rounded-2xl border border-border/50 bg-secondary/10 p-6 flex flex-col hover:border-primary/40 transition-colors">
+            <div className="h-10 w-10 rounded-lg bg-primary/15 flex items-center justify-center text-primary mb-4">
+              <feature.icon className="h-5 w-5" />
+            </div>
+            <h3 className="font-display font-bold text-lg mb-2">{feature.name}</h3>
+            <p className="text-sm text-muted-foreground leading-relaxed">{feature.desc}</p>
+          </div>
+        ))}
+      </div>
+
+      <div className="mt-12 text-center">
+        <Link href="/leagues" className="inline-flex items-center text-primary font-semibold hover:underline">
+          Explore League IQ <ArrowRight className="ml-1 h-4 w-4" />
+        </Link>
+      </div>
+    </motion.section>
+  );
+}
+
+function DraftToolsSection() {
+  return (
+    <motion.section
+      initial={{ opacity: 0, y: 12 }}
+      whileInView={{ opacity: 1, y: 0 }}
+      viewport={{ once: true, margin: "-100px" }}
+      transition={{ duration: 0.4 }}
+      className="py-16 border-t border-border/50"
+      data-testid="section-draft-tools"
+    >
+      <div className="mb-10 text-center">
+        <h2 className="font-display text-3xl font-bold text-foreground mb-4">Draft Tools</h2>
+        <p className="text-muted-foreground text-base max-w-2xl mx-auto">
+          Win the draft before the season even begins with our specialized drafting assistants.
+        </p>
+      </div>
+
+      <div className="grid gap-6 md:grid-cols-2 max-w-4xl mx-auto">
+        <a href="/redraft/" className="group relative rounded-2xl border border-border/50 bg-card p-8 transition-all hover:border-primary/50 hover:bg-secondary/20 shadow-sm hover:shadow-md block">
+          <div className="flex justify-between items-start mb-6">
+            <div className="h-12 w-12 rounded-xl bg-primary/10 flex items-center justify-center text-primary">
+              <ClipboardList className="h-6 w-6" />
+            </div>
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-border/60 bg-background px-2.5 py-0.5 text-xs font-medium text-muted-foreground">
+              Live Season
+            </span>
+          </div>
+          <h3 className="font-display text-2xl font-bold text-foreground mb-3">Redraft Assistant</h3>
+          <p className="text-muted-foreground mb-6 leading-relaxed">
+            Season-long redraft guidance with live pick recommendations tuned specifically for your league's head-to-head and points settings.
+          </p>
+          <span className="inline-flex items-center text-primary font-semibold group-hover:underline">
+            Open Tool <ArrowRight className="ml-1 h-4 w-4 transition-transform group-hover:translate-x-1" />
+          </span>
+        </a>
+
+        <a href="/best-ball/" className="group relative rounded-2xl border border-border/50 bg-card p-8 transition-all hover:border-primary/50 hover:bg-secondary/20 shadow-sm hover:shadow-md block">
+          <div className="flex justify-between items-start mb-6">
+            <div className="h-12 w-12 rounded-xl bg-primary/10 flex items-center justify-center text-primary">
+              <Target className="h-6 w-6" />
+            </div>
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-border/60 bg-background px-2.5 py-0.5 text-xs font-medium text-muted-foreground">
+              Pre-Season
+            </span>
+          </div>
+          <h3 className="font-display text-2xl font-bold text-foreground mb-3">Best Ball Assistant</h3>
+          <p className="text-muted-foreground mb-6 leading-relaxed">
+            Live pick-by-pick advice powered by ~2M historical Underdog BBM teams. Get real advance-rate data after every pick you make.
+          </p>
+          <span className="inline-flex items-center text-primary font-semibold group-hover:underline">
+            Open Tool <ArrowRight className="ml-1 h-4 w-4 transition-transform group-hover:translate-x-1" />
+          </span>
+        </a>
+      </div>
+    </motion.section>
+  );
+}
+
+function AnalysisSection() {
+  return (
+    <motion.section
+      initial={{ opacity: 0, y: 12 }}
+      whileInView={{ opacity: 1, y: 0 }}
+      viewport={{ once: true, margin: "-100px" }}
+      transition={{ duration: 0.4 }}
+      className="py-16 border-t border-border/50"
+      data-testid="section-analysis"
+    >
+      <div className="mb-10 text-center">
+        <h2 className="font-display text-3xl font-bold text-foreground mb-4">Analysis</h2>
+        <p className="text-muted-foreground text-base max-w-2xl mx-auto">
+          Explore predictive models and big-picture metrics to see how your strategies play out.
+        </p>
+      </div>
+
+      <div className="max-w-2xl mx-auto">
+        <a href="/record-predictor/" className="group flex flex-col sm:flex-row gap-6 items-center rounded-2xl border border-border/50 bg-secondary/10 p-6 sm:p-8 transition-all hover:border-primary/50 hover:bg-secondary/30">
+          <div className="h-16 w-16 shrink-0 rounded-2xl bg-primary/15 flex items-center justify-center text-primary">
+            <Trophy className="h-8 w-8" />
+          </div>
+          <div className="text-center sm:text-left flex-1">
+            <h3 className="font-display text-xl font-bold text-foreground mb-2">Season Record Predictor</h3>
+            <p className="text-muted-foreground text-sm leading-relaxed mb-4">
+              Pick every NFL game week by week, build the standings live, play out the playoffs, and see how your season stacks up against Vegas win totals.
+            </p>
+            <span className="inline-flex items-center text-primary font-semibold group-hover:underline">
+              Open Predictor <ArrowRight className="ml-1 h-4 w-4 transition-transform group-hover:translate-x-1" />
+            </span>
+          </div>
+        </a>
+      </div>
+    </motion.section>
+  );
+}
+
+function PremiumSection() {
+  return (
+    <motion.section
+      initial={{ opacity: 0, y: 12 }}
+      whileInView={{ opacity: 1, y: 0 }}
+      viewport={{ once: true, margin: "-100px" }}
+      transition={{ duration: 0.4 }}
+      className="py-16 border-t border-border/50"
+      data-testid="section-premium"
+    >
+      <div className="max-w-3xl mx-auto">
+        <UpgradePrompt
+          variant="card"
+          title="Get More From DraftIQu"
+          description="Explore Premium for advanced DraftIQu capabilities. See the current options while keeping your free experience."
+          ctaLabel="Explore Premium"
+        />
+      </div>
+    </motion.section>
+  );
 }
 
 export function Home() {
-  const { isLoaded, userId } = useAuth();
-  const searchString = useSearch();
-  const searchParams = new URLSearchParams(searchString);
-  const explicitLeagueId = searchParams.get("league");
-
-  if (isLoaded && userId) return (
-    <div className="w-full max-w-6xl mx-auto px-4 pb-16 pt-7 sm:px-6 sm:pt-10">
-      <header className="mb-6">
-        <h1 className="font-display text-3xl font-extrabold">Your league dashboard</h1>
-        <p className="mt-2 text-sm text-muted-foreground">A quick look at your leagues. Open League Hub for the full picture.</p>
-      </header>
-      <Dashboard key={userId} explicitLeagueId={explicitLeagueId} />
-      <section aria-label="Tools" className="mt-8 border-t border-border/50 pt-6">
-        <h2 className="font-display text-lg font-bold">Tools</h2>
-        <p className="mt-1 mb-4 text-sm text-muted-foreground">Separate DraftIQu tools for draft preparation and season planning.</p>
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-          {TOOLS.filter(tool => tool.available).map(tool => {
-            const Icon = tool.icon;
-            return <a key={tool.name} href={tool.href} className="flex items-center gap-3 rounded-xl border border-border/60 bg-card p-4 text-sm font-semibold hover:border-primary/50">
-              <Icon aria-hidden="true" className="h-4 w-4 shrink-0 text-primary" /><span>{tool.name}</span>
-            </a>;
-          })}
-        </div>
-      </section>
-    </div>
-  );
-
   return (
-    <div className="w-full max-w-6xl mx-auto px-4 pb-20 pt-10 sm:px-6 sm:pt-14 lg:pt-16">
-      <motion.div
-        initial={{ opacity: 0, y: 12 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.35 }}
-        className="mb-10 sm:mb-12"
-      >
-        <h1 className="font-display text-3xl font-extrabold tracking-tight text-foreground sm:text-4xl">
-          Your edge for every <span className="text-primary">fantasy season</span>.
-        </h1>
-        <p className="mt-3 max-w-2xl text-base text-muted-foreground">
-          Data-driven fantasy football tools for draft decisions, weekly moves, trades, and season-long planning.
-        </p>
-        
-        {founderWindowOpen() && (
-          <div className="mt-6 flex">
-            <FounderModal>
-              <button className="inline-flex items-center gap-2 rounded-full border border-primary/30 bg-primary/10 px-4 py-2 text-sm font-medium text-primary transition-colors hover:bg-primary/20">
-                <LineChart className="h-4 w-4" />
-                Learn about the Founder Program
-              </button>
-            </FounderModal>
-          </div>
-        )}
-      </motion.div>
-
-      {(["live-season", "pre-season"] as const).map((section, sectionIndex) => (
-        <motion.section
-          key={section}
-          data-testid={`section-${section}`}
-          initial={{ opacity: 0, y: 12 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.35, delay: 0.05 + sectionIndex * 0.05 }}
-          className={sectionIndex > 0 ? "mt-10" : ""}
-        >
-          <h2 className="mb-4 font-display text-xl font-bold text-foreground">
-            {section === "live-season" ? "Live Season" : "Pre-Season / Draft Season"}
-          </h2>
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            {TOOLS.filter((tool) => tool.section === section).map((tool) => (
-              <div key={tool.name} data-testid={`card-${tool.name.toLowerCase().replaceAll(" ", "-")}`}>
-                <ToolCard tool={tool} />
-              </div>
-            ))}
-          </div>
-        </motion.section>
-      ))}
+    <div className="w-full px-4 sm:px-6">
+      <Hero />
+      <LeagueIQSection />
+      <DraftToolsSection />
+      <AnalysisSection />
+      <PremiumSection />
 
       <motion.div
-        initial={{ opacity: 0, y: 12 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.35, delay: 0.1 }}
-        className="mt-10"
+        initial={{ opacity: 0 }}
+        whileInView={{ opacity: 1 }}
+        viewport={{ once: true }}
+        className="pb-24 pt-8 text-center"
       >
         <ShareDraftIQu />
       </motion.div>

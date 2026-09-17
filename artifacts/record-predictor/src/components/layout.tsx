@@ -1,5 +1,9 @@
 import { Link, useLocation } from "wouter";
-import { BrandHeader, BrandIdentity } from "@workspace/brand";
+import {
+  BrandHeader,
+  BrandIdentity,
+  ProductNavigation,
+} from "@workspace/brand";
 import { BetaBadge, FeedbackButton } from "@workspace/access";
 import { Button } from "@/components/ui/button";
 import {
@@ -28,7 +32,16 @@ export function Layout({ children }: { children: React.ReactNode }) {
 
   return (
     <div className="min-h-[100dvh] flex flex-col bg-background text-foreground">
-      <BrandHeader variant="tool" innerClassName="container mx-auto px-4">
+      <BrandHeader
+        variant="tool"
+        innerClassName="container mx-auto px-4"
+        secondaryContent={
+          <ProductNavigation
+            activeProduct="analysis"
+            className="flex-wrap"
+          />
+        }
+      >
         <a href="/" className="brand-identity shrink-0 hover:opacity-80 transition-opacity" title="Back to all tools">
           <BrandIdentity
             variant="tool"

@@ -15,7 +15,11 @@ import { defaultMarketSelection } from "@/lib/market/marketModels";
 import type { SavedImportedInfo } from "@/lib/league/leagueStore";
 import { SavedLeaguesList } from "@/components/league/SavedLeaguesList";
 import { UserRound, Plus, ArrowLeft, FlaskConical } from "lucide-react";
-import { BrandHeader, BrandIdentity } from "@workspace/brand";
+import {
+  BrandHeader,
+  BrandIdentity,
+  ProductNavigation,
+} from "@workspace/brand";
 import { LeagueProviderGrid, Provider } from "@/components/league/LeagueProviderGrid";
 import { LeagueSetupForm } from "@/components/league/LeagueSetupForm";
 import { LeagueSummary } from "@/components/league/LeagueSummary";
@@ -64,8 +68,30 @@ import {
 import { LiveDraftBanner } from "@/components/live/LiveDraftBanner";
 import { LiveDraftSession } from "@/lib/live/liveDraftSync";
 import { buildPlayerMatcher } from "@/lib/live/liveDraftEngine";
-import { AnalyticsEvents, BetaBadge, track } from "@workspace/access";
+import {
+  AnalyticsEvents,
+  BetaBadge,
+  UpgradePrompt,
+  track,
+  useEntitlements,
+} from "@workspace/access";
 import { AdminVideoNavLink } from "@/components/admin/AdminVideoNavLink";
+
+function PremiumSetupPrompt() {
+  const { isPremium, isFounder, isLoading } = useEntitlements();
+
+  if (isLoading || isPremium || isFounder) return null;
+
+  return (
+    <section
+      className="w-full max-w-3xl"
+      aria-label="DraftIQu Premium"
+      data-testid="redraft-premium-entry"
+    >
+      <UpgradePrompt className="border-amber-400/20 bg-card/80 shadow-sm [&_h3]:text-sm [&_p]:text-xs [&_a]:mt-3 [&_a]:py-1.5" />
+    </section>
+  );
+}
 
 /**
  * Rebuild a live DraftSetup from a persisted snapshot, defensively clamping
@@ -787,7 +813,15 @@ function App() {
   // Otherwise render Setup UI
   return (
     <div className="min-h-screen bg-background flex flex-col selection:bg-primary/30">
-      <BrandHeader variant="application">
+      <BrandHeader
+        variant="application"
+        secondaryContent={
+          <ProductNavigation
+            activeProduct="draft-tools"
+            className="flex-wrap"
+          />
+        }
+      >
         <div className="flex min-w-0 flex-1 items-center gap-2.5">
           <a href="/" className="min-w-0">
             <BrandIdentity
@@ -835,6 +869,7 @@ function App() {
         </div>
 
         <div className="w-full space-y-12 flex flex-col items-center pb-20">
+          <PremiumSetupPrompt />
 
           {/* Landing: League Library is the primary screen when saved leagues
               exist and no league is open. Manual Setup / provider grid appears

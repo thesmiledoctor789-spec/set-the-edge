@@ -11,7 +11,6 @@ const artifacts = [
   { name: "draft-assistant", base: "/best-ball/" },
   { name: "redraft", base: "/redraft/" },
   { name: "record-predictor", base: "/record-predictor/" },
-  { name: "vegas-value", base: "/vegas-value/" },
 ];
 
 const iconLinks = [

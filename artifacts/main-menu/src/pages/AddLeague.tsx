@@ -455,7 +455,7 @@ export function AddLeague() {
             </div>
             <div className="flex gap-4 w-full justify-center">
               <Button variant="outline" onClick={() => setLocation("/leagues")}>Return to Leagues</Button>
-              <Button onClick={() => setLocation(`/leagues/${importedLeagueId}`)}>Go to League Hub</Button>
+              <Button onClick={() => setLocation(`/leagues/${importedLeagueId}`)}>Go to League IQ</Button>
             </div>
           </CardContent>
         </Card>

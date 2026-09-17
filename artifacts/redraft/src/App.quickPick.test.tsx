@@ -36,6 +36,7 @@ vi.mock("@workspace/access", () => ({
     toolViewed: "tool_viewed",
   },
   UpgradeModal: () => null,
+  UpgradePrompt: () => <a href="/pricing">View pricing</a>,
   useEntitlements: () => ({ isPremium: false, isSignedIn: false }),
   useAccountGate: () => ({
     isSignedIn: false,
@@ -76,6 +77,7 @@ describe("Quick Pick mutates real draft state", () => {
     expect(screen.getByTestId("nav-lab").className).toContain(
       "brand-nav__link",
     );
+    expect(screen.getByTestId("redraft-premium-entry")).toBeTruthy();
 
     // The built-in Flock historical league keeps the library non-empty, so
     // intentionally switch to New League before starting a mock.
@@ -89,6 +91,7 @@ describe("Quick Pick mutates real draft state", () => {
     expect(
       document.querySelector('[data-brand-variant="compact"]'),
     ).toBeTruthy();
+    expect(screen.queryByTestId("redraft-premium-entry")).toBeNull();
 
     // The user drafts on slot 1, so pick 1.01 is the user's turn — Quick Pick
     // blocks entry there. Simulate ONE pick to move the clock to an opponent.

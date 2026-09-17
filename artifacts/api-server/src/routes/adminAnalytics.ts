@@ -52,6 +52,18 @@ function validIso(v: unknown): string | null {
   return new Date(t).toISOString();
 }
 
+/**
+ * Retired products stay out of admin responses entirely, not just out of the
+ * rendered tables. Historical rows remain stored and the underlying product
+ * architecture is untouched; only its reporting visibility is suppressed.
+ */
+export function isRetiredProductValue(value: unknown): boolean {
+  return (
+    typeof value === "string" &&
+    value.toLowerCase().replace(/[^a-z0-9]/g, "").startsWith("vegasvalue")
+  );
+}
+
 /** Compose a WHERE clause from a list of already-parameterized conditions. */
 function where(...conds: string[]): string {
   const kept = conds.filter(Boolean);
@@ -195,7 +207,7 @@ router.get("/sources", async (req, res) => {
     );
 
     res.json({
-      sources: rows.map((r) => {
+      sources: rows.filter((r) => !isRetiredProductValue(r.source)).map((r) => {
         const visitors = Number(r.visitors ?? 0);
         const accounts = Number(r.accounts ?? 0);
         return {
@@ -254,7 +266,7 @@ router.get("/tools", async (req, res) => {
     );
 
     res.json({
-      tools: rows.map((r) => {
+      tools: rows.filter((r) => !isRetiredProductValue(r.tool)).map((r) => {
         const visitors = Number(r.visitors ?? 0);
         const converted = Number(r.converted_visitors ?? 0);
         return {

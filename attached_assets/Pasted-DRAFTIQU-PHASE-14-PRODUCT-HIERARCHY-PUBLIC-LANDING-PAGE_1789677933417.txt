@@ -1,0 +1,638 @@
+DRAFTIQU — PHASE 14: PRODUCT HIERARCHY + PUBLIC LANDING PAGE + PREMIUM PRESENTATION
+
+IMPORTANT CONTEXT
+
+The previous production-readiness/monetization foundation phase has ALREADY been completed.
+
+Replit reported:
+
+- Centralized server-owned entitlements and feature registry implemented
+- Authenticated `/api/account/entitlements` implemented
+- Backend premium/feature guards implemented
+- PremiumBadge implemented
+- PremiumGate implemented
+- UpgradePrompt implemented
+- FeatureLockedState implemented
+- Subscription-state safety fixes implemented
+- Existing Stripe integration preserved
+- Existing pricing preserved
+- Existing Home preserved
+- Existing free League Hub functionality preserved
+- No existing features were paywalled
+- 317 automated tests passed
+- Full workspace typecheck passed
+- Backend and all five frontend production builds passed
+- Real-member browser checks passed
+- Nothing was deployed
+- Nothing was changed in production
+
+DO NOT REPEAT THAT WORK.
+
+Do NOT re-run a broad production-readiness audit unless a change in this phase requires a targeted regression test.
+
+Do NOT redo the Clerk work.
+
+Do NOT recreate the entitlement system.
+
+Do NOT recreate the Premium UI primitives.
+
+This phase is about the PRODUCT EXPERIENCE.
+
+==================================================
+LOCKED DRAFTIQU PRODUCT HIERARCHY
+==================================================
+
+DraftIQu should now be presented as:
+
+DRAFTIQU
+│
+├── LEAGUE IQ
+│   ├── Overview
+│   ├── Power Rankings
+│   ├── Matchups
+│   ├── Rosters
+│   ├── Trades
+│   └── Waivers
+│
+├── DRAFT TOOLS
+│   ├── Redraft Draft Assistant
+│   └── Best Ball Draft Assistant
+│
+└── ANALYSIS
+    └── Season Record Predictor
+
+This hierarchy is LOCKED for this phase.
+
+League IQ is the FLAGSHIP DraftIQu product.
+
+The other products should be positioned as supporting tools around the primary League IQ experience.
+
+Do not present all four products as equal-weight generic "tools."
+
+==================================================
+NAMING
+==================================================
+
+The user-facing name of the existing League Hub product is now:
+
+LEAGUE IQ
+
+Use "League IQ" throughout visible UI where appropriate.
+
+Do NOT rename:
+
+- database tables
+- API routes
+- internal variables
+- internal service names
+- `/leagues`
+- `/leagues/:leagueId`
+
+unless absolutely necessary.
+
+This is primarily a user-facing product-name change.
+
+If existing UI says "League Hub", update the visible product label to "League IQ" where appropriate.
+
+==================================================
+VEGAS VALUE
+==================================================
+
+Vegas Value is SCRAPPED AS A USER-FACING PRODUCT FOR NOW.
+
+DO NOT DELETE its underlying architecture.
+
+Preserve the code where practical so it can potentially be reactivated later.
+
+However, Vegas Value must be completely invisible to users AND administrators.
+
+Remove/hide it from:
+
+- navigation
+- landing page
+- product cards
+- tool menus
+- dashboards
+- admin UI
+- admin product lists
+- feature lists
+- marketing copy
+- account areas
+- product counts
+- search/navigation UI
+- upgrade/premium surfaces
+
+Do not develop Vegas Value.
+
+Do not spend time deleting or refactoring its underlying architecture.
+
+==================================================
+HOME PAGE — MAJOR CHANGE
+==================================================
+
+The public Home page `/` should become the PRIMARY DRAFTIQU LANDING PAGE.
+
+The Home page should communicate what DraftIQu is and direct users into its products.
+
+It should NOT primarily function as a personalized league dashboard.
+
+The primary purpose of `/` should be:
+
+1. Explain DraftIQu
+2. Establish League IQ as the flagship product
+3. Showcase Draft Tools
+4. Showcase the Season Record Predictor
+5. Introduce Premium
+6. Provide clear CTAs to sign up/sign in/use the products
+
+The existing personalized league functionality should not simply be thrown away.
+
+Preserve useful existing components/data logic so they can be reused elsewhere.
+
+The intended information architecture is:
+
+/
+    Public DraftIQu landing page
+
+/leagues
+    My Leagues
+
+/leagues/:leagueId
+    League IQ
+
+/best-ball/
+    Best Ball Draft Assistant
+
+/redraft/
+    Redraft Draft Assistant
+
+/record-predictor/
+    Season Record Predictor
+
+==================================================
+LANDING PAGE STRUCTURE
+==================================================
+
+Build the first production-quality version of the landing page.
+
+Do NOT create an enormous marketing website.
+
+Keep it concise, modern, and product-focused.
+
+Suggested structure:
+
+--------------------------------------------------
+1. HERO
+--------------------------------------------------
+
+DraftIQu logo/branding.
+
+Strong headline communicating the overall product.
+
+The messaging should make clear that DraftIQu is about fantasy football analytics throughout the season, not only drafting.
+
+League IQ should be referenced prominently.
+
+Primary CTA:
+
+"Get Started"
+
+Secondary CTA:
+
+"Explore League IQ"
+
+If the user is already authenticated, CTAs should appropriately route them into the application rather than unnecessarily asking them to sign up again.
+
+Do not invent exaggerated claims, unsupported statistics, or fake social proof.
+
+--------------------------------------------------
+2. LEAGUE IQ — FEATURED / FLAGSHIP SECTION
+--------------------------------------------------
+
+This should be the largest product section on the page.
+
+League IQ should visually dominate the secondary products.
+
+Explain the core functionality at a high level:
+
+- Power Rankings
+- Matchups
+- Rosters
+- Trades
+- Waivers
+- League Overview
+
+The purpose is to communicate:
+
+"DraftIQu doesn't stop after the draft."
+
+Use a large product card, dashboard preview, or structured feature presentation using existing DraftIQu components where practical.
+
+Do not create fake data that looks like real user data.
+
+If a visual mockup is needed, use clearly illustrative UI or existing product UI.
+
+CTA:
+
+"Explore League IQ"
+
+--------------------------------------------------
+3. DRAFT TOOLS
+--------------------------------------------------
+
+Create a section titled:
+
+"DRAFT TOOLS"
+
+Two equal secondary product cards:
+
+REDRAFT DRAFT ASSISTANT
+
+BEST BALL DRAFT ASSISTANT
+
+Each card should:
+
+- explain its purpose briefly
+- have a clear CTA
+- use existing routes
+- fit the DraftIQu design system
+
+Do not make either one visually compete with League IQ.
+
+--------------------------------------------------
+4. ANALYSIS
+--------------------------------------------------
+
+Create a section titled:
+
+"ANALYSIS"
+
+Feature:
+
+SEASON RECORD PREDICTOR
+
+Briefly explain what it does.
+
+Provide a clear CTA to:
+
+`/record-predictor/`
+
+--------------------------------------------------
+5. PREMIUM
+--------------------------------------------------
+
+Introduce DraftIQu Premium.
+
+This should be a polished product section, NOT an aggressive sales pitch.
+
+Suggested messaging direction:
+
+"Get More From DraftIQu"
+
+or equivalent.
+
+Do NOT finalize pricing in this phase.
+
+Do NOT promise specific premium features that have not been finalized.
+
+Use the existing entitlement/premium architecture.
+
+The section should communicate that Premium will unlock advanced DraftIQu capabilities.
+
+CTA:
+
+"Explore Premium"
+
+If pricing is already defined elsewhere in the application, preserve it rather than inventing a new price.
+
+--------------------------------------------------
+6. FOOTER
+--------------------------------------------------
+
+Keep the footer compact.
+
+Include appropriate:
+
+- DraftIQu branding
+- product navigation
+- account links
+- relevant legal/support links if already present
+
+Do not expose Vegas Value.
+
+==================================================
+PREMIUM ADVERTISING / UPGRADE SURFACES
+==================================================
+
+Premium should be visible throughout the product, but NOT obnoxious.
+
+The goal is:
+
+"Users know Premium exists."
+
+NOT:
+
+"Users feel constantly pressured to upgrade."
+
+Use the Premium components already created:
+
+- PremiumBadge
+- PremiumCard
+- UpgradePrompt
+- PremiumGate
+- FeatureLockedState
+
+Do not recreate these components.
+
+--------------------------------------------------
+APPROVED PREMIUM LOCATIONS
+--------------------------------------------------
+
+1. LANDING PAGE
+
+Dedicated Premium section.
+
+2. LOADING / ENTRY EXPERIENCE
+
+Add a tasteful Premium banner/card to the appropriate loading or entry experience.
+
+IMPORTANT:
+
+- Must not block loading
+- Must not delay navigation
+- Must not repeatedly flash
+- Must not become a modal interruption
+
+3. LEAGUE IQ
+
+Place Premium promotion where advanced analytics naturally make sense.
+
+Examples:
+
+- below/around Power Rankings
+- advanced analytics areas
+- future historical analysis
+- future advanced trade/waiver analysis
+
+Do NOT cover up existing free League IQ functionality.
+
+4. REDRAFT DRAFT ASSISTANT
+
+Add a natural Premium promotional surface for future advanced drafting capabilities.
+
+Do not interrupt active drafting.
+
+5. BEST BALL DRAFT ASSISTANT
+
+Add a natural Premium promotional surface for future advanced drafting capabilities.
+
+Do not interrupt active drafting.
+
+6. SEASON RECORD PREDICTOR
+
+Add a natural Premium promotional surface around advanced analysis/export functionality.
+
+Do not lock the current predictor unless the existing feature registry explicitly says that feature is PREMIUM.
+
+7. ACCOUNT
+
+Provide a subtle Premium/Upgrade entry point.
+
+==================================================
+PREMIUM DESIGN RULES
+==================================================
+
+Do NOT:
+
+- create popups everywhere
+- create forced upgrade modals
+- interrupt active drafting
+- lock basic functionality just to demonstrate Premium
+- cover important data with advertisements
+- put Premium cards on every section
+- use giant repetitive sales banners
+- invent pricing
+- invent premium features
+
+Premium should feel like a natural part of the DraftIQu product.
+
+==================================================
+NAVIGATION
+==================================================
+
+Update navigation to reflect the new hierarchy.
+
+Conceptually:
+
+HOME
+
+LEAGUE IQ
+
+DRAFT TOOLS
+  - Redraft Draft Assistant
+  - Best Ball Draft Assistant
+
+ANALYSIS
+  - Season Record Predictor
+
+ACCOUNT
+
+League IQ should be easy to reach and visually recognizable as the flagship product.
+
+Do NOT expose Vegas Value.
+
+Do not create unnecessary navigation depth.
+
+==================================================
+MY LEAGUES
+==================================================
+
+Preserve `/leagues`.
+
+It remains the user's saved-league area.
+
+Preserve:
+
+- league persistence
+- team selection
+- league sync
+- access control
+- freshness
+- existing league cards
+
+League IQ should be the destination after selecting/opening a league.
+
+==================================================
+AUTHENTICATED USERS
+==================================================
+
+Do not break authenticated flows.
+
+If a signed-in user visits `/`, they should still receive the DraftIQu landing page rather than a completely separate product.
+
+However, make the CTAs intelligently route authenticated users toward useful destinations.
+
+Examples:
+
+"Explore League IQ" → `/leagues`
+
+"Get Started" → appropriate authenticated destination
+
+Do not automatically select a league or silently change saved league state.
+
+Preserve explicit user selection behavior.
+
+==================================================
+VISUAL DIRECTION
+==================================================
+
+Use DraftIQu's existing brand system.
+
+Design goals:
+
+- black/yellow DraftIQu identity
+- clean
+- modern
+- data-first
+- polished
+- restrained
+- strong typography
+- good spacing
+- professional fantasy analytics product
+
+The visual hierarchy should be:
+
+1. DraftIQu
+2. League IQ
+3. Draft Tools
+4. Analysis
+5. Premium
+
+Do not turn the page into a generic SaaS template.
+
+Do not copy FantasyCalc or another competitor.
+
+Use them only as broad inspiration for product clarity and information hierarchy.
+
+==================================================
+RESPONSIVE DESIGN
+==================================================
+
+The landing page must work at:
+
+- desktop ~1280px
+- mobile ~390px
+
+Verify:
+
+- no horizontal overflow
+- no clipped cards
+- CTAs remain usable
+- product hierarchy remains clear
+- navigation remains usable
+- Premium surfaces do not dominate mobile
+
+==================================================
+TESTING
+==================================================
+
+Do NOT rerun the entire 317-test production audit unless required.
+
+Run targeted regression tests for:
+
+HOME
+
+- public Home loads
+- hero renders
+- League IQ featured section renders
+- Draft Tools render
+- Analysis renders
+- Premium section renders
+- authenticated users can navigate appropriately
+- existing auth behavior remains intact
+
+NAVIGATION
+
+- League IQ visible
+- Draft Tools visible
+- Analysis visible
+- Vegas Value absent
+
+PRODUCT ROUTES
+
+- `/leagues`
+- `/leagues/:leagueId`
+- `/redraft/`
+- `/best-ball/`
+- `/record-predictor/`
+
+PREMIUM
+
+- existing entitlement API remains functional
+- existing Premium components render
+- no client-side premium bypass introduced
+
+REGRESSION
+
+Run relevant existing League IQ tests after UI changes.
+
+==================================================
+IMPORTANT — SCOPE CONTROL
+==================================================
+
+This phase is specifically:
+
+PRODUCT HIERARCHY
++
+PUBLIC LANDING PAGE
++
+NAVIGATION
++
+PREMIUM PROMOTIONAL SURFACES
+
+Do NOT:
+
+- deploy
+- modify production
+- redo Clerk setup
+- redo entitlement architecture
+- redo Stripe architecture
+- redesign League IQ internals
+- rewrite Power Rankings
+- rewrite Stats Guy
+- rewrite Matchups
+- rewrite Rosters
+- rewrite Trades
+- rewrite Waivers
+- remove Vegas Value architecture
+- implement actual Premium paywalls
+- finalize Premium pricing
+- create fake Stripe payments
+- introduce new infrastructure
+- introduce Redis
+- introduce queues
+- introduce microservices
+
+Prefer reusing existing components and data.
+
+Make the smallest changes necessary to achieve the new product hierarchy and landing-page experience.
+
+==================================================
+FINAL REPORT
+==================================================
+
+At completion report:
+
+1. Landing page structure implemented
+2. League IQ branding changes
+3. Navigation changes
+4. Draft Tools presentation
+5. Analysis presentation
+6. Premium promotional surfaces added
+7. Vegas Value visibility audit
+8. Existing authenticated Home functionality preserved/repositioned
+9. Tests run and results
+10. Typecheck/build results
+11. Any design/product decisions that still need user review
+
+DO NOT DEPLOY.

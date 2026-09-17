@@ -412,9 +412,119 @@
   .brand-clerk-main {
     gap: 1rem;
   }
+
+  .brand-product-nav {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+  }
+
+  .brand-product-nav__link {
+    display: inline-flex;
+    align-items: center;
+    border-radius: 0.5rem;
+    padding: 0.375rem 0.75rem;
+    font-size: 0.875rem;
+    font-weight: 600;
+    color: hsl(var(--muted-foreground));
+    text-decoration: none;
+    transition: color 150ms, background-color 150ms;
+    cursor: pointer;
+  }
+
+  .brand-product-nav__link:hover {
+    color: hsl(var(--foreground));
+    background: hsl(var(--secondary) / 0.5);
+  }
+
+  .brand-product-nav__link--active {
+    color: hsl(var(--foreground));
+    background: hsl(var(--secondary));
+  }
+
+  .brand-product-nav__dropdown-group {
+    position: relative;
+  }
+
+  /* Open state is owned by the component so returning focus to the trigger
+     (for example after Escape) never re-exposes the collapsed links. */
+  .brand-product-nav__dropdown-group[data-state="open"] .brand-product-nav__dropdown-menu {
+    display: flex;
+  }
+
+  .brand-product-nav__group--active .brand-product-nav__dropdown-trigger {
+    color: hsl(var(--foreground));
+    background: hsl(var(--secondary));
+  }
+
+  .brand-product-nav__dropdown-trigger {
+    gap: 0.375rem;
+    border: none;
+    background: transparent;
+    font-family: inherit;
+  }
+
+  .brand-product-nav__dropdown-trigger:focus-visible {
+    outline: 2px solid hsl(var(--primary));
+    outline-offset: 2px;
+  }
+
+  .brand-product-nav__dropdown-icon {
+    transition: transform 150ms;
+  }
+
+  .brand-product-nav__dropdown-group[data-state="open"] .brand-product-nav__dropdown-icon {
+    transform: rotate(180deg);
+  }
+
+  .brand-product-nav__dropdown-menu {
+    display: none;
+    position: absolute;
+    top: calc(100% + 0.25rem);
+    left: 0;
+    flex-direction: column;
+    min-width: 12rem;
+    background: hsl(var(--popover));
+    border: 1px solid hsl(var(--border));
+    border-radius: 0.5rem;
+    padding: 0.25rem;
+    box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);
+    z-index: 50;
+  }
+
+  .brand-product-nav__dropdown-link {
+    display: block;
+    padding: 0.375rem 0.75rem;
+    font-size: 0.875rem;
+    color: hsl(var(--muted-foreground));
+    text-decoration: none;
+    border-radius: 0.25rem;
+  }
+
+  .brand-product-nav__dropdown-link:hover {
+    background: hsl(var(--secondary));
+    color: hsl(var(--foreground));
+  }
 }
 
 @media (max-width: 639px) {
+  /* Anchor narrow-screen menus to the whole nav, not a trigger that may wrap
+     near either edge of the viewport. Keep the submenu outside normal flow. */
+  .brand-product-nav {
+    position: relative;
+  }
+
+  .brand-product-nav__dropdown-group {
+    position: static;
+  }
+
+  .brand-product-nav__dropdown-menu {
+    top: 100%;
+    left: 0;
+    min-width: min(12rem, 100%);
+    max-width: 100%;
+  }
+
   .brand-header__inner {
     padding-inline: 0.75rem;
   }

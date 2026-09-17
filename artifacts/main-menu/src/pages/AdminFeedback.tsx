@@ -41,8 +41,6 @@ function appFromPage(page: string | null): string {
         return "Redraft";
       case "record-predictor":
         return "Record Predictor";
-      case "vegas-value":
-        return "Vegas Value";
       case "":
       case "pricing":
       case "faq":
@@ -52,6 +50,16 @@ function appFromPage(page: string | null): string {
     }
   } catch {
     return "Unknown";
+  }
+}
+
+function isRetiredProductPage(page: string | null): boolean {
+  if (!page) return false;
+  try {
+    const path = page.startsWith("http") ? new URL(page).pathname : page;
+    return path.replace(/^\/+/, "").split("/")[0]?.toLowerCase() === "vegas-value";
+  } catch {
+    return false;
   }
 }
 
@@ -165,13 +173,18 @@ export function AdminFeedback() {
   }
 
   const apps = useMemo(
-    () => Array.from(new Set(items.map((f) => appFromPage(f.page)))).sort(),
+    () => Array.from(new Set(items.filter((f) => !isRetiredProductPage(f.page)).map((f) => appFromPage(f.page)))).sort(),
+    [items],
+  );
+
+  const visibleItems = useMemo(
+    () => items.filter((f) => !isRetiredProductPage(f.page)),
     [items],
   );
 
   const filtered = useMemo(
     () =>
-      items.filter((f) => {
+      visibleItems.filter((f) => {
         if (categoryFilter !== "all" && (f.category ?? "general") !== categoryFilter) return false;
         if (ratingFilter !== "all") {
           if (ratingFilter === "none" ? f.rating != null : f.rating !== Number(ratingFilter))
@@ -182,10 +195,10 @@ export function AdminFeedback() {
         if (reviewedFilter === "reviewed" && !f.reviewed) return false;
         return true;
       }),
-    [items, categoryFilter, ratingFilter, appFilter, reviewedFilter],
+    [visibleItems, categoryFilter, ratingFilter, appFilter, reviewedFilter],
   );
 
-  const unreviewedCount = items.filter((f) => !f.reviewed).length;
+  const unreviewedCount = visibleItems.filter((f) => !f.reviewed).length;
 
   if (!isLoaded) return null;
   if (!isSignedIn || forbidden) {
@@ -204,7 +217,7 @@ export function AdminFeedback() {
     <div className="w-full max-w-5xl mx-auto px-4 pb-20 pt-10 sm:px-6">
       <h1 className="font-display text-2xl font-extrabold text-foreground">Feedback</h1>
       <p className="mt-1 text-sm text-muted-foreground">
-        {items.length} total · {unreviewedCount} awaiting review
+        {visibleItems.length} total · {unreviewedCount} awaiting review
       </p>
 
       <div className="mt-6 flex flex-wrap items-end gap-3">
@@ -274,7 +287,7 @@ export function AdminFeedback() {
           </select>
         </div>
         <span className="ml-auto text-sm text-muted-foreground">
-          Showing {filtered.length} of {items.length}
+          Showing {filtered.length} of {visibleItems.length}
         </span>
       </div>
 

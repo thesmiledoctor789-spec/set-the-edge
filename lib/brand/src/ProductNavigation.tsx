@@ -1,0 +1,96 @@
+import React, { useState, useRef, useEffect, useId } from "react";
+import type { HTMLAttributes } from "react";
+
+export interface ProductNavigationProps extends HTMLAttributes<HTMLElement> {
+  activeProduct?: 'league-iq' | 'draft-tools' | 'analysis';
+}
+
+/**
+ * Shared global product navigation to unify DraftIQu suite.
+ * Relies on simple cross-artifact href routing.
+ */
+export function ProductNavigation({ activeProduct, className, ...props }: ProductNavigationProps) {
+  const [isOpen, setIsOpen] = useState(false);
+  const containerRef = useRef<HTMLDivElement>(null);
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  // Unique per instance so responsive copies of the nav never share a menu id.
+  const menuId = `brand-product-nav-menu-${useId()}`;
+
+  const wrapperClass = ["brand-product-nav", className].filter(Boolean).join(" ");
+
+  // Handle click outside to close
+  useEffect(() => {
+    if (!isOpen) return;
+
+    function handleClickOutside(event: MouseEvent) {
+      if (containerRef.current && !containerRef.current.contains(event.target as Node)) {
+        setIsOpen(false);
+      }
+    }
+
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => document.removeEventListener("mousedown", handleClickOutside);
+  }, [isOpen]);
+
+  const handleKeyDown = (event: React.KeyboardEvent) => {
+    // Stop propagation so draft hotkeys don't fire when nav is focused
+    event.stopPropagation();
+    
+    if (event.key === "Escape") {
+      setIsOpen(false);
+      triggerRef.current?.focus();
+    }
+  };
+
+  return (
+    <nav className={wrapperClass} aria-label="Product suite" onKeyDown={handleKeyDown} {...props}>
+      <a 
+        href="/" 
+        className={`brand-product-nav__link ${!activeProduct ? "brand-product-nav__link--active" : ""}`}
+        aria-current={!activeProduct ? "page" : undefined}
+      >
+        Home
+      </a>
+      <a 
+        href="/leagues" 
+        className={`brand-product-nav__link ${activeProduct === 'league-iq' ? "brand-product-nav__link--active" : ""}`}
+        aria-current={activeProduct === 'league-iq' ? "page" : undefined}
+      >
+        League IQ
+      </a>
+      
+      <div 
+        ref={containerRef}
+        className={`brand-product-nav__dropdown-group ${activeProduct === 'draft-tools' ? "brand-product-nav__group--active" : ""}`}
+        data-state={isOpen ? "open" : "closed"}
+        onMouseEnter={() => setIsOpen(true)}
+        onMouseLeave={() => setIsOpen(false)}
+      >
+        <button
+          ref={triggerRef}
+          type="button"
+          aria-expanded={isOpen}
+          aria-controls={menuId}
+          aria-current={activeProduct === 'draft-tools' ? "page" : undefined}
+          className="brand-product-nav__link brand-product-nav__dropdown-trigger"
+          onClick={() => setIsOpen((prev) => !prev)}
+        >
+          Draft Tools
+          <svg className="brand-product-nav__dropdown-icon" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+        </button>
+        <div id={menuId} className="brand-product-nav__dropdown-menu">
+          <a href="/redraft/" className="brand-product-nav__dropdown-link" tabIndex={isOpen ? 0 : -1}>Redraft Assistant</a>
+          <a href="/best-ball/" className="brand-product-nav__dropdown-link" tabIndex={isOpen ? 0 : -1}>Best Ball Assistant</a>
+        </div>
+      </div>
+      
+      <a 
+        href="/record-predictor/" 
+        className={`brand-product-nav__link ${activeProduct === 'analysis' ? "brand-product-nav__link--active" : ""}`}
+        aria-current={activeProduct === 'analysis' ? "page" : undefined}
+      >
+        Analysis
+      </a>
+    </nav>
+  );
+}

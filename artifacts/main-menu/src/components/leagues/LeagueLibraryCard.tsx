@@ -59,7 +59,7 @@ export function LeagueLibraryCard({ league }: { league: LeagueListItem }) {
             {league.selectedTeam ? (
               <p className="mt-0.5 text-sm font-semibold break-words">{league.selectedTeam.name}</p>
             ) : (
-              <Link href={href} title="Choose your team in League Hub" className="mt-0.5 inline-flex text-sm font-medium text-primary underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+              <Link href={href} title="Choose your team in League IQ" className="mt-0.5 inline-flex text-sm font-medium text-primary underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
                 Select your team
               </Link>
             )}
@@ -78,7 +78,7 @@ export function LeagueLibraryCard({ league }: { league: LeagueListItem }) {
                 })}</time>
               </>
             ) : league.provider === "local" ? "Import date unavailable"
-              : league.sync ? "No successful sync recorded" : "Open League Hub to check sync details"}
+              : league.sync ? "No successful sync recorded" : "Open League IQ to check sync details"}
           </p>
         </div>
       </div>

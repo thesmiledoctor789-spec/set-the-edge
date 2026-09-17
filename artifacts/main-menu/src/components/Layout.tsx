@@ -2,7 +2,7 @@ import { ReactNode, useEffect } from "react";
 import { Link, useLocation } from "wouter";
 import { useAuth, useUser } from "@clerk/react";
 import { User } from "lucide-react";
-import { BrandHeader, BrandIdentity } from "@workspace/brand";
+import { BrandHeader, BrandIdentity, ProductNavigation } from "@workspace/brand";
 import {
   FounderCountdown,
   BetaBadge,
@@ -53,6 +53,7 @@ export function Layout({ children }: { children: ReactNode }) {
     ? (user?.firstName?.[0] ?? user?.primaryEmailAddress?.emailAddress?.[0] ?? "?").toUpperCase()
     : null;
   const headerVariant = location.startsWith("/account") ? "application" : "marketing";
+  const activeProduct = location.startsWith("/leagues") ? "league-iq" : undefined;
 
   return (
     <div className="min-h-screen bg-background flex flex-col selection:bg-primary/30">
@@ -65,16 +66,13 @@ export function Layout({ children }: { children: ReactNode }) {
           />
         </Link>
 
-        <nav className="brand-nav gap-2" aria-label="Global navigation">
-          <Link href="/pricing" className="brand-nav__link hidden sm:inline-flex">
-            Pricing
-          </Link>
+        {/* overflow-visible: the product submenu is absolutely positioned and
+            would otherwise be clipped by the scrollable nav row. */}
+        <nav className="brand-nav gap-2 overflow-visible" aria-label="Global navigation">
+          <ProductNavigation className="hidden md:flex" activeProduct={activeProduct} />
 
           {isSignedIn ? (
             <>
-              <Link href="/leagues" className="brand-nav__link hidden sm:inline-flex">
-                My Leagues
-              </Link>
               <a href="/account" className="brand-nav__link">
                 <span className="flex h-6 w-6 items-center justify-center rounded-full bg-primary/20 text-[11px] font-bold text-primary">
                   {initial}
@@ -98,7 +96,16 @@ export function Layout({ children }: { children: ReactNode }) {
           )}
         </nav>
       </BrandHeader>
-      
+
+      {/* Narrow widths give the product links their own scrollable row so the
+          header identity and account controls stay usable. */}
+      <div className="md:hidden border-b border-border/50 bg-background/90 backdrop-blur">
+        <ProductNavigation
+          className="w-full flex-wrap px-3 py-1.5"
+          activeProduct={activeProduct}
+        />
+      </div>
+
       <main className="flex-1 w-full flex flex-col">{children}</main>
 
       <FeedbackButton />

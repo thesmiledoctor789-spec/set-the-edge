@@ -14,3 +14,7 @@ export {
   createClerkAppearance,
   type BrandClerkAppearance,
 } from "./clerkAppearance";
+export {
+  ProductNavigation,
+  type ProductNavigationProps
+} from "./ProductNavigation";

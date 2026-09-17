@@ -232,7 +232,7 @@ export function DashboardSummary({
             <p className="break-words font-semibold">{selectedTeam?.name || "No team selected"}</p>
             {standing ? (
               <div><p className="text-xs text-muted-foreground">Saved league record</p><p className="font-mono font-semibold">{standing.wins ?? "—"}-{standing.losses ?? "—"}-{standing.ties ?? "—"}</p></div>
-            ) : <p className="text-sm text-muted-foreground">{teamId ? "Saved record unavailable." : "Select a team in the League Hub."}</p>}
+            ) : <p className="text-sm text-muted-foreground">{teamId ? "Saved record unavailable." : "Select a team in League IQ."}</p>}
             {rankingsLoading && !rankings ? <Skeleton className="h-14 w-full" /> : rankingReady ? (
               <div className="flex flex-wrap items-end gap-x-6 gap-y-2"><div><p className="text-xs text-muted-foreground">Current ranking</p><p className="text-3xl font-bold">#{ranking!.rank}</p></div><div><p className="text-xs text-muted-foreground">Power Score</p><p className="font-mono text-xl font-semibold">{number(ranking!.powerScore)}</p></div></div>
             ) : <p className="text-sm text-muted-foreground">Power ranking unavailable — calculation is not READY with a valid rank and score.</p>}

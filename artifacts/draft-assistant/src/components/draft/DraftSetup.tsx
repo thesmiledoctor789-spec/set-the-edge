@@ -11,6 +11,7 @@ import {
   formatDraftAge,
   type DraftHistoryEntry,
 } from "@/lib/draftHistory";
+import { UpgradePrompt, useEntitlements } from "@workspace/access";
 
 // ─── How-To Modal ─────────────────────────────────────────────────────────────
 
@@ -176,6 +177,18 @@ function AuthStrip() {
   );
 }
 
+function PremiumSetupPrompt() {
+  const { isPremium, isFounder, isLoading } = useEntitlements();
+
+  if (isLoading || isPremium || isFounder) return null;
+
+  return (
+    <section aria-label="DraftIQu Premium" data-testid="best-ball-premium-entry">
+      <UpgradePrompt className="border-amber-400/20 bg-card/80 shadow-sm [&_h3]:text-sm [&_p]:text-xs [&_a]:mt-3 [&_a]:py-1.5" />
+    </section>
+  );
+}
+
 export function DraftSetup() {
   const { startDraft, resumeDraft } = useDraft();
   const [history, setHistory] = useState<DraftHistoryEntry[]>([]);
@@ -299,6 +312,8 @@ export function DraftSetup() {
             </button>
           </CardContent>
         </Card>
+
+        <PremiumSetupPrompt />
 
         {/* ── Past Drafts ── */}
         {history.length > 0 && (

@@ -20,8 +20,30 @@ import { useMarketValueCooldown } from "./power-rankings/useMarketValueCooldown"
 import { PowerRankingsReadiness } from "./power-rankings/PowerRankingsReadiness";
 import { SelectedTeamAnalysis } from "./power-rankings/SelectedTeamAnalysis";
 import { RankingsTable } from "./power-rankings/RankingsTable";
+import { UpgradePrompt, useEntitlements } from "@workspace/access";
 import { MethodologyPanel } from "./power-rankings/MethodologyPanel";
 import { MarketValueCoverageInfo } from "./power-rankings/MarketValueCoverageInfo";
+
+/**
+ * Contextual, non-blocking Premium introduction. Hidden for members who
+ * already have Premium or Founder access so entitled users are never asked to
+ * upgrade to what they already have.
+ */
+function PremiumAside() {
+  const { isPremium, isFounder, isLoading } = useEntitlements();
+
+  if (isLoading || isPremium || isFounder) return null;
+
+  return (
+    <div className="mt-12" data-testid="power-rankings-premium-entry">
+      <UpgradePrompt
+        variant="card"
+        title="Explore DraftIQu Premium"
+        description="Learn about Premium and the current options. League IQ's core analytics remain free."
+      />
+    </div>
+  );
+}
 
 export function LeaguePowerRankingsTab({ overview }: { overview: LeagueOverview }) {
   const leagueId = overview?.league?.id;
@@ -390,6 +412,8 @@ export function LeaguePowerRankingsTab({ overview }: { overview: LeagueOverview 
       )}
 
       <MethodologyPanel configuration={prResponse.configuration} />
+
+      <PremiumAside />
     </div>
   );
 }

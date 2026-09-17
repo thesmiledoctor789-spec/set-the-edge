@@ -16,6 +16,17 @@ const router = Router();
 
 const CATEGORIES = ["general", "bug", "suggestion", "feature"] as const;
 
+/** True when a feedback page belongs to a retired, hidden product surface. */
+export function isRetiredProductPage(page: unknown): boolean {
+  if (typeof page !== "string" || !page) return false;
+  try {
+    const path = page.startsWith("http") ? new URL(page).pathname : page;
+    return path.replace(/^\/+/, "").split("/")[0]?.toLowerCase() === "vegas-value";
+  } catch {
+    return false;
+  }
+}
+
 // Simple in-memory rate limiter: 5 submissions per 10 minutes per client.
 // Proxy-aware: the app sits behind Replit's proxy, so use X-Forwarded-For.
 const RATE_LIMIT = 5;
@@ -273,7 +284,9 @@ router.get("/", requireAuth, requireAdmin, async (_req, res) => {
        LEFT JOIN users u ON u.clerk_user_id = f.clerk_user_id
        ORDER BY f.submitted_at DESC`
     );
-    res.json({ feedback: rows });
+    // Retired products are suppressed in the response, not merely hidden by the
+    // admin UI. Stored rows and the product architecture are untouched.
+    res.json({ feedback: rows.filter((r) => !isRetiredProductPage(r.page)) });
   } catch (err) {
     console.error("[feedback] GET error:", err);
     res.status(500).json({ error: "Failed to fetch feedback" });

@@ -18,7 +18,7 @@ export function UpgradeModal({
   /**
    * Optional override for the bullet list. Defaults to the shared
    * {@link PREMIUM_FEATURES}. Pass a tool-specific list when the upgrade is
-   * scoped to a particular feature set (e.g. Vegas Value weekly).
+   * scoped to a particular feature set.
    */
   features?: readonly string[];
 }) {

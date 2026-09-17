@@ -34,10 +34,21 @@ const mocks = vi.hoisted(() => ({
   queryClient: {
     invalidateQueries: vi.fn(() => Promise.resolve()),
   },
+  entitlements: {
+    isPremium: false,
+    isFounder: false,
+    isLoading: false,
+  },
 }));
 
 vi.mock("@clerk/react", () => ({
   useAuth: () => mocks.auth,
+  useUser: () => ({ user: null, isSignedIn: false, isLoaded: true }),
+}));
+
+vi.mock("@workspace/access", () => ({
+  UpgradePrompt: () => <div data-testid="upgrade-prompt" />,
+  useEntitlements: () => mocks.entitlements,
 }));
 
 vi.mock("wouter", () => ({

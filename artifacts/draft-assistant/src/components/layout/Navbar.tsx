@@ -3,7 +3,11 @@ import { ArrowLeft, History, Home, Trash2, User } from "lucide-react";
 import { useDraft } from "@/context/DraftContext";
 import { useUser } from "@clerk/react";
 import { cn } from "@/lib/utils";
-import { BrandHeader, BrandIdentity } from "@workspace/brand";
+import {
+  BrandHeader,
+  BrandIdentity,
+  ProductNavigation,
+} from "@workspace/brand";
 import { BetaBadge } from "@workspace/access";
 
 export function Navbar() {
@@ -26,10 +30,14 @@ export function Navbar() {
     <BrandHeader
       variant={headerVariant}
       secondaryContent={
-        <div className="flex w-full items-center px-4 py-2 sm:px-6">
+        <div className="flex w-full min-w-0 flex-wrap items-center justify-between gap-3 py-2">
+          <ProductNavigation
+            activeProduct="draft-tools"
+            className="min-w-0 max-w-full flex-wrap"
+          />
           <a
             href="/"
-            className="brand-nav__link gap-1.5 px-0"
+            className="brand-nav__link shrink-0 gap-1.5 px-0"
             title="Back to home"
           >
             <ArrowLeft className="h-4 w-4" />
