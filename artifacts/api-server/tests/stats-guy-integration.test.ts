@@ -1,7 +1,7 @@
 import { strict as assert } from "node:assert";
 import { randomUUID } from "node:crypto";
 import { createServer, type Server } from "node:http";
-import { after, test } from "node:test";
+import { test } from "node:test";
 import {
   GetLeagueMarketValuesResponse,
   GetPowerRankingsResponse,
@@ -11,15 +11,12 @@ import type {
   MarketValueProviderResult,
 } from "../src/lib/marketValueProvider";
 import type { MarketValueContext } from "../src/lib/marketValueContext";
+import {
+  calculateMarketValueCoverage,
+  normalizeMarketValue,
+} from "../src/lib/marketValues";
 
 const hasDatabase = Boolean(process.env.DATABASE_URL);
-
-after(async () => {
-  if (hasDatabase) {
-    const db = await import("@workspace/db");
-    await db.pool.end();
-  }
-});
 
 type Database = Awaited<typeof import("@workspace/db")>;
 type JsonObject = Record<string, unknown>;
@@ -200,9 +197,47 @@ async function counts(db: Database, contextKeys: string[]) {
   };
 }
 
+test("isolated market-value coverage preserves zero, reports null/absent as missing, and excludes K/DEF", () => {
+  assert.equal(normalizeMarketValue(0), 0);
+  assert.equal(normalizeMarketValue(12_345), 12_345);
+  assert.equal(normalizeMarketValue(null), null);
+  assert.equal(normalizeMarketValue(undefined), null);
+  assert.equal(normalizeMarketValue("0"), null);
+
+  const coverage = calculateMarketValueCoverage(
+    [
+      { canonicalPlayerId: "zero-player", providerPlayerId: "zero-provider", rosterStatus: "STARTER", position: "RB", eligiblePositions: ["RB"] },
+      { canonicalPlayerId: "positive-player", providerPlayerId: "positive-provider", rosterStatus: "STARTER", position: "WR", eligiblePositions: ["WR"] },
+      { canonicalPlayerId: "missing-player", providerPlayerId: "missing-provider", rosterStatus: "STARTER", position: "TE", eligiblePositions: ["TE"] },
+      { canonicalPlayerId: null, providerPlayerId: "def-provider", rosterStatus: "STARTER", position: "DEF", eligiblePositions: ["DEF"] },
+    ],
+    new Map([
+      ["zero-player", 0],
+      ["positive-player", 12_345],
+    ]),
+  );
+
+  assert.equal(coverage.activeRosterPlayers, 3);
+  assert.equal(coverage.activeCanonicalPlayers, 3);
+  assert.equal(coverage.valuedActiveCanonicalPlayers, 2);
+  assert.equal(coverage.missingActiveCanonicalPlayers, 1);
+  assert.deepEqual(coverage.missingCanonicalPlayerIds, ["missing-player"]);
+  assert.equal(coverage.unresolvedActivePlayers, 0, "excluded DEF is not an unresolved market-value player");
+});
+
 test("Stats Guy bulk values persist safely, retain history, and power authorized read-only rankings", async (t) => {
   const db = await import("@workspace/db");
   if (!(await requireSchema(db, t))) return;
+  // This test deliberately ages its synthetic cooldown. Never run that scenario
+  // against a database containing real provider attempts or shared snapshots.
+  const existing = await db.pool.query(
+    "SELECT id FROM market_value_sync_runs WHERE provider = $1 LIMIT 1",
+    ["statsguy"],
+  );
+  if (existing.rows.length > 0) {
+    t.skip("Existing Stats Guy data/cooldown is protected; run this scenario in an isolated database.");
+    return;
+  }
 
   const suffix = randomUUID();
   const ownerId = `statsguy-owner-${suffix}`;
@@ -535,6 +570,7 @@ test("Stats Guy bulk values persist safely, retain history, and power authorized
     );
     assert.equal(sparseRows.rowCount, 2);
     assert.ok(sparseRows.rows.every((row) => row.market_value === null));
+
     await ageBulkGuard(db);
     complete = await sync(leagueA, asOfE);
 

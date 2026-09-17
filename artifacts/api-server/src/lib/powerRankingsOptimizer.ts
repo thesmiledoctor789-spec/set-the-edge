@@ -1,4 +1,5 @@
 import type { getLeagueOverview } from "./leagueOverview";
+import { isMarketValueExcludedPosition } from "./marketValuePositions";
 
 /**
  * The optimizer deliberately derives its public input types from the
@@ -19,7 +20,7 @@ export interface LineupOptimizationResult {
     slotIndex: number;
     slotName: string;
     canonicalPlayerId: string;
-    marketValue: number;
+    marketValue: number | null;
   }>;
   benchPlayerIds: string[];
   excludedPlayerIds: string[];
@@ -38,6 +39,7 @@ interface OptimizerSlot {
 interface OptimizerPlayer {
   canonicalPlayerId: string;
   marketValue: number | null;
+  marketValueExcluded: boolean;
   eligiblePositions: ReadonlySet<string>;
   status: "STARTER" | "BENCH" | "IR" | "TAXI";
 }
@@ -806,10 +808,25 @@ export function optimizeStartingLineup(
       );
       continue;
     }
+    /*
+     * Use the parsed eligibility union for valuation exclusion only.  This
+     * keeps lineup matching based on the same canonical positions as before,
+     * while keeping aliases such as PK/DST equivalent to K/DEF. A mixed
+     * eligibility union remains valued conservatively.
+     */
+    const rawPosition = valueAt(rawPlayer, "position");
+    const marketValueExcluded =
+      status === "STARTER" || status === "BENCH"
+        ? isMarketValueExcludedPosition({
+            position: typeof rawPosition === "string" ? rawPosition : null,
+            eligiblePositions: [...positionData.positions],
+          })
+        : false;
 
     const candidate: OptimizerPlayer = {
       canonicalPlayerId: id,
       marketValue: null,
+      marketValueExcluded,
       eligiblePositions: positionData.positions,
       status: status as OptimizerPlayer["status"],
     };
@@ -825,7 +842,10 @@ export function optimizeStartingLineup(
     }
     playerByCanonicalId.set(id, candidate);
     if (status === "IR" || status === "TAXI") excludedIds.push(id);
-    else activePlayers.push(candidate);
+    else {
+      activePlayers.push(candidate);
+      if (marketValueExcluded) excludedIds.push(id);
+    }
   }
 
   reasons.push(...rosterSlotReasons(roster, parsedSettings.slots, [
@@ -840,9 +860,18 @@ export function optimizeStartingLineup(
   const missingIds: string[] = [];
   const invalidIds: string[] = [];
   for (const player of activePlayers) {
+    if (player.marketValueExcluded) {
+      /*
+       * K/DEF are legal lineup players but outside the valuation component.
+       * Zero is an internal optimization contribution only; the API emits
+       * null for selected excluded starters.
+       */
+      player.marketValue = 0;
+      continue;
+    }
     const hasValue = marketValues?.has(player.canonicalPlayerId) ?? false;
     const value = hasValue ? marketValues?.get(player.canonicalPlayerId) : undefined;
-    if (!hasValue) {
+    if (!hasValue || value === null || value === undefined) {
       missingIds.push(player.canonicalPlayerId);
       continue;
     }
@@ -898,15 +927,18 @@ export function optimizeStartingLineup(
       slotIndex: slot.slotIndex,
       slotName: slot.slotName,
       canonicalPlayerId: player.canonicalPlayerId,
-      marketValue: player.marketValue,
+      marketValue: player.marketValueExcluded ? null : player.marketValue,
     };
   });
   const starterIds = new Set(starters.map((starter) => starter.canonicalPlayerId));
   const benchPlayers = activePlayers.filter(
-    (player) => !starterIds.has(player.canonicalPlayerId),
+    (player) =>
+      !starterIds.has(player.canonicalPlayerId) && !player.marketValueExcluded,
   );
   let startingValue = 0;
-  for (const starter of starters) startingValue += starter.marketValue;
+  for (const player of assignment.playerBySlot.values()) {
+    startingValue += player.marketValue ?? 0;
+  }
   let benchValue = 0;
   for (const player of [...benchPlayers].sort((left, right) =>
     compareIds(left.canonicalPlayerId, right.canonicalPlayerId),

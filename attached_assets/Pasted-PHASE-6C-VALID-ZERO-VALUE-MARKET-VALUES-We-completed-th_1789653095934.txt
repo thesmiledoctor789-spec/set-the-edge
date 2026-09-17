@@ -1,0 +1,168 @@
+PHASE 6C — VALID ZERO-VALUE MARKET VALUES
+
+We completed the Stats Guy coverage investigation manually.
+
+The previously reported "missing" players were inspected directly in Stats Guy's trade calculator.
+
+The following active skill-position players are explicitly valued at ZERO by Stats Guy:
+
+RB:
+- George Holani
+- Seth McGowan
+- Kendre Miller
+- Emari Demercado
+- Demond Claiborne
+- Kaytron Allen
+
+WR:
+- Mack Hollins
+- DeMario Douglas
+- Rashod Bateman
+
+TE:
+- Mason Taylor
+
+These are legitimate zero-market-value players, not missing provider data.
+
+Additionally:
+
+- K and DEF do not need market values for DraftIQu Power Rankings.
+- K/DEF should be excluded from market-value valuation rather than treated as missing.
+- Do not use another Stats Guy format.
+- Do not fabricate values.
+- Do not create a fallback provider.
+
+OBJECTIVE
+
+Update the existing market-value / Power Rankings readiness handling so that:
+
+1. A provider value of 0 is VALID data.
+2. A player with an explicit Stats Guy value of 0 contributes exactly 0 to market-value calculations.
+3. Zero-valued players do NOT cause Power Rankings to become NOT_READY.
+4. K and DEF do NOT block market-value readiness and are excluded from market-value valuation.
+5. A genuinely absent/null Stats Guy value for a relevant market-valued position remains missing and DOES continue to block readiness.
+6. Do not change the Power Rankings weights or methodology otherwise.
+
+IMPORTANT DISTINCTION
+
+Treat these states separately:
+
+VALID:
+- provider value > 0
+- provider value = 0
+
+MISSING:
+- provider value absent
+- provider value null
+- provider value unavailable because the provider did not return a value
+
+Do NOT collapse 0 into null/undefined.
+
+POSITION HANDLING
+
+For market-value calculations:
+
+- RB: valued or zero-valued; missing remains missing
+- WR: valued or zero-valued; missing remains missing
+- TE: valued or zero-valued; missing remains missing
+- QB: valued or zero-valued; missing remains missing
+- FLEX-eligible players follow the same rules
+- K: excluded from market-value valuation
+- DEF: excluded from market-value valuation
+
+Do not alter the legal lineup optimizer's position eligibility.
+
+The existing starting-lineup optimizer should still construct a legal lineup according to league settings.
+
+If a K or DEF starter exists, it is simply not part of the market-value component.
+
+POWER RANKINGS
+
+Keep these exact weights:
+
+Starting Roster Market Value: 35%
+Record: 20%
+Points For: 15%
+Strength of Schedule: 15%
+Points Against: 10%
+Bench Market Value: 5%
+
+Calculation version remains 1.0.
+
+Do not redistribute the K/DEF portion of the roster into another component.
+
+Do not invent a new weight.
+
+SOS remains UNKNOWN/unavailable if matchup completion evidence is unavailable.
+
+REAL-DATA VALIDATION
+
+Use the existing Iron Throne league:
+
+Sleeper ID:
+1385204614550265856
+
+DraftIQu ID:
+lg_1e09cb4f87260a71378d5caa6f484adc
+
+Do NOT import another league.
+
+Re-run/read the existing persisted Stats Guy market-value data where possible.
+
+Do not bypass the 24-hour provider cooldown merely to make another external request.
+
+Verify:
+
+- the 10 explicitly zero-valued skill-position players are treated as valid zero values
+- K/DEF no longer block market-value readiness
+- any genuinely missing skill-position values remain correctly identified
+- starting and bench market values can now be calculated if all relevant market-valued players are either positive or explicit zero
+- no fabricated values appear
+
+POWER RANKINGS READINESS
+
+After the change, determine the remaining blocker(s).
+
+If the only remaining blocker is SOS due to UNKNOWN matchup completion, report that clearly.
+
+If another genuine missing market-value player remains, report the exact player and position.
+
+Do NOT loosen readiness further without evidence that the provider explicitly considers that value zero.
+
+TESTS
+
+Add targeted regression tests for:
+
+1. Explicit provider value = 0 is valid.
+2. Zero-valued player does not enter missing-value set.
+3. Null/absent value still enters missing-value set.
+4. K/DEF do not block market-value readiness.
+5. Existing positive market values behave identically.
+6. Power Rankings weights remain unchanged.
+7. SOS UNKNOWN still prevents final Power Score when required.
+
+Run only affected backend tests and relevant frontend tests.
+
+Run affected typechecks and build if code changes.
+
+FINAL REPORT
+
+Report:
+
+1. Files changed.
+2. Exact logic changed.
+3. Tests added/passed.
+4. Iron Throne market-value readiness before/after.
+5. Number of positive-valued players.
+6. Number of explicit zero-valued players.
+7. Number of genuinely missing market-valued players.
+8. K/DEF treatment.
+9. Power Rankings readiness after the change.
+10. Remaining blocker(s), especially SOS if still UNKNOWN.
+
+STOP after this phase.
+
+Do not add new features.
+Do not modify the Power Rankings weights.
+Do not change matchup completion behavior.
+Do not deploy or publish.

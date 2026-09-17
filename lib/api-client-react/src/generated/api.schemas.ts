@@ -408,7 +408,8 @@ export interface PowerRankingOptimizerStarter {
   slotIndex: number;
   slotName: string;
   canonicalPlayerId: string;
-  marketValue: number;
+  /** Null indicates a selected K/DEF player outside market-value valuation. */
+  marketValue: number | null;
 }
 
 export interface PowerRankingOptimizer {

@@ -15,6 +15,7 @@ import {
 } from "./marketValueProvider";
 import { statsGuyMarketValueProvider } from "./statsGuyMarketValueProvider";
 import { logger } from "./logger";
+import { isMarketValueExcludedPosition } from "./marketValuePositions";
 
 const PROVIDER = "statsguy" as const;
 const BULK_REQUEST_KEY = "statsguy:players";
@@ -30,6 +31,9 @@ const isSafeMarketValue = (value: unknown): value is number =>
   Number.isFinite(value) &&
   value >= 0 &&
   value <= Number.MAX_SAFE_INTEGER;
+/** Normalize one provider/persisted value without collapsing a valid zero. */
+export const normalizeMarketValue = (value: unknown): number | null =>
+  isSafeMarketValue(value) ? value : null;
 /**
  * Re-export the provider contract from the core market-value entry point.
  */
@@ -211,9 +215,7 @@ function selectedValueRows(rows: ResolvedPlayer[], context: MarketValueContext) 
       ...row,
       // Missing is deliberately null in retained provider identity rows, never
       // undefined or zero. Only numeric values enter the rankings value map.
-      marketValue: isSafeMarketValue(candidate)
-        ? candidate
-        : null,
+      marketValue: normalizeMarketValue(candidate),
     };
   });
 }
@@ -256,10 +258,24 @@ async function persistSnapshot(client: QueryClient, context: MarketValueContext,
   }
   return { id, accepted: counts.valued, counts };
 }
-async function coverage(overview: Awaited<ReturnType<typeof getLeagueOverview>>, values: ReadonlyMap<string, number>, ambiguousCanonicalIds: ReadonlySet<string> = new Set()): Promise<MarketValueCoverage> {
+export function calculateMarketValueCoverage(
+  players: readonly {
+    canonicalPlayerId?: string | null;
+    providerPlayerId?: string | null;
+    rosterStatus?: string | null;
+    position?: string | null;
+    eligiblePositions?: readonly string[] | null;
+  }[],
+  values: ReadonlyMap<string, number>,
+  ambiguousCanonicalIds: ReadonlySet<string> = new Set(),
+): MarketValueCoverage {
   const result = emptyCoverage(); const canonical = new Set<string>();
-  for (const roster of overview.rosters) for (const player of roster.players) {
+  for (const player of players) {
     if (player.rosterStatus === "IR" || player.rosterStatus === "TAXI") { result.excludedInactivePlayers++; continue; }
+    // K/DST slots remain legal lineup positions, but Stats Guy does not
+    // provide market values for them. Exclude them before identity resolution
+    // so they cannot become unresolved or missing market-value players.
+    if (isMarketValueExcludedPosition(player)) continue;
     result.activeRosterPlayers++;
     if (typeof player.canonicalPlayerId !== "string" || !player.canonicalPlayerId.trim()) {
       result.unresolvedActivePlayers++;
@@ -285,6 +301,13 @@ async function coverage(overview: Awaited<ReturnType<typeof getLeagueOverview>>,
   result.missingCanonicalPlayerIds.sort(); result.unresolvedActiveProviderPlayerIds.sort();
   result.ambiguousActiveProviderPlayerIds.sort();
   return result;
+}
+function coverage(overview: Awaited<ReturnType<typeof getLeagueOverview>>, values: ReadonlyMap<string, number>, ambiguousCanonicalIds: ReadonlySet<string> = new Set()): MarketValueCoverage {
+  return calculateMarketValueCoverage(
+    overview.rosters.flatMap((roster) => roster.players),
+    values,
+    ambiguousCanonicalIds,
+  );
 }
 function snapshotAsOf(snapshot: SnapshotRow | null): string | null {
   const value = record(snapshot?.context)?.providerValueAsOf;

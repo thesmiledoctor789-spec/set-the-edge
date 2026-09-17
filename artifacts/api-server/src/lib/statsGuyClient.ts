@@ -10,7 +10,7 @@ export interface StatsGuyPlayer {
   name: string;
   team: string | null;
   position: "QB" | "RB" | "WR" | "TE";
-  /** Stats Guy omits a format key when that player has no value in it. */
+  /** Stats Guy omits a format key, or returns null, when that player has no value in it. */
   value: Partial<Record<StatsGuyFormat, number>>;
 }
 export interface StatsGuyDataset {
@@ -133,9 +133,10 @@ function normalize(payload: unknown): StatsGuyDataset {
     for (const format of ["sf_dynasty", "non_sf_dynasty", "sf_redraft", "non_sf_redraft"] as const) {
       const candidate = rawValues[format];
       // The live bulk payload is sparse by format (especially redraft). An
-      // absent key means no value, while a present null/non-numeric key is a
-      // malformed provider response and must not be treated as zero.
-      if (candidate === undefined) continue;
+      // absent key and an explicit null both mean no value. Preserve that
+      // missing-value distinction by omitting either from the normalized map;
+      // all other non-numeric values remain malformed provider data.
+      if (candidate === undefined || candidate === null) continue;
       if (typeof candidate !== "number" || !Number.isFinite(candidate) || candidate < 0 || candidate > Number.MAX_SAFE_INTEGER) throw new Error(`bad value ${index}`);
       value[format] = candidate;
     }

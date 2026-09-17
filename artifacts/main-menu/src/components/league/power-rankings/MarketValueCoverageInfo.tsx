@@ -26,7 +26,7 @@ export function MarketValueCoverageInfo({ coverage, overview }: { coverage?: Mar
     <div className="space-y-4 mt-2">
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 text-sm">
         <div className="bg-background rounded p-3 border shadow-sm">
-          <div className="text-muted-foreground text-[10px] uppercase tracking-wider font-semibold mb-1">Active Players</div>
+          <div className="text-muted-foreground text-[10px] uppercase tracking-wider font-semibold mb-1">Market-Valued Positions</div>
           <div className="font-mono text-lg font-bold">{coverage.activeRosterPlayers ?? 0}</div>
         </div>
         <div className="bg-background rounded p-3 border shadow-sm">
@@ -48,6 +48,10 @@ export function MarketValueCoverageInfo({ coverage, overview }: { coverage?: Mar
           </div>
         </div>
       </div>
+      <p className="text-xs text-muted-foreground">
+        Explicit zero values count as valued. K and DEF are outside market-value
+        valuation; IR and taxi players are also excluded.
+      </p>
       
       {missingNames.length > 0 && (
         <div className="text-xs text-muted-foreground">

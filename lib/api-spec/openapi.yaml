@@ -1076,6 +1076,8 @@ components:
           type: string
         marketValue:
           type: number
+          nullable: true
+          description: Null indicates a selected K/DEF player outside market-value valuation.
       required: [slotIndex, slotName, canonicalPlayerId, marketValue]
 
     PowerRankingOptimizer:

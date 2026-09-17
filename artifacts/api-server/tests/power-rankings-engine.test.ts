@@ -176,6 +176,70 @@ test("keeps non-market components visible while HTTP-style calculation is not re
   assert.equal(result.rankings[0]?.components.startingRosterValue.normalized, null);
 });
 
+test("does not let excluded K/DEF values mask UNKNOWN SOS", () => {
+  const fixture = overview();
+  fixture.league.settings.values = {
+    rosterPositions: ["RB", "K", "DEF", "BN"],
+  };
+  for (const roster of fixture.rosters) {
+    const prefix = roster.teamId === "team-a" ? "a" : "b";
+    roster.players.push(
+      {
+        id: `${prefix}-k-row`,
+        canonicalPlayerId: `${prefix}-k`,
+        providerPlayerId: `${prefix}-k-provider`,
+        displayName: `${prefix}-k`,
+        position: "PK",
+        eligiblePositions: ["K"],
+        nflTeam: "TST",
+        rosterStatus: "BENCH",
+        lineupStatus: "BENCH",
+        resolutionStatus: "RESOLVED",
+      },
+      {
+        id: `${prefix}-def-row`,
+        canonicalPlayerId: `${prefix}-def`,
+        providerPlayerId: `${prefix}-def-provider`,
+        displayName: `${prefix}-def`,
+        position: "D/ST",
+        eligiblePositions: ["DEF"],
+        nflTeam: "TST",
+        rosterStatus: "BENCH",
+        lineupStatus: "BENCH",
+        resolutionStatus: "RESOLVED",
+      },
+    );
+  }
+  fixture.matchups[0]!.completionState = "SCHEDULED";
+
+  const result = calculatePowerRankings(
+    fixture,
+    new Map([
+      ["a-start", 0],
+      ["a-bench", 50],
+      ["b-start", 50],
+      ["b-bench", 20],
+      // Deliberately omit K/DEF values.
+    ]),
+  );
+
+  assert.equal(result.status, "PARTIAL");
+  assert.equal(result.rankings.every((row) => row.powerScore === null), true);
+  assert.equal(result.rankings.every((row) => row.optimizer?.status === "READY"), true);
+  for (const row of result.rankings) {
+    assert.deepEqual(
+      row.optimizer?.starters
+        .filter((starter) => starter.canonicalPlayerId.endsWith("-k") || starter.canonicalPlayerId.endsWith("-def"))
+        .map((starter) => starter.marketValue),
+      [null, null],
+    );
+    assert.deepEqual(
+      row.optimizer?.excludedPlayerIds.filter((id) => id.endsWith("-k") || id.endsWith("-def")).sort(),
+      [`${row.teamId === "team-a" ? "a" : "b"}-def`, `${row.teamId === "team-a" ? "a" : "b"}-k`],
+    );
+  }
+});
+
 test("equal component values receive neutral 50 and stable lexical ties", () => {
   const fixture = overview();
   fixture.standings.rows.forEach((row) => {

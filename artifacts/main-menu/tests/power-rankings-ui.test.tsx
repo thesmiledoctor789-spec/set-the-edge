@@ -266,7 +266,9 @@ describe("Power Rankings ready state", () => {
     render(<LeaguePowerRankingsTab overview={makeOverview()} />);
 
     expect(screen.getByText("Market Value Coverage")).toBeTruthy();
-    expect(screen.getByText("Active Players", { exact: true }).parentElement?.textContent).toContain("30");
+    expect(screen.getByText("Market-Valued Positions", { exact: true }).parentElement?.textContent).toContain("30");
+    expect(screen.getByText(/Explicit zero values count as valued/)).toBeTruthy();
+    expect(screen.getByText(/K and DEF are outside market-value/)).toBeTruthy();
     expect(screen.getByText("Valued", { exact: true }).parentElement?.textContent).toContain("30");
     expect(screen.getByText("Missing", { exact: true }).parentElement?.textContent).toContain("0");
     expect(screen.getByText("Unresolved", { exact: true }).parentElement?.textContent).toContain("0");
@@ -451,7 +453,7 @@ describe("Power Rankings readiness and freshness", () => {
     expect(screen.getByText("Stats Guy Fantasy market values haven't been loaded for this league yet.")).toBeTruthy();
     expect(screen.getByText("Refresh Market Values")).toBeTruthy();
     expect(screen.getByText("30")).toBeTruthy();
-    expect(screen.getByText("Active Players", { exact: true }).parentElement?.textContent).toContain("30");
+    expect(screen.getByText("Market-Valued Positions", { exact: true }).parentElement?.textContent).toContain("30");
     expect(screen.getByText("Valued", { exact: true }).parentElement?.textContent).toContain("0");
     expect(screen.getByText("Missing", { exact: true }).parentElement?.textContent).toContain("6");
     expect(screen.queryByText("#1")).toBeNull();

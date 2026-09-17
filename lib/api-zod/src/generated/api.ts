@@ -848,7 +848,12 @@ export const GetPowerRankingsResponse = zod.object({
               slotIndex: zod.number(),
               slotName: zod.string(),
               canonicalPlayerId: zod.string(),
-              marketValue: zod.number(),
+              marketValue: zod
+                .number()
+                .nullable()
+                .describe(
+                  "Null indicates a selected K\/DEF player outside market-value valuation.",
+                ),
             }),
           ),
           benchPlayerIds: zod.array(zod.string()),

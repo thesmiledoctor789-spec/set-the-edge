@@ -27,7 +27,7 @@
 - [Post-draft capital replay](post-draft-capital-replay.md) — grade picks from retained history; keepers/placeholders consume players but are not future discretionary opportunities.
 - [Clerk auth across artifact base paths](clerk-auth-artifact-routing.md) — normalize base-prefixed/query-bearing Clerk targets before document navigation to global auth routes.
 - [Provider offer ranking](provider-offer-ranking.md) — group offers by persisted identity and select the highest proof rank before checking ambiguity.
-- [Database test connections](database-test-connections.md) — passed assertions can still hang at pool shutdown when readiness-probe clients remain checked out.
+- [Database test safety](database-test-connections.md) — isolate provider-wide cooldowns from real data; release readiness-probe clients before pool shutdown.
 - [Atomic sync acceptance](sync-atomic-acceptance.md) — accepted data and terminal run metadata commit together on one connection; never overwrite a terminal result after an uncertain COMMIT.
 - [Deduplicated roster recency](roster-observation-recency.md) — distinguish first capture from last accepted observation; an old composition can become current again.
 - [Sleeper standing provenance](sleeper-standing-provenance.md) — older accepted totals need the shared raw-data projection; sync success alone does not validate legacy PF/PA.

@@ -364,6 +364,14 @@ test("handles zero values, reports missing values, and rejects invalid values", 
   assert.equal(missing.startingValue, null);
   assert.equal(missing.benchValue, null);
 
+  const explicitNull = optimizeStartingLineup(
+    settings(["RB"]),
+    roster([player("explicit-null", "RB")]),
+    new Map([["explicit-null", null]]) as unknown as ReadonlyMap<string, number>,
+  );
+  assert.equal(explicitNull.status, "NOT_READY");
+  assert.deepEqual(explicitNull.missingPlayerIds, ["explicit-null"]);
+
   const invalid = optimizeStartingLineup(
     settings(["RB"]),
     roster([player("negative", "RB")]),
@@ -371,6 +379,87 @@ test("handles zero values, reports missing values, and rejects invalid values", 
   );
   assert.equal(invalid.status, "NOT_READY");
   assert.ok(invalid.reasons.some((reason) => reason.includes("Invalid market value")));
+});
+
+test("requires an active K/DEF player when its configured slot is mandatory", () => {
+  const result = optimizeStartingLineup(
+    settings(["RB", "DEF"]),
+    roster([player("rb", "RB")]),
+    values([["rb", 10]]),
+  );
+
+  assert.equal(result.status, "PARTIAL");
+  assert.ok(result.reasons.some((reason) => reason.includes('roster slot "DEF"')));
+});
+
+test("keeps legal K/DEF starters outside valuation while preserving lineup eligibility", () => {
+  const result = optimizeStartingLineup(
+    settings(["RB", "PK", "D/ST", "FLEX", "BN"]),
+    roster([
+      player("rb", "RB"),
+      player("wr", "WR"),
+      player("kicker", "PK"),
+      player("defense", "D/ST"),
+    ]),
+    values([
+      ["rb", 10],
+      ["wr", 20],
+      // Positive provider values are intentionally ignored for K/DEF.
+      ["kicker", 999],
+      ["defense", 999],
+    ]),
+  );
+
+  assert.equal(result.status, "READY");
+  assert.equal(result.startingValue, 30);
+  assert.equal(result.benchValue, 0);
+  assert.deepEqual(
+    result.starters.map((starter) => [
+      starter.slotName,
+      starter.canonicalPlayerId,
+      starter.marketValue,
+    ]),
+    [
+      ["RB", "rb", 10],
+      ["PK", "kicker", null],
+      ["D/ST", "defense", null],
+      ["FLEX", "wr", 20],
+    ],
+  );
+  assert.deepEqual(result.excludedPlayerIds, ["defense", "kicker"]);
+  assert.deepEqual(result.benchPlayerIds, []);
+});
+
+test("does not require values for active K/DEF bench players and excludes them from bench valuation", () => {
+  const result = optimizeStartingLineup(
+    settings(["K"]),
+    roster([
+      player("kicker", "PK", "BENCH"),
+      player("kicker-bench", "K", "BENCH"),
+    ]),
+    new Map(),
+  );
+
+  assert.equal(result.status, "READY");
+  assert.equal(result.startingValue, 0);
+  assert.equal(result.benchValue, 0);
+  assert.equal(result.starters[0]?.marketValue, null);
+  assert.deepEqual(result.excludedPlayerIds, ["kicker", "kicker-bench"]);
+  assert.deepEqual(result.benchPlayerIds, []);
+});
+
+test("requires a market value for mixed K/DEF and skill eligibility", () => {
+  const result = optimizeStartingLineup(
+    settings(["RB"]),
+    roster([
+      player("mixed", "DEF", "BENCH", { eligiblePositions: ["DEF", "RB"] }),
+    ]),
+    new Map(),
+  );
+
+  assert.equal(result.status, "NOT_READY");
+  assert.deepEqual(result.missingPlayerIds, ["mixed"]);
+  assert.deepEqual(result.excludedPlayerIds, []);
 });
 
 test("prevents duplicates and fails conflicting duplicate records", () => {

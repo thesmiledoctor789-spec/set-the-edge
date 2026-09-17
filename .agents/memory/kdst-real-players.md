@@ -8,3 +8,15 @@ Rule: K and DST are real pool players (ids `k-<team>` / `dst-<team>`), included 
 **Why:** the shared scoring model has no K/DST stat categories; zero-stat lines keep every engine numerically safe while demand (unfilled dedicated slots) makes them draftable exactly when the league needs them. Hard positional caps and "never before round X" rules are prohibited by the beta spec — scarcity must be emergent (filled slot → near-zero marginal value → no backups drafted).
 
 **How to apply:** any new engine or UI surface must treat K/DST as flex-INELIGIBLE (FLEX = RB/WR/TE, superflex adds QB only), pull demand from league kSlots/defSlots, and never special-case them by name or round. Placeholder picks (`placeholder-` ids) remain only as the live-sync fallback for unmatched provider picks; provider positions normalize D/ST|DEF|D→DST, PK→K. Bye weeks always derive from the canonical team map (`byeWeeks.ts`), never per-player data.
+
+Power Rankings has a different valuation policy: K/DEF retain their legal lineup
+slots but are outside starting/bench market-value totals and coverage. Exclusion
+is not a provider-assigned value of zero.
+
+**Why:** The user explicitly excludes K/DEF from market valuation while requiring
+the full legal lineup and unchanged component weights. Draft projection zeros
+must not be confused with provider market prices.
+
+**How to apply:** Keep slot eligibility and completeness checks, distinguish
+non-valued starters from explicit numeric-zero skill players, and never exempt
+mixed skill-position eligibility from missing-value checks.

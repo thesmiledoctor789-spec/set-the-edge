@@ -44,7 +44,22 @@ test("uses the parameterless documented Stats Guy bulk endpoint and parses all f
   assert.equal(result.dataset.valuesAsOf.sf_redraft, "2025-07-04T13:01:35.221Z");
 });
 
-test("accepts sparse format maps but rejects a present null format value", async () => {
+test("preserves an explicit numeric zero as valid provider data", async () => {
+  const zeroPayload = {
+    ...payload,
+    players: [{
+      ...payload.players[0],
+      value: { ...payload.players[0].value, sf_dynasty: 0 },
+    }],
+  };
+  const result = await fetchStatsGuyPlayers(context, {
+    transport: reply({ body: JSON.stringify(zeroPayload) }),
+  });
+  assert.equal(result.ok, true);
+  if (result.ok) assert.equal(result.dataset.players[0]?.value.sf_dynasty, 0);
+});
+
+test("accepts sparse format maps and treats a present null format value as missing", async () => {
   const sparse = {
     ...payload,
     players: [{ ...payload.players[0], value: { sf_dynasty: 9466 } }],
@@ -55,15 +70,15 @@ test("accepts sparse format maps but rejects a present null format value", async
   assert.equal(accepted.ok, true);
   if (accepted.ok) assert.equal(accepted.dataset.players[0]?.value.non_sf_redraft, undefined);
 
-  const invalid = {
+  const nullValue = {
     ...payload,
     players: [{ ...payload.players[0], value: { sf_dynasty: 9466, non_sf_redraft: null } }],
   };
-  const rejected = await fetchStatsGuyPlayers(context, {
-    transport: reply({ body: JSON.stringify(invalid) }),
+  const acceptedNull = await fetchStatsGuyPlayers(context, {
+    transport: reply({ body: JSON.stringify(nullValue) }),
   });
-  assert.equal(rejected.ok, false);
-  if (!rejected.ok) assert.equal(rejected.error.code, "MALFORMED_RESPONSE");
+  assert.equal(acceptedNull.ok, true);
+  if (acceptedNull.ok) assert.equal(acceptedNull.dataset.players[0]?.value.non_sf_redraft, undefined);
 });
 
 test("rejects malformed/empty player datasets and unsafe values", async () => {
