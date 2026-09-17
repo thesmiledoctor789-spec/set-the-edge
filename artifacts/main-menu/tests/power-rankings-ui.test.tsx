@@ -273,6 +273,55 @@ describe("Power Rankings ready state", () => {
     expect(screen.getByText("Ambiguous", { exact: true }).parentElement?.textContent).toContain("0");
   });
 
+  it("uses the provider value timestamp separately from DraftIQu retrieval and credits Stats Guy", () => {
+    const providerValueAsOf = "2024-08-01T00:01:00.000Z";
+    const lastSuccessfulRetrieval = "2025-09-02T01:01:00.000Z";
+    mocks.getPowerRankings.mockReturnValue(
+      powerQuery(
+        makePowerRankingsResponse({
+          marketValues: makeMarketValuesMetadata({
+            providerValueAsOf,
+            lastSuccessfulRetrieval,
+          }),
+        }),
+      ),
+    );
+
+    render(<LeaguePowerRankingsTab overview={makeOverview()} />);
+
+    expect(screen.getByText("Market values:").parentElement?.textContent).toContain(
+      new Date(providerValueAsOf).toLocaleString(),
+    );
+    expect(screen.getByText("Market value retrieval:").parentElement?.textContent).toContain(
+      new Date(lastSuccessfulRetrieval).toLocaleString(),
+    );
+    expect(screen.getByRole("link", { name: "Stats Guy Fantasy" }).getAttribute("href")).toBe(
+      "https://statsguyfantasy.com",
+    );
+    expect(
+      screen.getByText(/Redraft values may be frozen during the offseason/),
+    ).toBeTruthy();
+  });
+
+  it("shows an unknown provider value date instead of treating retrieval time as value freshness", () => {
+    const requestTimestamp = "2030-01-01T01:01:00.000Z";
+    const response = makePowerRankingsResponse({
+      marketValues: makeMarketValuesMetadata({
+        providerValueAsOf: null,
+        retrievedAt: requestTimestamp,
+      }),
+    });
+    mocks.getPowerRankings.mockReturnValue(powerQuery(response));
+
+    render(<LeaguePowerRankingsTab overview={makeOverview()} />);
+
+    const marketValuesLabel = screen.getByText("Market values:");
+    expect(marketValuesLabel.parentElement?.textContent).toContain("Unknown");
+    expect(marketValuesLabel.parentElement?.textContent).not.toContain(
+      new Date(requestTimestamp).toLocaleString(),
+    );
+  });
+
   it("keeps expandable ranking rows keyboard-focusable and exposes aria-expanded", () => {
     render(<LeaguePowerRankingsTab overview={makeOverview()} />);
 
@@ -399,7 +448,7 @@ describe("Power Rankings readiness and freshness", () => {
     render(<LeaguePowerRankingsTab overview={makeOverview()} />);
 
     expect(screen.getByText("Power Rankings Aren't Ready Yet")).toBeTruthy();
-    expect(screen.getByText("FantasyCalc market values haven't been loaded for this league yet.")).toBeTruthy();
+    expect(screen.getByText("Stats Guy Fantasy market values haven't been loaded for this league yet.")).toBeTruthy();
     expect(screen.getByText("Refresh Market Values")).toBeTruthy();
     expect(screen.getByText("30")).toBeTruthy();
     expect(screen.getByText("Active Players", { exact: true }).parentElement?.textContent).toContain("30");
@@ -481,17 +530,18 @@ describe("Power Rankings readiness and freshness", () => {
       marketValues: makeMarketValuesMetadata({
         isStale: true,
         status: "STALE",
-        lastSuccessfulRetrieval: "2024-08-01T00:01:00.000Z",
+        providerValueAsOf: "2024-08-01T00:01:00.000Z",
+        lastSuccessfulRetrieval: "2025-09-02T01:01:00.000Z",
         latestAttempt: makeMarketValueAttempt({
           id: "market-failed",
           status: "FAILED",
-          error: "FantasyCalc refresh failed",
+          error: "Stats Guy refresh failed",
           retryAfterSeconds: null,
         }),
         latestFailure: makeMarketValueAttempt({
           id: "market-failed",
           status: "FAILED",
-          error: "FantasyCalc refresh failed",
+          error: "Stats Guy refresh failed",
           retryAfterSeconds: null,
         }),
       }),
@@ -517,12 +567,12 @@ describe("Power Rankings readiness and freshness", () => {
     render(<LeaguePowerRankingsTab overview={staleOverview} />);
 
     expect(screen.getByText(/STALE DATA/)).toBeTruthy();
-    expect(screen.getByText(/Latest market value refresh failed: FantasyCalc refresh failed/)).toBeTruthy();
+    expect(screen.getByText(/Latest market value refresh failed: Stats Guy refresh failed/)).toBeTruthy();
     expect(screen.getAllByText("Alpha Aces").length).toBeGreaterThanOrEqual(2);
     expect(screen.getByText("League data:").parentElement?.textContent).toMatch(/2025/);
     expect(screen.getByText("Market values:").parentElement?.textContent).toMatch(/2024/);
     expect(screen.getByText(/Latest league sync failed: Sleeper refresh failed/)).toBeTruthy();
-    expect(screen.getByText(/FantasyCalc refresh failed/)).toBeTruthy();
+    expect(screen.getByText(/Stats Guy refresh failed/)).toBeTruthy();
   });
 
   it("does not label a historical market failure as the latest after a successful attempt", () => {
@@ -530,7 +580,7 @@ describe("Power Rankings readiness and freshness", () => {
       id: "market-failed-old",
       status: "FAILED",
       startedAt: "2025-08-01T01:00:00.000Z",
-      error: "Old FantasyCalc failure",
+      error: "Old Stats Guy failure",
       retryAfterSeconds: null,
     });
     const response = makePowerRankingsResponse({
@@ -557,7 +607,7 @@ describe("Power Rankings readiness and freshness", () => {
     render(<LeaguePowerRankingsTab overview={makeOverview()} />);
 
     expect(screen.queryByText(/Latest market value refresh failed/)).toBeNull();
-    expect(screen.getByText(/Past market value refresh failed: Old FantasyCalc failure/)).toBeTruthy();
+    expect(screen.getByText(/Past market value refresh failed: Old Stats Guy failure/)).toBeTruthy();
   });
 
   it("distinguishes league-only staleness from current market values", () => {
@@ -706,9 +756,31 @@ describe("Power Rankings refresh behavior", () => {
     expect((button as HTMLButtonElement).disabled).toBe(true);
   });
 
+  it("honors the server-provided one-day cooldown after a successful refresh", async () => {
+    const successfulAttempt = makeMarketValueAttempt({
+      id: "market-success-86400",
+      status: "SUCCESS",
+      startedAt: new Date(Date.now() - 1_000).toISOString(),
+      retryAfterSeconds: 86400,
+    });
+    mocks.syncMarketValues.mockResolvedValue(
+      makeMarketValuesMetadata({
+        latestAttempt: successfulAttempt,
+        latestFailure: null,
+      }),
+    );
+    render(<LeaguePowerRankingsTab overview={makeOverview()} />);
+
+    fireEvent.click(screen.getByRole("button", { name: "Refresh Market Values" }));
+
+    const button = await screen.findByRole("button", { name: /Refresh in 1440m/ });
+    expect((button as HTMLButtonElement).disabled).toBe(true);
+  });
+
   it("does not overwrite calculation metadata with the refresh response before GET updates it", async () => {
     const initial = makePowerRankingsResponse();
     const refreshedMetadata = makeMarketValuesMetadata({
+      providerValueAsOf: "2026-01-01T00:01:00.000Z",
       lastSuccessfulRetrieval: "2026-01-01T01:01:00.000Z",
       retrievedAt: "2026-01-01T01:01:00.000Z",
       lastObservedAt: "2026-01-01T01:01:00.000Z",
@@ -743,6 +815,37 @@ describe("Power Rankings refresh behavior", () => {
     expect(button).toBeTruthy();
     expect((button as HTMLButtonElement).disabled).toBe(true);
     expect(screen.getByText(/Sync Error: Market values are on cooldown/)).toBeTruthy();
+  });
+
+  it("does not consume a provider cooldown for an unsupported-context diagnostic", async () => {
+    const diagnosticAttempt = makeMarketValueAttempt({
+      id: "unsupported-context",
+      status: "FAILED",
+      startedAt: new Date(Date.now() - 1_000).toISOString(),
+      error: "TE premium is not supported by Stats Guy",
+      retryAfterSeconds: 7200,
+    });
+    const unsupported = makeMarketValuesMetadata({
+      status: "UNSUPPORTED",
+      context: null,
+      latestAttempt: diagnosticAttempt,
+      latestFailure: diagnosticAttempt,
+    });
+    mocks.getPowerRankings.mockReturnValue(
+      powerQuery(makePowerRankingsResponse({ marketValues: unsupported })),
+    );
+
+    render(<LeaguePowerRankingsTab overview={makeOverview()} />);
+
+    const button = screen.getByRole("button", { name: "Refresh Market Values" });
+    expect((button as HTMLButtonElement).disabled).toBe(false);
+    fireEvent.click(button);
+    await waitFor(() =>
+      expect(mocks.syncMarketValues).toHaveBeenCalledWith({
+        leagueId: "league-1",
+        data: {},
+      }),
+    );
   });
 
   it("re-enables refresh after a transport failure and completed read invalidation", async () => {

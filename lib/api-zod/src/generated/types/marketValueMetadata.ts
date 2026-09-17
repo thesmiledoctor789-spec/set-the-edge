@@ -18,6 +18,11 @@ export interface MarketValueMetadata {
   snapshotId: string | null;
   /** @nullable */
   snapshotVersion: string | null;
+  /**
+   * Stats Guy selected-format value-calculation timestamp, never the request timestamp.
+   * @nullable
+   */
+  providerValueAsOf: Date | null;
   /** @nullable */
   retrievedAt: Date | null;
   /** @nullable */

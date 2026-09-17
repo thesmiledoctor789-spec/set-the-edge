@@ -3,7 +3,7 @@ import { MarketValueAttempt } from "@workspace/api-client-react";
 
 type CooldownOptions = {
   /**
-   * Unsupported FantasyCalc contexts still have a persisted diagnostic run,
+   * Unsupported Stats Guy contexts still have a persisted diagnostic run,
    * but no provider request was made for that run.  Callers can therefore
    * explicitly keep that diagnostic from consuming the provider interval.
    */
@@ -113,13 +113,15 @@ export function useMarketValueCooldown(
       ) {
         providerAttemptKeyRef.current = nextAttemptKey;
         const startedAt = new Date(latestAttempt!.startedAt).getTime();
-        if (Number.isFinite(startedAt)) {
-          // The provider interval is a floor, not a cap.  A server supplied
-          // retry hint may legitimately be longer than one hour.
-          const retryAfter = Math.max(
-            3600,
-            latestAttempt!.retryAfterSeconds ?? 0,
-          );
+        const retryAfter = latestAttempt!.retryAfterSeconds;
+        if (
+          Number.isFinite(startedAt) &&
+          typeof retryAfter === "number" &&
+          Number.isFinite(retryAfter) &&
+          retryAfter > 0
+        ) {
+          // The server owns the effective provider cooldown. Do not invent a
+          // client-side baseline when an attempt has no retry hint.
           deadlineRef.current = Math.max(
             deadlineRef.current,
             startedAt + retryAfter * 1000,

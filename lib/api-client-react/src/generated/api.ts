@@ -926,7 +926,7 @@ export function useGetLeagueOverview<
 }
 
 /**
- * Calculates deterministic league-relative power rankings from the persisted League Overview projection and the compatible persisted FantasyCalc market-value snapshot. This endpoint never accepts browser-supplied user ids or player market values and never calls a provider.
+ * Calculates deterministic league-relative power rankings from the persisted League Overview projection and the compatible persisted Stats Guy market-value snapshot. This endpoint never accepts browser-supplied user ids or player market values and never calls a provider.
  * @summary Calculate authenticated league power rankings
  */
 export const getGetPowerRankingsUrl = (leagueId: string) => {
@@ -1021,8 +1021,8 @@ export function useGetPowerRankings<
 }
 
 /**
- * Read-only. Does not call FantasyCalc or any other provider.
- * @summary Get compatible persisted FantasyCalc market-value metadata
+ * Read-only. Does not call Stats Guy or any other provider.
+ * @summary Get compatible persisted Stats Guy market-value metadata
  */
 export const getGetLeagueMarketValuesUrl = (leagueId: string) => {
   return `/api/leagues/${leagueId}/market-values`;
@@ -1091,7 +1091,7 @@ export type GetLeagueMarketValuesQueryError = ErrorType<
 >;
 
 /**
- * @summary Get compatible persisted FantasyCalc market-value metadata
+ * @summary Get compatible persisted Stats Guy market-value metadata
  */
 
 export function useGetLeagueMarketValues<
@@ -1121,7 +1121,7 @@ export function useGetLeagueMarketValues<
 
 /**
  * Uses only persisted league settings. The request body must be an empty object and provider values are never accepted from the browser.
- * @summary Explicitly refresh compatible FantasyCalc market values
+ * @summary Explicitly refresh compatible Stats Guy market values
  */
 export const getSyncLeagueMarketValuesUrl = (leagueId: string) => {
   return `/api/leagues/${leagueId}/market-values/sync`;
@@ -1198,7 +1198,7 @@ export type SyncLeagueMarketValuesMutationError = ErrorType<
 >;
 
 /**
- * @summary Explicitly refresh compatible FantasyCalc market values
+ * @summary Explicitly refresh compatible Stats Guy market values
  */
 export const useSyncLeagueMarketValues = <
   TError = ErrorType<

@@ -236,7 +236,7 @@ paths:
       description: >-
         Calculates deterministic league-relative power rankings from the
         persisted League Overview projection and the compatible persisted
-        FantasyCalc market-value snapshot. This endpoint never accepts
+        Stats Guy market-value snapshot. This endpoint never accepts
         browser-supplied user ids or player market values and never calls a
         provider.
       security:
@@ -261,8 +261,8 @@ paths:
     get:
       operationId: getLeagueMarketValues
       tags: [leagues]
-      summary: Get compatible persisted FantasyCalc market-value metadata
-      description: Read-only. Does not call FantasyCalc or any other provider.
+      summary: Get compatible persisted Stats Guy market-value metadata
+      description: Read-only. Does not call Stats Guy or any other provider.
       security:
         - clerkSession: []
       parameters:
@@ -285,7 +285,7 @@ paths:
     post:
       operationId: syncLeagueMarketValues
       tags: [leagues]
-      summary: Explicitly refresh compatible FantasyCalc market values
+      summary: Explicitly refresh compatible Stats Guy market values
       description: Uses only persisted league settings. The request body must be an empty object and provider values are never accepted from the browser.
       security:
         - clerkSession: []
@@ -1280,13 +1280,14 @@ components:
       properties:
         season: { type: integer }
         isDynasty: { type: boolean }
-        numQbs: { type: string, enum: ["1", "2"] }
-        numTeams: { type: string, enum: ["8", "10", "12", "14"] }
-        ppr: { type: string, enum: ["0", "0.5", "1"] }
-        tep: { type: string, enum: [none, "te+", "te++"] }
+        numQbs: { type: integer, description: Persisted QB/SF starting opportunities; descriptive only. }
+        numTeams: { type: integer, description: Persisted league size; descriptive only and not a Stats Guy API parameter. }
+        ppr: { type: number, description: Persisted scoring metadata; descriptive only and not a Stats Guy API parameter. }
+        tep: { type: number, enum: [0], description: Zero only; nonzero TE premium is unsupported. }
+        format: { type: string, enum: [sf_dynasty, non_sf_dynasty, sf_redraft, non_sf_redraft] }
         contextKey: { type: string }
         version: { type: string }
-      required: [season, isDynasty, numQbs, numTeams, ppr, tep, contextKey, version]
+      required: [season, isDynasty, numQbs, numTeams, ppr, tep, format, contextKey, version]
 
     MarketValueCoverage:
       type: object
@@ -1332,13 +1333,17 @@ components:
     MarketValueMetadata:
       type: object
       properties:
-        provider: { type: string, enum: [fantasycalc] }
+        provider: { type: string, enum: [statsguy] }
         context:
           allOf:
             - $ref: "#/components/schemas/MarketValueContext"
           nullable: true
         snapshotId: { type: ["string", "null"] }
         snapshotVersion: { type: ["string", "null"] }
+        providerValueAsOf:
+          type: ["string", "null"]
+          format: date-time
+          description: Stats Guy selected-format value-calculation timestamp, never the request timestamp.
         retrievedAt: { type: ["string", "null"], format: date-time }
         lastObservedAt: { type: ["string", "null"], format: date-time }
         lastSuccessfulRetrieval: { type: ["string", "null"], format: date-time }
@@ -1358,7 +1363,7 @@ components:
         warnings:
           type: array
           items: { type: string }
-      required: [provider, context, snapshotId, snapshotVersion, retrievedAt, lastObservedAt, lastSuccessfulRetrieval, latestAttempt, latestFailure, status, isStale, staleReason, coverage, warnings]
+      required: [provider, context, snapshotId, snapshotVersion, providerValueAsOf, retrievedAt, lastObservedAt, lastSuccessfulRetrieval, latestAttempt, latestFailure, status, isStale, staleReason, coverage, warnings]
 
     TeamSelectionRequest:
       type: object

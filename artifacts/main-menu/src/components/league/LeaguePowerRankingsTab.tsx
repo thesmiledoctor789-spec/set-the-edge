@@ -132,6 +132,7 @@ export function LeaguePowerRankingsTab({ overview }: { overview: LeagueOverview 
   };
 
   const marketValues = prResponse?.marketValues;
+  const marketValueContext = marketValues?.context;
   const refreshResponse =
     lastRefreshResponse?.leagueId === leagueId &&
     lastRefreshResponse.userId === userId
@@ -202,6 +203,9 @@ export function LeaguePowerRankingsTab({ overview }: { overview: LeagueOverview 
     (latestAttempt.status === "FAILED" || latestAttempt.status === "PARTIAL");
 
   const cooldownMinutes = Math.ceil(cooldownSeconds / 60);
+  const isRedraftContext =
+    marketValueContext?.format === "sf_redraft" ||
+    marketValueContext?.format === "non_sf_redraft";
 
   const selectedTeamId = overview.league.access?.selectedTeamId;
   const selectedTeam = selectedTeamId ? prResponse.rankings.find(t => t.teamId === selectedTeamId) : null;
@@ -237,12 +241,30 @@ export function LeaguePowerRankingsTab({ overview }: { overview: LeagueOverview 
              <div>
                <span className="text-muted-foreground">Market values: </span>
                <span className={isMarketStale ? "text-warning font-semibold" : "text-foreground font-medium"}>
-                 {marketValues?.lastSuccessfulRetrieval ? new Date(marketValues.lastSuccessfulRetrieval).toLocaleString() : "Never"}
+                 {marketValues?.providerValueAsOf ? new Date(marketValues.providerValueAsOf).toLocaleString() : "Unknown"}
                  {isMarketStale && " (Stale)"}
                </span>
-               <span className="ml-1 text-muted-foreground">(calculation source)</span>
+               <span className="ml-1 text-muted-foreground">(provider value date)</span>
              </div>
+             <div>
+               <span className="text-muted-foreground">Market value retrieval: </span>
+               <span className="text-foreground font-medium">
+                 {marketValues?.lastSuccessfulRetrieval ? new Date(marketValues.lastSuccessfulRetrieval).toLocaleString() : "Never"}
+               </span>
+               <span className="ml-1 text-muted-foreground">(DraftIQu)</span>
+             </div>
+             {marketValueContext?.format && (
+               <div>
+                 <span className="text-muted-foreground">Value format: </span>
+                 <span className="text-foreground font-medium">{marketValueContext.format}</span>
+               </div>
+             )}
           </div>
+          {isRedraftContext && (
+            <p className="text-xs text-muted-foreground mt-2">
+              Redraft values may be frozen during the offseason; a frozen value is not automatically a refresh failure.
+            </p>
+          )}
 
           {isCalculationFailure && (
             <p className="text-xs text-destructive mt-2 flex items-center gap-1 font-medium bg-destructive/10 px-2 py-1 rounded w-fit">
@@ -344,7 +366,7 @@ export function LeaguePowerRankingsTab({ overview }: { overview: LeagueOverview 
       <MethodologyPanel configuration={prResponse.configuration} />
 
       <div className="text-center text-xs text-muted-foreground pt-8 border-t border-border/50">
-        Player market values provided by <a href="https://fantasycalc.com/" target="_blank" rel="noreferrer" className="underline hover:text-foreground transition-colors font-medium">FantasyCalc</a>.
+        Player market values provided by <a href="https://statsguyfantasy.com" target="_blank" rel="noreferrer" className="underline hover:text-foreground transition-colors font-medium">Stats Guy Fantasy</a>.
       </div>
     </div>
   );

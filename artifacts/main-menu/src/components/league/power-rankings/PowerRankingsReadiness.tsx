@@ -22,12 +22,13 @@ export function PowerRankingsReadiness({
     !marketValues ||
     (marketValues.status === "UNAVAILABLE" &&
       !marketValues.snapshotId &&
+      !marketValues.providerValueAsOf &&
       !marketValues.lastSuccessfulRetrieval &&
       !marketValues.latestAttempt &&
       !marketValues.latestFailure);
   const hasUnsupportedMarketContext = marketValues?.status === "UNSUPPORTED";
   const genericMissingMessage =
-    "FantasyCalc market values haven't been loaded for this league yet.";
+    "Stats Guy Fantasy market values haven't been loaded for this league yet.";
   const serverReasons = prResponse.reasons.filter(
     (reason) => reason !== genericMissingMessage,
   );

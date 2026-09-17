@@ -5,18 +5,21 @@
  * DraftIQu API
  * OpenAPI spec version: 0.2.0
  */
-import type { MarketValueContextNumQbs } from "./marketValueContextNumQbs";
-import type { MarketValueContextNumTeams } from "./marketValueContextNumTeams";
-import type { MarketValueContextPpr } from "./marketValueContextPpr";
+import type { MarketValueContextFormat } from "./marketValueContextFormat";
 import type { MarketValueContextTep } from "./marketValueContextTep";
 
 export interface MarketValueContext {
   season: number;
   isDynasty: boolean;
-  numQbs: MarketValueContextNumQbs;
-  numTeams: MarketValueContextNumTeams;
-  ppr: MarketValueContextPpr;
+  /** Persisted QB/SF starting opportunities; descriptive only. */
+  numQbs: number;
+  /** Persisted league size; descriptive only and not a Stats Guy API parameter. */
+  numTeams: number;
+  /** Persisted scoring metadata; descriptive only and not a Stats Guy API parameter. */
+  ppr: number;
+  /** Zero only; nonzero TE premium is unsupported. */
   tep: MarketValueContextTep;
+  format: MarketValueContextFormat;
   contextKey: string;
   version: string;
 }

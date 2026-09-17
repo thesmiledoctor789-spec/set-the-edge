@@ -6,11 +6,12 @@
  * OpenAPI spec version: 0.2.0
  */
 
+/**
+ * Zero only; nonzero TE premium is unsupported.
+ */
 export type MarketValueContextTep =
   (typeof MarketValueContextTep)[keyof typeof MarketValueContextTep];
 
 export const MarketValueContextTep = {
-  none: "none",
-  "te+": "te+",
-  "te++": "te++",
+  NUMBER_0: 0,
 } as const;

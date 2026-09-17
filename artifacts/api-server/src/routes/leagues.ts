@@ -26,8 +26,8 @@ import { getLeagueOverview } from "../lib/leagueOverview";
 import { getPowerRankings } from "../lib/powerRankings";
 import {
   getMarketValueMetadata,
-  syncFantasyCalcMarketValues,
-} from "../lib/fantasyCalcMarketValues";
+  syncMarketValues,
+} from "../lib/marketValues";
 
 const router = Router();
 
@@ -74,7 +74,7 @@ function errorResponse(error: unknown, res: Response): void {
     });
     return;
   }
-  console.error("[leagues] request failed", error);
+  res.req?.log?.error({ err: error }, "[leagues] request failed");
   res.status(500).json({
     error: "League service unavailable",
     code: "LEAGUE_SERVICE_ERROR",
@@ -227,7 +227,7 @@ router.post(
       });
       return;
     }
-    res.json(await syncFantasyCalcMarketValues(userId, parsed.data.leagueId));
+    res.json(await syncMarketValues(userId, parsed.data.leagueId));
   }),
 );
 

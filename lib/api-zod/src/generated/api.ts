@@ -589,7 +589,7 @@ export const GetLeagueOverviewResponse = zod.object({
 });
 
 /**
- * Calculates deterministic league-relative power rankings from the persisted League Overview projection and the compatible persisted FantasyCalc market-value snapshot. This endpoint never accepts browser-supplied user ids or player market values and never calls a provider.
+ * Calculates deterministic league-relative power rankings from the persisted League Overview projection and the compatible persisted Stats Guy market-value snapshot. This endpoint never accepts browser-supplied user ids or player market values and never calls a provider.
  * @summary Calculate authenticated league power rankings
  */
 
@@ -641,21 +641,47 @@ export const GetPowerRankingsResponse = zod.object({
   }),
   cohortCompleteness: zod.enum(["COMPLETE", "INCOMPLETE"]),
   marketValues: zod.object({
-    provider: zod.enum(["fantasycalc"]),
+    provider: zod.enum(["statsguy"]),
     context: zod
       .object({
         season: zod.number(),
         isDynasty: zod.boolean(),
-        numQbs: zod.enum(["1", "2"]),
-        numTeams: zod.enum(["8", "10", "12", "14"]),
-        ppr: zod.enum(["0", "0.5", "1"]),
-        tep: zod.enum(["none", "te+", "te++"]),
+        numQbs: zod
+          .number()
+          .describe(
+            "Persisted QB\/SF starting opportunities; descriptive only.",
+          ),
+        numTeams: zod
+          .number()
+          .describe(
+            "Persisted league size; descriptive only and not a Stats Guy API parameter.",
+          ),
+        ppr: zod
+          .number()
+          .describe(
+            "Persisted scoring metadata; descriptive only and not a Stats Guy API parameter.",
+          ),
+        tep: zod
+          .literal(0)
+          .describe("Zero only; nonzero TE premium is unsupported."),
+        format: zod.enum([
+          "sf_dynasty",
+          "non_sf_dynasty",
+          "sf_redraft",
+          "non_sf_redraft",
+        ]),
         contextKey: zod.string(),
         version: zod.string(),
       })
       .nullable(),
     snapshotId: zod.string().nullable(),
     snapshotVersion: zod.string().nullable(),
+    providerValueAsOf: zod
+      .date()
+      .nullable()
+      .describe(
+        "Stats Guy selected-format value-calculation timestamp, never the request timestamp.",
+      ),
     retrievedAt: zod.date().nullable(),
     lastObservedAt: zod.date().nullable(),
     lastSuccessfulRetrieval: zod.date().nullable(),
@@ -836,8 +862,8 @@ export const GetPowerRankingsResponse = zod.object({
 });
 
 /**
- * Read-only. Does not call FantasyCalc or any other provider.
- * @summary Get compatible persisted FantasyCalc market-value metadata
+ * Read-only. Does not call Stats Guy or any other provider.
+ * @summary Get compatible persisted Stats Guy market-value metadata
  */
 
 export const GetLeagueMarketValuesParams = zod.object({
@@ -845,21 +871,45 @@ export const GetLeagueMarketValuesParams = zod.object({
 });
 
 export const GetLeagueMarketValuesResponse = zod.object({
-  provider: zod.enum(["fantasycalc"]),
+  provider: zod.enum(["statsguy"]),
   context: zod
     .object({
       season: zod.number(),
       isDynasty: zod.boolean(),
-      numQbs: zod.enum(["1", "2"]),
-      numTeams: zod.enum(["8", "10", "12", "14"]),
-      ppr: zod.enum(["0", "0.5", "1"]),
-      tep: zod.enum(["none", "te+", "te++"]),
+      numQbs: zod
+        .number()
+        .describe("Persisted QB\/SF starting opportunities; descriptive only."),
+      numTeams: zod
+        .number()
+        .describe(
+          "Persisted league size; descriptive only and not a Stats Guy API parameter.",
+        ),
+      ppr: zod
+        .number()
+        .describe(
+          "Persisted scoring metadata; descriptive only and not a Stats Guy API parameter.",
+        ),
+      tep: zod
+        .literal(0)
+        .describe("Zero only; nonzero TE premium is unsupported."),
+      format: zod.enum([
+        "sf_dynasty",
+        "non_sf_dynasty",
+        "sf_redraft",
+        "non_sf_redraft",
+      ]),
       contextKey: zod.string(),
       version: zod.string(),
     })
     .nullable(),
   snapshotId: zod.string().nullable(),
   snapshotVersion: zod.string().nullable(),
+  providerValueAsOf: zod
+    .date()
+    .nullable()
+    .describe(
+      "Stats Guy selected-format value-calculation timestamp, never the request timestamp.",
+    ),
   retrievedAt: zod.date().nullable(),
   lastObservedAt: zod.date().nullable(),
   lastSuccessfulRetrieval: zod.date().nullable(),
@@ -912,7 +962,7 @@ export const GetLeagueMarketValuesResponse = zod.object({
 
 /**
  * Uses only persisted league settings. The request body must be an empty object and provider values are never accepted from the browser.
- * @summary Explicitly refresh compatible FantasyCalc market values
+ * @summary Explicitly refresh compatible Stats Guy market values
  */
 
 export const SyncLeagueMarketValuesParams = zod.object({
@@ -926,21 +976,45 @@ export const SyncLeagueMarketValuesBody = zod
   );
 
 export const SyncLeagueMarketValuesResponse = zod.object({
-  provider: zod.enum(["fantasycalc"]),
+  provider: zod.enum(["statsguy"]),
   context: zod
     .object({
       season: zod.number(),
       isDynasty: zod.boolean(),
-      numQbs: zod.enum(["1", "2"]),
-      numTeams: zod.enum(["8", "10", "12", "14"]),
-      ppr: zod.enum(["0", "0.5", "1"]),
-      tep: zod.enum(["none", "te+", "te++"]),
+      numQbs: zod
+        .number()
+        .describe("Persisted QB\/SF starting opportunities; descriptive only."),
+      numTeams: zod
+        .number()
+        .describe(
+          "Persisted league size; descriptive only and not a Stats Guy API parameter.",
+        ),
+      ppr: zod
+        .number()
+        .describe(
+          "Persisted scoring metadata; descriptive only and not a Stats Guy API parameter.",
+        ),
+      tep: zod
+        .literal(0)
+        .describe("Zero only; nonzero TE premium is unsupported."),
+      format: zod.enum([
+        "sf_dynasty",
+        "non_sf_dynasty",
+        "sf_redraft",
+        "non_sf_redraft",
+      ]),
       contextKey: zod.string(),
       version: zod.string(),
     })
     .nullable(),
   snapshotId: zod.string().nullable(),
   snapshotVersion: zod.string().nullable(),
+  providerValueAsOf: zod
+    .date()
+    .nullable()
+    .describe(
+      "Stats Guy selected-format value-calculation timestamp, never the request timestamp.",
+    ),
   retrievedAt: zod.date().nullable(),
   lastObservedAt: zod.date().nullable(),
   lastSuccessfulRetrieval: zod.date().nullable(),

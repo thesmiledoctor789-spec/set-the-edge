@@ -19,9 +19,9 @@ const timestamps = {
 };
 
 /**
- * Immutable content-addressed FantasyCalc value states. The only mutable
- * timestamp, lastObservedAt, records that an existing identical state was
- * observed again without changing the historical value state itself.
+ * Immutable provider value states. Provider-specific calculation timestamps
+ * live in context JSONB so Stats Guy's valuesAsOf can remain distinct from
+ * DraftIQu retrieval/observation timestamps without a schema migration.
  */
 export const marketValueSnapshotsTable = pgTable(
   "market_value_snapshots",
@@ -96,7 +96,7 @@ export const marketValueSyncRunsTable = pgTable(
       .references(() => leaguesTable.id, { onDelete: "cascade" }),
     provider: text("provider").notNull(),
     contextKey: text("context_key").notNull(),
-    /** Provider request identity deliberately excludes season/context version. */
+    /** Provider request identity is intentionally independent from league context. */
     requestKey: text("request_key").notNull(),
     season: integer("season"),
     context: jsonb("context"),

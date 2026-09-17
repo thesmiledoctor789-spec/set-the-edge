@@ -126,22 +126,24 @@ export function makeMarketValueAttempt(
 export function makeMarketValuesMetadata(
   overrides: Partial<MarketValueMetadata> = {},
 ): MarketValueMetadata {
-  return {
-    provider: "fantasycalc",
+  const metadata: MarketValueMetadata = {
+    provider: "statsguy",
     context: {
       season: 2025,
       isDynasty: false,
-      numQbs: "1",
-      numTeams: "10",
-      ppr: "0.5",
-      tep: "none",
-      contextKey: "2025:redraft:10:1:0.5:none",
+      format: "non_sf_redraft",
+      numQbs: 1,
+      numTeams: 10,
+      ppr: 0.5,
+      tep: 0,
+      contextKey: "2025:redraft:10:1:0.5:0",
       version: "1",
     },
     snapshotId: "market-snapshot-1",
     snapshotVersion: "1",
     retrievedAt: "2025-09-01T01:01:00.000Z",
     lastObservedAt: "2025-09-01T01:01:00.000Z",
+    providerValueAsOf: "2025-09-01T00:00:00.000Z",
     lastSuccessfulRetrieval: "2025-09-01T01:01:00.000Z",
     latestAttempt: makeMarketValueAttempt(),
     latestFailure: null,
@@ -164,6 +166,7 @@ export function makeMarketValuesMetadata(
     warnings: [],
     ...overrides,
   };
+  return metadata;
 }
 
 export function makePowerRankingsResponse(
@@ -285,7 +288,7 @@ export function makeReadinessResponse(
     status,
     reasons:
       status === "NOT_READY"
-        ? ["FantasyCalc market values haven't been loaded for this league yet."]
+        ? ["Stats Guy Fantasy market values haven't been loaded for this league yet."]
         : [
             "Power Rankings cannot be fully calculated because market values are missing for some roster players.",
           ],
@@ -335,6 +338,7 @@ export function makeReadinessResponse(
       snapshotVersion: null,
       retrievedAt: null,
       lastObservedAt: null,
+      providerValueAsOf: null,
       lastSuccessfulRetrieval: null,
       latestAttempt: null,
       coverage: {

@@ -504,52 +504,41 @@ export type MarketValueMetadataProvider =
   (typeof MarketValueMetadataProvider)[keyof typeof MarketValueMetadataProvider];
 
 export const MarketValueMetadataProvider = {
-  fantasycalc: "fantasycalc",
+  statsguy: "statsguy",
 } as const;
 
-export type MarketValueContextNumQbs =
-  (typeof MarketValueContextNumQbs)[keyof typeof MarketValueContextNumQbs];
-
-export const MarketValueContextNumQbs = {
-  NUMBER_1: "1",
-  NUMBER_2: "2",
-} as const;
-
-export type MarketValueContextNumTeams =
-  (typeof MarketValueContextNumTeams)[keyof typeof MarketValueContextNumTeams];
-
-export const MarketValueContextNumTeams = {
-  NUMBER_8: "8",
-  NUMBER_10: "10",
-  NUMBER_12: "12",
-  NUMBER_14: "14",
-} as const;
-
-export type MarketValueContextPpr =
-  (typeof MarketValueContextPpr)[keyof typeof MarketValueContextPpr];
-
-export const MarketValueContextPpr = {
-  NUMBER_0: "0",
-  "05": "0.5",
-  NUMBER_1: "1",
-} as const;
-
+/**
+ * Zero only; nonzero TE premium is unsupported.
+ */
 export type MarketValueContextTep =
   (typeof MarketValueContextTep)[keyof typeof MarketValueContextTep];
 
 export const MarketValueContextTep = {
-  none: "none",
-  "te+": "te+",
-  "te++": "te++",
+  NUMBER_0: 0,
+} as const;
+
+export type MarketValueContextFormat =
+  (typeof MarketValueContextFormat)[keyof typeof MarketValueContextFormat];
+
+export const MarketValueContextFormat = {
+  sf_dynasty: "sf_dynasty",
+  non_sf_dynasty: "non_sf_dynasty",
+  sf_redraft: "sf_redraft",
+  non_sf_redraft: "non_sf_redraft",
 } as const;
 
 export interface MarketValueContext {
   season: number;
   isDynasty: boolean;
-  numQbs: MarketValueContextNumQbs;
-  numTeams: MarketValueContextNumTeams;
-  ppr: MarketValueContextPpr;
+  /** Persisted QB/SF starting opportunities; descriptive only. */
+  numQbs: number;
+  /** Persisted league size; descriptive only and not a Stats Guy API parameter. */
+  numTeams: number;
+  /** Persisted scoring metadata; descriptive only and not a Stats Guy API parameter. */
+  ppr: number;
+  /** Zero only; nonzero TE premium is unsupported. */
   tep: MarketValueContextTep;
+  format: MarketValueContextFormat;
   contextKey: string;
   version: string;
 }
@@ -615,6 +604,11 @@ export interface MarketValueMetadata {
   snapshotId: string | null;
   /** @nullable */
   snapshotVersion: string | null;
+  /**
+   * Stats Guy selected-format value-calculation timestamp, never the request timestamp.
+   * @nullable
+   */
+  providerValueAsOf: string | null;
   /** @nullable */
   retrievedAt: string | null;
   /** @nullable */

@@ -10,5 +10,5 @@ export type MarketValueMetadataProvider =
   (typeof MarketValueMetadataProvider)[keyof typeof MarketValueMetadataProvider];
 
 export const MarketValueMetadataProvider = {
-  fantasycalc: "fantasycalc",
+  statsguy: "statsguy",
 } as const;

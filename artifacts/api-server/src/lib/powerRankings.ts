@@ -6,7 +6,7 @@ import {
 import {
   getPersistedMarketValuesForPowerRankings,
   type MarketValueMetadata,
-} from "./fantasyCalcMarketValues";
+} from "./marketValues";
 
 export type PowerRankingsWithMarketValues = PowerRankingsResult & {
   marketValues: MarketValueMetadata;

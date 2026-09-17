@@ -1,0 +1,699 @@
+import { strict as assert } from "node:assert";
+import { randomUUID } from "node:crypto";
+import { createServer, type Server } from "node:http";
+import { after, test } from "node:test";
+import {
+  GetLeagueMarketValuesResponse,
+  GetPowerRankingsResponse,
+} from "@workspace/api-zod";
+import type {
+  ExternalMarketValue,
+  MarketValueProviderResult,
+} from "../src/lib/marketValueProvider";
+import type { MarketValueContext } from "../src/lib/marketValueContext";
+
+const hasDatabase = Boolean(process.env.DATABASE_URL);
+
+after(async () => {
+  if (hasDatabase) {
+    const db = await import("@workspace/db");
+    await db.pool.end();
+  }
+});
+
+type Database = Awaited<typeof import("@workspace/db")>;
+type JsonObject = Record<string, unknown>;
+
+function object(value: unknown): JsonObject {
+  assert.ok(value !== null && typeof value === "object" && !Array.isArray(value));
+  return value as JsonObject;
+}
+
+function date(value: unknown): Date | null {
+  if (value === null || value === undefined) return null;
+  assert.equal(typeof value, "string");
+  const result = new Date(value as string);
+  assert.equal(Number.isNaN(result.valueOf()), false);
+  return result;
+}
+
+function attempt(value: unknown): JsonObject | null {
+  if (value === null) return null;
+  const source = object(value);
+  return { ...source, startedAt: date(source.startedAt), completedAt: date(source.completedAt) };
+}
+
+function parseMetadata(value: unknown) {
+  const source = object(value);
+  return GetLeagueMarketValuesResponse.parse({
+    ...source,
+    providerValueAsOf: date(source.providerValueAsOf),
+    retrievedAt: date(source.retrievedAt),
+    lastObservedAt: date(source.lastObservedAt),
+    lastSuccessfulRetrieval: date(source.lastSuccessfulRetrieval),
+    latestAttempt: attempt(source.latestAttempt),
+    latestFailure: attempt(source.latestFailure),
+  });
+}
+
+function parseRankings(value: unknown) {
+  const source = object(value);
+  const freshness = object(source.freshness);
+  const marketValues = object(source.marketValues);
+  return GetPowerRankingsResponse.parse({
+    ...source,
+    freshness: {
+      ...freshness,
+      lastSuccessfulSyncAt: date(freshness.lastSuccessfulSyncAt),
+      latestFailedAttempt: attempt(freshness.latestFailedAttempt),
+    },
+    marketValues: {
+      ...marketValues,
+      providerValueAsOf: date(marketValues.providerValueAsOf),
+      retrievedAt: date(marketValues.retrievedAt),
+      lastObservedAt: date(marketValues.lastObservedAt),
+      lastSuccessfulRetrieval: date(marketValues.lastSuccessfulRetrieval),
+      latestAttempt: attempt(marketValues.latestAttempt),
+      latestFailure: attempt(marketValues.latestFailure),
+    },
+  });
+}
+
+function closeServer(server: Server): Promise<void> {
+  return new Promise((resolve, reject) => server.close((error) => error ? reject(error) : resolve()));
+}
+
+function player(
+  id: string,
+  name: string,
+  sfDynasty: number,
+): ExternalMarketValue {
+  return {
+    providerPlayerId: id, displayName: name, team: "TST", position: "QB",
+    values: {
+      sf_dynasty: sfDynasty,
+      non_sf_dynasty: sfDynasty + 1,
+      sf_redraft: sfDynasty + 2,
+      non_sf_redraft: sfDynasty + 3,
+    },
+  };
+}
+
+function success(
+  context: MarketValueContext,
+  valuesAsOf: string,
+  players: ExternalMarketValue[],
+): MarketValueProviderResult {
+  return {
+    ok: true,
+    dataset: {
+      values: players,
+      valuesAsOf: {
+        sf_dynasty: valuesAsOf,
+        non_sf_dynasty: valuesAsOf,
+        sf_redraft: valuesAsOf,
+        non_sf_redraft: valuesAsOf,
+      },
+    },
+    metadata: {
+      endpoint: "https://api.statsguyfantasy.com/api/v1/players",
+      requestedAt: new Date().toISOString(),
+      rowCount: players.length,
+    },
+    error: null,
+  };
+}
+
+function failure(
+  retryAfterSeconds?: number,
+  message = "Stats Guy returned HTTP 503.",
+): MarketValueProviderResult {
+  return {
+    ok: false,
+    dataset: null,
+    metadata: {
+      endpoint: "https://api.statsguyfantasy.com/api/v1/players",
+      requestedAt: new Date().toISOString(),
+      rowCount: 0,
+    },
+    error: {
+      code: retryAfterSeconds === undefined ? "HTTP_ERROR" : "RATE_LIMITED",
+      message,
+      endpoint: "https://api.statsguyfantasy.com/api/v1/players",
+      retryable: true,
+      ...(retryAfterSeconds === undefined ? {} : { httpStatus: 429, retryAfterSeconds }),
+    },
+  };
+}
+
+async function requireSchema(db: Database, t: { skip: (reason?: string) => void }): Promise<boolean> {
+  if (!hasDatabase) {
+    t.skip("DATABASE_URL is not configured");
+    return false;
+  }
+  const required = [
+    "users", "leagues", "league_settings_versions", "league_teams", "user_leagues",
+    "league_sync_runs", "roster_snapshots", "roster_snapshot_players",
+    "roster_snapshot_slots", "league_matchups", "league_standings",
+    "canonical_players", "player_provider_ids", "player_aliases",
+    "market_value_snapshots", "market_value_snapshot_players", "market_value_sync_runs",
+  ];
+  const result = await db.pool.query<{ table_name: string; present: string | null }>(
+    `SELECT table_name, to_regclass('public.' || table_name) AS present
+       FROM unnest($1::text[]) AS required(table_name)`,
+    [required],
+  );
+  const missing = result.rows.filter((row) => !row.present).map((row) => row.table_name);
+  if (missing.length) {
+    t.skip(`Stats Guy integration schema has not been applied: ${missing.join(", ")}`);
+    return false;
+  }
+  return true;
+}
+
+/** Makes another controlled explicit sync eligible without waiting a day. */
+async function ageBulkGuard(db: Database): Promise<void> {
+  await db.pool.query(
+    `UPDATE market_value_sync_runs
+        SET started_at = NOW() - INTERVAL '26 hours'
+      WHERE id = (
+        SELECT id FROM market_value_sync_runs
+         WHERE provider = 'statsguy' AND request_key = 'statsguy:players'
+         ORDER BY started_at DESC, id DESC LIMIT 1
+      )`,
+  );
+}
+
+async function counts(db: Database, contextKeys: string[]) {
+  const result = await db.pool.query<{ snapshots: string; players: string }>(
+    `SELECT
+       (SELECT count(*) FROM market_value_snapshots
+         WHERE provider = 'statsguy' AND context_key = ANY($1::text[])) AS snapshots,
+       (SELECT count(*) FROM market_value_snapshot_players p
+          JOIN market_value_snapshots s ON s.id = p.snapshot_id
+         WHERE s.provider = 'statsguy' AND s.context_key = ANY($1::text[])) AS players`,
+    [contextKeys],
+  );
+  return {
+    snapshots: Number(result.rows[0]?.snapshots ?? 0),
+    players: Number(result.rows[0]?.players ?? 0),
+  };
+}
+
+test("Stats Guy bulk values persist safely, retain history, and power authorized read-only rankings", async (t) => {
+  const db = await import("@workspace/db");
+  if (!(await requireSchema(db, t))) return;
+
+  const suffix = randomUUID();
+  const ownerId = `statsguy-owner-${suffix}`;
+  const nonmemberId = `statsguy-nonmember-${suffix}`;
+  const leagueA = `statsguy-league-a-${suffix}`;
+  const leagueB = `statsguy-league-b-${suffix}`;
+  const leagueRedraft = `statsguy-league-redraft-${suffix}`;
+  const teamA = `${leagueA}-team-a`;
+  const teamB = `${leagueA}-team-b`;
+  const canonicalA = `${suffix}-canonical-a`;
+  const canonicalB = `${suffix}-canonical-b`;
+  const canonicalAliasA = `${suffix}-canonical-alias-a`;
+  const canonicalAliasB = `${suffix}-canonical-alias-b`;
+  const snapshotIds = new Set<string>();
+  const contextKeys = new Set<string>();
+  const originalFetch = globalThis.fetch;
+  let server: Server | undefined;
+  let serverStarted = false;
+
+  const knownA = "sleeper-known-a";
+  const knownB = "sleeper-known-b";
+  const duplicateA = "sleeper-duplicate-a";
+  const duplicateB = "sleeper-duplicate-b";
+  const allPlayers = () => [
+    player(knownA, "Known Player A", 100),
+    player(knownB, "Known Player B", 200),
+    // Matching display names and aliases are never a substitute for the canonical
+    // Sleeper ID supplied by Stats Guy.
+    player("unknown-sleeper", "Known Player A", 999),
+    player("ambiguous-no-id", "Shared Alias", 777),
+  ];
+  const now = Date.now();
+  const asOfA = new Date(now - 60_000).toISOString();
+  const asOfB = new Date(now - 30_000).toISOString();
+  const asOfC = new Date(now - 10_000).toISOString();
+  const asOfD = new Date(now).toISOString();
+  const asOfE = new Date(now + 10_000).toISOString();
+  const asOfF = new Date(now + 20_000).toISOString();
+  const oldRedraftAsOf = new Date(now - 72 * 60 * 60 * 1_000).toISOString();
+
+  try {
+    await db.pool.query("INSERT INTO users (clerk_user_id) VALUES ($1), ($2)", [ownerId, nonmemberId]);
+    for (const [id, type, name] of [
+      [leagueA, 2, "Stats Guy Fixture A"],
+      [leagueB, 2, "Stats Guy Fixture B"],
+      [leagueRedraft, 0, "Stats Guy Redraft Fixture"],
+    ] as const) {
+      await db.pool.query(
+        `INSERT INTO leagues (id, provider, provider_league_id, season, name, status)
+         VALUES ($1, 'sleeper', $2, '2025', $3, 'SYNCED')`,
+        [id, `provider-${id}`, name],
+      );
+      await db.pool.query(
+        `INSERT INTO league_settings_versions
+          (id, league_id, revision, scoring_format, ppr_value, team_count, qb_slots,
+           rb_slots, wr_slots, te_slots, flex_slots, superflex, k_slots, def_slots,
+           bench_spots, values, source)
+         VALUES ($1, $2, 1, 'Half PPR', 0.5, 2, 1, 0, 0, 0, 0, FALSE, 0, 0, 1,
+                 $3::jsonb, 'sleeper')`,
+        [`${id}-settings`, id, JSON.stringify({
+          type, rosterPositions: ["QB", "BN"], total_rosters: 2,
+          scoringSettings: { rec: 0.5 },
+        })],
+      );
+    }
+    await db.pool.query(
+      `INSERT INTO league_teams
+        (id, league_id, provider_team_id, team_key, name, manager_name, source)
+       VALUES
+        ($1, $3, '1', 'sleeper:1', 'Fixture A', 'Owner', 'sleeper'),
+        ($2, $3, '2', 'sleeper:2', 'Fixture B', 'Owner', 'sleeper')`,
+      [teamA, teamB, leagueA],
+    );
+    await db.pool.query(
+      `INSERT INTO user_leagues (clerk_user_id, league_id, selected_team_id, role)
+       VALUES ($1, $2, $3, 'owner'), ($1, $4, NULL, 'owner'), ($1, $5, NULL, 'owner')`,
+      [ownerId, leagueA, teamA, leagueB, leagueRedraft],
+    );
+    await db.pool.query(
+      `INSERT INTO canonical_players (id, display_name, position, nfl_team, identity_source)
+       VALUES ($1, 'Known Player A', 'QB', 'TST', 'statsguy-test'),
+              ($2, 'Known Player B', 'QB', 'TST', 'statsguy-test'),
+              ($3, 'Alias Candidate A', 'QB', 'TST', 'statsguy-test'),
+              ($4, 'Alias Candidate B', 'QB', 'TST', 'statsguy-test')`,
+      [canonicalA, canonicalB, canonicalAliasA, canonicalAliasB],
+    );
+    await db.pool.query(
+      `INSERT INTO player_provider_ids (id, canonical_player_id, provider, provider_player_id)
+       VALUES ($1, $2, 'sleeper', $3), ($4, $5, 'sleeper', $6),
+              ($7, $8, 'sleeper', $9), ($10, $11, 'sleeper', $12)`,
+      [
+        `${suffix}-map-a`, canonicalA, knownA, `${suffix}-map-b`, canonicalB, knownB,
+        `${suffix}-map-duplicate-a`, canonicalA, duplicateA,
+        `${suffix}-map-duplicate-b`, canonicalA, duplicateB,
+      ],
+    );
+    await db.pool.query(
+      `INSERT INTO player_aliases (id, canonical_player_id, provider, alias, normalized_alias)
+       VALUES ($1, $2, 'sleeper', 'Shared Alias', 'shared alias'),
+              ($3, $4, 'sleeper', 'Shared Alias', 'shared alias')`,
+      [`${suffix}-alias-a`, canonicalAliasA, `${suffix}-alias-b`, canonicalAliasB],
+    );
+
+    for (const [teamId, canonicalId, providerId, label] of [
+      [teamA, canonicalA, knownA, "a"],
+      [teamB, canonicalB, knownB, "b"],
+    ] as const) {
+      const rosterId = `${leagueA}-roster-${label}`;
+      await db.pool.query(
+        `INSERT INTO roster_snapshots
+          (id, league_id, team_id, settings_revision, scoring_period, content_fingerprint, source, captured_at)
+         VALUES ($1, $2, $3, 1, 1, $4, 'sleeper', '2025-01-01T00:00:00.000Z')`,
+        [rosterId, leagueA, teamId, `${rosterId}-fingerprint`],
+      );
+      await db.pool.query(
+        `INSERT INTO roster_snapshot_players
+          (id, snapshot_id, league_id, team_id, canonical_player_id, provider_player_id,
+           roster_status, lineup_status, resolution_status, raw_metadata)
+         VALUES ($1, $2, $3, $4, $5, $6, 'STARTER', 'STARTER', 'RESOLVED', $7::jsonb)`,
+        [`${rosterId}-player`, rosterId, leagueA, teamId, canonicalId, providerId,
+          JSON.stringify({ providerPlayer: { full_name: label, position: "QB", fantasy_positions: ["QB"] } })],
+      );
+      await db.pool.query(
+        `INSERT INTO roster_snapshot_slots
+          (id, snapshot_id, league_id, team_id, slot_index, slot_name, provider_player_id, slot_status, raw_metadata)
+         VALUES ($1, $2, $3, $4, 0, 'QB', $5, 'STARTER', '{}'::jsonb)`,
+        [`${rosterId}-slot`, rosterId, leagueA, teamId, providerId],
+      );
+    }
+    await db.pool.query(
+      `INSERT INTO league_standings
+        (id, league_id, season, week, team_id, provider_team_id, wins, losses, ties,
+         points_for, points_against, content_fingerprint, raw_metadata)
+       VALUES
+        ($1, $3, '2025', 1, $4, '1', 1, 0, 0, 200, 100, $5, $6::jsonb),
+        ($2, $3, '2025', 1, $7, '2', 0, 1, 0, 100, 200, $8, $9::jsonb)`,
+      [`${leagueA}-standings-a`, `${leagueA}-standings-b`, leagueA, teamA,
+        `${leagueA}-standings-a-fingerprint`,
+        JSON.stringify({ settings: { fpts: 200, fpts_decimal: 0, fpts_against: 100, fpts_against_decimal: 0 } }),
+        teamB, `${leagueA}-standings-b-fingerprint`,
+        JSON.stringify({ settings: { fpts: 100, fpts_decimal: 0, fpts_against: 200, fpts_against_decimal: 0 } })],
+    );
+    await db.pool.query(
+      `INSERT INTO league_matchups
+        (id, league_id, season, week, matchup_id, team_id, provider_team_id, points,
+         custom_points, completion_state, content_fingerprint, raw_metadata)
+       VALUES
+        ($1, $3, '2025', 1, '1', $4, '1', 110, NULL, 'COMPLETE', $5, '{}'::jsonb),
+        ($2, $3, '2025', 1, '1', $6, '2', 90, NULL, 'COMPLETE', $7, '{}'::jsonb)`,
+      [`${leagueA}-matchup-a`, `${leagueA}-matchup-b`, leagueA, teamA,
+        `${leagueA}-matchup-a-fingerprint`, teamB, `${leagueA}-matchup-b-fingerprint`],
+    );
+    await db.pool.query(
+      `INSERT INTO league_sync_runs
+        (id, league_id, provider, season, week, status, started_at, completed_at, counts, warnings, error)
+       VALUES ($1, $2, 'sleeper', '2025', 1, 'SUCCESS',
+               '2025-01-01T00:00:00.000Z', '2025-01-01T00:01:00.000Z', '{}'::jsonb, '[]'::jsonb, NULL)`,
+      [`${leagueA}-sync`, leagueA],
+    );
+
+    const { getMarketValueMetadata, syncMarketValues } = await import("../src/lib/marketValues");
+    const { getPowerRankings } = await import("../src/lib/powerRankings");
+    let injectedCalls = 0;
+    let selectedFormat: string | undefined;
+    const sync = async (leagueId: string, asOf: string, rows = allPlayers()) => {
+      const result = await syncMarketValues(ownerId, leagueId, {
+        fetchPlayers: async (context) => {
+          injectedCalls++;
+          selectedFormat = context.format;
+          return success(context, asOf, rows);
+        },
+      });
+      if (result.snapshotId) snapshotIds.add(result.snapshotId);
+      if (result.context) contextKeys.add(result.context.contextKey);
+      return result;
+    };
+
+    // One injected parameterless-bulk result is persisted against the selected
+    // persisted format, not against any browser-provided format fields.
+    const first = await sync(leagueA, asOfA);
+    assert.equal(injectedCalls, 1, "one explicit refresh performs one bulk fetch");
+    assert.equal(selectedFormat, "non_sf_dynasty");
+    assert.equal(first.provider, "statsguy");
+    assert.equal(first.context?.format, "non_sf_dynasty");
+    assert.equal(first.providerValueAsOf, asOfA);
+    assert.notEqual(first.retrievedAt, first.providerValueAsOf, "provider calculation time is not DraftIQu retrieval time");
+    assert.equal(first.lastSuccessfulRetrieval, first.lastObservedAt);
+    assert.equal(first.coverage.valuedActiveCanonicalPlayers, 2);
+    assert.equal(first.coverage.missingActiveCanonicalPlayers, 0);
+    assert.equal(first.latestAttempt?.status, "PARTIAL", "unmapped source IDs remain explicit");
+    assert.ok(first.snapshotId);
+    const firstSnapshot = first.snapshotId!;
+    const persisted = await db.pool.query<{
+      provider_player_id: string; canonical_player_id: string | null;
+      market_value: string; resolution_status: string;
+    }>(
+      `SELECT provider_player_id, canonical_player_id, market_value, resolution_status
+         FROM market_value_snapshot_players WHERE snapshot_id = $1 ORDER BY provider_player_id`,
+      [firstSnapshot],
+    );
+    const byProvider = new Map(persisted.rows.map((row) => [row.provider_player_id, row]));
+    assert.equal(byProvider.get(knownA)?.canonical_player_id, canonicalA, "known Sleeper ID maps canonically");
+    assert.equal(Number(byProvider.get(knownA)?.market_value), 101, "selected non-SF dynasty value is stored");
+    assert.equal(byProvider.get("unknown-sleeper")?.canonical_player_id, null, "unknown IDs never merge by name");
+    assert.equal(byProvider.get("unknown-sleeper")?.resolution_status, "UNRESOLVED");
+    assert.equal(byProvider.get("ambiguous-no-id")?.canonical_player_id, null, "ambiguous aliases never merge");
+    assert.equal(byProvider.get("ambiguous-no-id")?.resolution_status, "UNRESOLVED");
+    assert.deepEqual(await counts(db, [...contextKeys]), { snapshots: 1, players: 4 });
+
+    // The request guard is global: another league and another Stats Guy format
+    // cannot convert a single bulk endpoint into per-league traffic.
+    for (const leagueId of [leagueB, leagueRedraft]) {
+      await assert.rejects(
+        () => sync(leagueId, asOfA),
+        (error: unknown) => Boolean(error && typeof error === "object" && (error as { status?: number }).status === 429),
+      );
+    }
+    assert.equal(injectedCalls, 1, "guarded cross-league refreshes do not fetch");
+
+    // Same provider calculation timestamp is an observation retry, while the
+    // timestamp itself (not value hash) preserves an immutable A-B-A history.
+    await ageBulkGuard(db);
+    const sameA = await sync(leagueA, asOfA);
+    assert.equal(sameA.snapshotId, firstSnapshot);
+    assert.deepEqual(await counts(db, [...contextKeys]), { snapshots: 1, players: 4 });
+    await ageBulkGuard(db);
+    const b = await sync(leagueA, asOfB);
+    assert.notEqual(b.snapshotId, firstSnapshot, "new valuesAsOf creates history even when numeric values match");
+    assert.equal(b.providerValueAsOf, asOfB);
+    await ageBulkGuard(db);
+    const restoredA = await sync(leagueA, asOfA);
+    assert.equal(restoredA.snapshotId, firstSnapshot, "A-B-A selects the original immutable A snapshot");
+    assert.deepEqual(await counts(db, [...contextKeys]), { snapshots: 2, players: 8 });
+
+    // Failed retrievals are recorded without replacing a last known-good value.
+    await ageBulkGuard(db);
+    const failed = await syncMarketValues(ownerId, leagueA, {
+      fetchPlayers: async () => failure(undefined),
+    });
+    assert.equal(failed.snapshotId, firstSnapshot);
+    assert.equal(failed.latestAttempt?.status, "FAILED");
+    assert.equal(failed.latestFailure?.error, "Stats Guy returned HTTP 503.");
+    assert.deepEqual(await counts(db, [...contextKeys]), { snapshots: 2, players: 8 });
+
+    await ageBulkGuard(db);
+    const limited = await syncMarketValues(ownerId, leagueA, {
+      fetchPlayers: async () => failure(90_000, "Stats Guy rate limit."),
+    });
+    assert.equal(limited.latestFailure?.retryAfterSeconds, 90_000);
+    await assert.rejects(
+      () => sync(leagueA, asOfA),
+      (error: unknown) => Number((error as { details?: { retryAfterSeconds?: number } })?.details?.retryAfterSeconds) >= 89_990,
+      "Retry-After longer than the daily guard remains honored",
+    );
+
+    // A compatible snapshot missing an active player cannot fabricate READY.
+    await ageBulkGuard(db);
+    const missing = await sync(leagueA, asOfC, [player(knownA, "Known Player A", 100)]);
+    assert.equal(missing.coverage.missingActiveCanonicalPlayers, 1);
+    const incompleteRankings = await getPowerRankings(ownerId, leagueA);
+    assert.notEqual(incompleteRankings.status, "READY");
+    assert.ok(incompleteRankings.rankings.some((row) => row.status !== "READY"));
+    await ageBulkGuard(db);
+    const reverseDuplicate = await sync(leagueA, asOfD, [
+      player(duplicateA, "Duplicate Mapping A", 300),
+      player(duplicateB, "Duplicate Mapping B", 400),
+      player(knownB, "Known Player B", 200),
+    ]);
+    assert.equal(reverseDuplicate.latestAttempt?.status, "PARTIAL");
+    assert.equal(reverseDuplicate.coverage.ambiguousActivePlayers, 1);
+    assert.deepEqual(reverseDuplicate.coverage.ambiguousActiveProviderPlayerIds, [knownA]);
+    const duplicateRows = await db.pool.query<{
+      provider_player_id: string; canonical_player_id: string | null;
+      resolution_status: string; ambiguous_canonical_id: string | null;
+    }>(
+      `SELECT provider_player_id, canonical_player_id, resolution_status,
+              resolution_metadata->>'ambiguousCanonicalPlayerId' AS ambiguous_canonical_id
+         FROM market_value_snapshot_players
+        WHERE snapshot_id = $1 AND provider_player_id IN ($2, $3)
+        ORDER BY provider_player_id`,
+      [reverseDuplicate.snapshotId, duplicateA, duplicateB],
+    );
+    assert.equal(duplicateRows.rowCount, 2);
+    assert.ok(duplicateRows.rows.every((row) =>
+      row.canonical_player_id === null &&
+      row.resolution_status === "AMBIGUOUS" &&
+      row.ambiguous_canonical_id === canonicalA,
+    ));
+    assert.notEqual((await getPowerRankings(ownerId, leagueA)).status, "READY");
+    await ageBulkGuard(db);
+    let complete = await sync(leagueA, asOfE);
+    assert.equal(complete.coverage.missingActiveCanonicalPlayers, 0);
+    const readyRankings = await getPowerRankings(ownerId, leagueA);
+    assert.equal(readyRankings.status, "READY", JSON.stringify(readyRankings, null, 2));
+    assert.ok(readyRankings.rankings.every((row) => row.status === "READY"));
+
+    // Old redraft value calculations are stale observations, not failed
+    // provider calls; redraft can legitimately freeze in the offseason.
+    await ageBulkGuard(db);
+    const redraft = await sync(leagueRedraft, oldRedraftAsOf, [
+      player(knownA, "Known Player A", 100),
+    ]);
+    assert.equal(redraft.context?.format, "non_sf_redraft");
+    assert.equal(redraft.status, "STALE");
+    assert.equal(redraft.latestAttempt?.status, "SUCCESS");
+    assert.equal(redraft.latestFailure, null);
+    assert.match(redraft.staleReason ?? "", /redraft value timestamp/i);
+
+    // Real Stats Guy responses may omit a format key. Missing selected-format
+    // values stay missing (including for unknown external identities), never
+    // become zero or an undefined SQL binding.
+    const completeB = player(knownB, "Known Player B", 200);
+    const { non_sf_dynasty: _omittedKnown, ...sparseKnownValues } = completeB.values;
+    const sparseUnknown = player("unknown-sparse", "Unknown Sparse", 500);
+    const { non_sf_dynasty: _omittedUnknown, ...sparseUnknownValues } = sparseUnknown.values;
+    await ageBulkGuard(db);
+    const sparse = await sync(leagueA, asOfF, [
+      player(knownA, "Known Player A", 100),
+      { ...completeB, values: sparseKnownValues },
+      { ...sparseUnknown, values: sparseUnknownValues },
+    ]);
+    assert.equal(sparse.coverage.missingActiveCanonicalPlayers, 1);
+    assert.ok((sparse.latestAttempt?.counts.missingValues ?? 0) >= 2);
+    assert.ok((sparse.latestAttempt?.counts.unresolved ?? 0) >= 1);
+    assert.notEqual((await getPowerRankings(ownerId, leagueA)).status, "READY");
+    const sparseRows = await db.pool.query<{ provider_player_id: string; market_value: string | null }>(
+      `SELECT provider_player_id, market_value FROM market_value_snapshot_players
+        WHERE snapshot_id = $1 AND provider_player_id IN ($2, $3)`,
+      [sparse.snapshotId, knownB, "unknown-sparse"],
+    );
+    assert.equal(sparseRows.rowCount, 2);
+    assert.ok(sparseRows.rows.every((row) => row.market_value === null));
+    await ageBulkGuard(db);
+    complete = await sync(leagueA, asOfE);
+
+    // Unsupported persisted settings fail before an injected provider can run.
+    await db.pool.query(
+      `UPDATE league_settings_versions
+          SET values = $2::jsonb
+        WHERE league_id = $1`,
+      [leagueRedraft, JSON.stringify({
+        type: 1, rosterPositions: ["QB", "BN"], total_rosters: 2,
+        scoringSettings: { rec: 0.5 },
+      })],
+    );
+    let unsupportedFetches = 0;
+    const unsupported = await syncMarketValues(ownerId, leagueRedraft, {
+      fetchPlayers: async (context) => {
+        unsupportedFetches++;
+        return success(context, asOfD, allPlayers());
+      },
+    });
+    assert.equal(unsupported.status, "UNSUPPORTED");
+    assert.equal(unsupportedFetches, 0);
+
+    const beforeRead = await counts(db, [...contextKeys]);
+    const read = await getMarketValueMetadata(ownerId, leagueA);
+    assert.equal(read.snapshotId, complete.snapshotId);
+    assert.equal(injectedCalls > 0, true);
+    assert.deepEqual(await counts(db, [...contextKeys]), beforeRead, "stored metadata GET path does not fetch or mutate");
+
+    const expressModule = await import("express");
+    const { default: leaguesRouter } = await import("../src/routes/leagues.ts");
+    const express = expressModule.default;
+    const app = express();
+    app.use((req, _res, next) => {
+      const userId = typeof req.headers["x-test-clerk-user"] === "string"
+        ? req.headers["x-test-clerk-user"] : null;
+      Object.defineProperty(req, "auth", {
+        configurable: true,
+        value: (_options?: unknown) => ({
+          tokenType: "session_token",
+          userId,
+          sessionClaims: userId ? { sub: userId } : null,
+          isAuthenticated: userId !== null,
+          sessionId: userId ? `test-session-${userId}` : null,
+          sessionStatus: null,
+          actor: null,
+          orgId: null,
+          orgRole: null,
+          orgSlug: null,
+          orgPermissions: null,
+          factorVerificationAge: null,
+          getToken: async () => null,
+          has: () => false,
+          debug: () => ({}),
+        }),
+      });
+      next();
+    });
+    app.use(express.json({ limit: "5mb" }));
+    app.use(express.urlencoded({ extended: true }));
+    app.use("/api/leagues", leaguesRouter);
+    server = createServer(app);
+    await new Promise<void>((resolve, reject) => {
+      server!.once("error", reject);
+      server!.listen(0, "127.0.0.1", resolve);
+    });
+    serverStarted = true;
+    const address = server.address();
+    assert.ok(address && typeof address !== "string");
+    const base = `http://127.0.0.1:${address.port}`;
+    const request = async (userId: string | null, method: string, path: string, body?: unknown) => {
+      const headers: Record<string, string> = userId ? { "x-test-clerk-user": userId } : {};
+      if (body !== undefined) headers["content-type"] = "application/json";
+      const response = await originalFetch(`${base}${path}`, {
+        method, headers, body: body === undefined ? undefined : JSON.stringify(body),
+      });
+      const text = await response.text();
+      return { status: response.status, body: text ? JSON.parse(text) : null };
+    };
+
+    let apiProviderCalls = 0;
+    globalThis.fetch = (async (input, init) => {
+      const url = typeof input === "string" ? input : input instanceof URL ? input.href : input.url;
+      if (url === "https://api.statsguyfantasy.com/api/v1/players") {
+        apiProviderCalls++;
+        return new Response(JSON.stringify({
+          players: allPlayers(),
+          valuesAsOf: {
+            sf_dynasty: asOfE, non_sf_dynasty: asOfE,
+            sf_redraft: asOfE, non_sf_redraft: asOfE,
+          },
+        }), { status: 200, headers: { "content-type": "application/json" } });
+      }
+      return originalFetch(input, init);
+    }) as typeof fetch;
+    const endpoint = `/api/leagues/${leagueA}/market-values`;
+    assert.equal((await request(null, "GET", endpoint)).status, 401);
+    assert.equal((await request(nonmemberId, "GET", endpoint)).status, 403);
+    assert.equal((await request(null, "POST", `${endpoint}/sync`, {})).status, 401);
+    assert.equal((await request(nonmemberId, "POST", `${endpoint}/sync`, {})).status, 403);
+    const stored = await request(ownerId, "GET", endpoint);
+    assert.equal(stored.status, 200, JSON.stringify(stored.body));
+    const parsedStored = parseMetadata(stored.body);
+    assert.equal(parsedStored.snapshotId, complete.snapshotId);
+    assert.equal(apiProviderCalls, 0, "actual GET remains stored-only");
+    assert.deepEqual(await counts(db, [...contextKeys]), beforeRead);
+    assert.equal((await request(ownerId, "POST", `${endpoint}/sync`)).status, 400);
+    assert.equal((await request(ownerId, "POST", `${endpoint}/sync`, { unexpected: true })).status, 400);
+    assert.equal(apiProviderCalls, 0, "invalid POST bodies do not reach Stats Guy");
+
+    await ageBulkGuard(db);
+    const post = await request(ownerId, "POST", `${endpoint}/sync`, {});
+    assert.equal(post.status, 200, JSON.stringify(post.body));
+    parseMetadata(post.body);
+    assert.equal(apiProviderCalls, 1, "the actual route makes exactly one controlled bulk request");
+    const rankings = await request(ownerId, "GET", `/api/leagues/${leagueA}/power-rankings`);
+    assert.equal(rankings.status, 200, JSON.stringify(rankings.body));
+    assert.equal(parseRankings(rankings.body).status, "READY");
+    assert.equal(apiProviderCalls, 1, "Power Rankings GET also remains stored-only");
+
+    // Hold the global advisory lock across one injected request and prove a
+    // concurrent explicit refresh fails closed rather than issuing a second fetch.
+    await ageBulkGuard(db);
+    let begin!: () => void;
+    let release!: (value: StatsGuyFetchResult) => void;
+    const started = new Promise<void>((resolve) => { begin = resolve; });
+    const held = new Promise<StatsGuyFetchResult>((resolve) => { release = resolve; });
+    const firstConcurrent = syncMarketValues(ownerId, leagueA, {
+      fetchPlayers: async (context) => {
+        begin();
+        return held;
+      },
+    });
+    await started;
+    await assert.rejects(
+      () => syncMarketValues(ownerId, leagueB, { fetchPlayers: async (context) => success(context, asOfD, allPlayers()) }),
+      (error: unknown) => Boolean(error && typeof error === "object" && (error as { status?: number }).status === 409),
+    );
+    release(success((await getMarketValueMetadata(ownerId, leagueA)).context!, asOfE, allPlayers()));
+    await firstConcurrent;
+  } finally {
+    globalThis.fetch = originalFetch;
+    if (server && serverStarted) await closeServer(server);
+    await db.pool.query("DELETE FROM leagues WHERE id = ANY($1::text[])", [[leagueA, leagueB, leagueRedraft]]);
+    const fixtureSnapshots = await db.pool.query<{ id: string }>(
+      `SELECT DISTINCT s.id
+         FROM market_value_snapshots s
+         JOIN market_value_snapshot_players p ON p.snapshot_id = s.id
+        WHERE p.canonical_player_id = ANY($1::text[])`,
+      [[canonicalA, canonicalB, canonicalAliasA, canonicalAliasB]],
+    );
+    for (const row of fixtureSnapshots.rows) snapshotIds.add(row.id);
+    if (snapshotIds.size) {
+      await db.pool.query("DELETE FROM market_value_snapshots WHERE id = ANY($1::text[])", [[...snapshotIds]]);
+    }
+    await db.pool.query(
+      "DELETE FROM canonical_players WHERE id = ANY($1::text[])",
+      [[canonicalA, canonicalB, canonicalAliasA, canonicalAliasB]],
+    );
+    await db.pool.query("DELETE FROM users WHERE clerk_user_id = ANY($1::text[])", [[ownerId, nonmemberId]]);
+  }
+});
