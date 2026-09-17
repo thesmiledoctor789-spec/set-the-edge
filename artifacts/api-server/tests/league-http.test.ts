@@ -420,6 +420,11 @@ test("league HTTP authorization and imports use real routes and the dev database
     );
     assert.ok(listedIdsA.includes(localLeagueAId));
     assert.ok(!listedIdsA.includes(localLeagueBId));
+    const listedLocalA = (listA.leagues as Array<JsonObject>).find(
+      (league) => String(league.id) === localLeagueAId,
+    );
+    assert.ok(listedLocalA);
+    assert.equal("sync" in listedLocalA, false, "local leagues omit provider sync state");
 
     for (const path of [
       `/api/leagues/${localLeagueAId}`,
@@ -611,6 +616,28 @@ test("league HTTP authorization and imports use real routes and the dev database
       new Set(sleeperMemberships.map((row) => row.selected_team_id)).size,
       2,
       "selected team membership must remain user-specific on a shared canonical league",
+    );
+
+    const { getLeagueSyncState } = await import("../src/lib/leagueSync.ts");
+    const expectedSleeperSync = await getLeagueSyncState(dbPool, sleeperLeagueId);
+    const sleeperListA = expectStatus(await request(userA, "GET", "/api/leagues"), 200);
+    const listedSleeperA = (sleeperListA.leagues as Array<JsonObject>).find(
+      (league) => String(league.id) === sleeperLeagueId,
+    );
+    assert.ok(listedSleeperA, "authorized Sleeper membership must remain in the list");
+    assert.deepEqual(listedSleeperA.sync, expectedSleeperSync);
+    const sleeperListB = expectStatus(await request(userB, "GET", "/api/leagues"), 200);
+    assert.ok(
+      (sleeperListB.leagues as Array<JsonObject>).some(
+        (league) => String(league.id) === sleeperLeagueId,
+      ),
+      "shared Sleeper membership must remain visible to the second authorized user",
+    );
+    assert.ok(
+      !(sleeperListB.leagues as Array<JsonObject>).some(
+        (league) => String(league.id) === localLeagueAId,
+      ),
+      "unauthorized local league must not appear in another user's list",
     );
   } finally {
     globalThis.fetch = originalFetch;

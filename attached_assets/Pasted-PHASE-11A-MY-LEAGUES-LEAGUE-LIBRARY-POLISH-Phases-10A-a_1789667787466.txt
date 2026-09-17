@@ -1,0 +1,461 @@
+PHASE 11A — MY LEAGUES / LEAGUE LIBRARY POLISH
+
+Phases 10A and 10B/10C are complete and validated.
+
+Current product spend is approximately $208. Keep this phase intentionally small and efficient.
+
+THIS PHASE IS ONLY:
+
+Make the existing `/leagues` experience a polished, useful My Leagues hub.
+
+Do NOT build the personalized Home dashboard yet.
+
+Do NOT begin Phase 11B.
+
+STOP after Phase 11A.
+
+==================================================
+OBJECTIVE
+==================================================
+
+Turn the existing My Leagues page into the primary place where an authenticated user can:
+
+- See leagues they have access to
+- Identify their selected team in each league
+- See league type/season/provider
+- See data freshness/sync status
+- Enter a league's League Hub
+- Add/import a league
+- Understand empty/error/loading states
+
+The page should feel like a consumer-facing DraftIQu product, not an admin database browser.
+
+==================================================
+FIRST: INSPECT EXISTING IMPLEMENTATION
+==================================================
+
+Before writing substantial code, inspect the existing:
+
+- `/leagues`
+- `/leagues/add`
+- `/leagues/:leagueId`
+- league APIs
+- league access logic
+- selected-team logic
+- sync/freshness fields
+- existing league cards/components
+- existing DraftIQu brand components
+
+Reuse existing infrastructure.
+
+Do NOT create a second league library.
+
+Do NOT create duplicate league-selection state.
+
+Do NOT create another authentication/access system.
+
+==================================================
+MY LEAGUES PAGE
+==================================================
+
+The primary page should be:
+
+`/leagues`
+
+Recommended structure:
+
+MY LEAGUES
+
+[+ Add League]
+
+Then league cards/list.
+
+Each league should clearly show:
+
+- League name
+- Season
+- Provider
+- League format
+- Team count
+- User's selected team
+- Sync/freshness state
+- Last successful sync where available
+- Quick action to open League Hub
+
+Use the existing league data.
+
+Do not display fields that aren't actually available.
+
+==================================================
+LEAGUE CARD
+==================================================
+
+Create a compact, information-dense league card.
+
+Example information hierarchy:
+
+The Iron Throne
+2026 · Sleeper · 14 Teams
+Your Team: Joe Pickem
+
+Synced recently
+
+[Open League]
+
+The exact design can differ, but league name and Open League should be visually dominant.
+
+If the user has no selected team:
+
+show:
+
+"Select your team"
+
+and provide the appropriate existing team-selection path.
+
+Do not silently select a team.
+
+==================================================
+QUICK ACCESS
+==================================================
+
+Opening a league should take the user directly to:
+
+`/leagues/:leagueId`
+
+Preserve the existing League Hub.
+
+Do not create duplicate league pages.
+
+Where inexpensive and already supported, cards may provide direct links to:
+
+- Power Rankings
+- Matchups
+- Rosters
+- Trades
+- Waivers
+
+Do not create new routes for these.
+
+==================================================
+SELECTED TEAM
+==================================================
+
+Preserve the existing league/team selection model.
+
+Important:
+
+The selected team belongs to the user's league context.
+
+Do not replace it with:
+
+- manager name matching
+- roster-name inference
+- browser-only guessing
+
+If a selected team already exists, display it.
+
+If not, provide the existing team-selection mechanism.
+
+Changing the selected team should use the existing authenticated API/state mechanism.
+
+Do not create another localStorage-based selection system.
+
+==================================================
+ADD / IMPORT LEAGUE
+==================================================
+
+Keep the existing Add League flow functional.
+
+The My Leagues page should have an obvious:
+
+`+ Add League`
+
+action.
+
+Do not redesign the entire import process in this phase.
+
+Do not add additional league providers.
+
+Do not add automatic league discovery.
+
+Do not change Sleeper import/preview behavior unless a directly affected bug is discovered.
+
+If the existing add/import flow works, leave it largely untouched.
+
+==================================================
+LEAGUE SORTING
+==================================================
+
+Use a simple deterministic ordering.
+
+Prefer:
+
+1. Recently accessed/selected if that data already exists
+2. Otherwise existing server ordering
+
+Do NOT add a new "recently accessed" persistence system just for this phase.
+
+If existing ordering is sufficient, keep it.
+
+Do not add complicated sorting/filtering controls.
+
+==================================================
+SYNC / FRESHNESS
+==================================================
+
+Use the existing league synchronization state.
+
+Cards should communicate states such as:
+
+- Fresh / recently synced
+- Sync needed/stale
+- Sync failed
+- Never synced
+- Data unavailable
+
+Do not create another freshness calculation.
+
+Do not make network requests from every card individually.
+
+Use the existing league-list/overview data.
+
+If a manual sync action already exists and can be safely surfaced without additional infrastructure, it may be shown.
+
+Do not build a new sync system.
+
+==================================================
+EMPTY STATE
+==================================================
+
+If the user has no leagues:
+
+Show a useful empty state explaining that they can add/import their first league.
+
+Provide:
+
+[Add League]
+
+Do not display fake example leagues.
+
+==================================================
+LOADING STATE
+==================================================
+
+Provide a polished loading state.
+
+Use skeletons or an equivalent existing DraftIQu loading pattern.
+
+Do not flash fake league data.
+
+==================================================
+ERROR STATE
+==================================================
+
+If the league list cannot load:
+
+Show:
+
+- concise error message
+- retry action if the existing API supports retrying
+
+Do not expose raw stack traces or internal errors.
+
+==================================================
+ACCESS / SECURITY
+==================================================
+
+Continue using the existing Clerk authentication and server-side league access controls.
+
+The My Leagues list must only return leagues the authenticated user can access.
+
+Do not create a public league directory.
+
+Do not expose private league data to unauthenticated users.
+
+Preserve the existing behavior that unauthorized league access is rejected.
+
+==================================================
+DESIGN
+==================================================
+
+Use the existing DraftIQu brand system from Phase 2.
+
+Style direction:
+
+- clean
+- data-first
+- modern
+- restrained
+- black/yellow DraftIQu identity
+- consistent with Power Rankings, Matchups, Rosters, Trades, and Waivers
+
+Do not copy FantasyCalc or Flock Fantasy.
+
+Do not turn every league into a giant dashboard card.
+
+The user should be able to scan several leagues quickly.
+
+==================================================
+RESPONSIVE
+==================================================
+
+Desktop:
+
+- efficient multi-card/list layout
+- league name and key metadata immediately visible
+
+Mobile:
+
+- cards stack cleanly
+- Open League remains obvious
+- no unnecessary horizontal scrolling
+
+Perform one desktop and one mobile visual check.
+
+==================================================
+API / BACKEND
+==================================================
+
+Prefer the existing:
+
+`GET /api/leagues`
+
+and existing league detail/access/team APIs.
+
+Do NOT create a new endpoint unless a genuine data gap prevents the UI from functioning.
+
+If an additive API field is necessary:
+
+- keep it narrowly scoped
+- preserve existing fields
+- preserve authentication
+- preserve access checks
+
+Do NOT create new database tables.
+
+Do NOT create duplicate league records.
+
+Do NOT create a second team-selection system.
+
+==================================================
+REAL DATA VALIDATION
+==================================================
+
+Use the real Iron Throne league where appropriate:
+
+Sleeper:
+1385204614550265856
+
+DraftIQu:
+lg_1e09cb4f87260a71378d5caa6f484adc
+
+Validate that the league appears correctly with:
+
+- name
+- 2026 season
+- Sleeper provider
+- 14 teams
+- selected team if established
+- freshness/sync state
+- Open League navigation
+
+Do not hardcode these values.
+
+If other development leagues are available, verify that cards remain generic and data-driven.
+
+==================================================
+TESTING
+==================================================
+
+Keep testing targeted.
+
+Test:
+
+- authenticated league list
+- league card rendering
+- league metadata
+- selected team display
+- no selected team state
+- Open League navigation
+- Add League navigation
+- empty state
+- loading state
+- API error/retry
+- stale/failed sync display
+- unauthorized access
+
+Run directly affected tests plus:
+
+- TypeScript check
+- production build
+
+Do NOT run the entire repository test suite unless necessary to diagnose a regression.
+
+==================================================
+STRICT SCOPE
+==================================================
+
+DO NOT implement:
+
+- personalized Home dashboard
+- new Home widgets
+- new analytics
+- Power Ranking changes
+- Matchup changes
+- Roster changes
+- Trade changes
+- Waiver changes
+- new provider integrations
+- new transaction infrastructure
+- new database tables
+- new authentication system
+- monetization/paywalls
+- social sharing
+- PDF/export
+- AI features
+- player projections
+- Phase 11B
+
+Do not refactor unrelated code.
+
+==================================================
+EFFICIENCY REQUIREMENT
+==================================================
+
+This should be a small product-polish phase.
+
+Reuse existing APIs, components, state, and styles wherever possible.
+
+Do not build infrastructure merely because it might be useful later.
+
+Do not modify backend systems if the existing `/api/leagues` response already provides what the page needs.
+
+Prioritize:
+
+1. League list
+2. Useful league cards
+3. Selected team
+4. Freshness
+5. Navigation
+6. Empty/loading/error states
+
+==================================================
+FINAL REPORT
+==================================================
+
+Report:
+
+1. Files changed
+2. APIs changed, if any
+3. Database changes — expected result: none
+4. My Leagues functionality implemented
+5. Iron Throne validation
+6. Tests run/results
+7. Desktop/mobile validation
+8. Confirmation that League Hub functionality is unchanged
+9. Confirmation that Power Rankings/Stats Guy/Sleeper sync are unchanged
+10. Remaining limitations
+
+STOP AFTER PHASE 11A.
+
+DO NOT BEGIN PHASE 11B.

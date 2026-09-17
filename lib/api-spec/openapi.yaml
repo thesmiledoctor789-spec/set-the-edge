@@ -659,6 +659,8 @@ components:
           type: string
           format: date-time
           nullable: true
+        sync:
+          $ref: "#/components/schemas/LeagueSyncState"
       required: [id, name, provider, providerLeagueId, season, teamCount, scoringFormat, pprValue, selectedTeam, syncStatus, lastSuccessfulImport]
 
     LeagueListResponse:

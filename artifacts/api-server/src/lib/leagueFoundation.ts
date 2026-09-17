@@ -568,34 +568,39 @@ export async function listLeagues(userId: string) {
       [userId],
     );
     return {
-      leagues: result.rows.map((row) => ({
-        id: row.id,
-        name: row.name,
-        provider: row.provider,
-        providerLeagueId: row.provider_league_id,
-        season: row.season,
-        teamCount: Number(row.team_count),
-        scoringFormat: row.scoring_format,
-        pprValue: row.ppr_value === null ? null : Number(row.ppr_value),
-        selectedTeam:
-          row.selected_id === null || row.selected_id === undefined
-            ? null
-            : teamResponse(
-                {
-                  id: row.selected_id,
-                  provider_team_id: row.selected_provider_team_id,
-                  team_key: row.selected_team_key,
-                  name: row.selected_name,
-                  manager_name: row.selected_manager_name,
-                  source: row.selected_source,
-                },
-                String(row.selected_id),
-              ),
-        syncStatus: row.status,
-        lastSuccessfulImport: row.last_successful_import_at
-          ? new Date(row.last_successful_import_at).toISOString()
-          : null,
-      })),
+      leagues: await Promise.all(
+        result.rows.map(async (row) => ({
+          id: row.id,
+          name: row.name,
+          provider: row.provider,
+          providerLeagueId: row.provider_league_id,
+          season: row.season,
+          teamCount: Number(row.team_count),
+          scoringFormat: row.scoring_format,
+          pprValue: row.ppr_value === null ? null : Number(row.ppr_value),
+          selectedTeam:
+            row.selected_id === null || row.selected_id === undefined
+              ? null
+              : teamResponse(
+                  {
+                    id: row.selected_id,
+                    provider_team_id: row.selected_provider_team_id,
+                    team_key: row.selected_team_key,
+                    name: row.selected_name,
+                    manager_name: row.selected_manager_name,
+                    source: row.selected_source,
+                  },
+                  String(row.selected_id),
+                ),
+          syncStatus: row.status,
+          lastSuccessfulImport: row.last_successful_import_at
+            ? new Date(row.last_successful_import_at).toISOString()
+            : null,
+          ...(row.provider === "sleeper"
+            ? { sync: await getLeagueSyncState(client, row.id) }
+            : {}),
+        })),
+      ),
     };
   } finally {
     client.release();

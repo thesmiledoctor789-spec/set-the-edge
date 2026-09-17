@@ -7,6 +7,7 @@
  */
 import type { ImportStatus } from "./importStatus";
 import type { LeagueProvider } from "./leagueProvider";
+import type { LeagueSyncState } from "./leagueSyncState";
 import type { LeagueTeam } from "./leagueTeam";
 
 export interface LeagueListItem {
@@ -21,4 +22,5 @@ export interface LeagueListItem {
   selectedTeam: LeagueTeam | null;
   syncStatus: ImportStatus;
   lastSuccessfulImport: Date | null;
+  sync?: LeagueSyncState;
 }

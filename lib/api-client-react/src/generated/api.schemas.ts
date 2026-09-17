@@ -121,24 +121,6 @@ export interface LeagueAccess {
   ownershipVerified: boolean;
 }
 
-export interface LeagueListItem {
-  id: string;
-  name: string;
-  provider: LeagueProvider;
-  providerLeagueId: string;
-  season: string;
-  teamCount: number;
-  scoringFormat: string;
-  pprValue: number | null;
-  selectedTeam: LeagueTeam | null;
-  syncStatus: ImportStatus;
-  lastSuccessfulImport: string | null;
-}
-
-export interface LeagueListResponse {
-  leagues: LeagueListItem[];
-}
-
 export type LeagueSyncRunStatus =
   (typeof LeagueSyncRunStatus)[keyof typeof LeagueSyncRunStatus];
 
@@ -168,6 +150,25 @@ export interface LeagueSyncState {
   lastAttempt: LeagueSyncRun | null;
   isStale: boolean;
   staleReason: string | null;
+}
+
+export interface LeagueListItem {
+  id: string;
+  name: string;
+  provider: LeagueProvider;
+  providerLeagueId: string;
+  season: string;
+  teamCount: number;
+  scoringFormat: string;
+  pprValue: number | null;
+  selectedTeam: LeagueTeam | null;
+  syncStatus: ImportStatus;
+  lastSuccessfulImport: string | null;
+  sync?: LeagueSyncState;
+}
+
+export interface LeagueListResponse {
+  leagues: LeagueListItem[];
 }
 
 export interface LeagueDetail {

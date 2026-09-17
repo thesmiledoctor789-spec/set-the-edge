@@ -218,6 +218,26 @@ export const ListLeaguesResponse = zod.object({
         .nullable(),
       syncStatus: zod.enum(["IMPORTED", "SYNCED"]),
       lastSuccessfulImport: zod.date().nullable(),
+      sync: zod
+        .object({
+          lastSuccessfulSyncAt: zod.date().nullable(),
+          lastAttempt: zod
+            .object({
+              id: zod.string(),
+              status: zod.enum(["RUNNING", "SUCCESS", "PARTIAL", "FAILED"]),
+              startedAt: zod.date(),
+              completedAt: zod.date().nullable(),
+              season: zod.string(),
+              week: zod.number().nullable(),
+              counts: zod.record(zod.string(), zod.number()),
+              warnings: zod.array(zod.string()),
+              error: zod.string().nullable(),
+            })
+            .nullable(),
+          isStale: zod.boolean(),
+          staleReason: zod.string().nullable(),
+        })
+        .optional(),
     }),
   ),
 });

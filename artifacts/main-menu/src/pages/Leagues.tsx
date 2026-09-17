@@ -3,62 +3,65 @@ import { Link } from "wouter";
 import { useAuth } from "@clerk/react";
 import { getListLeaguesQueryKey, useListLeagues } from "@workspace/api-client-react";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
-import { RefreshCw, Users, Settings2, ShieldAlert } from "lucide-react";
-import { formatDistanceToNow } from "date-fns";
+import { Plus, RefreshCw, Users, ShieldAlert } from "lucide-react";
 import { userQueryKey } from "@/lib/query-keys";
+import { LeagueLibraryCard } from "@/components/leagues/LeagueLibraryCard";
 
 export function Leagues() {
   const { userId, isLoaded } = useAuth();
-  const { data, isLoading, error } = useListLeagues({
+  const { data, isLoading, error, refetch, isFetching } = useListLeagues({
     query: {
       enabled: isLoaded && !!userId,
       queryKey: userQueryKey(userId, getListLeaguesQueryKey()),
+      staleTime: 0,
+      refetchOnMount: "always",
     },
   });
   const leagues = data?.leagues;
+  // The existing route boundary owns sign-in; never render cached private data
+  // during an account transition, even if a disabled query retains a result.
+  if (!isLoaded || !userId) return null;
 
   return (
-    <div className="container mx-auto py-8 max-w-5xl">
-      <div className="flex items-center justify-between mb-8">
+    <div className="container mx-auto px-4 py-8 sm:py-10 max-w-5xl">
+      <div className="flex flex-wrap items-center justify-between gap-4 mb-7">
         <div>
           <h1 className="text-3xl font-display font-bold tracking-tight text-foreground">My Leagues</h1>
-          <p className="text-muted-foreground mt-1">Manage your fantasy leagues across all providers.</p>
+          <p className="text-sm text-muted-foreground mt-1.5">Your fantasy football leagues, in one place.</p>
         </div>
-        <Link href="/leagues/add">
-          <Button>Add League</Button>
-        </Link>
+        <Button asChild><Link href="/leagues/add"><Plus aria-hidden="true" className="h-4 w-4" />Add League</Link></Button>
       </div>
 
-      {isLoading && (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+      {isLoading && !error && (
+        <div role="status" aria-label="Loading your leagues">
+          <span className="sr-only">Loading your leagues…</span>
+          <div aria-hidden="true" className="grid grid-cols-1 md:grid-cols-2 gap-4">
           {[1, 2, 3].map((i) => (
-            <Card key={i} className="animate-pulse">
-              <CardHeader className="pb-2">
-                <Skeleton className="h-6 w-3/4 mb-2" />
-                <Skeleton className="h-4 w-1/4" />
-              </CardHeader>
-              <CardContent>
-                <div className="space-y-2 mt-4">
-                  <Skeleton className="h-4 w-1/2" />
-                  <Skeleton className="h-4 w-full" />
-                </div>
-              </CardContent>
-            </Card>
+            <div key={i} className="rounded-xl border border-border/60 bg-card p-5 space-y-4">
+              <Skeleton className="h-6 w-3/4" />
+              <Skeleton className="h-4 w-1/2" />
+              <Skeleton className="h-14 w-full" />
+              <Skeleton className="h-4 w-2/3" />
+              <Skeleton className="h-9 w-full" />
+            </div>
           ))}
+          </div>
         </div>
       )}
 
       {error && (
-        <div className="rounded-lg border border-destructive/50 bg-destructive/10 p-6 flex items-start gap-4">
-          <ShieldAlert className="h-6 w-6 text-destructive flex-shrink-0" />
+        <div role="alert" className="rounded-xl border border-destructive/40 bg-destructive/5 p-5 flex items-start gap-3">
+          <ShieldAlert aria-hidden="true" className="h-5 w-5 text-destructive flex-shrink-0" />
           <div>
             <h3 className="font-semibold text-destructive">Failed to load leagues</h3>
             <p className="text-sm text-muted-foreground mt-1">
               There was a problem loading your leagues. Please try again.
             </p>
+            <Button variant="outline" size="sm" className="mt-4" onClick={() => void refetch()} disabled={isFetching} aria-busy={isFetching}>
+              <RefreshCw aria-hidden="true" className={`h-3.5 w-3.5 ${isFetching ? "animate-spin" : ""}`} />
+              {isFetching ? "Retrying…" : "Try again"}
+            </Button>
           </div>
         </div>
       )}
@@ -70,67 +73,18 @@ export function Leagues() {
           </div>
           <h3 className="text-xl font-semibold mb-2">No leagues yet</h3>
           <p className="text-muted-foreground mb-6 max-w-md mx-auto">
-            Import your leagues from Sleeper or your local Redraft library to start tracking your season.
+              Add your Sleeper league or import one from your local Redraft library. Then choose your team and follow your season in League Hub.
           </p>
-          <Link href="/leagues/add">
-            <Button size="lg">Import Your First League</Button>
-          </Link>
+          <Button asChild size="lg"><Link href="/leagues/add"><Plus aria-hidden="true" className="h-4 w-4" />Import Your First League</Link></Button>
         </div>
       )}
 
       {!isLoading && !error && leagues && leagues.length > 0 && (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-          {leagues.map((league) => (
-            <Card key={league.id} className="flex flex-col border-border/50 hover:border-primary/50 transition-colors">
-              <CardHeader className="pb-4">
-                <div className="flex justify-between items-start mb-2">
-                  <Badge variant="outline" className="capitalize text-xs font-medium">
-                    {league.provider}
-                  </Badge>
-                  <Badge variant={league.syncStatus === "SYNCED" ? "default" : "secondary"} className="text-xs">
-                    {league.syncStatus}
-                  </Badge>
-                </div>
-                <CardTitle className="text-xl leading-tight line-clamp-2">{league.name}</CardTitle>
-                <CardDescription>{league.season} Season</CardDescription>
-              </CardHeader>
-              <CardContent className="flex-1">
-                <div className="space-y-3 text-sm">
-                  <div className="flex items-center gap-2 text-muted-foreground">
-                    <Users className="h-4 w-4" />
-                    <span>{league.teamCount} Teams</span>
-                  </div>
-                  <div className="flex items-center gap-2 text-muted-foreground">
-                    <Settings2 className="h-4 w-4" />
-                    <span>{league.scoringFormat}</span>
-                  </div>
-                  {league.selectedTeam ? (
-                    <div className="mt-4 p-3 bg-accent/30 rounded-md border border-border/50">
-                      <p className="text-xs font-medium text-muted-foreground mb-1 uppercase tracking-wider">Your Team</p>
-                      <p className="font-semibold">{league.selectedTeam.name}</p>
-                    </div>
-                  ) : (
-                    <div className="mt-4 p-3 bg-muted rounded-md border border-border/50 text-muted-foreground italic text-sm">
-                      No team linked
-                    </div>
-                  )}
-                </div>
-              </CardContent>
-              <CardFooter className="pt-4 border-t border-border/50 bg-muted/20 flex items-center justify-between">
-                <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
-                  <RefreshCw className="h-3 w-3" />
-                  <span>
-                    {league.lastSuccessfulImport
-                      ? formatDistanceToNow(new Date(league.lastSuccessfulImport), { addSuffix: true })
-                      : "Never synced"}
-                  </span>
-                </div>
-                <Link href={`/leagues/${league.id}`}>
-                  <Button variant="secondary" size="sm">Open League</Button>
-                </Link>
-              </CardFooter>
-            </Card>
-          ))}
+        <div>
+          <p className="mb-3 text-xs font-medium text-muted-foreground">{leagues.length} {leagues.length === 1 ? "league" : "leagues"}</p>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            {leagues.map((league) => <LeagueLibraryCard key={league.id} league={league} />)}
+          </div>
         </div>
       )}
     </div>
