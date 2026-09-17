@@ -28,6 +28,8 @@ import { LeagueOverviewTab } from "@/components/league/LeagueOverviewTab";
 import { LeagueRostersTab } from "@/components/league/LeagueRostersTab";
 import { LeagueSettingsDetails } from "@/components/league/LeagueSettingsDetails";
 import { LeagueTradesTab } from "@/components/league/LeagueTradesTab";
+import { LeagueWaiversTab } from "@/components/league/LeagueWaiversTab";
+import type { LeagueOverview, LeagueWaiverHistory } from "@workspace/api-client-react";
 
 const teamA = {
   id: "team-a",
@@ -803,5 +805,272 @@ describe("League trades tab", () => {
   it("shows explicitly stale sync notices in the available path as well", () => {
     render(<LeagueTradesTab overview={makeOverview({ tradeHistory })} />);
     expect(screen.getByText(/Trades snapshot captured:/)).toBeTruthy();
+  });
+});
+
+
+describe("League waivers tab", () => {
+  const waiverHistory: LeagueWaiverHistory = {
+    availability: "AVAILABLE",
+    capturedAt: "2025-09-01T00:01:00.000Z",
+    marketValueSnapshotFreshness: {
+      providerValueAsOf: "2025-08-31T00:01:00.000Z",
+      retrievedAt: "2025-08-31T00:01:00.000Z",
+      lastObservedAt: "2025-08-31T00:01:00.000Z"
+    },
+    transactions: [
+      {
+        id: "tx-1",
+        occurredAt: "2025-08-30T10:00:00.000Z",
+        week: 4,
+        status: "COMPLETE",
+        type: "WAIVER",
+        providerType: "waiver",
+        waiverBid: 15,
+        teams: [
+          {
+            teamId: "team-a",
+            providerTeamId: "1",
+            teamName: "Alpha Aces",
+            added: [
+              {
+                kind: "PLAYER",
+                providerPlayerId: "player-1",
+                canonicalPlayerId: "canonical-1",
+                displayName: "Player One",
+                position: "WR",
+                marketValueStatus: "VALUE",
+                marketValue: 100,
+              }
+            ],
+            dropped: [
+              {
+                kind: "PLAYER",
+                providerPlayerId: "player-drop",
+                canonicalPlayerId: "canonical-drop",
+                displayName: "Player Drop",
+                position: "RB",
+                marketValueStatus: "VALUE",
+                marketValue: 10,
+              }
+            ]
+          }
+        ],
+        warnings: []
+      },
+      {
+        id: "tx-2",
+        occurredAt: "2025-08-15T10:00:00.000Z",
+        week: 2,
+        status: "COMPLETE",
+        type: "FREE_AGENT",
+        providerType: "free_agent",
+        waiverBid: 0,
+        teams: [
+          {
+            teamId: "team-b",
+            providerTeamId: "2",
+            teamName: "Beta Bench",
+            added: [
+              {
+                kind: "PLAYER",
+                providerPlayerId: "player-2",
+                canonicalPlayerId: null,
+                displayName: null,
+                position: null,
+                marketValueStatus: "UNRESOLVED"
+              },
+              {
+                kind: "PLAYER",
+                providerPlayerId: "player-3",
+                canonicalPlayerId: "canonical-3",
+                displayName: "Missing Value Player",
+                position: "WR",
+                marketValueStatus: "UNAVAILABLE"
+              }
+            ],
+            dropped: []
+          }
+        ],
+        warnings: []
+      },
+      {
+        id: "tx-3",
+        occurredAt: "2025-08-20T10:00:00.000Z",
+        week: 3,
+        status: "FAILED",
+        type: "DROP",
+        providerType: "drop",
+        waiverBid: null,
+        teams: [
+          {
+            teamId: "team-a",
+            providerTeamId: "1",
+            teamName: "Alpha Aces",
+            added: [],
+            dropped: [
+              {
+                kind: "PLAYER",
+                providerPlayerId: "player-kicker",
+                canonicalPlayerId: "canonical-kicker",
+                displayName: "Kicker",
+                position: "K",
+                marketValueStatus: "EXCLUDED_POSITION"
+              },
+              {
+                kind: "PLAYER",
+                providerPlayerId: "player-non-factor",
+                canonicalPlayerId: "canonical-non-factor",
+                displayName: "Non Factor",
+                position: "QB",
+                marketValueStatus: "NON_FACTOR"
+              }
+            ]
+          }
+        ],
+        warnings: []
+      },
+      {
+        id: "tx-4",
+        occurredAt: null,
+        week: null,
+        status: "PENDING",
+        type: "UNKNOWN",
+        providerType: "custom_unknown",
+        waiverBid: null,
+        teams: [
+          {
+            teamId: null,
+            providerTeamId: "3",
+            teamName: null,
+            added: [],
+            dropped: []
+          }
+        ],
+        warnings: []
+      }
+    ]
+  };
+
+  it("renders a list of transactions newest first and allows filtering without losing selected-team context", () => {
+    const overview = makeOverview({ waiverHistory }) as unknown as LeagueOverview;
+    render(<LeagueWaiversTab overview={overview} />);
+
+    expect(screen.getByText(/4 transactions recorded/i)).toBeTruthy();
+    expect(screen.getByText(/not historical transaction-day values/i)).toBeTruthy();
+    
+    // Check newest first sorting
+    const articles = screen.getAllByRole("article");
+    expect(articles[0].getAttribute("data-testid")).toBe("transaction-tx-1"); // Newest with date
+    expect(articles[1].getAttribute("data-testid")).toBe("transaction-tx-3"); // Middle
+    expect(articles[2].getAttribute("data-testid")).toBe("transaction-tx-2"); // Oldest
+    expect(articles[3].getAttribute("data-testid")).toBe("transaction-tx-4"); // No date
+
+    // Check your transaction badge on tx-1 (team-a)
+    const tx1 = screen.getByTestId("transaction-tx-1");
+    expect(within(tx1).getByText("Your transaction")).toBeTruthy();
+    expect(within(tx1).getByText("Waiver Claim")).toBeTruthy();
+    expect(within(tx1).getByText("Waiver Bid: $15")).toBeTruthy();
+
+    // Check FAAB 0 on tx-2
+    const tx2 = screen.getByTestId("transaction-tx-2");
+    expect(within(tx2).getByText("Waiver Bid: $0")).toBeTruthy();
+
+    // Team Filter
+    const teamFilter = screen.getByTestId("filter-team");
+    fireEvent.change(teamFilter, { target: { value: "team-a" } });
+    
+    // Filter does not save context, we should still see "Your transaction"
+    expect(screen.getByTestId("transaction-tx-1")).toBeTruthy();
+    expect(within(screen.getByTestId("transaction-tx-1")).getByText("Your transaction")).toBeTruthy();
+    expect(screen.queryByTestId("transaction-tx-2")).toBeNull();
+
+    // Week Filter
+    fireEvent.change(teamFilter, { target: { value: "ALL" } });
+    const weekFilter = screen.getByTestId("filter-week");
+    fireEvent.change(weekFilter, { target: { value: "3" } });
+    
+    expect(screen.queryByTestId("transaction-tx-1")).toBeNull();
+    expect(screen.queryByTestId("transaction-tx-3")).toBeTruthy();
+  });
+
+  it("expands to show details, pure add, pure drop, add/drop, missing fallbacks and statuses", () => {
+    const overview = makeOverview({ waiverHistory }) as unknown as LeagueOverview;
+    render(<LeagueWaiversTab overview={overview} />);
+    
+    // tx-1: Add/Drop (Complete)
+    const expandBtn1 = screen.getByTestId("expand-transaction-tx-1");
+    fireEvent.click(expandBtn1);
+    const details1 = document.getElementById("transaction-details-tx-1");
+    
+    expect(within(details1!).getAllByText("$100").length).toBeGreaterThan(0);
+    expect(within(details1!).getAllByText("$10").length).toBeGreaterThan(0);
+    expect(within(details1!).getByText("Added")).toBeTruthy();
+    expect(within(details1!).getByText("Dropped")).toBeTruthy();
+    
+    // tx-2: Pure Add with missing/unresolved identity (Complete)
+    const expandBtn2 = screen.getByTestId("expand-transaction-tx-2");
+    fireEvent.click(expandBtn2);
+    const details2 = document.getElementById("transaction-details-tx-2");
+    expect(within(details2!).getByText("Added")).toBeTruthy();
+    expect(within(details2!).queryByText("Dropped")).toBeNull();
+    expect(within(details2!).getByText("Identity unresolved")).toBeTruthy();
+    expect(within(details2!).getByText("Unavailable")).toBeTruthy();
+    
+    // tx-3: Pure Drop with EXCLUDED and NON_FACTOR (Failed)
+    const tx3Card = screen.getByTestId("transaction-tx-3");
+    expect(within(tx3Card).getByText("Claim failed; no completed acquisition/release.")).toBeTruthy();
+    const expandBtn3 = screen.getByTestId("expand-transaction-tx-3");
+    fireEvent.click(expandBtn3);
+    const details3 = document.getElementById("transaction-details-tx-3");
+    expect(within(details3!).queryByText("Added")).toBeNull();
+    expect(within(details3!).getByText("Requested drop")).toBeTruthy();
+    expect(within(details3!).getByText("Excluded (K/DEF)")).toBeTruthy();
+    expect(within(details3!).getByText(/Non-factor/i)).toBeTruthy();
+    
+    // tx-4: Unknown empty (Pending)
+    const tx4Card = screen.getByTestId("transaction-tx-4");
+    expect(within(tx4Card).getByText("Not completed; listed moves were not confirmed.")).toBeTruthy();
+    const expandBtn4 = screen.getByTestId("expand-transaction-tx-4");
+    fireEvent.click(expandBtn4);
+    const details4 = document.getElementById("transaction-details-tx-4");
+    expect(within(details4!).getByText("No player movements recorded.")).toBeTruthy();
+    expect(within(details4!).getByText("Raw type: custom_unknown")).toBeTruthy();
+  });
+
+  it("resets context filters when league changes", () => {
+    const overview = makeOverview({ waiverHistory }) as unknown as LeagueOverview;
+    const { rerender } = render(<LeagueWaiversTab overview={overview} />);
+    const teamFilter = screen.getByTestId("filter-team") as HTMLSelectElement;
+    fireEvent.change(teamFilter, { target: { value: "team-b" } });
+    expect(teamFilter.value).toBe("team-b");
+    
+    const newOverview = makeOverview({
+      league: { ...overview.league, id: "league-2" },
+      waiverHistory
+    }) as unknown as LeagueOverview;
+    rerender(<LeagueWaiversTab overview={newOverview} />);
+    
+    const teamFilterUpdated = screen.getByTestId("filter-team") as HTMLSelectElement;
+    expect(teamFilterUpdated.value).toBe("ALL");
+  });
+
+  it("shows an empty state with explicit sync metadata when waivers are unavailable", () => {
+    const overview = makeOverview({
+      waiverHistory: { 
+        availability: "UNAVAILABLE", 
+        transactions: [],
+        capturedAt: "2025-09-01T00:01:00.000Z",
+        marketValueSnapshotFreshness: { 
+          providerValueAsOf: "2025-08-31T00:01:00.000Z",
+          retrievedAt: "2025-08-31T00:01:00.000Z",
+          lastObservedAt: "2025-08-31T00:01:00.000Z"
+        }
+      },
+    }) as unknown as LeagueOverview;
+    render(<LeagueWaiversTab overview={overview} />);
+    
+    expect(screen.getByText(/Transaction History Unavailable/i)).toBeTruthy();
+    expect(screen.getByText(/Waivers snapshot captured:/)).toBeTruthy();
   });
 });

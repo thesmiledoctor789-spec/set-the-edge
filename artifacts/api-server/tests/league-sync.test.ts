@@ -65,7 +65,18 @@ test("Sleeper season sync persists repeatable history, safe resolutions, decimal
       if (failedTrade && suffixPath === "/transactions/7") {
         return new Response("provider unavailable", { status: 503 });
       }
-      return new Response("[]", { status: 200 });
+      return new Response(
+        JSON.stringify([
+          {
+            transaction_id: "missing-type",
+            status: "pending",
+            created: 1700000000000,
+            adds: null,
+            drops: null,
+          },
+        ]),
+        { status: 200, headers: { "content-type": "application/json" } },
+      );
     }
     const payload =
       suffixPath === ""
@@ -202,6 +213,12 @@ test("Sleeper season sync persists repeatable history, safe resolutions, decimal
     const acceptedTradeSnapshot = await db.pool.query(
       `SELECT trades, captured_at FROM league_trade_snapshots WHERE league_id = $1`,
       [leagueId],
+    );
+    assert.equal(acceptedTradeSnapshot.rows[0]?.trades?.version, 2);
+    assert.equal(acceptedTradeSnapshot.rows[0]?.trades?.transactions?.length, 1);
+    assert.equal(
+      acceptedTradeSnapshot.rows[0]?.trades?.transactions?.[0]?.transaction?.transaction_id,
+      "missing-type",
     );
     failedTrade = true;
     const failedTradeRun = await synchronizeLeague(userId, leagueId);

@@ -355,6 +355,9 @@ test("season sync covers week one through current and preserves provider-only ID
           },
         ]);
       }
+      if (path.startsWith(`${expectedPath}/transactions/`)) {
+        return jsonResponse([]);
+      }
       const matchupPrefix = `${expectedPath}/matchups/`;
       if (path.startsWith(matchupPrefix)) {
         const week = Number(path.slice(matchupPrefix.length));
@@ -560,6 +563,9 @@ test("historical sync ignores trailing empty weeks while retaining observed cove
             settings: { wins: 4, losses: 2, ties: 0 },
           },
         ]);
+      }
+      if (path.startsWith(`${expectedPath}/transactions/`)) {
+        return jsonResponse([]);
       }
       const matchupPrefix = `${expectedPath}/matchups/`;
       if (path.startsWith(matchupPrefix)) {
@@ -789,6 +795,9 @@ test("sync settings revisions and finalization are atomic across Phase 3 data", 
               ]
             : []),
         ]);
+      }
+      if (path.startsWith(`${expectedPath}/transactions/`)) {
+        return jsonResponse([]);
       }
       if (path === `${expectedPath}/matchups/1`) {
         return jsonResponse([
@@ -1106,6 +1115,9 @@ test("terminal finalization failure rolls back to the stable last-good sync", as
             : []),
         ]);
       }
+      if (path.startsWith(`${expectedPath}/transactions/`)) {
+        return jsonResponse([]);
+      }
       if (path === `${expectedPath}/matchups/1`) {
         return jsonResponse([
           { roster_id: 1, matchup_id: 1, points: "5" },
@@ -1331,6 +1343,9 @@ test("a concurrent sync is rejected while the first provider request is gated", 
             settings: { wins: 0, losses: 0, ties: 0 },
           },
         ]);
+      }
+      if (path.startsWith(`${expectedPath}/transactions/`)) {
+        return jsonResponse([]);
       }
       if (path === `${expectedPath}/matchups/1`) {
         return jsonResponse([{ roster_id: 1, matchup_id: 1, points: "0" }]);

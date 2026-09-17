@@ -42,6 +42,7 @@ import { LeagueMatchupsTab } from "@/components/league/LeagueMatchupsTab";
 import { LeagueRostersTab } from "@/components/league/LeagueRostersTab";
 import { LeaguePowerRankingsTab } from "@/components/league/LeaguePowerRankingsTab";
 import { LeagueTradesTab } from "@/components/league/LeagueTradesTab";
+import { LeagueWaiversTab } from "@/components/league/LeagueWaiversTab";
 import { LeagueSelector } from "@/components/leagues/LeagueSelector";
 
 const NO_TEAM_SELECTION = "__none__";
@@ -534,10 +535,9 @@ export function LeagueDetail() {
           </TabsTrigger>
           <TabsTrigger 
             value="waivers" 
-            disabled 
-            className="data-[state=active]:bg-transparent border-b-2 border-transparent rounded-none px-4 py-3 opacity-50"
+            className="data-[state=active]:bg-transparent data-[state=active]:border-primary border-b-2 border-transparent rounded-none px-4 py-3"
           >
-            Waivers <Badge variant="secondary" className="ml-2 text-[10px] px-1.5 py-0">Coming Soon</Badge>
+            Waivers
           </TabsTrigger>
         </TabsList>
 
@@ -567,12 +567,7 @@ export function LeagueDetail() {
           <LeagueTradesTab key={league.id} overview={overview} />
         </TabsContent>
         <TabsContent value="waivers" className="mt-0 outline-none">
-          <div className="rounded-lg border bg-card p-8 text-center">
-            <h2 className="text-xl font-display font-bold">Waivers Coming Soon</h2>
-            <p className="mt-2 text-sm text-muted-foreground">
-              Waiver analysis will be available in a future update.
-            </p>
-          </div>
+          <LeagueWaiversTab key={league.id} overview={overview} />
         </TabsContent>
       </Tabs>
       <Dialog

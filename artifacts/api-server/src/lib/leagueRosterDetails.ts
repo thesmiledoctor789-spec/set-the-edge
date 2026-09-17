@@ -7,6 +7,7 @@ import {
   type PersistedMarketValueAdaptation,
 } from "./marketValues";
 import type { LeagueTrade, LeagueTradeHistory } from "./leagueTrades";
+import type { LeagueWaiverHistory } from "./leagueTransactions";
 
 type Player = Record<string, unknown>;
 type Roster = {
@@ -151,6 +152,7 @@ export async function addLeagueRosterMarketValues(
   rosters: Roster[],
   matchups: Matchup[],
   tradeHistory?: LeagueTradeHistory,
+  waiverHistory?: LeagueWaiverHistory,
 ): Promise<{
   rosters: Array<Roster & {
     startingMarketValue: number | null;
@@ -165,6 +167,7 @@ export async function addLeagueRosterMarketValues(
   }>;
   matchups: Matchup[];
   tradeHistory?: LeagueTradeHistory;
+  waiverHistory?: LeagueWaiverHistory;
 }> {
   const overviewLike = { league };
   const resolved = resolveMarketValueContext(overviewLike);
@@ -295,9 +298,28 @@ export async function addLeagueRosterMarketValues(
         ...(marketValueSnapshotFreshness ? { marketValueSnapshotFreshness } : {}),
       }
     : undefined;
+  const enrichedWaiverHistory = waiverHistory
+    ? {
+        ...waiverHistory,
+        transactions: waiverHistory.transactions.map((transaction) => ({
+          ...transaction,
+          teams: transaction.teams.map((team) => ({
+            ...team,
+            added: team.added.map((asset) =>
+              decoratePlayer(asset, adapted, hasSnapshot, valuesAsOf) as typeof asset,
+            ),
+            dropped: team.dropped.map((asset) =>
+              decoratePlayer(asset, adapted, hasSnapshot, valuesAsOf) as typeof asset,
+            ),
+          })),
+        })),
+        ...(marketValueSnapshotFreshness ? { marketValueSnapshotFreshness } : {}),
+      }
+    : undefined;
   return {
     rosters: enrichedRosters,
     matchups: enrichedMatchups,
     ...(enrichedTradeHistory ? { tradeHistory: enrichedTradeHistory } : {}),
+    ...(enrichedWaiverHistory ? { waiverHistory: enrichedWaiverHistory } : {}),
   };
 }

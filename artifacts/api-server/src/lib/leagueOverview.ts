@@ -15,6 +15,11 @@ import {
   projectLeagueTrades,
   type LeagueTradeHistory,
 } from "./leagueTrades";
+import {
+  projectLeagueWaiverTransactions,
+  type LeagueWaiverHistory,
+  type TransactionSnapshotEntry,
+} from "./leagueTransactions";
 
 type OverviewRow = QueryResultRow & Record<string, unknown>;
 
@@ -348,11 +353,11 @@ async function loadTeams(client: PoolClient, leagueId: string, selectedTeamId: s
   return result.rows.map((row) => teamResponse(row, selectedTeamId));
 }
 
-async function loadTradeHistory(
+async function loadTransactionHistories(
   client: PoolClient,
   leagueId: string,
   teams: Array<{ id: string; providerTeamId: string | null; name: string }>,
-): Promise<LeagueTradeHistory> {
+): Promise<{ tradeHistory: LeagueTradeHistory; waiverHistory: LeagueWaiverHistory }> {
   const teamMap = new Map(
     teams
       .filter((team): team is typeof team & { providerTeamId: string } => team.providerTeamId !== null)
@@ -370,11 +375,21 @@ async function loadTradeHistory(
   );
   const row = snapshot.rows[0];
   if (!row) {
-    return { availability: "UNAVAILABLE", capturedAt: null, trades: [] };
+    return {
+      tradeHistory: { availability: "UNAVAILABLE", capturedAt: null, trades: [] },
+      waiverHistory: { availability: "UNAVAILABLE", capturedAt: null, transactions: [] },
+    };
   }
-  const trades = Array.isArray(row.trades) ? row.trades : [];
+  const legacyEntries = Array.isArray(row.trades) ? row.trades : null;
+  const envelope = record(row.trades);
+  const envelopeEntries =
+    envelope?.version === 2 && Array.isArray(envelope.transactions)
+      ? envelope.transactions
+      : null;
+  const entries = envelopeEntries ?? legacyEntries ?? [];
+  const allEntries = entries as unknown as TransactionSnapshotEntry[];
   const playerIds = new Set<string>();
-  for (const rawEntry of trades) {
+  for (const rawEntry of entries) {
     const entry = record(rawEntry);
     const transaction = record(entry?.transaction) ?? entry;
     for (const key of ["adds", "drops"]) {
@@ -407,10 +422,20 @@ async function loadTradeHistory(
       });
     }
   }
+  const capturedAt = new Date(row.captured_at).toISOString();
   return {
-    availability: "AVAILABLE",
-    capturedAt: new Date(row.captured_at).toISOString(),
-    trades: projectLeagueTrades(trades, teamMap, providerResolutions),
+    tradeHistory: {
+      availability: "AVAILABLE",
+      capturedAt,
+      trades: projectLeagueTrades(entries, teamMap, providerResolutions),
+    },
+    waiverHistory: {
+      availability: envelopeEntries ? "AVAILABLE" : "UNAVAILABLE",
+      capturedAt: envelopeEntries ? capturedAt : null,
+      transactions: envelopeEntries
+        ? projectLeagueWaiverTransactions(allEntries, teamMap, providerResolutions)
+        : [],
+    },
   };
 }
 
@@ -768,7 +793,9 @@ export async function getLeagueOverview(userId: string, leagueId: string) {
     const league = await loadLeagueDetail(client, userId, leagueId);
     const selectedTeamId = league.access.selectedTeamId;
     const teams = await loadTeams(client, leagueId, selectedTeamId);
-    const tradeHistory = await loadTradeHistory(client, leagueId, teams);
+    const histories = await loadTransactionHistories(client, leagueId, teams);
+    const tradeHistory = histories.tradeHistory;
+    const waiverHistory = histories.waiverHistory;
     const observedWeek = await loadObservedWeek(client, leagueId);
     const standings = await loadStandings(client, leagueId);
     const matchupRows = await loadMatchups(client, leagueId);
@@ -795,6 +822,7 @@ export async function getLeagueOverview(userId: string, leagueId: string) {
       rosters,
       matchups,
       tradeHistory,
+      waiverHistory,
     );
     await client.query("COMMIT");
     return {
@@ -805,6 +833,7 @@ export async function getLeagueOverview(userId: string, leagueId: string) {
       matchups: enriched.matchups as typeof matchups,
       rosters: enriched.rosters as unknown as typeof rosters,
       tradeHistory: enriched.tradeHistory ?? tradeHistory,
+      waiverHistory: enriched.waiverHistory ?? waiverHistory,
     };
   } catch (error) {
     await client.query("ROLLBACK").catch(() => undefined);

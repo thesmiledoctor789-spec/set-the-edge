@@ -589,6 +589,60 @@ export interface LeagueTradeHistory {
   marketValueSnapshotFreshness?: MarketValueSnapshotFreshness;
 }
 
+export type LeagueWaiverHistoryAvailability =
+  (typeof LeagueWaiverHistoryAvailability)[keyof typeof LeagueWaiverHistoryAvailability];
+
+export const LeagueWaiverHistoryAvailability = {
+  AVAILABLE: "AVAILABLE",
+  UNAVAILABLE: "UNAVAILABLE",
+} as const;
+
+export type LeagueWaiverTransactionType =
+  (typeof LeagueWaiverTransactionType)[keyof typeof LeagueWaiverTransactionType];
+
+export const LeagueWaiverTransactionType = {
+  WAIVER: "WAIVER",
+  FREE_AGENT: "FREE_AGENT",
+  ADD: "ADD",
+  DROP: "DROP",
+  UNKNOWN: "UNKNOWN",
+} as const;
+
+export interface LeagueWaiverTeam {
+  /** @nullable */
+  teamId: string | null;
+  providerTeamId: string;
+  /** @nullable */
+  teamName: string | null;
+  added: LeagueTradeAsset[];
+  dropped: LeagueTradeAsset[];
+}
+
+export interface LeagueWaiverTransaction {
+  id: string;
+  /** @nullable */
+  occurredAt: string | null;
+  /** @nullable */
+  week: number | null;
+  /** @nullable */
+  status: string | null;
+  type: LeagueWaiverTransactionType;
+  /** @nullable */
+  providerType: string | null;
+  /** @nullable */
+  waiverBid: number | null;
+  teams: LeagueWaiverTeam[];
+  warnings: string[];
+}
+
+export interface LeagueWaiverHistory {
+  availability: LeagueWaiverHistoryAvailability;
+  /** @nullable */
+  capturedAt: string | null;
+  transactions: LeagueWaiverTransaction[];
+  marketValueSnapshotFreshness?: MarketValueSnapshotFreshness;
+}
+
 export interface LeagueOverview {
   league: LeagueDetail;
   teams: LeagueTeam[];
@@ -598,6 +652,7 @@ export interface LeagueOverview {
   matchups: LeagueOverviewMatchup[];
   rosters: LeagueOverviewRoster[];
   tradeHistory: LeagueTradeHistory;
+  waiverHistory: LeagueWaiverHistory;
 }
 
 export type PowerRankingReadiness =

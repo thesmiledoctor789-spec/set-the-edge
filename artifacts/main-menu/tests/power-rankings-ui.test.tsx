@@ -1335,7 +1335,50 @@ describe("Power Rankings loading, errors, mobile, and navigation", () => {
       screen.getByRole("tab", { name: /^Trades/ }),
     ).toBeTruthy();
     expect(
-      screen.getByRole("tab", { name: /Waivers Coming Soon/ }),
+      screen.getByRole("tab", { name: /^Waivers/ }),
     ).toBeTruthy();
+  });
+
+  it("renders Waivers tab behind LeagueDetail loading, error, and auth gates", () => {
+    mocks.routeTab = "waivers";
+    
+    // Auth gate (unauthorized)
+    mocks.auth.userId = null;
+    const view = render(
+      <LeagueAuthBoundary>
+        <LeagueDetail />
+      </LeagueAuthBoundary>
+    );
+    expect(screen.getByRole("heading", { name: "Sign in to My Leagues" })).toBeTruthy();
+    expect(screen.queryByText("Transaction History")).toBeNull();
+    
+    // Loading gate
+    mocks.auth.userId = "user-a";
+    mocks.getLeagueOverview.mockReturnValue({ isLoading: true });
+    view.rerender(
+      <LeagueAuthBoundary>
+        <LeagueDetail />
+      </LeagueAuthBoundary>
+    );
+    // LeagueDetail shows skeletons when loading
+    expect(screen.queryByText("Transaction History")).toBeNull();
+    
+    // Error gate
+    mocks.getLeagueOverview.mockReturnValue({ isLoading: false, error: { status: 404 } });
+    view.rerender(
+      <LeagueAuthBoundary>
+        <LeagueDetail />
+      </LeagueAuthBoundary>
+    );
+    expect(screen.getByText("League not found")).toBeTruthy();
+    
+    // Success (Waivers tab renders)
+    mocks.getLeagueOverview.mockReturnValue({ data: makeOverview(), isLoading: false, error: null });
+    view.rerender(
+      <LeagueAuthBoundary>
+        <LeagueDetail />
+      </LeagueAuthBoundary>
+    );
+    expect(screen.getByText(/Transaction History Unavailable/)).toBeTruthy();
   });
 });

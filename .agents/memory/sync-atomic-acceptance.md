@@ -36,3 +36,14 @@ indicator would falsely suggest that retained section was refreshed too.
 **How to apply:** Require a complete source scan before replacing its snapshot,
 including successful empty scans; route failures through the existing sync
 failure state rather than adding a separate freshness policy.
+
+When expanding which transaction categories a snapshot retains, record capture
+coverage explicitly. A successful older, narrower snapshot does not prove that
+newly supported categories were empty.
+
+**Why:** The original trade-only capture discarded other transaction types even
+though the provider endpoint returned them. Reinterpreting that retained data as
+a complete activity history would turn unobserved activity into false emptiness.
+
+**How to apply:** Preserve older trade reads, but mark newly supported history
+unavailable until a successful scan explicitly establishes the broader coverage.

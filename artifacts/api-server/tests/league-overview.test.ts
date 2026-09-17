@@ -200,6 +200,8 @@ test("league overview is an authorized coherent read projection", async (t) => {
     const unavailable = await getLeagueOverview(ownerId, leagueId);
     assert.equal(unavailable.tradeHistory.availability, "UNAVAILABLE");
     assert.equal(unavailable.tradeHistory.capturedAt, null);
+    assert.equal(unavailable.waiverHistory.availability, "UNAVAILABLE");
+    assert.equal(unavailable.waiverHistory.capturedAt, null);
     await db.pool.query(
       `INSERT INTO league_trade_snapshots (id, league_id, trades)
        VALUES ($1, $2, '[]'::jsonb)`,
@@ -208,6 +210,40 @@ test("league overview is an authorized coherent read projection", async (t) => {
     const overview = await getLeagueOverview(ownerId, leagueId);
     assert.equal(overview.tradeHistory.availability, "AVAILABLE");
     assert.deepEqual(overview.tradeHistory.trades, []);
+    assert.equal(overview.waiverHistory.availability, "UNAVAILABLE");
+    assert.equal(overview.waiverHistory.capturedAt, null);
+    await db.pool.query(
+      `UPDATE league_trade_snapshots
+          SET trades = $1::jsonb
+        WHERE league_id = $2`,
+      [
+        JSON.stringify({
+          version: 2,
+          transactions: [
+            {
+              week: 0,
+              transactionId: "overview-waiver",
+              transaction: {
+                type: "waiver",
+                status: "complete",
+                created: 1700000000000,
+                settings: { waiver_bid: 0 },
+                adds: { "provider-waiver-player": "provider-a" },
+                drops: null,
+              },
+            },
+          ],
+        }),
+        leagueId,
+      ],
+    );
+    const allTypes = await getLeagueOverview(ownerId, leagueId);
+    assert.equal(allTypes.waiverHistory.availability, "AVAILABLE");
+    assert.equal(allTypes.waiverHistory.capturedAt !== null, true);
+    assert.equal(allTypes.waiverHistory.transactions.length, 1);
+    assert.equal(allTypes.waiverHistory.transactions[0]?.type, "WAIVER");
+    assert.equal(allTypes.waiverHistory.transactions[0]?.waiverBid, 0);
+    assert.equal(allTypes.tradeHistory.trades.length, 0);
     assert.equal(overview.league.id, leagueId);
     assert.equal(overview.league.access.selectedTeamId, teamA);
     assert.equal(overview.teams.length, 2);

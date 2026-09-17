@@ -835,7 +835,9 @@ components:
             $ref: "#/components/schemas/LeagueOverviewRoster"
         tradeHistory:
           $ref: "#/components/schemas/LeagueTradeHistory"
-      required: [league, teams, observedWeek, standings, matchups, rosters, tradeHistory]
+        waiverHistory:
+          $ref: "#/components/schemas/LeagueWaiverHistory"
+      required: [league, teams, observedWeek, standings, matchups, rosters, tradeHistory, waiverHistory]
 
     LeagueTradeHistory:
       type: object
@@ -853,6 +855,71 @@ components:
         marketValueSnapshotFreshness:
           $ref: "#/components/schemas/MarketValueSnapshotFreshness"
       required: [availability, capturedAt, trades]
+
+    LeagueWaiverHistory:
+      type: object
+      properties:
+        availability:
+          type: string
+          enum: [AVAILABLE, UNAVAILABLE]
+        capturedAt:
+          type: ["string", "null"]
+          format: date-time
+        transactions:
+          type: array
+          items:
+            $ref: "#/components/schemas/LeagueWaiverTransaction"
+        marketValueSnapshotFreshness:
+          $ref: "#/components/schemas/MarketValueSnapshotFreshness"
+      required: [availability, capturedAt, transactions]
+
+    LeagueWaiverTransaction:
+      type: object
+      properties:
+        id:
+          type: string
+        occurredAt:
+          type: ["string", "null"]
+          format: date-time
+        week:
+          type: ["integer", "null"]
+        status:
+          type: ["string", "null"]
+        type:
+          type: string
+          enum: [WAIVER, FREE_AGENT, ADD, DROP, UNKNOWN]
+        providerType:
+          type: ["string", "null"]
+        waiverBid:
+          type: ["number", "null"]
+        teams:
+          type: array
+          items:
+            $ref: "#/components/schemas/LeagueWaiverTeam"
+        warnings:
+          type: array
+          items:
+            type: string
+      required: [id, occurredAt, week, status, type, providerType, waiverBid, teams, warnings]
+
+    LeagueWaiverTeam:
+      type: object
+      properties:
+        teamId:
+          type: ["string", "null"]
+        providerTeamId:
+          type: string
+        teamName:
+          type: ["string", "null"]
+        added:
+          type: array
+          items:
+            $ref: "#/components/schemas/LeagueTradeAsset"
+        dropped:
+          type: array
+          items:
+            $ref: "#/components/schemas/LeagueTradeAsset"
+      required: [teamId, providerTeamId, teamName, added, dropped]
 
     LeagueTrade:
       type: object

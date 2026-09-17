@@ -18,6 +18,10 @@ import {
   type SleeperPlayer,
 } from "./sleeperIdentity";
 import type { TradeSnapshotEntry } from "./leagueTrades";
+import {
+  transactionId,
+  type TransactionSnapshotEntry,
+} from "./leagueTransactions";
 
 export type LeagueSyncStatus = "RUNNING" | "SUCCESS" | "PARTIAL" | "FAILED";
 
@@ -55,6 +59,7 @@ interface SyncPayload {
   warnings: string[];
   week: number | null;
   tradeEntries: TradeSnapshotEntry[];
+  transactionEntries: TransactionSnapshotEntry[];
 }
 
 interface MatchupWeekResponse {
@@ -283,9 +288,12 @@ async function fetchPlayersCatalog(
   return fetchSleeperPlayerCatalogOptional(warnings);
 }
 
-async function fetchTradeTransactions(providerLeagueId: string): Promise<TradeSnapshotEntry[]> {
-  const entries: TradeSnapshotEntry[] = [];
-  const seen = new Map<string, TradeSnapshotEntry>();
+async function fetchTransactionHistory(providerLeagueId: string): Promise<{
+  entries: TransactionSnapshotEntry[];
+  tradeEntries: TradeSnapshotEntry[];
+}> {
+  const entries: TransactionSnapshotEntry[] = [];
+  const seen = new Map<string, TransactionSnapshotEntry>();
   const weeks = Array.from({ length: 19 }, (_, week) => week);
   // Sleeper documents transaction coverage by week (including week 0). Keep
   // this bounded just like matchup coverage and never synthesize a result
@@ -309,20 +317,20 @@ async function fetchTradeTransactions(providerLeagueId: string): Promise<TradeSn
         );
       }
       for (const value of response.value) {
-        if (!isObject(value) || asString(value.type)?.toLowerCase() !== "trade") continue;
-        const transactionId = asProviderId(value.transaction_id);
-        if (!transactionId) {
+        if (!isObject(value)) continue;
+        const id = transactionId({}, value);
+        if (!id) {
           throw new LeagueDomainError(
-            `Sleeper returned a trade without a transaction ID for week ${week}`,
+            `Sleeper returned a transaction without a transaction ID for week ${week}`,
             422,
             "INVALID_PROVIDER_DATA",
           );
         }
-        const existing = seen.get(transactionId);
+        const existing = seen.get(id);
         if (existing) {
           if (fingerprint(existing.transaction) !== fingerprint(value)) {
             throw new LeagueDomainError(
-              `Sleeper returned conflicting duplicate trade ${transactionId}`,
+              `Sleeper returned conflicting duplicate transaction ${id}`,
               422,
               "INVALID_PROVIDER_DATA",
             );
@@ -331,15 +339,20 @@ async function fetchTradeTransactions(providerLeagueId: string): Promise<TradeSn
         }
         const entry = {
           week,
-          transactionId,
+          transactionId: id,
           transaction: value,
         };
-        seen.set(transactionId, entry);
+        seen.set(id, entry);
         entries.push(entry);
       }
     }
   }
-  return entries;
+  return {
+    entries,
+    tradeEntries: entries.filter(
+      (entry) => asString(entry.transaction.type)?.toLowerCase() === "trade",
+    ),
+  };
 }
 
 async function historicalWeeks(
@@ -432,7 +445,8 @@ async function fetchSyncPayload(league: SyncLeague): Promise<SyncPayload> {
   );
   const warnings: string[] = [];
   const catalog = await fetchPlayersCatalog(warnings);
-  const tradeEntries = await fetchTradeTransactions(league.providerLeagueId);
+  const { entries: transactionEntries, tradeEntries } =
+    await fetchTransactionHistory(league.providerLeagueId);
   const { weeks, currentSeason } = await historicalWeeks(league.season, core.league, warnings);
   const matchupWeeks: Array<{ week: number; rows: unknown[] }> = [];
   const responses: MatchupWeekResponse[] = [];
@@ -510,6 +524,7 @@ async function fetchSyncPayload(league: SyncLeague): Promise<SyncPayload> {
     warnings,
     week: observedCoverageWeek,
     tradeEntries,
+    transactionEntries,
   };
 }
 
@@ -1143,7 +1158,11 @@ async function persistPayload(
      VALUES ($1, $2, $3, NOW())
      ON CONFLICT (league_id)
      DO UPDATE SET trades = EXCLUDED.trades, captured_at = EXCLUDED.captured_at`,
-    [`${league.id}_trades`, league.id, JSON.stringify(payload.tradeEntries)],
+    [
+      `${league.id}_trades`,
+      league.id,
+      JSON.stringify({ version: 2, transactions: payload.transactionEntries }),
+    ],
   );
   counts.tradeTransactions = payload.tradeEntries.length;
   return { counts, warnings, settingsRevision, snapshotId: firstSnapshotId };
