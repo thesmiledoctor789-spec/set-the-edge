@@ -254,6 +254,76 @@ export interface LeagueOverviewStandings {
   rows: LeagueStandingRow[];
 }
 
+export interface MatchupFinalizationEvaluation {
+  completionState: string;
+  cutoffPassed: boolean;
+  sameSeason: boolean;
+  structurallyValid: boolean;
+  invalidatesSos: boolean;
+  /** @nullable */
+  invalidReason: string | null;
+}
+
+export type LeagueOverviewMatchupParticipantResult =
+  (typeof LeagueOverviewMatchupParticipantResult)[keyof typeof LeagueOverviewMatchupParticipantResult];
+
+export const LeagueOverviewMatchupParticipantResult = {
+  WIN: "WIN",
+  LOSS: "LOSS",
+  TIE: "TIE",
+  UNDECIDED: "UNDECIDED",
+} as const;
+
+export type LeagueOverviewMatchupParticipantLineupSource =
+  (typeof LeagueOverviewMatchupParticipantLineupSource)[keyof typeof LeagueOverviewMatchupParticipantLineupSource];
+
+export const LeagueOverviewMatchupParticipantLineupSource = {
+  PERSISTED_MATCHUP: "PERSISTED_MATCHUP",
+} as const;
+
+export type LeagueOverviewMatchupLineupPlayerLineupStatus =
+  (typeof LeagueOverviewMatchupLineupPlayerLineupStatus)[keyof typeof LeagueOverviewMatchupLineupPlayerLineupStatus];
+
+export const LeagueOverviewMatchupLineupPlayerLineupStatus = {
+  STARTER: "STARTER",
+  BENCH: "BENCH",
+  UNKNOWN: "UNKNOWN",
+} as const;
+
+export type LeagueOverviewMatchupLineupPlayerMarketValueStatus =
+  (typeof LeagueOverviewMatchupLineupPlayerMarketValueStatus)[keyof typeof LeagueOverviewMatchupLineupPlayerMarketValueStatus];
+
+export const LeagueOverviewMatchupLineupPlayerMarketValueStatus = {
+  VALUE: "VALUE",
+  NON_FACTOR: "NON_FACTOR",
+  EXCLUDED_POSITION: "EXCLUDED_POSITION",
+  UNAVAILABLE: "UNAVAILABLE",
+  UNRESOLVED: "UNRESOLVED",
+  AMBIGUOUS: "AMBIGUOUS",
+  INVALID: "INVALID",
+} as const;
+
+export interface LeagueOverviewMatchupLineupPlayer {
+  providerPlayerId: string;
+  /** @nullable */
+  canonicalPlayerId: string | null;
+  /** @nullable */
+  displayName: string | null;
+  /** @nullable */
+  position: string | null;
+  lineupStatus: LeagueOverviewMatchupLineupPlayerLineupStatus;
+  /** @nullable */
+  points: number | null;
+  /** @nullable */
+  marketValue?: number | null;
+  /** @nullable */
+  providerMarketValue?: number | null;
+  /** @nullable */
+  draftIquMarketValue?: number | null;
+  marketValueStatus?: LeagueOverviewMatchupLineupPlayerMarketValueStatus;
+  marketValueValuesAsOf?: string;
+}
+
 export interface LeagueOverviewMatchupParticipant {
   /** @nullable */
   teamId: string | null;
@@ -266,6 +336,9 @@ export interface LeagueOverviewMatchupParticipant {
   customPoints: number | null;
   /** @nullable */
   score: number | null;
+  result?: LeagueOverviewMatchupParticipantResult;
+  lineupSource?: LeagueOverviewMatchupParticipantLineupSource;
+  lineup?: LeagueOverviewMatchupLineupPlayer[];
 }
 
 export interface LeagueOverviewMatchup {
@@ -275,8 +348,23 @@ export interface LeagueOverviewMatchup {
   /** @nullable */
   matchupId: string | null;
   completionState: string;
+  rawCompletionState?: string;
+  effectiveFinalization?: MatchupFinalizationEvaluation;
   participants: LeagueOverviewMatchupParticipant[];
 }
+
+export type LeagueOverviewRosterPlayerMarketValueStatus =
+  (typeof LeagueOverviewRosterPlayerMarketValueStatus)[keyof typeof LeagueOverviewRosterPlayerMarketValueStatus];
+
+export const LeagueOverviewRosterPlayerMarketValueStatus = {
+  VALUE: "VALUE",
+  NON_FACTOR: "NON_FACTOR",
+  EXCLUDED_POSITION: "EXCLUDED_POSITION",
+  UNAVAILABLE: "UNAVAILABLE",
+  UNRESOLVED: "UNRESOLVED",
+  AMBIGUOUS: "AMBIGUOUS",
+  INVALID: "INVALID",
+} as const;
 
 export interface LeagueOverviewRosterPlayer {
   id: string;
@@ -294,6 +382,16 @@ export interface LeagueOverviewRosterPlayer {
   /** @nullable */
   lineupStatus: string | null;
   resolutionStatus: string;
+  /** @nullable */
+  points?: number | null;
+  /** @nullable */
+  marketValue?: number | null;
+  /** @nullable */
+  providerMarketValue?: number | null;
+  /** @nullable */
+  draftIquMarketValue?: number | null;
+  marketValueStatus?: LeagueOverviewRosterPlayerMarketValueStatus;
+  marketValueValuesAsOf?: string;
   /** Optional canonical/provider position eligibility used by lineup optimization. */
   eligiblePositions?: string[];
 }
@@ -309,6 +407,83 @@ export interface LeagueOverviewRosterSlot {
   playerId: string | null;
 }
 
+export type LeagueOverviewRosterMarketValueCalculationStatus =
+  (typeof LeagueOverviewRosterMarketValueCalculationStatus)[keyof typeof LeagueOverviewRosterMarketValueCalculationStatus];
+
+export const LeagueOverviewRosterMarketValueCalculationStatus = {
+  READY: "READY",
+  PARTIAL: "PARTIAL",
+  NOT_READY: "NOT_READY",
+  UNAVAILABLE: "UNAVAILABLE",
+} as const;
+
+export type MarketValueAttributionProvider =
+  (typeof MarketValueAttributionProvider)[keyof typeof MarketValueAttributionProvider];
+
+export const MarketValueAttributionProvider = {
+  STATS_GUY: "STATS_GUY",
+} as const;
+
+export interface MarketValueAttribution {
+  provider: MarketValueAttributionProvider;
+  description: string;
+}
+
+export interface MarketValueSnapshotFreshness {
+  /** @nullable */
+  providerValueAsOf: string | null;
+  retrievedAt: string;
+  lastObservedAt: string;
+}
+
+export type LeagueOverviewHistoricalLineupPlayerLineupStatus =
+  (typeof LeagueOverviewHistoricalLineupPlayerLineupStatus)[keyof typeof LeagueOverviewHistoricalLineupPlayerLineupStatus];
+
+export const LeagueOverviewHistoricalLineupPlayerLineupStatus = {
+  STARTER: "STARTER",
+  BENCH: "BENCH",
+  UNKNOWN: "UNKNOWN",
+} as const;
+
+export type LeagueOverviewHistoricalLineupPlayerMarketValueStatus =
+  (typeof LeagueOverviewHistoricalLineupPlayerMarketValueStatus)[keyof typeof LeagueOverviewHistoricalLineupPlayerMarketValueStatus];
+
+export const LeagueOverviewHistoricalLineupPlayerMarketValueStatus = {
+  VALUE: "VALUE",
+  NON_FACTOR: "NON_FACTOR",
+  EXCLUDED_POSITION: "EXCLUDED_POSITION",
+  UNAVAILABLE: "UNAVAILABLE",
+  UNRESOLVED: "UNRESOLVED",
+  AMBIGUOUS: "AMBIGUOUS",
+  INVALID: "INVALID",
+} as const;
+
+export interface LeagueOverviewHistoricalLineupPlayer {
+  providerPlayerId: string;
+  /** @nullable */
+  canonicalPlayerId: string | null;
+  /** @nullable */
+  displayName: string | null;
+  /** @nullable */
+  position: string | null;
+  lineupStatus: LeagueOverviewHistoricalLineupPlayerLineupStatus;
+  /** @nullable */
+  points: number | null;
+  /** @nullable */
+  marketValue?: number | null;
+  /** @nullable */
+  providerMarketValue?: number | null;
+  /** @nullable */
+  draftIquMarketValue?: number | null;
+  marketValueStatus?: LeagueOverviewHistoricalLineupPlayerMarketValueStatus;
+  marketValueValuesAsOf?: string;
+}
+
+export interface LeagueOverviewHistoricalLineup {
+  week: number;
+  players: LeagueOverviewHistoricalLineupPlayer[];
+}
+
 export interface LeagueOverviewRoster {
   teamId: string;
   snapshotId: string;
@@ -318,6 +493,17 @@ export interface LeagueOverviewRoster {
   source: string;
   players: LeagueOverviewRosterPlayer[];
   slots: LeagueOverviewRosterSlot[];
+  /** @nullable */
+  startingMarketValue?: number | null;
+  /** @nullable */
+  benchMarketValue?: number | null;
+  /** @nullable */
+  totalMarketValue?: number | null;
+  marketValueCalculationStatus?: LeagueOverviewRosterMarketValueCalculationStatus;
+  marketValueSnapshotAvailable?: boolean;
+  marketValueAttribution?: MarketValueAttribution;
+  marketValueSnapshotFreshness?: MarketValueSnapshotFreshness;
+  historicalLineups?: LeagueOverviewHistoricalLineup[];
 }
 
 export interface LeagueOverview {

@@ -530,12 +530,20 @@ describe("League matchup states", () => {
   it("only assigns outcomes to COMPLETE matchups", () => {
     render(<LeagueMatchupsTab overview={makeOverview()} />);
 
-    expect(screen.getByText("COMPLETE")).toBeTruthy();
-    expect(screen.getByText("IN_PROGRESS")).toBeTruthy();
-    expect(screen.getByText("SCHEDULED")).toBeTruthy();
-    expect(screen.getByText("UNKNOWN")).toBeTruthy();
-    expect(screen.getAllByText("W", { exact: true })).toHaveLength(1);
-    expect(screen.getAllByText("L", { exact: true })).toHaveLength(1);
+    const week = screen.getByRole("combobox", { name: "Fantasy week" });
+    for (const [value, state] of [["4", "COMPLETE"], ["5", "IN_PROGRESS"], ["6", "SCHEDULED"], ["7", "UNKNOWN"]] as const) {
+      fireEvent.change(week, { target: { value } });
+      const expand = screen.getByRole("button", { name: /show matchup details/i });
+      fireEvent.click(expand);
+      expect(screen.getByText(new RegExp(`Raw provider status: ${state}`))).toBeTruthy();
+      if (state === "COMPLETE") {
+        expect(screen.getAllByText("W", { exact: true })).toHaveLength(1);
+        expect(screen.getAllByText("L", { exact: true })).toHaveLength(1);
+      } else {
+        expect(screen.queryByText("W", { exact: true })).toBeNull();
+        expect(screen.queryByText("L", { exact: true })).toBeNull();
+      }
+    }
     expect(screen.queryByText("BYE", { exact: true })).toBeNull();
   });
 
@@ -567,11 +575,13 @@ describe("League roster sections", () => {
     expect(screen.getByText("IR Receiver")).toBeTruthy();
     expect(screen.getByText("Taxi Tight End")).toBeTruthy();
     expect(screen.getByText("Mystery Player")).toBeTruthy();
-    expect(screen.getByText("provider-bench-unresolved", { exact: true })).toBeTruthy();
+    const unresolved = screen.getByText(/Unresolved player · provider-bench-unresolved/i);
+    fireEvent.click(unresolved);
+    expect(screen.getByText(/Provider player ID: provider-bench-unresolved/i)).toBeTruthy();
     expect(screen.getByText("Bench", { exact: true })).toBeTruthy();
     expect(screen.getByText("Injured Reserve", { exact: true })).toBeTruthy();
     expect(screen.getByText("Taxi Squad", { exact: true })).toBeTruthy();
-    expect(screen.getByText("Unassigned", { exact: true })).toBeTruthy();
+    expect(screen.getByText(/Unassigned/)).toBeTruthy();
   });
 
   it("explains when the latest roster snapshot is missing", () => {

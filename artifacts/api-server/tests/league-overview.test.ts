@@ -60,6 +60,7 @@ test("league overview is an authorized coherent read projection", async (t) => {
   const playerRow = `overview-player-row-${suffix}`;
   const matchupA = `overview-matchup-a-${suffix}`;
   const matchupB = `overview-matchup-b-${suffix}`;
+  const matchupC = `overview-matchup-c-${suffix}`;
 
   try {
     await db.pool.query(
@@ -167,10 +168,24 @@ test("league overview is an authorized coherent read projection", async (t) => {
          points, custom_points, completion_state, content_fingerprint, raw_metadata)
        VALUES
         ($1, $3, '2025', 3, 'matchup-1', $4, 'provider-a',
-         12.5, 0, 'UNKNOWN', $5, '{}'::jsonb),
+         12.5, 0, 'UNKNOWN', $5,
+         '{"source":{"players":["unresolved-provider-player"],"starters":["unresolved-provider-player"],"players_points":{"unresolved-provider-player":0}}}'::jsonb),
         ($2, $3, '2025', 3, 'matchup-1', $6, 'provider-b',
-         8.5, NULL, 'UNKNOWN', $7, '{}'::jsonb)`,
-      [matchupA, matchupB, leagueId, teamA, `matchup-a-${suffix}`, teamB, `matchup-b-${suffix}`],
+         8.5, NULL, 'UNKNOWN', $7, '{}'::jsonb),
+        ($8, $3, '2025', 2, 'matchup-2', $4, 'provider-a',
+         99, NULL, 'UNKNOWN', $9,
+         '{"source":{"players":["unresolved-provider-player"],"starters":["unresolved-provider-player"],"players_points":{"unresolved-provider-player":99}}}'::jsonb)`,
+      [
+        matchupA,
+        matchupB,
+        leagueId,
+        teamA,
+        `matchup-a-${suffix}`,
+        teamB,
+        `matchup-b-${suffix}`,
+        matchupC,
+        `matchup-c-${suffix}`,
+      ],
     );
     await db.pool.query(
       `INSERT INTO league_sync_runs
@@ -191,8 +206,17 @@ test("league overview is an authorized coherent read projection", async (t) => {
     assert.equal(overview.standings.rows[1]?.managerName, null);
     assert.equal(overview.standings.rows[0]?.pointsFor, 100.25);
     assert.equal(overview.standings.rows[0]?.pointsAgainst, 90.5);
-    assert.equal(overview.matchups.length, 1);
-    assert.equal(overview.matchups[0]?.participants[0]?.score, 0);
+    assert.equal(overview.matchups.length, 2);
+    const weekThreeMatchup = overview.matchups.find((matchup) => matchup.week === 3);
+    assert.equal(weekThreeMatchup?.participants[0]?.score, 0);
+    assert.equal(weekThreeMatchup?.rawCompletionState, "UNKNOWN");
+    assert.equal(weekThreeMatchup?.participants[0]?.result, "UNDECIDED");
+    assert.equal(weekThreeMatchup?.participants[1]?.result, "UNDECIDED");
+    assert.equal(
+      weekThreeMatchup?.effectiveFinalization.structurallyValid,
+      false,
+      "non-provider matchup identifiers remain visibly unfinalizable",
+    );
     assert.equal(overview.rosters.length, 2);
     assert.equal(
       overview.rosters[0]?.snapshotId,
@@ -205,6 +229,11 @@ test("league overview is an authorized coherent read projection", async (t) => {
       "reused snapshot keeps its original first-capture timestamp",
     );
     assert.equal(overview.rosters[0]?.players[0]?.displayName, "Fallback Player");
+    assert.equal(
+      overview.rosters[0]?.players[0]?.points,
+      0,
+      "current roster keeps exact-week zero points",
+    );
     assert.deepEqual(
       overview.rosters[0]?.slots.map((slot) => [slot.slotName, slot.slotStatus, slot.providerPlayerId]),
       [

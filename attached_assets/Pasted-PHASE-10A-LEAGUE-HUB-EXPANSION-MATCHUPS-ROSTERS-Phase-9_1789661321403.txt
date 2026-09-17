@@ -1,0 +1,608 @@
+PHASE 10A — LEAGUE HUB EXPANSION: MATCHUPS + ROSTERS
+
+Phase 9 is complete and validated.
+
+We are now expanding the existing League Hub with two functional sections:
+
+1. Matchups
+2. Rosters
+
+This is a focused product/UI phase.
+
+Do NOT begin Trades, Waivers, trade evaluation, waiver recommendations, player projections, or any other Phase 10B work.
+
+Do NOT redesign the global DraftIQu navigation.
+
+OBJECTIVE
+
+Turn the existing League Hub into a more complete league-management/analytics experience by making Matchups and Rosters fully functional using the real persisted Sleeper data and existing canonical player/market-value infrastructure.
+
+The existing backend already contains the required league, roster, matchup, standings, snapshot, canonical-player, and market-value infrastructure.
+
+Prefer using existing APIs/data rather than creating duplicate data models.
+
+IMPORTANT: inspect the existing code and API contracts first. Do not assume fields exist merely because they would be useful.
+
+==================================================
+LOCKED EXISTING SYSTEMS
+==================================================
+
+Do NOT change:
+
+- Power Rankings calculation methodology
+- Power Rankings weights
+- Power Rankings normalization
+- Power Rankings lineup optimizer
+- Stats Guy integration
+- Stats Guy format mapping
+- Canonical player identity model
+- Sleeper player IDs
+- Sleeper season sync architecture
+- Matchup finalization methodology
+- DraftIQu fantasy-week cutoff
+- SOS calculation
+- Power Ranking calculation version 1.0
+- Existing league access/security rules
+- Existing routes outside the League Hub
+- Database schema unless absolutely required by an existing data gap
+
+Do not reopen previously validated backend systems simply to make this phase easier.
+
+Existing Power Ranking weights remain:
+
+- Starting Roster Market Value: 35%
+- Record: 20%
+- Points For: 15%
+- Strength of Schedule: 15%
+- Points Against: 10%
+- Bench Market Value: 5%
+
+==================================================
+REAL DATA CONTEXT
+==================================================
+
+The real validation league is:
+
+The Iron Throne
+Sleeper league ID:
+1385204614550265856
+
+DraftIQu league:
+lg_1e09cb4f87260a71378d5caa6f484adc
+
+2026 season
+14 teams
+1QB
+Full PPR
+TE premium 0
+Sleeper source
+Stats Guy format:
+non_sf_redraft
+
+Existing validation established:
+
+- 213 roster entries
+- 213 resolved
+- 0 unresolved/ambiguous
+- 14 teams
+- 14 roster snapshots
+- 14 standings
+- Weeks 1–2 persisted
+- 14 matchup groups per week
+- 28 participant rows per week
+- Stats Guy market values successfully synchronized
+- 171 positive-valued active players
+- 10 absent selected-format values interpreted as $0/non-factor
+- K/DEF excluded from market valuation
+- All 14 teams have valid starting and bench market-value calculations
+
+Use real persisted data for validation.
+
+Do not hardcode Iron Throne-specific values.
+
+==================================================
+PART A — MATCHUPS
+==================================================
+
+Build out the existing League Hub Matchups section.
+
+The Matchups experience should allow a user to inspect league matchups by fantasy week.
+
+REQUIRED UI
+
+Provide a week selector/navigation.
+
+At minimum support:
+
+- previous week
+- current week
+- available future/next week if persisted data exists
+
+Do not invent weeks or matchups that aren't present.
+
+For each matchup, display:
+
+- Team A
+- Team B
+- Team A score
+- Team B score
+- Team A result
+- Team B result
+- matchup status
+- week
+
+Where applicable, visually identify:
+
+- Winner
+- Loser
+- Tie
+- Current user's selected team
+- Current user's matchup
+
+Use the existing selected-team context.
+
+Do not make the page dependent on manager names when stable team/roster identifiers already exist.
+
+Use persisted stable league team identity.
+
+==================================================
+MATCHUP STATUS
+==================================================
+
+Respect the existing DraftIQu distinction between:
+
+1. persisted raw provider status
+2. effective DraftIQu finalization state
+
+Do NOT claim Sleeper provides a completion flag if it does not.
+
+For matchup presentation:
+
+- Use the existing effective finalization logic where appropriate.
+- Completed/finalized should correspond to DraftIQu's existing deterministic finalization rules.
+- Unfinalized/current/future states should remain clearly distinguishable.
+- Do not infer finality solely from a score.
+- Do not infer finality solely from the existence of matchup data.
+
+If the existing API does not expose enough information for a richer status, display the most accurate available status rather than inventing one.
+
+==================================================
+MATCHUP DETAIL
+==================================================
+
+Clicking a matchup should reveal enough detail to understand how the score was produced.
+
+Show both teams':
+
+STARTERS
+- Player
+- Position
+- Points
+- Market Value where available
+
+BENCH
+- Player
+- Position
+- Points
+- Market Value where available
+
+Do not fabricate player scores or market values.
+
+If market value is unavailable:
+
+- display the existing unavailable/non-factor semantics
+- do not turn missing raw provider data into fabricated numeric values
+
+For K/DEF:
+
+- retain them as legal roster/start positions
+- market value remains excluded/null according to existing semantics
+
+The matchup score itself should come from persisted matchup/roster data.
+
+Do not recalculate fantasy scoring unless the existing system already explicitly requires it.
+
+==================================================
+MATCHUP UX
+==================================================
+
+Make the user's own matchup visually prominent without overwhelming the rest of the league.
+
+Recommended structure:
+
+MATCHUPS
+
+[Week selector]
+
+Your Matchup
+Team A        118.42
+vs
+Team B        104.76
+
+Then:
+
+League Matchups
+--------------------------------
+Team A      118.42   Team B      104.76
+Team C       97.10   Team D      102.33
+...
+
+The exact visual design is up to the existing DraftIQu design system.
+
+Do not make this look like a generic admin table.
+
+Use the existing black/yellow DraftIQu branding.
+
+==================================================
+PART B — ROSTERS
+==================================================
+
+Build out the existing League Hub Rosters section.
+
+The user should be able to inspect a selected team's complete roster.
+
+Use the existing selected-team context.
+
+REQUIRED INFORMATION
+
+For each roster player show:
+
+- Player name
+- Position
+- Starter/Bench/IR/etc.
+- Fantasy points where persisted/available
+- Market value where available
+- Stats Guy valuesAsOf/freshness where appropriate
+
+Organize players into:
+
+- Starters
+- Bench
+- IR
+- Taxi or other league-specific roster slot if applicable
+
+Do not create sections for roster categories that the league does not support.
+
+==================================================
+STARTERS
+==================================================
+
+Show the legal starting lineup as persisted/derived by the existing roster data.
+
+Do not replace the existing lineup optimizer with a new optimizer.
+
+Do not change how Power Rankings determines legal starting lineups.
+
+For each starter show:
+
+- position
+- player
+- points
+- market value
+
+Make the total starting roster market value visible.
+
+This should correspond to the existing Power Rankings starting roster market-value calculation.
+
+==================================================
+BENCH
+==================================================
+
+Show bench players separately.
+
+Display:
+
+- player
+- position
+- points
+- market value
+
+Make the total bench market value visible.
+
+Preserve the existing semantics:
+
+- Bench market value excludes starters.
+- K/DEF are excluded from market valuation.
+- Players absent from the selected Stats Guy format are interpreted as $0/non-factor by DraftIQu calculations once a compatible market-value snapshot exists.
+- Do not fabricate raw provider values.
+
+If a player has no Stats Guy selected-format value, make the UI semantics understandable without implying that Stats Guy returned a literal "$0" if it did not.
+
+Example wording:
+
+"Non-factor / $0 in DraftIQu market-value calculations"
+
+rather than falsely claiming:
+
+"Stats Guy value: $0"
+
+==================================================
+PLAYER DETAILS
+==================================================
+
+If the existing architecture supports a player detail interaction, use it.
+
+Do not build a new player profile system in this phase.
+
+A lightweight expandable row/detail view is acceptable.
+
+Show relevant existing information only.
+
+Do not add:
+
+- projections
+- start/sit recommendations
+- trade recommendations
+- waiver recommendations
+- proprietary player rankings
+- AI analysis
+
+==================================================
+MARKET VALUE ATTRIBUTION
+==================================================
+
+Stats Guy is the external market-value provider.
+
+Maintain visible attribution/link wherever market values are displayed.
+
+Clearly distinguish:
+
+Stats Guy:
+External player market values derived from trade data.
+
+DraftIQu:
+League/team calculations using those market values.
+
+Do not describe Stats Guy values as DraftIQu proprietary valuations.
+
+Do not add FantasyCalc references.
+
+==================================================
+ROSTER TOTALS
+==================================================
+
+Where data permits, show:
+
+Starting Market Value
+Bench Market Value
+Total Roster Market Value
+
+Important:
+
+"Total Roster Market Value" is informational.
+
+Do not change the Power Ranking methodology.
+
+Power Rankings still use:
+
+- Starting Roster Market Value: 35%
+- Bench Market Value: 5%
+
+Do not substitute total roster value into either component.
+
+==================================================
+WEEK / POINTS HANDLING
+==================================================
+
+Roster pages may display current-season or selected-week fantasy points if the existing persisted data supports it.
+
+Do not invent a new points aggregation system.
+
+If the existing roster snapshot represents a season/current roster rather than a historical weekly roster, clearly label the data appropriately.
+
+If historical roster reconstruction is not currently supported, do NOT pretend it is.
+
+Use the latest valid persisted roster snapshot and clearly communicate its freshness where necessary.
+
+==================================================
+DATA FRESHNESS
+==================================================
+
+Use the existing sync/freshness information.
+
+The UI should make clear when roster/matchup information may be stale.
+
+Possible states:
+
+- Fresh
+- Last synced X
+- Sync failed
+- Data unavailable
+
+Do not introduce a second independent freshness system.
+
+==================================================
+EMPTY / ERROR / PARTIAL STATES
+==================================================
+
+Build polished states for:
+
+- no league selected
+- no week selected
+- no matchup data
+- no roster data
+- loading
+- API error
+- stale data
+- partial player identity
+- unavailable market value
+
+Do not show fake data.
+
+If a player is unresolved, preserve the existing identity semantics rather than guessing the player.
+
+==================================================
+RESPONSIVE DESIGN
+==================================================
+
+Desktop is primary.
+
+Mobile must remain usable.
+
+For Matchups:
+
+- keep both teams and scores immediately visible
+- allow matchup details to expand/collapse
+
+For Rosters:
+
+- keep player + position + starter/bench state visible
+- move secondary information below or into expandable detail when needed
+
+Avoid excessive horizontal scrolling.
+
+==================================================
+API / BACKEND GUIDANCE
+==================================================
+
+Before changing backend code:
+
+1. Inspect existing League Hub APIs.
+2. Determine whether Matchups and Rosters can be implemented entirely from existing responses.
+3. Reuse existing endpoints wherever possible.
+
+Only add/extend an API endpoint if an actual UI requirement cannot be satisfied from existing data.
+
+If an API change is necessary:
+
+- keep it narrowly scoped
+- preserve existing fields
+- use existing auth/access checks
+- do not expose data across league memberships
+- do not create duplicate persistence
+- do not change unrelated endpoints
+
+Do NOT add a new database table unless there is no reasonable alternative.
+
+==================================================
+SECURITY
+==================================================
+
+Every league-specific request must continue using the existing Clerk authentication and league membership/access checks.
+
+A user must only be able to see league data for leagues they have access to.
+
+Do not expose raw provider data through a new unauthenticated endpoint.
+
+==================================================
+TESTING
+==================================================
+
+Prioritize targeted tests.
+
+Test Matchups:
+
+- week selection
+- correct matchup pairing
+- correct scores
+- correct team identity
+- winner/loser/tie states
+- selected user's matchup
+- finalized vs unfinalized state
+- malformed/missing matchup handling
+
+Test Rosters:
+
+- selected team
+- starters
+- bench
+- IR/taxi where applicable
+- player identity
+- points
+- market values
+- starting market-value total
+- bench market-value total
+- K/DEF market-value exclusion
+- missing Stats Guy value semantics
+- Stats Guy attribution
+- stale/error states
+
+REAL DATA VALIDATION
+
+Use the Iron Throne league fixture/data.
+
+Verify:
+
+- all 14 teams are represented where league-wide matchup data is shown
+- Week 1 contains 7 matchup groups
+- Week 2 contains 7 matchup groups
+- each week contains 14 participant rows
+- each matchup has exactly two valid teams
+- scores correspond to persisted data
+- team identity is stable
+- selected team is correct
+- roster displays use real persisted players
+- market values correspond to the existing Stats Guy snapshot
+- K/DEF remain excluded from market valuation
+- absent selected-format values retain existing $0/non-factor semantics
+
+Do not hardcode these values into production code.
+
+==================================================
+VISUAL VALIDATION
+==================================================
+
+Perform desktop and mobile checks.
+
+Check:
+
+- Matchups readability
+- matchup cards/rows
+- score hierarchy
+- selected-team emphasis
+- roster readability
+- starter/bench separation
+- market-value display
+- attribution
+- freshness states
+- loading/error states
+
+Keep the page visually consistent with the Power Rankings experience from Phase 9.
+
+==================================================
+STRICT SCOPE
+==================================================
+
+DO NOT implement:
+
+- Trades
+- Waivers
+- Trade calculator changes
+- Trade evaluation
+- Draft pick valuation
+- Waiver recommendations
+- Start/sit recommendations
+- Player projections
+- New player profiles
+- New external data providers
+- AI/LLM analysis
+- Social sharing
+- PDF/export
+- FantasyCalc integration
+- New global navigation system
+- Monetization/paywall changes
+- Best Ball changes
+- Redraft tool redesign outside League Hub
+
+STOP after Phase 10A.
+
+==================================================
+FINAL REPORT
+==================================================
+
+At completion report:
+
+1. Files changed
+2. APIs changed, if any
+3. Database changes, if any
+4. Matchups functionality implemented
+5. Rosters functionality implemented
+6. Iron Throne validation results
+7. Tests run/results
+8. Desktop/mobile visual validation
+9. Confirmation that Power Rankings calculation behavior is unchanged
+10. Confirmation that Stats Guy integration is unchanged
+11. Confirmation that Sleeper sync/finalization behavior is unchanged
+12. Remaining limitations
+
+Do not begin Phase 10B.

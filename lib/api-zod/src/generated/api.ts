@@ -537,6 +537,17 @@ export const GetLeagueOverviewResponse = zod.object({
       week: zod.number(),
       matchupId: zod.string().nullable(),
       completionState: zod.string(),
+      rawCompletionState: zod.string().optional(),
+      effectiveFinalization: zod
+        .object({
+          completionState: zod.string(),
+          cutoffPassed: zod.boolean(),
+          sameSeason: zod.boolean(),
+          structurallyValid: zod.boolean(),
+          invalidatesSos: zod.boolean(),
+          invalidReason: zod.string().nullable(),
+        })
+        .optional(),
       participants: zod.array(
         zod.object({
           teamId: zod.string().nullable(),
@@ -545,6 +556,35 @@ export const GetLeagueOverviewResponse = zod.object({
           points: zod.number().nullable(),
           customPoints: zod.number().nullable(),
           score: zod.number().nullable(),
+          result: zod.enum(["WIN", "LOSS", "TIE", "UNDECIDED"]).optional(),
+          lineupSource: zod.enum(["PERSISTED_MATCHUP"]).optional(),
+          lineup: zod
+            .array(
+              zod.object({
+                providerPlayerId: zod.string(),
+                canonicalPlayerId: zod.string().nullable(),
+                displayName: zod.string().nullable(),
+                position: zod.string().nullable(),
+                lineupStatus: zod.enum(["STARTER", "BENCH", "UNKNOWN"]),
+                points: zod.number().nullable(),
+                marketValue: zod.number().nullish(),
+                providerMarketValue: zod.number().nullish(),
+                draftIquMarketValue: zod.number().nullish(),
+                marketValueStatus: zod
+                  .enum([
+                    "VALUE",
+                    "NON_FACTOR",
+                    "EXCLUDED_POSITION",
+                    "UNAVAILABLE",
+                    "UNRESOLVED",
+                    "AMBIGUOUS",
+                    "INVALID",
+                  ])
+                  .optional(),
+                marketValueValuesAsOf: zod.date().optional(),
+              }),
+            )
+            .optional(),
         }),
       ),
     }),
@@ -567,6 +607,22 @@ export const GetLeagueOverviewResponse = zod.object({
           rosterStatus: zod.string(),
           lineupStatus: zod.string().nullable(),
           resolutionStatus: zod.string(),
+          points: zod.number().nullish(),
+          marketValue: zod.number().nullish(),
+          providerMarketValue: zod.number().nullish(),
+          draftIquMarketValue: zod.number().nullish(),
+          marketValueStatus: zod
+            .enum([
+              "VALUE",
+              "NON_FACTOR",
+              "EXCLUDED_POSITION",
+              "UNAVAILABLE",
+              "UNRESOLVED",
+              "AMBIGUOUS",
+              "INVALID",
+            ])
+            .optional(),
+          marketValueValuesAsOf: zod.date().optional(),
           eligiblePositions: zod
             .array(zod.string())
             .optional()
@@ -584,6 +640,58 @@ export const GetLeagueOverviewResponse = zod.object({
           playerId: zod.string().nullable(),
         }),
       ),
+      startingMarketValue: zod.number().nullish(),
+      benchMarketValue: zod.number().nullish(),
+      totalMarketValue: zod.number().nullish(),
+      marketValueCalculationStatus: zod
+        .enum(["READY", "PARTIAL", "NOT_READY", "UNAVAILABLE"])
+        .optional(),
+      marketValueSnapshotAvailable: zod.boolean().optional(),
+      marketValueAttribution: zod
+        .object({
+          provider: zod.enum(["STATS_GUY"]),
+          description: zod.string(),
+        })
+        .optional(),
+      marketValueSnapshotFreshness: zod
+        .object({
+          providerValueAsOf: zod.date().nullable(),
+          retrievedAt: zod.date(),
+          lastObservedAt: zod.date(),
+        })
+        .optional(),
+      historicalLineups: zod
+        .array(
+          zod.object({
+            week: zod.number(),
+            players: zod.array(
+              zod.object({
+                providerPlayerId: zod.string(),
+                canonicalPlayerId: zod.string().nullable(),
+                displayName: zod.string().nullable(),
+                position: zod.string().nullable(),
+                lineupStatus: zod.enum(["STARTER", "BENCH", "UNKNOWN"]),
+                points: zod.number().nullable(),
+                marketValue: zod.number().nullish(),
+                providerMarketValue: zod.number().nullish(),
+                draftIquMarketValue: zod.number().nullish(),
+                marketValueStatus: zod
+                  .enum([
+                    "VALUE",
+                    "NON_FACTOR",
+                    "EXCLUDED_POSITION",
+                    "UNAVAILABLE",
+                    "UNRESOLVED",
+                    "AMBIGUOUS",
+                    "INVALID",
+                  ])
+                  .optional(),
+                marketValueValuesAsOf: zod.date().optional(),
+              }),
+            ),
+          }),
+        )
+        .optional(),
     }),
   ),
 });

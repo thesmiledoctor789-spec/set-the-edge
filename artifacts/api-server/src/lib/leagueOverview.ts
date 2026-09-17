@@ -6,6 +6,11 @@ import {
   authorizeLeague,
 } from "./leagueFoundation";
 import { projectSleeperStandingPoints } from "./sleeperStandingPoints";
+import {
+  evaluateMatchupFinalization,
+  type MatchupFinalizationEvaluation,
+} from "./powerRankingsFinalization";
+import { addLeagueRosterMarketValues } from "./leagueRosterDetails";
 
 type OverviewRow = QueryResultRow & Record<string, unknown>;
 
@@ -21,6 +26,7 @@ type MatchupRow = OverviewRow & {
   custom_points: string | number | null;
   completion_state: string;
   team_name: string | null;
+  raw_metadata: unknown;
 };
 
 type MatchupParticipant = {
@@ -30,10 +36,151 @@ type MatchupParticipant = {
   points: number | null;
   customPoints: number | null;
   score: number | null;
+  result?: "WIN" | "LOSS" | "TIE" | "UNDECIDED";
+  lineup?: MatchupLineupPlayer[];
+  lineupSource?: "PERSISTED_MATCHUP";
 };
+
+type MatchupLineupPlayer = {
+  providerPlayerId: string;
+  canonicalPlayerId: string | null;
+  displayName: string | null;
+  position: string | null;
+  lineupStatus: "STARTER" | "BENCH" | "UNKNOWN";
+  points: number | null;
+};
+
+type PlayerIdentity = Omit<MatchupLineupPlayer, "providerPlayerId" | "lineupStatus" | "points">;
+
+type HistoricalLineupPlayer = {
+  providerPlayerId: string;
+  points: number | null;
+  lineupStatus: "STARTER" | "BENCH" | "UNKNOWN";
+};
+
+type HistoricalLineup = {
+  week: number;
+  players: HistoricalLineupPlayer[];
+};
+
+export function persistedLineupPlayers(
+  source: Record<string, unknown> | null,
+  identities: ReadonlyMap<string, PlayerIdentity>,
+): MatchupLineupPlayer[] {
+  const playerPoints = record(source?.players_points);
+  const playerIds = Array.isArray(source?.players)
+    ? source.players.map((playerId) => text(playerId))
+        .filter((playerId): playerId is string => playerId !== null)
+    : Object.keys(playerPoints ?? {});
+  if (playerIds.length === 0) return [];
+  const hasStarterSignal = Array.isArray(source?.starters);
+  const starters = new Set(
+    (hasStarterSignal ? source.starters as unknown[] : [])
+      .map((playerId) => text(playerId))
+      .filter((playerId): playerId is string => playerId !== null),
+  );
+  return playerIds.map((providerPlayerId) => ({
+    providerPlayerId,
+    ...(identities.get(providerPlayerId) ?? {
+      canonicalPlayerId: null,
+      displayName: null,
+      position: null,
+    }),
+    lineupStatus: !hasStarterSignal
+      ? "UNKNOWN"
+      : starters.has(providerPlayerId)
+        ? "STARTER"
+        : "BENCH",
+    points: numberValue(playerPoints?.[providerPlayerId]),
+  }));
+}
+
+export function matchupHistoryByTeam(rows: MatchupRow[]): Map<string, HistoricalLineup[]> {
+  const byTeam = new Map<string, Map<number, HistoricalLineupPlayer[]>>();
+  for (const row of rows) {
+    const metadata = record(row.raw_metadata);
+    const source = record(metadata?.source);
+    const teamId = text(row.persisted_team_id) ?? text(row.team_id);
+    const points = record(source?.players_points);
+    const playerIds = Array.isArray(source?.players)
+      ? source.players.map((playerId) => text(playerId))
+          .filter((playerId): playerId is string => playerId !== null)
+      : Object.keys(points ?? {});
+    if (!teamId || playerIds.length === 0) continue;
+    const hasStarterSignal = Array.isArray(source?.starters);
+    const starters = new Set(
+      (hasStarterSignal ? source.starters as unknown[] : [])
+        .map((playerId) => text(playerId))
+        .filter((playerId): playerId is string => playerId !== null),
+    );
+    const byWeek = byTeam.get(teamId) ?? new Map();
+    byWeek.set(row.week, playerIds.map((providerPlayerId) => ({
+      providerPlayerId,
+      points: numberValue(points?.[providerPlayerId]),
+      lineupStatus: !hasStarterSignal
+        ? "UNKNOWN"
+        : starters.has(providerPlayerId) ? "STARTER" : "BENCH",
+    })));
+    byTeam.set(teamId, byWeek);
+  }
+  return new Map(
+    [...byTeam.entries()].map(([teamId, weeks]) => [
+      teamId,
+      [...weeks.entries()]
+        .sort(([left], [right]) => left - right)
+        .map(([week, players]) => ({ week, players })),
+    ]),
+  );
+}
+
+async function loadPlayerIdentities(
+  client: PoolClient,
+  leagueId: string,
+): Promise<ReadonlyMap<string, PlayerIdentity>> {
+  const result = await client.query(
+    `SELECT rsp.provider_player_id,
+            rsp.canonical_player_id,
+            COALESCE(p.display_name, NULLIF(rsp.raw_metadata -> 'providerPlayer' ->> 'full_name', '')) AS display_name,
+            COALESCE(p.position, NULLIF(rsp.raw_metadata -> 'providerPlayer' ->> 'position', '')) AS position
+       FROM roster_snapshot_players rsp
+       LEFT JOIN canonical_players p ON p.id = rsp.canonical_player_id
+      WHERE rsp.league_id = $1
+        AND rsp.provider_player_id IS NOT NULL
+      ORDER BY rsp.provider_player_id, rsp.id`,
+    [leagueId],
+  );
+  const identities = new Map<string, PlayerIdentity>();
+  const ambiguous = new Set<string>();
+  for (const row of result.rows) {
+    const providerId = text(row.provider_player_id);
+    if (!providerId) continue;
+    const identity: PlayerIdentity = {
+      canonicalPlayerId: text(row.canonical_player_id),
+      displayName: text(row.display_name),
+      position: text(row.position),
+    };
+    const previous = identities.get(providerId);
+    if (
+      previous &&
+      previous.canonicalPlayerId !== identity.canonicalPlayerId
+    ) {
+      ambiguous.add(providerId);
+    } else if (!previous) {
+      identities.set(providerId, identity);
+    }
+  }
+  for (const providerId of ambiguous) identities.delete(providerId);
+  return identities;
+}
 
 function text(value: unknown): string | null {
   return typeof value === "string" && value.length > 0 ? value : null;
+}
+
+function record(value: unknown): Record<string, unknown> | null {
+  return typeof value === "object" && value !== null && !Array.isArray(value)
+    ? value as Record<string, unknown>
+    : null;
 }
 
 function numberValue(value: unknown): number | null {
@@ -63,9 +210,19 @@ function teamName(
   return persistedName ?? providerTeamId ?? "Unknown team";
 }
 
-function matchupParticipant(row: MatchupRow): MatchupParticipant {
+function matchupParticipant(
+  row: MatchupRow,
+  result: MatchupParticipant["result"],
+  identities: ReadonlyMap<string, PlayerIdentity>,
+): MatchupParticipant {
   const points = numberValue(row.points);
   const customPoints = numberValue(row.custom_points);
+  const metadata = record(row.raw_metadata);
+  const source = record(metadata?.source);
+  const lineup = persistedLineupPlayers(source, identities);
+  const lineupFields = lineup.length > 0
+    ? { lineup, lineupSource: "PERSISTED_MATCHUP" as const }
+    : {};
   return {
     teamId: text(row.persisted_team_id) ?? text(row.team_id),
     providerTeamId: text(row.provider_team_id),
@@ -75,10 +232,35 @@ function matchupParticipant(row: MatchupRow): MatchupParticipant {
     // Deliberately use nullish coalescing: a provider custom score of zero
     // is an authoritative score, not a missing value.
     score: customPoints ?? points,
+    ...(result === undefined ? {} : { result }),
+    ...lineupFields,
   };
 }
 
-function projectMatchups(rows: MatchupRow[]) {
+export function deriveMatchupResults(
+  evaluation: Pick<MatchupFinalizationEvaluation, "completionState" | "structurallyValid">,
+  scores: readonly [number | null, number | null],
+): ["WIN" | "LOSS" | "TIE" | "UNDECIDED", "WIN" | "LOSS" | "TIE" | "UNDECIDED"] {
+  const [firstScore, secondScore] = scores;
+  if (
+    evaluation.completionState !== "COMPLETE" ||
+    !evaluation.structurallyValid ||
+    firstScore === null ||
+    secondScore === null
+  ) {
+    return ["UNDECIDED", "UNDECIDED"];
+  }
+  if (firstScore === secondScore) return ["TIE", "TIE"];
+  return firstScore > secondScore ? ["WIN", "LOSS"] : ["LOSS", "WIN"];
+}
+
+function projectMatchups(
+  rows: MatchupRow[],
+  teams: Array<{ teamId: string; providerTeamId: string | null }>,
+  leagueSeason: string | number,
+  now: Date,
+  identities: ReadonlyMap<string, PlayerIdentity>,
+) {
   const groups = new Map<
     string,
     {
@@ -107,7 +289,7 @@ function projectMatchups(rows: MatchupRow[]) {
         week: Number(row.week),
         matchupId,
         completionState: row.completion_state,
-        participants: [matchupParticipant(row)],
+        participants: [matchupParticipant(row, undefined, identities)],
       });
       continue;
     }
@@ -116,10 +298,39 @@ function projectMatchups(rows: MatchupRow[]) {
       // stronger group-level state.
       existing.completionState = "UNKNOWN";
     }
-    existing.participants.push(matchupParticipant(row));
+    existing.participants.push(matchupParticipant(row, undefined, identities));
   }
 
-  return [...groups.values()];
+  return [...groups.values()].map((matchup) => {
+    const effectiveFinalization: MatchupFinalizationEvaluation =
+      evaluateMatchupFinalization(
+        {
+          season: matchup.season,
+          week: matchup.week,
+          matchupId: matchup.matchupId,
+          completionState: matchup.completionState,
+          participants: matchup.participants,
+        },
+        teams,
+        leagueSeason,
+        now,
+      );
+    const [first, second] = matchup.participants;
+    const firstScore = first?.score ?? null;
+    const secondScore = second?.score ?? null;
+    const result = matchup.participants.length !== 2
+      ? (["UNDECIDED", "UNDECIDED"] as const)
+      : deriveMatchupResults(effectiveFinalization, [firstScore, secondScore]);
+    return {
+      ...matchup,
+      rawCompletionState: matchup.completionState,
+      effectiveFinalization,
+      participants: matchup.participants.map((participant, index) => ({
+        ...participant,
+        result: result[index]!,
+      })),
+    };
+  });
 }
 
 async function loadTeams(client: PoolClient, leagueId: string, selectedTeamId: string | null) {
@@ -284,6 +495,7 @@ async function loadMatchups(client: PoolClient, leagueId: string) {
             m.points,
             m.custom_points,
             m.completion_state,
+             m.raw_metadata,
             t.name AS team_name
        FROM league_matchups m
        LEFT JOIN league_teams t
@@ -299,10 +511,14 @@ async function loadMatchups(client: PoolClient, leagueId: string) {
       ORDER BY m.week DESC, m.id`,
     [leagueId],
   );
-  return projectMatchups(result.rows);
+  return result.rows;
 }
 
-async function loadRosters(client: PoolClient, leagueId: string) {
+async function loadRosters(
+  client: PoolClient,
+  leagueId: string,
+  historyByTeam: ReadonlyMap<string, HistoricalLineup[]>,
+) {
   const snapshots = await client.query(
     `WITH ranked AS (
        SELECT rs.*,
@@ -420,14 +636,53 @@ async function loadRosters(client: PoolClient, leagueId: string) {
 
   return snapshots.rows.map((row) => {
     const snapshotId = String(row.id);
+    const history = historyByTeam.get(String(row.team_id)) ?? [];
+    const scoringPeriod = integerValue(row.scoring_period);
+    const exactWeekLineups =
+      scoringPeriod === null
+        ? []
+        : history.filter((lineup) => lineup.week === scoringPeriod);
+    const exactWeekPoints =
+      exactWeekLineups.length === 1
+        ? new Map(
+            exactWeekLineups[0]!.players.map((player) => [
+              player.providerPlayerId,
+              player.points,
+            ]),
+          )
+        : new Map<string, number | null>();
+    const latestPlayers: Array<Record<string, unknown>> =
+      (playersBySnapshot.get(snapshotId) ?? []).map((player) => ({
+        ...player,
+        // Match only the roster snapshot's exact scoring period. A zero is
+        // authoritative; absent weeks/players remain null without fallback.
+        points: exactWeekPoints.get(text(player.providerPlayerId) ?? "") ?? null,
+      }));
+    const latestByProvider = new Map<string, Record<string, unknown>>();
+    for (const player of latestPlayers) {
+      const providerPlayerId = text(player.providerPlayerId);
+      if (providerPlayerId !== null) latestByProvider.set(providerPlayerId, player);
+    }
     return {
       teamId: String(row.team_id),
       snapshotId,
       capturedAt: isoDate(row.captured_at),
-      scoringPeriod: integerValue(row.scoring_period),
+      scoringPeriod,
       source: String(row.source),
-      players: playersBySnapshot.get(snapshotId) ?? [],
+      players: latestPlayers,
       slots: slotsBySnapshot.get(snapshotId) ?? [],
+      historicalLineups: history.map((lineup) => ({
+        week: lineup.week,
+        players: lineup.players.map((player) => {
+          const latest = latestByProvider.get(player.providerPlayerId);
+          return {
+            ...player,
+            canonicalPlayerId: latest?.canonicalPlayerId ?? null,
+            displayName: latest?.displayName ?? null,
+            position: latest?.position ?? null,
+          };
+        }),
+      })),
     };
   });
 }
@@ -445,10 +700,39 @@ export async function getLeagueOverview(userId: string, leagueId: string) {
     const teams = await loadTeams(client, leagueId, selectedTeamId);
     const observedWeek = await loadObservedWeek(client, leagueId);
     const standings = await loadStandings(client, leagueId);
-    const matchups = await loadMatchups(client, leagueId);
-    const rosters = await loadRosters(client, leagueId);
+    const matchupRows = await loadMatchups(client, leagueId);
+    const playerIdentities = await loadPlayerIdentities(client, leagueId);
+    const now = new Date();
+    const matchups = projectMatchups(
+      matchupRows,
+      teams.map((team) => ({
+        teamId: team.id,
+        providerTeamId: team.providerTeamId,
+      })),
+      league.season,
+      now,
+      playerIdentities,
+    );
+    const rosters = await loadRosters(
+      client,
+      leagueId,
+      matchupHistoryByTeam(matchupRows),
+    );
+    const enriched = await addLeagueRosterMarketValues(
+      client,
+      league,
+      rosters,
+      matchups,
+    );
     await client.query("COMMIT");
-    return { league, teams, observedWeek, standings, matchups, rosters };
+    return {
+      league,
+      teams,
+      observedWeek,
+      standings,
+      matchups: enriched.matchups as typeof matchups,
+      rosters: enriched.rosters as unknown as typeof rosters,
+    };
   } catch (error) {
     await client.query("ROLLBACK").catch(() => undefined);
     throw error;

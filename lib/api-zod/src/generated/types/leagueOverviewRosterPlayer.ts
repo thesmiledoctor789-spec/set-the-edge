@@ -5,6 +5,7 @@
  * DraftIQu API
  * OpenAPI spec version: 0.2.0
  */
+import type { LeagueOverviewRosterPlayerMarketValueStatus } from "./leagueOverviewRosterPlayerMarketValueStatus";
 
 export interface LeagueOverviewRosterPlayer {
   id: string;
@@ -22,6 +23,16 @@ export interface LeagueOverviewRosterPlayer {
   /** @nullable */
   lineupStatus: string | null;
   resolutionStatus: string;
+  /** @nullable */
+  points?: number | null;
+  /** @nullable */
+  marketValue?: number | null;
+  /** @nullable */
+  providerMarketValue?: number | null;
+  /** @nullable */
+  draftIquMarketValue?: number | null;
+  marketValueStatus?: LeagueOverviewRosterPlayerMarketValueStatus;
+  marketValueValuesAsOf?: Date;
   /** Optional canonical/provider position eligibility used by lineup optimization. */
   eligiblePositions?: string[];
 }

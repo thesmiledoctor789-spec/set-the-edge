@@ -890,7 +890,47 @@ components:
           type: ["number", "null"]
         score:
           type: ["number", "null"]
+        result:
+          type: string
+          enum: [WIN, LOSS, TIE, UNDECIDED]
+        lineupSource:
+          type: string
+          enum: [PERSISTED_MATCHUP]
+        lineup:
+          type: array
+          items:
+            $ref: "#/components/schemas/LeagueOverviewMatchupLineupPlayer"
       required: [teamId, providerTeamId, teamName, points, customPoints, score]
+
+    LeagueOverviewMatchupLineupPlayer:
+      type: object
+      properties:
+        providerPlayerId:
+          type: string
+        canonicalPlayerId:
+          type: ["string", "null"]
+        displayName:
+          type: ["string", "null"]
+        position:
+          type: ["string", "null"]
+        lineupStatus:
+          type: string
+          enum: [STARTER, BENCH, UNKNOWN]
+        points:
+          type: ["number", "null"]
+        marketValue:
+          type: ["number", "null"]
+        providerMarketValue:
+          type: ["number", "null"]
+        draftIquMarketValue:
+          type: ["number", "null"]
+        marketValueStatus:
+          type: string
+          enum: [VALUE, NON_FACTOR, EXCLUDED_POSITION, UNAVAILABLE, UNRESOLVED, AMBIGUOUS, INVALID]
+        marketValueValuesAsOf:
+          type: string
+          format: date-time
+      required: [providerPlayerId, canonicalPlayerId, displayName, position, lineupStatus, points]
 
     LeagueOverviewMatchup:
       type: object
@@ -905,11 +945,33 @@ components:
           type: ["string", "null"]
         completionState:
           type: string
+        rawCompletionState:
+          type: string
+        effectiveFinalization:
+          $ref: "#/components/schemas/MatchupFinalizationEvaluation"
         participants:
           type: array
           items:
             $ref: "#/components/schemas/LeagueOverviewMatchupParticipant"
       required: [id, season, week, matchupId, completionState, participants]
+
+    MatchupFinalizationEvaluation:
+      type: object
+      properties:
+        completionState:
+          type: string
+        cutoffPassed:
+          type: boolean
+        sameSeason:
+          type: boolean
+        structurallyValid:
+          type: boolean
+        invalidatesSos:
+          type: boolean
+        invalidReason:
+          type: ["string", "null"]
+      required:
+        [completionState, cutoffPassed, sameSeason, structurallyValid, invalidatesSos, invalidReason]
 
     LeagueOverviewRosterPlayer:
       type: object
@@ -932,6 +994,20 @@ components:
           type: ["string", "null"]
         resolutionStatus:
           type: string
+        points:
+          type: ["number", "null"]
+        marketValue:
+          type: ["number", "null"]
+        providerMarketValue:
+          type: ["number", "null"]
+        draftIquMarketValue:
+          type: ["number", "null"]
+        marketValueStatus:
+          type: string
+          enum: [VALUE, NON_FACTOR, EXCLUDED_POSITION, UNAVAILABLE, UNRESOLVED, AMBIGUOUS, INVALID]
+        marketValueValuesAsOf:
+          type: string
+          format: date-time
         eligiblePositions:
           type: array
           items:
@@ -977,7 +1053,91 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/LeagueOverviewRosterSlot"
+        startingMarketValue:
+          type: ["number", "null"]
+        benchMarketValue:
+          type: ["number", "null"]
+        totalMarketValue:
+          type: ["number", "null"]
+        marketValueCalculationStatus:
+          type: string
+          enum: [READY, PARTIAL, NOT_READY, UNAVAILABLE]
+        marketValueSnapshotAvailable:
+          type: boolean
+        marketValueAttribution:
+          $ref: "#/components/schemas/MarketValueAttribution"
+        marketValueSnapshotFreshness:
+          $ref: "#/components/schemas/MarketValueSnapshotFreshness"
+        historicalLineups:
+          type: array
+          items:
+            $ref: "#/components/schemas/LeagueOverviewHistoricalLineup"
       required: [teamId, snapshotId, capturedAt, scoringPeriod, source, players, slots]
+
+    LeagueOverviewHistoricalLineupPlayer:
+      type: object
+      properties:
+        providerPlayerId:
+          type: string
+        canonicalPlayerId:
+          type: ["string", "null"]
+        displayName:
+          type: ["string", "null"]
+        position:
+          type: ["string", "null"]
+        lineupStatus:
+          type: string
+          enum: [STARTER, BENCH, UNKNOWN]
+        points:
+          type: ["number", "null"]
+        marketValue:
+          type: ["number", "null"]
+        providerMarketValue:
+          type: ["number", "null"]
+        draftIquMarketValue:
+          type: ["number", "null"]
+        marketValueStatus:
+          type: string
+          enum: [VALUE, NON_FACTOR, EXCLUDED_POSITION, UNAVAILABLE, UNRESOLVED, AMBIGUOUS, INVALID]
+        marketValueValuesAsOf:
+          type: string
+          format: date-time
+      required: [providerPlayerId, canonicalPlayerId, displayName, position, lineupStatus, points]
+
+    LeagueOverviewHistoricalLineup:
+      type: object
+      properties:
+        week:
+          type: integer
+        players:
+          type: array
+          items:
+            $ref: "#/components/schemas/LeagueOverviewHistoricalLineupPlayer"
+      required: [week, players]
+
+    MarketValueAttribution:
+      type: object
+      properties:
+        provider:
+          type: string
+          enum: [STATS_GUY]
+        description:
+          type: string
+      required: [provider, description]
+
+    MarketValueSnapshotFreshness:
+      type: object
+      properties:
+        providerValueAsOf:
+          type: ["string", "null"]
+          format: date-time
+        retrievedAt:
+          type: string
+          format: date-time
+        lastObservedAt:
+          type: string
+          format: date-time
+      required: [providerValueAsOf, retrievedAt, lastObservedAt]
 
     PowerRankingReadiness:
       type: string

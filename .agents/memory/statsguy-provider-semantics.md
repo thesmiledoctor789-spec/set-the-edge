@@ -18,6 +18,16 @@ from interpreted zero. Apply the same interpretation to coverage, starting
 optimization, and bench totals. Never insert fake provider records, use
 name-based overrides, or repeat a provider request to implement this rule.
 
+Sharing the optimizer is not enough: all read projections must preserve the
+same invalid/ambiguous-value evidence before optimization.
+
+**Why:** A missing entry is intentionally a non-factor. Dropping malformed or
+duplicate evidence while constructing a value map can therefore make blocked
+data look like a valid zero and produce apparently complete totals.
+
+**How to apply:** Reuse the established persisted-value adaptation rather than
+independently filtering to numeric rows for a new UI read.
+
 Use each format's provider calculation timestamp as snapshot identity and
 freshness evidence, not request time or player metadata update time.
 

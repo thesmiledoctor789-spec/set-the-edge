@@ -5,8 +5,12 @@
  * DraftIQu API
  * OpenAPI spec version: 0.2.0
  */
+import type { LeagueOverviewHistoricalLineup } from "./leagueOverviewHistoricalLineup";
+import type { LeagueOverviewRosterMarketValueCalculationStatus } from "./leagueOverviewRosterMarketValueCalculationStatus";
 import type { LeagueOverviewRosterPlayer } from "./leagueOverviewRosterPlayer";
 import type { LeagueOverviewRosterSlot } from "./leagueOverviewRosterSlot";
+import type { MarketValueAttribution } from "./marketValueAttribution";
+import type { MarketValueSnapshotFreshness } from "./marketValueSnapshotFreshness";
 
 export interface LeagueOverviewRoster {
   teamId: string;
@@ -17,4 +21,15 @@ export interface LeagueOverviewRoster {
   source: string;
   players: LeagueOverviewRosterPlayer[];
   slots: LeagueOverviewRosterSlot[];
+  /** @nullable */
+  startingMarketValue?: number | null;
+  /** @nullable */
+  benchMarketValue?: number | null;
+  /** @nullable */
+  totalMarketValue?: number | null;
+  marketValueCalculationStatus?: LeagueOverviewRosterMarketValueCalculationStatus;
+  marketValueSnapshotAvailable?: boolean;
+  marketValueAttribution?: MarketValueAttribution;
+  marketValueSnapshotFreshness?: MarketValueSnapshotFreshness;
+  historicalLineups?: LeagueOverviewHistoricalLineup[];
 }

@@ -5,6 +5,9 @@
  * DraftIQu API
  * OpenAPI spec version: 0.2.0
  */
+import type { LeagueOverviewMatchupLineupPlayer } from "./leagueOverviewMatchupLineupPlayer";
+import type { LeagueOverviewMatchupParticipantLineupSource } from "./leagueOverviewMatchupParticipantLineupSource";
+import type { LeagueOverviewMatchupParticipantResult } from "./leagueOverviewMatchupParticipantResult";
 
 export interface LeagueOverviewMatchupParticipant {
   /** @nullable */
@@ -18,4 +21,7 @@ export interface LeagueOverviewMatchupParticipant {
   customPoints: number | null;
   /** @nullable */
   score: number | null;
+  result?: LeagueOverviewMatchupParticipantResult;
+  lineupSource?: LeagueOverviewMatchupParticipantLineupSource;
+  lineup?: LeagueOverviewMatchupLineupPlayer[];
 }

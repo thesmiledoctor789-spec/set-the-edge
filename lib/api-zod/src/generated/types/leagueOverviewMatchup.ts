@@ -6,6 +6,7 @@
  * OpenAPI spec version: 0.2.0
  */
 import type { LeagueOverviewMatchupParticipant } from "./leagueOverviewMatchupParticipant";
+import type { MatchupFinalizationEvaluation } from "./matchupFinalizationEvaluation";
 
 export interface LeagueOverviewMatchup {
   id: string;
@@ -14,5 +15,7 @@ export interface LeagueOverviewMatchup {
   /** @nullable */
   matchupId: string | null;
   completionState: string;
+  rawCompletionState?: string;
+  effectiveFinalization?: MatchupFinalizationEvaluation;
   participants: LeagueOverviewMatchupParticipant[];
 }
