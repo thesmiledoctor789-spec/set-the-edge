@@ -4,6 +4,17 @@ import { AlertCircle, Info } from "lucide-react";
 import { MarketValueMetadata, PowerRankingsResponse, LeagueOverview } from "@workspace/api-client-react";
 import { MarketValueCoverageInfo } from "./MarketValueCoverageInfo";
 
+const componentLabels = {
+  startingRosterValue: "Starting Roster Market Value",
+  record: "Record",
+  pointsFor: "Points For",
+  strengthOfSchedule: "Strength of Schedule",
+  pointsAgainst: "Points Against",
+  benchValue: "Bench Market Value",
+} as const;
+
+type PowerRankingComponentKey = keyof typeof componentLabels;
+
 export function PowerRankingsReadiness({
   prResponse,
   marketValues,
@@ -49,6 +60,7 @@ export function PowerRankingsReadiness({
               `The latest market-value refresh failed: ${marketValues.latestAttempt?.error || marketValues.latestFailure?.error}`,
             ]
           : [];
+  const blockedComponents = getBlockedComponents(prResponse);
 
   return (
     <Card className="border-warning/50 bg-warning/5 shadow-none mb-8">
@@ -75,6 +87,35 @@ export function PowerRankingsReadiness({
         </CardDescription>
       </CardHeader>
       <CardContent>
+        {blockedComponents.length > 0 && (
+          <div
+            className="mb-5 rounded-md border border-warning/20 bg-warning/5 p-3 text-sm"
+            data-testid="power-rankings-blocked-components"
+          >
+            <div className="font-semibold text-foreground">Blocked components</div>
+            <ul className="mt-2 space-y-2">
+              {blockedComponents.map(({ key, label, teamCount, reasons }) => (
+                <li
+                  key={key}
+                  className="text-foreground/80"
+                  data-testid={`blocked-component-${key}`}
+                >
+                  <div>
+                    <span className="font-medium text-foreground">{label}</span>
+                    <span className="ml-2 text-muted-foreground">
+                      ({teamCount} {teamCount === 1 ? "team" : "teams"} affected)
+                    </span>
+                  </div>
+                  {reasons.map((reason) => (
+                    <div key={reason} className="mt-1 text-muted-foreground">
+                      {reason}
+                    </div>
+                  ))}
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
         {marketValues?.coverage && (
           <MarketValueCoverageInfo coverage={marketValues.coverage} overview={overview} />
         )}
@@ -85,6 +126,44 @@ export function PowerRankingsReadiness({
         )}
       </CardContent>
     </Card>
+  );
+}
+
+function getBlockedComponents(prResponse: PowerRankingsResponse) {
+  return (Object.keys(componentLabels) as PowerRankingComponentKey[])
+    .map((key) => {
+      const affectedTeams = prResponse.rankings.filter((team) =>
+        team.missingComponents.includes(key),
+      );
+      const reasons = Array.from(
+        new Set(
+          affectedTeams
+            .flatMap((team) => team.components[key].reasons)
+            .map((reason) =>
+              reason.startsWith("Missing market value for potential starter or bench player")
+                ? "Market values are missing for active roster players."
+                : reason.trim(),
+            )
+            .filter((reason) => reason.length > 0 && isNonIdentifierReason(reason)),
+        ),
+      );
+
+      return {
+        key,
+        label: componentLabels[key],
+        teamCount: new Set(affectedTeams.map((team) => team.teamId)).size,
+        reasons,
+      };
+    })
+    .filter(({ teamCount }) => teamCount > 0);
+}
+
+function isNonIdentifierReason(reason: string) {
+  // Market coverage already identifies missing players. Keep this panel focused
+  // on component-level causes instead of exposing player/canonical identifiers.
+  return (
+    !/\b(?:id|ids|identifier|identifiers)\b/i.test(reason) &&
+    !/(?:canonical|provider|player)[\s_-]*(?:player[\s_-]*)?id(?:s)?\b/i.test(reason)
   );
 }
 

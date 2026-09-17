@@ -459,6 +459,99 @@ describe("Power Rankings readiness and freshness", () => {
     expect(screen.queryByRole("table")).toBeNull();
   });
 
+  it("surfaces response-derived blocked components and the SOS completion blocker", () => {
+    const base = makeReadinessResponse("NOT_READY");
+    const sosReason = "No completed, unambiguous two-participant matchup is available";
+    const diagnosticRows = Array.from({ length: 14 }, (_, index) => {
+      const template = base.rankings[0]!;
+      return {
+        ...template,
+        teamId: `diagnostic-team-${index + 1}`,
+        teamName: `Synthetic Team ${index + 1}`,
+        rank: null,
+        powerScore: null,
+        status: "NOT_READY" as const,
+        missingComponents: [
+          "startingRosterValue",
+          "strengthOfSchedule",
+          "benchValue",
+        ],
+        startingRosterValue: null,
+        startingRosterValueScore: null,
+        benchValue: null,
+        benchValueScore: null,
+        recordScore: null,
+        pointsForScore: null,
+        pointsAgainstScore: null,
+        strengthOfSchedule: null,
+        strengthOfScheduleScore: null,
+        components: {
+          ...template.components,
+          startingRosterValue: makePowerRankingComponent({
+            raw: null,
+            normalized: null,
+            status: "UNAVAILABLE",
+            reasons: [
+              'Missing market value for potential starter or bench player "sleeper_player_123abc".',
+              'Missing market value for potential starter or bench player "sleeper_player_456def".',
+            ],
+          }),
+          strengthOfSchedule: makePowerRankingComponent({
+            raw: null,
+            normalized: null,
+            status: "UNAVAILABLE",
+            reasons: [sosReason, sosReason],
+          }),
+          benchValue: makePowerRankingComponent({
+            raw: null,
+            normalized: null,
+            status: "UNAVAILABLE",
+            reasons: ["Market value is unavailable."],
+          }),
+        },
+        optimizer: null,
+      };
+    });
+    mocks.getPowerRankings.mockReturnValue(
+      powerQuery(
+        makeReadinessResponse("NOT_READY", {
+          rankings: diagnosticRows,
+        }),
+      ),
+    );
+
+    render(<LeaguePowerRankingsTab overview={makeOverview()} />);
+
+    const blockedComponents = screen.getByTestId("power-rankings-blocked-components");
+    expect(blockedComponents).toBeTruthy();
+    expect(
+      screen.getByTestId("blocked-component-strengthOfSchedule").textContent,
+    ).toContain("Strength of Schedule");
+    expect(
+      screen.getByTestId("blocked-component-strengthOfSchedule").textContent,
+    ).toContain("14 teams affected");
+    expect(
+      screen.getByTestId("blocked-component-strengthOfSchedule").textContent,
+    ).toContain(sosReason);
+    expect(
+      screen
+        .getByTestId("blocked-component-strengthOfSchedule")
+        .textContent?.split(sosReason).length,
+    ).toBe(2);
+    expect(screen.getByTestId("blocked-component-startingRosterValue").textContent).toContain(
+      "14 teams affected",
+    );
+    expect(screen.getByTestId("blocked-component-startingRosterValue").textContent).toContain(
+      "Market values are missing for active roster players.",
+    );
+    expect(blockedComponents.textContent).not.toContain("sleeper_player_");
+    expect(screen.getByTestId("blocked-component-benchValue").textContent).toContain(
+      "14 teams affected",
+    );
+    expect(screen.queryByText("72.3")).toBeNull();
+    expect(screen.queryByText(/#\d/)).toBeNull();
+  });
+
   it("labels PARTIAL diagnostics while hiding non-null rank and score payloads", () => {
     const base = makeReadinessResponse("PARTIAL");
     const response = {
