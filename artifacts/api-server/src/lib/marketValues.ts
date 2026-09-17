@@ -83,6 +83,18 @@ interface SnapshotRow extends QueryResultRow {
   id: string; provider_version: string; retrieved_at: Date | string;
   last_observed_at: Date | string; context: unknown;
 }
+export interface PersistedMarketValueRow {
+  canonical_player_id: string | null;
+  market_value: string | number | null;
+  resolution_status: string;
+  resolution_metadata: unknown;
+}
+export interface PersistedMarketValueAdaptation {
+  values: ReadonlyMap<string, number>;
+  ambiguousCanonicalIds: ReadonlySet<string>;
+  duplicateCanonicalIds: ReadonlySet<string>;
+  invalidCanonicalIds: ReadonlySet<string>;
+}
 const hash = (value: unknown) => createHash("sha256").update(JSON.stringify(value)).digest("hex");
 const runId = () => `mvr_${randomUUID().replace(/-/g, "")}`;
 export const marketValueSnapshotIdentity = (key: string, asOf: string) =>
@@ -96,6 +108,74 @@ const numRecord = (value: unknown): Record<string, number> => {
   return Object.fromEntries(Object.entries(source).filter(([, item]) => typeof item === "number" && Number.isFinite(item))) as Record<string, number>;
 };
 const list = (value: unknown): string[] => Array.isArray(value) ? value.filter((item): item is string => typeof item === "string") : [];
+/** Present legacy run diagnostics under current calculation semantics without rewriting the run. */
+export function marketValueCalculationWarning(warning: string): string {
+  return /^\d+ Stats Guy player record\(s\) have no value for the selected format and were excluded from rankings values\.$/.test(warning)
+    ? warning.replace(
+        "and were excluded from rankings values.",
+        "in the raw provider data. DraftIQu treats selected-format absence as $0/non-factor for players with valid identities.",
+      )
+    : warning;
+}
+/**
+ * Convert persisted provider rows into the calculation-layer map shared by
+ * metadata coverage and the Power Rankings optimizer.
+ *
+ * The raw snapshot remains untouched: NULL means the provider omitted the
+ * selected format and is therefore left out of the map (zero once a snapshot
+ * exists). Invalid values and identity conflicts use a NaN sentinel so an
+ * absent key can never accidentally mask corruption or ambiguity.
+ */
+export function adaptPersistedMarketValueRows(
+  rows: readonly PersistedMarketValueRow[],
+): PersistedMarketValueAdaptation {
+  const values = new Map<string, number>();
+  const seenCanonical = new Set<string>();
+  const ambiguousCanonicalIds = new Set<string>();
+  const duplicateCanonicalIds = new Set<string>();
+  const invalidCanonicalIds = new Set<string>();
+
+  for (const row of rows) {
+    const ambiguousCanonicalId = record(row.resolution_metadata)?.ambiguousCanonicalPlayerId;
+    const canonicalId =
+      row.resolution_status === "AMBIGUOUS" &&
+      typeof ambiguousCanonicalId === "string" &&
+      ambiguousCanonicalId.trim().length > 0
+        ? ambiguousCanonicalId.trim()
+        : row.canonical_player_id;
+    if (typeof canonicalId !== "string" || canonicalId.trim().length === 0) continue;
+    const id = canonicalId.trim();
+    if (seenCanonical.has(id)) duplicateCanonicalIds.add(id);
+    else seenCanonical.add(id);
+
+    if (row.resolution_status !== "RESOLVED") {
+      if (row.resolution_status === "AMBIGUOUS") ambiguousCanonicalIds.add(id);
+      invalidCanonicalIds.add(id);
+      continue;
+    }
+    // Persisted NULL is the provider's absent selected-format value.
+    if (row.market_value === null) continue;
+    const value = finite(row.market_value);
+    if (!isSafeMarketValue(value)) {
+      invalidCanonicalIds.add(id);
+      continue;
+    }
+    if (!duplicateCanonicalIds.has(id)) values.set(id, value);
+  }
+
+  for (const id of duplicateCanonicalIds) {
+    values.delete(id);
+    invalidCanonicalIds.add(id);
+  }
+  for (const id of invalidCanonicalIds) values.set(id, Number.NaN);
+
+  return {
+    values,
+    ambiguousCanonicalIds,
+    duplicateCanonicalIds,
+    invalidCanonicalIds,
+  };
+}
 function responseRun(row: RunRow): MarketValueAttempt {
   return { id: row.id, status: row.status, startedAt: new Date(row.started_at).toISOString(), completedAt: iso(row.completed_at), recordsFetched: row.records_fetched === null ? null : Number(row.records_fetched), recordsAccepted: row.records_accepted === null ? null : Number(row.records_accepted), counts: numRecord(row.counts), warnings: list(row.warnings), error: row.error, retryAfterSeconds: row.retry_after_seconds === null ? null : Number(row.retry_after_seconds) };
 }
@@ -214,7 +294,7 @@ function selectedValueRows(rows: ResolvedPlayer[], context: MarketValueContext) 
     return {
       ...row,
       // Missing is deliberately null in retained provider identity rows, never
-      // undefined or zero. Only numeric values enter the rankings value map.
+      // undefined or zero. Zero interpretation belongs only to calculations.
       marketValue: normalizeMarketValue(candidate),
     };
   });
@@ -266,7 +346,7 @@ export function calculateMarketValueCoverage(
     position?: string | null;
     eligiblePositions?: readonly string[] | null;
   }[],
-  values: ReadonlyMap<string, number>,
+  values: ReadonlyMap<string, number> | undefined,
   ambiguousCanonicalIds: ReadonlySet<string> = new Set(),
 ): MarketValueCoverage {
   const result = emptyCoverage(); const canonical = new Set<string>();
@@ -295,14 +375,31 @@ export function calculateMarketValueCoverage(
   result.activeCanonicalPlayers = canonical.size;
   for (const id of canonical) {
     if (ambiguousCanonicalIds.has(id)) continue;
-    if (values.has(id)) result.valuedActiveCanonicalPlayers++;
-    else { result.missingActiveCanonicalPlayers++; result.missingCanonicalPlayerIds.push(id); }
+    /*
+     * No map means that there is no compatible provider snapshot.  Absence is
+     * only a calculation-layer zero after a compatible snapshot exists.
+     * Within a snapshot, an omitted/null row is zero, while a non-finite or
+     * otherwise invalid sentinel remains unavailable.
+     */
+    if (values === undefined) {
+      result.missingActiveCanonicalPlayers++;
+      result.missingCanonicalPlayerIds.push(id);
+    } else if (!values.has(id)) {
+      result.valuedActiveCanonicalPlayers++;
+    } else {
+      const value = values.get(id);
+      if (isSafeMarketValue(value)) result.valuedActiveCanonicalPlayers++;
+      else {
+        result.missingActiveCanonicalPlayers++;
+        result.missingCanonicalPlayerIds.push(id);
+      }
+    }
   }
   result.missingCanonicalPlayerIds.sort(); result.unresolvedActiveProviderPlayerIds.sort();
   result.ambiguousActiveProviderPlayerIds.sort();
   return result;
 }
-function coverage(overview: Awaited<ReturnType<typeof getLeagueOverview>>, values: ReadonlyMap<string, number>, ambiguousCanonicalIds: ReadonlySet<string> = new Set()): MarketValueCoverage {
+function coverage(overview: Awaited<ReturnType<typeof getLeagueOverview>>, values: ReadonlyMap<string, number> | undefined, ambiguousCanonicalIds: ReadonlySet<string> = new Set()): MarketValueCoverage {
   return calculateMarketValueCoverage(
     overview.rosters.flatMap((roster) => roster.players),
     values,
@@ -321,25 +418,20 @@ export async function getMarketValueMetadata(userId: string, leagueId: string, o
     if (!resolved.context) {
       const failed = await client.query<RunRow>(`SELECT id, status, started_at, completed_at, records_fetched, records_accepted, counts, warnings, error, retry_after_seconds FROM market_value_sync_runs WHERE league_id = $1 AND provider = $2 AND context_key = $3 ORDER BY started_at DESC, id DESC LIMIT 1`, [leagueId, PROVIDER, `unsupported:${leagueId}`]);
       const latestAttempt = failed.rows[0] ? responseRun(failed.rows[0]) : null;
-      return { provider: PROVIDER, context: null, snapshotId: null, snapshotVersion: null, providerValueAsOf: null, retrievedAt: null, lastObservedAt: null, lastSuccessfulRetrieval: null, latestAttempt, latestFailure: latestAttempt?.status === "FAILED" ? latestAttempt : null, status: "UNSUPPORTED", isStale: true, staleReason: latestAttempt?.error ?? "Persisted league settings are not supported by Stats Guy.", coverage: await coverage(overview, new Map()), warnings: resolved.reasons };
+      return { provider: PROVIDER, context: null, snapshotId: null, snapshotVersion: null, providerValueAsOf: null, retrievedAt: null, lastObservedAt: null, lastSuccessfulRetrieval: null, latestAttempt, latestFailure: latestAttempt?.status === "FAILED" ? latestAttempt : null, status: "UNSUPPORTED", isStale: true, staleReason: latestAttempt?.error ?? "Persisted league settings are not supported by Stats Guy.", coverage: await coverage(overview, undefined), warnings: resolved.reasons };
     }
     const context = resolved.context;
     const snapshots = await client.query<SnapshotRow>(`SELECT id, provider_version, retrieved_at, last_observed_at, context FROM market_value_snapshots WHERE provider = $1 AND context_key = $2 ORDER BY last_observed_at DESC, id DESC LIMIT 1`, [PROVIDER, context.contextKey]);
     const snapshot = snapshots.rows[0] ?? null;
-    const values = new Map<string, number>(); const duplicates = new Set<string>();
-    const ambiguousCanonicalIds = new Set<string>();
+    let adapted: PersistedMarketValueAdaptation = {
+      values: new Map(),
+      ambiguousCanonicalIds: new Set(),
+      duplicateCanonicalIds: new Set(),
+      invalidCanonicalIds: new Set(),
+    };
     if (snapshot) {
-      const players = await client.query<{ canonical_player_id: string | null; market_value: string | number | null; resolution_status: string; resolution_metadata: unknown }>("SELECT canonical_player_id, market_value, resolution_status, resolution_metadata FROM market_value_snapshot_players WHERE snapshot_id = $1", [snapshot.id]);
-      for (const row of players.rows) {
-        const ambiguousCanonicalId = record(row.resolution_metadata)?.ambiguousCanonicalPlayerId;
-        if (row.resolution_status === "AMBIGUOUS" && typeof ambiguousCanonicalId === "string") {
-          ambiguousCanonicalIds.add(ambiguousCanonicalId);
-          continue;
-        }
-        const value = finite(row.market_value);
-        if (row.canonical_player_id && value !== null) values.has(row.canonical_player_id) ? duplicates.add(row.canonical_player_id) : values.set(row.canonical_player_id, value);
-      }
-      for (const id of duplicates) values.delete(id);
+      const players = await client.query<PersistedMarketValueRow>("SELECT canonical_player_id, market_value, resolution_status, resolution_metadata FROM market_value_snapshot_players WHERE snapshot_id = $1", [snapshot.id]);
+      adapted = adaptPersistedMarketValueRows(players.rows);
     }
     const attempts = await client.query<RunRow>(`SELECT id, status, started_at, completed_at, records_fetched, records_accepted, counts, warnings, error, retry_after_seconds FROM market_value_sync_runs WHERE league_id = $1 AND provider = $2 AND context_key = $3 ORDER BY started_at DESC, id DESC`, [leagueId, PROVIDER, context.contextKey]);
     const latestAttempt = attempts.rows[0] ? responseRun(attempts.rows[0]) : null;
@@ -347,8 +439,8 @@ export async function getMarketValueMetadata(userId: string, leagueId: string, o
     const asOf = snapshotAsOf(snapshot);
     const staleByAge = !asOf || Date.now() - new Date(asOf).getTime() > STALE_AFTER_MS;
     const staleReason = !snapshot ? "No compatible Stats Guy market-value snapshot is available." : latestAttempt?.status === "FAILED" ? "The latest market-value synchronization failed; showing the last successful snapshot." : staleByAge && !context.isDynasty ? "The Stats Guy redraft value timestamp is older than 48 hours. Redraft values can legitimately freeze during the offseason; this is not a provider failure." : staleByAge ? "The provider value timestamp is older than 48 hours." : null;
-    const valueCoverage = await coverage(overview, values, ambiguousCanonicalIds);
-    const warnings = [...(latestAttempt?.warnings ?? []), ...(staleByAge && !context.isDynasty ? ["Stats Guy redraft values may remain frozen outside the fantasy season; the older provider value timestamp is shown without treating the provider as failed."] : []), ...(valueCoverage.unresolvedActivePlayers ? [`${valueCoverage.unresolvedActivePlayers} active roster player(s) have no canonical player ID.`] : []), ...(valueCoverage.ambiguousActivePlayers ? [`${valueCoverage.ambiguousActivePlayers} active roster player(s) have ambiguous Stats Guy-to-canonical mappings; those values were excluded.`] : []), ...(valueCoverage.missingActiveCanonicalPlayers ? [`${valueCoverage.missingActiveCanonicalPlayers} active canonical roster player(s) lack a compatible market value.`] : []), ...(duplicates.size ? ["A persisted snapshot has duplicate canonical identities; those values were excluded."] : [])];
+    const valueCoverage = await coverage(overview, snapshot ? adapted.values : undefined, adapted.ambiguousCanonicalIds);
+    const warnings = [...(latestAttempt?.warnings ?? []).map(marketValueCalculationWarning), ...(staleByAge && !context.isDynasty ? ["Stats Guy redraft values may remain frozen outside the fantasy season; the older provider value timestamp is shown without treating the provider as failed."] : []), ...(valueCoverage.unresolvedActivePlayers ? [`${valueCoverage.unresolvedActivePlayers} active roster player(s) have no canonical player ID.`] : []), ...(valueCoverage.ambiguousActivePlayers ? [`${valueCoverage.ambiguousActivePlayers} active roster player(s) have ambiguous Stats Guy-to-canonical mappings; those values were excluded.`] : []), ...(valueCoverage.missingActiveCanonicalPlayers ? [`${valueCoverage.missingActiveCanonicalPlayers} active canonical roster player(s) lack a compatible market value.`] : []), ...(adapted.duplicateCanonicalIds.size ? ["A persisted snapshot has duplicate canonical identities; those values were excluded."] : [])];
     return { provider: PROVIDER, context, snapshotId: snapshot?.id ?? null, snapshotVersion: snapshot?.provider_version ?? null, providerValueAsOf: asOf, retrievedAt: iso(snapshot?.retrieved_at), lastObservedAt: iso(snapshot?.last_observed_at), lastSuccessfulRetrieval: iso(snapshot?.last_observed_at), latestAttempt, latestFailure: latestFailureRow ? responseRun(latestFailureRow) : null, status: !snapshot ? "UNAVAILABLE" : staleReason ? "STALE" : "AVAILABLE", isStale: staleReason !== null, staleReason, coverage: valueCoverage, warnings };
   } finally { owned?.release(); }
 }
@@ -427,9 +519,9 @@ export async function syncMarketValues(userId: string, leagueId: string, options
 export async function getPersistedMarketValuesForPowerRankings(userId: string, leagueId: string, overview: Awaited<ReturnType<typeof getLeagueOverview>>): Promise<{ values: ReadonlyMap<string, number> | undefined; metadata: MarketValueMetadata }> {
   const metadata = await getMarketValueMetadata(userId, leagueId, { overview });
   if (!metadata.context || !metadata.snapshotId) return { values: undefined, metadata };
-  const result = await pool.query<{ canonical_player_id: string; market_value: string | number }>("SELECT canonical_player_id, market_value FROM market_value_snapshot_players WHERE snapshot_id = $1 AND canonical_player_id IS NOT NULL AND market_value IS NOT NULL", [metadata.snapshotId]);
-  const values = new Map<string, number>(); const duplicates = new Set<string>();
-  for (const row of result.rows) { const value = finite(row.market_value); if (value === null || value < 0) continue; values.has(row.canonical_player_id) ? duplicates.add(row.canonical_player_id) : values.set(row.canonical_player_id, value); }
-  for (const id of duplicates) values.delete(id);
-  return { values, metadata };
+  const result = await pool.query<PersistedMarketValueRow>(
+    "SELECT canonical_player_id, market_value, resolution_status, resolution_metadata FROM market_value_snapshot_players WHERE snapshot_id = $1",
+    [metadata.snapshotId],
+  );
+  return { values: adaptPersistedMarketValueRows(result.rows).values, metadata };
 }

@@ -3,18 +3,20 @@ name: Stats Guy provider semantics
 description: Live API sparsity and value-run timestamps must remain distinct from retrieval and metadata freshness.
 ---
 
-Treat omitted per-player format values as missing, never zero. A format-complete
-bulk response does not guarantee every player has every format value.
+Preserve omitted/null per-player format values as missing in raw provider data.
+With a compatible selected-format snapshot and valid player identity, interpret
+that absence as $0/non-factor only in DraftIQu market-value calculations.
+Explicit numeric zero is also valid; malformed values and identity ambiguity
+remain blockers. A missing snapshot is not evidence that every player is zero.
 
-**Why:** The official bulk response example suggested complete value maps, but
-the authorized live response contained sparse maps, especially for redraft.
-Rejecting any absent format would reject the real dataset; filling gaps would
-fabricate inputs to Power Rankings.
+**Why:** The live API has sparse format maps, especially for redraft. The user
+explicitly established absence as an insignificant trade-data signal for the
+product, while requiring the stored provider evidence to remain accurate.
 
-**How to apply:** Validate present numbers strictly, retain missing-player
-identity/coverage, and let readiness reflect missing required roster values.
-Replay a saved live response when fixing its parsing rather than repeating
-provider requests.
+**How to apply:** Validate present numbers strictly and keep raw absence distinct
+from interpreted zero. Apply the same interpretation to coverage, starting
+optimization, and bench totals. Never insert fake provider records, use
+name-based overrides, or repeat a provider request to implement this rule.
 
 Use each format's provider calculation timestamp as snapshot identity and
 freshness evidence, not request time or player metadata update time.

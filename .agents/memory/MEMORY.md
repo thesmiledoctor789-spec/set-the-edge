@@ -33,5 +33,5 @@
 - [Sleeper standing provenance](sleeper-standing-provenance.md) — older accepted totals need the shared raw-data projection; sync success alone does not validate legacy PF/PA.
 - [League analytics readiness](league-analytics-readiness.md) — validate expected league population and component coverage; complete local inputs do not guarantee ranking readiness.
 - [Calculation UI provenance](calculation-ui-provenance.md) — keep calculated scores and their input metadata atomic; show newer refresh outcomes separately.
-- [Stats Guy provider semantics](statsguy-provider-semantics.md) — live per-player format maps are sparse; missing values and frozen redraft timestamps must not be misrepresented.
+- [Stats Guy provider semantics](statsguy-provider-semantics.md) — raw format absence stays missing; valid-identity calculation absence is $0; snapshot and timestamp evidence stay unchanged.
 - [Sleeper identity bootstrap](sleeper-identity-bootstrap.md) — legacy names/source labels do not establish provider identity; population must not merge unmapped canonicals by name.

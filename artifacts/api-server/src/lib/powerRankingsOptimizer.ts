@@ -869,10 +869,21 @@ export function optimizeStartingLineup(
       player.marketValue = 0;
       continue;
     }
-    const hasValue = marketValues?.has(player.canonicalPlayerId) ?? false;
-    const value = hasValue ? marketValues?.get(player.canonicalPlayerId) : undefined;
-    if (!hasValue || value === null || value === undefined) {
+    /*
+     * A supplied market-value map is a selected-format calculation snapshot.
+     * A player omitted from that snapshot (or represented by an explicit null)
+     * is intentionally a non-factor, not an incomplete input.  Keep the
+     * undefined-map distinction: that means no compatible provider snapshot
+     * exists at all and must remain NOT_READY.
+     */
+    if (marketValues === undefined) {
       missingIds.push(player.canonicalPlayerId);
+      continue;
+    }
+    const hasValue = marketValues.has(player.canonicalPlayerId);
+    const value = hasValue ? marketValues.get(player.canonicalPlayerId) : undefined;
+    if (!hasValue || value === null || value === undefined) {
+      player.marketValue = 0;
       continue;
     }
     if (typeof value !== "number" || !Number.isFinite(value) || value < 0) {

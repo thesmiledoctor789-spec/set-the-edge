@@ -197,7 +197,7 @@ async function counts(db: Database, contextKeys: string[]) {
   };
 }
 
-test("isolated market-value coverage preserves zero, reports null/absent as missing, and excludes K/DEF", () => {
+test("isolated market-value coverage preserves zero, interprets absent as zero, and excludes K/DEF", () => {
   assert.equal(normalizeMarketValue(0), 0);
   assert.equal(normalizeMarketValue(12_345), 12_345);
   assert.equal(normalizeMarketValue(null), null);
@@ -209,20 +209,26 @@ test("isolated market-value coverage preserves zero, reports null/absent as miss
       { canonicalPlayerId: "zero-player", providerPlayerId: "zero-provider", rosterStatus: "STARTER", position: "RB", eligiblePositions: ["RB"] },
       { canonicalPlayerId: "positive-player", providerPlayerId: "positive-provider", rosterStatus: "STARTER", position: "WR", eligiblePositions: ["WR"] },
       { canonicalPlayerId: "missing-player", providerPlayerId: "missing-provider", rosterStatus: "STARTER", position: "TE", eligiblePositions: ["TE"] },
+      { canonicalPlayerId: "ambiguous-player", providerPlayerId: "ambiguous-provider", rosterStatus: "STARTER", position: "QB", eligiblePositions: ["QB"] },
+      { canonicalPlayerId: null, providerPlayerId: "unmapped-provider", rosterStatus: "STARTER", position: "RB", eligiblePositions: ["RB"] },
       { canonicalPlayerId: null, providerPlayerId: "def-provider", rosterStatus: "STARTER", position: "DEF", eligiblePositions: ["DEF"] },
     ],
     new Map([
       ["zero-player", 0],
       ["positive-player", 12_345],
     ]),
+    new Set(["ambiguous-player"]),
   );
 
-  assert.equal(coverage.activeRosterPlayers, 3);
-  assert.equal(coverage.activeCanonicalPlayers, 3);
-  assert.equal(coverage.valuedActiveCanonicalPlayers, 2);
-  assert.equal(coverage.missingActiveCanonicalPlayers, 1);
-  assert.deepEqual(coverage.missingCanonicalPlayerIds, ["missing-player"]);
-  assert.equal(coverage.unresolvedActivePlayers, 0, "excluded DEF is not an unresolved market-value player");
+  assert.equal(coverage.activeRosterPlayers, 5);
+  assert.equal(coverage.activeCanonicalPlayers, 4);
+  assert.equal(coverage.valuedActiveCanonicalPlayers, 3);
+  assert.equal(coverage.missingActiveCanonicalPlayers, 0);
+  assert.deepEqual(coverage.missingCanonicalPlayerIds, []);
+  assert.equal(coverage.unresolvedActivePlayers, 1, "excluded DEF is not an unresolved market-value player");
+  assert.deepEqual(coverage.unresolvedActiveProviderPlayerIds, ["unmapped-provider"]);
+  assert.equal(coverage.ambiguousActivePlayers, 1);
+  assert.deepEqual(coverage.ambiguousActiveProviderPlayerIds, ["ambiguous-provider"]);
 });
 
 test("Stats Guy bulk values persist safely, retain history, and power authorized read-only rankings", async (t) => {
@@ -493,13 +499,14 @@ test("Stats Guy bulk values persist safely, retain history, and power authorized
       "Retry-After longer than the daily guard remains honored",
     );
 
-    // A compatible snapshot missing an active player cannot fabricate READY.
+    // A compatible snapshot may omit an active player. The calculation layer
+    // treats that selected-format absence as a valid zero/non-factor.
     await ageBulkGuard(db);
     const missing = await sync(leagueA, asOfC, [player(knownA, "Known Player A", 100)]);
-    assert.equal(missing.coverage.missingActiveCanonicalPlayers, 1);
-    const incompleteRankings = await getPowerRankings(ownerId, leagueA);
-    assert.notEqual(incompleteRankings.status, "READY");
-    assert.ok(incompleteRankings.rankings.some((row) => row.status !== "READY"));
+    assert.equal(missing.coverage.missingActiveCanonicalPlayers, 0);
+    const absentValueRankings = await getPowerRankings(ownerId, leagueA);
+    assert.equal(absentValueRankings.status, "READY");
+    assert.ok(absentValueRankings.rankings.every((row) => row.status === "READY"));
     await ageBulkGuard(db);
     const reverseDuplicate = await sync(leagueA, asOfD, [
       player(duplicateA, "Duplicate Mapping A", 300),
@@ -559,10 +566,10 @@ test("Stats Guy bulk values persist safely, retain history, and power authorized
       { ...completeB, values: sparseKnownValues },
       { ...sparseUnknown, values: sparseUnknownValues },
     ]);
-    assert.equal(sparse.coverage.missingActiveCanonicalPlayers, 1);
+    assert.equal(sparse.coverage.missingActiveCanonicalPlayers, 0);
     assert.ok((sparse.latestAttempt?.counts.missingValues ?? 0) >= 2);
     assert.ok((sparse.latestAttempt?.counts.unresolved ?? 0) >= 1);
-    assert.notEqual((await getPowerRankings(ownerId, leagueA)).status, "READY");
+    assert.equal((await getPowerRankings(ownerId, leagueA)).status, "READY");
     const sparseRows = await db.pool.query<{ provider_player_id: string; market_value: string | null }>(
       `SELECT provider_player_id, market_value FROM market_value_snapshot_players
         WHERE snapshot_id = $1 AND provider_player_id IN ($2, $3)`,

@@ -61,6 +61,15 @@ export function PowerRankingsReadiness({
             ]
           : [];
   const blockedComponents = getBlockedComponents(prResponse);
+  const marketCalculationReady =
+    prResponse.rankings.length > 0 &&
+    prResponse.rankings.every((team) =>
+      (["startingRosterValue", "benchValue"] as const).every(
+        (key) => team.components[key].status === "READY" &&
+          team.components[key].raw !== null &&
+          team.components[key].normalized !== null,
+      ),
+    );
 
   return (
     <Card className="border-warning/50 bg-warning/5 shadow-none mb-8">
@@ -87,6 +96,14 @@ export function PowerRankingsReadiness({
         </CardDescription>
       </CardHeader>
       <CardContent>
+        {marketCalculationReady && (
+          <p className="mb-4 text-sm text-foreground" data-testid="market-calculation-ready">
+            Starting and bench market-value calculations are available for all{" "}
+            {prResponse.rankings.length} teams. Final scores and ranks require all
+            six components; unavailable components are not treated as zero and
+            their weights are not redistributed.
+          </p>
+        )}
         {blockedComponents.length > 0 && (
           <div
             className="mb-5 rounded-md border border-warning/20 bg-warning/5 p-3 text-sm"
@@ -111,6 +128,13 @@ export function PowerRankingsReadiness({
                       {reason}
                     </div>
                   ))}
+                  {key === "strengthOfSchedule" && (
+                    <div className="mt-1 text-muted-foreground">
+                      SOS requires confirmed matchup completion. UNKNOWN completion
+                      is not evidence of a finished matchup; scores, dates, and
+                      week numbers do not establish completion.
+                    </div>
+                  )}
                 </li>
               ))}
             </ul>

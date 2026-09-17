@@ -210,7 +210,7 @@ test("does not let excluded K/DEF values mask UNKNOWN SOS", () => {
       },
     );
   }
-  fixture.matchups[0]!.completionState = "SCHEDULED";
+  fixture.matchups[0]!.completionState = "UNKNOWN";
 
   const result = calculatePowerRankings(
     fixture,
@@ -238,6 +238,46 @@ test("does not let excluded K/DEF values mask UNKNOWN SOS", () => {
       [`${row.teamId === "team-a" ? "a" : "b"}-def`, `${row.teamId === "team-a" ? "a" : "b"}-k`],
     );
   }
+});
+
+test("absent selected-format players permit full market normalization without redistributing UNKNOWN SOS", () => {
+  const fixture = overview();
+  fixture.matchups[0]!.completionState = "UNKNOWN";
+  // Both players on team A are absent; team B has one positive and one explicit zero.
+  const result = calculatePowerRankings(
+    fixture,
+    new Map([["b-start", 50], ["b-bench", 0]]),
+  );
+  assert.equal(result.status, "PARTIAL");
+  assert.equal(result.version, "1.0");
+  assert.equal(result.calculationVersion, "1.0");
+  assert.deepEqual(result.configuration.weights, {
+    startingRosterValue: 0.35,
+    record: 0.2,
+    pointsFor: 0.15,
+    strengthOfSchedule: 0.15,
+    pointsAgainst: 0.1,
+    benchValue: 0.05,
+  });
+  for (const team of result.rankings) {
+    assert.equal(team.optimizer?.status, "READY");
+    assert.deepEqual(team.optimizer?.missingPlayerIds, []);
+    assert.equal(team.components.startingRosterValue.status, "READY");
+    assert.equal(team.components.benchValue.status, "READY");
+    assert.equal(team.components.benchValue.raw, 0);
+    assert.equal(team.components.benchValue.normalized, 50);
+    assert.equal(team.strengthOfSchedule, null);
+    assert.equal(team.components.strengthOfSchedule.normalized, null);
+    assert.equal(team.powerScore, null);
+    assert.equal(team.rank, null);
+    assert.deepEqual(team.missingComponents, ["strengthOfSchedule"]);
+  }
+  const a = result.rankings.find((team) => team.teamId === "team-a")!;
+  const b = result.rankings.find((team) => team.teamId === "team-b")!;
+  assert.equal(a.startingRosterValue, 0);
+  assert.equal(a.startingRosterValueScore, 0);
+  assert.equal(b.startingRosterValue, 50);
+  assert.equal(b.startingRosterValueScore, 100);
 });
 
 test("equal component values receive neutral 50 and stable lexical ties", () => {

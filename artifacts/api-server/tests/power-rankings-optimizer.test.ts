@@ -345,7 +345,7 @@ test("matches a brute-force reference on generated small integer rosters", () =>
   }
 });
 
-test("handles zero values, reports missing values, and rejects invalid values", () => {
+test("handles positive, explicit-zero, and absent values while rejecting invalid values", () => {
   const zero = optimizeStartingLineup(
     settings(["RB"]),
     roster([player("zero", "RB")]),
@@ -354,23 +354,27 @@ test("handles zero values, reports missing values, and rejects invalid values", 
   assert.equal(zero.status, "READY");
   assert.equal(zero.startingValue, 0);
 
-  const missing = optimizeStartingLineup(
-    settings(["RB"]),
-    roster([player("missing", "RB")]),
+  const absent = optimizeStartingLineup(
+    settings(["RB", "FLEX"]),
+    roster([
+      player("absent-starter", "RB"),
+      player("absent-bench", "WR"),
+    ]),
     new Map(),
   );
-  assert.equal(missing.status, "NOT_READY");
-  assert.deepEqual(missing.missingPlayerIds, ["missing"]);
-  assert.equal(missing.startingValue, null);
-  assert.equal(missing.benchValue, null);
+  assert.equal(absent.status, "READY");
+  assert.equal(absent.startingValue, 0);
+  assert.equal(absent.benchValue, 0);
+  assert.deepEqual(absent.missingPlayerIds, []);
 
   const explicitNull = optimizeStartingLineup(
     settings(["RB"]),
     roster([player("explicit-null", "RB")]),
     new Map([["explicit-null", null]]) as unknown as ReadonlyMap<string, number>,
   );
-  assert.equal(explicitNull.status, "NOT_READY");
-  assert.deepEqual(explicitNull.missingPlayerIds, ["explicit-null"]);
+  assert.equal(explicitNull.status, "READY");
+  assert.equal(explicitNull.startingValue, 0);
+  assert.deepEqual(explicitNull.missingPlayerIds, []);
 
   const invalid = optimizeStartingLineup(
     settings(["RB"]),
@@ -379,6 +383,22 @@ test("handles zero values, reports missing values, and rejects invalid values", 
   );
   assert.equal(invalid.status, "NOT_READY");
   assert.ok(invalid.reasons.some((reason) => reason.includes("Invalid market value")));
+
+  const malformed = optimizeStartingLineup(
+    settings(["RB"]),
+    roster([player("malformed", "RB")]),
+    new Map([["malformed", "not-a-number"]]) as unknown as ReadonlyMap<string, number>,
+  );
+  assert.equal(malformed.status, "NOT_READY");
+  assert.ok(malformed.reasons.some((reason) => reason.includes("Invalid market value")));
+
+  const unavailable = optimizeStartingLineup(
+    settings(["RB"]),
+    roster([player("unavailable", "RB")]),
+    undefined,
+  );
+  assert.equal(unavailable.status, "NOT_READY");
+  assert.deepEqual(unavailable.missingPlayerIds, ["unavailable"]);
 });
 
 test("requires an active K/DEF player when its configured slot is mandatory", () => {
@@ -448,7 +468,7 @@ test("does not require values for active K/DEF bench players and excludes them f
   assert.deepEqual(result.benchPlayerIds, []);
 });
 
-test("requires a market value for mixed K/DEF and skill eligibility", () => {
+test("treats absent market value as zero for mixed K/DEF and skill eligibility", () => {
   const result = optimizeStartingLineup(
     settings(["RB"]),
     roster([
@@ -457,8 +477,9 @@ test("requires a market value for mixed K/DEF and skill eligibility", () => {
     new Map(),
   );
 
-  assert.equal(result.status, "NOT_READY");
-  assert.deepEqual(result.missingPlayerIds, ["mixed"]);
+  assert.equal(result.status, "READY");
+  assert.equal(result.startingValue, 0);
+  assert.deepEqual(result.missingPlayerIds, []);
   assert.deepEqual(result.excludedPlayerIds, []);
 });
 

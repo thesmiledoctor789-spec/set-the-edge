@@ -18,5 +18,6 @@ the full legal lineup and unchanged component weights. Draft projection zeros
 must not be confused with provider market prices.
 
 **How to apply:** Keep slot eligibility and completeness checks, distinguish
-non-valued starters from explicit numeric-zero skill players, and never exempt
-mixed skill-position eligibility from missing-value checks.
+non-valued starters from numeric-zero skill players (provider-assigned or
+calculation-interpreted), and never exempt mixed skill-position eligibility from
+market-value identity and validity checks.

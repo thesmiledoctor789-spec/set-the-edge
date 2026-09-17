@@ -267,10 +267,11 @@ describe("Power Rankings ready state", () => {
 
     expect(screen.getByText("Market Value Coverage")).toBeTruthy();
     expect(screen.getByText("Market-Valued Positions", { exact: true }).parentElement?.textContent).toContain("30");
-    expect(screen.getByText(/Explicit zero values count as valued/)).toBeTruthy();
-    expect(screen.getByText(/K and DEF are outside market-value/)).toBeTruthy();
-    expect(screen.getByText("Valued", { exact: true }).parentElement?.textContent).toContain("30");
-    expect(screen.getByText("Missing", { exact: true }).parentElement?.textContent).toContain("0");
+    expect(screen.getByText(/Explicit zero values are valid/)).toBeTruthy();
+    expect(screen.getByText(/K and DEF are excluded from/)).toBeTruthy();
+    expect(screen.getByText(/treated as \$0\/non-factor by DraftIQu, not as a provider-reported zero/)).toBeTruthy();
+    expect(screen.getByText("Calculation-ready", { exact: true }).parentElement?.textContent).toContain("30");
+    expect(screen.getByText("Unavailable / invalid", { exact: true }).parentElement?.textContent).toContain("0");
     expect(screen.getByText("Unresolved", { exact: true }).parentElement?.textContent).toContain("0");
     expect(screen.getByText("Ambiguous", { exact: true }).parentElement?.textContent).toContain("0");
   });
@@ -442,6 +443,53 @@ describe("Power Rankings ready state", () => {
 });
 
 describe("Power Rankings readiness and freshness", () => {
+  it("shows all-team market valuation availability while UNKNOWN SOS withholds final scores", () => {
+    const reason = "Matchup completion evidence is UNKNOWN; Strength of Schedule is unavailable.";
+    const rankings = Array.from({ length: 14 }, (_, index) => {
+      const team = makePowerRankingTeam({
+        teamId: `team-${index}`,
+        teamName: `Team ${index + 1}`,
+        status: "PARTIAL",
+        powerScore: null,
+        rank: null,
+        missingComponents: ["strengthOfSchedule"],
+        strengthOfSchedule: null,
+        strengthOfScheduleScore: null,
+      });
+      team.components.strengthOfSchedule = makePowerRankingComponent({
+        raw: null, normalized: null, status: "UNAVAILABLE", reasons: [reason],
+      });
+      return team;
+    });
+    mocks.getPowerRankings.mockReturnValue(powerQuery(makePowerRankingsResponse({
+      status: "PARTIAL",
+      reasons: [reason],
+      rankings,
+      marketValues: makeMarketValuesMetadata({
+        coverage: {
+          ...makeMarketValuesMetadata().coverage!,
+          activeRosterPlayers: 181,
+          valuedActiveCanonicalPlayers: 181,
+          missingActiveCanonicalPlayers: 0,
+          missingCanonicalPlayerIds: [],
+        },
+      }),
+    })));
+
+    render(<LeaguePowerRankingsTab overview={makeOverview()} />);
+
+    expect(screen.getByTestId("market-calculation-ready").textContent).toContain("all 14 teams");
+    expect(screen.getByTestId("market-calculation-ready").textContent).toContain("weights are not redistributed");
+    expect(screen.getByTestId("blocked-component-strengthOfSchedule").textContent).toContain("UNKNOWN");
+    expect(screen.queryByTestId("blocked-component-startingRosterValue")).toBeNull();
+    expect(screen.queryByTestId("blocked-component-benchValue")).toBeNull();
+    expect(screen.queryByText(/Unavailable \/ invalid players:/)).toBeNull();
+    expect(screen.getByText(/treated as \$0\/non-factor by DraftIQu/)).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Stats Guy Fantasy" })).toBeTruthy();
+    expect(screen.queryByText("72.3")).toBeNull();
+    expect(screen.queryByText(/#\d/)).toBeNull();
+  });
+
   it("shows NOT_READY coverage and refresh without fake zero scores or ranks", () => {
     mocks.getPowerRankings.mockReturnValue(
       powerQuery(makeReadinessResponse("NOT_READY")),
@@ -454,8 +502,8 @@ describe("Power Rankings readiness and freshness", () => {
     expect(screen.getByText("Refresh Market Values")).toBeTruthy();
     expect(screen.getByText("30")).toBeTruthy();
     expect(screen.getByText("Market-Valued Positions", { exact: true }).parentElement?.textContent).toContain("30");
-    expect(screen.getByText("Valued", { exact: true }).parentElement?.textContent).toContain("0");
-    expect(screen.getByText("Missing", { exact: true }).parentElement?.textContent).toContain("6");
+    expect(screen.getByText("Calculation-ready", { exact: true }).parentElement?.textContent).toContain("0");
+    expect(screen.getByText("Unavailable / invalid", { exact: true }).parentElement?.textContent).toContain("6");
     expect(screen.queryByText("#1")).toBeNull();
     expect(screen.queryByText("0.0")).toBeNull();
     expect(screen.queryByRole("table")).toBeNull();
@@ -599,7 +647,7 @@ describe("Power Rankings readiness and freshness", () => {
     expect(screen.queryByText("72.3")).toBeNull();
     expect(screen.getByText("Unresolved", { exact: true }).parentElement?.textContent).toContain("3");
     expect(screen.getByText("Ambiguous", { exact: true }).parentElement?.textContent).toContain("1");
-    expect(screen.getByText("Missing", { exact: true }).parentElement?.textContent).toContain("2");
+    expect(screen.getByText("Unavailable / invalid", { exact: true }).parentElement?.textContent).toContain("2");
     expect(screen.queryByText("#1")).toBeNull();
     expect(screen.queryByText("0.0")).toBeNull();
   });

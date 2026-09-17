@@ -30,11 +30,11 @@ export function MarketValueCoverageInfo({ coverage, overview }: { coverage?: Mar
           <div className="font-mono text-lg font-bold">{coverage.activeRosterPlayers ?? 0}</div>
         </div>
         <div className="bg-background rounded p-3 border shadow-sm">
-          <div className="text-muted-foreground text-[10px] uppercase tracking-wider font-semibold mb-1">Valued</div>
+          <div className="text-muted-foreground text-[10px] uppercase tracking-wider font-semibold mb-1">Calculation-ready</div>
           <div className="font-mono text-lg text-green-600 dark:text-green-500 font-bold">{coverage.valuedActiveCanonicalPlayers ?? 0}</div>
         </div>
         <div className="bg-background rounded p-3 border shadow-sm">
-          <div className="text-muted-foreground text-[10px] uppercase tracking-wider font-semibold mb-1">Missing</div>
+          <div className="text-muted-foreground text-[10px] uppercase tracking-wider font-semibold mb-1">Unavailable / invalid</div>
           <div className="font-mono text-lg text-destructive font-bold">{coverage.missingActiveCanonicalPlayers ?? 0}</div>
         </div>
         <div className="grid grid-cols-2 gap-2">
@@ -49,13 +49,15 @@ export function MarketValueCoverageInfo({ coverage, overview }: { coverage?: Mar
         </div>
       </div>
       <p className="text-xs text-muted-foreground">
-        Explicit zero values count as valued. K and DEF are outside market-value
-        valuation; IR and taxi players are also excluded.
+        Explicit zero values are valid. Players absent from the selected Stats Guy
+        format are treated as $0/non-factor by DraftIQu, not as a provider-reported
+        zero. Raw provider data is unchanged. K and DEF are excluded from
+        market-value valuation; IR and taxi players are also excluded.
       </p>
       
       {missingNames.length > 0 && (
         <div className="text-xs text-muted-foreground">
-          <span className="font-semibold text-foreground">Missing players:</span> {missingNames.join(", ")}
+          <span className="font-semibold text-foreground">Unavailable / invalid players:</span> {missingNames.join(", ")}
           {coverage.missingCanonicalPlayerIds.length > missingNames.length && (
             <span> and {coverage.missingCanonicalPlayerIds.length - missingNames.length} more.</span>
           )}
