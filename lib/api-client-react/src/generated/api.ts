@@ -17,6 +17,7 @@ import type {
 } from "@tanstack/react-query";
 
 import type {
+  AccountEntitlements,
   AdvanceRateResponse,
   BadRequestResponse,
   DraftPreviewRequest,
@@ -24,6 +25,7 @@ import type {
   DraftStateRequest,
   ErrorResponse,
   ForbiddenResponse,
+  GetMyEntitlementsParams,
   HealthStatus,
   HistoricalDataResponse,
   LeagueAccess,
@@ -36,11 +38,13 @@ import type {
   LeagueSettings,
   LeagueSyncResponse,
   LeagueTeamsResponse,
+  LegacyEntitlements,
   MarketValueMetadata,
   MarketValueSyncInput,
   NotFoundResponse,
   PositionOptionsResponse,
   PowerRankingsResponse,
+  ServiceUnavailableResponse,
   TeamSelectionRequest,
   UnauthorizedResponse,
   UnprocessableEntityResponse,
@@ -123,6 +127,183 @@ export function useHealthCheck<
   request?: SecondParameter<typeof customFetch>;
 }): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
   const queryOptions = getHealthCheckQueryOptions(options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+/**
+ * @summary Get the authenticated account's feature access
+ */
+export const getGetAccountEntitlementsUrl = () => {
+  return `/api/account/entitlements`;
+};
+
+export const getAccountEntitlements = async (
+  options?: RequestInit,
+): Promise<AccountEntitlements> => {
+  return customFetch<AccountEntitlements>(getGetAccountEntitlementsUrl(), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getGetAccountEntitlementsQueryKey = () => {
+  return [`/api/account/entitlements`] as const;
+};
+
+export const getGetAccountEntitlementsQueryOptions = <
+  TData = Awaited<ReturnType<typeof getAccountEntitlements>>,
+  TError = ErrorType<UnauthorizedResponse | ServiceUnavailableResponse>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof getAccountEntitlements>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey =
+    queryOptions?.queryKey ?? getGetAccountEntitlementsQueryKey();
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof getAccountEntitlements>>
+  > = ({ signal }) => getAccountEntitlements({ signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof getAccountEntitlements>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type GetAccountEntitlementsQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getAccountEntitlements>>
+>;
+export type GetAccountEntitlementsQueryError = ErrorType<
+  UnauthorizedResponse | ServiceUnavailableResponse
+>;
+
+/**
+ * @summary Get the authenticated account's feature access
+ */
+
+export function useGetAccountEntitlements<
+  TData = Awaited<ReturnType<typeof getAccountEntitlements>>,
+  TError = ErrorType<UnauthorizedResponse | ServiceUnavailableResponse>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof getAccountEntitlements>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getGetAccountEntitlementsQueryOptions(options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+/**
+ * @summary Get the authenticated account's legacy entitlement details
+ */
+export const getGetMyEntitlementsUrl = (params?: GetMyEntitlementsParams) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? "null" : value.toString());
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0
+    ? `/api/me/entitlements?${stringifiedParams}`
+    : `/api/me/entitlements`;
+};
+
+export const getMyEntitlements = async (
+  params?: GetMyEntitlementsParams,
+  options?: RequestInit,
+): Promise<LegacyEntitlements> => {
+  return customFetch<LegacyEntitlements>(getGetMyEntitlementsUrl(params), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getGetMyEntitlementsQueryKey = (
+  params?: GetMyEntitlementsParams,
+) => {
+  return [`/api/me/entitlements`, ...(params ? [params] : [])] as const;
+};
+
+export const getGetMyEntitlementsQueryOptions = <
+  TData = Awaited<ReturnType<typeof getMyEntitlements>>,
+  TError = ErrorType<UnauthorizedResponse | ServiceUnavailableResponse>,
+>(
+  params?: GetMyEntitlementsParams,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof getMyEntitlements>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey =
+    queryOptions?.queryKey ?? getGetMyEntitlementsQueryKey(params);
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof getMyEntitlements>>
+  > = ({ signal }) => getMyEntitlements(params, { signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof getMyEntitlements>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type GetMyEntitlementsQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getMyEntitlements>>
+>;
+export type GetMyEntitlementsQueryError = ErrorType<
+  UnauthorizedResponse | ServiceUnavailableResponse
+>;
+
+/**
+ * @summary Get the authenticated account's legacy entitlement details
+ */
+
+export function useGetMyEntitlements<
+  TData = Awaited<ReturnType<typeof getMyEntitlements>>,
+  TError = ErrorType<UnauthorizedResponse | ServiceUnavailableResponse>,
+>(
+  params?: GetMyEntitlementsParams,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof getMyEntitlements>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getGetMyEntitlementsQueryOptions(params, options);
 
   const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
     queryKey: QueryKey;

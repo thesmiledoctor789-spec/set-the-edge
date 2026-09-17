@@ -1,32 +1,35 @@
-import { useEffect } from "react";
+import { useCallback, useEffect } from "react";
 import { useAuth, useUser } from "@clerk/react";
 import { useQuery } from "@tanstack/react-query";
 import { getAnalyticsContextHeaders, setAnalyticsTokenGetter } from "./analytics";
+import type { FeatureAccessMap } from "./features";
 
 export type Plan = "free" | "premium" | "founder";
 
 export interface Entitlements {
+  authenticated: true;
   plan: Plan;
   isFounder: boolean;
   isPremium: boolean;
+  premium: boolean;
+  features: FeatureAccessMap;
   founderGrantedAt: string | null;
   subscriptionStatus: string | null;
   currentPeriodEnd: string | null;
   cancelAtPeriodEnd: boolean;
-  stripeCustomerId: string | null;
-  stripeSubscriptionId: string | null;
   founderDeadline: string;
   founderWindowOpen: boolean;
 }
 
 /**
  * Single source of truth for the signed-in user's plan. Hitting the endpoint
- * also upserts the user server-side, which grants Founder status while the
- * founder window is open. Guests get `entitlements: null`.
+ * also upserts the user server-side; Founder eligibility is based on the
+ * verified Clerk account creation time. Guests get `entitlements: null`.
  */
 export function useEntitlements() {
   const { getToken, isSignedIn, isLoaded, userId } = useAuth();
   const { user } = useUser();
+  const hasAuthenticatedIdentity = isLoaded && !!isSignedIn && !!userId;
 
   // Keep analytics attributed to the current user.
   useEffect(() => {
@@ -39,7 +42,7 @@ export function useEntitlements() {
 
   const query = useQuery<Entitlements>({
     queryKey: ["entitlements", userId],
-    enabled: !!isSignedIn,
+    enabled: hasAuthenticatedIdentity,
     staleTime: 60_000,
     queryFn: async () => {
       const token = await getToken();
@@ -61,12 +64,33 @@ export function useEntitlements() {
     },
   });
 
+  // Access is granted only by an explicit `true` in the current identity's
+  // server-provided map. Unknown feature names and incomplete responses fail
+  // closed.
+  const hasVerifiedEntitlements =
+    hasAuthenticatedIdentity &&
+    !query.isLoading &&
+    !query.isError &&
+    query.data?.authenticated === true;
+  const features = hasVerifiedEntitlements ? (query.data?.features ?? null) : null;
+  const canAccess = useCallback(
+    (feature: string): boolean =>
+      !!features &&
+      Object.prototype.hasOwnProperty.call(features, feature) &&
+      features[feature as keyof FeatureAccessMap] === true,
+    [features],
+  );
+
   return {
-    entitlements: isSignedIn ? (query.data ?? null) : null,
-    isLoading: !isLoaded || (!!isSignedIn && query.isLoading),
-    isSignedIn: !!isSignedIn,
-    isPremium: !!query.data?.isPremium,
-    isFounder: !!query.data?.isFounder,
+    entitlements: hasVerifiedEntitlements ? (query.data ?? null) : null,
+    isLoading: !isLoaded || (hasAuthenticatedIdentity && query.isLoading),
+    isSignedIn: hasAuthenticatedIdentity,
+    isPremium: hasVerifiedEntitlements && query.data?.premium === true,
+    isFounder: hasVerifiedEntitlements && query.data?.isFounder === true,
+    features,
+    canAccess,
+    isError: hasAuthenticatedIdentity && query.isError,
+    error: hasAuthenticatedIdentity ? (query.error ?? null) : null,
     refetch: query.refetch,
   };
 }

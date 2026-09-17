@@ -16,5 +16,6 @@ description: Non-obvious behaviors of the Stripe Replit connector and stripe-rep
 Durable billing/founder rules (not code-derivable):
 - Founder eligibility must be anchored to the Clerk account creation time, never to first API touch — delayed traffic must not mint founders, and pre-deadline accounts keep eligibility after the window closes.
 - Stripe success/cancel/portal URLs must be built from the `REPLIT_DOMAINS` env var, never from request headers (host-header injection).
-- App schema changes ship as idempotent startup migrations so production converges on deploy — never hand-run SQL against prod.
-- Premium gates are deliberately UI-level intercepts and the free tier is deliberately generous (per approved beta plan); only live sync, projection editing, compare, and PDF export are premium.
+- Legacy beta gate positions and marketing copy do not authorize new League paywalls or new pricing. Entitlement infrastructure must preserve the free League experience until monetization policy is explicitly decided.
+- **Why:** The monetization-foundation brief requires server-owned authorization while deferring the final premium feature list. The older UI-only gating decision no longer defines the authorization architecture.
+- **How to apply:** Extend the existing Stripe entitlement source, not a second billing system; do not turn a feature's registry entry into a new deployed gate without a deliberate rollout decision. Public schema changes follow the reviewed migration flow, not startup repair.

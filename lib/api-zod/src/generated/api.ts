@@ -16,6 +16,78 @@ export const HealthCheckResponse = zod.object({
 });
 
 /**
+ * @summary Get the authenticated account's feature access
+ */
+export const GetAccountEntitlementsResponse = zod.object({
+  authenticated: zod.boolean(),
+  plan: zod.enum(["free", "premium", "founder"]),
+  premium: zod.boolean(),
+  features: zod.object({
+    myLeagues: zod.boolean(),
+    leagueImport: zod.boolean(),
+    leagueOverview: zod.boolean(),
+    powerRankings: zod.boolean(),
+    matchups: zod.boolean(),
+    rosters: zod.boolean(),
+    trades: zod.boolean(),
+    waivers: zod.boolean(),
+    leagueSync: zod.boolean(),
+    bestBall: zod.boolean(),
+    redraft: zod.boolean(),
+    recordPredictor: zod.boolean(),
+    vegasValue: zod.boolean(),
+    liveDraftSync: zod.boolean(),
+    projectionEditing: zod.boolean(),
+    playerCompare: zod.boolean(),
+    pdfExport: zod.boolean(),
+    advancedTradeAnalysis: zod.boolean(),
+  }),
+});
+
+/**
+ * @summary Get the authenticated account's legacy entitlement details
+ */
+export const GetMyEntitlementsQueryParams = zod.object({
+  email: zod.coerce.string().optional(),
+  firstName: zod.coerce.string().optional(),
+  lastName: zod.coerce.string().optional(),
+});
+
+export const GetMyEntitlementsResponse = zod.object({
+  authenticated: zod.boolean(),
+  plan: zod.enum(["free", "premium", "founder"]),
+  isFounder: zod.boolean(),
+  isPremium: zod.boolean(),
+  premium: zod.boolean(),
+  founderGrantedAt: zod.date().nullable(),
+  subscriptionStatus: zod.string().nullable(),
+  currentPeriodEnd: zod.date().nullable(),
+  cancelAtPeriodEnd: zod.boolean(),
+  founderDeadline: zod.date(),
+  founderWindowOpen: zod.boolean(),
+  features: zod.object({
+    myLeagues: zod.boolean(),
+    leagueImport: zod.boolean(),
+    leagueOverview: zod.boolean(),
+    powerRankings: zod.boolean(),
+    matchups: zod.boolean(),
+    rosters: zod.boolean(),
+    trades: zod.boolean(),
+    waivers: zod.boolean(),
+    leagueSync: zod.boolean(),
+    bestBall: zod.boolean(),
+    redraft: zod.boolean(),
+    recordPredictor: zod.boolean(),
+    vegasValue: zod.boolean(),
+    liveDraftSync: zod.boolean(),
+    projectionEditing: zod.boolean(),
+    playerCompare: zod.boolean(),
+    pdfExport: zod.boolean(),
+    advancedTradeAnalysis: zod.boolean(),
+  }),
+});
+
+/**
  * Given the current team roster, returns predicted advance rates and position recommendations
  * @summary Calculate advance rates for current team composition
  */

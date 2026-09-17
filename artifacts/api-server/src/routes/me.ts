@@ -2,7 +2,7 @@ import { Router } from "express";
 import { getAuth } from "@clerk/express";
 import {
   ensureUser,
-  getEntitlements,
+  getUserEntitlements,
   recordAnalyticsEvent,
 } from "../lib/entitlements";
 import {
@@ -39,8 +39,8 @@ function requireAuth(req: any, res: any, next: any) {
 
 /**
  * GET /api/me/entitlements — the single source of truth for plan/premium
- * state. Upserts the user on every call so the Founder grant happens on the
- * first authenticated touch. Optional query params email/firstName/lastName
+ * state. Upserts the user using verified Clerk account creation time for
+ * Founder eligibility. Optional query params email/firstName/lastName
  * let clients enrich the user record.
  */
 router.get("/entitlements", requireAuth, async (req: any, res) => {
@@ -52,11 +52,16 @@ router.get("/entitlements", requireAuth, async (req: any, res) => {
     // Best-effort attribution for the account_created event on first sign-in.
     const ctx = contextFromHeaders(req.headers);
     await ensureUser(req.userId, email, firstName, lastName, ctx);
-    const entitlements = await getEntitlements(req.userId);
-    res.json(entitlements);
+    const entitlements = await getUserEntitlements(req.userId);
+    const {
+      stripeCustomerId: _stripeCustomerId,
+      stripeSubscriptionId: _stripeSubscriptionId,
+      ...safeEntitlements
+    } = entitlements;
+    res.json({ authenticated: true, ...safeEntitlements });
   } catch (err) {
-    console.error("[me] entitlements error:", err);
-    res.status(500).json({ error: "Failed to load entitlements" });
+    req.log?.error({ err }, "me entitlements unavailable");
+    res.status(503).json({ error: "Entitlements unavailable" });
   }
 });
 
@@ -90,7 +95,7 @@ router.post("/analytics", async (req: any, res) => {
     await recordAnalyticsEvent(event, userId, safeProps, ctx);
     return res.json({ ok: true });
   } catch (err) {
-    console.error("[me] analytics error:", err);
+    req.log?.error({ err }, "analytics event failed");
     return res.status(500).json({ error: "Failed to record event" });
   }
 });

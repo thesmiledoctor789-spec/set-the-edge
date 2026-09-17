@@ -5,6 +5,60 @@
  * DraftIQu API
  * OpenAPI spec version: 0.2.0
  */
+export type Plan = (typeof Plan)[keyof typeof Plan];
+
+export const Plan = {
+  free: "free",
+  premium: "premium",
+  founder: "founder",
+} as const;
+
+export interface FeatureAccessMap {
+  myLeagues: boolean;
+  leagueImport: boolean;
+  leagueOverview: boolean;
+  powerRankings: boolean;
+  matchups: boolean;
+  rosters: boolean;
+  trades: boolean;
+  waivers: boolean;
+  leagueSync: boolean;
+  bestBall: boolean;
+  redraft: boolean;
+  recordPredictor: boolean;
+  vegasValue: boolean;
+  liveDraftSync: boolean;
+  projectionEditing: boolean;
+  playerCompare: boolean;
+  pdfExport: boolean;
+  advancedTradeAnalysis: boolean;
+}
+
+export interface AccountEntitlements {
+  authenticated: true;
+  plan: Plan;
+  premium: boolean;
+  features: FeatureAccessMap;
+}
+
+export interface LegacyEntitlements {
+  authenticated: true;
+  plan: Plan;
+  isFounder: boolean;
+  isPremium: boolean;
+  premium: boolean;
+  /** @nullable */
+  founderGrantedAt: string | null;
+  /** @nullable */
+  subscriptionStatus: string | null;
+  /** @nullable */
+  currentPeriodEnd: string | null;
+  cancelAtPeriodEnd: boolean;
+  founderDeadline: string;
+  founderWindowOpen: boolean;
+  features: FeatureAccessMap;
+}
+
 export type ErrorResponseDetails = { [key: string]: unknown };
 
 export interface ErrorResponse {
@@ -1180,3 +1234,14 @@ export type BadRequestResponse = ErrorResponse;
  * Valid JSON with unsupported or inconsistent domain values
  */
 export type UnprocessableEntityResponse = ErrorResponse;
+
+/**
+ * Entitlement data is temporarily unavailable
+ */
+export type ServiceUnavailableResponse = ErrorResponse;
+
+export type GetMyEntitlementsParams = {
+  email?: string;
+  firstName?: string;
+  lastName?: string;
+};

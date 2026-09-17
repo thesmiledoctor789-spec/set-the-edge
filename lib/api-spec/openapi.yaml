@@ -13,6 +13,8 @@ tags:
     description: Draft assistant operations
   - name: leagues
     description: Persistent league foundation operations
+  - name: account
+    description: Authenticated account access operations
 paths:
   /healthz:
     get:
@@ -27,6 +29,54 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+
+  /account/entitlements:
+    get:
+      operationId: getAccountEntitlements
+      tags: [account]
+      summary: Get the authenticated account's feature access
+      security:
+        - clerkSession: []
+      responses:
+        "200":
+          description: Current plan and feature access
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AccountEntitlements"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+
+  /me/entitlements:
+    get:
+      operationId: getMyEntitlements
+      tags: [account]
+      summary: Get the authenticated account's legacy entitlement details
+      security:
+        - clerkSession: []
+      parameters:
+        - name: email
+          in: query
+          schema: { type: string }
+        - name: firstName
+          in: query
+          schema: { type: string }
+        - name: lastName
+          in: query
+          schema: { type: string }
+      responses:
+        "200":
+          description: Current entitlement details and feature access
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LegacyEntitlements"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
 
   /draft/advance-rates:
     post:
@@ -497,8 +547,104 @@ components:
         application/json:
           schema:
             $ref: "#/components/schemas/ErrorResponse"
+    ServiceUnavailable:
+      description: Entitlement data is temporarily unavailable
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorResponse"
 
   schemas:
+    Plan:
+      type: string
+      enum: [free, premium, founder]
+
+    FeatureAccessMap:
+      type: object
+      additionalProperties: false
+      required:
+        - myLeagues
+        - leagueImport
+        - leagueOverview
+        - powerRankings
+        - matchups
+        - rosters
+        - trades
+        - waivers
+        - leagueSync
+        - bestBall
+        - redraft
+        - recordPredictor
+        - vegasValue
+        - liveDraftSync
+        - projectionEditing
+        - playerCompare
+        - pdfExport
+        - advancedTradeAnalysis
+      properties:
+        myLeagues: { type: boolean }
+        leagueImport: { type: boolean }
+        leagueOverview: { type: boolean }
+        powerRankings: { type: boolean }
+        matchups: { type: boolean }
+        rosters: { type: boolean }
+        trades: { type: boolean }
+        waivers: { type: boolean }
+        leagueSync: { type: boolean }
+        bestBall: { type: boolean }
+        redraft: { type: boolean }
+        recordPredictor: { type: boolean }
+        vegasValue: { type: boolean }
+        liveDraftSync: { type: boolean }
+        projectionEditing: { type: boolean }
+        playerCompare: { type: boolean }
+        pdfExport: { type: boolean }
+        advancedTradeAnalysis: { type: boolean }
+
+    AccountEntitlements:
+      type: object
+      additionalProperties: false
+      required: [authenticated, plan, premium, features]
+      properties:
+        authenticated: { type: boolean, const: true }
+        plan:
+          $ref: "#/components/schemas/Plan"
+        premium: { type: boolean }
+        features:
+          $ref: "#/components/schemas/FeatureAccessMap"
+
+    LegacyEntitlements:
+      type: object
+      additionalProperties: false
+      required:
+        - authenticated
+        - plan
+        - isFounder
+        - isPremium
+        - premium
+        - founderGrantedAt
+        - subscriptionStatus
+        - currentPeriodEnd
+        - cancelAtPeriodEnd
+        - founderDeadline
+        - founderWindowOpen
+        - features
+      properties:
+        authenticated: { type: boolean, const: true }
+        plan:
+          $ref: "#/components/schemas/Plan"
+        isFounder: { type: boolean }
+        isPremium: { type: boolean }
+        premium: { type: boolean }
+        founderGrantedAt: { type: [string, "null"], format: date-time }
+        subscriptionStatus: { type: [string, "null"] }
+        currentPeriodEnd: { type: [string, "null"], format: date-time }
+        cancelAtPeriodEnd: { type: boolean }
+        founderDeadline: { type: string, format: date-time }
+        founderWindowOpen: { type: boolean }
+        features:
+          $ref: "#/components/schemas/FeatureAccessMap"
+
     ErrorResponse:
       type: object
       properties:

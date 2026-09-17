@@ -1,5 +1,9 @@
 import { Pool } from "pg";
 import { clerkClient } from "@clerk/express";
+import {
+  resolveFeatureAccess,
+  type FeatureAccessMap,
+} from "@workspace/access/features";
 import { logger } from "./logger";
 
 /**
@@ -112,39 +116,50 @@ interface LiveSubscription {
 async function getLiveSubscription(
   stripeCustomerId: string,
 ): Promise<LiveSubscription | null> {
-  try {
-    const { rows } = await pool.query(
-      `SELECT id, status, current_period_end, cancel_at_period_end
-       FROM stripe.subscriptions
-       WHERE customer = $1
-       ORDER BY created DESC NULLS LAST
-       LIMIT 1`,
-      [stripeCustomerId],
-    );
-    if (!rows.length) return null;
-    const row = rows[0];
-    let periodEnd: string | null = null;
-    const raw = row.current_period_end;
-    if (raw != null) {
-      periodEnd =
-        typeof raw === "number"
-          ? new Date(raw * 1000).toISOString()
-          : new Date(raw).toISOString();
-    }
-    return {
-      id: row.id,
-      status: row.status ?? null,
-      currentPeriodEnd: periodEnd,
-      cancelAtPeriodEnd: !!row.cancel_at_period_end,
-    };
-  } catch (err) {
-    // stripe schema may not exist yet (before first init) — treat as no sub
-    logger.warn({ err }, "entitlements: failed reading stripe.subscriptions");
-    return null;
+  const { rows } = await pool.query(
+    `SELECT id, status, current_period_end, cancel_at_period_end
+     FROM stripe.subscriptions
+     WHERE customer = $1
+     ORDER BY CASE WHEN status IN ('active', 'trialing', 'past_due') THEN 0 ELSE 1 END,
+              created DESC NULLS LAST
+     LIMIT 1`,
+    [stripeCustomerId],
+  );
+  if (!rows.length) return null;
+  const row = rows[0];
+  let periodEnd: string | null = null;
+  const raw = row.current_period_end;
+  if (raw != null) {
+    periodEnd =
+      typeof raw === "number"
+        ? new Date(raw * 1000).toISOString()
+        : new Date(raw).toISOString();
   }
+  return {
+    id: row.id,
+    status: row.status ?? null,
+    currentPeriodEnd: periodEnd,
+    cancelAtPeriodEnd: !!row.cancel_at_period_end,
+  };
 }
 
 const PREMIUM_STATUSES = new Set(["active", "trialing", "past_due"]);
+
+export function resolveEntitlementPlan(input: {
+  isFounder: boolean;
+  compPremium: boolean;
+  subscriptionStatus: string | null;
+}): Plan {
+  if (input.isFounder) return "founder";
+  if (
+    input.compPremium ||
+    (input.subscriptionStatus != null &&
+      PREMIUM_STATUSES.has(input.subscriptionStatus))
+  ) {
+    return "premium";
+  }
+  return "free";
+}
 
 /**
  * Single source of truth for a user's entitlements. Reads the users row plus
@@ -212,8 +227,12 @@ export async function getEntitlements(
     sub = await getLiveSubscription(customerId);
   }
 
-  const isPremium = !!sub && PREMIUM_STATUSES.has(sub.status);
-  const plan: Plan = isPremium ? "premium" : "free";
+  const plan = resolveEntitlementPlan({
+    isFounder: false,
+    compPremium: false,
+    subscriptionStatus: sub?.status ?? null,
+  });
+  const isPremium = plan === "premium";
 
   // Opportunistically cache the snapshot + record transitions.
   const prevStatus: string | null = user.subscription_status ?? null;
@@ -261,6 +280,23 @@ export async function getEntitlements(
   };
 }
 
+export interface UserEntitlements extends Entitlements {
+  premium: boolean;
+  features: FeatureAccessMap;
+}
+
+/** Add the shared feature contract to the trusted entitlement calculation. */
+export async function getUserEntitlements(
+  clerkUserId: string,
+): Promise<UserEntitlements> {
+  const entitlements = await getEntitlements(clerkUserId);
+  return {
+    ...entitlements,
+    premium: entitlements.isPremium,
+    features: resolveFeatureAccess(entitlements.isPremium),
+  };
+}
+
 /**
  * Recover a lost/missing users.stripe_customer_id from the synced
  * stripe.customers table via customer metadata (set at checkout time).
@@ -268,20 +304,15 @@ export async function getEntitlements(
 export async function recoverStripeCustomerId(
   clerkUserId: string,
 ): Promise<string | null> {
-  try {
-    const { rows } = await pool.query(
-      `SELECT id FROM stripe.customers
-       WHERE metadata->>'clerkUserId' = $1
-       ORDER BY created DESC NULLS LAST LIMIT 1`,
-      [clerkUserId],
-    );
-    if (!rows.length) return null;
-    await setStripeCustomerId(clerkUserId, rows[0].id);
-    return rows[0].id;
-  } catch (err) {
-    logger.warn({ err, clerkUserId }, "failed to recover stripe customer id");
-    return null;
-  }
+  const { rows } = await pool.query(
+    `SELECT id FROM stripe.customers
+     WHERE metadata->>'clerkUserId' = $1
+     ORDER BY created DESC NULLS LAST LIMIT 1`,
+    [clerkUserId],
+  );
+  if (!rows.length) return null;
+  await setStripeCustomerId(clerkUserId, rows[0].id);
+  return rows[0].id;
 }
 
 /**

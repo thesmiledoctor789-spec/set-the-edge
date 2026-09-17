@@ -6,6 +6,7 @@
  * OpenAPI spec version: 0.2.0
  */
 
+export * from "./accountEntitlements";
 export * from "./advanceRateResponse";
 export * from "./advanceRateResponseConfidence";
 export * from "./advanceRateResponseRecommendedPosition";
@@ -18,7 +19,9 @@ export * from "./draftPreviewResponse";
 export * from "./draftStateRequest";
 export * from "./errorResponse";
 export * from "./errorResponseDetails";
+export * from "./featureAccessMap";
 export * from "./forbiddenResponse";
+export * from "./getMyEntitlementsParams";
 export * from "./healthStatus";
 export * from "./historicalDataResponse";
 export * from "./historicalRateEntry";
@@ -79,6 +82,7 @@ export * from "./leagueWaiverHistoryAvailability";
 export * from "./leagueWaiverTeam";
 export * from "./leagueWaiverTransaction";
 export * from "./leagueWaiverTransactionType";
+export * from "./legacyEntitlements";
 export * from "./marketValueAttempt";
 export * from "./marketValueAttemptCounts";
 export * from "./marketValueAttemptStatus";
@@ -95,6 +99,7 @@ export * from "./marketValueSnapshotFreshness";
 export * from "./marketValueSyncInput";
 export * from "./matchupFinalizationEvaluation";
 export * from "./notFoundResponse";
+export * from "./plan";
 export * from "./positionCount";
 export * from "./positionOption";
 export * from "./positionOptionPosition";
@@ -119,6 +124,7 @@ export * from "./powerRankingsResponseVersion";
 export * from "./powerRankingTeam";
 export * from "./powerRankingTeamComponents";
 export * from "./powerRankingWeights";
+export * from "./serviceUnavailableResponse";
 export * from "./teamSelectionRequest";
 export * from "./unauthorizedResponse";
 export * from "./unprocessableEntityResponse";

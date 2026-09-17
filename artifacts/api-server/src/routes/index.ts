@@ -15,11 +15,13 @@ import weeklyOddsRouter from "./weeklyOdds";
 import adminWeeklyOddsRouter from "./adminWeeklyOdds";
 import adminAccessRouter from "./adminAccess";
 import leaguesRouter from "./leagues";
+import accountRouter from "./account";
 
 const router: IRouter = Router();
 
 router.use(healthRouter);
 router.use("/me", meRouter);
+router.use("/account", accountRouter);
 router.use("/billing", billingRouter);
 router.use("/draft", draftRouter);
 router.use("/user/drafts", userDraftsRouter);

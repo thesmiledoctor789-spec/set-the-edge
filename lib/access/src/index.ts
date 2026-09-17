@@ -42,6 +42,23 @@ export {
 } from "./analytics";
 
 export { useEntitlements, type Entitlements, type Plan } from "./useEntitlements";
+export {
+  FEATURES,
+  resolveFeatureAccess,
+  canAccessFeature,
+  isFeatureId,
+  type FeatureTier,
+  type FeatureId,
+  type FeatureAccessMap,
+} from "./features";
+export { PremiumBadge, type PremiumBadgeProps } from "./PremiumBadge";
+export { PremiumGate, type PremiumGateProps } from "./PremiumGate";
+export { UpgradePrompt, type UpgradePromptProps } from "./UpgradePrompt";
+export {
+  FeatureLockedState,
+  type FeatureLockedStateProps,
+  type FeatureLockedReason,
+} from "./FeatureLockedState";
 export { RequireAuth } from "./RequireAuth";
 export { OptionalAuth } from "./OptionalAuth";
 export { useAccountGate, type AccountGate } from "./useAccountGate";
