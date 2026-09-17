@@ -72,6 +72,7 @@ describe("My Leagues library", () => {
       expect(within(card).getByText(text)).toBeTruthy();
     }
     expect(within(card).getByRole("link", { name: "Open League" }).getAttribute("href")).toBe("/leagues/league-one");
+    expect(within(card).getByRole("link", { name: "Dashboard" }).getAttribute("href")).toBe("/?league=league-one");
     expect(screen.getByRole("link", { name: "Add League" }).getAttribute("href")).toBe("/leagues/add");
     expect(screen.queryByRole("button", { name: "Open League" })).toBeNull();
     expect(mocks.list).toHaveBeenCalledTimes(1);

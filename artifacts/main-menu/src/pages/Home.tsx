@@ -2,6 +2,9 @@ import { motion } from "framer-motion";
 import { Target, ClipboardList, LineChart, Trophy, ArrowRight } from "lucide-react";
 import { founderWindowOpen, ShareDraftIQu } from "@workspace/access";
 import { FounderModal } from "../components/FounderModal";
+import { useAuth } from "@clerk/react";
+import { useSearch } from "wouter";
+import { Dashboard } from "../components/home/Dashboard";
 
 type Tool = {
   name: string;
@@ -128,6 +131,32 @@ function ToolCard({ tool }: { tool: Tool }) {
 }
 
 export function Home() {
+  const { isLoaded, userId } = useAuth();
+  const searchString = useSearch();
+  const searchParams = new URLSearchParams(searchString);
+  const explicitLeagueId = searchParams.get("league");
+
+  if (isLoaded && userId) return (
+    <div className="w-full max-w-6xl mx-auto px-4 pb-16 pt-7 sm:px-6 sm:pt-10">
+      <header className="mb-6">
+        <h1 className="font-display text-3xl font-extrabold">Your league dashboard</h1>
+        <p className="mt-2 text-sm text-muted-foreground">A quick look at your leagues. Open League Hub for the full picture.</p>
+      </header>
+      <Dashboard key={userId} explicitLeagueId={explicitLeagueId} />
+      <section aria-label="Tools" className="mt-8 border-t border-border/50 pt-6">
+        <h2 className="font-display text-lg font-bold">Tools</h2>
+        <p className="mt-1 mb-4 text-sm text-muted-foreground">Separate DraftIQu tools for draft preparation and season planning.</p>
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          {TOOLS.filter(tool => tool.available).map(tool => {
+            const Icon = tool.icon;
+            return <a key={tool.name} href={tool.href} className="flex items-center gap-3 rounded-xl border border-border/60 bg-card p-4 text-sm font-semibold hover:border-primary/50">
+              <Icon aria-hidden="true" className="h-4 w-4 shrink-0 text-primary" /><span>{tool.name}</span>
+            </a>;
+          })}
+        </div>
+      </section>
+    </div>
+  );
 
   return (
     <div className="w-full max-w-6xl mx-auto px-4 pb-20 pt-10 sm:px-6 sm:pt-14 lg:pt-16">

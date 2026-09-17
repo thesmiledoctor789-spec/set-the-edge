@@ -1,5 +1,5 @@
 import { Link } from "wouter";
-import { ArrowRight, CheckCircle2, Clock3, RefreshCw, TriangleAlert, UserRound } from "lucide-react";
+import { ArrowRight, CheckCircle2, Clock3, RefreshCw, TriangleAlert, UserRound, LayoutDashboard } from "lucide-react";
 import type { LeagueListItem } from "@workspace/api-client-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -82,9 +82,15 @@ export function LeagueLibraryCard({ league }: { league: LeagueListItem }) {
           </p>
         </div>
       </div>
-      <div className="border-t border-border/40 px-5 py-3">
-        <Button asChild className="w-full">
+      <div className="border-t border-border/40 px-5 py-3 flex flex-wrap gap-2">
+        <Button asChild className="flex-1 min-w-0">
           <Link href={href}>Open League<ArrowRight aria-hidden="true" className="h-4 w-4" /></Link>
+        </Button>
+        <Button variant="outline" asChild className="flex-none px-3 text-muted-foreground hover:text-foreground">
+          <Link href={`/?league=${encodeURIComponent(league.id)}`} title="View on Dashboard">
+            <LayoutDashboard aria-hidden="true" className="h-4 w-4" />
+            Dashboard
+          </Link>
         </Button>
       </div>
     </article>
