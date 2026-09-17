@@ -25,3 +25,17 @@ instead of fixture state.
 **How to apply:** Protect existing provider attempts before running stateful
 fixtures. Run pure normalization/coverage tests against shared development
 workspaces, and reserve cooldown-advancing integration scenarios for isolation.
+
+**Isolation option:** When the development cluster permits temporary database
+creation, a schema-only clone into a separate empty database isolates ordinary
+tables, sequences, and advisory locks together. This is stronger than a search
+path override when test code probes or names `public` explicitly.
+
+**Why:** The stateful Stats Guy regression cannot safely age cooldown rows in the
+shared development database, but its unchanged scenario can run in an empty,
+schema-compatible database.
+
+**How to apply:** Verify no initial rows, foreign servers, foreign tables, or
+cross-schema dependencies; inject only fixture provider responses, compare shared
+provider state before/after, and remove only the owned temporary database. If
+those isolation guarantees or permissions are unavailable, retain the safe skip.

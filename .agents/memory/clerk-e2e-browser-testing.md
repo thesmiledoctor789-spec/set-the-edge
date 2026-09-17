@@ -31,3 +31,15 @@ caused a false application-crash finding during an audit.
 
 **How to apply:** check the fixture contract before interpreting UI exceptions;
 label fixture-backed layout evidence separately from authenticated server access.
+
+For a release gate requiring an existing member, do not substitute an unrelated
+test account or mocked API responses. A short-lived development sign-in ticket
+for the existing authorized Clerk subject can exercise real membership and
+persisted data without granting new memberships.
+
+**Why:** Fresh isolated accounts correctly have no League access; their empty
+dashboard cannot establish that the existing-member journey works.
+
+**How to apply:** Use this only when the user authorizes the existing-member
+development test, keep subject/ticket handoffs private and temporary, and leave
+production identities and League memberships untouched.

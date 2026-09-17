@@ -82,3 +82,17 @@ mtime_ms = 1789672993703
 storage_uri = "gcs://replit-rams-assets-worf/rams/assets/repl:12126e63-ceb2-4e6e-a0c7-3f80b5d7e825/9b167b02-46e7-4e63-81ac-86ef273ad9f2/78245ebd-7971-4f16-a9cb-044736c83d98"
 storage_version_token = "1789673004292970"
 content_type = "text/markdown"
+
+[[outputs]]
+id = "J7WbWm2bD6yDb-jqqN7Ak"
+uri = "file://docs/phase13-release-gate-validation.md"
+type = "text"
+title = "Phase 13 — League Release Gate Validation"
+description = "Read-only production schema and Clerk checks, real-member browser results, isolated persistence test, security and integrity evidence, and the remaining release blocker."
+logical_id = "6dbe342b-e443-445f-8af2-b52fa5350af9"
+content_hash = "sha256:829ca3b9d5956a20f5f63564d2e6afb0c5f2e9df67e753c3fb951fe11fcd93a4"
+size = 14217
+mtime_ms = 1789674594023
+storage_uri = "gcs://replit-rams-assets-worf/rams/assets/repl:12126e63-ceb2-4e6e-a0c7-3f80b5d7e825/6dbe342b-e443-445f-8af2-b52fa5350af9/39679996-233b-4bde-a891-d3d0cd21137a"
+storage_version_token = "1789674657158059"
+content_type = "text/markdown"
