@@ -158,7 +158,7 @@ function DivisionCards({
 }: {
   left: { conference: string; division: string; teams: string[] };
   right: { conference: string; division: string; teams: string[] };
-  records: Record<string, { wins: number; losses: number }>;
+  records: Record<string, { wins: number; losses: number; ties: number }>;
   index: number;
 }) {
   void index;
@@ -176,7 +176,7 @@ function DivisionTable({
   color,
 }: {
   standing: { conference: string; division: string; teams: string[] };
-  records: Record<string, { wins: number; losses: number }>;
+  records: Record<string, { wins: number; losses: number; ties: number }>;
   color: string;
 }) {
   return (
@@ -205,7 +205,7 @@ function DivisionTable({
             <TeamLogo abbr={abbr} size={26} />
             <span className="text-base font-bold" style={{ lineHeight: "26px" }}>{abbr}</span>
             <span className="text-right text-base font-bold" style={{ color: standing.conference === "AFC" ? AFC_RED : NFC_BLUE }}>
-              {r.wins} - {r.losses}
+              {r.wins} - {r.losses}{r.ties ? ` - ${r.ties}` : ''}
             </span>
           </div>
         );

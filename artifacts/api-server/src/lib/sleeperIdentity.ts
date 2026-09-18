@@ -360,10 +360,42 @@ async function populateInTransaction(
 }
 
 /**
- * Populate only identities represented by the supplied catalog (or all
- * catalog rows when no filter is supplied). The standalone path owns a
- * transaction and advisory lock, so retries and concurrent invocations are
- * safe. Existing active and disabled mappings are never rewritten.
+ * Scope an explicit league refresh to retained roster and transaction IDs.
+ * Reading these envelopes never rewrites, reimports, or duplicates activity.
+ */
+export async function getLeagueSleeperIdentityIds(client: QueryRunner, leagueId: string): Promise<string[]> {
+  const roster = await client.query<{ provider_player_id: string }>(
+    `SELECT DISTINCT rsp.provider_player_id FROM roster_snapshot_players rsp
+       JOIN leagues l ON l.id = rsp.league_id
+      WHERE rsp.league_id = $1 AND l.provider = 'sleeper' AND rsp.provider_player_id IS NOT NULL`,
+    [leagueId],
+  );
+  const ids = new Set(roster.rows.map((row) => row.provider_player_id));
+  const snapshots = await client.query(
+    `SELECT s.trades FROM league_trade_snapshots s JOIN leagues l ON l.id = s.league_id
+      WHERE s.league_id = $1 AND l.provider = 'sleeper'`, [leagueId],
+  );
+  for (const row of snapshots.rows) {
+    const payload = row.trades;
+    const entries = Array.isArray(payload) ? payload
+      : isObject(payload) && payload.version === 2 && Array.isArray(payload.transactions) ? payload.transactions : [];
+    for (const entry of entries) {
+      if (!isObject(entry)) continue;
+      const transaction = isObject(entry.transaction) ? entry.transaction : entry;
+      for (const key of ["adds", "drops"]) {
+        if (isObject(transaction[key])) {
+          for (const id of Object.keys(transaction[key])) if (validSleeperPlayerId(id)) ids.add(id);
+        }
+      }
+    }
+  }
+  return [...ids];
+}
+
+/**
+ * Populate only requested catalog identities. The standalone path owns a
+ * transaction and advisory lock; callers supplying a client own that boundary.
+ * Existing active and disabled mappings are never rewritten.
  */
 export async function populateSleeperPlayerIdentities(
   catalog: SleeperPlayerCatalog,

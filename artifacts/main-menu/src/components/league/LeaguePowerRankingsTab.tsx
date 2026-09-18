@@ -4,6 +4,7 @@ import {
   useSyncLeagueMarketValues,
   getGetPowerRankingsQueryKey,
   getGetLeagueMarketValuesQueryKey,
+  getGetLeagueOverviewQueryKey,
   LeagueOverview,
   MarketValueMetadata,
 } from "@workspace/api-client-react";
@@ -137,6 +138,11 @@ export function LeaguePowerRankingsTab({ overview }: { overview: LeagueOverview 
         if (!isCurrentRequest(requestIdentity)) return;
         await queryClient.invalidateQueries({
           queryKey: userQueryKey(userId, getGetLeagueMarketValuesQueryKey(leagueId ?? "")),
+          exact: true,
+        });
+        if (!isCurrentRequest(requestIdentity)) return;
+        await queryClient.invalidateQueries({
+          queryKey: userQueryKey(userId, getGetLeagueOverviewQueryKey(leagueId ?? "")),
           exact: true,
         });
       } finally {

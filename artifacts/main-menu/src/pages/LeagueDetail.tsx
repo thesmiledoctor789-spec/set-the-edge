@@ -557,6 +557,9 @@ export function LeagueDetail() {
         </TabsContent>
 
         <TabsContent value="rosters" className="mt-0 outline-none">
+          <Button variant="outline" size="sm" className="mb-4" onClick={() => handleTabChange("power-rankings")}>
+            Refresh Stats Guy market values in Power Rankings
+          </Button>
           <LeagueRostersTab overview={overview} />
         </TabsContent>
 

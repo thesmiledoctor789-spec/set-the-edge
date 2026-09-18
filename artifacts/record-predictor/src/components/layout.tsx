@@ -81,7 +81,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
                 <AlertDialogHeader>
                   <AlertDialogTitle>Reset all picks?</AlertDialogTitle>
                   <AlertDialogDescription>
-                    This will clear all your regular season and playoff predictions. This action cannot be undone.
+                    This will clear all your regular season and playoff predictions. Completed game results remain applied. This action cannot be undone.
                   </AlertDialogDescription>
                 </AlertDialogHeader>
                 <AlertDialogFooter>

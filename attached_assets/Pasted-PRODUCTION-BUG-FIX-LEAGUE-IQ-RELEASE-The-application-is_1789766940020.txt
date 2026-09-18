@@ -1,0 +1,141 @@
+PRODUCTION BUG FIX — LEAGUE IQ RELEASE
+
+The application is already published. We are fixing verified production issues found during real customer-style testing.
+
+SCOPE CONTROL: Do not perform a general audit. Do not redesign the application. Do not refactor unrelated code. Do not change authentication, Stripe, pricing, Premium entitlement architecture, Power Rankings methodology, Stats Guy provider selection, or existing Draft Assistant functionality unless specifically required by an item below.
+
+Fix ONLY these verified issues:
+
+1. League team names
+
+On League IQ Overview and all League IQ pages where teams are displayed, use the known Sleeper owner/team display name when available instead of generic Roster X.
+
+Existing persisted team ownership data should be used. Do not invent names. Preserve Roster X only as a fallback when no owner/team display name is available.
+
+2. Stats Guy market values are missing
+
+League IQ Rosters currently show Unavailable for essentially every player and Power Rankings reports 181 unresolved players / 0 calculation-ready teams.
+
+Diagnose the existing production data flow between:
+
+Sleeper canonical player IDs → DraftIQu canonical identity → Stats Guy player mapping → persisted market-value snapshot → League IQ calculations.
+
+The existing Stats Guy integration and provider mapping are already implemented. Do not replace it with another provider.
+
+Make the existing production path actually retrieve, map, persist, and read the compatible Stats Guy values for the league's format.
+
+For this Iron Throne league:
+
+2026
+14 teams
+1QB
+Redraft
+Full PPR
+
+the selected Stats Guy format should remain non_sf_redraft.
+
+Preserve the existing rules:
+
+Explicit provider value of 0 is valid.
+Player absent from the selected compatible format is $0 / non-factor.
+K/DEF are excluded from market valuation.
+Do not fabricate missing values.
+
+Important: The UI currently says Market value retrieval: Never and Stats Guy Values Unknown (Stale). Fix the underlying retrieval/persistence/read path rather than merely changing these labels.
+
+3. Power Rankings
+
+Once market values are correctly persisted/read, Power Rankings must calculate normally using the existing locked v1.0 methodology.
+
+Do NOT alter the methodology or weights:
+
+Starting Roster Market Value 35%
+Record 20%
+Points For 15%
+Strength of Schedule 15%
+Points Against 10%
+Bench Market Value 5%
+
+Do not fabricate a ranking when required market-value data is unavailable. The existing blocking behavior should remain only when the required cohort genuinely cannot be calculated.
+
+4. Trade history player names
+
+Trade History currently displays values such as Player 8131, Player 13294, etc.
+
+Resolve the persisted player/provider identity to the canonical player record and display the player's actual name.
+
+Do not display raw Sleeper IDs or Player <ID> when a canonical player identity exists.
+
+Preserve the existing trade transaction data and do not re-import or duplicate trades unnecessarily.
+
+5. Trade evaluation
+
+Trade evaluation is currently broken because market values are unavailable.
+
+Once the existing Stats Guy market-value pipeline is fixed, restore the existing trade-value calculations using current persisted market values.
+
+Do not invent a new trade methodology.
+
+6. Waiver history player names
+
+Waiver history has the same Player <Sleeper ID> problem.
+
+Resolve waiver player IDs through the existing canonical identity system and display actual player names.
+
+Preserve the existing classification/status/add/drop/bid/week/timestamp data.
+
+7. Draft Tools dropdown
+
+The Draft Tools dropdown in the global navigation currently has a transparent background, causing the underlying page to show through it.
+
+Give the dropdown an opaque background consistent with the existing DraftIQu dark theme.
+
+Ensure text remains readable and the dropdown does not visually bleed into the page behind it.
+
+Do not redesign the navigation.
+
+8. Redraft Assistant status
+
+The Draft Tools page currently labels Redraft Assistant as Live Season.
+
+Change this to Pre-Season.
+
+Do not change any Redraft Assistant functionality or access model.
+
+9. Season Record Predictor completed games
+
+The Season Record Predictor currently does not automatically resolve games that have already occurred in real life.
+
+Implement the missing behavior using the existing game/schedule data source and existing predictor architecture:
+
+Completed NFL games should automatically have their actual result applied.
+Once a game is completed, the corresponding matchup should no longer remain an unresolved future game.
+Week 1 completed games should be populated.
+Week 2 completed games, including the Thursday night game, should be populated when the real-world result is available.
+Future/unplayed games must remain projections.
+Do not manually hardcode current game results.
+Use the existing source/API already used by the predictor where possible.
+Preserve the predictor's existing scoring/model methodology for games that have not occurred.
+Verification
+
+After making these fixes, test the real Iron Throne league and verify:
+
+Team owners display instead of Roster X.
+Rosters show available Stats Guy market values.
+Market-value snapshot has a valid valuesAsOf timestamp.
+Power Rankings calculate rather than showing 0/14 calculation-ready.
+Trade History displays real player names.
+Trade values calculate.
+Waivers display real player names.
+Draft Tools dropdown has an opaque background.
+Redraft says Pre-Season.
+Record Predictor automatically resolves already-completed games.
+
+Run only targeted tests/typecheck/build necessary to validate these changes.
+
+STOP after these fixes are complete.
+
+Do not work on Premium features in this task.
+Do not perform another broad production-readiness audit.
+Do not change unrelated functionality.
+Report only what was fixed, what was verified, and any remaining blocker.

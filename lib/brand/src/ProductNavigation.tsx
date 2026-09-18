@@ -13,6 +13,7 @@ export function ProductNavigation({ activeProduct, className, ...props }: Produc
   const [isOpen, setIsOpen] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
+  const hoverOpenedRef = useRef(false);
   // Unique per instance so responsive copies of the nav never share a menu id.
   const menuId = `brand-product-nav-menu-${useId()}`;
 
@@ -63,8 +64,14 @@ export function ProductNavigation({ activeProduct, className, ...props }: Produc
         ref={containerRef}
         className={`brand-product-nav__dropdown-group ${activeProduct === 'draft-tools' ? "brand-product-nav__group--active" : ""}`}
         data-state={isOpen ? "open" : "closed"}
-        onMouseEnter={() => setIsOpen(true)}
-        onMouseLeave={() => setIsOpen(false)}
+        onMouseEnter={() => {
+          hoverOpenedRef.current = true;
+          setIsOpen(true);
+        }}
+        onMouseLeave={() => {
+          hoverOpenedRef.current = false;
+          setIsOpen(false);
+        }}
       >
         <button
           ref={triggerRef}
@@ -73,7 +80,22 @@ export function ProductNavigation({ activeProduct, className, ...props }: Produc
           aria-controls={menuId}
           aria-current={activeProduct === 'draft-tools' ? "page" : undefined}
           className="brand-product-nav__link brand-product-nav__dropdown-trigger"
-          onClick={() => setIsOpen((prev) => !prev)}
+          onClick={(event) => {
+            // A pointer click follows mouseenter, which has already opened
+            // the menu. Do not immediately toggle it closed in that sequence.
+            // Consume that one hover provenance so subsequent pointer clicks
+            // (including touch taps) retain normal toggle behavior.
+            if (event.detail > 0 && hoverOpenedRef.current) {
+              hoverOpenedRef.current = false;
+              setIsOpen(true);
+              return;
+            }
+            // Keyboard activation (detail === 0) always retains toggle
+            // behavior, even if focus was returned while the pointer remains
+            // over the trigger.
+            hoverOpenedRef.current = false;
+            setIsOpen((prev) => !prev);
+          }}
         >
           Draft Tools
           <svg className="brand-product-nav__dropdown-icon" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m6 9 6 6 6-6"/></svg>

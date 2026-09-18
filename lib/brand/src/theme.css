@@ -78,6 +78,13 @@
   --card-foreground: var(--brand-foreground);
   --card-border: var(--brand-border);
 
+  /* Popovers and shared navigation menus need concrete surface tokens.
+     Keeping these aliases on :root avoids hsl(var(--popover)) becoming an
+     invalid/transparent declaration when a consumer does not define its own
+     shadcn popover tokens. */
+  --popover: var(--brand-card);
+  --popover-foreground: var(--brand-foreground);
+
   --border: var(--brand-border);
   --input: var(--brand-border);
   --ring: var(--brand-accent);

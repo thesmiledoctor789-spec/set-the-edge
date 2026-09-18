@@ -4,6 +4,7 @@ import {
   loadLeagueDetail,
   teamResponse,
   authorizeLeague,
+  leagueTeamDisplayName,
 } from "./leagueFoundation";
 import { projectSleeperStandingPoints } from "./sleeperStandingPoints";
 import {
@@ -213,10 +214,11 @@ function isoDate(value: unknown): string {
 function teamName(
   providerTeamId: string | null,
   persistedName: string | null,
+  managerName: string | null = null,
 ): string {
   // A provider roster can be retained before its team identity is known. Keep
   // that provider identity visible instead of inventing a team name.
-  return persistedName ?? providerTeamId ?? "Unknown team";
+  return leagueTeamDisplayName(persistedName, managerName, providerTeamId);
 }
 
 function matchupParticipant(
@@ -235,7 +237,7 @@ function matchupParticipant(
   return {
     teamId: text(row.persisted_team_id) ?? text(row.team_id),
     providerTeamId: text(row.provider_team_id),
-    teamName: teamName(text(row.provider_team_id), text(row.team_name)),
+    teamName: teamName(text(row.provider_team_id), text(row.team_name), text(row.manager_name)),
     points,
     customPoints,
     // Deliberately use nullish coalescing: a provider custom score of zero
@@ -553,6 +555,7 @@ async function loadStandings(client: PoolClient, leagueId: string) {
       teamName: teamName(
         text(row.provider_team_id),
         text(row.team_name),
+        text(row.manager_name),
       ),
       managerName: text(row.manager_name),
       rank: integerValue(row.provider_rank),
@@ -597,7 +600,8 @@ async function loadMatchups(client: PoolClient, leagueId: string) {
             m.custom_points,
             m.completion_state,
              m.raw_metadata,
-            t.name AS team_name
+            t.name AS team_name,
+            t.manager_name
        FROM league_matchups m
        LEFT JOIN league_teams t
          ON t.league_id = m.league_id

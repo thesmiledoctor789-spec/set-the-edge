@@ -134,7 +134,7 @@ function DraftToolsSection() {
               <ClipboardList className="h-6 w-6" />
             </div>
             <span className="inline-flex items-center gap-1.5 rounded-full border border-border/60 bg-background px-2.5 py-0.5 text-xs font-medium text-muted-foreground">
-              Live Season
+              Pre-Season
             </span>
           </div>
           <h3 className="font-display text-2xl font-bold text-foreground mb-3">Redraft Assistant</h3>

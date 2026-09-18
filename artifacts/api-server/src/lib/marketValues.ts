@@ -16,6 +16,10 @@ import {
 import { statsGuyMarketValueProvider } from "./statsGuyMarketValueProvider";
 import { logger } from "./logger";
 import { isMarketValueExcludedPosition } from "./marketValuePositions";
+import {
+  fetchSleeperPlayerCatalog, getLeagueSleeperIdentityIds,
+  populateSleeperPlayerIdentities, type SleeperPlayerCatalog,
+} from "./sleeperIdentity";
 
 const PROVIDER = "statsguy" as const;
 const BULK_REQUEST_KEY = "statsguy:players";
@@ -319,6 +323,19 @@ async function persistSnapshot(client: QueryClient, context: MarketValueContext,
     missingValues: selected.filter((row) => row.marketValue === null).length,
   };
   if (existing.rows[0]) {
+    // Provider value runs are immutable, but canonical identity may have been
+    // bootstrapped since retrieval (including by another league). Reconcile
+    // identity only; never replace stored values or their provider provenance.
+    for (const row of rows) {
+      await client.query(
+        `UPDATE market_value_snapshot_players
+            SET canonical_player_id = $3, resolution_status = $4,
+                resolution_metadata = $5::jsonb
+          WHERE snapshot_id = $1 AND provider_player_id = $2`,
+        [existing.rows[0].id, row.player.providerPlayerId, row.canonicalPlayerId, row.status,
+          JSON.stringify({ matchedBy: row.canonicalPlayerId ? "sleeper_id" : null, ambiguousCanonicalPlayerId: row.ambiguousCanonicalPlayerId })],
+      );
+    }
     await client.query("UPDATE market_value_snapshots SET last_observed_at = NOW(), updated_at = NOW() WHERE id = $1", [existing.rows[0].id]);
     return { id: existing.rows[0].id, accepted: counts.valued, counts };
   }
@@ -444,7 +461,7 @@ export async function getMarketValueMetadata(userId: string, leagueId: string, o
     return { provider: PROVIDER, context, snapshotId: snapshot?.id ?? null, snapshotVersion: snapshot?.provider_version ?? null, providerValueAsOf: asOf, retrievedAt: iso(snapshot?.retrieved_at), lastObservedAt: iso(snapshot?.last_observed_at), lastSuccessfulRetrieval: iso(snapshot?.last_observed_at), latestAttempt, latestFailure: latestFailureRow ? responseRun(latestFailureRow) : null, status: !snapshot ? "UNAVAILABLE" : staleReason ? "STALE" : "AVAILABLE", isStale: staleReason !== null, staleReason, coverage: valueCoverage, warnings };
   } finally { owned?.release(); }
 }
-export async function syncMarketValues(userId: string, leagueId: string, options: { fetchPlayers?: (context: MarketValueContext) => Promise<MarketValueProviderResult> } = {}): Promise<MarketValueMetadata> {
+export async function syncMarketValues(userId: string, leagueId: string, options: { fetchPlayers?: (context: MarketValueContext) => Promise<MarketValueProviderResult>; fetchIdentityCatalog?: () => Promise<SleeperPlayerCatalog> } = {}): Promise<MarketValueMetadata> {
   const client = await pool.connect(); let locked = false; let released = false; let run: string | null = null; let committed = false;
   const release = async () => { if (locked) await releaseBulkLock(client); client.release(); released = true; };
   try {
@@ -455,6 +472,18 @@ export async function syncMarketValues(userId: string, leagueId: string, options
     if (!locked) throw new LeagueDomainError("A Stats Guy bulk market-value synchronization is already running.", 409, "MARKET_VALUE_SYNC_IN_PROGRESS");
     await recoverRuns(client); await assertBulkCooldown(client);
     run = runId(); await insertRun(client, run, leagueId, context);
+    // Only bootstrap authoritative identities already retained by this league.
+    // Fetch outside the acceptance transaction; never infer identity by name.
+    const identityIds = await getLeagueSleeperIdentityIds(client, leagueId);
+    const missingIdentities = await client.query(
+      `SELECT id FROM unnest($1::text[]) AS requested(id)
+        WHERE NOT EXISTS (SELECT 1 FROM player_provider_ids p
+          WHERE p.provider = 'sleeper' AND p.provider_player_id = requested.id)`,
+      [identityIds],
+    );
+    const identityCatalog = missingIdentities.rows.length
+      ? await (options.fetchIdentityCatalog ?? fetchSleeperPlayerCatalog)()
+      : new Map();
     const fetched = await (options.fetchPlayers ?? statsGuyMarketValueProvider.fetchPlayers)(context);
     if (!fetched.ok) {
       await finishRun(client, run, "FAILED", {
@@ -497,6 +526,10 @@ export async function syncMarketValues(userId: string, leagueId: string, options
         error: "Stats Guy returned no numeric values for the selected market-value format. Existing persisted values were preserved.",
       });
       await release(); return getMarketValueMetadata(userId, leagueId);
+    }
+    if (identityIds.length) {
+      await client.query("SELECT pg_advisory_xact_lock(hashtext('sleeper-player-identity-population'))");
+      await populateSleeperPlayerIdentities(identityCatalog, { providerPlayerIds: identityIds, leagueId, client });
     }
     const rows = await resolvePlayers(client, fetched.dataset.values);
     const persisted = await persistSnapshot(client, context, fetched.dataset.valuesAsOf[context.format], rows);

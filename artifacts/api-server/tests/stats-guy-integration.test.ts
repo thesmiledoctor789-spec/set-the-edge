@@ -15,6 +15,7 @@ import {
   calculateMarketValueCoverage,
   normalizeMarketValue,
 } from "../src/lib/marketValues";
+import { sleeperCanonicalId } from "../src/lib/sleeperIdentity";
 
 const hasDatabase = Boolean(process.env.DATABASE_URL);
 
@@ -246,6 +247,8 @@ test("Stats Guy bulk values persist safely, retain history, and power authorized
   }
 
   const suffix = randomUUID();
+  const bootstrapRosterId = `bootstrap-roster-${suffix}`;
+  const bootstrapTradeId = `bootstrap-trade-${suffix}`;
   const ownerId = `statsguy-owner-${suffix}`;
   const nonmemberId = `statsguy-nonmember-${suffix}`;
   const leagueA = `statsguy-league-a-${suffix}`;
@@ -404,7 +407,9 @@ test("Stats Guy bulk values persist safely, retain history, and power authorized
       [`${leagueA}-sync`, leagueA],
     );
 
-    const { getMarketValueMetadata, syncMarketValues } = await import("../src/lib/marketValues");
+    const { getMarketValueMetadata, syncMarketValues: refreshMarketValues } = await import("../src/lib/marketValues");
+    const syncMarketValues: typeof refreshMarketValues = (user, league, options) =>
+      refreshMarketValues(user, league, { fetchIdentityCatalog: async () => new Map(), ...options });
     const { getPowerRankings } = await import("../src/lib/powerRankings");
     let injectedCalls = 0;
     let selectedFormat: string | undefined;
@@ -718,6 +723,79 @@ test("Stats Guy bulk values persist safely, retain history, and power authorized
     );
     release(success((await getMarketValueMetadata(ownerId, leagueA)).context!, asOfE, allPlayers()));
     await firstConcurrent;
+    // Production regression: no authoritative identity was ever populated for
+    // an accepted roster or a transaction-only player. Refresh fixes both in
+    // its acceptance transaction, without recapturing transaction history.
+    await db.pool.query(
+      `INSERT INTO roster_snapshot_players
+        (id, snapshot_id, league_id, team_id, provider_player_id, roster_status, lineup_status, resolution_status)
+       VALUES ($1, $2, $3, $4, $5, 'BENCH', 'BENCH', 'UNRESOLVED')`,
+      [`${leagueA}-bootstrap`, `${leagueA}-roster-a`, leagueA, teamA, bootstrapRosterId],
+    );
+    const retainedTransactions = { version: 2, transactions: [{
+      week: 1, transactionId: `${leagueA}-retained-trade`,
+      transaction: { type: "trade", status: "complete", created: 1700000000000,
+        roster_ids: [1, 2], adds: { [bootstrapTradeId]: 1 }, drops: { [bootstrapTradeId]: 2 } },
+    }, {
+      week: 1, transactionId: `${leagueA}-retained-waiver`,
+      transaction: { type: "waiver", status: "complete", created: 1700000000000,
+        settings: { waiver_bid: 0 }, adds: { [bootstrapTradeId]: 1 }, drops: null },
+    }] };
+    await db.pool.query(
+      `INSERT INTO league_trade_snapshots (id, league_id, trades) VALUES ($1,$2,$3::jsonb)`,
+      [`${leagueA}-transactions`, leagueA, JSON.stringify(retainedTransactions)],
+    );
+    const beforeTransactions = await db.pool.query("SELECT trades,captured_at FROM league_trade_snapshots WHERE league_id=$1", [leagueA]);
+    await ageBulkGuard(db);
+    let catalogCalls = 0;
+    const bootstrapped = await syncMarketValues(ownerId, leagueA, {
+      fetchIdentityCatalog: async () => {
+        catalogCalls++;
+        return new Map([
+          [bootstrapRosterId, { player_id: bootstrapRosterId, full_name: "Bootstrap Roster", position: "QB" }],
+          [bootstrapTradeId, { player_id: bootstrapTradeId, full_name: "Bootstrap Transaction", position: "QB" }],
+          ["not-in-league", { full_name: "Unrelated Catalog Player", position: "QB" }],
+        ]);
+      },
+      fetchPlayers: async (context) => success(context, "2026-01-20T12:00:00.000Z", [
+        ...allPlayers(), player(bootstrapRosterId, "Bootstrap Roster", 0),
+        player(bootstrapTradeId, "Bootstrap Transaction", 30),
+      ]),
+    });
+    snapshotIds.add(bootstrapped.snapshotId!);
+    assert.equal(catalogCalls, 1);
+    const identities = await db.pool.query("SELECT canonical_player_id FROM roster_snapshot_players WHERE id=$1", [`${leagueA}-bootstrap`]);
+    assert.equal(identities.rows[0].canonical_player_id, sleeperCanonicalId(bootstrapRosterId));
+    const { getLeagueOverview } = await import("../src/lib/leagueOverview");
+    const refreshedOverview = await getLeagueOverview(ownerId, leagueA);
+    const traded = refreshedOverview.tradeHistory.trades[0].teams.flatMap(team => [...team.sent, ...team.received]);
+    assert.ok(traded.some(asset => asset.kind === "PLAYER" && asset.displayName === "Bootstrap Transaction" && asset.marketValue === 31));
+    assert.equal(refreshedOverview.waiverHistory.transactions[0].teams[0].added[0].displayName, "Bootstrap Transaction");
+    assert.deepEqual((await db.pool.query("SELECT trades,captured_at FROM league_trade_snapshots WHERE league_id=$1", [leagueA])).rows, beforeTransactions.rows);
+    assert.equal((await db.pool.query("SELECT id FROM player_provider_ids WHERE provider_player_id='not-in-league'")).rowCount, 0);
+    // An immutable value run captured before identity bootstrap must become
+    // readable on refresh without changing its numeric evidence or timestamps.
+    await db.pool.query(
+      `UPDATE market_value_snapshot_players SET canonical_player_id=NULL, resolution_status='UNRESOLVED'
+        WHERE snapshot_id=$1 AND provider_player_id=$2`,
+      [bootstrapped.snapshotId, bootstrapTradeId],
+    );
+    await ageBulkGuard(db);
+    const observedAgain = await syncMarketValues(ownerId, leagueA, {
+      fetchPlayers: async (context) => success(context, "2026-01-20T12:00:00.000Z", [
+        ...allPlayers(), player(bootstrapRosterId, "Bootstrap Roster", 0),
+        player(bootstrapTradeId, "Bootstrap Transaction", 999),
+      ]),
+    });
+    assert.equal(observedAgain.snapshotId, bootstrapped.snapshotId);
+    assert.equal(observedAgain.retrievedAt, bootstrapped.retrievedAt);
+    assert.equal(observedAgain.providerValueAsOf, bootstrapped.providerValueAsOf);
+    const retainedValue = await db.pool.query(
+      "SELECT canonical_player_id,market_value FROM market_value_snapshot_players WHERE snapshot_id=$1 AND provider_player_id=$2",
+      [bootstrapped.snapshotId, bootstrapTradeId],
+    );
+    assert.equal(retainedValue.rows[0].canonical_player_id, sleeperCanonicalId(bootstrapTradeId));
+    assert.equal(Number(retainedValue.rows[0].market_value), 31);
   } finally {
     globalThis.fetch = originalFetch;
     if (server && serverStarted) await closeServer(server);
@@ -727,7 +805,7 @@ test("Stats Guy bulk values persist safely, retain history, and power authorized
          FROM market_value_snapshots s
          JOIN market_value_snapshot_players p ON p.snapshot_id = s.id
         WHERE p.canonical_player_id = ANY($1::text[])`,
-      [[canonicalA, canonicalB, canonicalAliasA, canonicalAliasB]],
+      [[canonicalA, canonicalB, canonicalAliasA, canonicalAliasB, sleeperCanonicalId(bootstrapRosterId), sleeperCanonicalId(bootstrapTradeId)]],
     );
     for (const row of fixtureSnapshots.rows) snapshotIds.add(row.id);
     if (snapshotIds.size) {
@@ -735,7 +813,7 @@ test("Stats Guy bulk values persist safely, retain history, and power authorized
     }
     await db.pool.query(
       "DELETE FROM canonical_players WHERE id = ANY($1::text[])",
-      [[canonicalA, canonicalB, canonicalAliasA, canonicalAliasB]],
+      [[canonicalA, canonicalB, canonicalAliasA, canonicalAliasB, sleeperCanonicalId(bootstrapRosterId), sleeperCanonicalId(bootstrapTradeId)]],
     );
     await db.pool.query("DELETE FROM users WHERE clerk_user_id = ANY($1::text[])", [[ownerId, nonmemberId]]);
   }

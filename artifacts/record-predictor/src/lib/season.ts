@@ -2,6 +2,7 @@
 // Pure functions — the UI layer owns state (picks) and calls these to derive everything else.
 
 import { TEAMS, SCHEDULE, type Conference, type ScheduledGame, type TeamInfo } from "@/data/season2026";
+import { TIE } from './results';
 
 export type PickMap = Record<string, string>; // gameId -> winning team abbr
 
@@ -9,6 +10,9 @@ export interface TeamRecord {
   abbr: string;
   wins: number;
   losses: number;
+  ties: number;
+  divTies: number;
+  confTies: number;
   divWins: number;
   divLosses: number;
   confWins: number;
@@ -50,6 +54,9 @@ export function computeRecords(picks: PickMap): Record<string, TeamRecord> {
       abbr: t.abbr,
       wins: 0,
       losses: 0,
+      ties: 0,
+      divTies: 0,
+      confTies: 0,
       divWins: 0,
       divLosses: 0,
       confWins: 0,
@@ -60,9 +67,18 @@ export function computeRecords(picks: PickMap): Record<string, TeamRecord> {
   }
   for (const g of SCHEDULE) {
     const winner = picks[g.id];
-    if (!winner) {
+    if (!winner || (winner !== TIE && winner !== g.home && winner !== g.away)) {
       rec[g.home].gamesRemaining++;
       rec[g.away].gamesRemaining++;
+      continue;
+    }
+    if (winner === TIE) {
+      for (const abbr of [g.home, g.away]) {
+        rec[abbr].ties++;
+        rec[abbr].gamesPicked++;
+        if (sameDivision(g.home, g.away)) rec[abbr].divTies++;
+        if (sameConference(g.home, g.away)) rec[abbr].confTies++;
+      }
       continue;
     }
     const loser = winner === g.home ? g.away : g.home;
@@ -82,15 +98,16 @@ export function computeRecords(picks: PickMap): Record<string, TeamRecord> {
   return rec;
 }
 
-function winPct(w: number, l: number): number {
-  const t = w + l;
-  return t === 0 ? 0 : w / t;
+function winPct(w: number, l: number, ties = 0): number {
+  const t = w + l + ties;
+  return t === 0 ? 0 : (w + ties / 2) / t;
 }
 
 /** Head-to-head win pct of `a` vs the set `others`, from picked games only. */
 function headToHeadPct(picks: PickMap, a: string, others: string[]): number {
   let w = 0;
   let l = 0;
+  let ties = 0;
   for (const g of SCHEDULE) {
     const winner = picks[g.id];
     if (!winner) continue;
@@ -98,10 +115,11 @@ function headToHeadPct(picks: PickMap, a: string, others: string[]): number {
     if (!involvesA) continue;
     const opp = g.home === a ? g.away : g.home;
     if (!others.includes(opp)) continue;
-    if (winner === a) w++;
+    if (winner === TIE) ties++;
+    else if (winner === a) w++;
     else l++;
   }
-  return winPct(w, l);
+  return winPct(w, l, ties);
 }
 
 /**
@@ -114,17 +132,17 @@ export function rankTeams(picks: PickMap, records: Record<string, TeamRecord>, t
   sorted.sort((a, b) => {
     const ra = records[a];
     const rb = records[b];
-    const pa = winPct(ra.wins, ra.losses);
-    const pb = winPct(rb.wins, rb.losses);
+    const pa = winPct(ra.wins, ra.losses, ra.ties);
+    const pb = winPct(rb.wins, rb.losses, rb.ties);
     if (pb !== pa) return pb - pa;
     const h2hA = headToHeadPct(picks, a, [b]);
     const h2hB = headToHeadPct(picks, b, [a]);
     if (h2hB !== h2hA) return h2hB - h2hA;
-    const da = winPct(ra.divWins, ra.divLosses);
-    const dbp = winPct(rb.divWins, rb.divLosses);
+    const da = winPct(ra.divWins, ra.divLosses, ra.divTies);
+    const dbp = winPct(rb.divWins, rb.divLosses, rb.divTies);
     if (dbp !== da) return dbp - da;
-    const ca = winPct(ra.confWins, ra.confLosses);
-    const cb = winPct(rb.confWins, rb.confLosses);
+    const ca = winPct(ra.confWins, ra.confLosses, ra.confTies);
+    const cb = winPct(rb.confWins, rb.confLosses, rb.confTies);
     if (cb !== ca) return cb - ca;
     // Deterministic fallback: higher Vegas total ranks first, then alphabetical.
     const va = teamByAbbr[a].winTotal;
@@ -312,6 +330,7 @@ export interface VegasComparison {
   abbr: string;
   wins: number;
   losses: number;
+  ties: number;
   winTotal: number;
   overOdds: string;
   underOdds: string;
@@ -328,6 +347,7 @@ export function computeVegasComparison(records: Record<string, TeamRecord>): Veg
       abbr: t.abbr,
       wins: r.wins,
       losses: r.losses,
+      ties: r.ties,
       winTotal: t.winTotal,
       overOdds: t.overOdds,
       underOdds: t.underOdds,
@@ -398,6 +418,7 @@ export function simulateRemainingSeason(picks: PickMap, rng: () => number = Math
   }
   for (const g of SCHEDULE) {
     const w = next[g.id];
+    if (w === TIE) continue;
     if (w) wins[w]++;
     else {
       gamesLeft[g.home]++;

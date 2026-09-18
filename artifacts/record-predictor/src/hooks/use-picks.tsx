@@ -1,8 +1,13 @@
-import { createContext, useContext, useState, useEffect, useCallback, useRef, ReactNode } from 'react';
+import { createContext, useContext, useState, useEffect, useCallback, useRef, useMemo, ReactNode } from 'react';
 import { PickMap, PlayoffPicks, computeSeeding, prunePlayoffPicks, computeRecords } from '@/lib/season';
 import { AnalyticsEvents, track } from '@workspace/access';
+import { useQuery } from '@tanstack/react-query';
+import { applyFinalResults, fetchFinalResults, SEASON_YEAR, type FinalResults } from '@/lib/results';
 
 interface PicksContextType {
+  finalResults: FinalResults;
+  resultsError: string | null;
+  resultsLoading: boolean;
   picks: PickMap;
   playoffPicks: PlayoffPicks;
   setPick: (gameId: string, winnerAbbr: string) => void;
@@ -13,8 +18,8 @@ interface PicksContextType {
 
 const PicksContext = createContext<PicksContextType | null>(null);
 
-const STORAGE_KEY = 'draftiqu_season_picks';
-const PLAYOFF_STORAGE_KEY = 'draftiqu_playoff_picks';
+const STORAGE_KEY = `draftiqu_season_picks_${SEASON_YEAR}`;
+const PLAYOFF_STORAGE_KEY = `draftiqu_playoff_picks_${SEASON_YEAR}`;
 
 function pruneAgainst(picks: PickMap, playoffPicks: PlayoffPicks): PlayoffPicks {
   const records = computeRecords(picks);
@@ -40,13 +45,29 @@ function safeSave(key: string, value: unknown) {
 }
 
 export function PicksProvider({ children }: { children: ReactNode }) {
-  const [picks, setPicks] = useState<PickMap>(() => safeLoad<PickMap>(STORAGE_KEY) ?? {});
+  // The legacy unscoped keys belong to this shipped 2026 schedule only.
+  const [picks, setPicks] = useState<PickMap>(() => safeLoad<PickMap>(STORAGE_KEY) ?? (SEASON_YEAR === 2026 ? safeLoad<PickMap>('draftiqu_season_picks') : null) ?? {});
+  const [finalResults, setFinalResults] = useState<FinalResults>({});
+  const resultsQuery = useQuery({
+    queryKey: ['nfl-final-results', SEASON_YEAR],
+    queryFn: () => fetchFinalResults(),
+    staleTime: 30000,
+    refetchInterval: 60000,
+    refetchOnWindowFocus: true,
+  });
+  useEffect(() => {
+    if (resultsQuery.data) setFinalResults(prev => ({ ...prev, ...resultsQuery.data.results }));
+  }, [resultsQuery.data]);
+  const effectivePicks = useMemo(() => applyFinalResults(picks, finalResults), [picks, finalResults]);
+  useEffect(() => {
+    setPlayoffPicks(prev => pruneAgainst(applyFinalResults(picks, finalResults), prev));
+  }, [picks, finalResults]);
 
   // Normalize persisted playoff picks against current seeding on hydration,
   // so stale picks from an earlier session never survive.
   const [playoffPicks, setPlayoffPicks] = useState<PlayoffPicks>(() => {
-    const saved = safeLoad<PlayoffPicks>(PLAYOFF_STORAGE_KEY) ?? {};
-    const initialPicks = safeLoad<PickMap>(STORAGE_KEY) ?? {};
+    const saved = safeLoad<PlayoffPicks>(PLAYOFF_STORAGE_KEY) ?? (SEASON_YEAR === 2026 ? safeLoad<PlayoffPicks>('draftiqu_playoff_picks') : null) ?? {};
+    const initialPicks = picks;
     return pruneAgainst(initialPicks, saved);
   });
 
@@ -67,21 +88,23 @@ export function PicksProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const setPick = useCallback((gameId: string, winnerAbbr: string) => {
+    if (finalResults[gameId]) return;
     reportUsedOnce();
     setPicks((prev) => {
-      const next = { ...prev, [gameId]: winnerAbbr };
+      const next = applyFinalResults({ ...prev, [gameId]: winnerAbbr }, finalResults);
       setPlayoffPicks((prevPlayoffs) => pruneAgainst(next, prevPlayoffs));
       return next;
     });
-  }, [reportUsedOnce]);
+  }, [reportUsedOnce, finalResults]);
 
   const setAllPicks = useCallback((next: PickMap) => {
+    next = applyFinalResults(next, finalResults);
     reportUsedOnce();
     setPicks(() => {
       setPlayoffPicks((prevPlayoffs) => pruneAgainst(next, prevPlayoffs));
       return next;
     });
-  }, [reportUsedOnce]);
+  }, [reportUsedOnce, finalResults]);
 
   const setPlayoffPick = useCallback((matchupId: string, winnerAbbr: string) => {
     reportUsedOnce();
@@ -89,10 +112,10 @@ export function PicksProvider({ children }: { children: ReactNode }) {
     // picks invalidated by this change (e.g. changing a Wild Card winner
     // after picking the Divisional round) are dropped.
     setPicks((currentPicks) => {
-      setPlayoffPicks((prev) => pruneAgainst(currentPicks, { ...prev, [matchupId]: winnerAbbr }));
+      setPlayoffPicks((prev) => pruneAgainst(applyFinalResults(currentPicks, finalResults), { ...prev, [matchupId]: winnerAbbr }));
       return currentPicks;
     });
-  }, [reportUsedOnce]);
+  }, [reportUsedOnce, finalResults]);
 
   const resetAll = useCallback(() => {
     setPicks({});
@@ -100,7 +123,7 @@ export function PicksProvider({ children }: { children: ReactNode }) {
   }, []);
 
   return (
-    <PicksContext.Provider value={{ picks, playoffPicks, setPick, setAllPicks, setPlayoffPick, resetAll }}>
+    <PicksContext.Provider value={{ picks: effectivePicks, finalResults, resultsLoading: resultsQuery.isPending, resultsError: resultsQuery.data?.error ?? (resultsQuery.isError ? 'Completed game results unavailable; retrying automatically.' : null), playoffPicks, setPick, setAllPicks, setPlayoffPick, resetAll }}>
       {children}
     </PicksContext.Provider>
   );

@@ -93,7 +93,7 @@ export function Tiers() {
                           </div>
                           <span className="font-bold text-sm group-hover:text-primary transition-colors">{t.abbr}</span>
                           <span className="text-xs font-mono text-muted-foreground mt-1 bg-secondary/50 px-2 py-0.5 rounded">
-                            {records[abbr].wins}-{records[abbr].losses}
+                            {records[abbr].wins}-{records[abbr].losses}{records[abbr].ties ? `-${records[abbr].ties}` : ''}
                           </span>
                         </div>
                       );

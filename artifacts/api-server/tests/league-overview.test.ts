@@ -4,6 +4,15 @@ import { after, test } from "node:test";
 
 const hasDatabase = Boolean(process.env.DATABASE_URL);
 
+test("team display uses persisted owners only for absent or generic names", async () => {
+  const { leagueTeamDisplayName } = await import("../src/lib/leagueFoundation");
+  assert.equal(leagueTeamDisplayName("Roster 7", "Known Owner", "7"), "Known Owner");
+  assert.equal(leagueTeamDisplayName("Custom Team", "Known Owner", "7"), "Custom Team");
+  assert.equal(leagueTeamDisplayName(null, "Known Owner", "7"), "Known Owner");
+  assert.equal(leagueTeamDisplayName("Roster 7", null, "7"), "Roster 7");
+  assert.equal(leagueTeamDisplayName(null, null, "7"), "Roster 7");
+});
+
 after(async () => {
   if (hasDatabase) {
     const db = await import("@workspace/db");
@@ -89,7 +98,7 @@ test("league overview is an authorized coherent read projection", async (t) => {
       `INSERT INTO league_teams
         (id, league_id, provider_team_id, team_key, name, manager_name, source)
        VALUES
-        ($1, $3, 'provider-a', 'local:1', 'Team A', 'Manager A', 'local'),
+        ($1, $3, 'provider-a', 'local:1', 'Roster 1', 'Manager A', 'local'),
         ($2, $3, 'provider-b', 'local:2', 'Team B', NULL, 'local')`,
       [teamA, teamB, leagueId],
     );
@@ -274,6 +283,10 @@ test("league overview is an authorized coherent read projection", async (t) => {
     assert.equal(overview.league.id, leagueId);
     assert.equal(overview.league.access.selectedTeamId, teamA);
     assert.equal(overview.teams.length, 2);
+    assert.equal(overview.teams.find(team => team.id === teamA)?.name, "Manager A");
+    assert.equal(overview.league.access.selectedTeam?.name, "Manager A");
+    assert.equal(overview.standings.rows.find(team => team.teamId === teamA)?.teamName, "Manager A");
+    assert.ok(overview.matchups.flatMap(matchup => matchup.participants).filter(team => team.teamId === teamA).every(team => team.teamName === "Manager A"));
     assert.equal(overview.observedWeek, 3, "failed coverage must not advance observedWeek");
     assert.equal(overview.standings.rankSource, "UNAVAILABLE");
     assert.equal(overview.standings.rows[1]?.managerName, null);

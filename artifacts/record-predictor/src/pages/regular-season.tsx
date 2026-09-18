@@ -9,10 +9,11 @@ import { TEAMS } from '@/data/season2026';
 import { TeamInfo, ScheduledGame } from '@/data/season2026';
 import { motion, AnimatePresence, useDragControls } from 'framer-motion';
 import type { ConferenceSeeding, TeamRecord, DivisionStanding } from '@/lib/season';
+import type { FinalResult } from '@/lib/results';
 
 export function RegularSeason() {
   const [week, setWeek] = useState(1);
-  const { picks, setPick } = usePicks();
+  const { picks, setPick, finalResults, resultsLoading, resultsError } = usePicks();
 
   const games = useMemo(() => gamesForWeek(week), [week]);
 
@@ -66,12 +67,15 @@ export function RegularSeason() {
           </Button>
         </div>
         
+        <div className="px-4 py-2 text-xs text-muted-foreground" role="status" data-testid="results-status">
+          {resultsError ?? (resultsLoading ? 'Checking ESPN for completed games…' : `${Object.keys(finalResults).length} final results applied from ESPN. Other games remain projections.`)}
+        </div>
         <ScrollArea className="flex-1 min-h-0">
           {/* Extra bottom padding on mobile so the standings pull-up bar never covers the last game */}
           <div className="p-4 md:p-6 lg:p-8 pb-20 lg:pb-8">
             <div className="grid grid-cols-1 gap-4 max-w-xl mx-auto">
               {games.map(g => (
-                <GameCard key={g.id} game={g} pick={picks[g.id]} onPick={(w) => setPick(g.id, w)} offBye={offByeTeams} />
+                <GameCard key={g.id} game={g} pick={picks[g.id]} result={finalResults[g.id]} onPick={(w) => setPick(g.id, w)} offBye={offByeTeams} />
               ))}
               {byesThisWeek.length > 0 && (
                 <div className="mt-2 rounded-xl border border-border bg-secondary/20 px-4 py-3">
@@ -187,7 +191,7 @@ function MobileStandingsSheet({ picks }: { picks: Record<string, string> }) {
   );
 }
 
-function GameCard({ game, pick, onPick, offBye }: { game: ScheduledGame, pick?: string, onPick: (winner: string) => void, offBye: Set<string> }) {
+function GameCard({ game, pick, result, onPick, offBye }: { game: ScheduledGame, pick?: string, result?: FinalResult, onPick: (winner: string) => void, offBye: Set<string> }) {
   const home = getTeam(game.home);
   const away = getTeam(game.away);
   
@@ -199,18 +203,18 @@ function GameCard({ game, pick, onPick, offBye }: { game: ScheduledGame, pick?: 
     <div className="flex flex-col border border-border rounded-xl overflow-hidden bg-card transition-all hover:border-primary/50 shadow-sm">
       <div className="bg-secondary/30 px-3 py-1.5 flex justify-between items-center border-b border-border">
         <span className="text-[10px] font-mono text-muted-foreground uppercase tracking-widest">{day} {time}</span>
-        {pick && <span className="text-[10px] font-bold text-primary tracking-widest uppercase">Picked</span>}
+        {(pick || result) && <span className="text-[10px] font-bold text-primary tracking-widest uppercase">{result ? `Final${result.homeScore === result.awayScore ? ' · Tie' : ''} · ${away.abbr} ${result.awayScore} – ${home.abbr} ${result.homeScore}` : 'Picked'}</span>}
       </div>
       <div className="flex">
-        <TeamButton team={away} side="away" isWinner={pick === away.abbr} isLoser={pick === home.abbr} onClick={() => onPick(away.abbr)} offBye={offBye.has(away.abbr)} />
+        <TeamButton disabled={!!result} team={away} side="away" isWinner={pick === away.abbr} isLoser={pick === home.abbr} onClick={() => onPick(away.abbr)} offBye={offBye.has(away.abbr)} />
         <div className="flex items-center justify-center w-8 bg-secondary/20 text-[10px] font-black text-muted-foreground border-x border-border">@</div>
-        <TeamButton team={home} side="home" isWinner={pick === home.abbr} isLoser={pick === away.abbr} onClick={() => onPick(home.abbr)} offBye={offBye.has(home.abbr)} />
+        <TeamButton disabled={!!result} team={home} side="home" isWinner={pick === home.abbr} isLoser={pick === away.abbr} onClick={() => onPick(home.abbr)} offBye={offBye.has(home.abbr)} />
       </div>
     </div>
   );
 }
 
-function TeamButton({ team, side, isWinner, isLoser, onClick, offBye }: { team: TeamInfo, side: 'away' | 'home', isWinner: boolean, isLoser: boolean, onClick: () => void, offBye?: boolean }) {
+function TeamButton({ team, side, isWinner, isLoser, onClick, offBye, disabled }: { team: TeamInfo, side: 'away' | 'home', isWinner: boolean, isLoser: boolean, onClick: () => void, offBye?: boolean, disabled?: boolean }) {
   const logoBlock = (
     <div className="flex flex-col items-center gap-1 shrink-0">
       <div className="w-10 h-10 flex items-center justify-center bg-white rounded-md p-1 shadow-sm">
@@ -227,6 +231,7 @@ function TeamButton({ team, side, isWinner, isLoser, onClick, offBye }: { team: 
 
   return (
     <button 
+      disabled={disabled}
       onClick={onClick}
       className={cn(
         "flex-1 flex items-center gap-3 p-3 transition-all relative overflow-hidden group",
@@ -336,7 +341,7 @@ function TeamCard({ abbr, seed, records, isBye = false }: { abbr?: string, seed:
         </div>
         <div className="flex flex-col">
           <span className="font-bold text-sm leading-none">{t.name}</span>
-          <span className="text-[10px] text-muted-foreground font-mono mt-0.5">{r.wins}-{r.losses}</span>
+          <span className="text-[10px] text-muted-foreground font-mono mt-0.5">{r.wins}-{r.losses}{r.ties ? `-${r.ties}` : ''}</span>
         </div>
       </div>
     </div>
@@ -393,7 +398,7 @@ function StandingsView({ standings, records }: { standings: DivisionStanding[], 
                           <span className="text-sm font-semibold">{t.abbr}</span>
                         </div>
                         <span className="text-sm font-mono font-medium">
-                          {r.wins}-{r.losses}
+                          {r.wins}-{r.losses}{r.ties ? `-${r.ties}` : ''}
                         </span>
                       </motion.div>
                     );

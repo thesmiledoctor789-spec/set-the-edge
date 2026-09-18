@@ -250,6 +250,13 @@ function settingsResponse(
   };
 }
 
+export function leagueTeamDisplayName(name: unknown, manager: unknown, providerTeamId?: unknown): string {
+  const saved = typeof name === "string" ? name.trim() : "";
+  const owner = typeof manager === "string" ? manager.trim() : "";
+  if (saved && !/^Roster \d+$/i.test(saved)) return saved;
+  return owner || saved || (providerTeamId ? `Roster ${providerTeamId}` : "Unknown team");
+}
+
 export function teamResponse(
   row: QueryResultRow & Record<string, unknown>,
   selectedTeamId: string | null,
@@ -259,7 +266,7 @@ export function teamResponse(
     providerTeamId:
       typeof row.provider_team_id === "string" ? row.provider_team_id : null,
     teamKey: String(row.team_key),
-    name: String(row.name),
+    name: leagueTeamDisplayName(row.name, row.manager_name, row.provider_team_id),
     managerName:
       typeof row.manager_name === "string" ? row.manager_name : null,
     source: row.source === "sleeper" ? "sleeper" : "local",

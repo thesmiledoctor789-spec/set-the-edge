@@ -28,3 +28,14 @@ outer row alone does not constrain an unwrappable inner navigation.
 
 **How to apply:** check both closed navigation and open submenu bounds at narrow
 widths; a closed-header screenshot cannot establish submenu usability.
+
+Test the real pointer sequence, not just an isolated synthetic click:
+mouseenter can open a hover-enabled disclosure before its trigger receives click.
+
+**Why:** a click-only component test passed while real browser clicks opened on
+mouseenter and immediately closed on click. Making every pointer click open is
+not sufficient either: it breaks the second-tap toggle on touch devices.
+
+**How to apply:** distinguish an automatic hover-open from a prior deliberate
+open; cover first pointer activation, repeated clicks/taps, keyboard toggles,
+and Escape against the same component-owned state.

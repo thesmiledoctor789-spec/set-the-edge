@@ -1004,6 +1004,10 @@ describe("Power Rankings refresh behavior", () => {
         ],
         exact: true,
       });
+      await waitFor(() => expect(mocks.queryClient.invalidateQueries).toHaveBeenCalledWith({
+        queryKey: ["clerk-user", "user-a", "/api/leagues/league-1/overview"],
+        exact: true,
+      }));
 
       mocks.getPowerRankings.mockReturnValue(powerQuery(updated));
       view.rerender(<LeaguePowerRankingsTab overview={makeOverview()} />);

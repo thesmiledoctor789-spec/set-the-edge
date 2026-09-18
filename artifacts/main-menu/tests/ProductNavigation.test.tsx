@@ -50,6 +50,38 @@ describe("ProductNavigation", () => {
     expect(group.getAttribute("data-state")).toBe("closed");
   });
 
+  it("keeps the menu open when clicking a trigger opened by pointer entry", () => {
+    render(<ProductNavigation />);
+
+    const trigger = screen.getByRole("button", { name: /draft tools/i });
+    const group = trigger.parentElement as HTMLElement;
+
+    // Browsers dispatch mouseenter before a pointer click. The click must not
+    // toggle the just-opened menu closed.
+    fireEvent.mouseEnter(group);
+    fireEvent.click(trigger, { detail: 1 });
+
+    expect(trigger.getAttribute("aria-expanded")).toBe("true");
+    expect(group.getAttribute("data-state")).toBe("open");
+
+    // A second pointer click is a normal toggle and closes the menu.
+    fireEvent.click(trigger, { detail: 1 });
+    expect(trigger.getAttribute("aria-expanded")).toBe("false");
+    expect(group.getAttribute("data-state")).toBe("closed");
+  });
+
+  it("keeps keyboard activation as a normal toggle", () => {
+    render(<ProductNavigation />);
+
+    const trigger = screen.getByRole("button", { name: /draft tools/i });
+
+    fireEvent.click(trigger, { detail: 0 });
+    expect(trigger.getAttribute("aria-expanded")).toBe("true");
+
+    fireEvent.click(trigger, { detail: 0 });
+    expect(trigger.getAttribute("aria-expanded")).toBe("false");
+  });
+
   it("stops propagation on keydown", () => {
     let parentKeyDown = false;
     render(

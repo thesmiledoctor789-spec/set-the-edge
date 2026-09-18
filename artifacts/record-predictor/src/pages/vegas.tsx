@@ -75,7 +75,7 @@ export function Vegas() {
                           <span className="font-sans font-bold text-base group-hover:text-primary transition-colors">{t.name}</span>
                         </td>
                         <td className="px-3 py-3 text-center text-base">
-                          {c.wins}-{c.losses}
+                          {c.wins}-{c.losses}{c.ties ? `-${c.ties}` : ''}
                         </td>
                         <td className="px-3 py-3 text-center text-muted-foreground text-base">
                           {c.winTotal}
