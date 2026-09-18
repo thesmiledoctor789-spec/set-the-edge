@@ -19,7 +19,7 @@ export interface BrandIdentityProps {
    */
   wordmark?: BrandWordmarkOption;
   hideOnMobile?: boolean;
-  /** Optional badge slot (for example, the shared BetaBadge). */
+  /** Optional badge slot for contextual product information. */
   badge?: ReactNode;
   className?: string;
 }

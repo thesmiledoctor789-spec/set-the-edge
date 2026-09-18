@@ -13,7 +13,6 @@ import { deserializeDraft } from "@/lib/draft/serialization";
 import { Button } from "@/components/ui/button";
 import type { SavedLeague } from "@/lib/league/leagueStore";
 import { BrandHeader, BrandIdentity } from "@workspace/brand";
-import { BetaBadge } from "@workspace/access";
 import { ArrowLeft, Clapperboard, LockKeyhole, Play } from "lucide-react";
 
 export function VideoLaunchpad({
@@ -66,7 +65,6 @@ export function VideoLaunchpad({
           <BrandIdentity
             variant="application"
             wordmark="responsive"
-            badge={<BetaBadge />}
           />
         </a>
         <nav className="brand-nav justify-end" aria-label="Video navigation">

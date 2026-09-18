@@ -33,7 +33,6 @@ const LEAGUES_KEY = "draftiqu.leagues.v2";
 
 vi.mock("@workspace/access", () => ({
   track: () => {},
-  BetaBadge: () => null,
   AnalyticsEvents: {
     guestDraftStarted: "guest_draft_started",
     guestDraftCompleted: "guest_draft_completed",

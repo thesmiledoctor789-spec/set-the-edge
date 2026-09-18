@@ -32,6 +32,7 @@ vi.mock("@workspace/access", () => ({
   ShareDraftIQu: () => <div data-testid="share-draftiqu" />,
   UpgradePrompt: () => <div data-testid="upgrade-prompt" />,
   PremiumBadge: () => <div data-testid="premium-badge" />,
+  useEntitlements: () => ({ entitlements: { isFounder: false, isPremium: false }, isLoading: false }),
 }));
 vi.mock("wouter", () => ({
   Link: ({ href, children, ...props }: React.AnchorHTMLAttributes<HTMLAnchorElement>) =>

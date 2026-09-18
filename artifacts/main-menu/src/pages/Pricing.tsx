@@ -77,7 +77,7 @@ export function Pricing() {
       {showFounderOffer && (
         <div className="mb-12 rounded-2xl border border-primary/30 bg-primary/5 p-6 sm:p-8 text-center max-w-3xl mx-auto">
           <Sparkles className="h-8 w-8 text-primary mx-auto mb-4" />
-          <h2 className="font-display text-2xl font-bold text-foreground">Early Access Founder Offer</h2>
+          <h2 className="font-display text-2xl font-bold text-foreground">Founder access</h2>
           <p className="mt-2 text-muted-foreground">
             Create a free account before August 17, 2026 and receive <strong className="text-foreground">Lifetime Premium</strong> status. You will never be billed for DraftIQu tools.
           </p>

@@ -9,6 +9,7 @@ import { useEffect, useRef } from "react";
 import { Layout } from "./components/Layout";
 import { Home } from "./pages/Home";
 import { Pricing } from "./pages/Pricing";
+import { Premium } from "./pages/Premium";
 import { FAQ } from "./pages/FAQ";
 import { AdminEmail } from "./pages/AdminEmail";
 import { AdminFeedback } from "./pages/AdminFeedback";
@@ -101,6 +102,7 @@ function App() {
             <Route path="/leagues/:id" component={AuthenticatedLeagueDetail} />
             <Route path="/" component={Home} />
             <Route path="/pricing" component={Pricing} />
+            <Route path="/premium" component={Premium} />
             <Route path="/faq" component={FAQ} />
             <Route path="/admin/email" component={AdminEmail} />
             <Route path="/admin/feedback" component={AdminFeedback} />

@@ -7,7 +7,6 @@ import type { Draft } from "@/lib/draft/models";
 import { subscribeToBoard } from "@/lib/draft/boardChannel";
 import { DraftBoardGrid } from "@/components/draft/DraftBoardGrid";
 import { BrandHeader, BrandIdentity } from "@workspace/brand";
-import { BetaBadge } from "@workspace/access";
 
 export default function BoardPopout() {
   const [draft, setDraft] = useState<Draft | null>(null);
@@ -24,7 +23,6 @@ export default function BoardPopout() {
           <BrandIdentity
             variant="compact"
             wordmark="responsive"
-            badge={<BetaBadge />}
           />
           <span className="shrink-0 rounded-full bg-primary/15 px-2.5 py-0.5 text-xs font-bold uppercase tracking-wider text-primary">
             Draft Board

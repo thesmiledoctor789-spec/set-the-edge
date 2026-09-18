@@ -25,7 +25,7 @@ import {
   type ProjectionStats,
 } from "@/lib/projections/types";
 import { Button } from "@/components/ui/button";
-import { BetaBadge, UpgradeModal, useEntitlements } from "@workspace/access";
+import { UpgradeModal, useEntitlements } from "@workspace/access";
 import { BrandHeader, BrandIdentity } from "@workspace/brand";
 
 const STAT_COLUMNS = Object.keys(EMPTY_PROJECTION_STATS) as (keyof ProjectionStats)[];
@@ -164,7 +164,6 @@ export default function AdminMarketData() {
           <BrandIdentity
             variant="application"
             wordmark="responsive"
-            badge={<BetaBadge />}
           />
         </a>
         <nav className="brand-nav justify-end" aria-label="Admin navigation">

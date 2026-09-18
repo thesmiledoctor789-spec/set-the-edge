@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { useAuth, useClerk, useUser } from "@clerk/react";
 import { Link } from "wouter";
-import { CreditCard, LogOut, User } from "lucide-react";
+import { CreditCard, LogOut, User, AlertCircle } from "lucide-react";
 import { FounderBadge, PREMIUM_FEATURES, PRICING, useEntitlements } from "@workspace/access";
 
 type BillingConfig = {
@@ -13,15 +13,15 @@ export function Account() {
   const { user } = useUser();
   const { signOut } = useClerk();
   const { isLoaded, isSignedIn } = useAuth();
-  const { entitlements, isLoading } = useEntitlements();
+  const { entitlements, isLoading, isError, refetch } = useEntitlements();
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [checkoutError, setCheckoutError] = useState<string | null>(null);
   const [portalBusy, setPortalBusy] = useState(false);
   const [isAdmin, setIsAdmin] = useState<boolean | null>(null);
 
   const checkout = useCallback(async (tier: "monthly" | "annual") => {
     setBusy(true);
-    setError(null);
+    setCheckoutError(null);
     try {
       const config = (await (await fetch("/api/billing/config")).json()) as BillingConfig;
       const response = await fetch("/api/billing/checkout", {
@@ -32,14 +32,14 @@ export function Account() {
       if (!response.ok) throw new Error("Couldn't start checkout. Please try again.");
       window.location.href = (await response.json()).url;
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Couldn't start checkout.");
+      setCheckoutError(err instanceof Error ? err.message : "Couldn't start checkout.");
       setBusy(false);
     }
   }, []);
 
   const openPortal = useCallback(async () => {
     setPortalBusy(true);
-    setError(null);
+    setCheckoutError(null);
     try {
       const response = await fetch("/api/billing/portal", {
         method: "POST",
@@ -49,7 +49,7 @@ export function Account() {
       if (!response.ok) throw new Error("Couldn't open billing portal. Please try again.");
       window.location.href = (await response.json()).url;
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Couldn't open billing portal.");
+      setCheckoutError(err instanceof Error ? err.message : "Couldn't open billing portal.");
       setPortalBusy(false);
     }
   }, []);
@@ -106,9 +106,50 @@ export function Account() {
       </section>
 
       <section className="rounded-2xl border border-border/60 bg-secondary/10 p-5" data-testid="section-billing">
-        <div className="flex items-center justify-between"><h2 className="flex items-center gap-2 font-display text-lg font-bold"><CreditCard className="h-5 w-5 text-primary" /> Plan &amp; Billing</h2><span data-testid="text-current-plan" className="text-sm text-primary">{isLoading ? "Loading…" : entitlements?.isFounder ? "Founder" : entitlements?.isPremium ? "Premium" : "Free"}</span></div>
-        {entitlements?.isFounder ? <div className="mt-4"><FounderBadge /><p className="mt-2 text-sm text-muted-foreground">Lifetime Premium — you'll never be billed.</p></div> : entitlements?.isPremium ? <div className="mt-4"><p className="text-sm text-muted-foreground">Your Premium subscription is active.</p><button disabled={portalBusy} onClick={openPortal} data-testid="button-manage-billing" className="mt-4 rounded-lg border border-border/60 px-4 py-2 text-sm">{portalBusy ? "Opening…" : "Manage Billing"}</button></div> : <div className="mt-4"><ul className="space-y-1 text-sm text-muted-foreground">{PREMIUM_FEATURES.slice(0, 4).map((feature) => <li key={feature}>✓ {feature}</li>)}</ul><div className="mt-5 flex gap-2"><button disabled={busy} onClick={() => checkout("monthly")} data-testid="button-upgrade-monthly" className="rounded-lg border border-border/60 px-4 py-2 text-sm">$12/mo</button><button disabled={busy} onClick={() => checkout("annual")} data-testid="button-upgrade-annual" className="rounded-lg bg-primary px-4 py-2 text-sm font-bold text-background">{PRICING.annual.label}/yr</button></div></div>}
-        {error && <p className="mt-3 text-sm text-destructive" data-testid="text-billing-error">{error}</p>}
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <h2 className="flex items-center gap-2 font-display text-lg font-bold">
+            <CreditCard className="h-5 w-5 text-primary" /> DraftIQu Premium
+          </h2>
+          <span data-testid="text-current-plan" className="text-sm font-semibold uppercase tracking-wider text-primary">
+            {isLoading ? "Loading…" : isError || !entitlements ? "Status Unavailable" : entitlements?.isFounder ? "Founder" : entitlements?.isPremium ? "Premium" : "Free"}
+          </span>
+        </div>
+
+        {isLoading ? (
+          <div className="mt-4 animate-pulse h-10 bg-muted/50 rounded w-full max-w-sm" />
+        ) : isError || !entitlements ? (
+          <div className="mt-4 rounded-lg border border-destructive/40 bg-destructive/10 p-4">
+            <p className="text-sm text-destructive font-medium flex items-center gap-2">
+              <AlertCircle className="h-4 w-4" /> Could not verify Premium status
+            </p>
+            <button onClick={() => refetch()} className="mt-3 text-sm font-medium text-destructive underline">Try again</button>
+          </div>
+        ) : entitlements?.isFounder ? (
+          <div className="mt-4">
+            <FounderBadge />
+            <p className="mt-2 text-sm text-muted-foreground">Lifetime Premium — you'll never be billed.</p>
+          </div>
+        ) : entitlements?.isPremium ? (
+          <div className="mt-4">
+            <p className="text-sm text-muted-foreground">Your account has Premium access.</p>
+            <div className="mt-5 flex flex-wrap gap-2">
+              <button disabled={portalBusy} onClick={openPortal} data-testid="button-manage-billing" className="rounded-lg border border-border/60 px-4 py-2 text-sm font-medium hover:bg-secondary/20 transition-colors">
+                {portalBusy ? "Opening…" : "Manage Billing"}
+              </button>
+            </div>
+          </div>
+        ) : (
+          <div className="mt-4">
+            <p className="text-sm text-muted-foreground">Unlock more from DraftIQu.</p>
+            <div className="mt-5 flex flex-wrap gap-2">
+              <Link href="/premium" data-testid="button-explore-premium" className="rounded-lg bg-primary px-4 py-2 text-sm font-bold text-background hover:bg-primary/90 transition-colors shadow-sm">
+                Explore Premium
+              </Link>
+            </div>
+          </div>
+        )}
+
+        {checkoutError && !isError && <p className="mt-3 text-sm text-destructive" data-testid="text-billing-error">{checkoutError}</p>}
       </section>
 
       {isAdmin === true && <nav className="rounded-2xl border border-border/60 p-5" data-testid="section-admin-navigation"><h2 className="font-display font-bold">Admin</h2><div className="mt-3 flex flex-wrap gap-3 text-sm"><Link href="/admin/email" data-testid="link-admin-email" className="text-primary hover:underline">Email</Link><Link href="/admin/analytics" data-testid="link-admin-analytics" className="text-primary hover:underline">Analytics</Link><Link href="/admin/feedback" data-testid="link-admin-feedback" className="text-primary hover:underline">Feedback</Link></div></nav>}

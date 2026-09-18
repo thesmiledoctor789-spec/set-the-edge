@@ -2,7 +2,7 @@ import { motion } from "framer-motion";
 import { Link } from "wouter";
 import { useAuth } from "@clerk/react";
 import { ArrowRight, Trophy, Target, ClipboardList, Zap, Shield, LineChart, Sparkles } from "lucide-react";
-import { UpgradePrompt, ShareDraftIQu, PremiumBadge } from "@workspace/access";
+import { UpgradePrompt, ShareDraftIQu, PremiumBadge, useEntitlements } from "@workspace/access";
 
 function Hero() {
   const { isLoaded, userId } = useAuth();
@@ -194,6 +194,10 @@ function AnalysisSection() {
 }
 
 function PremiumSection() {
+  const { entitlements, isLoading, isError, isSignedIn } = useEntitlements();
+  const entitled = entitlements?.isPremium || entitlements?.isFounder;
+  const unresolved = isLoading || isError || (isSignedIn && !entitlements);
+
   return (
     <motion.section
       initial={{ opacity: 0, y: 12 }}
@@ -204,12 +208,26 @@ function PremiumSection() {
       data-testid="section-premium"
     >
       <div className="max-w-3xl mx-auto">
-        <UpgradePrompt
+        {entitled ? (
+          <div className="rounded-xl border border-amber-400/30 bg-card p-5">
+            <PremiumBadge />
+            <h3 className="mt-3 text-base font-bold">Take DraftIQu Further</h3>
+            <p className="mt-1 text-sm text-muted-foreground">Your account includes Premium access.</p>
+            <Link href="/account" className="mt-4 inline-flex font-semibold text-primary">View your account</Link>
+          </div>
+        ) : unresolved ? (
+          <div className="rounded-xl border border-amber-400/30 bg-card p-5">
+            <PremiumBadge />
+            <h3 className="mt-3 text-base font-bold">Take DraftIQu Further</h3>
+            <p className="mt-1 text-sm text-muted-foreground">Explore DraftIQu's tier for advanced capabilities.</p>
+          </div>
+        ) : <UpgradePrompt
           variant="card"
-          title="Get More From DraftIQu"
-          description="Explore Premium for advanced DraftIQu capabilities. See the current options while keeping your free experience."
+          title="Take DraftIQu Further"
+          description="Unlock advanced DraftIQu capabilities. Get deeper insight into your leagues, drafts, and decisions."
+          href="/premium"
           ctaLabel="Explore Premium"
-        />
+        />}
       </div>
     </motion.section>
   );

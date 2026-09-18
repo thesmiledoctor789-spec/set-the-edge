@@ -5,7 +5,6 @@ import { User } from "lucide-react";
 import { BrandHeader, BrandIdentity, ProductNavigation } from "@workspace/brand";
 import {
   FounderCountdown,
-  BetaBadge,
   FeedbackButton,
   trackReferralLanding,
   initAnalytics,
@@ -62,7 +61,6 @@ export function Layout({ children }: { children: ReactNode }) {
         <Link href="/" className="brand-identity" title="DraftIQu home">
           <BrandIdentity
             variant={headerVariant}
-            badge={<BetaBadge />}
           />
         </Link>
 

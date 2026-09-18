@@ -39,3 +39,4 @@
 - [Home league context](home-league-context.md) — root is a shared landing page; preserve reusable dashboard logic, with no automatic or remembered league selection.
 - [Shared nav state ownership](shared-nav-state-ownership.md) — disclosure visibility comes from component state; CSS hover/focus reveals leave collapsed links exposed.
 - [Dormant product visibility](dormant-product-visibility.md) — Vegas Value is retired from all UI; its shared data infrastructure and Record Predictor's Vegas Verdicts remain.
+- [Premium discovery boundary](premium-discovery-boundary.md) — discovery does not authorize new paid gates, billing activation, or specific future-feature promises.

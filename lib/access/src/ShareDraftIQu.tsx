@@ -1,14 +1,11 @@
 import { useState } from "react";
 import { track } from "./analytics";
-import { FOUNDER_DEADLINE, founderWindowOpen } from "./constants";
 
 const SHARE_URL = "https://bestballdraftassistant.com/?ref=share";
 
-const INVITE_TEXT = `I've been using DraftIQu for fantasy football drafts — draft assistants, a season predictor, and a trade calculator in one place. Create an account before August 17 at 12 PM ET and you get lifetime Premium free as a Founder: ${SHARE_URL}`;
+const INVITE_TEXT = `I've been using DraftIQu for fantasy football — league insights, draft assistants, and season analysis in one place: ${SHARE_URL}`;
 
 /**
- * "Share DraftIQu" section. Anyone who creates an account before the Founder
- * deadline becomes a Founder — this makes that easy to pass along.
  * Share/copy actions are tracked for future referral analytics (no rewards yet).
  */
 export function ShareDraftIQu() {
@@ -38,12 +35,7 @@ export function ShareDraftIQu() {
     <section className="rounded-2xl border border-border/60 bg-secondary/20 p-6">
       <h2 className="font-display text-lg font-extrabold text-foreground">Share DraftIQu</h2>
       <p className="mt-1.5 text-sm text-muted-foreground">
-        {founderWindowOpen()
-          ? `Anyone who creates an account before ${FOUNDER_DEADLINE.toLocaleDateString("en-US", {
-              month: "long",
-              day: "numeric",
-            })} at 12:00 PM ET also becomes a Founder with lifetime Premium. Send it to your league before registration closes.`
-          : "Know someone who drafts? Send them a link."}
+        Know someone who plays fantasy football? Send them a link.
       </p>
       <div className="mt-4 flex flex-wrap gap-2">
         <button

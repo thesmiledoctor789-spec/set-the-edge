@@ -28,7 +28,7 @@ test("homepage presents sections and cards in the requested order", () => {
     "Best Ball Assistant",
     "Analysis",
     "Season Record Predictor",
-    "Get More From DraftIQu"
+    "Take DraftIQu Further"
   ];
   let previous = -1;
   for (const label of labels) {

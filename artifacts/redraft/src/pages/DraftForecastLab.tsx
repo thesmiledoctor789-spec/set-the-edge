@@ -4,7 +4,6 @@
 import { useMemo, useState } from "react";
 import { CloudSun, Download, Loader2 } from "lucide-react";
 import { BrandHeader, BrandIdentity } from "@workspace/brand";
-import { BetaBadge } from "@workspace/access";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -140,7 +139,7 @@ export default function DraftForecastLab() {
     <div className="min-h-screen bg-background">
       <BrandHeader variant="tool" innerClassName="mx-auto max-w-7xl">
         <div className="flex min-w-0 flex-wrap items-center gap-3">
-          <BrandIdentity variant="tool" wordmark="responsive" badge={<BetaBadge />} />
+          <BrandIdentity variant="tool" wordmark="responsive" />
           <div className="flex min-w-0 flex-wrap items-center gap-2 text-muted-foreground">
             <CloudSun className="h-4 w-4" />
             <span className="truncate text-sm font-semibold">Draft Forecast Lab</span>

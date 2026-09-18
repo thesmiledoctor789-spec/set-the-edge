@@ -272,7 +272,6 @@
     color: hsl(var(--primary));
   }
 
-  .brand-beta-badge,
   .brand-founder-badge {
     display: inline-flex;
     align-items: center;
@@ -286,11 +285,6 @@
     line-height: 1;
     text-transform: uppercase;
     white-space: nowrap;
-  }
-
-  .brand-beta-badge {
-    background: hsl(var(--primary) / 0.1);
-    padding: 0.1875rem 0.375rem;
   }
 
   .brand-founder-badge {

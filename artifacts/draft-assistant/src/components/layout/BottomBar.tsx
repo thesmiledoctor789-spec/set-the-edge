@@ -28,15 +28,7 @@ export function BottomBar() {
   return (
     <>
       {/* Bottom bar — full-width with background so it never bleeds over content on mobile */}
-      <div className="fixed bottom-0 left-0 right-0 z-50 flex items-center justify-between px-4 py-2 bg-background border-t border-border/40">
-        {/* Left: BETA */}
-        <div className="flex items-center gap-2">
-          <span className="inline-flex items-center rounded-md border border-primary/40 bg-primary/10 px-2 py-0.5 text-[11px] font-bold uppercase tracking-widest text-primary">
-            Beta
-          </span>
-        </div>
-
-      </div>
+      <div className="fixed bottom-0 left-0 right-0 z-50 h-9 bg-background border-t border-border/40" />
 
       {/* Shared feedback entry point — floats above the bottom bar */}
       <FeedbackButton buttonClassName="bottom-12 right-3" />

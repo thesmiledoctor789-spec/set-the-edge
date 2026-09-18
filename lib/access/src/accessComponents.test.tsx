@@ -16,6 +16,8 @@ import { FeatureLockedState } from "./FeatureLockedState";
 import { PremiumBadge } from "./PremiumBadge";
 import { PremiumGate } from "./PremiumGate";
 import { UpgradePrompt } from "./UpgradePrompt";
+import { BetaBadge } from "./badges";
+import { APP_VERSION } from "./constants";
 
 type TestElement = ReactElement<Record<string, any>>;
 
@@ -31,6 +33,11 @@ describe("shared premium access components", () => {
   it("renders the Premium badge label", () => {
     const badge = PremiumBadge({}) as TestElement;
     expect(badge.props.children).toBe("Premium");
+  });
+
+  it("keeps the retired status badge non-presentational", () => {
+    expect(BetaBadge({})).toBeNull();
+    expect(APP_VERSION.toLowerCase()).not.toContain("beta");
   });
 
   it("uses the real pricing route for the upgrade CTA", () => {

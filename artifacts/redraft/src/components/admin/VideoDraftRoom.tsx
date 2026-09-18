@@ -34,7 +34,6 @@ import type { PlayerValue } from "@/lib/values/playerValueService";
 import { computePlayerValues } from "@/lib/values/playerValueService";
 import { ArrowLeft } from "lucide-react";
 import { BrandHeader, BrandIdentity } from "@workspace/brand";
-import { BetaBadge } from "@workspace/access";
 import {
   FLOCK_FIXED_DECISION_CONFIG,
   FLOCK_FIXED_RECOMMENDATION_POLICY,
@@ -121,7 +120,6 @@ export function VideoDraftRoom({
           <BrandIdentity
             variant="compact"
             wordmark="responsive"
-            badge={<BetaBadge />}
           />
           <Button variant="ghost" size="sm" onClick={onExit} data-testid="video-exit-fixed">
             <ArrowLeft className="mr-2 h-4 w-4" /> Video

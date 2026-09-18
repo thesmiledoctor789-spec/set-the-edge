@@ -6,7 +6,7 @@ export function founderWindowOpen(now: Date = new Date()): boolean {
 }
 
 /** App version reported with feedback submissions. */
-export const APP_VERSION = "1.0.0-beta";
+export const APP_VERSION = "1.0.0";
 
 /** Marketing/auth URLs shared across all DraftIQu apps (absolute paths). */
 export const URLS = {

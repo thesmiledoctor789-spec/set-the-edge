@@ -2,6 +2,7 @@ import React, { useState, useEffect } from "react";
 import { ChevronDown, ArrowRightLeft } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { LeaguePlayerValue, StatsGuyCredit } from "./LeaguePlayerValue";
+import { UpgradePrompt, useEntitlements } from "@workspace/access";
 import type { 
   LeagueOverview, 
   LeagueTradeHistory, 
@@ -9,6 +10,22 @@ import type {
   LeagueTradeAsset,
   LeagueOverviewRosterPlayer
 } from "@workspace/api-client-react";
+
+function PremiumAside() {
+  const { isPremium, isFounder, isLoading, isSignedIn, entitlements } = useEntitlements();
+  if (isLoading || (isSignedIn && !entitlements) || isPremium || isFounder) return null;
+  return (
+    <div className="mt-12" data-testid="trades-premium-entry">
+      <UpgradePrompt
+        variant="card"
+        title="Explore Premium for deeper trade insights"
+        description="Advanced trade analytics are a future direction, not an available feature. Explore Premium while continuing to use your free trade history."
+        href="/premium"
+        ctaLabel="Explore Premium"
+      />
+    </div>
+  );
+}
 
 export function LeagueTradesTab({ overview }: { overview: LeagueOverview }) {
   const tradeHistory: LeagueTradeHistory = overview.tradeHistory;
@@ -114,6 +131,8 @@ export function LeagueTradesTab({ overview }: { overview: LeagueOverview }) {
           ))}
         </div>
       )}
+
+      <PremiumAside />
     </div>
   );
 }

@@ -15,11 +15,17 @@ const mocks = vi.hoisted(() => ({
 
 vi.mock("@clerk/react", () => ({
   useAuth: () => mocks.auth,
+  useUser: () => ({ user: { id: "user_123" } }),
 }));
 
 vi.mock("@workspace/api-client-react", () => ({
   getListLeaguesQueryKey: () => ["/api/leagues"],
   useListLeagues: (...args: unknown[]) => mocks.listLeagues(...args),
+}));
+
+vi.mock("@workspace/access", () => ({
+  useEntitlements: () => ({ entitlements: { isFounder: false, isPremium: false }, isLoading: false }),
+  UpgradePrompt: () => <div data-testid="upgrade-prompt" />
 }));
 
 import { LeagueSelector } from "@/components/leagues/LeagueSelector";

@@ -9,7 +9,7 @@ export function FAQ() {
           Frequently Asked Questions
         </h1>
         <p className="mt-4 text-lg text-muted-foreground">
-          Everything you need to know about DraftIQu, the beta, and the founder program.
+          Everything you need to know about DraftIQu and the founder program.
         </p>
       </div>
 

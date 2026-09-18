@@ -85,7 +85,7 @@ export function DraftBoard({
   const [compareId, setCompareId] = useState<string | null>(null);
   const [queueIds, setQueueIds] = useState<string[]>([]);
   const [draftTab, setDraftTab] = useState<"board" | "history">("board");
-  // Beta feedback: the board starts hidden so the player list and
+  // The board starts hidden so the player list and
   // recommendations get the full viewport; reopening is lossless because the
   // grid is a pure render of `draft` and the room UI state lives up here.
   const [boardOpen, setBoardOpen] = useState(false);

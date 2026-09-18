@@ -23,7 +23,6 @@ import {
 } from "@/components/ui/alert-dialog";
 import { ArrowLeft, Columns3 } from "lucide-react";
 import { BrandHeader, BrandIdentity } from "@workspace/brand";
-import { BetaBadge } from "@workspace/access";
 
 export function VideoCompletionBoard({
   draft,
@@ -68,7 +67,6 @@ export function VideoCompletionBoard({
         <BrandIdentity
           variant="application"
           wordmark="responsive"
-          badge={<BetaBadge />}
         />
         <p className="text-xs font-bold uppercase tracking-[0.22em] text-primary">
           Flock League — Fixed

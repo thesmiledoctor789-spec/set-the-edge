@@ -9,13 +9,10 @@ import {
 import { ScrollText } from "lucide-react";
 import { PATCH_NOTES, PATCH_NOTES_DESCRIPTION } from "@/data/patch-notes";
 
-/** Beta tag + Patch Notes button, styled to match the Draft Assistant. */
+/** Patch Notes button, styled to match the Draft Assistant. */
 export function PatchNotesButton() {
   return (
     <div className="flex items-center gap-2">
-      <span className="inline-flex items-center rounded-md border border-primary/40 bg-primary/10 px-2 py-0.5 text-[11px] font-bold uppercase tracking-widest text-primary">
-        Beta
-      </span>
       <Dialog>
         <DialogTrigger asChild>
           <button

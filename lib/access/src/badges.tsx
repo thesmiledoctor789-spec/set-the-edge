@@ -1,12 +1,10 @@
-/** Subtle BETA badge for navigation, footers, and tool headers. */
-export function BetaBadge({ className = "" }: { className?: string }) {
-  return (
-    <span
-      className={["brand-beta-badge", className].filter(Boolean).join(" ")}
-    >
-      Beta
-    </span>
-  );
+/**
+ * Retained as a compatibility export for applications that have not yet
+ * removed the old badge slot. DraftIQu no longer presents a product-status
+ * badge.
+ */
+export function BetaBadge(_props: { className?: string }) {
+  return null;
 }
 
 /** Founder badge with hover text "Founding Member • Lifetime Premium". */

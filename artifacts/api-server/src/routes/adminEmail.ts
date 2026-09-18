@@ -15,8 +15,8 @@ type Audience = (typeof AUDIENCES)[number];
 
 /**
  * Audience → SQL filter over users. All audiences require a stored email.
- * "beta" = accounts created during the beta window (before the founder
- * deadline) — the same population the Founder offer targets.
+ * "beta" is the backwards-compatible internal ID for accounts created before
+ * the Founder deadline; user-facing clients label this the Launch cohort.
  */
 const FOUNDER_DEADLINE_ISO = "2026-08-17T16:00:00Z";
 

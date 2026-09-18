@@ -4,7 +4,7 @@ import {
   BrandIdentity,
   ProductNavigation,
 } from "@workspace/brand";
-import { BetaBadge, FeedbackButton } from "@workspace/access";
+import { FeedbackButton } from "@workspace/access";
 import { Button } from "@/components/ui/button";
 import {
   AlertDialog,
@@ -43,11 +43,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
         }
       >
         <a href="/" className="brand-identity shrink-0 hover:opacity-80 transition-opacity" title="Back to all tools">
-          <BrandIdentity
-            variant="tool"
-            wordmark="responsive"
-            badge={<BetaBadge />}
-          />
+          <BrandIdentity variant="tool" wordmark="responsive" />
         </a>
 
         <nav className="brand-nav flex-1">

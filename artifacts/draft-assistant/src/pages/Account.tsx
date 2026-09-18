@@ -589,9 +589,23 @@ function FreePlanCard() {
       </div>
 
       <div className="rounded-xl border border-primary/20 bg-primary/5 p-4 space-y-3">
-        <div className="flex items-center gap-2">
-          <Sparkles className="w-4 h-4 text-primary" />
-          <p className="text-sm font-semibold text-foreground">Upgrade to Premium</p>
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <div className="flex items-center gap-2">
+              <Sparkles className="w-4 h-4 text-primary" />
+              <p className="text-sm font-semibold text-foreground">DraftIQu Premium</p>
+            </div>
+            <p className="mt-1 text-xs text-muted-foreground/80">
+              Unlock more advanced draft intelligence and analysis.
+            </p>
+          </div>
+          <a
+            href="/premium"
+            className="shrink-0 rounded-lg border border-primary/30 px-3 py-1.5 text-xs font-semibold text-primary transition-colors hover:bg-primary/10"
+            data-testid="link-explore-premium"
+          >
+            Explore Premium
+          </a>
         </div>
         <ul className="space-y-1.5">
           {PREMIUM_FEATURES.map((feature) => (

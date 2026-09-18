@@ -26,4 +26,15 @@ describe("Premium promotional presentation", () => {
     expect(contents({})[0].props.children).toBe("Upgrade to Premium");
     expect(contents({ feature: "PDF Export" })[0].props.children).toBe("PDF Export requires Premium");
   });
+
+  it("supports non-purchasing Premium discovery without changing lock defaults", () => {
+    const [, , link] = contents({
+      href: "/premium",
+      ctaLabel: "Explore Premium",
+      title: "Take DraftIQu Further",
+    });
+    expect(link.props.href).toBe("/premium");
+    expect(link.props.children).toBe("Explore Premium");
+    expect(contents({ feature: "PDF Export" })[2].props.href).toBe("/pricing");
+  });
 });

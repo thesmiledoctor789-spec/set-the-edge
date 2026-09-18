@@ -1,6 +1,6 @@
 import { useEffect } from "react";
 import { track, AnalyticsEvents } from "./analytics";
-import { FOUNDER_DEADLINE, founderWindowOpen, URLS } from "./constants";
+import { URLS } from "./constants";
 
 /**
  * Soft, value-oriented sign-up prompt. Unlike {@link RequireAuth}, this never
@@ -37,11 +37,6 @@ export function SignupPromptModal({
 
   const returnTo = typeof window !== "undefined" ? window.location.href : URLS.home;
   const signUpHref = `${URLS.signUp}?redirect_url=${encodeURIComponent(returnTo)}`;
-  const showFounder = founderWindowOpen();
-  const deadlineLabel = FOUNDER_DEADLINE.toLocaleDateString("en-US", {
-    month: "long",
-    day: "numeric",
-  });
 
   return (
     <div
@@ -59,12 +54,6 @@ export function SignupPromptModal({
           Create a free account to save your league, rankings, and draft profile so you can
           come back later.
         </p>
-        {showFounder && (
-          <p className="mt-3 rounded-lg bg-primary/10 px-3 py-2 text-sm font-medium text-primary">
-            Create your account before {deadlineLabel} at 12:00 PM ET and receive Founder
-            status with lifetime Premium access.
-          </p>
-        )}
         <div className="mt-6 flex flex-col gap-2">
           <a
             href={signUpHref}

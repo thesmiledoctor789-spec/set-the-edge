@@ -8,7 +8,7 @@ const AUDIENCES: { value: Audience; label: string }[] = [
   { value: "founders", label: "Founders" },
   { value: "premium", label: "Premium" },
   { value: "free", label: "Free" },
-  { value: "beta", label: "Beta users" },
+  { value: "beta", label: "Launch cohort" },
 ];
 
 interface AdminUser {

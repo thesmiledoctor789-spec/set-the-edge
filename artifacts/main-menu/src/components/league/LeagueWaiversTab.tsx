@@ -2,12 +2,29 @@ import React, { useState, useEffect } from "react";
 import { ChevronDown, FileText } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { LeaguePlayerValue, StatsGuyCredit } from "./LeaguePlayerValue";
+import { UpgradePrompt, useEntitlements } from "@workspace/access";
 import type { 
   LeagueOverview,
   LeagueTradeAsset,
   LeagueOverviewRosterPlayer,
   LeagueWaiverTransaction
 } from "@workspace/api-client-react";
+
+function PremiumAside() {
+  const { isPremium, isFounder, isLoading, isSignedIn, entitlements } = useEntitlements();
+  if (isLoading || (isSignedIn && !entitlements) || isPremium || isFounder) return null;
+  return (
+    <div className="mt-12" data-testid="waivers-premium-entry">
+      <UpgradePrompt
+        variant="card"
+        title="Explore Premium for deeper waiver insights"
+        description="Advanced waiver analytics are a future direction, not an available feature. Your current waiver and free-agent history remains free."
+        href="/premium"
+        ctaLabel="Explore Premium"
+      />
+    </div>
+  );
+}
 
 export function LeagueWaiversTab({ overview }: { overview: LeagueOverview }) {
   const waiverHistory = overview.waiverHistory;
@@ -113,6 +130,8 @@ export function LeagueWaiversTab({ overview }: { overview: LeagueOverview }) {
           ))}
         </div>
       )}
+
+      <PremiumAside />
     </div>
   );
 }

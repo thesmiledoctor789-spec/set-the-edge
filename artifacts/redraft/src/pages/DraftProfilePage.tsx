@@ -24,7 +24,6 @@ import {
   TrendingDown,
 } from "lucide-react";
 import { BrandHeader, BrandIdentity } from "@workspace/brand";
-import { BetaBadge } from "@workspace/access";
 import { defaultLeague } from "@/lib/league";
 import {
   buildPlayerPool,
@@ -206,7 +205,6 @@ export default function DraftProfilePage() {
           <BrandIdentity
             variant="application"
             wordmark="responsive"
-            badge={<BetaBadge />}
           />
         </a>
         <nav className="brand-nav justify-end" aria-label="Profile navigation">

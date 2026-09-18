@@ -7,15 +7,17 @@ export interface UpgradePromptProps {
   title?: string;
   description?: string;
   ctaLabel?: string;
+  href?: string;
 }
 
-/** A truthful upgrade CTA that links to the existing pricing page. */
+/** Shared upgrade CTA; discovery surfaces can link to Premium information. */
 export function UpgradePrompt({
   feature,
   className = "",
   title,
   description = "View the Premium options available for DraftIQu.",
   ctaLabel = "View pricing",
+  href = "/pricing",
 }: UpgradePromptProps) {
   return (
     <div
@@ -33,7 +35,7 @@ export function UpgradePrompt({
         {description}
       </p>
       <a
-        href="/pricing"
+        href={href}
         onClick={() => track("upgrade_clicked", { source: feature ?? "upgrade_prompt" })}
         className="mt-4 inline-flex rounded-lg bg-amber-400 px-4 py-2 text-sm font-bold text-black transition-colors hover:bg-amber-300"
       >

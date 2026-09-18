@@ -6,9 +6,17 @@ import { cn } from '@/lib/utils';
 import { UpgradePrompt, useEntitlements } from '@workspace/access';
 
 function PremiumAnalysisPrompt() {
-  const { isPremium, isFounder, isLoading } = useEntitlements();
+  const { entitlements, isSignedIn, isPremium, isFounder, isLoading } =
+    useEntitlements();
 
-  if (isLoading || isPremium || isFounder) return null;
+  if (
+    isLoading ||
+    (isSignedIn && !entitlements) ||
+    isPremium ||
+    isFounder
+  ) {
+    return null;
+  }
 
   return (
     <section
@@ -16,7 +24,13 @@ function PremiumAnalysisPrompt() {
       aria-label="DraftIQu Premium"
       data-testid="record-predictor-premium-entry"
     >
-      <UpgradePrompt className="border-amber-400/20 bg-card/80 shadow-sm [&_h3]:text-sm [&_p]:text-xs [&_a]:mt-3 [&_a]:py-1.5" />
+      <UpgradePrompt
+        title="Explore deeper season analysis"
+        description="Discover DraftIQu Premium and its focus on advanced analysis. Keep using the Season Record Predictor as you do today."
+        href="/premium"
+        ctaLabel="Explore Premium"
+        className="border-amber-400/20 bg-card/80 shadow-sm [&_h3]:text-sm [&_p]:text-xs [&_a]:mt-3 [&_a]:py-1.5"
+      />
     </section>
   );
 }

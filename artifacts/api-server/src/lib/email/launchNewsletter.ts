@@ -1,9 +1,9 @@
 /**
- * First launch announcement for the Public Beta. Served to the admin email
- * page as an editable prefill.
+ * DraftIQu product announcement served to the admin email page as an editable
+ * prefill.
  */
 
-export const LAUNCH_SUBJECT = "🚀 DraftIQu Public Beta is Live — Become a Founder";
+export const LAUNCH_SUBJECT = "DraftIQu Is Ready for Your Fantasy Football Season";
 
 export const LAUNCH_HTML = `<!DOCTYPE html>
 <html>
@@ -13,38 +13,22 @@ export const LAUNCH_HTML = `<!DOCTYPE html>
       <table role="presentation" width="600" cellpadding="0" cellspacing="0" style="background-color:#ffffff;border-radius:8px;overflow:hidden;">
         <tr>
           <td style="background-color:#0f172a;padding:28px 32px;">
-            <h1 style="margin:0;color:#ffffff;font-size:22px;">DraftIQu Public Beta is Live</h1>
+            <h1 style="margin:0;color:#ffffff;font-size:22px;">DraftIQu Is Ready for the Season</h1>
           </td>
         </tr>
         <tr>
           <td style="padding:32px;">
             <p style="font-size:15px;line-height:1.6;margin:0 0 16px;">
-              DraftIQu is officially open to everyone. Four tools are ready for your 2026 season:
+              DraftIQu brings your league insights, draft tools, and season analysis together in one place:
             </p>
             <ul style="font-size:15px;line-height:1.8;margin:0 0 20px;padding-left:20px;">
-              <li><strong>Redraft Assistant</strong> — live draft-room guidance built around your league settings.</li>
-              <li><strong>Best Ball Assistant</strong> — pick-by-pick recommendations tuned for best ball formats.</li>
-              <li><strong>Season Predictor</strong> — projected records and playoff odds for every NFL team.</li>
-              <li><strong>Trade Calculator</strong> — market-based values to judge any trade in seconds.</li>
+              <li><strong>League IQ</strong> — power rankings, matchups, rosters, trades, and waivers for your league.</li>
+              <li><strong>Redraft Draft Assistant</strong> — draft-room guidance built around your league settings.</li>
+              <li><strong>Best Ball Draft Assistant</strong> — pick-by-pick recommendations tuned for best ball formats.</li>
+              <li><strong>Season Record Predictor</strong> — projected records and playoff odds for every NFL team.</li>
             </ul>
-            <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background-color:#f0f9ff;border:1px solid #bae6fd;border-radius:8px;margin:0 0 20px;">
-              <tr>
-                <td style="padding:20px 24px;">
-                  <h2 style="margin:0 0 8px;font-size:17px;color:#0c4a6e;">The Founder Program</h2>
-                  <p style="font-size:14px;line-height:1.6;margin:0 0 12px;">
-                    Create an account before <strong>August 17, 2026 at 12:00 PM Eastern</strong> and you become a Founder:
-                  </p>
-                  <ul style="font-size:14px;line-height:1.7;margin:0;padding-left:20px;">
-                    <li>Lifetime Premium — every premium feature, forever</li>
-                    <li>Never pay a cent</li>
-                    <li>A Founder badge on your account</li>
-                    <li>Early access to future tools</li>
-                  </ul>
-                </td>
-              </tr>
-            </table>
             <p style="font-size:15px;line-height:1.6;margin:0 0 16px;">
-              While you're in: try every tool, report the bugs you hit, and tell us what to build next — the Feedback button is on every page. And if you know someone who drafts, send them a link before Founder registration closes. Anyone who signs up before the deadline gets Founder status too.
+              Explore the tools, follow your leagues, and send us feedback whenever you have an idea or run into an issue.
             </p>
             <table role="presentation" cellpadding="0" cellspacing="0" style="margin:0 0 24px;">
               <tr>
@@ -54,7 +38,7 @@ export const LAUNCH_HTML = `<!DOCTYPE html>
               </tr>
             </table>
             <p style="font-size:15px;line-height:1.6;margin:0;">
-              Thank you for being here at the start. Every draft you run and every note you send shapes what DraftIQu becomes.
+              Thanks for choosing DraftIQu for your fantasy football season.
             </p>
           </td>
         </tr>

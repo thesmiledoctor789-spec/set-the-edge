@@ -30,16 +30,18 @@ import { MarketValueCoverageInfo } from "./power-rankings/MarketValueCoverageInf
  * upgrade to what they already have.
  */
 function PremiumAside() {
-  const { isPremium, isFounder, isLoading } = useEntitlements();
+  const { isPremium, isFounder, isLoading, isSignedIn, entitlements } = useEntitlements();
 
-  if (isLoading || isPremium || isFounder) return null;
+  if (isLoading || (isSignedIn && !entitlements) || isPremium || isFounder) return null;
 
   return (
     <div className="mt-12" data-testid="power-rankings-premium-entry">
       <UpgradePrompt
         variant="card"
-        title="Explore DraftIQu Premium"
-        description="Learn about Premium and the current options. League IQ's core analytics remain free."
+        title="Go deeper with League IQ"
+        description="Explore Premium and the direction for advanced league insights. Additional capabilities are not finalized; your current power rankings remain free."
+        href="/premium"
+        ctaLabel="Explore Premium"
       />
     </div>
   );

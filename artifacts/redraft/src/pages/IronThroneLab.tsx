@@ -22,7 +22,6 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
 import { BrandHeader, BrandIdentity } from "@workspace/brand";
-import { BetaBadge } from "@workspace/access";
 
 import {
   DEFAULT_IRON_THRONE_CSV,
@@ -230,7 +229,6 @@ export default function IronThroneLab() {
               <BrandIdentity
                 variant="tool"
                 wordmark="responsive"
-                badge={<BetaBadge />}
               />
             </Link>
             <div className="hidden h-6 w-px bg-border/70 sm:block" />

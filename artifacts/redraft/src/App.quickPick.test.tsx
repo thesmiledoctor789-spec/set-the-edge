@@ -27,7 +27,6 @@ import {
 // Quick Pick UI so the assertion covers genuine state mutation.
 vi.mock("@workspace/access", () => ({
   track: () => {},
-  BetaBadge: () => null,
   AnalyticsEvents: {
     guestDraftStarted: "guest_draft_started",
     guestDraftCompleted: "guest_draft_completed",

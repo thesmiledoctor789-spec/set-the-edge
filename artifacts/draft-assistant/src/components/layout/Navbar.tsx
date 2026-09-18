@@ -8,7 +8,6 @@ import {
   BrandIdentity,
   ProductNavigation,
 } from "@workspace/brand";
-import { BetaBadge } from "@workspace/access";
 
 export function Navbar() {
   const [location, setLocation] = useLocation();
@@ -47,11 +46,7 @@ export function Navbar() {
       }
     >
       <a href="/" className="brand-identity" title="DraftIQu home">
-        <BrandIdentity
-          variant={headerVariant}
-          wordmark="responsive"
-          badge={<BetaBadge />}
-        />
+        <BrandIdentity variant={headerVariant} wordmark="responsive" />
       </a>
 
       <nav className="brand-nav gap-1 sm:gap-2" aria-label="Best Ball navigation">
