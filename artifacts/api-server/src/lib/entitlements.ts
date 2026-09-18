@@ -6,6 +6,7 @@ import {
 } from "@workspace/access/features";
 import { logger } from "./logger";
 import { subscriptionInterval, type SubscriptionInterval } from "./billing";
+import { sanitizeTelemetryText, sanitizeTelemetryValue } from "@workspace/access/analytics-privacy";
 
 /**
  * Founder program deadline: Aug 17, 2026 @ 12:00 PM ET (EDT = UTC-4).
@@ -437,13 +438,23 @@ export async function recordAnalyticsEvent(
   clerkUserId: string | null,
   props: Record<string, unknown>,
   ctx: AnalyticsContext = {},
+  dependencies = { database: pool as Pick<Pool, "query">, logger },
 ): Promise<void> {
   try {
-    logger.info(
-      { analytics: { event, userId: clerkUserId, props, ctx } },
+    // Internal events can bypass ingestion normalization. Sanitize copies at the
+    // sink as well, without imposing ingestion caps on billing/server events.
+    const safeProps = sanitizeTelemetryValue(props ?? {});
+    const safeCtx = sanitizeTelemetryValue(ctx) as AnalyticsContext;
+    // This schema field is OUR anonymous analytics session ID, not an auth
+    // session credential. Retain the existing ID contract for internal callers.
+    if (typeof ctx.sessionId === "string") {
+      safeCtx.sessionId = sanitizeTelemetryText(ctx.sessionId);
+    }
+    dependencies.logger.info(
+      { analytics: { event, userId: clerkUserId, props: safeProps, ctx: safeCtx } },
       "analytics_event",
     );
-    await pool.query(
+    await dependencies.database.query(
       `INSERT INTO analytics_events
          (event, clerk_user_id, props, anonymous_visitor_id, session_id,
           source, medium, campaign, content, term, landing_page, tool,
@@ -452,21 +463,21 @@ export async function recordAnalyticsEvent(
       [
         event,
         clerkUserId,
-        JSON.stringify(props ?? {}),
-        ctx.anonymousVisitorId ?? null,
-        ctx.sessionId ?? null,
-        ctx.source ?? null,
-        ctx.medium ?? null,
-        ctx.campaign ?? null,
-        ctx.content ?? null,
-        ctx.term ?? null,
-        ctx.landingPage ?? null,
-        ctx.tool ?? null,
-        ctx.accountState ?? null,
-        ctx.referrerHost ?? null,
+        JSON.stringify(safeProps),
+        safeCtx.anonymousVisitorId ?? null,
+        safeCtx.sessionId ?? null,
+        safeCtx.source ?? null,
+        safeCtx.medium ?? null,
+        safeCtx.campaign ?? null,
+        safeCtx.content ?? null,
+        safeCtx.term ?? null,
+        safeCtx.landingPage ?? null,
+        safeCtx.tool ?? null,
+        safeCtx.accountState ?? null,
+        safeCtx.referrerHost ?? null,
       ],
     );
   } catch (err) {
-    logger.warn({ err, event }, "failed to record analytics event");
+    dependencies.logger.warn({ err, event }, "failed to record analytics event");
   }
 }

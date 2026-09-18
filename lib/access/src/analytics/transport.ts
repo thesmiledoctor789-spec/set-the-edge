@@ -1,4 +1,5 @@
 import type { AnalyticsEvent, AnalyticsSendOptions, AnalyticsTransport } from "./types";
+import { sanitizeTelemetryValue } from "./privacy";
 
 type TokenGetter = () => Promise<string | null>;
 
@@ -87,7 +88,7 @@ export function createDefaultTransport(
 
   return {
     send(payload: AnalyticsEvent, options?: AnalyticsSendOptions): void {
-      const body = JSON.stringify(payload);
+      const body = JSON.stringify(sanitizeTelemetryValue(payload));
 
       if (options?.requireAuth) {
         void sendRequiringAuth(body);

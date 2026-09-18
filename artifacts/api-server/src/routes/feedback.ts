@@ -10,6 +10,8 @@ import {
 import { ensureUser } from "../lib/entitlements";
 import { contextFromHeaders } from "../lib/analyticsEnvelope";
 import { getEmailProvider } from "../lib/email/provider";
+import { sanitizeTelemetryUrl } from "@workspace/access/analytics-privacy";
+import { logger } from "../lib/logger";
 
 const pool = new Pool({ connectionString: process.env.DATABASE_URL });
 const router = Router();
@@ -129,7 +131,7 @@ router.post(
       if (err?.type === "entity.too.large") {
         return res.status(413).json({ error: "Screenshot must be 5 MB or smaller" });
       }
-      console.error("[feedback] screenshot upload error:", err);
+      logger.error({ err }, "[feedback] screenshot upload error");
       return res.status(500).json({ error: "Failed to upload screenshot" });
     }
   }
@@ -160,7 +162,7 @@ async function cleanupOrphanScreenshots() {
       await file.delete().catch(() => {});
     }
   } catch (err) {
-    console.error("[feedback] orphan screenshot cleanup error:", err);
+    logger.error({ err }, "[feedback] orphan screenshot cleanup error");
   }
 }
 setInterval(cleanupOrphanScreenshots, 6 * 60 * 60 * 1000).unref();
@@ -177,7 +179,7 @@ router.get("/screenshots/uploads/:id", requireAuth, requireAdmin, async (req, re
     return res.end(buf);
   } catch (err) {
     if (err instanceof ObjectNotFoundError) return res.status(404).json({ error: "Not found" });
-    console.error("[feedback] screenshot serve error:", err);
+    logger.error({ err }, "[feedback] screenshot serve error");
     return res.status(500).json({ error: "Failed to load screenshot" });
   }
 });
@@ -229,7 +231,7 @@ router.post("/", optionalAuth, async (req: any, res) => {
           visibility: "private",
         });
       } catch (aclErr) {
-        console.error("[feedback] screenshot ACL error:", aclErr);
+        logger.error({ err: aclErr }, "[feedback] screenshot ACL error");
         await file.delete().catch(() => {});
         return res.status(500).json({ error: "Failed to secure screenshot upload" });
       }
@@ -258,7 +260,7 @@ router.post("/", optionalAuth, async (req: any, res) => {
         message.trim().slice(0, 5000),
         safeRating,
         safeCategory,
-        clip(page, 300),
+        clip(sanitizeTelemetryUrl(page), 300),
         clip(browser, 300),
         clip(version, 50),
         safeScreenshot,
@@ -267,7 +269,7 @@ router.post("/", optionalAuth, async (req: any, res) => {
 
     return res.json({ ok: true });
   } catch (err) {
-    console.error("[feedback] POST error:", err);
+    logger.error({ err }, "[feedback] POST error");
     return res.status(500).json({ error: "Failed to submit feedback" });
   }
 });
@@ -288,7 +290,7 @@ router.get("/", requireAuth, requireAdmin, async (_req, res) => {
     // admin UI. Stored rows and the product architecture are untouched.
     res.json({ feedback: rows.filter((r) => !isRetiredProductPage(r.page)) });
   } catch (err) {
-    console.error("[feedback] GET error:", err);
+    logger.error({ err }, "[feedback] GET error");
     res.status(500).json({ error: "Failed to fetch feedback" });
   }
 });
@@ -312,7 +314,7 @@ router.patch("/:id", requireAuth, requireAdmin, async (req, res) => {
     if (rowCount === 0) return res.status(404).json({ error: "Feedback not found" });
     return res.json({ ok: true });
   } catch (err) {
-    console.error("[feedback] PATCH error:", err);
+    logger.error({ err }, "[feedback] PATCH error");
     return res.status(500).json({ error: "Failed to update feedback" });
   }
 });
@@ -389,7 +391,7 @@ router.post("/:id/reply", requireAuth, requireAdmin, async (req, res) => {
       html: replyEmailHtml(replyMessage, fb.message),
     });
     if (!result.ok) {
-      console.error("[feedback] reply email failed:", result.error);
+      logger.error({ err: result.error }, "[feedback] reply email failed");
       return res.status(502).json({ error: result.error || "Failed to send reply email" });
     }
 
@@ -400,7 +402,7 @@ router.post("/:id/reply", requireAuth, requireAdmin, async (req, res) => {
     );
     return res.json({ ok: true, replied_at: updated[0]?.replied_at ?? null });
   } catch (err) {
-    console.error("[feedback] reply error:", err);
+    logger.error({ err }, "[feedback] reply error");
     return res.status(500).json({ error: "Failed to send reply" });
   }
 });
@@ -420,7 +422,7 @@ router.get("/users", requireAuth, requireAdmin, async (_req, res) => {
     );
     res.json({ users: rows });
   } catch (err) {
-    console.error("[feedback] GET /users error:", err);
+    logger.error({ err }, "[feedback] GET /users error");
     res.status(500).json({ error: "Failed to fetch users" });
   }
 });
@@ -435,7 +437,7 @@ router.post("/register", requireAuth, async (req: any, res) => {
     await ensureUser(req.userId, email, firstName, lastName, ctx);
     res.json({ ok: true });
   } catch (err) {
-    console.error("[feedback] register error:", err);
+    logger.error({ err }, "[feedback] register error");
     res.status(500).json({ error: "Failed to register user" });
   }
 });

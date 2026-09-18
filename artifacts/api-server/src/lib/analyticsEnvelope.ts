@@ -7,6 +7,12 @@
  * length and (where noted) lowercase for consistent grouping.
  */
 
+import {
+  sanitizeTelemetryText,
+  sanitizeTelemetryUrl,
+  sanitizeTelemetryValue,
+} from "@workspace/access/analytics-privacy";
+
 /** Length caps for each attribution/context field. */
 const CAPS = {
   event: 64,
@@ -33,7 +39,7 @@ function clip(v: unknown, max: number): string | null {
   if (typeof v !== "string") return null;
   const t = v.trim();
   if (!t) return null;
-  return t.slice(0, max);
+  return sanitizeTelemetryText(t).slice(0, max) || null;
 }
 
 /** Same as clip() but lowercased (for grouping keys like source/medium). */
@@ -73,8 +79,13 @@ export function normalizeReferrerHost(v: unknown): string | null {
   let raw = clipLower(v, CAPS.referrerHost);
   if (raw === null) return null;
   // If a full URL was supplied, keep just the hostname.
-  const m = raw.match(/^[a-z][a-z0-9+.-]*:\/\/([^/?#]+)/);
-  if (m) raw = m[1];
+  if (/^(?:[a-z][a-z0-9+.-]*:)?\/\//.test(raw)) {
+    try {
+      return new URL(raw, "https://telemetry.invalid").hostname || null;
+    } catch {
+      return null;
+    }
+  }
   // Drop any leftover path/port noise, keep host chars only.
   raw = raw.replace(/[^a-z0-9.:-]/g, "");
   return raw || null;
@@ -113,7 +124,7 @@ export function normalizeEnvelope(body: unknown): NormalizedEnvelope {
     campaign: clip(b.campaign, CAPS.campaign),
     content: clip(b.content, CAPS.content),
     term: clip(b.term, CAPS.term),
-    landingPage: clip(b.landingPage, CAPS.landingPage),
+    landingPage: clip(sanitizeTelemetryUrl(b.landingPage), CAPS.landingPage),
     tool: clipSlug(b.tool, CAPS.tool),
     accountState: normalizeAccountState(b.accountState),
     referrerHost: normalizeReferrerHost(b.referrerHost),
@@ -160,7 +171,7 @@ export function contextFromHeaders(
 export function normalizeProps(props: unknown): Record<string, unknown> {
   let safe: Record<string, unknown> =
     props && typeof props === "object" && !Array.isArray(props)
-      ? (props as Record<string, unknown>)
+      ? (sanitizeTelemetryValue(props) as Record<string, unknown>)
       : {};
   if (JSON.stringify(safe).length > 2048) safe = { truncated: true };
   return safe;

@@ -124,3 +124,17 @@ mtime_ms = 1789706610892
 storage_uri = "gcs://replit-rams-assets-worf/rams/assets/repl:12126e63-ceb2-4e6e-a0c7-3f80b5d7e825/b9c340bc-a0ea-440d-9baa-ac29c5622ae0/b1238267-01d7-4bf2-ba16-2f37e78309a0"
 storage_version_token = "1789706629249920"
 content_type = "text/markdown"
+
+[[outputs]]
+id = "I45fHsteey6ZqYP__s8F_"
+uri = "file://docs/phase17-auth-url-redaction.md"
+type = "text"
+title = "Phase 17 — Authentication URL privacy report"
+description = "All 11 requested findings: affected paths, redaction policy, authentication and Stripe regressions, test/build results, and remaining privacy boundaries."
+logical_id = "515a0716-e852-41a6-8f19-f7efb083bc8d"
+content_hash = "sha256:d6b2d627218be17f88c262a241e664af56077489dd057a5c333d6a0a035e9745"
+size = 9467
+mtime_ms = 1789707931560
+storage_uri = "gcs://replit-rams-assets-worf/rams/assets/repl:12126e63-ceb2-4e6e-a0c7-3f80b5d7e825/515a0716-e852-41a6-8f19-f7efb083bc8d/b2e8b6aa-7b21-4a7e-a31e-bbc9b02fe90d"
+storage_version_token = "1789707946240001"
+content_type = "text/markdown"

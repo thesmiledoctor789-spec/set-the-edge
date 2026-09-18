@@ -1,0 +1,187 @@
+DRAFTIQU — PHASE 17: AUTHENTICATION URL PARAMETER REDACTION
+
+IMPORTANT CONTEXT
+
+Phase 16 is COMPLETE.
+
+The following are already implemented and verified:
+
+- DraftIQu Premium
+- $12/month pricing
+- $60/year pricing
+- $5/month annual equivalent
+- Stripe monthly Checkout
+- Stripe annual Checkout
+- Stripe webhooks
+- Customer Portal
+- cancellation handling
+- Account subscription state
+- server-owned entitlements
+- Premium feature guards
+- Free League IQ functionality
+- Premium Coming Soon capabilities
+- Founder access
+- Redraft
+- Best Ball
+- Record Predictor
+- Vegas Value hidden/inactive
+
+Phase 16 verification:
+- 249 automated checks passed
+- browser purchase journey passed
+- typecheck passed
+- affected builds passed
+
+Nothing has been deployed or published.
+
+DO NOT repeat the Phase 16 billing implementation.
+
+==================================================
+OBJECTIVE
+==================================================
+
+Address ONLY the existing analytics/logging issue identified during Phase 16:
+
+Authentication-related URL parameters may currently be captured by analytics or other client-side telemetry.
+
+Investigate exactly where authentication-related URL parameters can enter:
+
+- analytics events
+- pageview tracking
+- telemetry
+- client-side logging
+- error reporting
+- URL/session tracking
+- other externally transmitted analytics data
+
+Examples may include authentication/session/redirect parameters.
+
+DO NOT assume a specific parameter name without verifying the existing implementation.
+
+==================================================
+REDACTION REQUIREMENT
+==================================================
+
+Authentication-related credentials, tokens, codes, or sensitive redirect parameters must NOT be transmitted to analytics or telemetry systems.
+
+Prefer preventing sensitive parameters from entering analytics entirely rather than merely masking them after collection.
+
+If the application already has a URL sanitization/redaction mechanism, extend and reuse it rather than creating a duplicate system.
+
+The sanitized URL should preserve useful non-sensitive navigation context where appropriate.
+
+==================================================
+IMPORTANT
+==================================================
+
+Do NOT break:
+
+- Clerk authentication
+- Stripe Checkout
+- Stripe redirects
+- Customer Portal
+- authentication callbacks
+- legitimate application routing
+- normal query parameters that are not sensitive
+- existing analytics functionality unrelated to sensitive authentication data
+
+Do NOT change authentication architecture.
+
+Do NOT change Stripe architecture.
+
+Do NOT change entitlements.
+
+Do NOT change Premium pricing.
+
+Do NOT change product functionality.
+
+==================================================
+AUDIT
+==================================================
+
+Search the repository for:
+
+- analytics initialization
+- pageview tracking
+- URL tracking
+- query-string collection
+- pathname/location collection
+- telemetry
+- error reporting
+- logging of request URLs
+- Clerk redirect handling
+- authentication callback handling
+- Stripe return URLs
+
+Identify every location where sensitive authentication-related URL parameters could potentially be captured.
+
+Fix only the relevant paths.
+
+==================================================
+TESTING
+==================================================
+
+Add focused regression tests proving:
+
+1. Sensitive authentication-related parameters are not sent to analytics.
+
+2. Sensitive parameters are removed/redacted before telemetry receives URL data.
+
+3. Normal non-sensitive navigation parameters continue working.
+
+4. Clerk authentication still completes successfully.
+
+5. Stripe Checkout redirect behavior remains intact.
+
+6. Customer Portal behavior remains intact.
+
+7. Existing analytics events continue functioning where appropriate.
+
+8. No sensitive values are written to application logs.
+
+Test both:
+
+- authenticated flows
+- unauthenticated/authentication callback flows
+
+==================================================
+SCOPE CONTROL
+==================================================
+
+This is a SMALL SECURITY/PRIVACY FOLLOW-UP.
+
+Do NOT:
+
+- redesign analytics
+- replace analytics providers
+- rewrite authentication
+- rewrite Stripe
+- rewrite routing
+- modify Premium
+- modify League IQ
+- modify Draft Assistants
+- modify Record Predictor
+- remove analytics entirely
+- introduce new infrastructure
+
+Use the smallest safe change.
+
+==================================================
+FINAL REPORT
+==================================================
+
+Report:
+
+1. Root cause of the URL-parameter exposure
+2. Exact locations affected
+3. Redaction/sanitization approach
+4. What data is now prevented from reaching analytics/telemetry
+5. Authentication regression results
+6. Stripe regression results
+7. Analytics regression results
+8. Tests added
+9. Tests passed
+10. Typecheck/build results
+11. Any remaining security/privacy concerns
+
+DO NOT DEPLOY OR PUBLISH.

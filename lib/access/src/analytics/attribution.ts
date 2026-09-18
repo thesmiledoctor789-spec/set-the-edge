@@ -8,6 +8,8 @@
  * DraftIQu artifact (same origin, different base paths) shares attribution.
  */
 
+import { sanitizeTelemetryUrl, sanitizeTelemetryValue } from "./privacy";
+
 export const ATTRIBUTION_KEY = "draftiqu.attribution.v1";
 
 /** Canonical referral sources produced by {@link classifyReferrer}. */
@@ -86,7 +88,7 @@ export interface ParsedAttribution {
  * otherwise the referrer host is classified.
  */
 export function parseAttribution(search: string, referrer: string): ParsedAttribution {
-  const params = new URLSearchParams(search || "");
+  const params = new URLSearchParams(sanitizeTelemetryUrl(search || "") ?? "");
   const utmSource = params.get("utm_source");
   const utmMedium = params.get("utm_medium");
   const utmCampaign = params.get("utm_campaign");
@@ -130,19 +132,24 @@ function readState(storage: Storage): AttributionState {
   try {
     const raw = storage.getItem(ATTRIBUTION_KEY);
     if (!raw) return { firstTouch: null, lastTouch: null };
-    const parsed = JSON.parse(raw) as AttributionState;
-    return {
-      firstTouch: parsed.firstTouch ?? null,
-      lastTouch: parsed.lastTouch ?? null,
+    const parsed = sanitizeTelemetryValue(JSON.parse(raw)) as AttributionState | null;
+    const state = {
+      firstTouch: parsed?.firstTouch ?? null,
+      lastTouch: parsed?.lastTouch ?? null,
     };
+    // Repair only our attribution key, keeping identities and touch timestamps.
+    if (JSON.stringify(state) !== raw) writeState(storage, state);
+    return state;
   } catch {
+    // Corrupt legacy attribution is not usable, and may still contain secrets.
+    writeState(storage, { firstTouch: null, lastTouch: null });
     return { firstTouch: null, lastTouch: null };
   }
 }
 
 function writeState(storage: Storage, state: AttributionState): void {
   try {
-    storage.setItem(ATTRIBUTION_KEY, JSON.stringify(state));
+    storage.setItem(ATTRIBUTION_KEY, JSON.stringify(sanitizeTelemetryValue(state)));
   } catch {
     /* storage may be unavailable */
   }
@@ -166,16 +173,16 @@ export function applyTouch(
 ): AttributionState {
   const state = readState(storage);
 
-  const touch: TouchAttribution = {
+  const touch = sanitizeTelemetryValue({
     source: parsed.source,
     medium: parsed.medium,
     campaign: parsed.campaign,
     content: parsed.content,
     term: parsed.term,
     ref: parsed.ref,
-    landingPage: opts.landingPage,
+    landingPage: sanitizeTelemetryUrl(opts.landingPage),
     ts: opts.ts,
-  };
+  }) as TouchAttribution;
 
   // First touch: write once, never overwrite.
   if (!state.firstTouch) {

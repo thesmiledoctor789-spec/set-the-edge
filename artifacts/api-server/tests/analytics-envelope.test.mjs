@@ -138,3 +138,57 @@ test("contextFromHeaders reads visitor + attribution headers defensively", () =>
   const ctx3 = contextFromHeaders(undefined);
   for (const v of Object.values(ctx3)) assert.equal(v, null);
 });
+
+test("body and attribution headers discard auth URL credentials before clipping", () => {
+  const secret = "synthetic_envelope_credential";
+  const url = `/callback?code=${secret}&__clerk_ticket=${secret}&utm_source=Email&tab=roster#access_token=${secret}`;
+  const body = {
+    anonymousVisitorId: "visitor-fixture",
+    sessionId: "session-fixture",
+    source: url,
+    medium: url,
+    campaign: url,
+    content: url,
+    term: url,
+    landingPage: url,
+    referrerHost: `https://user:${secret}@example.com/callback?code=${secret}`,
+  };
+  const input = JSON.stringify(body);
+  for (const result of [
+    mod.normalizeEnvelope(body),
+    mod.contextFromHeaders({ "x-draftiqu-attribution": input }),
+  ]) {
+    assert.equal(JSON.stringify(result).includes(secret), false);
+    assert.equal(result.anonymousVisitorId, "visitor-fixture");
+    assert.equal(result.sessionId, "session-fixture");
+    assert.equal(result.referrerHost, "example.com");
+    assert.ok(result.landingPage.includes("tab=roster"));
+    assert.ok(result.landingPage.includes("utm_source=Email"));
+  }
+  assert.equal(JSON.stringify(body), input, "caller data is not mutated");
+});
+
+test("recursive props sanitize URL strings and credential fields, preserving ordinary metrics", () => {
+  const secret = "synthetic_props_credential";
+  const props = {
+    nested: [{ url: `/account?token=${secret}&tab=billing`, authCode: secret }],
+    config: { authorization: `Bearer ${secret}`, access_token: secret },
+    checkoutSessionId: "cs_fixture",
+    priceId: "price_annual",
+    subscriptionId: "sub_fixture",
+    count: 3,
+    enabled: false,
+    ordinary: "Failed to load a roster",
+  };
+  const snapshot = JSON.stringify(props);
+  const safe = mod.normalizeProps(props);
+  assert.equal(JSON.stringify(safe).includes(secret), false);
+  assert.ok(safe.nested[0].url.includes("tab=billing"));
+  assert.equal(safe.checkoutSessionId, "cs_fixture");
+  assert.equal(safe.subscriptionId, "sub_fixture");
+  assert.equal(safe.priceId, "price_annual");
+  assert.equal(safe.count, 3);
+  assert.equal(safe.enabled, false);
+  assert.equal(safe.ordinary, "Failed to load a roster");
+  assert.equal(JSON.stringify(props), snapshot);
+});

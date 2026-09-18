@@ -15,6 +15,7 @@
 import { AnalyticsEvents, type AnalyticsEventName } from "./analytics/events";
 import type { AccountState, AnalyticsEvent, AnalyticsTransport } from "./analytics/types";
 import { createDefaultTransport } from "./analytics/transport";
+import { sanitizeTelemetryUrl, sanitizeTelemetryValue } from "./analytics/privacy";
 import {
   applyTouch,
   getAttribution,
@@ -166,7 +167,7 @@ export function initAnalytics(opts: InitAnalyticsOptions): void {
   const search = window.location?.search ?? "";
   const referrer = typeof document !== "undefined" ? document.referrer : "";
   const landingPage = window.location
-    ? window.location.pathname + window.location.search
+    ? sanitizeTelemetryUrl(window.location.pathname + window.location.search)
     : null;
   const referrerHost = referrerHostOf(referrer);
 
@@ -255,7 +256,7 @@ export function track(event: AnalyticsEventName, props: Record<string, unknown> 
       props: mergedProps,
     };
 
-    runtime.transport.send(payload, {
+    runtime.transport.send(sanitizeTelemetryValue(payload) as AnalyticsEvent, {
       requireAuth: AUTH_REQUIRED_EVENTS.has(event),
     });
   } catch {
@@ -319,7 +320,7 @@ export function getAnalyticsContextHeaders(): Record<string, string> {
 
     const attribution = getAttribution(local);
     if (attribution.firstTouch || attribution.lastTouch) {
-      const json = JSON.stringify(attribution);
+      const json = JSON.stringify(sanitizeTelemetryValue(attribution));
       if (json.length <= 2048) headers["x-draftiqu-attribution"] = json;
     }
   } catch {
