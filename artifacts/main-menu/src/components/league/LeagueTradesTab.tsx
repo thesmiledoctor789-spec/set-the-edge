@@ -18,10 +18,10 @@ function PremiumAside() {
     <div className="mt-12" data-testid="trades-premium-entry">
       <UpgradePrompt
         variant="card"
-        title="Explore Premium for deeper trade insights"
-        description="Advanced trade analytics are a future direction, not an available feature. Explore Premium while continuing to use your free trade history."
+        title="Advanced Trade Analysis — Coming Soon"
+        description="Premium trade analysis is planned for a future release. The trade history and current player values shown above remain free."
         href="/premium"
-        ctaLabel="Explore Premium"
+        ctaLabel="View Premium plans"
       />
     </div>
   );

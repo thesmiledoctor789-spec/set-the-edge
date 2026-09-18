@@ -13,6 +13,18 @@ const predictorLayout = readFileSync(
   resolve(root, "../record-predictor/src/components/layout.tsx"),
   "utf8",
 );
+const powerRankings = readFileSync(
+  resolve(root, "src/components/league/LeaguePowerRankingsTab.tsx"),
+  "utf8",
+);
+const trades = readFileSync(
+  resolve(root, "src/components/league/LeagueTradesTab.tsx"),
+  "utf8",
+);
+const waivers = readFileSync(
+  resolve(root, "src/components/league/LeagueWaiversTab.tsx"),
+  "utf8",
+);
 
 test("homepage presents sections and cards in the requested order", () => {
   const labels = [
@@ -42,6 +54,31 @@ test("homepage presents sections and cards in the requested order", () => {
 test("hero copy covers the full fantasy season", () => {
   assert.match(home, /entire season/);
   assert.match(home, /don't stop after the draft/);
+});
+
+test("homepage distinguishes free League IQ from planned Premium capabilities", () => {
+  assert.match(home, /basic league rankings, available free/);
+  assert.match(home, /free trade history/);
+  assert.match(home, /free waiver and free-agent history/);
+  assert.match(home, /Advanced Power Rankings/);
+  assert.match(home, /historical analytics/);
+  assert.match(home, /advanced trade and waiver analysis/);
+  assert.match(home, /expanded league analytics/);
+  assert.match(home, /They are not available yet/);
+});
+
+test("League IQ cards label unavailable analysis and preserve free basics", () => {
+  assert.match(powerRankings, /Advanced Power Rankings — Coming Soon/);
+  assert.match(powerRankings, /basic rankings experience above remains free/);
+  assert.match(trades, /Advanced Trade Analysis — Coming Soon/);
+  assert.match(trades, /trade history and current player values shown above remain free/);
+  assert.match(waivers, /Advanced Waiver Analysis — Coming Soon/);
+  assert.match(waivers, /waiver and free-agent history shown above remains free/);
+
+  for (const source of [powerRankings, trades, waivers]) {
+    assert.match(source, /isPremium \|\| isFounder/);
+    assert.doesNotMatch(source, /Beta|Vegas/);
+  }
 });
 
 test("public Patch Notes controls are absent from both layouts", () => {

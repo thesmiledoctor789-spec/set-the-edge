@@ -48,6 +48,7 @@ export {
   canAccessFeature,
   isFeatureId,
   type FeatureTier,
+  type FeatureDefinition,
   type FeatureId,
   type FeatureAccessMap,
 } from "./features";

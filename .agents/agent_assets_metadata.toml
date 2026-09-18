@@ -110,3 +110,17 @@ mtime_ms = 1789677038971
 storage_uri = "gcs://replit-rams-assets-worf/rams/assets/repl:12126e63-ceb2-4e6e-a0c7-3f80b5d7e825/23b78b98-a012-44eb-9cf6-765eaf49ef3c/e07b91b9-035c-46b4-8fa3-9470cf4d81de"
 storage_version_token = "1789677047090436"
 content_type = "text/markdown"
+
+[[outputs]]
+id = "K_ztrYoGUN_MAWouC8WaH"
+uri = "file://docs/phase16-premium-activation.md"
+type = "text"
+title = "Phase 16 — Premium activation verification"
+description = "The complete 22-part report, including test Stripe price IDs, Checkout/webhook/portal evidence, feature availability, regression results, and production prerequisites."
+logical_id = "b9c340bc-a0ea-440d-9baa-ac29c5622ae0"
+content_hash = "sha256:cf12493125b87b8392cb86297d24ad5c09da45e3aa927f0e74b69943ca524b5c"
+size = 11217
+mtime_ms = 1789706610892
+storage_uri = "gcs://replit-rams-assets-worf/rams/assets/repl:12126e63-ceb2-4e6e-a0c7-3f80b5d7e825/b9c340bc-a0ea-440d-9baa-ac29c5622ae0/b1238267-01d7-4bf2-ba16-2f37e78309a0"
+storage_version_token = "1789706629249920"
+content_type = "text/markdown"

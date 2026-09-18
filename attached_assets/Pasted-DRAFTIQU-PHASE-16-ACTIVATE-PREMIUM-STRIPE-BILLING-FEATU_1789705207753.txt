@@ -1,0 +1,795 @@
+DRAFTIQU — PHASE 16: ACTIVATE PREMIUM + STRIPE BILLING + FEATURE GATING
+
+IMPORTANT CONTEXT
+
+Phases 14 and 15 are COMPLETE.
+
+The production-readiness and monetization foundation already exists.
+
+Do NOT rebuild that infrastructure.
+
+Existing monetization infrastructure includes:
+
+- server-owned entitlement system
+- centralized feature registry
+- FREE / PREMIUM entitlement model
+- authenticated `/api/account/entitlements`
+- backend feature guards
+- PremiumBadge
+- PremiumGate
+- UpgradePrompt
+- FeatureLockedState
+- existing Stripe integration
+- existing monthly/annual subscription infrastructure
+- existing Founder handling
+
+Phase 15 also created the `/premium` destination and Premium promotional surfaces.
+
+DO NOT redo any of this architecture.
+
+This phase is the actual activation of the Premium product.
+
+Nothing should be deployed or changed in production.
+
+==================================================
+LOCKED PRODUCT STRUCTURE
+==================================================
+
+DraftIQu:
+
+1. LEAGUE IQ — FLAGSHIP
+   - Overview
+   - Power Rankings
+   - Matchups
+   - Rosters
+   - Trades
+   - Waivers
+
+2. DRAFT TOOLS
+   - Redraft Draft Assistant
+   - Best Ball Draft Assistant
+
+3. ANALYSIS
+   - Season Record Predictor
+
+Vegas Value remains dormant and invisible.
+
+==================================================
+LOCKED PREMIUM MODEL
+==================================================
+
+DraftIQu Premium is SITE-WIDE.
+
+Premium applies to the League IQ product and its advanced analytics/features.
+
+The following are FREE:
+
+- My Leagues
+- Basic League Overview
+- Matchups
+- Rosters
+- Basic Power Rankings
+- Trades
+- Waivers
+
+The following are PREMIUM:
+
+- Advanced Power Rankings analytics
+- Historical analytics
+- Advanced trade analysis
+- Advanced waiver analysis
+- Custom rankings/tools
+- Exports/shareable graphics
+- Multiple/expanded league analytics
+
+Pricing is LOCKED:
+
+MONTHLY:
+$12/month
+
+ANNUAL:
+$60/year
+
+Annual should be presented as:
+
+$60/year
+$5/month equivalent
+
+No free trial.
+
+Founder status/pricing is already handled and must be preserved.
+
+Do NOT create a new Founder program.
+
+Do NOT change existing Founder entitlements.
+
+==================================================
+IMPORTANT PRODUCT SCOPE
+==================================================
+
+Do NOT change the monetization/access model for:
+
+- Redraft Draft Assistant
+- Best Ball Draft Assistant
+- Season Record Predictor
+
+These products are already implemented and their current access model should remain unchanged.
+
+This phase is primarily about:
+
+- League IQ Premium
+- Premium subscription activation
+- Premium pricing page
+- Stripe checkout
+- subscription lifecycle
+- account billing state
+- Premium feature enforcement
+
+==================================================
+PART 1 — PREMIUM PAGE REDESIGN
+==================================================
+
+Completely redesign the existing `/premium` page using the current DraftIQu design system.
+
+The attached image is the OLD/current pricing-page reference.
+
+Use it only as a starting point for the information architecture.
+
+Do NOT simply recreate the old screen.
+
+The new Premium page should look like a finished DraftIQu product page.
+
+Use:
+
+- DraftIQu black/yellow visual identity
+- clean typography
+- strong hierarchy
+- restrained borders
+- polished cards
+- responsive design
+- clear Free vs Premium comparison
+
+The pricing page should prominently communicate:
+
+DRAFTIQU PREMIUM
+
+"Go deeper with DraftIQu."
+
+or another concise equivalent.
+
+Pricing toggle:
+
+MONTHLY | ANNUAL
+
+Monthly:
+$12/month
+
+Annual:
+$60/year
+
+Annual:
+"$5/month equivalent"
+
+Make Annual visually attractive, but do not use deceptive pricing.
+
+Do not show a fake "save X%" amount unless calculated correctly.
+
+==================================================
+PART 2 — FREE VS PREMIUM COMPARISON
+==================================================
+
+The pricing page should clearly show what Free users receive and what Premium adds.
+
+FREE:
+
+- Unlimited leagues
+- Basic League Overview
+- Matchups
+- Rosters
+- Basic Power Rankings
+- Trades
+- Waivers
+
+PREMIUM:
+
+Everything in Free, plus:
+
+- Advanced Power Rankings analytics
+- Historical analytics
+- Advanced trade analysis
+- Advanced waiver analysis
+- Custom rankings/tools
+- Exports and shareable graphics
+- Multiple/expanded league analytics
+
+IMPORTANT:
+
+Only describe a feature as currently available if it actually exists.
+
+If a Premium capability is not yet implemented, label it appropriately as:
+
+"Coming Soon"
+
+or equivalent.
+
+Do NOT fabricate functionality.
+
+Do NOT imply that a future capability is already available.
+
+==================================================
+PART 3 — STRIPE CHECKOUT
+==================================================
+
+The existing Stripe integration already supports monthly and annual subscriptions.
+
+REUSE IT.
+
+Do NOT build a second billing system.
+
+Connect the existing pricing buttons to the existing Stripe checkout architecture.
+
+Monthly:
+
+$12/month
+
+Annual:
+
+$60/year
+
+The selected billing interval must map to the correct existing Stripe price configuration.
+
+Do NOT hardcode Stripe price IDs in multiple frontend components.
+
+Use the existing server-side Stripe configuration.
+
+Premium checkout must be server-authorized.
+
+The frontend must NOT be able to simply declare:
+
+premium=true
+
+or equivalent to grant itself access.
+
+The server/subscription state remains authoritative.
+
+==================================================
+PART 4 — CHECKOUT AUTHENTICATION
+==================================================
+
+If a logged-out user clicks:
+
+"Upgrade to Premium"
+
+the user should be appropriately directed through authentication before checkout.
+
+Preserve the intended billing selection through the authentication flow where practical.
+
+If the user is already authenticated:
+
+send them directly into the appropriate Stripe checkout flow.
+
+Do not create duplicate subscriptions if the user already has an active Premium subscription.
+
+If the user already has Premium:
+
+the primary CTA should become something like:
+
+"Manage Subscription"
+
+rather than "Upgrade".
+
+==================================================
+PART 5 — SUBSCRIPTION LIFECYCLE
+==================================================
+
+Use the existing Stripe webhook architecture.
+
+Verify the complete lifecycle:
+
+- checkout success
+- active subscription
+- renewal
+- cancellation at period end
+- subscription expiration
+- failed payment state if already supported
+- restored subscription
+- annual subscription
+- monthly subscription
+
+Stripe/webhook state should update the server-owned entitlement state.
+
+Do not trust the client.
+
+Do not immediately remove access merely because a frontend checkout response is delayed.
+
+Preserve the existing subscription-state safety behavior from the previous phase.
+
+==================================================
+PART 6 — FEATURE ENTITLEMENT REGISTRY
+==================================================
+
+Update the EXISTING centralized feature registry.
+
+Do not create a second registry.
+
+Define the Premium feature categories clearly.
+
+Conceptually:
+
+FREE:
+
+LEAGUE_OVERVIEW_BASIC
+MATCHUPS
+ROSTERS
+POWER_RANKINGS_BASIC
+TRADES_BASIC
+WAIVERS_BASIC
+
+PREMIUM:
+
+POWER_RANKINGS_ADVANCED
+HISTORICAL_ANALYTICS
+TRADE_ANALYSIS_ADVANCED
+WAIVER_ANALYSIS_ADVANCED
+CUSTOM_RANKINGS
+EXPORTS
+SHAREABLE_GRAPHICS
+EXPANDED_LEAGUE_ANALYTICS
+
+Use the actual existing feature naming conventions if different.
+
+Do not create fake feature endpoints just to satisfy the registry.
+
+==================================================
+PART 7 — POWER RANKINGS
+==================================================
+
+Keep the current Basic Power Rankings FREE.
+
+Do NOT change:
+
+- Power Ranking methodology
+- weights
+- Stats Guy integration
+- normalization
+- finalization logic
+- existing ranking calculations
+
+The existing basic ranking table remains accessible to Free users.
+
+Advanced Power Rankings functionality should be Premium.
+
+If advanced functionality does not yet exist:
+
+- keep the basic Power Rankings free
+- show a tasteful Premium/Coming Soon area for the advanced capability
+- do not fabricate analytics
+
+The user should understand what Premium will provide without losing the core ranking experience.
+
+==================================================
+PART 8 — HISTORICAL ANALYTICS
+==================================================
+
+Historical analytics are Premium.
+
+IMPORTANT:
+
+Do not fabricate historical data.
+
+Only gate historical functionality that actually exists.
+
+If the current application does not yet have a true historical analytics interface:
+
+- register the entitlement
+- provide the appropriate Premium/Coming Soon presentation
+- do not create fake historical charts or fake historical values
+
+When the feature exists later, it should already have the correct entitlement architecture.
+
+==================================================
+PART 9 — ADVANCED TRADE ANALYSIS
+==================================================
+
+Basic historical Trades remain FREE.
+
+Advanced Trade Analysis is PREMIUM.
+
+Do not remove existing trade history.
+
+Do not call current retained Stats Guy market values a historical transaction-day valuation.
+
+If advanced trade analysis is not yet implemented:
+
+show a clear Premium/Coming Soon presentation instead of inventing the analysis.
+
+==================================================
+PART 10 — ADVANCED WAIVER ANALYSIS
+==================================================
+
+Basic Waivers remain FREE.
+
+Advanced Waiver Analysis is PREMIUM.
+
+Do not remove existing waiver history.
+
+If advanced waiver analysis does not yet exist:
+
+show Premium/Coming Soon messaging.
+
+Do not fabricate recommendations, grades, FAAB strategy, or AI analysis.
+
+==================================================
+PART 11 — CUSTOM RANKINGS / TOOLS
+==================================================
+
+Custom rankings/tools are PREMIUM.
+
+If a real custom-ranking interface already exists:
+
+protect it using the centralized entitlement system.
+
+If it does not exist:
+
+do not invent a functional tool.
+
+Use the existing Premium/Coming Soon UI architecture.
+
+==================================================
+PART 12 — EXPORTS / SHAREABLE GRAPHICS
+==================================================
+
+Exports and shareable graphics are PREMIUM.
+
+If an existing export feature exists:
+
+gate it server-side.
+
+If it does not yet exist:
+
+do not build an entire new graphics/export system in this phase.
+
+Instead, establish the Premium feature entitlement and appropriate Coming Soon UI.
+
+Do not create fake downloads.
+
+==================================================
+PART 13 — MULTIPLE / EXPANDED LEAGUE ANALYTICS
+==================================================
+
+Basic My Leagues remains FREE.
+
+Do NOT limit basic league storage merely to force Premium.
+
+Premium should provide access to expanded/multi-league analytics where such functionality exists.
+
+If this capability does not yet exist:
+
+do not fabricate it.
+
+Prepare the entitlement and Premium presentation for future implementation.
+
+==================================================
+PART 14 — PREMIUM PROMOTION THROUGHOUT THE PRODUCT
+==================================================
+
+Keep the Premium promotional surfaces created in Phase 15.
+
+Refine them now so they correspond to the actual Premium model.
+
+Approved areas:
+
+LANDING PAGE
+
+Premium section.
+
+LEAGUE IQ
+
+- Advanced Power Rankings
+- Historical analytics
+- Advanced Trades
+- Advanced Waivers
+- Expanded analytics
+
+ACCOUNT
+
+Premium status and billing management.
+
+TOOLS
+
+Preserve the existing Phase 15 promotional surfaces.
+
+Do NOT change the access model of Redraft, Best Ball, or Record Predictor.
+
+Do not spam users with upgrade cards.
+
+Premium promotions should appear when contextually relevant.
+
+==================================================
+PART 15 — ACCOUNT / BILLING
+==================================================
+
+Update Account to provide accurate subscription information.
+
+FREE user:
+
+- Plan: Free
+- CTA: Upgrade to Premium
+
+PREMIUM user:
+
+- Plan: Premium
+- Billing interval: Monthly or Annual
+- Subscription status
+- Renewal/end date where appropriate
+- Manage Subscription
+
+Founder:
+
+Preserve the existing Founder state and messaging.
+
+Do not overwrite Founder status with generic Premium messaging.
+
+Use the existing Stripe Customer Portal integration if already implemented.
+
+If the portal is already available, connect "Manage Subscription" to it.
+
+Do not build a custom billing-management interface unless required.
+
+==================================================
+PART 16 — PREMIUM PAGE STATES
+==================================================
+
+The `/premium` page must handle:
+
+1. Logged out
+   - pricing
+   - Free vs Premium comparison
+   - CTA to sign up / upgrade
+
+2. Authenticated Free user
+   - pricing
+   - comparison
+   - Upgrade button
+
+3. Premium user
+   - current Premium status
+   - no redundant upgrade CTA
+   - Manage Subscription
+
+4. Founder
+   - correct Founder state
+   - existing Founder treatment preserved
+
+5. Checkout loading
+   - clear loading state
+
+6. Checkout error
+   - clear error state
+   - retry path
+
+7. Subscription update pending
+   - accurate status
+   - do not falsely claim payment succeeded if server state has not confirmed it
+
+==================================================
+PART 17 — PREMIUM COPY
+==================================================
+
+Use concise, factual product language.
+
+Avoid:
+
+- fake scarcity
+- countdowns
+- "limited time"
+- fake discounts
+- fake testimonials
+- unsupported claims
+- exaggerated performance claims
+
+The annual plan can be visually emphasized as the lower monthly equivalent.
+
+Do not call it "Best Value" unless we intentionally want that wording.
+
+If used, "Annual" plus "$5/month equivalent" is sufficient.
+
+==================================================
+PART 18 — MOBILE
+==================================================
+
+Premium must work cleanly on mobile.
+
+Verify:
+
+- pricing toggle
+- pricing cards
+- feature lists
+- upgrade buttons
+- account billing state
+- Premium cards throughout League IQ
+- no horizontal overflow
+- no clipped buttons
+- no inaccessible controls
+
+==================================================
+PART 19 — SECURITY
+==================================================
+
+Premium enforcement must remain SERVER-SIDE.
+
+Test that:
+
+- Free users cannot call Premium-only backend functionality
+- Premium users can call Premium functionality
+- client cannot spoof subscription state
+- client cannot submit premium=true to gain access
+- changing frontend local state does not grant Premium
+- Stripe webhook state is authoritative
+- users cannot access another user's subscription state
+- users cannot manage another user's Stripe subscription
+- cross-league authorization remains unchanged
+
+==================================================
+PART 20 — TESTING
+==================================================
+
+Run targeted tests for:
+
+PRICING
+
+- monthly displays $12/month
+- annual displays $60/year
+- annual equivalent displays $5/month
+- correct Stripe price selected for each interval
+
+ENTITLEMENTS
+
+- Free receives all Free League IQ features
+- Free denied Premium features
+- Premium receives Premium features
+- Founder state preserved
+- client cannot spoof Premium
+
+CHECKOUT
+
+- logged-out upgrade flow
+- authenticated monthly checkout
+- authenticated annual checkout
+- existing Premium does not create duplicate subscription
+
+SUBSCRIPTION
+
+- active subscription
+- cancellation
+- expiration
+- renewal state
+- webhook updates
+- failed update safety
+
+ACCOUNT
+
+- Free account
+- Premium monthly
+- Premium annual
+- Founder
+
+REGRESSION
+
+- My Leagues
+- League IQ Overview
+- Power Rankings
+- Matchups
+- Rosters
+- Trades
+- Waivers
+- Redraft
+- Best Ball
+- Record Predictor
+
+VEGAS VALUE
+
+Confirm it remains invisible.
+
+==================================================
+PART 21 — BETA STATUS
+==================================================
+
+Confirm the work from Phase 15 remains intact.
+
+There must be NO user-facing:
+
+- Beta
+- BETA
+- beta
+
+labels anywhere in the application.
+
+Do not reintroduce them.
+
+==================================================
+PART 22 — SCOPE CONTROL / COST CONTROL
+==================================================
+
+This is an activation phase, not a rewrite.
+
+REUSE:
+
+- existing Stripe integration
+- existing Stripe price configuration
+- existing entitlement system
+- existing feature registry
+- existing Premium components
+- existing Account billing infrastructure
+- existing `/premium` page structure where useful
+
+DO NOT:
+
+- rebuild Stripe
+- create a second billing system
+- create a second entitlement system
+- rewrite League IQ
+- rewrite Power Rankings
+- rewrite Stats Guy
+- rewrite Matchups
+- rewrite Rosters
+- rewrite Trades
+- rewrite Waivers
+- modify Redraft monetization
+- modify Best Ball monetization
+- modify Record Predictor monetization
+- delete Vegas Value architecture
+- expose Vegas Value
+- introduce Redis
+- introduce queues
+- introduce microservices
+- redesign unrelated pages
+- create fake Premium functionality
+- create fake historical data
+- create fake exports
+- create fake trade analysis
+- create fake waiver analysis
+- deploy
+
+If a listed Premium capability does not currently have an implemented underlying feature, DO NOT build a large new feature simply because it appears on the Premium list.
+
+Instead:
+
+- register the entitlement
+- present it as Coming Soon where appropriate
+- preserve the architecture for future implementation
+
+The purpose of this phase is to activate the subscription system and correctly gate capabilities that actually exist.
+
+==================================================
+FINAL VERIFICATION REPORT
+==================================================
+
+At completion provide:
+
+1. Premium pricing implemented
+2. Monthly Stripe price used
+3. Annual Stripe price used
+4. Stripe checkout status
+5. Stripe webhook status
+6. Customer Portal status
+7. Free features
+8. Premium features actually gated
+9. Premium features registered but Coming Soon
+10. Account billing behavior
+11. Founder behavior
+12. Premium page redesign summary
+13. League IQ gating summary
+14. Confirmation Redraft was unchanged
+15. Confirmation Best Ball was unchanged
+16. Confirmation Record Predictor was unchanged
+17. Confirmation Vegas Value remains invisible
+18. Security tests
+19. Subscription tests
+20. Regression tests
+21. Typecheck/build results
+22. Anything still required before production billing can be enabled
+
+IMPORTANT:
+
+DO NOT DEPLOY OR PUBLISH.

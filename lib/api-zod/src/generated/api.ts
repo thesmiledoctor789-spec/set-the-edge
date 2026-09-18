@@ -22,6 +22,9 @@ export const GetAccountEntitlementsResponse = zod.object({
   authenticated: zod.boolean(),
   plan: zod.enum(["free", "premium", "founder"]),
   premium: zod.boolean(),
+  subscriptionInterval: zod
+    .union([zod.literal("monthly"), zod.literal("annual"), zod.literal(null)])
+    .nullable(),
   features: zod.object({
     myLeagues: zod.boolean(),
     leagueImport: zod.boolean(),
@@ -61,6 +64,9 @@ export const GetMyEntitlementsResponse = zod.object({
   premium: zod.boolean(),
   founderGrantedAt: zod.date().nullable(),
   subscriptionStatus: zod.string().nullable(),
+  subscriptionInterval: zod
+    .union([zod.literal("monthly"), zod.literal("annual"), zod.literal(null)])
+    .nullable(),
   currentPeriodEnd: zod.date().nullable(),
   cancelAtPeriodEnd: zod.boolean(),
   founderDeadline: zod.date(),

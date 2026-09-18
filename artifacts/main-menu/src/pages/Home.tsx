@@ -66,16 +66,16 @@ function LeagueIQSection() {
           League IQ
         </h2>
         <p className="text-muted-foreground text-base max-w-2xl mx-auto">
-          Connect your leagues to unlock deep, context-aware analysis tailored to your exact format, scoring, and competitors.
+          Connect your leagues for free rankings, matchups, rosters, trades, waivers, and overview data tailored to your league.
         </p>
       </div>
 
       <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3 max-w-5xl mx-auto">
         {[
-          { name: "Power Rankings", desc: "See where your roster truly stands against the rest of the league.", icon: Trophy },
+          { name: "Power Rankings", desc: "See where your roster stands with basic league rankings, available free.", icon: Trophy },
           { name: "Matchups", desc: "Weekly matchup breakdowns with predictive analytics.", icon: Target },
-          { name: "Trades", desc: "Review your league's trade history with player values on both sides.", icon: ArrowRight },
-          { name: "Waivers", desc: "Follow waiver and free agent moves across the league week by week.", icon: Zap },
+          { name: "Trades", desc: "Review free trade history with current player values on both sides.", icon: ArrowRight },
+          { name: "Waivers", desc: "Follow free waiver and free-agent history across the league week by week.", icon: Zap },
           { name: "Rosters", desc: "Deep dive into every team's strengths and weaknesses.", icon: Shield },
           { name: "League Overview", desc: "Activity feeds and top-level league insights in one place.", icon: LineChart }
         ].map((feature, i) => (
@@ -87,6 +87,18 @@ function LeagueIQSection() {
             <p className="text-sm text-muted-foreground leading-relaxed">{feature.desc}</p>
           </div>
         ))}
+      </div>
+
+      <div className="mt-8 max-w-5xl mx-auto rounded-xl border border-amber-400/30 bg-card p-5" data-testid="league-iq-coming-soon">
+        <div className="flex flex-wrap items-center gap-2">
+          <PremiumBadge />
+          <span className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Coming Soon</span>
+        </div>
+        <h3 className="mt-3 font-display font-bold text-lg">Advanced League IQ</h3>
+        <p className="mt-1 text-sm text-muted-foreground leading-relaxed">
+          Advanced Power Rankings, historical analytics, advanced trade and waiver analysis,
+          and expanded league analytics are planned Premium capabilities. They are not available yet.
+        </p>
       </div>
 
       <div className="mt-12 text-center">
@@ -212,19 +224,19 @@ function PremiumSection() {
           <div className="rounded-xl border border-amber-400/30 bg-card p-5">
             <PremiumBadge />
             <h3 className="mt-3 text-base font-bold">Take DraftIQu Further</h3>
-            <p className="mt-1 text-sm text-muted-foreground">Your account includes Premium access.</p>
+            <p className="mt-1 text-sm text-muted-foreground">Your account includes Premium access. Advanced League IQ capabilities are coming soon.</p>
             <Link href="/account" className="mt-4 inline-flex font-semibold text-primary">View your account</Link>
           </div>
         ) : unresolved ? (
           <div className="rounded-xl border border-amber-400/30 bg-card p-5">
             <PremiumBadge />
             <h3 className="mt-3 text-base font-bold">Take DraftIQu Further</h3>
-            <p className="mt-1 text-sm text-muted-foreground">Explore DraftIQu's tier for advanced capabilities.</p>
+            <p className="mt-1 text-sm text-muted-foreground">Basic League IQ remains free. Advanced Premium league capabilities are coming soon.</p>
           </div>
         ) : <UpgradePrompt
           variant="card"
           title="Take DraftIQu Further"
-          description="Unlock advanced DraftIQu capabilities. Get deeper insight into your leagues, drafts, and decisions."
+          description="Basic League IQ remains free. Advanced rankings, history, trade and waiver analysis, and expanded league analytics are planned for Premium and coming soon."
           href="/premium"
           ctaLabel="Explore Premium"
         />}

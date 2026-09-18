@@ -1,5 +1,17 @@
 export type FeatureTier = "FREE" | "PREMIUM" | "COMING_SOON";
 
+export type FeatureDefinition =
+  | {
+      label: string;
+      tier: Exclude<FeatureTier, "COMING_SOON">;
+      plannedTier?: never;
+    }
+  | {
+      label: string;
+      tier: "COMING_SOON";
+      plannedTier: "PREMIUM";
+    };
+
 export const FEATURES = {
   myLeagues: { label: "My Leagues", tier: "FREE" },
   leagueImport: { label: "League Import", tier: "FREE" },
@@ -21,8 +33,44 @@ export const FEATURES = {
   advancedTradeAnalysis: {
     label: "Advanced Trade Analysis",
     tier: "COMING_SOON",
+    plannedTier: "PREMIUM",
   },
-} as const satisfies Record<string, { label: string; tier: FeatureTier }>;
+  advancedPowerRankings: {
+    label: "Advanced Power Rankings",
+    tier: "COMING_SOON",
+    plannedTier: "PREMIUM",
+  },
+  historicalAnalytics: {
+    label: "Historical Analytics",
+    tier: "COMING_SOON",
+    plannedTier: "PREMIUM",
+  },
+  advancedWaiverAnalysis: {
+    label: "Advanced Waiver Analysis",
+    tier: "COMING_SOON",
+    plannedTier: "PREMIUM",
+  },
+  customRankings: {
+    label: "Custom Rankings",
+    tier: "COMING_SOON",
+    plannedTier: "PREMIUM",
+  },
+  leagueExports: {
+    label: "League Exports",
+    tier: "COMING_SOON",
+    plannedTier: "PREMIUM",
+  },
+  shareableGraphics: {
+    label: "Shareable Graphics",
+    tier: "COMING_SOON",
+    plannedTier: "PREMIUM",
+  },
+  expandedLeagueAnalytics: {
+    label: "Expanded League Analytics",
+    tier: "COMING_SOON",
+    plannedTier: "PREMIUM",
+  },
+} as const satisfies Record<string, FeatureDefinition>;
 
 export type FeatureId = keyof typeof FEATURES;
 export type FeatureAccessMap = Record<FeatureId, boolean>;

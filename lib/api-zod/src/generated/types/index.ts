@@ -7,6 +7,7 @@
  */
 
 export * from "./accountEntitlements";
+export * from "./accountEntitlementsSubscriptionInterval";
 export * from "./advanceRateResponse";
 export * from "./advanceRateResponseConfidence";
 export * from "./advanceRateResponseRecommendedPosition";
@@ -83,6 +84,7 @@ export * from "./leagueWaiverTeam";
 export * from "./leagueWaiverTransaction";
 export * from "./leagueWaiverTransactionType";
 export * from "./legacyEntitlements";
+export * from "./legacyEntitlementsSubscriptionInterval";
 export * from "./marketValueAttempt";
 export * from "./marketValueAttemptCounts";
 export * from "./marketValueAttemptStatus";

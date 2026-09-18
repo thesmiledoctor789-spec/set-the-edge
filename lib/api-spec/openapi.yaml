@@ -604,12 +604,15 @@ components:
     AccountEntitlements:
       type: object
       additionalProperties: false
-      required: [authenticated, plan, premium, features]
+      required: [authenticated, plan, premium, features, subscriptionInterval]
       properties:
         authenticated: { type: boolean, const: true }
         plan:
           $ref: "#/components/schemas/Plan"
         premium: { type: boolean }
+        subscriptionInterval:
+          type: [string, "null"]
+          enum: [monthly, annual, null]
         features:
           $ref: "#/components/schemas/FeatureAccessMap"
 
@@ -624,6 +627,7 @@ components:
         - premium
         - founderGrantedAt
         - subscriptionStatus
+        - subscriptionInterval
         - currentPeriodEnd
         - cancelAtPeriodEnd
         - founderDeadline
@@ -638,6 +642,9 @@ components:
         premium: { type: boolean }
         founderGrantedAt: { type: [string, "null"], format: date-time }
         subscriptionStatus: { type: [string, "null"] }
+        subscriptionInterval:
+          type: [string, "null"]
+          enum: [monthly, annual, null]
         currentPeriodEnd: { type: [string, "null"], format: date-time }
         cancelAtPeriodEnd: { type: boolean }
         founderDeadline: { type: string, format: date-time }

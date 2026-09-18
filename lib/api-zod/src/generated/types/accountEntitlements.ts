@@ -5,6 +5,7 @@
  * DraftIQu API
  * OpenAPI spec version: 0.2.0
  */
+import type { AccountEntitlementsSubscriptionInterval } from "./accountEntitlementsSubscriptionInterval";
 import type { FeatureAccessMap } from "./featureAccessMap";
 import type { Plan } from "./plan";
 
@@ -12,5 +13,7 @@ export interface AccountEntitlements {
   authenticated: true;
   plan: Plan;
   premium: boolean;
+  /** @nullable */
+  subscriptionInterval: AccountEntitlementsSubscriptionInterval;
   features: FeatureAccessMap;
 }

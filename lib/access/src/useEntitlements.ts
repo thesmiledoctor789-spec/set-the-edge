@@ -15,6 +15,7 @@ export interface Entitlements {
   features: FeatureAccessMap;
   founderGrantedAt: string | null;
   subscriptionStatus: string | null;
+  subscriptionInterval: "monthly" | "annual" | null;
   currentPeriodEnd: string | null;
   cancelAtPeriodEnd: boolean;
   founderDeadline: string;

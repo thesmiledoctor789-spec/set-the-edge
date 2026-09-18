@@ -22,6 +22,7 @@ function fixture(premium: boolean): UserEntitlements {
     premium,
     founderGrantedAt: null,
     subscriptionStatus: premium ? "active" : null,
+    subscriptionInterval: premium ? "monthly" : null,
     currentPeriodEnd: null,
     cancelAtPeriodEnd: false,
     stripeCustomerId: null,

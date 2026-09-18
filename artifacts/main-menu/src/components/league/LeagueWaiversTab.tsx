@@ -17,10 +17,10 @@ function PremiumAside() {
     <div className="mt-12" data-testid="waivers-premium-entry">
       <UpgradePrompt
         variant="card"
-        title="Explore Premium for deeper waiver insights"
-        description="Advanced waiver analytics are a future direction, not an available feature. Your current waiver and free-agent history remains free."
+        title="Advanced Waiver Analysis — Coming Soon"
+        description="Premium waiver analysis is planned for a future release. The waiver and free-agent history shown above remains free."
         href="/premium"
-        ctaLabel="Explore Premium"
+        ctaLabel="View Premium plans"
       />
     </div>
   );

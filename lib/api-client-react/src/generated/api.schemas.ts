@@ -34,12 +34,38 @@ export interface FeatureAccessMap {
   advancedTradeAnalysis: boolean;
 }
 
+/**
+ * @nullable
+ */
+export type AccountEntitlementsSubscriptionInterval =
+  | (typeof AccountEntitlementsSubscriptionInterval)[keyof typeof AccountEntitlementsSubscriptionInterval]
+  | null;
+
+export const AccountEntitlementsSubscriptionInterval = {
+  monthly: "monthly",
+  annual: "annual",
+} as const;
+
 export interface AccountEntitlements {
   authenticated: true;
   plan: Plan;
   premium: boolean;
+  /** @nullable */
+  subscriptionInterval: AccountEntitlementsSubscriptionInterval;
   features: FeatureAccessMap;
 }
+
+/**
+ * @nullable
+ */
+export type LegacyEntitlementsSubscriptionInterval =
+  | (typeof LegacyEntitlementsSubscriptionInterval)[keyof typeof LegacyEntitlementsSubscriptionInterval]
+  | null;
+
+export const LegacyEntitlementsSubscriptionInterval = {
+  monthly: "monthly",
+  annual: "annual",
+} as const;
 
 export interface LegacyEntitlements {
   authenticated: true;
@@ -51,6 +77,8 @@ export interface LegacyEntitlements {
   founderGrantedAt: string | null;
   /** @nullable */
   subscriptionStatus: string | null;
+  /** @nullable */
+  subscriptionInterval: LegacyEntitlementsSubscriptionInterval;
   /** @nullable */
   currentPeriodEnd: string | null;
   cancelAtPeriodEnd: boolean;

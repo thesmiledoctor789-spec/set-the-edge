@@ -11,6 +11,7 @@ const auth = read("src/pages/Auth.tsx");
 const account = read("src/pages/Account.tsx");
 const legacy = read("../draft-assistant/src/App.tsx");
 const billing = read("../api-server/src/routes/billing.ts");
+const billingHelpers = read("../api-server/src/lib/billing.ts");
 const bestBall = read("../draft-assistant/src/App.tsx");
 const predictor = read("../record-predictor/src/App.tsx");
 const redraft = read("../redraft/src/providers/AppProviders.tsx");
@@ -62,6 +63,7 @@ test("product Clerk transitions use document navigation globally and wouter loca
 });
 
 test("billing defaults return to the global account", () => {
-  assert.match(billing, /sanitizeReturnPath\(returnPath, "\/account"\)/);
-  assert.match(billing, /sanitizeReturnPath\(req\.body\?\.returnPath, "\/account"\)/);
+  assert.match(billingHelpers, /\? input : "\/account"/);
+  assert.match(billing, /billingReturnUrl\(origin, returnPath, "success"\)/);
+  assert.match(billing, /billingReturnUrl\(deps\.getOrigin\(\), req\.body\?\.returnPath\)/);
 });

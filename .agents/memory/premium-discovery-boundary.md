@@ -11,6 +11,9 @@ component names one. Preserve existing entitlement enforcement and free access.
 approval of pricing, feature availability, and rollout policy. Merely changing
 “available” to “coming soon” still makes an unapproved feature promise.
 
-**How to apply:** Use conceptual copy for new discovery surfaces. Describe
-potential advanced trade/waiver analytics as future directions, not available
-capabilities; require an explicit decision before implementing new billing/gates.
+**How to apply:** Require explicit product approval before implementing new
+billing/gates or naming roadmap capabilities. The subsequent activation brief
+provides that approval for development billing and the named League IQ roadmap,
+but not for production changes or changes to draft-tool/Predictor access.
+Approved but unimplemented capabilities must still be labeled Coming Soon,
+including for paid members; subscribing does not make an absent feature available.

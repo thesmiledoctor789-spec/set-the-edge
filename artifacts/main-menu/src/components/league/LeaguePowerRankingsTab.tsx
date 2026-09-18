@@ -38,10 +38,10 @@ function PremiumAside() {
     <div className="mt-12" data-testid="power-rankings-premium-entry">
       <UpgradePrompt
         variant="card"
-        title="Go deeper with League IQ"
-        description="Explore Premium and the direction for advanced league insights. Additional capabilities are not finalized; your current power rankings remain free."
+        title="Advanced Power Rankings — Coming Soon"
+        description="Premium is planned to add advanced rankings, historical context, and expanded league analytics. The complete basic rankings experience above remains free."
         href="/premium"
-        ctaLabel="Explore Premium"
+        ctaLabel="View Premium plans"
       />
     </div>
   );

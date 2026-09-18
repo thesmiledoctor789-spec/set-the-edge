@@ -31,6 +31,7 @@ export function createAccountRouter(
           authenticated: true,
           plan: entitlements.plan,
           premium: entitlements.premium,
+          subscriptionInterval: entitlements.subscriptionInterval,
           features: entitlements.features,
         }),
       );

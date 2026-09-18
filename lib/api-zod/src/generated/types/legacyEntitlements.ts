@@ -6,6 +6,7 @@
  * OpenAPI spec version: 0.2.0
  */
 import type { FeatureAccessMap } from "./featureAccessMap";
+import type { LegacyEntitlementsSubscriptionInterval } from "./legacyEntitlementsSubscriptionInterval";
 import type { Plan } from "./plan";
 
 export interface LegacyEntitlements {
@@ -18,6 +19,8 @@ export interface LegacyEntitlements {
   founderGrantedAt: Date | null;
   /** @nullable */
   subscriptionStatus: string | null;
+  /** @nullable */
+  subscriptionInterval: LegacyEntitlementsSubscriptionInterval;
   /** @nullable */
   currentPeriodEnd: Date | null;
   cancelAtPeriodEnd: boolean;

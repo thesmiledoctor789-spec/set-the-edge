@@ -5,6 +5,7 @@ import {
   type FeatureAccessMap,
 } from "@workspace/access/features";
 import { logger } from "./logger";
+import { subscriptionInterval, type SubscriptionInterval } from "./billing";
 
 /**
  * Founder program deadline: Aug 17, 2026 @ 12:00 PM ET (EDT = UTC-4).
@@ -22,6 +23,7 @@ export interface Entitlements {
   isPremium: boolean;
   founderGrantedAt: string | null;
   subscriptionStatus: string | null;
+  subscriptionInterval: SubscriptionInterval | null;
   currentPeriodEnd: string | null;
   cancelAtPeriodEnd: boolean;
   stripeCustomerId: string | null;
@@ -108,17 +110,43 @@ export async function ensureUser(
 interface LiveSubscription {
   id: string;
   status: string;
+  subscriptionInterval: SubscriptionInterval | null;
   currentPeriodEnd: string | null;
   cancelAtPeriodEnd: boolean;
+}
+
+/** Stripe moved billing periods onto subscription items in newer API versions. */
+export function stripeDate(value: unknown): string | null {
+  if (value == null || value === "") return null;
+  const numeric = typeof value === "number" ||
+    (typeof value === "string" && /^\d+(\.\d+)?$/.test(value));
+  const date = numeric ? new Date(Number(value) * 1000) : new Date(value as string);
+  return Number.isFinite(date.getTime()) ? date.toISOString() : null;
+}
+
+export function subscriptionMetadata(row: any) {
+  const items: any[] = Array.isArray(row.items?.data) ? row.items.data : [];
+  const intervals = items.map((item) => subscriptionInterval(item.price?.recurring ?? item.plan));
+  const interval = intervals.length
+    ? intervals.every((value) => value === intervals[0]) ? intervals[0] : null
+    : subscriptionInterval(row.plan);
+  const itemEnds = items.map((item) => stripeDate(item.current_period_end))
+    .filter((value): value is string => value !== null).sort();
+  return {
+    subscriptionInterval: interval,
+    currentPeriodEnd: stripeDate(row.current_period_end) ?? itemEnds[0] ?? null,
+  };
 }
 
 /** Read the newest relevant subscription from the synced stripe schema. */
 async function getLiveSubscription(
   stripeCustomerId: string,
+  database: Pick<Pool, "query"> = pool,
 ): Promise<LiveSubscription | null> {
-  const { rows } = await pool.query(
-    `SELECT id, status, current_period_end, cancel_at_period_end
-     FROM stripe.subscriptions
+  const { rows } = await database.query(
+    `SELECT id, status, current_period_end, cancel_at_period_end, items,
+            to_jsonb(s)->'plan' AS plan
+     FROM stripe.subscriptions s
      WHERE customer = $1
      ORDER BY CASE WHEN status IN ('active', 'trialing', 'past_due') THEN 0 ELSE 1 END,
               created DESC NULLS LAST
@@ -127,18 +155,13 @@ async function getLiveSubscription(
   );
   if (!rows.length) return null;
   const row = rows[0];
-  let periodEnd: string | null = null;
-  const raw = row.current_period_end;
-  if (raw != null) {
-    periodEnd =
-      typeof raw === "number"
-        ? new Date(raw * 1000).toISOString()
-        : new Date(raw).toISOString();
+  if (!row.id || typeof row.status !== "string") {
+    throw new Error("Stripe subscription sync is incomplete");
   }
   return {
     id: row.id,
-    status: row.status ?? null,
-    currentPeriodEnd: periodEnd,
+    status: row.status,
+    ...subscriptionMetadata(row),
     cancelAtPeriodEnd: !!row.cancel_at_period_end,
   };
 }
@@ -168,8 +191,10 @@ export function resolveEntitlementPlan(input: {
  */
 export async function getEntitlements(
   clerkUserId: string,
+  database: Pick<Pool, "query"> = pool,
+  analytics: typeof recordAnalyticsEvent = recordAnalyticsEvent,
 ): Promise<Entitlements> {
-  const { rows } = await pool.query(
+  const { rows } = await database.query(
     `SELECT is_founder, founder_granted_at, stripe_customer_id, stripe_subscription_id,
             subscription_status, current_period_end, cancel_at_period_end, comp_premium
      FROM users WHERE clerk_user_id = $1 LIMIT 1`,
@@ -184,6 +209,7 @@ export async function getEntitlements(
     isPremium: false,
     founderGrantedAt: null,
     subscriptionStatus: null,
+    subscriptionInterval: null,
     currentPeriodEnd: null,
     cancelAtPeriodEnd: false,
     stripeCustomerId: null,
@@ -220,11 +246,23 @@ export async function getEntitlements(
   let customerId: string | null = user.stripe_customer_id ?? null;
   if (!customerId) {
     // Self-heal a missing mapping (e.g. row recreated) from customer metadata.
-    customerId = await recoverStripeCustomerId(clerkUserId);
+    customerId = await recoverStripeCustomerId(clerkUserId, database);
   }
   let sub: LiveSubscription | null = null;
   if (customerId) {
-    sub = await getLiveSubscription(customerId);
+    sub = await getLiveSubscription(customerId, database);
+  }
+  if (!sub && user.stripe_subscription_id && user.subscription_status) {
+    // Absence during mirror lag/backfill is NOT a cancellation. Keep the last
+    // trusted snapshot until Stripe provides an explicit terminal status.
+    logger.warn({ clerkUserId }, "subscription mirror pending; retaining trusted snapshot");
+    sub = {
+      id: user.stripe_subscription_id,
+      status: user.subscription_status,
+      subscriptionInterval: null,
+      currentPeriodEnd: stripeDate(user.current_period_end),
+      cancelAtPeriodEnd: !!user.cancel_at_period_end,
+    };
   }
 
   const plan = resolveEntitlementPlan({
@@ -240,9 +278,10 @@ export async function getEntitlements(
   if (
     prevStatus !== newStatus ||
     (user.stripe_subscription_id ?? null) !== (sub?.id ?? null) ||
-    !!user.cancel_at_period_end !== !!sub?.cancelAtPeriodEnd
+    !!user.cancel_at_period_end !== !!sub?.cancelAtPeriodEnd ||
+    stripeDate(user.current_period_end) !== (sub?.currentPeriodEnd ?? null)
   ) {
-    await pool.query(
+    await database.query(
       `UPDATE users SET stripe_subscription_id = $2, subscription_status = $3,
               current_period_end = $4, cancel_at_period_end = $5, plan = $6
        WHERE clerk_user_id = $1`,
@@ -264,7 +303,7 @@ export async function getEntitlements(
             : newStatus === "active" && prevStatus === "past_due"
               ? "subscription_renewed"
               : null;
-      if (event) await recordAnalyticsEvent(event, clerkUserId, { status: newStatus });
+      if (event) await analytics(event, clerkUserId, { status: newStatus });
     }
   }
 
@@ -273,6 +312,7 @@ export async function getEntitlements(
     plan,
     isPremium,
     subscriptionStatus: newStatus,
+    subscriptionInterval: sub?.subscriptionInterval ?? null,
     currentPeriodEnd: sub?.currentPeriodEnd ?? null,
     cancelAtPeriodEnd: sub?.cancelAtPeriodEnd ?? false,
     stripeCustomerId: customerId,
@@ -303,15 +343,19 @@ export async function getUserEntitlements(
  */
 export async function recoverStripeCustomerId(
   clerkUserId: string,
+  database: Pick<Pool, "query"> = pool,
 ): Promise<string | null> {
-  const { rows } = await pool.query(
+  const { rows } = await database.query(
     `SELECT id FROM stripe.customers
      WHERE metadata->>'clerkUserId' = $1
      ORDER BY created DESC NULLS LAST LIMIT 1`,
     [clerkUserId],
   );
   if (!rows.length) return null;
-  await setStripeCustomerId(clerkUserId, rows[0].id);
+  await database.query(
+    `UPDATE users SET stripe_customer_id = $2 WHERE clerk_user_id = $1`,
+    [clerkUserId, rows[0].id],
+  );
   return rows[0].id;
 }
 
@@ -324,16 +368,17 @@ export async function recoverStripeCustomerId(
 export async function reconcileCustomer(
   stripeCustomerId: string,
   clerkUserIdHint?: string | null,
+  dependencies = { database: pool as Pick<Pool, "query">, getEntitlements },
 ): Promise<void> {
   let clerkUserId: string | null = null;
-  const { rows } = await pool.query(
+  const { rows } = await dependencies.database.query(
     `SELECT clerk_user_id FROM users WHERE stripe_customer_id = $1 LIMIT 1`,
     [stripeCustomerId],
   );
   if (rows.length) {
     clerkUserId = rows[0].clerk_user_id;
   } else if (clerkUserIdHint) {
-    const upd = await pool.query(
+    const upd = await dependencies.database.query(
       `UPDATE users SET stripe_customer_id = $2
        WHERE clerk_user_id = $1 AND stripe_customer_id IS NULL
        RETURNING clerk_user_id`,
@@ -346,7 +391,7 @@ export async function reconcileCustomer(
     return;
   }
   // Refresh the cached snapshot (also records status-transition analytics).
-  await getEntitlements(clerkUserId);
+  await dependencies.getEntitlements(clerkUserId);
 }
 
 export async function setStripeCustomerId(
