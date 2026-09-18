@@ -19,10 +19,16 @@ export interface FeatureAccessMap {
   bestBall: boolean;
   redraft: boolean;
   recordPredictor: boolean;
-  vegasValue: boolean;
   liveDraftSync: boolean;
   projectionEditing: boolean;
   playerCompare: boolean;
   pdfExport: boolean;
   advancedTradeAnalysis: boolean;
+  advancedPowerRankings: boolean;
+  historicalAnalytics: boolean;
+  advancedWaiverAnalysis: boolean;
+  customRankings: boolean;
+  leagueExports: boolean;
+  shareableGraphics: boolean;
+  expandedLeagueAnalytics: boolean;
 }

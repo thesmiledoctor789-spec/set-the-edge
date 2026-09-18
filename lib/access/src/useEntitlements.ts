@@ -2,7 +2,7 @@ import { useCallback, useEffect } from "react";
 import { useAuth, useUser } from "@clerk/react";
 import { useQuery } from "@tanstack/react-query";
 import { getAnalyticsContextHeaders, setAnalyticsTokenGetter } from "./analytics";
-import type { FeatureAccessMap } from "./features";
+import type { PublicFeatureAccessMap } from "./features";
 
 export type Plan = "free" | "premium" | "founder";
 
@@ -12,7 +12,7 @@ export interface Entitlements {
   isFounder: boolean;
   isPremium: boolean;
   premium: boolean;
-  features: FeatureAccessMap;
+  features: PublicFeatureAccessMap;
   founderGrantedAt: string | null;
   subscriptionStatus: string | null;
   subscriptionInterval: "monthly" | "annual" | null;
@@ -78,7 +78,7 @@ export function useEntitlements() {
     (feature: string): boolean =>
       !!features &&
       Object.prototype.hasOwnProperty.call(features, feature) &&
-      features[feature as keyof FeatureAccessMap] === true,
+      features[feature as keyof PublicFeatureAccessMap] === true,
     [features],
   );
 

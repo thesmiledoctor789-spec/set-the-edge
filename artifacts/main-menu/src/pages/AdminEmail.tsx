@@ -424,7 +424,7 @@ export function AdminEmail() {
               {campaigns.map((c) => (
                 <tr key={c.id} className="border-b border-border/30 text-foreground">
                   <td className="py-2 pr-4">{c.subject}</td>
-                  <td className="py-2 pr-4 capitalize">{c.audience}</td>
+                  <td className="py-2 pr-4 capitalize">{AUDIENCES.find((a) => a.value === c.audience)?.label ?? c.audience}</td>
                   <td className="py-2 pr-4 capitalize">{c.status}</td>
                   <td className="py-2 pr-4">
                     {c.sent_count}/{c.recipient_count}

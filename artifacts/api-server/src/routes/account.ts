@@ -3,6 +3,7 @@ import { GetAccountEntitlementsResponse } from "@workspace/api-zod";
 import { Router, type IRouter } from "express";
 import { ensureUser, getUserEntitlements } from "../lib/entitlements";
 import type { UserEntitlements } from "../lib/entitlements";
+import { publicFeatureAccess } from "../lib/publicEntitlements";
 
 interface AccountEntitlementDependencies {
   ensureUser: (userId: string) => Promise<void>;
@@ -32,7 +33,7 @@ export function createAccountRouter(
           plan: entitlements.plan,
           premium: entitlements.premium,
           subscriptionInterval: entitlements.subscriptionInterval,
-          features: entitlements.features,
+          features: publicFeatureAccess(entitlements.features),
         }),
       );
     } catch (err) {

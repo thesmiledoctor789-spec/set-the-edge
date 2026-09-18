@@ -3,14 +3,25 @@ import { createServer } from "node:http";
 import { test, type TestContext } from "node:test";
 import express from "express";
 import { createBillingRouter } from "../src/routes/billing.ts";
-import { billingReturnUrl, selectPremiumPrices, withBillingLock } from "../src/lib/billing.ts";
+import { billingReturnUrl, selectPremiumPrices, validateLivePrice, withBillingLock } from "../src/lib/billing.ts";
 
 function catalog() {
   return [
-    { product_id: "prod_premium", id: "price_monthly", unit_amount: 1200, currency: "usd",
+    { product_id: "prod_premium", product_name: "DraftIQu Premium", id: "price_monthly", unit_amount: 1200, currency: "usd",
       billing_scheme: "per_unit", recurring: { interval: "month", interval_count: 1, usage_type: "licensed" } },
-    { product_id: "prod_premium", id: "price_annual", unit_amount: 6000, currency: "usd",
+    { product_id: "prod_premium", product_name: "DraftIQu Premium", id: "price_annual", unit_amount: 6000, currency: "usd",
       billing_scheme: "per_unit", recurring: { interval: "year", interval_count: 1, usage_type: "licensed" } },
+  ];
+}
+
+/** Catalog shape confirmed by the read-only production audit; never calls Stripe. */
+function legacyCatalog() {
+  return [
+    { ...catalog()[0], product_id: "prod_V0l5R1IcigjUor",
+      product_name: "DraftIQu Premium Monthly", id: "price_1U0jZjAdyF6X6VVgzeJMqXL0" },
+    { ...catalog()[1], product_id: "prod_V0l7iw8NPR8PUZ",
+      product_name: "DraftIQu Premium Annual", id: "price_1U0jbjAdyF6X6VVgERAttnFh",
+      recurring: { interval: "month", interval_count: 12, usage_type: "licensed" } },
   ];
 }
 
@@ -71,7 +82,7 @@ async function fixture(t: TestContext) {
     prices: { async retrieve(id: string) {
       const row = pool.rows.find((p) => p.id === id)!;
       return { ...row, active: livePriceActive,
-        product: { id: row.product_id, name: "DraftIQu Premium", active: true } };
+         product: { id: row.product_id, name: row.product_name, active: true } };
     } },
     customers: { async create(params: any, options: any) {
       customers.push({ params, options }); return { id: `cus_${params.metadata.clerkUserId}` };
@@ -167,6 +178,83 @@ test("config and checkout lock both exact prices, including 12-month annual equi
   const rows = catalog();
   rows[1].recurring = { interval: "month", interval_count: 12, usage_type: "licensed" };
   assert.equal(selectPremiumPrices(rows).annual.amount, 6000);
+});
+
+test("legacy live catalog resolves separate approved products without exposing internal product IDs", async (t) => {
+  const f = await fixture(t);
+  const rows = legacyCatalog();
+  f.pool.rows.splice(0, f.pool.rows.length, ...rows);
+  const selected = selectPremiumPrices(rows);
+  assert.equal(selected.productId, null);
+  assert.equal(selected.monthly.productId, rows[0].product_id);
+  assert.equal(selected.annual.productId, rows[1].product_id);
+  const config = await f.request("/config");
+  assert.equal(config.status, 200);
+  assert.deepEqual(config.body, {
+    product: "DraftIQu Premium",
+    monthly: { priceId: rows[0].id, amount: 1200, currency: "usd" },
+    annual: { priceId: rows[1].id, amount: 6000, currency: "usd" },
+  });
+  for (const [index, interval] of ["monthly", "annual"].entries()) {
+    const response = await f.request("/checkout", {
+      interval, priceId: rows[index].id, productId: "prod_client_spoof",
+    }, interval);
+    assert.equal(response.status, 200);
+    assert.equal(f.created.at(-1).params.line_items[0].price, rows[index].id);
+    assert.equal(f.created.at(-1).params.subscription_data.trial_period_days, undefined);
+  }
+});
+
+test("legacy catalog fails closed for arbitrary names, wrong plan names and duplicate products or prices", () => {
+  const rows = legacyCatalog();
+  for (const invalid of [
+    rows.map((r) => ({ ...r, product_name: "Unapproved Premium" })),
+    rows.map((r, index) => ({ ...r, product_name: rows[1 - index].product_name })),
+    [...rows, { ...rows[0], product_id: "prod_duplicate", id: null }],
+    [...rows, { ...rows[1], product_id: "prod_duplicate", unit_amount: 1 }],
+    [...rows, { ...rows[0], id: "price_duplicate" }],
+    [...rows, ...catalog()],
+  ]) assert.throws(() => selectPremiumPrices(invalid), /unavailable or ambiguous/);
+  assert.equal(selectPremiumPrices(catalog()).productId, "prod_premium");
+});
+
+test("live price validation binds approved interval names to the selected expanded product and locked terms", async () => {
+  for (const [index, interval] of (["monthly", "annual"] as const).entries()) {
+    for (const rows of [catalog(), legacyCatalog()]) {
+      const row = rows[index];
+      const valid: any = {
+        ...row, active: true,
+        product: { id: row.product_id, name: row.product_name, active: true },
+      };
+      let response = valid;
+      const stripe: any = {
+        prices: { async retrieve(id: string, options: any) {
+          assert.equal(id, row.id);
+          assert.deepEqual(options, { expand: ["product"] });
+          return response;
+        } },
+      };
+      await validateLivePrice(stripe, row.id, row.product_id, interval);
+      for (const changed of [
+        { active: false },
+        { product: row.product_id },
+        { product: { ...valid.product, deleted: true } },
+        { product: { ...valid.product, active: false } },
+        { product: { ...valid.product, id: "prod_wrong_identity" } },
+        { product: { ...valid.product, name: "Unapproved Premium" } },
+        { product: { ...valid.product, name: interval === "monthly" ? "DraftIQu Premium Annual" : "DraftIQu Premium Monthly" } },
+        { currency: "eur" }, { unit_amount: 1 }, { billing_scheme: "tiered" },
+        { recurring: { ...row.recurring, usage_type: "metered" } },
+        { recurring: { interval: "month", interval_count: 2, usage_type: "licensed" } },
+      ]) {
+        response = { ...valid, ...changed };
+        await assert.rejects(
+          validateLivePrice(stripe, row.id, row.product_id, interval),
+          /selected Premium price is no longer available/,
+        );
+      }
+    }
+  }
 });
 
 test("invalid, spoofed, mismatched, stale, missing and ambiguous prices cannot checkout", async (t) => {

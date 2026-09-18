@@ -575,12 +575,18 @@ components:
         - bestBall
         - redraft
         - recordPredictor
-        - vegasValue
         - liveDraftSync
         - projectionEditing
         - playerCompare
         - pdfExport
         - advancedTradeAnalysis
+        - advancedPowerRankings
+        - historicalAnalytics
+        - advancedWaiverAnalysis
+        - customRankings
+        - leagueExports
+        - shareableGraphics
+        - expandedLeagueAnalytics
       properties:
         myLeagues: { type: boolean }
         leagueImport: { type: boolean }
@@ -594,12 +600,18 @@ components:
         bestBall: { type: boolean }
         redraft: { type: boolean }
         recordPredictor: { type: boolean }
-        vegasValue: { type: boolean }
         liveDraftSync: { type: boolean }
         projectionEditing: { type: boolean }
         playerCompare: { type: boolean }
         pdfExport: { type: boolean }
         advancedTradeAnalysis: { type: boolean }
+        advancedPowerRankings: { type: boolean }
+        historicalAnalytics: { type: boolean }
+        advancedWaiverAnalysis: { type: boolean }
+        customRankings: { type: boolean }
+        leagueExports: { type: boolean }
+        shareableGraphics: { type: boolean }
+        expandedLeagueAnalytics: { type: boolean }
 
     AccountEntitlements:
       type: object

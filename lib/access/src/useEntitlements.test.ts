@@ -75,13 +75,14 @@ describe("useEntitlements identity-scoped access", () => {
       premium: false,
       isPremium: false,
       isFounder: false,
-      features: { myLeagues: true, vegasValue: false },
+      features: { myLeagues: true, liveDraftSync: false },
     };
 
     const free = useEntitlements();
     expect(free.isPremium).toBe(false);
     expect(free.canAccess("myLeagues")).toBe(true);
     expect(free.canAccess("vegasValue")).toBe(false);
+    expect(free.canAccess("liveDraftSync")).toBe(false);
     expect(free.canAccess("unknown")).toBe(false);
 
     mocks.query.data = {
@@ -89,11 +90,12 @@ describe("useEntitlements identity-scoped access", () => {
       premium: true,
       isPremium: true,
       isFounder: false,
-      features: { myLeagues: true, vegasValue: true },
+      features: { myLeagues: true, liveDraftSync: true },
     };
     const premium = useEntitlements();
     expect(premium.isPremium).toBe(true);
-    expect(premium.canAccess("vegasValue")).toBe(true);
+    expect(premium.canAccess("liveDraftSync")).toBe(true);
+    expect(premium.canAccess("vegasValue")).toBe(false);
   });
 
   it("drops the previous identity's premium state during auth transitions", () => {
@@ -105,7 +107,7 @@ describe("useEntitlements identity-scoped access", () => {
       premium: true,
       isPremium: true,
       isFounder: false,
-      features: { vegasValue: true },
+      features: { liveDraftSync: true },
     };
     expect(useEntitlements().isPremium).toBe(true);
 
@@ -114,7 +116,7 @@ describe("useEntitlements identity-scoped access", () => {
     const changingUser = useEntitlements();
     expect(changingUser.isPremium).toBe(false);
     expect(changingUser.features).toBeNull();
-    expect(changingUser.canAccess("vegasValue")).toBe(false);
+    expect(changingUser.canAccess("liveDraftSync")).toBe(false);
 
     mocks.auth.isLoaded = true;
     mocks.auth.userId = "user_b";

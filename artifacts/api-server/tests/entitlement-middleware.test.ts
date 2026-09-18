@@ -165,13 +165,15 @@ test("account endpoint returns only the authenticated user's own state", async (
     authenticated: boolean;
     plan: string;
     premium: boolean;
-    features: { vegasValue: boolean };
+    features: Record<string, boolean>;
   };
   assert.deepEqual(loadedUserIds, ["free-user"]);
   assert.equal(freeBody.authenticated, true);
   assert.equal(freeBody.plan, "free");
   assert.equal(freeBody.premium, false);
-  assert.equal(freeBody.features.vegasValue, false);
+  assert.equal(Object.hasOwn(freeBody.features, "vegasValue"), false);
+  assert.equal(freeBody.features.myLeagues, true);
+  assert.equal(freeBody.features.liveDraftSync, false);
 
   const premiumResponse = await request(
     "/api/account/entitlements",
@@ -181,12 +183,15 @@ test("account endpoint returns only the authenticated user's own state", async (
   const premiumBody = (await premiumResponse.json()) as {
     plan: string;
     premium: boolean;
-    features: { vegasValue: boolean; advancedTradeAnalysis: boolean };
+    features: Record<string, boolean>;
   };
   assert.equal(premiumBody.plan, "premium");
   assert.equal(premiumBody.premium, true);
-  assert.equal(premiumBody.features.vegasValue, true);
+  assert.equal(Object.hasOwn(premiumBody.features, "vegasValue"), false);
+  assert.equal(premiumBody.features.liveDraftSync, true);
   assert.equal(premiumBody.features.advancedTradeAnalysis, false);
+  const { vegasValue: _retired, ...expectedFeatures } = resolveFeatureAccess(true);
+  assert.deepEqual(premiumBody.features, expectedFeatures);
 });
 
 test("premium action uses only the authenticated user's trusted state", async () => {

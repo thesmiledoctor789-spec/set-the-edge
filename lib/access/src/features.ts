@@ -74,6 +74,8 @@ export const FEATURES = {
 
 export type FeatureId = keyof typeof FEATURES;
 export type FeatureAccessMap = Record<FeatureId, boolean>;
+/** Member-facing contracts exclude dormant products without changing access rules. */
+export type PublicFeatureAccessMap = Omit<FeatureAccessMap, "vegasValue">;
 
 export function isFeatureId(feature: string): feature is FeatureId {
   return Object.prototype.hasOwnProperty.call(FEATURES, feature);

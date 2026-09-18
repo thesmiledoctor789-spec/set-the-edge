@@ -5,6 +5,7 @@ import {
   getUserEntitlements,
   recordAnalyticsEvent,
 } from "../lib/entitlements";
+import { publicFeatureAccess } from "../lib/publicEntitlements";
 import {
   contextFromHeaders,
   isValidEventName,
@@ -58,7 +59,11 @@ router.get("/entitlements", requireAuth, async (req: any, res) => {
       stripeSubscriptionId: _stripeSubscriptionId,
       ...safeEntitlements
     } = entitlements;
-    res.json({ authenticated: true, ...safeEntitlements });
+    res.json({
+      authenticated: true,
+      ...safeEntitlements,
+      features: publicFeatureAccess(entitlements.features),
+    });
   } catch (err) {
     req.log?.error({ err }, "me entitlements unavailable");
     res.status(503).json({ error: "Entitlements unavailable" });

@@ -43,8 +43,10 @@ export function createBillingRouter(deps: typeof defaultDependencies = defaultDe
 
   router.get("/config", async (req, res) => {
     try {
-      const { productId: _productId, ...config } = await loadPremiumPrices(deps.pool);
-      res.json(config);
+      const config = await loadPremiumPrices(deps.pool);
+      const { productId: _monthlyProductId, ...monthly } = config.monthly;
+      const { productId: _annualProductId, ...annual } = config.annual;
+      res.json({ product: config.product, monthly, annual });
     } catch (err) {
       failure(req, res, err, "Failed to load billing config");
     }
@@ -78,7 +80,7 @@ export function createBillingRouter(deps: typeof defaultDependencies = defaultDe
         }
         const selected = config[selectedInterval];
         const stripe = await deps.getStripe();
-        await validateLivePrice(stripe, selected.priceId, config.productId, selectedInterval);
+        await validateLivePrice(stripe, selected.priceId, selected.productId, selectedInterval);
         const origin = deps.getOrigin();
         const successUrl = billingReturnUrl(origin, returnPath, "success");
         const cancelUrl = billingReturnUrl(origin, returnPath, "cancelled");

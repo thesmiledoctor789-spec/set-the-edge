@@ -4,6 +4,14 @@ import type Stripe from "stripe";
 
 export const PREMIUM_PRODUCT_NAME = "DraftIQu Premium";
 export type SubscriptionInterval = "monthly" | "annual";
+const LEGACY_PREMIUM_PRODUCT_NAMES = {
+  monthly: "DraftIQu Premium Monthly",
+  annual: "DraftIQu Premium Annual",
+} as const;
+
+function isPremiumProductName(name: string, interval: SubscriptionInterval): boolean {
+  return name === PREMIUM_PRODUCT_NAME || name === LEGACY_PREMIUM_PRODUCT_NAMES[interval];
+}
 
 export class BillingError extends Error {
   constructor(public status: number, message: string) {
@@ -24,6 +32,7 @@ export function subscriptionInterval(recurring: {
 
 interface CatalogRow {
   product_id: string;
+  product_name: string;
   id: string | null;
   unit_amount: number | string | null;
   currency: string | null;
@@ -32,34 +41,44 @@ interface CatalogRow {
 }
 
 export function selectPremiumPrices(rows: CatalogRow[]) {
-  if (new Set(rows.map((r) => r.product_id)).size !== 1) {
+  const productNames = [PREMIUM_PRODUCT_NAME, ...Object.values(LEGACY_PREMIUM_PRODUCT_NAMES)];
+  // A LEFT JOIN keeps products without prices visible so duplicate approved
+  // names fail closed even when only one of those products has a valid price.
+  if (!rows.length || rows.some((r) => !productNames.includes(r.product_name)) ||
+      productNames.some((name) =>
+        new Set(rows.filter((r) => r.product_name === name).map((r) => r.product_id)).size > 1)) {
     throw new BillingError(503, "Premium product is unavailable or ambiguous.");
   }
   const select = (interval: SubscriptionInterval, amount: number) => {
     const matches = rows.filter((r) =>
+      isPremiumProductName(r.product_name, interval) &&
       r.id && r.currency === "usd" && Number(r.unit_amount) === amount &&
       r.billing_scheme === "per_unit" && r.recurring?.usage_type === "licensed" &&
       subscriptionInterval(r.recurring) === interval);
     if (matches.length !== 1) {
       throw new BillingError(503, `Premium ${interval} price is unavailable or ambiguous.`);
     }
-    return { priceId: matches[0].id!, amount, currency: "usd" };
+    return { productId: matches[0].product_id, priceId: matches[0].id!, amount, currency: "usd" };
   };
+  const monthly = select("monthly", 1200);
+  const annual = select("annual", 6000);
   return {
-    productId: rows[0].product_id,
+    // Retain the shared-product field for the existing development verifier.
+    // Checkout must use the selected interval's product identity instead.
+    productId: monthly.productId === annual.productId ? monthly.productId : null,
     product: PREMIUM_PRODUCT_NAME,
-    monthly: select("monthly", 1200),
-    annual: select("annual", 6000),
+    monthly,
+    annual,
   };
 }
 
 export async function loadPremiumPrices(pool: Pick<Pool, "query">) {
   const { rows } = await pool.query(
-    `SELECT p.id AS product_id, pr.id, pr.unit_amount, pr.currency, pr.recurring, pr.billing_scheme
+    `SELECT p.id AS product_id, p.name AS product_name, pr.id, pr.unit_amount, pr.currency, pr.recurring, pr.billing_scheme
      FROM stripe.products p
      LEFT JOIN stripe.prices pr ON pr.product = p.id AND pr.active = true
-     WHERE p.name = $1 AND p.active = true`,
-    [PREMIUM_PRODUCT_NAME],
+     WHERE p.name = ANY($1::text[]) AND p.active = true`,
+    [[PREMIUM_PRODUCT_NAME, ...Object.values(LEGACY_PREMIUM_PRODUCT_NAMES)]],
   );
   return selectPremiumPrices(rows);
 }
@@ -163,7 +182,7 @@ export async function validateLivePrice(
   const price = await stripe.prices.retrieve(priceId, { expand: ["product"] });
   const product = price.product;
   if (!price.active || typeof product === "string" || product.deleted ||
-      !product.active || product.id !== productId || product.name !== PREMIUM_PRODUCT_NAME ||
+      !product.active || product.id !== productId || !isPremiumProductName(product.name, interval) ||
       price.currency !== "usd" || price.unit_amount !== (interval === "monthly" ? 1200 : 6000) ||
       price.billing_scheme !== "per_unit" || price.recurring?.usage_type !== "licensed" ||
       subscriptionInterval(price.recurring) !== interval) {
