@@ -6,6 +6,7 @@ import {
 } from "../src/lib/marketValues";
 import {
   decorateRosterPlayerForMarketValue,
+  addLeagueRosterMarketValues,
 } from "../src/lib/leagueRosterDetails";
 import {
   deriveMatchupResults,
@@ -13,6 +14,55 @@ import {
   persistedLineupPlayers,
 } from "../src/lib/leagueOverview";
 import { optimizeStartingLineup } from "../src/lib/powerRankingsOptimizer";
+
+test("TE premium propagates once through roster totals, trades and waiver assets with raw provider values intact", async () => {
+  const rows = ["QB", "TE", "K", "DEF"].map((position) => ({
+    ...valueRow(position, 100), raw_metadata: { player: { position } },
+  }));
+  const client = { query: async (sql: string) => ({
+    rows: sql.includes("FROM market_value_snapshot_players") ? rows : [{
+      id: "snapshot", context: {}, retrieved_at: "2025-09-01", last_observed_at: "2025-09-01",
+    }],
+  }) } as unknown as Parameters<typeof addLeagueRosterMarketValues>[0];
+  const settings = {
+    id: "settings", revision: 1, scoringFormat: "Custom", pprValue: 0,
+    teamCount: 12, qbSlots: 1, rbSlots: 0, wrSlots: 0, teSlots: 1,
+    flexSlots: 0, superflex: false, kSlots: 1, defSlots: 1, benchSpots: 1,
+    source: "local",
+    values: { type: 0, rosterPositions: ["QB", "TE", "K", "DEF", "BN"], scoringSettings: { rec: 0, bonus_rec_te: 0.5 } },
+  };
+  const asset = { kind: "PLAYER" as const, ...rosterPlayer("TE", "TE") };
+  const result = await addLeagueRosterMarketValues(client, { season: 2025, settings }, [{
+    teamId: "team", snapshotId: "roster", capturedAt: "2025-09-01", scoringPeriod: 1, source: "local",
+    players: [...["QB", "TE", "K", "DEF"].map((p) => rosterPlayer(p, p)), rosterPlayer("missing", "TE")], slots: [],
+  }], [], {
+    availability: "AVAILABLE", capturedAt: null, trades: [{
+      id: "trade", occurredAt: null, week: 1, status: null, warnings: [],
+      teams: [{ teamId: "team", providerTeamId: "1", teamName: null, sent: [asset], received: [asset] }],
+    }],
+  }, {
+    availability: "AVAILABLE", capturedAt: null, transactions: [{
+      id: "waiver", teams: [{ added: [asset], dropped: [asset] }],
+    }],
+  } as unknown as Parameters<typeof addLeagueRosterMarketValues>[5]);
+  const roster = result.rosters[0]!;
+  assert.equal(roster.startingMarketValue, 214.9);
+  assert.equal(roster.benchMarketValue, 0);
+  for (const p of [roster.players[1]!, result.tradeHistory!.trades[0]!.teams[0]!.sent[0]!,
+    result.tradeHistory!.trades[0]!.teams[0]!.received[0]!,
+    result.waiverHistory!.transactions[0]!.teams[0]!.added[0]!,
+    result.waiverHistory!.transactions[0]!.teams[0]!.dropped[0]!]) {
+    assert.equal(p.marketValue, 114.9);
+    assert.equal(p.draftIquMarketValue, 114.9);
+    assert.equal(p.providerMarketValue, 100);
+  }
+  for (const p of roster.players.slice(2, 4)) {
+    assert.equal(p.marketValueStatus, "EXCLUDED_POSITION");
+    assert.equal(p.marketValue, null);
+  }
+  assert.equal(roster.players[4]!.marketValue, 0);
+  assert.ok(rows.every((row) => row.market_value === 100));
+});
 
 function valueRow(
   canonicalPlayerId: string | null,

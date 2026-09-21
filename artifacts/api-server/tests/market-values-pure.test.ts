@@ -1,5 +1,6 @@
 import { strict as assert } from "node:assert";
 import { test } from "node:test";
+import { resolveMarketValueContext } from "../src/lib/marketValueContext";
 import {
   adaptPersistedMarketValueRows,
   calculateMarketValueCoverage,
@@ -20,6 +21,34 @@ function row(
     ...extras,
   };
 }
+
+test("shared league adapter applies exactly 1.149 once to TE only, preserving raw evidence", () => {
+  const rows = Object.freeze([
+    ...["TE", "QB", "RB", "WR", "K", "DEF"].map((position) =>
+      Object.freeze(row(position, 100, { raw_metadata: { player: { position } } })),
+    ),
+    Object.freeze(row("zero", 0, { raw_metadata: { player: { position: "TE" } } })),
+    Object.freeze(row("missing", null, { raw_metadata: { player: { position: "TE" } } })),
+  ]);
+  const before = JSON.stringify(rows);
+  for (const ppr of [0, 0.5, 1, 1.5]) {
+    for (const tep of [0, 0.1, 0.5, 1, 2]) {
+      const { context } = resolveMarketValueContext({ season: 2025, settings: {
+        pprValue: ppr, teamCount: 12, qbSlots: 1, superflex: false,
+        values: { type: 0, rosterPositions: ["QB", "TE", "BN"], scoringSettings: { rec: ppr, bonus_rec_te: tep } },
+      } });
+      assert.ok(context);
+      const result = adaptPersistedMarketValueRows(rows, context);
+      assert.equal(result.values.get("TE"), tep > 0 ? 114.9 : 100);
+      for (const position of ["QB", "RB", "WR", "K", "DEF"]) assert.equal(result.values.get(position), 100);
+      assert.equal(result.values.get("zero"), 0);
+      assert.equal(result.values.has("missing"), false);
+      assert.equal(result.values.has("absent-player"), false);
+      assert.deepEqual(adaptPersistedMarketValueRows(rows, context), result, "repeated reads never compound the adjustment");
+    }
+  }
+  assert.equal(JSON.stringify(rows), before);
+});
 
 test("legacy absence diagnostics explain calculation zero without changing provider evidence", () => {
   const historical = "184 Stats Guy player record(s) have no value for the selected format and were excluded from rankings values.";

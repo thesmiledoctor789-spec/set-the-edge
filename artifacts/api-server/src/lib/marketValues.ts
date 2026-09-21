@@ -92,9 +92,11 @@ export interface PersistedMarketValueRow {
   market_value: string | number | null;
   resolution_status: string;
   resolution_metadata: unknown;
+  raw_metadata?: unknown;
 }
 export interface PersistedMarketValueAdaptation {
   values: ReadonlyMap<string, number>;
+  providerValues: ReadonlyMap<string, number>;
   ambiguousCanonicalIds: ReadonlySet<string>;
   duplicateCanonicalIds: ReadonlySet<string>;
   invalidCanonicalIds: ReadonlySet<string>;
@@ -132,8 +134,10 @@ export function marketValueCalculationWarning(warning: string): string {
  */
 export function adaptPersistedMarketValueRows(
   rows: readonly PersistedMarketValueRow[],
+  context?: Pick<MarketValueContext, "tep"> | null,
 ): PersistedMarketValueAdaptation {
   const values = new Map<string, number>();
+  const providerValues = new Map<string, number>();
   const seenCanonical = new Set<string>();
   const ambiguousCanonicalIds = new Set<string>();
   const duplicateCanonicalIds = new Set<string>();
@@ -164,17 +168,31 @@ export function adaptPersistedMarketValueRows(
       invalidCanonicalIds.add(id);
       continue;
     }
-    if (!duplicateCanonicalIds.has(id)) values.set(id, value);
+    const position = record(record(row.raw_metadata)?.player)?.position;
+    // Always derive league values from immutable provider rows, never from an
+    // already-adjusted map. All league read projections share this boundary.
+    const adjusted = context && context.tep > 0 &&
+      typeof position === "string" && position.trim().toUpperCase() === "TE"
+      ? value * 1.149
+      : value;
+    if (!duplicateCanonicalIds.has(id)) {
+      values.set(id, adjusted);
+      providerValues.set(id, value);
+    }
   }
 
   for (const id of duplicateCanonicalIds) {
     values.delete(id);
     invalidCanonicalIds.add(id);
   }
-  for (const id of invalidCanonicalIds) values.set(id, Number.NaN);
+  for (const id of invalidCanonicalIds) {
+    values.set(id, Number.NaN);
+    providerValues.delete(id);
+  }
 
   return {
     values,
+    providerValues,
     ambiguousCanonicalIds,
     duplicateCanonicalIds,
     invalidCanonicalIds,
@@ -442,13 +460,14 @@ export async function getMarketValueMetadata(userId: string, leagueId: string, o
     const snapshot = snapshots.rows[0] ?? null;
     let adapted: PersistedMarketValueAdaptation = {
       values: new Map(),
+      providerValues: new Map(),
       ambiguousCanonicalIds: new Set(),
       duplicateCanonicalIds: new Set(),
       invalidCanonicalIds: new Set(),
     };
     if (snapshot) {
-      const players = await client.query<PersistedMarketValueRow>("SELECT canonical_player_id, market_value, resolution_status, resolution_metadata FROM market_value_snapshot_players WHERE snapshot_id = $1", [snapshot.id]);
-      adapted = adaptPersistedMarketValueRows(players.rows);
+      const players = await client.query<PersistedMarketValueRow>("SELECT canonical_player_id, market_value, resolution_status, resolution_metadata, raw_metadata FROM market_value_snapshot_players WHERE snapshot_id = $1", [snapshot.id]);
+      adapted = adaptPersistedMarketValueRows(players.rows, context);
     }
     const attempts = await client.query<RunRow>(`SELECT id, status, started_at, completed_at, records_fetched, records_accepted, counts, warnings, error, retry_after_seconds FROM market_value_sync_runs WHERE league_id = $1 AND provider = $2 AND context_key = $3 ORDER BY started_at DESC, id DESC`, [leagueId, PROVIDER, context.contextKey]);
     const latestAttempt = attempts.rows[0] ? responseRun(attempts.rows[0]) : null;
@@ -553,8 +572,8 @@ export async function getPersistedMarketValuesForPowerRankings(userId: string, l
   const metadata = await getMarketValueMetadata(userId, leagueId, { overview });
   if (!metadata.context || !metadata.snapshotId) return { values: undefined, metadata };
   const result = await pool.query<PersistedMarketValueRow>(
-    "SELECT canonical_player_id, market_value, resolution_status, resolution_metadata FROM market_value_snapshot_players WHERE snapshot_id = $1",
+    "SELECT canonical_player_id, market_value, resolution_status, resolution_metadata, raw_metadata FROM market_value_snapshot_players WHERE snapshot_id = $1",
     [metadata.snapshotId],
   );
-  return { values: adaptPersistedMarketValueRows(result.rows).values, metadata };
+  return { values: adaptPersistedMarketValueRows(result.rows, metadata.context).values, metadata };
 }

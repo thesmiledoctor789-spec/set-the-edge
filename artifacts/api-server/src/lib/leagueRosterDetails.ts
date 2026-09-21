@@ -30,6 +30,7 @@ export type SnapshotPlayerRow = {
   market_value: string | number | null;
   resolution_status: string;
   resolution_metadata: unknown;
+  raw_metadata?: unknown;
 };
 
 type SnapshotRow = {
@@ -111,15 +112,17 @@ function decoratePlayer(
   const status = marketValueStatus(player, canonicalId, hasSnapshot, adapted);
   const providerValue =
     status === "VALUE" && canonicalId !== null
-      ? adapted.values.get(canonicalId) ?? null
+      ? adapted.providerValues.get(canonicalId) ?? null
       : null;
+  const leagueValue = status === "NON_FACTOR" ? 0
+    : status === "VALUE" && canonicalId !== null ? adapted.values.get(canonicalId) ?? null : null;
   return {
     ...player,
-    marketValue: status === "NON_FACTOR" ? 0 : providerValue,
+    marketValue: leagueValue,
     marketValueStatus: status,
     // Keep provider omission distinct from DraftIQu's calculation-layer zero.
     providerMarketValue: providerValue,
-    draftIquMarketValue: status === "NON_FACTOR" ? 0 : providerValue,
+    draftIquMarketValue: leagueValue,
     ...(valuesAsOf === null
       ? {}
       : { marketValueValuesAsOf: valuesAsOf }),
@@ -196,7 +199,7 @@ export async function addLeagueRosterMarketValues(
     }
   }
 
-  const adapted = adaptPersistedMarketValueRows(playerRows);
+  const adapted = adaptPersistedMarketValueRows(playerRows, resolved.context);
   const valuesAsOf = providerValueAsOf(snapshot?.context);
   const hasSnapshot = snapshot !== null;
   const marketValueSnapshotFreshness = snapshot

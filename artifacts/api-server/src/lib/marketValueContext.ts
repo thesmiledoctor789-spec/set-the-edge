@@ -18,8 +18,8 @@ export interface MarketValueContext {
   numTeams: number;
   /** Persisted descriptive setting; never sent to Stats Guy. */
   ppr: number;
-  /** Stats Guy has no TE-premium lens; supported contexts always contain zero. */
-  tep: 0;
+  /** League-relative premium; never sent to or applied to raw Stats Guy values. */
+  tep: number;
   format: StatsGuyFormat;
   version: typeof MARKET_VALUE_CONTEXT_VERSION;
   contextKey: string;
@@ -90,14 +90,19 @@ function mode(
     own(values, ["isDynasty", "dynasty", "mode", "format", "leagueType", "type"]),
     own(nested, ["isDynasty", "dynasty", "mode", "format", "leagueType", "type"]),
   ].filter((value) => value !== undefined);
+  // Keeper horizons do not change the provider lens, even when dynasty flags
+  // are also present in persisted keeper settings.
+  if ([source, values, nested].some((item) =>
+    ["mode", "format", "leagueType", "type"].some((key) =>
+      item[key] === 1 || item[key] === "keeper",
+    ),
+  )) return false;
   const parsed: boolean[] = [];
   for (const candidate of candidates) {
     if (typeof candidate === "boolean") parsed.push(candidate);
     else if (candidate === 0 || candidate === "redraft" || candidate === "redraft league") parsed.push(false);
     else if (candidate === 2 || candidate === "dynasty") parsed.push(true);
-    else if (candidate === 1 || candidate === "keeper") {
-      reasons.push("Keeper leagues are not represented by Stats Guy's dynasty/redraft formats.");
-    } else {
+    else {
       reasons.push("Persisted league mode is unknown and cannot be safely mapped.");
     }
   }
@@ -164,11 +169,11 @@ function resolveFormat(
   };
 }
 
-function tepIsZero(
+function resolveTep(
   settings: MarketValuePersistedSettingsLike,
   values: RecordValue,
   reasons: string[],
-): boolean {
+): number | null {
   const source = settings as RecordValue;
   const nested = record(own(values, ["settings", "leagueSettings", "league"])) ?? {};
   const explicit = [
@@ -181,20 +186,19 @@ function tepIsZero(
   const isZero = (value: unknown) =>
     value === false || value === 0 ||
     (typeof value === "string" && ["0", "none", "off", "false", "standard", "zero"].includes(value.trim().toLowerCase()));
-  if (explicit.some((value) => !isZero(value))) {
-    reasons.push("Nonzero TE premium is not supported by any Stats Guy format.");
-    return false;
-  }
-  if (bonus !== undefined && (typeof bonus !== "number" || !Number.isFinite(bonus) || bonus !== 0)) {
-    reasons.push("Nonzero TE bonus scoring is not supported by any Stats Guy format.");
-    return false;
+  const premiums = [...explicit, ...(bonus === undefined ? [] : [bonus])].map((value) =>
+    isZero(value) ? 0 : typeof value === "string" && value.trim() ? Number(value) : finite(value),
+  );
+  if (premiums.some((value) => value === null || !Number.isFinite(value) || value < 0)) {
+    reasons.push("Persisted TE premium is invalid.");
+    return null;
   }
   // A persisted Sleeper scoring settings object means omitted bonus_rec_te is zero.
   if (explicit.length === 0 && !scoring) {
     reasons.push("Persisted TE premium must be explicit or come from Sleeper scoring settings.");
-    return false;
+    return null;
   }
-  return true;
+  return Math.max(0, ...(premiums as number[]));
 }
 
 function contextKey(input: Omit<MarketValueContext, "contextKey">): string {
@@ -238,12 +242,12 @@ export function resolveMarketValueContext(
     reasons.push("Persisted normalized and raw PPR settings conflict.");
   }
   const resolved = resolveFormat(settings, values, dynasty, reasons);
-  const tepZero = tepIsZero(settings, values, reasons);
-  if (reasons.length > 0 || season === null || dynasty === null || numTeams === null || numTeams <= 0 || ppr === null || !resolved || !tepZero) {
+  const tep = resolveTep(settings, values, reasons);
+  if (reasons.length > 0 || season === null || dynasty === null || numTeams === null || numTeams <= 0 || ppr === null || !resolved || tep === null) {
     return { context: null, status: "UNSUPPORTED", reasons };
   }
   const base = {
-    season, isDynasty: dynasty, numQbs: resolved.numQbs, numTeams, ppr, tep: 0 as const,
+    season, isDynasty: dynasty, numQbs: resolved.numQbs, numTeams, ppr, tep,
     format: resolved.format, version: MARKET_VALUE_CONTEXT_VERSION,
   };
   return { context: { ...base, contextKey: contextKey(base) }, status: "SUPPORTED", reasons: [] };

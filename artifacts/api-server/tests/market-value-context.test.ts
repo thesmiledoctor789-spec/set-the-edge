@@ -27,15 +27,14 @@ test("maps the only four persisted settings combinations to exact Stats Guy form
     assert.equal(result.context?.tep, 0);
   }
 });
-test("does not guess keeper/mode, multiple-QB/SF, missing persisted settings, or TE premium", () => {
+test("does not guess multiple-QB/SF, missing persisted settings, or invalid TE premium", () => {
   const unsupported = [
-    overview({ values: { type: 1, rosterPositions: ["QB", "RB"], scoringSettings: { rec: 0.5 } } }),
     overview({ qbSlots: 2, values: { type: 2, rosterPositions: ["QB", "QB", "RB"], scoringSettings: { rec: 0.5 } } }),
     overview({ superflex: true, values: { type: 2, rosterPositions: ["QB", "SUPER_FLEX", "SUPER_FLEX"], scoringSettings: { rec: 0.5 } } }),
     overview({ values: { type: 2, rosterPositions: ["QB", "OP", "RB"], scoringSettings: { rec: 0.5 } } }),
     overview({ values: { type: 2, rosterPositions: ["QB", "Q/R/W/T", "RB"], scoringSettings: { rec: 0.5 } } }),
     overview({ values: { type: 2, rosterPositions: ["QB", "Q_R_W_T", "RB"], scoringSettings: { rec: 0.5 } } }),
-    overview({ values: { type: 2, rosterPositions: ["QB", "RB"], scoringSettings: { rec: 0.5, bonus_rec_te: 0.5 } } }),
+    overview({ values: { type: 2, rosterPositions: ["QB", "RB"], scoringSettings: { rec: 0.5, bonus_rec_te: -0.5 } } }),
     overview({ values: { type: 2, rosterPositions: ["QB", "RB"] } }),
   ];
   for (const input of unsupported) {
@@ -53,4 +52,39 @@ test("snapshot identity is driven by provider valuesAsOf, preserving distinct A-
   assert.equal(a, sameA, "same provider timestamp must reuse the snapshot identity");
   assert.notEqual(a, b);
   assert.notEqual(a, restoredA, "A values with a new provider timestamp are a new historical observation");
+});
+
+test("Keeper uses redraft for either QB format regardless of keeper horizon or dynasty flags", () => {
+  for (const type of [1, "keeper"]) {
+    for (const sf of [false, true]) {
+      for (const keepers of [0, 1, 5, 30]) {
+        const result = resolveMarketValueContext(overview({
+          superflex: sf,
+          isDynasty: true,
+          values: {
+            type, dynasty: true, keeperCount: keepers, keeperYears: keepers,
+            settings: { type, num_keepers: keepers },
+            rosterPositions: sf ? ["QB", "SUPER_FLEX", "TE", "BN"] : ["QB", "TE", "BN"],
+            scoringSettings: { rec: 0.5 },
+          },
+        }));
+        assert.equal(result.status, "SUPPORTED");
+        assert.equal(result.context?.format, sf ? "sf_redraft" : "non_sf_redraft");
+        assert.equal(result.context?.isDynasty, false);
+      }
+    }
+  }
+});
+
+test("positive TE premium resolves independently of PPR scoring", () => {
+  for (const ppr of [0, 0.5, 1, 1.5]) {
+    for (const tep of [0, 0.1, 0.5, 1, 2]) {
+      const result = resolveMarketValueContext(overview({
+        pprValue: ppr,
+        values: { type: 0, rosterPositions: ["QB", "TE", "BN"], scoringSettings: { rec: ppr, bonus_rec_te: tep } },
+      }));
+      assert.equal(result.context?.format, "non_sf_redraft");
+      assert.equal(result.context?.tep, tep);
+    }
+  }
 });

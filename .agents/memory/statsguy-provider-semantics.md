@@ -37,3 +37,15 @@ Old redraft values may be stale without indicating a failed provider request.
 
 **How to apply:** Keep provider and retrieval timestamps separate, reuse the
 same value-run snapshot, and distinguish age warnings from refresh failures.
+
+Keeper valuation is a Redraft economic policy, not an inference from keeper
+count, horizon, or a persisted dynasty flag.
+
+**Why:** The user explicitly treats limited-horizon Keeper leagues as Redraft
+markets. A provider's lack of a separate Keeper lens must not reject them or
+silently move them to Dynasty.
+
+**How to apply:** Keep this product distinction when extending format selection.
+TE-premium adjustments are likewise DraftIQu league-relative policy, not revised
+provider quotes or new Power Rankings weights; preserve raw values separately
+and avoid applying the premium again to an already-adjusted read projection.
