@@ -49,3 +49,14 @@ silently move them to Dynasty.
 TE-premium adjustments are likewise DraftIQu league-relative policy, not revised
 provider quotes or new Power Rankings weights; preserve raw values separately
 and avoid applying the premium again to an already-adjusted read projection.
+
+Changes that introduce fractional market values need end-to-end optimizer
+regressions, not only tests of the adjustment formula.
+
+**Why:** TE-premium decimals exposed a residual-path cycle in an otherwise
+unchanged optimizer. Bounded shortest-path relaxation did not bound predecessor
+reconstruction, and the synchronous loop could block the entire API.
+
+**How to apply:** Preserve decimal distinctions in optimization rather than
+rounding market values to currency cents. Treat invalid reconstruction as an
+explicit unavailable result, never as an infeasible roster or a zero score.

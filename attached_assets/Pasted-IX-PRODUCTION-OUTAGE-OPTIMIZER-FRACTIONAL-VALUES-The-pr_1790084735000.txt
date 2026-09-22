@@ -1,0 +1,56 @@
+IX PRODUCTION OUTAGE — OPTIMIZER FRACTIONAL VALUES
+
+The previous production release is being restored because the latest release can hang the API when TE Premium produces fractional market values.
+
+The diagnosis identified:
+
+artifacts/api-server/src/lib/marketValues.ts:174–177 introduces fractional values through the existing required value * 1.149 TE Premium adjustment.
+artifacts/api-server/src/lib/powerRankingsOptimizer.ts:604–610 reconstructs assignments with:
+for (let node = sink; node !== source; node = previousNode[node])
+With fractional market-value costs, previousNode can contain a cycle and the reconstruction loop has no termination guard.
+This can synchronously block the API process.
+Required fix
+
+Make the optimizer safe for fractional market values while preserving the existing methodology.
+
+Preserve the 1.149 TE Premium multiplier exactly.
+Preserve raw Stats Guy provider values.
+Preserve all existing Power Rankings weights and methodology.
+Make the optimizer's cost arithmetic/comparisons safe and deterministic with fractional market values.
+Add a defensive cycle-detection and/or strict hop-count guard to assignment reconstruction so malformed/cyclic previousNode state can never hang the API process.
+If reconstruction detects an invalid cycle/path, fail the optimization explicitly and safely rather than looping indefinitely.
+Do not silently fabricate a lineup, market value, or Power Ranking score when optimization genuinely fails.
+Testing requirements
+
+Add targeted regression tests for:
+
+Integer market values continue producing the same result.
+Fractional TE values produced by value * 1.149 complete successfully.
+A deliberately cyclic previousNode structure terminates with an explicit failure rather than hanging.
+TE Premium values remain exactly based on the existing 1.149 multiplier.
+K/DEF exclusion remains unchanged.
+Keeper/redraft format mapping remains unchanged.
+
+Reproduce the previously identified case:
+
+TE raw value: 1453
+RB raw value: 4510
+TE Premium adjusted value: 1453 * 1.149
+Two FLEX slots
+
+The optimizer must complete rather than hang.
+
+Run targeted tests, typecheck, and production build.
+
+Do not modify unrelated League IQ functionality.
+Do not modify authentication, Stripe, database schema, deployment configuration, or Premium functionality.
+Do not publish.
+
+At completion, report:
+
+exact files changed
+exact regression tests added/updated
+whether the fractional-value reproduction completes
+whether typecheck/build pass
+
+STOP.

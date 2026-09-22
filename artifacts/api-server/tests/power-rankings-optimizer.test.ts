@@ -1,6 +1,7 @@
 import { strict as assert } from "node:assert";
 import { test } from "node:test";
 import { optimizeStartingLineup } from "../src/lib/powerRankingsOptimizer";
+import { OptimizerFlowError } from "../src/lib/optimizerFlow";
 
 type Settings = Parameters<typeof optimizeStartingLineup>[0];
 type Roster = Parameters<typeof optimizeStartingLineup>[1];
@@ -158,6 +159,74 @@ test("uses externally supplied TE-premium values without adjusting them", () => 
   assert.equal(result.status, "READY");
   assert.equal(result.startingValue, 123.456789);
   assert.equal(result.starters[0]?.marketValue, 123.456789);
+});
+
+test("completes the 1453 * 1.149 TE plus 4510 RB two-FLEX regression unchanged", () => {
+  const adjusted = 1453 * 1.149;
+  const rows = [player("te", "TE"), player("rb", "RB")];
+  for (const teValue of [1453, adjusted]) {
+    const market = values([["te", teValue], ["rb", 4510]]);
+    const result = optimizeStartingLineup(settings(["FLEX", "FLEX"]), roster(rows), market);
+    assert.equal(result.status, "READY");
+    assert.equal(result.startingValue, 4510 + teValue);
+    assert.equal(result.benchValue, 0);
+    assert.equal(result.starters.find((starter) => starter.canonicalPlayerId === "te")?.marketValue, teValue);
+    assert.deepEqual(
+      optimizeStartingLineup(settings(["FLEX", "FLEX"]), roster([...rows].reverse()), market),
+      result,
+    );
+  }
+});
+
+test("optimizer invariant failures return NOT_READY with null scores, never infeasible or zero fallback", () => {
+  // Inject the same typed failure at the public boundary without adding a
+  // production test hook. The flow helper tests exercise actual invalid paths.
+  const market = new Map([["rb", 1]]);
+  market.get = () => { throw new OptimizerFlowError("cyclic augmenting path"); };
+  const result = optimizeStartingLineup(settings(["RB"]), roster([player("rb", "RB")]), market);
+  assert.equal(result.status, "NOT_READY");
+  assert.equal(result.startingValue, null);
+  assert.equal(result.benchValue, null);
+  assert.deepEqual(result.starters, []);
+  assert.match(result.reasons.join(" "), /cyclic augmenting path/);
+});
+
+test("fractional multiposition assignments match an exhaustive exact reference deterministically", () => {
+  const eligibility = [["RB"], ["WR"], ["TE"], ["RB", "WR"], ["WR", "TE"]];
+  const slotPositions = [["RB"], ["WR"], ["RB", "WR", "TE"], ["RB", "WR", "TE"]];
+  let seed = 0x5eed;
+  for (let iteration = 0; iteration < 64; iteration += 1) {
+    // Exact decimal thousandths allow an independent integer exhaustive oracle.
+    const units = eligibility.map(() => {
+      seed = (seed * 1664525 + 1013904223) >>> 0;
+      return 1 + seed % 100000;
+    });
+    const search = (slot: number, used: Set<number>): number => {
+      if (slot === slotPositions.length) return 0;
+      let best = -Infinity;
+      eligibility.forEach((positions, index) => {
+        if (used.has(index) || !positions.some((position) => slotPositions[slot].includes(position))) return;
+        used.add(index);
+        best = Math.max(best, units[index] + search(slot + 1, used));
+        used.delete(index);
+      });
+      return best;
+    };
+    const rows = eligibility.map((positions, index) =>
+      player(`p${index}`, positions[0], "BENCH", { eligiblePositions: positions }),
+    );
+    const market = values(units.map((value, index) => [`p${index}`, value / 1000]));
+    const setup = settings(["RB", "WR", "FLEX", "FLEX"]);
+    const result = optimizeStartingLineup(setup, roster(rows), market);
+    assert.equal(result.status, "READY", `case ${iteration}`);
+    assert.equal(
+      result.starters.reduce((sum, starter) => sum + units[Number(starter.canonicalPlayerId.slice(1))], 0),
+      search(0, new Set()),
+      `case ${iteration}`,
+    );
+    for (const starter of result.starters) assert.equal(starter.marketValue, market.get(starter.canonicalPlayerId));
+    assert.deepEqual(optimizeStartingLineup(setup, roster([...rows].reverse()), market), result);
+  }
 });
 
 test("uses normalized counts only when raw positions are unavailable", () => {

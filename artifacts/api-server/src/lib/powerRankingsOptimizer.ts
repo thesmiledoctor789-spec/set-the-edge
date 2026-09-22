@@ -1,5 +1,11 @@
 import type { getLeagueOverview } from "./leagueOverview";
 import { isMarketValueExcludedPosition } from "./marketValuePositions";
+import {
+  exactDecimalCosts,
+  OptimizerFlowError,
+  reconstructAugmentingPath,
+  type FlowEdge,
+} from "./optimizerFlow";
 
 /**
  * The optimizer deliberately derives its public input types from the
@@ -505,19 +511,12 @@ function buildSettings(settings: PowerRankingsSettings): {
   };
 }
 
-interface FlowEdge {
-  to: number;
-  reverse: number;
-  capacity: number;
-  cost: number;
-}
-
 function addFlowEdge(
   graph: FlowEdge[][],
   from: number,
   to: number,
   capacity: number,
-  cost: number,
+  cost: bigint,
 ): number {
   const forwardIndex = graph[from].length;
   const reverseIndex = graph[to].length;
@@ -547,12 +546,13 @@ function maximumAssignment(
   const nodeCount = sink + 1;
   const graph: FlowEdge[][] = Array.from({ length: nodeCount }, () => []);
   const playerEdges: Array<{ playerIndex: number; slotIndex: number; from: number; edgeIndex: number }> = [];
+  const costs = exactDecimalCosts(players.map((player) => player.marketValue ?? 0));
 
   players.forEach((player, playerIndex) => {
-    addFlowEdge(graph, source, firstPlayer + playerIndex, 1, 0);
+    addFlowEdge(graph, source, firstPlayer + playerIndex, 1, 0n);
   });
   slots.forEach((_slot, slotIndex) => {
-    addFlowEdge(graph, firstSlot + slotIndex, sink, 1, 0);
+    addFlowEdge(graph, firstSlot + slotIndex, sink, 1, 0n);
   });
   players.forEach((player, playerIndex) => {
     for (const [slotIndex, slot] of slots.entries()) {
@@ -566,7 +566,7 @@ function maximumAssignment(
         from,
         firstSlot + slotIndex,
         1,
-        -player.marketValue,
+        -costs[playerIndex],
       );
       playerEdges.push({ playerIndex, slotIndex, from, edgeIndex });
     }
@@ -574,22 +574,24 @@ function maximumAssignment(
 
   let flow = 0;
   while (flow < slots.length) {
-    const distances = Array<number>(nodeCount).fill(Number.POSITIVE_INFINITY);
+    const distances = Array<bigint | null>(nodeCount).fill(null);
     const previousNode = Array<number>(nodeCount).fill(-1);
     const previousEdge = Array<number>(nodeCount).fill(-1);
-    distances[source] = 0;
+    distances[source] = 0n;
 
     // Bellman-Ford is small and straightforward here, and correctly handles
     // the negative value edges and their residual reverse edges.
     for (let iteration = 0; iteration < nodeCount - 1; iteration += 1) {
       let changed = false;
       for (let from = 0; from < nodeCount; from += 1) {
-        if (!Number.isFinite(distances[from])) continue;
+        const distance = distances[from];
+        if (distance === null) continue;
         for (let edgeIndex = 0; edgeIndex < graph[from].length; edgeIndex += 1) {
           const edge = graph[from][edgeIndex];
           if (edge.capacity <= 0) continue;
-          const candidate = distances[from] + edge.cost;
-          if (candidate < distances[edge.to]) {
+          const candidate = distance + edge.cost;
+          const priorDistance = distances[edge.to];
+          if (priorDistance === null || candidate < priorDistance) {
             distances[edge.to] = candidate;
             previousNode[edge.to] = from;
             previousEdge[edge.to] = edgeIndex;
@@ -599,15 +601,13 @@ function maximumAssignment(
       }
       if (!changed) break;
     }
-    if (!Number.isFinite(distances[sink])) break;
+    if (distances[sink] === null) break;
 
-    for (let node = sink; node !== source; node = previousNode[node]) {
-      const from = previousNode[node];
-      const edgeIndex = previousEdge[node];
-      if (from < 0 || edgeIndex < 0) break;
+    const path = reconstructAugmentingPath(graph, previousNode, previousEdge, source, sink);
+    for (const { from, edgeIndex } of path) {
       const edge = graph[from][edgeIndex];
       edge.capacity -= 1;
-      graph[node][edge.reverse].capacity += 1;
+      graph[edge.to][edge.reverse].capacity += 1;
     }
     flow += 1;
   }
@@ -621,11 +621,13 @@ function maximumAssignment(
       playerBySlot.set(reference.slotIndex, players[reference.playerIndex]);
     }
   }
-  if (playerBySlot.size !== slots.length) return null;
+  if (playerBySlot.size !== slots.length) {
+    throw new OptimizerFlowError("incomplete assignment");
+  }
 
   let value = 0;
   for (const player of playerBySlot.values()) {
-    if (player.marketValue === null) return null;
+    if (player.marketValue === null) throw new OptimizerFlowError("missing assigned value");
     value += player.marketValue;
   }
   return { value, playerBySlot };
@@ -741,6 +743,19 @@ function rosterSlotReasons(
 }
 
 export function optimizeStartingLineup(
+  settings: PowerRankingsSettings,
+  roster: PowerRankingsRoster,
+  marketValues?: ReadonlyMap<string, number>,
+): LineupOptimizationResult {
+  try {
+    return optimizeStartingLineupInternal(settings, roster, marketValues);
+  } catch (error) {
+    if (!(error instanceof OptimizerFlowError)) throw error;
+    return emptyResult("NOT_READY", [error.message]);
+  }
+}
+
+function optimizeStartingLineupInternal(
   settings: PowerRankingsSettings,
   roster: PowerRankingsRoster,
   marketValues?: ReadonlyMap<string, number>,
@@ -932,7 +947,7 @@ export function optimizeStartingLineup(
     // maximumAssignment only returns a full assignment.  Keeping this guard
     // makes an accidental future matching change fail closed.
     if (!player || player.marketValue === null) {
-      throw new Error("Lineup optimizer produced an incomplete assignment");
+      throw new OptimizerFlowError("incomplete assignment");
     }
     return {
       slotIndex: slot.slotIndex,
