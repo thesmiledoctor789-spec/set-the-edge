@@ -5,7 +5,11 @@
  * DraftIQu API
  * OpenAPI spec version: 0.2.0
  */
+import type { RankingSetEntryValueStatus } from "./rankingSetEntryValueStatus";
 
+/**
+ * Saved rank is independent from market evidence in the ranking set's original pinned Stats Guy baseline. UNAVAILABLE means the saved entry is no longer eligible/resolvable in that baseline projection.
+ */
 export interface RankingSetEntry {
   canonicalPlayerId: string;
   /** @minimum 1 */
@@ -19,4 +23,7 @@ export interface RankingSetEntry {
   position: string | null;
   /** @nullable */
   team: string | null;
+  /** @nullable */
+  marketValue: number | null;
+  valueStatus: RankingSetEntryValueStatus;
 }

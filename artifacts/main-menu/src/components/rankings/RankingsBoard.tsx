@@ -1,0 +1,189 @@
+import { useState, useMemo } from "react";
+import { Link } from "wouter";
+import { useGetRankingSet, getGetRankingSetQueryKey } from "@workspace/api-client-react";
+import { AlertCircle, Search, LayoutList, Layers, Clock, Info } from "lucide-react";
+import { Input } from "@/components/ui/input";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { Skeleton } from "@/components/ui/skeleton";
+import { PlayerRow } from "./PlayerRow";
+
+interface RankingsBoardProps {
+  setId: string;
+}
+
+type PositionFilter = "ALL" | "QB" | "RB" | "WR" | "TE";
+
+export function RankingsBoard({ setId }: RankingsBoardProps) {
+  const { data, isLoading, error, refetch } = useGetRankingSet(setId, {
+    query: {
+      enabled: !!setId,
+      queryKey: getGetRankingSetQueryKey(setId)
+    }
+  });
+
+  const [search, setSearch] = useState("");
+  const [positionFilter, setPositionFilter] = useState<PositionFilter>("ALL");
+
+  const filteredEntries = useMemo(() => {
+    if (!data?.entries) return [];
+
+    let result = data.entries;
+
+    if (positionFilter !== "ALL") {
+      result = result.filter(e => e.position === positionFilter);
+    }
+
+    if (search.trim()) {
+      const lowerSearch = search.toLowerCase();
+      result = result.filter(e => {
+        const safeName = (e.playerName || "").toLowerCase();
+        const safeTeam = (e.team || "").toLowerCase();
+        const safePos = (e.position || "").toLowerCase();
+        return safeName.includes(lowerSearch) || 
+               safeTeam.includes(lowerSearch) ||
+               safePos.includes(lowerSearch);
+      });
+    }
+
+    return result;
+  }, [data?.entries, search, positionFilter]);
+
+  if (error) {
+    const status = (error as any)?.status;
+    const isAuthError = status === 401 || status === 403;
+
+    return (
+      <Alert variant="destructive" className="mt-8">
+        <AlertCircle className="h-4 w-4" />
+        <AlertTitle>{isAuthError ? "Authentication Required" : "Error loading ranking set"}</AlertTitle>
+        <AlertDescription className="flex flex-col gap-2 mt-2">
+          <p>{isAuthError ? "Your session has expired or you lack permission to view this ranking set." : "We couldn't load this ranking set."}</p>
+          <div>
+            {isAuthError ? (
+              <Button asChild variant="outline" size="sm">
+                <Link href="/sign-in?redirect_url=%2Frankings">Sign in to continue</Link>
+              </Button>
+            ) : (
+              <Button variant="outline" size="sm" onClick={() => refetch()}>
+                Retry
+              </Button>
+            )}
+          </div>
+        </AlertDescription>
+      </Alert>
+    );
+  }
+
+  if (isLoading || !data) {
+    return (
+      <div className="mt-8 space-y-4">
+        <Skeleton className="h-10 w-full max-w-sm" />
+        <Skeleton className="h-12 w-full" />
+        <Skeleton className="h-64 w-full" />
+      </div>
+    );
+  }
+
+  const { set, entries } = data;
+  
+  const modeLabel = set.mode === "DRAFT" ? "Draft" : set.mode === "REST_OF_SEASON" ? "Rest-of-Season" : "Weekly";
+  const scoringLabel = set.scoringFormat === "HALF_PPR" ? "Half PPR" : set.scoringFormat === "PPR" ? "Full PPR" : "Standard";
+  
+  const title = `${set.season} ${modeLabel} Rankings`;
+
+  // Provenance metadata handling
+  const sourceAsOfStr = set.sourceAsOf ? new Date(set.sourceAsOf).toLocaleDateString() : "Unknown";
+  const isStale = set.sourceAsOf && (new Date().getTime() - new Date(set.sourceAsOf).getTime() > 48 * 60 * 60 * 1000);
+
+  return (
+    <div className="mt-8 flex flex-col space-y-6">
+      <div className="flex flex-col gap-4">
+        <div className="flex flex-wrap items-center gap-2">
+          <Badge variant="secondary" className="bg-primary/10 text-primary hover:bg-primary/20">
+            {title}
+          </Badge>
+          <Badge variant="outline" className="border-border/50 text-muted-foreground">
+            {scoringLabel}
+          </Badge>
+          {set.week && (
+            <Badge variant="outline" className="border-border/50 text-muted-foreground">
+              Week {set.week}
+            </Badge>
+          )}
+        </div>
+        
+        {/* Provenance Strip */}
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-md bg-muted/30 px-3 py-2 text-xs text-muted-foreground">
+          <div className="flex items-center gap-1.5">
+            <Info className="h-3.5 w-3.5" />
+            <span>Seed: <strong className="text-foreground">Stats Guy MV</strong> (all modes share identical methodology)</span>
+          </div>
+          <div className="flex items-center gap-1.5">
+            <Clock className={`h-3.5 w-3.5 ${isStale ? "text-warning" : ""}`} />
+            <span className={isStale ? "text-warning font-medium" : ""}>
+              Baseline As Of: {sourceAsOfStr} {isStale && "(Stale)"}
+            </span>
+          </div>
+        </div>
+      </div>
+
+      {/* Stack on mobile, row on SM+ */}
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex flex-col gap-3 sm:flex-1 sm:flex-row sm:items-center">
+          <div className="relative w-full sm:max-w-xs">
+            <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
+            <Input 
+              type="search" 
+              placeholder="Search players..." 
+              aria-label="Search players"
+              className="pl-9 bg-card/50 w-full" 
+              value={search}
+              onChange={e => setSearch(e.target.value)}
+            />
+          </div>
+          <Tabs value={positionFilter} onValueChange={(v) => setPositionFilter(v as PositionFilter)} className="w-full sm:w-auto">
+            <TabsList className="bg-card/50 w-full justify-start overflow-x-auto sm:justify-center">
+              <TabsTrigger value="ALL">ALL</TabsTrigger>
+              <TabsTrigger value="QB">QB</TabsTrigger>
+              <TabsTrigger value="RB">RB</TabsTrigger>
+              <TabsTrigger value="WR">WR</TabsTrigger>
+              <TabsTrigger value="TE">TE</TabsTrigger>
+            </TabsList>
+          </Tabs>
+        </div>
+
+        <div className="flex items-center self-start sm:self-auto rounded-md border border-border/50 bg-card/50 p-1">
+          <Button variant="secondary" size="sm" className="h-7 cursor-default px-3 shadow-none">
+            <LayoutList className="mr-2 h-4 w-4" />
+            List
+          </Button>
+          <Button variant="ghost" size="sm" className="h-7 px-3 text-muted-foreground opacity-50" disabled title="Tiers coming next phase">
+            <Layers className="mr-2 h-4 w-4" />
+            Tiers
+          </Button>
+        </div>
+      </div>
+
+      <div className="rounded-xl border border-border/50 bg-card/30 overflow-hidden">
+        {filteredEntries.length === 0 ? (
+          <div className="flex flex-col items-center justify-center p-12 text-center text-muted-foreground">
+            {entries.length === 0 ? (
+              <p>This ranking set has no players yet.</p>
+            ) : (
+              <p>No players match your search and filter criteria.</p>
+            )}
+          </div>
+        ) : (
+          <div className="divide-y divide-border/50">
+            {filteredEntries.map(entry => (
+              <PlayerRow key={entry.canonicalPlayerId} entry={entry as any} />
+            ))}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}

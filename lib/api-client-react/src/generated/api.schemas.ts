@@ -179,6 +179,18 @@ export interface RankingSetMetadata {
   updatedAt: string;
 }
 
+export type RankingSetEntryValueStatus =
+  (typeof RankingSetEntryValueStatus)[keyof typeof RankingSetEntryValueStatus];
+
+export const RankingSetEntryValueStatus = {
+  PROVIDER_VALUE: "PROVIDER_VALUE",
+  MISSING_AS_ZERO: "MISSING_AS_ZERO",
+  UNAVAILABLE: "UNAVAILABLE",
+} as const;
+
+/**
+ * Saved rank is independent from market evidence in the ranking set's original pinned Stats Guy baseline. UNAVAILABLE means the saved entry is no longer eligible/resolvable in that baseline projection.
+ */
 export interface RankingSetEntry {
   canonicalPlayerId: string;
   /** @minimum 1 */
@@ -192,6 +204,9 @@ export interface RankingSetEntry {
   position: string | null;
   /** @nullable */
   team: string | null;
+  /** @nullable */
+  marketValue: number | null;
+  valueStatus: RankingSetEntryValueStatus;
 }
 
 export interface RankingSetListResponse {

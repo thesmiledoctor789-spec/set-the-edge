@@ -67,8 +67,14 @@ test("isolated real PostgreSQL ranking persistence, constraints, authorization a
       assert.equal(original.set.revision, 1);
       assert.equal("ownerUserId" in original.set, false);
       for (const e of original.entries) {
-        assert.equal(e.tierId, null); assert.equal(e.note, null); assert.equal("marketValue" in e, false);
+        assert.equal(e.tierId, null); assert.equal(e.note, null);
       }
+      assert.deepEqual(original.entries.map(e => [e.canonicalPlayerId, e.rank, e.marketValue, e.valueStatus]), [
+        ["b", 1, 50, "PROVIDER_VALUE"],
+        ["a", 2, 40, "PROVIDER_VALUE"],
+        ["c", 3, null, "MISSING_AS_ZERO"],
+        ["d", 4, null, "MISSING_AS_ZERO"],
+      ]);
       assert.deepEqual(await digest(), before);
     });
     await t.test("first-time authenticated owner is provisioned atomically, without a body identity", async () => {
@@ -161,6 +167,10 @@ test("isolated real PostgreSQL ranking persistence, constraints, authorization a
       let current = await service.get("owner-a", copy.set.id);
       current = await service.order("owner-a", copy.set.id, { expectedRevision: current.set.revision, canonicalPlayerIds: ids });
       assert.deepEqual(current.entries.map(e => e.canonicalPlayerId), ids);
+      assert.deepEqual(
+        Object.fromEntries(current.entries.map(e => [e.canonicalPlayerId, [e.marketValue, e.valueStatus]])),
+        { a: [40, "PROVIDER_VALUE"], b: [50, "PROVIDER_VALUE"], c: [null, "MISSING_AS_ZERO"], d: [null, "MISSING_AS_ZERO"] },
+      );
       assert.equal(current.entries.find(e => e.canonicalPlayerId === "a")?.tierId, "tier-1");
       assert.equal(current.entries.find(e => e.canonicalPlayerId === "a")?.note, "private");
       assert.deepEqual((await service.get("owner-a", original.set.id)).entries.map(e => e.canonicalPlayerId), ["b", "a", "c", "d"]);
@@ -182,6 +192,10 @@ test("isolated real PostgreSQL ranking persistence, constraints, authorization a
         await database.query(`UPDATE canonical_players SET ${change} WHERE id='a'`);
         const stale = await service.get("owner-a", original.set.id);
         assert.equal(stale.entries.length, 4);
+        assert.deepEqual(
+          [stale.entries.find(e => e.canonicalPlayerId === "a")?.marketValue, stale.entries.find(e => e.canonicalPlayerId === "a")?.valueStatus],
+          [null, "UNAVAILABLE"],
+        );
         if (change === "position=NULL") assert.equal(stale.entries.find(e => e.canonicalPlayerId === "a")?.position, null);
         await assert.rejects(service.copy("owner-a", original.set.id, { expectedRevision: 1, name: "no" }), isStatus(409));
         await assert.rejects(service.order("owner-a", original.set.id, { expectedRevision: 1, canonicalPlayerIds: ["b", "a", "c", "d"] }), isStatus(409));
@@ -208,10 +222,14 @@ test("isolated real PostgreSQL ranking persistence, constraints, authorization a
       const fresh = await service.create("owner-a", { ...context, name: "Fresh" });
       assert.equal(fresh.set.baselineSnapshotId, "baseline-2");
       assert.equal(fresh.entries[0].canonicalPlayerId, "a");
+      assert.equal(fresh.entries[0].marketValue, 100);
       const saved = await service.get("owner-a", original.set.id);
       assert.equal(saved.set.baselineSnapshotId, "baseline-1");
       assert.equal(saved.entries[0].canonicalPlayerId, "b");
       assert.equal(saved.set.sourceAsOf, original.set.sourceAsOf);
+      assert.deepEqual(saved.entries.map(entry => [entry.canonicalPlayerId, entry.marketValue]), [
+        ["b", 50], ["a", 40], ["c", null], ["d", null],
+      ]);
     });
     await t.test("real API auth, CRUD, errors, safe responses and owner identity", async () => {
       const app = express();

@@ -13,7 +13,7 @@ Owner identity is never accepted from callers or exposed in responses.
 
 Detail is `{set: RankingSetMetadata,entries: RankingSetEntry[]}`.
 Metadata is `{id,name,season,mode,scoringFormat,week,revision,baselineSnapshotId,source:"statsguy",sourceAsOf,createdAt,updatedAt}`.
-Entry is `{canonicalPlayerId,rank,tierId:string|null,note:string|null,playerName,position,team:string|null}`.
+Entry is `{canonicalPlayerId,rank,tierId:string|null,note:string|null,playerName,position,team:string|null,marketValue:number|null,valueStatus:"PROVIDER_VALUE"|"MISSING_AS_ZERO"|"UNAVAILABLE"}`.
 IDs are strings; timestamps are ISO datetime strings. Week and sourceAsOf are nullable. Entry position is nullable (saved GET truthfully returns changed canonical metadata, including a now-null position). Revision starts at 1.
 
 Modes: DRAFT, REST_OF_SEASON, WEEKLY. Scoring: PPR, HALF_PPR, STANDARD.
@@ -27,3 +27,8 @@ Errors use `{error:string}`: 400 validation, 401 unauthenticated, 404 missing/no
 409 revision conflict/ineligible existing canonical player/missing baseline, 503 backend failure.
 No tier/note editing endpoint. Copy and reorder preserve existing tiers/notes.
 Baseline source and as-of are derived from the immutable snapshot reference.
+Entry market values are also projected from that original pinned snapshot, never
+from the latest snapshot. They do not affect saved rank/order. A raw provider
+null stays null with `MISSING_AS_ZERO`; a saved entry that is no longer eligible
+or resolvable remains visible with null and `UNAVAILABLE`. `set.sourceAsOf`
+provides the value provenance timestamp.

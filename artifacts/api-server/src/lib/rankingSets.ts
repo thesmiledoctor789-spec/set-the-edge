@@ -62,6 +62,23 @@ interface Entry {
   canonicalPlayerId: string; rank: number; tierId: string | null; note: string | null;
   playerName: string; position: string | null; team: string | null;
 }
+type RankingsBaseline = Awaited<ReturnType<typeof getRankingsBaseline>>;
+type ProjectedEntry = Entry & {
+  marketValue: number | null;
+  valueStatus: "PROVIDER_VALUE" | "MISSING_AS_ZERO" | "UNAVAILABLE";
+};
+
+export function projectRankingSetEntries(entries: readonly Entry[], baseline: RankingsBaseline): ProjectedEntry[] {
+  const values = new Map(baseline.players.map(player => [player.canonicalPlayerId, player] as const));
+  return entries.map(entry => {
+    const value = values.get(entry.canonicalPlayerId);
+    return {
+      ...entry,
+      marketValue: value?.marketValue ?? null,
+      valueStatus: value?.valueStatus ?? "UNAVAILABLE",
+    };
+  });
+}
 
 /** Every write locks its owner-scoped parent, checks revision, and commits all-or-nothing.
  * An injected Pool allows persistence tests to use a private search_path, never public fixtures.
@@ -98,8 +115,15 @@ export class RankingSetsService {
       JOIN ranking_sets r ON r.id=e.ranking_set_id JOIN canonical_players p ON p.id=e.canonical_player_id
       WHERE r.owner_user_id=$1 AND r.id=$2 ORDER BY e.rank`, [owner, id])).rows;
   }
-  private async detail(client: PoolClient, owner: string, id: string) {
-    return { set: metadata(await this.owned(client, owner, id)), entries: await this.entries(client, owner, id) };
+  private async detail(client: PoolClient, owner: string, id: string, knownRow?: SetRow, knownBaseline?: RankingsBaseline) {
+    const row = knownRow ?? await this.owned(client, owner, id);
+    const entries = await this.entries(client, owner, id);
+    const baseline = knownBaseline ?? await getRankingsBaseline(
+      { ...row, season: row.baselineSeason },
+      client,
+      row.baselineSnapshotId,
+    );
+    return { set: metadata(row), entries: projectRankingSetEntries(entries, baseline) };
   }
   private checkRevision(row: SetRow, revision: unknown) {
     if (row.revision !== expectedRevision(revision)) throw new RankingSetError(409, "Ranking set revision conflict; reload before saving.");
@@ -110,8 +134,9 @@ export class RankingSetsService {
     if (!baseline.baseline) throw new RankingSetError(409, "Original baseline is unavailable.");
     const ids = new Set(baseline.players.map(player => player.canonicalPlayerId));
     if (entries.some(entry => !ids.has(entry.canonicalPlayerId))) throw new RankingSetError(409, "Ranking set contains ineligible canonical players; no changes were saved.");
+    return baseline;
   }
-  private async insert(client: PoolClient, owner: string, context: Context, snapshotId: string, entries: Pick<Entry, "canonicalPlayerId" | "rank" | "tierId" | "note">[]) {
+  private async insert(client: PoolClient, owner: string, context: Context, snapshotId: string, entries: Pick<Entry, "canonicalPlayerId" | "rank" | "tierId" | "note">[], baseline: RankingsBaseline) {
     const id = randomUUID();
     // Match leagueFoundation's ensureUser convention; authenticated identity only.
     await client.query("INSERT INTO users (clerk_user_id) VALUES ($1) ON CONFLICT (clerk_user_id) DO NOTHING", [owner]);
@@ -120,7 +145,7 @@ export class RankingSetsService {
     if (entries.length) await client.query(`INSERT INTO ranking_set_entries(ranking_set_id,canonical_player_id,rank,tier_id,note)
       SELECT $1,x."canonicalPlayerId",x.rank,x."tierId",x.note
       FROM jsonb_to_recordset($2::jsonb) AS x("canonicalPlayerId" text,rank integer,"tierId" text,note text)`, [id, JSON.stringify(entries)]);
-    return this.detail(client, owner, id);
+    return this.detail(client, owner, id, undefined, baseline);
   }
   async list(owner: string) {
     const result = await this.database.query<SetRow>(`${selectSet} WHERE r.owner_user_id=$1 ORDER BY r.updated_at DESC,r.id`, [owner]);
@@ -135,7 +160,8 @@ export class RankingSetsService {
       const baseline = await getRankingsBaseline(context, client);
       if (!baseline.baseline) throw new RankingSetError(409, "No compatible Stats Guy baseline is available.");
       return this.insert(client, owner, context, baseline.baseline.snapshotId,
-        baseline.players.map(player => ({ canonicalPlayerId: player.canonicalPlayerId, rank: player.rank, tierId: null, note: null })));
+        baseline.players.map(player => ({ canonicalPlayerId: player.canonicalPlayerId, rank: player.rank, tierId: null, note: null })),
+        baseline);
     }, true);
   }
   async copy(owner: string, id: string, input: unknown) {
@@ -146,8 +172,8 @@ export class RankingSetsService {
       if (body.name === undefined) bad("name is required for a copy.");
       const context = rankingSetContext(body, row);
       const entries = await this.entries(client, owner, id);
-      await this.eligible(client, row, entries);
-      return this.insert(client, owner, context, row.baselineSnapshotId, entries);
+      const baseline = await this.eligible(client, row, entries);
+      return this.insert(client, owner, context, row.baselineSnapshotId, entries, baseline);
     }, true);
   }
   async update(owner: string, id: string, input: unknown) {
@@ -156,11 +182,11 @@ export class RankingSetsService {
       const row = await this.owned(client, owner, id, true);
       this.checkRevision(row, body.expectedRevision);
       const context = rankingSetContext(body, row);
-      await this.eligible(client, row, await this.entries(client, owner, id));
+      const baseline = await this.eligible(client, row, await this.entries(client, owner, id));
       await client.query(`UPDATE ranking_sets SET name=$3,season=$4,mode=$5,scoring_format=$6,week=$7,
         revision=revision+1,updated_at=clock_timestamp() WHERE owner_user_id=$1 AND id=$2`,
       [owner, id, context.name, context.season, context.mode, context.scoringFormat, context.week]);
-      return this.detail(client, owner, id);
+      return this.detail(client, owner, id, undefined, baseline);
     }, true);
   }
   async order(owner: string, id: string, input: unknown) {
@@ -170,7 +196,7 @@ export class RankingSetsService {
       this.checkRevision(row, body.expectedRevision);
       const entries = await this.entries(client, owner, id);
       const ids = validateRankingOrder(body.canonicalPlayerIds, entries.map(entry => entry.canonicalPlayerId));
-      await this.eligible(client, row, entries);
+      const baseline = await this.eligible(client, row, entries);
       // Positive temporary offset avoids UNIQUE collisions without deferred constraints.
       const offset = Math.max(0, ...entries.map(entry => entry.rank)) + 1;
       await client.query(`UPDATE ranking_set_entries e SET rank=e.rank+$3 FROM ranking_sets r
@@ -179,7 +205,7 @@ export class RankingSetsService {
         FROM unnest($3::text[]) WITH ORDINALITY x(id,ordinality),ranking_sets r
         WHERE e.canonical_player_id=x.id AND r.id=e.ranking_set_id AND r.owner_user_id=$1 AND r.id=$2`, [owner, id, ids]);
       await client.query("UPDATE ranking_sets SET revision=revision+1,updated_at=clock_timestamp() WHERE owner_user_id=$1 AND id=$2", [owner, id]);
-      return this.detail(client, owner, id);
+      return this.detail(client, owner, id, undefined, baseline);
     }, true);
   }
   async delete(owner: string, id: string, revision: unknown) {

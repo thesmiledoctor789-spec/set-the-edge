@@ -144,6 +144,7 @@ export * from "./rankingsBaselineResponseDiagnostics";
 export * from "./rankingsBaselineResponseStatus";
 export * from "./rankingScoringFormat";
 export * from "./rankingSetEntry";
+export * from "./rankingSetEntryValueStatus";
 export * from "./rankingSetListResponse";
 export * from "./rankingSetMetadata";
 export * from "./rankingSetMetadataSource";

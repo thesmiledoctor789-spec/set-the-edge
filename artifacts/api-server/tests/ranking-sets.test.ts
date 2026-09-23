@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { CopyRankingSetBody, UpdateRankingSetBody } from "@workspace/api-zod";
-import { expectedRevision, rankingSetBody, rankingSetContext, validateRankingOrder } from "../src/lib/rankingSets";
+import { expectedRevision, projectRankingSetEntries, rankingSetBody, rankingSetContext, validateRankingOrder } from "../src/lib/rankingSets";
 
 const draft = { name: " My rankings ", season: 2026, mode: "DRAFT", scoringFormat: "PPR" };
 test("generated partial copy/update bodies preserve omitted context without defaults", () => {
@@ -44,4 +44,24 @@ test("strict bodies, revisions and exact permutations reject repair/insertion/de
   assert.equal(expectedRevision(1), 1);
   assert.deepEqual(validateRankingOrder(["b", "a"], ["a", "b"]), ["b", "a"]);
   for (const order of [null, ["a"], ["a", "a"], ["a", "b", "c"], ["a", "kicker"], ["a", 4]]) assert.throws(() => validateRankingOrder(order, ["a", "b"]));
+});
+test("ranking-set market projection preserves raw null and is independent of saved rank/order", () => {
+  const baseline = {
+    players: [
+      { canonicalPlayerId: "valued", marketValue: 37, valueStatus: "PROVIDER_VALUE" },
+      { canonicalPlayerId: "raw-null", marketValue: null, valueStatus: "MISSING_AS_ZERO" },
+    ],
+  } as unknown as Parameters<typeof projectRankingSetEntries>[1];
+  const entries = [
+    { canonicalPlayerId: "raw-null", rank: 1, tierId: null, note: null, playerName: "Null", position: "RB", team: null },
+    { canonicalPlayerId: "unavailable", rank: 2, tierId: null, note: null, playerName: "Saved", position: null, team: null },
+    { canonicalPlayerId: "valued", rank: 3, tierId: null, note: null, playerName: "Value", position: "WR", team: "BUF" },
+  ];
+  assert.deepEqual(projectRankingSetEntries(entries, baseline).map(entry => [
+    entry.canonicalPlayerId, entry.rank, entry.marketValue, entry.valueStatus,
+  ]), [
+    ["raw-null", 1, null, "MISSING_AS_ZERO"],
+    ["unavailable", 2, null, "UNAVAILABLE"],
+    ["valued", 3, 37, "PROVIDER_VALUE"],
+  ]);
 });

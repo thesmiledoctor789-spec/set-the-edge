@@ -205,15 +205,25 @@ export const GetRankingSetResponse = zod.object({
     updatedAt: zod.date(),
   }),
   entries: zod.array(
-    zod.object({
-      canonicalPlayerId: zod.string(),
-      rank: zod.number().min(1),
-      tierId: zod.string().nullable(),
-      note: zod.string().nullable(),
-      playerName: zod.string(),
-      position: zod.string().nullable(),
-      team: zod.string().nullable(),
-    }),
+    zod
+      .object({
+        canonicalPlayerId: zod.string(),
+        rank: zod.number().min(1),
+        tierId: zod.string().nullable(),
+        note: zod.string().nullable(),
+        playerName: zod.string(),
+        position: zod.string().nullable(),
+        team: zod.string().nullable(),
+        marketValue: zod.number().nullable(),
+        valueStatus: zod.enum([
+          "PROVIDER_VALUE",
+          "MISSING_AS_ZERO",
+          "UNAVAILABLE",
+        ]),
+      })
+      .describe(
+        "Saved rank is independent from market evidence in the ranking set's original pinned Stats Guy baseline. UNAVAILABLE means the saved entry is no longer eligible\/resolvable in that baseline projection.",
+      ),
   ),
 });
 
@@ -293,15 +303,25 @@ export const UpdateRankingSetResponse = zod.object({
     updatedAt: zod.date(),
   }),
   entries: zod.array(
-    zod.object({
-      canonicalPlayerId: zod.string(),
-      rank: zod.number().min(1),
-      tierId: zod.string().nullable(),
-      note: zod.string().nullable(),
-      playerName: zod.string(),
-      position: zod.string().nullable(),
-      team: zod.string().nullable(),
-    }),
+    zod
+      .object({
+        canonicalPlayerId: zod.string(),
+        rank: zod.number().min(1),
+        tierId: zod.string().nullable(),
+        note: zod.string().nullable(),
+        playerName: zod.string(),
+        position: zod.string().nullable(),
+        team: zod.string().nullable(),
+        marketValue: zod.number().nullable(),
+        valueStatus: zod.enum([
+          "PROVIDER_VALUE",
+          "MISSING_AS_ZERO",
+          "UNAVAILABLE",
+        ]),
+      })
+      .describe(
+        "Saved rank is independent from market evidence in the ranking set's original pinned Stats Guy baseline. UNAVAILABLE means the saved entry is no longer eligible\/resolvable in that baseline projection.",
+      ),
   ),
 });
 
@@ -406,15 +426,25 @@ export const SaveRankingSetOrderResponse = zod.object({
     updatedAt: zod.date(),
   }),
   entries: zod.array(
-    zod.object({
-      canonicalPlayerId: zod.string(),
-      rank: zod.number().min(1),
-      tierId: zod.string().nullable(),
-      note: zod.string().nullable(),
-      playerName: zod.string(),
-      position: zod.string().nullable(),
-      team: zod.string().nullable(),
-    }),
+    zod
+      .object({
+        canonicalPlayerId: zod.string(),
+        rank: zod.number().min(1),
+        tierId: zod.string().nullable(),
+        note: zod.string().nullable(),
+        playerName: zod.string(),
+        position: zod.string().nullable(),
+        team: zod.string().nullable(),
+        marketValue: zod.number().nullable(),
+        valueStatus: zod.enum([
+          "PROVIDER_VALUE",
+          "MISSING_AS_ZERO",
+          "UNAVAILABLE",
+        ]),
+      })
+      .describe(
+        "Saved rank is independent from market evidence in the ranking set's original pinned Stats Guy baseline. UNAVAILABLE means the saved entry is no longer eligible\/resolvable in that baseline projection.",
+      ),
   ),
 });
 
