@@ -52,7 +52,8 @@ export function Layout({ children }: { children: ReactNode }) {
     ? (user?.firstName?.[0] ?? user?.primaryEmailAddress?.emailAddress?.[0] ?? "?").toUpperCase()
     : null;
   const headerVariant = location.startsWith("/account") ? "application" : "marketing";
-  const activeProduct = location.startsWith("/leagues") ? "league-iq" : undefined;
+  const activeProduct = location.startsWith("/leagues") ? "league-iq"
+    : location === "/rankings" ? "rankings" : undefined;
 
   return (
     <div className="min-h-screen bg-background flex flex-col selection:bg-primary/30">

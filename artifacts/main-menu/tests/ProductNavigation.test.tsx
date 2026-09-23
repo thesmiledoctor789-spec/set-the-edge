@@ -4,6 +4,18 @@ import { describe, expect, it, afterEach } from "vitest";
 import { ProductNavigation } from "@workspace/brand";
 
 describe("ProductNavigation", () => {
+  it("adds Rankings without changing existing destinations", () => {
+    render(<ProductNavigation activeProduct="rankings" />);
+    for (const [name, href] of [
+      ["Home", "/"], ["League IQ", "/leagues"], ["Rankings", "/rankings"],
+      ["Redraft Assistant", "/redraft/"], ["Best Ball Assistant", "/best-ball/"],
+      ["Analysis", "/record-predictor/"],
+    ]) {
+      expect(screen.getByRole("link", { name, exact: true }).getAttribute("href")).toBe(href);
+    }
+    expect(screen.getByRole("link", { name: "Rankings" }).getAttribute("aria-current")).toBe("page");
+    expect(screen.getByRole("link", { name: "Home" }).getAttribute("aria-current")).toBeNull();
+  });
   afterEach(() => {
     cleanup();
   });

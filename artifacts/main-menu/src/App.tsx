@@ -19,6 +19,7 @@ import { SignInPage, SignUpPage } from "./pages/Auth";
 import { Leagues } from "./pages/Leagues";
 import { LeagueDetail } from "./pages/LeagueDetail";
 import { AddLeague } from "./pages/AddLeague";
+import { Rankings } from "./pages/Rankings";
 import { LeagueAuthBoundary } from "./components/leagues/LeagueAuthBoundary";
 
 const queryClient = new QueryClient();
@@ -92,6 +93,7 @@ function App() {
             <Route path="/sign-in/*?" component={SignInPage} />
             <Route path="/sign-up/*?" component={SignUpPage} />
             <Route path="/account" component={Account} />
+            <Route path="/rankings" component={Rankings} />
             <Route path="/leagues"><LeagueAuthBoundary><Leagues /></LeagueAuthBoundary></Route>
             <Route path="/leagues/add"><LeagueAuthBoundary><AddLeague /></LeagueAuthBoundary></Route>
             <Route path="/leagues/:id/power-rankings" component={AuthenticatedLeagueDetail} />

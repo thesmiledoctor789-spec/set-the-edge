@@ -2,7 +2,7 @@ import React, { useState, useRef, useEffect, useId } from "react";
 import type { HTMLAttributes } from "react";
 
 export interface ProductNavigationProps extends HTMLAttributes<HTMLElement> {
-  activeProduct?: 'league-iq' | 'draft-tools' | 'analysis';
+  activeProduct?: 'league-iq' | 'rankings' | 'draft-tools' | 'analysis';
 }
 
 /**
@@ -58,6 +58,13 @@ export function ProductNavigation({ activeProduct, className, ...props }: Produc
         aria-current={activeProduct === 'league-iq' ? "page" : undefined}
       >
         League IQ
+      </a>
+      <a
+        href="/rankings"
+        className={`brand-product-nav__link ${activeProduct === 'rankings' ? "brand-product-nav__link--active" : ""}`}
+        aria-current={activeProduct === 'rankings' ? "page" : undefined}
+      >
+        Rankings
       </a>
       
       <div 
