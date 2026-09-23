@@ -9,14 +9,16 @@ import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Skeleton } from "@/components/ui/skeleton";
 import { PlayerRow } from "./PlayerRow";
+import { useRankingOrder, type OrderStatus } from "./use-ranking-order";
 
 interface RankingsBoardProps {
   setId: string;
+  onStatus?: (status: OrderStatus) => void;
 }
 
 type PositionFilter = "ALL" | "QB" | "RB" | "WR" | "TE";
 
-export function RankingsBoard({ setId }: RankingsBoardProps) {
+export function RankingsBoard({ setId, onStatus }: RankingsBoardProps) {
   const { data, isLoading, error, refetch } = useGetRankingSet(setId, {
     query: {
       enabled: !!setId,
@@ -26,11 +28,12 @@ export function RankingsBoard({ setId }: RankingsBoardProps) {
 
   const [search, setSearch] = useState("");
   const [positionFilter, setPositionFilter] = useState<PositionFilter>("ALL");
+  const order = useRankingOrder(setId, data, refetch, onStatus);
+  const [dragged, setDragged] = useState<string | null>(null);
+  const [dropTarget, setDropTarget] = useState<{ id: string; after: boolean } | null>(null);
 
   const filteredEntries = useMemo(() => {
-    if (!data?.entries) return [];
-
-    let result = data.entries;
+    let result = order.entries;
 
     if (positionFilter !== "ALL") {
       result = result.filter(e => e.position === positionFilter);
@@ -49,9 +52,10 @@ export function RankingsBoard({ setId }: RankingsBoardProps) {
     }
 
     return result;
-  }, [data?.entries, search, positionFilter]);
+  }, [order.entries, search, positionFilter]);
+  const visibleIds = filteredEntries.map(entry => entry.canonicalPlayerId);
 
-  if (error) {
+  if (error && !data) {
     const status = (error as any)?.status;
     const isAuthError = status === 401 || status === 403;
 
@@ -167,6 +171,19 @@ export function RankingsBoard({ setId }: RankingsBoardProps) {
         </div>
       </div>
 
+      <div className="space-y-2 text-sm">
+        <p role="status" aria-live="polite">
+          {order.pending ? "Saving / loading order… Editing is temporarily disabled." : order.dirty ? "Unsaved changes" : "Saved order"}
+        </p>
+        <p className="text-xs text-muted-foreground">Drag a row on desktop, or use Move up / Move down. On touch screens, scroll normally and use the arrow buttons. Filtered moves keep hidden players in their exact slots. Market values never change.</p>
+        {order.error && <div role="alert" className="text-destructive">{order.error}</div>}
+        {error && data && <p role="alert">Could not refresh this ranking. Your displayed order has been retained.</p>}
+        <div className="flex gap-2">
+          {order.dirty && <Button size="sm" variant="outline" disabled={order.pending || order.conflict} onClick={order.retry}>Retry save</Button>}
+          <Button size="sm" variant="ghost" disabled={order.pending} onClick={() => void order.reload()}>Reload saved order</Button>
+        </div>
+      </div>
+
       <div className="rounded-xl border border-border/50 bg-card/30 overflow-hidden">
         {filteredEntries.length === 0 ? (
           <div className="flex flex-col items-center justify-center p-12 text-center text-muted-foreground">
@@ -178,9 +195,44 @@ export function RankingsBoard({ setId }: RankingsBoardProps) {
           </div>
         ) : (
           <div className="divide-y divide-border/50">
-            {filteredEntries.map(entry => (
-              <PlayerRow key={entry.canonicalPlayerId} entry={entry as any} />
-            ))}
+            {filteredEntries.map((entry, index) => {
+              const id = entry.canonicalPlayerId;
+              return <PlayerRow key={id} entry={entry}
+                disabled={order.pending || order.conflict} canMoveUp={index > 0} canMoveDown={index < visibleIds.length - 1}
+                onMoveUp={() => order.move(visibleIds, id, index - 1)}
+                onMoveDown={() => order.move(visibleIds, id, index + 1)}
+                dragging={dragged === id}
+                dropEdge={dropTarget?.id === id ? (dropTarget.after ? "bottom" : "top") : undefined}
+                onDragStart={event => {
+                  if (order.pending || order.conflict) { event.preventDefault(); return; }
+                  event.dataTransfer.effectAllowed = "move";
+                  event.dataTransfer.setData("text/plain", id);
+                  setDragged(id);
+                }}
+                onDragOver={event => {
+                  if (!dragged || order.pending || order.conflict) return;
+                  event.preventDefault();
+                  event.dataTransfer.dropEffect = "move";
+                  const bounds = event.currentTarget.getBoundingClientRect();
+                  const after = event.clientY > bounds.top + bounds.height / 2;
+                  // Native dragover fires repeatedly while the pointer stays in one
+                  // drop zone. Avoid rerendering every row unless that zone changes.
+                  if (dropTarget?.id !== id || dropTarget.after !== after) {
+                    setDropTarget({ id, after });
+                  }
+                }}
+                onDrop={event => {
+                  event.preventDefault();
+                  if (dragged && dropTarget?.id === id && !order.pending && !order.conflict) {
+                    const source = visibleIds.indexOf(dragged);
+                    const insertion = index + (dropTarget.after ? 1 : 0);
+                    order.move(visibleIds, dragged, Math.max(0, Math.min(visibleIds.length - 1, insertion - (source < insertion ? 1 : 0))));
+                  }
+                  setDragged(null); setDropTarget(null);
+                }}
+                onDragEnd={() => { setDragged(null); setDropTarget(null); }}
+              />;
+            })}
           </div>
         )}
       </div>

@@ -22,6 +22,7 @@ vi.mock("@workspace/api-client-react", () => {
     useListRankingSets: () => mockListRankingSets(),
     useCreateRankingSet: () => mockCreateRankingSet(),
     useGetRankingSet: (id: string, options: any) => mockGetRankingSet(id, options),
+    useSaveRankingSetOrder: () => ({ mutateAsync: vi.fn() }),
     getGetRankingSetQueryKey: (id: string) => ["/api/rankings/sets", id],
     getListRankingSetsQueryKey: () => ["/api/rankings/sets"],
     RankingSetMode: { DRAFT: "DRAFT", REST_OF_SEASON: "REST_OF_SEASON", WEEKLY: "WEEKLY" },

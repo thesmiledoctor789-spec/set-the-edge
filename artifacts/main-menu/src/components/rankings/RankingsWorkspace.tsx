@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useRef } from "react";
 import { Link } from "wouter";
 import { useQueryClient } from "@tanstack/react-query";
 import { useListRankingSets, getListRankingSetsQueryKey, getGetRankingSetQueryKey, RankingSetResponse } from "@workspace/api-client-react";
@@ -10,11 +10,22 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { RankingsBoard } from "./RankingsBoard";
 import { RankingSetSelector } from "./RankingSetSelector";
 import { CreateRankingDialog } from "./CreateRankingDialog";
+import type { OrderStatus } from "./use-ranking-order";
 
 export function RankingsWorkspace() {
   const queryClient = useQueryClient();
   const [selectedSetId, setSelectedSetId] = useState<string | null>(null);
   const [isCreateOpen, setIsCreateOpen] = useState(false);
+  const status = useRef<OrderStatus>({ dirty: false, pending: false });
+  const [boardGeneration, setBoardGeneration] = useState(0);
+  const canLeave = () => !(status.current.dirty || status.current.pending) ||
+    window.confirm("Leave this ranking? Local unsaved changes will be discarded. A save already in progress may still finish.");
+  const openCreate = () => {
+    if (!canLeave()) return;
+    status.current = { dirty: false, pending: false };
+    setBoardGeneration(value => value + 1);
+    setIsCreateOpen(true);
+  };
 
   const { data, isLoading, error, refetch } = useListRankingSets();
 
@@ -63,9 +74,13 @@ export function RankingsWorkspace() {
             <RankingSetSelector 
               sets={sets} 
               activeSetId={activeSetId} 
-              onChange={setSelectedSetId} 
+              onChange={id => {
+                if (id === activeSetId || !canLeave()) return;
+                status.current = { dirty: false, pending: false };
+                setSelectedSetId(id);
+              }}
             />
-            <Button size="icon" variant="outline" onClick={() => setIsCreateOpen(true)} title="Create Ranking">
+            <Button size="icon" variant="outline" onClick={openCreate} title="Create Ranking">
               <Plus className="h-4 w-4" />
             </Button>
           </div>
@@ -105,7 +120,7 @@ export function RankingsWorkspace() {
             <p className="mt-3 max-w-lg text-sm leading-relaxed text-muted-foreground">
               You haven't created any rankings yet. Start by generating one from the DraftIQu baseline.
             </p>
-            <Button className="mt-8" onClick={() => setIsCreateOpen(true)}>
+            <Button className="mt-8" onClick={openCreate}>
               <Plus className="mr-2 h-4 w-4" />
               Create your first ranking
             </Button>
@@ -122,7 +137,7 @@ export function RankingsWorkspace() {
               </AlertDescription>
             </Alert>
           )}
-          <RankingsBoard setId={activeSetId} key={activeSetId} />
+          <RankingsBoard setId={activeSetId} key={`${activeSetId}:${boardGeneration}`} onStatus={value => { status.current = value; }} />
         </div>
       ) : null}
 

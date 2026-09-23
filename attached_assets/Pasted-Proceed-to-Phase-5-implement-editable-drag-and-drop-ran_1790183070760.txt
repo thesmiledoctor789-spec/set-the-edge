@@ -1,0 +1,406 @@
+Proceed to Phase 5: implement editable drag-and-drop ranking order for the DraftIQu Rankings List View.
+
+Phases 1–4 are approved.
+
+The goal of this phase is to make Ranking Sets manually editable through the List View.
+
+Do NOT implement:
+- Tier View
+- tier editing
+- ranking history
+- movement tracking
+- sharing
+- exporting
+- expert rankings
+- a new player provider
+- a new player identity system
+
+Those remain later phases.
+
+==================================================
+CORE BEHAVIOR
+==================================================
+
+The existing persisted Ranking Set ordering is the canonical DraftIQu ranking.
+
+Users should be able to drag a player row to a new position.
+
+Example:
+
+Before:
+#1 Gibbs
+#2 Bijan
+#3 Chase
+#4 JSN
+#5 Amon-Ra
+
+User drags Amon-Ra to #2.
+
+After:
+#1 Gibbs
+#2 Amon-Ra
+#3 Bijan
+#4 Chase
+#5 JSN
+
+Every affected player's rank should update automatically.
+
+The complete reordered list must be persisted to the existing:
+
+PUT /api/rankings/sets/:id/order
+
+endpoint.
+
+Do not create a new endpoint or database table unless the existing architecture genuinely cannot support this operation.
+
+==================================================
+IMPORTANT DATA SEPARATION
+==================================================
+
+A user's ranking order is independent from Stats Guy market value.
+
+Dragging a player must NEVER:
+- change Stats Guy market value
+- modify Stats Guy snapshots
+- modify canonical player records
+- modify Power Rankings
+- modify League Hub
+- modify Draft Engine
+- modify provider data
+
+Example:
+
+Stats Guy:
+Garrett Wilson = $24
+
+User ranking:
+Garrett Wilson = #8
+
+Dragging him to #4 changes:
+DraftIQu ranking = #4
+
+It must NOT change:
+Stats Guy value = $24
+
+Keep these concepts separate in the UI.
+
+==================================================
+DRAG EXPERIENCE
+==================================================
+
+Use the existing DraftIQu design system.
+
+Dragging should feel clean and deliberate rather than flashy.
+
+Requirements:
+- entire player row should be draggable
+- clear visual drop indicator
+- dragged row should remain readable
+- surrounding rows should move naturally
+- avoid excessive animation
+- support mouse
+- support touch where practical
+- preserve normal page scrolling on mobile
+
+Do not use hover as the only way to expose drag controls.
+
+If a drag handle improves usability, add one while still making the row's draggable nature obvious.
+
+==================================================
+ACCESSIBLE NON-DRAG ALTERNATIVE
+==================================================
+
+Drag-and-drop cannot be the only way to reorder players.
+
+Provide keyboard/click controls such as:
+- Move up
+- Move down
+
+These controls should:
+- be accessible
+- be keyboard reachable
+- update the same underlying ordering
+- persist through the same save mechanism
+
+Do not create a second ordering implementation.
+
+Both drag/drop and move-up/down must call the same ranking reorder logic.
+
+==================================================
+FILTERING SAFETY
+==================================================
+
+This is extremely important.
+
+The Rankings page already supports:
+- ALL
+- QB
+- RB
+- WR
+- TE
+- search
+
+A filtered list is only a VIEW of the full ranking.
+
+Do NOT allow a reorder operation in a filtered/search result to accidentally destroy the hidden players' ordering.
+
+For example:
+
+Full ranking:
+#1 Gibbs
+#2 Bijan
+#3 Chase
+#4 JSN
+#5 Amon-Ra
+#6 Puka
+
+RB filter:
+#1 Gibbs
+#2 Bijan
+
+If the user moves Bijan above Gibbs, the result should be:
+
+#1 Bijan
+#2 Gibbs
+#3 Chase
+#4 JSN
+#5 Amon-Ra
+#6 Puka
+
+NOT:
+
+#1 Bijan
+#2 Gibbs
+#3 Chase
+#4 JSN
+#5 Amon-Ra
+#6 Puka
+
+with hidden players accidentally removed, renumbered, or reordered incorrectly.
+
+The full ranking must remain the source of truth.
+
+Search/filter should operate on the existing full ranking array.
+
+If there is any ambiguity about how reordering within a filtered subset should work, choose the safest behavior and document it rather than silently corrupting the full order.
+
+==================================================
+PERSISTENCE
+==================================================
+
+Use the existing Ranking Sets revision system.
+
+The frontend should send the expected ranking-set revision when saving.
+
+If the API returns:
+
+409 / stale revision
+
+do NOT overwrite the user's local changes.
+
+Instead:
+- detect the conflict
+- inform the user that the ranking changed elsewhere
+- provide a safe reload/reconcile path
+- preserve the local state until the user chooses what to do
+
+Do not silently discard changes.
+
+==================================================
+SAVE BEHAVIOR
+==================================================
+
+Implement a deliberate save model.
+
+Preferred behavior:
+
+- reorder locally immediately for responsive UI
+- persist the new order through the existing API
+- show a small saving/saved state
+- if saving fails, clearly indicate the ranking was not saved
+- provide retry behavior
+- do not silently lose the user's ordering
+
+Avoid firing a network request for every intermediate drag movement.
+
+Only persist the final order after the drag/drop operation completes.
+
+Move-up/down actions may save after each completed action.
+
+==================================================
+UNSAVED STATE
+==================================================
+
+Track whether the current displayed ranking differs from the last successfully persisted ranking.
+
+If there are unsaved changes:
+- show a subtle unsaved indicator
+- warn before navigating away only if the application already has an established convention for this
+
+Do not add an intrusive confirmation for every normal navigation.
+
+==================================================
+RANK NUMBERING
+==================================================
+
+Ranks should always be:
+
+1
+2
+3
+4
+5
+...
+
+No gaps.
+
+After every reorder:
+- regenerate rank values from the full ranking order
+- persist the complete valid permutation
+
+Do not attempt to save only the changed player's rank unless the backend already supports that safely.
+
+Use the existing exact-permutation validation.
+
+==================================================
+RANKING SET ISOLATION
+==================================================
+
+When switching Ranking Sets:
+
+- discard unsaved state only with an appropriate warning if necessary
+- load the selected set from the API
+- never carry player ordering from one Ranking Set into another
+
+Example:
+
+Week 2:
+#1 Chase
+#2 Gibbs
+
+Week 3:
+#1 Gibbs
+#2 Bijan
+
+Switching between them must show each set's independently persisted ordering.
+
+==================================================
+COPY BEHAVIOR
+==================================================
+
+Do not modify the existing copy endpoint.
+
+Verify that manually reordered Ranking Sets can still be copied correctly.
+
+A copied Ranking Set should inherit the current saved ordering.
+
+The copy must remain independent afterward.
+
+==================================================
+PLAYER METADATA
+==================================================
+
+Do not change the existing player-resolution system.
+
+Continue using canonical player IDs and existing metadata.
+
+Do not duplicate player data into the frontend ranking state beyond what is necessary for rendering.
+
+==================================================
+MOBILE
+==================================================
+
+Test the drag behavior on approximately 390px-wide screens.
+
+Do not allow dragging to prevent normal vertical scrolling.
+
+If touch drag behavior is unreliable on mobile, provide fully functional Move Up/Move Down controls as the guaranteed mobile alternative.
+
+The feature must remain usable even if touch drag is unavailable.
+
+==================================================
+ERROR HANDLING
+==================================================
+
+Handle:
+
+- unauthorized session
+- deleted ranking set
+- stale revision / 409
+- invalid ordering
+- network failure
+- server failure
+- player no longer eligible
+- malformed response
+
+Never silently revert to a different ranking.
+
+If save fails:
+- retain the user's local ordering
+- show that it has not been saved
+- allow retry
+
+==================================================
+TESTING
+==================================================
+
+Add comprehensive tests for:
+
+1. Dragging a player from top to bottom.
+2. Dragging a player from bottom to top.
+3. Dragging a player into the middle.
+4. Multiple consecutive reorders.
+5. Move Up.
+6. Move Down.
+7. Keyboard accessibility.
+8. Ranking numbers remain contiguous.
+9. Full ranking remains intact after filtered reordering.
+10. Search does not corrupt hidden players.
+11. RB-only reorder preserves QB/WR/TE positions.
+12. Saved ordering survives reload.
+13. Switching Ranking Sets preserves independent ordering.
+14. Copying a reordered set preserves its saved ordering.
+15. Stats Guy market values remain unchanged.
+16. 409 stale revision is handled without silently overwriting local changes.
+17. Network failure preserves unsaved local ordering.
+18. Unauthorized users remain blocked.
+19. Deleted ranking sets are handled gracefully.
+20. Existing navigation and other DraftIQu products remain unaffected.
+
+Run:
+- Rankings frontend tests
+- Ranking Sets backend/API tests
+- relevant PostgreSQL tests
+- TypeScript checks
+- production builds
+
+Perform an authenticated browser test of:
+1. Create ranking.
+2. Reorder several players.
+3. Save.
+4. Reload.
+5. Confirm the exact ordering persists.
+6. Apply a position filter.
+7. Reorder within the filtered view.
+8. Return to ALL.
+9. Confirm the full ranking is correct.
+10. Switch to another Ranking Set.
+11. Return to the original set.
+12. Confirm its ordering remains correct.
+
+Do NOT implement Tier View yet.
+
+Do NOT implement movement history yet.
+
+Do NOT implement exports or sharing.
+
+Do NOT publish or deploy.
+
+At the end report:
+1. Exact files changed.
+2. Drag/drop implementation used.
+3. How filtered reordering is handled.
+4. How revision conflicts are handled.
+5. How failed saves are handled.
+6. Tests and browser verification performed.
+7. Any issues discovered.

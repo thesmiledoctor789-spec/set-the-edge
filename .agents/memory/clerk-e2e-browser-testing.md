@@ -43,3 +43,14 @@ dashboard cannot establish that the existing-member journey works.
 **How to apply:** Use this only when the user authorizes the existing-member
 development test, keep subject/ticket handoffs private and temporary, and leave
 production identities and League memberships untouched.
+
+## Stable code during browser checks
+
+Freeze hook-structure edits while a browser verification is running; if hooks
+change through Vite hot reload, reload the page before diagnosing runtime state.
+
+**Why:** Hot reload retained an old null state after a hook changed to initialize
+an object, producing a misleading null-property crash and hook-order warning.
+
+**How to apply:** Finish the code batch before browser checks. A fresh-page
+reproduction, not a hot-reloaded tab, establishes whether this is an app defect.
