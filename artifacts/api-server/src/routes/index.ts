@@ -16,6 +16,7 @@ import adminWeeklyOddsRouter from "./adminWeeklyOdds";
 import adminAccessRouter from "./adminAccess";
 import leaguesRouter from "./leagues";
 import accountRouter from "./account";
+import rankingsRouter from "./rankings";
 
 const router: IRouter = Router();
 
@@ -36,5 +37,6 @@ router.use("/season-win-odds", seasonWinOddsRouter);
 router.use("/player-props", playerPropsRouter);
 router.use("/weekly-odds", weeklyOddsRouter);
 router.use("/leagues", leaguesRouter);
+router.use("/rankings", rankingsRouter);
 
 export default router;

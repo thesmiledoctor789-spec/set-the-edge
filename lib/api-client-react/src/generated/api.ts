@@ -26,6 +26,7 @@ import type {
   ErrorResponse,
   ForbiddenResponse,
   GetMyEntitlementsParams,
+  GetRankingsBaselineParams,
   HealthStatus,
   HistoricalDataResponse,
   LeagueAccess,
@@ -44,6 +45,7 @@ import type {
   NotFoundResponse,
   PositionOptionsResponse,
   PowerRankingsResponse,
+  RankingsBaselineResponse,
   ServiceUnavailableResponse,
   TeamSelectionRequest,
   UnauthorizedResponse,
@@ -58,6 +60,112 @@ type AwaitedInput<T> = PromiseLike<T> | T;
 type Awaited<O> = O extends AwaitedInput<infer T> ? T : never;
 
 type SecondParameter<T extends (...args: never) => unknown> = Parameters<T>[1];
+
+/**
+ * Read-only Stats Guy non_sf_redraft seed. All modes and scoring formats use identical market data; no weekly, ROS, or scoring-specific methodology is implied.
+ * @summary Get the authenticated player-ranking market baseline
+ */
+export const getGetRankingsBaselineUrl = (
+  params?: GetRankingsBaselineParams,
+) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? "null" : value.toString());
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0
+    ? `/api/rankings/baseline?${stringifiedParams}`
+    : `/api/rankings/baseline`;
+};
+
+export const getRankingsBaseline = async (
+  params?: GetRankingsBaselineParams,
+  options?: RequestInit,
+): Promise<RankingsBaselineResponse> => {
+  return customFetch<RankingsBaselineResponse>(
+    getGetRankingsBaselineUrl(params),
+    {
+      ...options,
+      method: "GET",
+    },
+  );
+};
+
+export const getGetRankingsBaselineQueryKey = (
+  params?: GetRankingsBaselineParams,
+) => {
+  return [`/api/rankings/baseline`, ...(params ? [params] : [])] as const;
+};
+
+export const getGetRankingsBaselineQueryOptions = <
+  TData = Awaited<ReturnType<typeof getRankingsBaseline>>,
+  TError = ErrorType<void | UnauthorizedResponse | ServiceUnavailableResponse>,
+>(
+  params?: GetRankingsBaselineParams,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof getRankingsBaseline>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey =
+    queryOptions?.queryKey ?? getGetRankingsBaselineQueryKey(params);
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof getRankingsBaseline>>
+  > = ({ signal }) =>
+    getRankingsBaseline(params, { signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof getRankingsBaseline>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type GetRankingsBaselineQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getRankingsBaseline>>
+>;
+export type GetRankingsBaselineQueryError = ErrorType<
+  void | UnauthorizedResponse | ServiceUnavailableResponse
+>;
+
+/**
+ * @summary Get the authenticated player-ranking market baseline
+ */
+
+export function useGetRankingsBaseline<
+  TData = Awaited<ReturnType<typeof getRankingsBaseline>>,
+  TError = ErrorType<void | UnauthorizedResponse | ServiceUnavailableResponse>,
+>(
+  params?: GetRankingsBaselineParams,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof getRankingsBaseline>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getGetRankingsBaselineQueryOptions(params, options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
 
 /**
  * Returns server health status

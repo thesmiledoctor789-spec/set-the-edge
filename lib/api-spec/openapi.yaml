@@ -15,7 +15,44 @@ tags:
     description: Persistent league foundation operations
   - name: account
     description: Authenticated account access operations
+  - name: rankings
+    description: Authenticated player-ranking market baselines
 paths:
+  /rankings/baseline:
+    get:
+      operationId: getRankingsBaseline
+      tags: [rankings]
+      summary: Get the authenticated player-ranking market baseline
+      description: Read-only Stats Guy non_sf_redraft seed. All modes and scoring formats use identical market data; no weekly, ROS, or scoring-specific methodology is implied.
+      security:
+        - clerkSession: []
+      parameters:
+        - name: mode
+          in: query
+          schema: { $ref: "#/components/schemas/RankingMode" }
+        - name: scoringFormat
+          in: query
+          schema: { $ref: "#/components/schemas/RankingScoringFormat" }
+        - name: season
+          in: query
+          description: Four-digit season; defaults to the current UTC year.
+          schema: { type: string, pattern: '^[1-9][0-9]{3}$' }
+        - name: week
+          in: query
+          description: Required for WEEKLY; forbidden for other modes. Metadata only, not a weekly projection.
+          schema: { type: integer, minimum: 1, maximum: 18 }
+      responses:
+        "200":
+          description: Available baseline, or an explicit NOT_READY response without fabricated values.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/RankingsBaselineResponse" }
+        "400":
+          description: Invalid mode, scoring format, season, or week.
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
   /healthz:
     get:
       operationId: healthCheck
@@ -555,6 +592,70 @@ components:
             $ref: "#/components/schemas/ErrorResponse"
 
   schemas:
+    RankingMode:
+      type: string
+      enum: [DRAFT, REST_OF_SEASON, WEEKLY]
+      default: DRAFT
+    RankingScoringFormat:
+      type: string
+      enum: [PPR, HALF_PPR, STANDARD]
+      default: PPR
+    RankingsBaselineResponse:
+      type: object
+      required: [status, mode, scoringFormat, season, week, baseline, players, diagnostics, warnings]
+      properties:
+        status:
+          type: string
+          enum: [READY, STALE, NOT_READY]
+        mode: { $ref: "#/components/schemas/RankingMode" }
+        scoringFormat: { $ref: "#/components/schemas/RankingScoringFormat" }
+        season: { type: integer }
+        week: { type: [integer, "null"] }
+        baseline:
+          anyOf:
+            - $ref: "#/components/schemas/RankingsBaselineMetadata"
+            - type: "null"
+        players:
+          type: array
+          items: { $ref: "#/components/schemas/RankingsBaselinePlayer" }
+        diagnostics:
+          type: object
+          required: [excludedInactive, excludedUnsupportedPosition, excludedInvalid, excludedIdentity, missingAsZero]
+          properties:
+            excludedInactive: { type: integer }
+            excludedUnsupportedPosition: { type: integer }
+            excludedInvalid: { type: integer }
+            excludedIdentity: { type: integer }
+            missingAsZero: { type: integer }
+        warnings:
+          type: array
+          items: { type: string }
+    RankingsBaselineMetadata:
+      type: object
+      required: [source, format, snapshotId, sourceAsOf, retrievedAt, lastObservedAt, isStale]
+      properties:
+        source: { type: string, enum: [statsguy] }
+        format: { type: string, enum: [non_sf_redraft] }
+        snapshotId: { type: string }
+        sourceAsOf: { type: [string, "null"] }
+        retrievedAt: { type: [string, "null"] }
+        lastObservedAt: { type: [string, "null"] }
+        isStale: { type: boolean }
+    RankingsBaselinePlayer:
+      type: object
+      description: Generated ranking position is separate from immutable provider evidence. baselineValue can be interpreted zero while marketValue remains null.
+      required: [rank, canonicalPlayerId, playerName, position, team, marketValue, baselineValue, valueStatus, source, sourceAsOf]
+      properties:
+        rank: { type: integer, minimum: 1 }
+        canonicalPlayerId: { type: string }
+        playerName: { type: string }
+        position: { type: string, enum: [QB, RB, WR, TE] }
+        team: { type: [string, "null"] }
+        marketValue: { type: [number, "null"] }
+        baselineValue: { type: number }
+        valueStatus: { type: string, enum: [PROVIDER_VALUE, MISSING_AS_ZERO] }
+        source: { type: string, enum: [statsguy] }
+        sourceAsOf: { type: [string, "null"] }
     Plan:
       type: string
       enum: [free, premium, founder]

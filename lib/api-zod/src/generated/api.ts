@@ -8,6 +8,92 @@
 import * as zod from "zod";
 
 /**
+ * Read-only Stats Guy non_sf_redraft seed. All modes and scoring formats use identical market data; no weekly, ROS, or scoring-specific methodology is implied.
+ * @summary Get the authenticated player-ranking market baseline
+ */
+export const getRankingsBaselineQueryModeDefault = `DRAFT`;
+export const getRankingsBaselineQueryScoringFormatDefault = `PPR`;
+export const getRankingsBaselineQuerySeasonRegExp = new RegExp(
+  "^[1-9][0-9]{3}$",
+);
+export const getRankingsBaselineQueryWeekMax = 18;
+
+export const GetRankingsBaselineQueryParams = zod.object({
+  mode: zod
+    .enum(["DRAFT", "REST_OF_SEASON", "WEEKLY"])
+    .default(getRankingsBaselineQueryModeDefault),
+  scoringFormat: zod
+    .enum(["PPR", "HALF_PPR", "STANDARD"])
+    .default(getRankingsBaselineQueryScoringFormatDefault),
+  season: zod.coerce
+    .string()
+    .regex(getRankingsBaselineQuerySeasonRegExp)
+    .optional()
+    .describe("Four-digit season; defaults to the current UTC year."),
+  week: zod.coerce
+    .number()
+    .min(1)
+    .max(getRankingsBaselineQueryWeekMax)
+    .optional()
+    .describe(
+      "Required for WEEKLY; forbidden for other modes. Metadata only, not a weekly projection.",
+    ),
+});
+
+export const getRankingsBaselineResponseModeDefault = `DRAFT`;
+export const getRankingsBaselineResponseScoringFormatDefault = `PPR`;
+
+export const GetRankingsBaselineResponse = zod.object({
+  status: zod.enum(["READY", "STALE", "NOT_READY"]),
+  mode: zod
+    .enum(["DRAFT", "REST_OF_SEASON", "WEEKLY"])
+    .default(getRankingsBaselineResponseModeDefault),
+  scoringFormat: zod
+    .enum(["PPR", "HALF_PPR", "STANDARD"])
+    .default(getRankingsBaselineResponseScoringFormatDefault),
+  season: zod.number(),
+  week: zod.number().nullable(),
+  baseline: zod.union([
+    zod.object({
+      source: zod.enum(["statsguy"]),
+      format: zod.enum(["non_sf_redraft"]),
+      snapshotId: zod.string(),
+      sourceAsOf: zod.string().nullable(),
+      retrievedAt: zod.string().nullable(),
+      lastObservedAt: zod.string().nullable(),
+      isStale: zod.boolean(),
+    }),
+    zod.null(),
+  ]),
+  players: zod.array(
+    zod
+      .object({
+        rank: zod.number().min(1),
+        canonicalPlayerId: zod.string(),
+        playerName: zod.string(),
+        position: zod.enum(["QB", "RB", "WR", "TE"]),
+        team: zod.string().nullable(),
+        marketValue: zod.number().nullable(),
+        baselineValue: zod.number(),
+        valueStatus: zod.enum(["PROVIDER_VALUE", "MISSING_AS_ZERO"]),
+        source: zod.enum(["statsguy"]),
+        sourceAsOf: zod.string().nullable(),
+      })
+      .describe(
+        "Generated ranking position is separate from immutable provider evidence. baselineValue can be interpreted zero while marketValue remains null.",
+      ),
+  ),
+  diagnostics: zod.object({
+    excludedInactive: zod.number(),
+    excludedUnsupportedPosition: zod.number(),
+    excludedInvalid: zod.number(),
+    excludedIdentity: zod.number(),
+    missingAsZero: zod.number(),
+  }),
+  warnings: zod.array(zod.string()),
+});
+
+/**
  * Returns server health status
  * @summary Health check
  */

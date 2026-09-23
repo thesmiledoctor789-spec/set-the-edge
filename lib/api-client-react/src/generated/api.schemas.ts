@@ -5,6 +5,125 @@
  * DraftIQu API
  * OpenAPI spec version: 0.2.0
  */
+export type RankingMode = (typeof RankingMode)[keyof typeof RankingMode];
+
+export const RankingMode = {
+  DRAFT: "DRAFT",
+  REST_OF_SEASON: "REST_OF_SEASON",
+  WEEKLY: "WEEKLY",
+} as const;
+
+export type RankingScoringFormat =
+  (typeof RankingScoringFormat)[keyof typeof RankingScoringFormat];
+
+export const RankingScoringFormat = {
+  PPR: "PPR",
+  HALF_PPR: "HALF_PPR",
+  STANDARD: "STANDARD",
+} as const;
+
+export type RankingsBaselineResponseStatus =
+  (typeof RankingsBaselineResponseStatus)[keyof typeof RankingsBaselineResponseStatus];
+
+export const RankingsBaselineResponseStatus = {
+  READY: "READY",
+  STALE: "STALE",
+  NOT_READY: "NOT_READY",
+} as const;
+
+export type RankingsBaselineResponseDiagnostics = {
+  excludedInactive: number;
+  excludedUnsupportedPosition: number;
+  excludedInvalid: number;
+  excludedIdentity: number;
+  missingAsZero: number;
+};
+
+export type RankingsBaselineMetadataSource =
+  (typeof RankingsBaselineMetadataSource)[keyof typeof RankingsBaselineMetadataSource];
+
+export const RankingsBaselineMetadataSource = {
+  statsguy: "statsguy",
+} as const;
+
+export type RankingsBaselineMetadataFormat =
+  (typeof RankingsBaselineMetadataFormat)[keyof typeof RankingsBaselineMetadataFormat];
+
+export const RankingsBaselineMetadataFormat = {
+  non_sf_redraft: "non_sf_redraft",
+} as const;
+
+export interface RankingsBaselineMetadata {
+  source: RankingsBaselineMetadataSource;
+  format: RankingsBaselineMetadataFormat;
+  snapshotId: string;
+  /** @nullable */
+  sourceAsOf: string | null;
+  /** @nullable */
+  retrievedAt: string | null;
+  /** @nullable */
+  lastObservedAt: string | null;
+  isStale: boolean;
+}
+
+export type RankingsBaselinePlayerPosition =
+  (typeof RankingsBaselinePlayerPosition)[keyof typeof RankingsBaselinePlayerPosition];
+
+export const RankingsBaselinePlayerPosition = {
+  QB: "QB",
+  RB: "RB",
+  WR: "WR",
+  TE: "TE",
+} as const;
+
+export type RankingsBaselinePlayerValueStatus =
+  (typeof RankingsBaselinePlayerValueStatus)[keyof typeof RankingsBaselinePlayerValueStatus];
+
+export const RankingsBaselinePlayerValueStatus = {
+  PROVIDER_VALUE: "PROVIDER_VALUE",
+  MISSING_AS_ZERO: "MISSING_AS_ZERO",
+} as const;
+
+export type RankingsBaselinePlayerSource =
+  (typeof RankingsBaselinePlayerSource)[keyof typeof RankingsBaselinePlayerSource];
+
+export const RankingsBaselinePlayerSource = {
+  statsguy: "statsguy",
+} as const;
+
+/**
+ * Generated ranking position is separate from immutable provider evidence. baselineValue can be interpreted zero while marketValue remains null.
+ */
+export interface RankingsBaselinePlayer {
+  /** @minimum 1 */
+  rank: number;
+  canonicalPlayerId: string;
+  playerName: string;
+  position: RankingsBaselinePlayerPosition;
+  /** @nullable */
+  team: string | null;
+  /** @nullable */
+  marketValue: number | null;
+  baselineValue: number;
+  valueStatus: RankingsBaselinePlayerValueStatus;
+  source: RankingsBaselinePlayerSource;
+  /** @nullable */
+  sourceAsOf: string | null;
+}
+
+export interface RankingsBaselineResponse {
+  status: RankingsBaselineResponseStatus;
+  mode: RankingMode;
+  scoringFormat: RankingScoringFormat;
+  season: number;
+  /** @nullable */
+  week: number | null;
+  baseline: RankingsBaselineMetadata | null;
+  players: RankingsBaselinePlayer[];
+  diagnostics: RankingsBaselineResponseDiagnostics;
+  warnings: string[];
+}
+
 export type Plan = (typeof Plan)[keyof typeof Plan];
 
 export const Plan = {
@@ -1280,6 +1399,22 @@ export type UnprocessableEntityResponse = ErrorResponse;
  * Entitlement data is temporarily unavailable
  */
 export type ServiceUnavailableResponse = ErrorResponse;
+
+export type GetRankingsBaselineParams = {
+  mode?: RankingMode;
+  scoringFormat?: RankingScoringFormat;
+  /**
+   * Four-digit season; defaults to the current UTC year.
+   * @pattern ^[1-9][0-9]{3}$
+   */
+  season?: string;
+  /**
+   * Required for WEEKLY; forbidden for other modes. Metadata only, not a weekly projection.
+   * @minimum 1
+   * @maximum 18
+   */
+  week?: number;
+};
 
 export type GetMyEntitlementsParams = {
   email?: string;
