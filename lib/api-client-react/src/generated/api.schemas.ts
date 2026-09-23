@@ -879,6 +879,13 @@ export interface PowerRankingWeights {
   benchValue: number;
 }
 
+export type PowerRankingConfigurationVersion =
+  (typeof PowerRankingConfigurationVersion)[keyof typeof PowerRankingConfigurationVersion];
+
+export const PowerRankingConfigurationVersion = {
+  "11": "1.1",
+} as const;
+
 export type PowerRankingConfigurationNormalizationMethod =
   (typeof PowerRankingConfigurationNormalizationMethod)[keyof typeof PowerRankingConfigurationNormalizationMethod];
 
@@ -894,7 +901,7 @@ export type PowerRankingConfigurationNormalization = {
 };
 
 export interface PowerRankingConfiguration {
-  version: string;
+  version: PowerRankingConfigurationVersion;
   weights: PowerRankingWeights;
   normalization: PowerRankingConfigurationNormalization;
   tieBreakers: string[];
@@ -905,14 +912,14 @@ export type PowerRankingsResponseVersion =
   (typeof PowerRankingsResponseVersion)[keyof typeof PowerRankingsResponseVersion];
 
 export const PowerRankingsResponseVersion = {
-  "10": "1.0",
+  "11": "1.1",
 } as const;
 
 export type PowerRankingsResponseCalculationVersion =
   (typeof PowerRankingsResponseCalculationVersion)[keyof typeof PowerRankingsResponseCalculationVersion];
 
 export const PowerRankingsResponseCalculationVersion = {
-  "10": "1.0",
+  "11": "1.1",
 } as const;
 
 export type MarketValueMetadataProvider =

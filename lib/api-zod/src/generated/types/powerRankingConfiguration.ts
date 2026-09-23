@@ -6,10 +6,11 @@
  * OpenAPI spec version: 0.2.0
  */
 import type { PowerRankingConfigurationNormalization } from "./powerRankingConfigurationNormalization";
+import type { PowerRankingConfigurationVersion } from "./powerRankingConfigurationVersion";
 import type { PowerRankingWeights } from "./powerRankingWeights";
 
 export interface PowerRankingConfiguration {
-  version: string;
+  version: PowerRankingConfigurationVersion;
   weights: PowerRankingWeights;
   normalization: PowerRankingConfigurationNormalization;
   tieBreakers: string[];

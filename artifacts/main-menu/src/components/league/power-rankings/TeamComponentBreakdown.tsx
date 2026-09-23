@@ -15,7 +15,7 @@ export function TeamComponentBreakdown({
   
   const formatScore = (val: number | null | undefined) => val == null ? "—" : val.toFixed(1);
   const formatRawPoints = (val: number | null | undefined) => val == null ? "—" : val.toFixed(2);
-  const formatMarketValue = (val: number | null | undefined) => val == null ? "—" : `$${val.toLocaleString()}`;
+  const formatMarketValue = (val: number | null | undefined) => val == null ? "—" : val.toLocaleString();
   const formatRecord = (rec: PowerRankingTeam["record"]) => {
     if (rec?.wins == null || rec?.losses == null || rec?.ties == null) return "—";
     return `${rec.wins}-${rec.losses}${rec.ties > 0 ? `-${rec.ties}` : ""}`;

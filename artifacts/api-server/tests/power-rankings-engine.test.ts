@@ -159,9 +159,9 @@ test("calculates exact weighted scores without intermediate rounding", () => {
   );
   assert.equal(result.status, "READY");
   assert.equal(result.rankings[0]?.teamId, "team-a");
-  assert.equal(result.rankings[0]?.powerScore, 85);
+  assert.equal(result.rankings[0]?.powerScore, 80);
   assert.equal(result.rankings[0]?.rank, 1);
-  assert.equal(result.rankings[1]?.powerScore, 15);
+  assert.equal(result.rankings[1]?.powerScore, 20);
   assert.equal(result.rankings[0]?.components.pointsAgainst.normalized, 100);
   assert.equal(result.rankings[1]?.components.pointsAgainst.normalized, 0);
 });
@@ -184,12 +184,12 @@ test("derives a valid historical UNKNOWN matchup after the DraftIQu cutoff", () 
   assert.equal(result.status, "READY");
   assert.equal(result.rankings.every((team) => team.strengthOfSchedule !== null), true);
   assert.equal(result.rankings.every((team) => team.powerScore !== null), true);
-  assert.equal(result.configuration.version, "1.0");
+  assert.equal(result.configuration.version, "1.1");
   assert.deepEqual(result.configuration.weights, {
-    startingRosterValue: 0.35,
-    record: 0.2,
-    pointsFor: 0.15,
-    strengthOfSchedule: 0.15,
+    startingRosterValue: 0.15,
+    record: 0.3,
+    pointsFor: 0.2,
+    strengthOfSchedule: 0.2,
     pointsAgainst: 0.1,
     benchValue: 0.05,
   });
@@ -380,13 +380,13 @@ test("absent selected-format players permit full market normalization without re
     new Map([["b-start", 50], ["b-bench", 0]]),
   );
   assert.equal(result.status, "PARTIAL");
-  assert.equal(result.version, "1.0");
-  assert.equal(result.calculationVersion, "1.0");
+  assert.equal(result.version, "1.1");
+  assert.equal(result.calculationVersion, "1.1");
   assert.deepEqual(result.configuration.weights, {
-    startingRosterValue: 0.35,
-    record: 0.2,
-    pointsFor: 0.15,
-    strengthOfSchedule: 0.15,
+    startingRosterValue: 0.15,
+    record: 0.3,
+    pointsFor: 0.2,
+    strengthOfSchedule: 0.2,
     pointsAgainst: 0.1,
     benchValue: 0.05,
   });

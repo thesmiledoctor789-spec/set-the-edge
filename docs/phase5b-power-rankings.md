@@ -26,14 +26,14 @@ SOS, and optimizer diagnostics still appear in the response.
 
 ## Version and formula
 
-The calculation version is `1.0`. The fixed named weights are:
+The calculation version is `1.1`. The fixed named weights are:
 
 | Component | Weight |
 | --- | ---: |
-| Starting roster market value | 0.35 |
-| Record | 0.20 |
-| Points For | 0.15 |
-| Strength of Schedule | 0.15 |
+| Starting roster market value | 0.15 |
+| Record | 0.30 |
+| Points For | 0.20 |
+| Strength of Schedule | 0.20 |
 | Points Against | 0.10 |
 | Bench market value | 0.05 |
 

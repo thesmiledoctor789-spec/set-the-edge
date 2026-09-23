@@ -1710,6 +1710,7 @@ components:
       properties:
         version:
           type: string
+          enum: ["1.1"]
         weights:
           $ref: "#/components/schemas/PowerRankingWeights"
         normalization:
@@ -1738,10 +1739,10 @@ components:
       properties:
         version:
           type: string
-          enum: ["1.0"]
+          enum: ["1.1"]
         calculationVersion:
           type: string
-          enum: ["1.0"]
+          enum: ["1.1"]
         status:
           $ref: "#/components/schemas/PowerRankingReadiness"
         reasons:

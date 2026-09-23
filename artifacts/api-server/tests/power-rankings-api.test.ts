@@ -397,13 +397,13 @@ test("power rankings is an authorized persisted read with no provider dependency
     assert.equal(owner.status, 200, JSON.stringify(owner.body));
     const body = objectBody(owner);
     const parsed = validateGeneratedResponse(body);
-    assert.equal(parsed.version, "1.0");
-    assert.equal(parsed.calculationVersion, "1.0");
+    assert.equal(parsed.version, "1.1");
+    assert.equal(parsed.calculationVersion, "1.1");
     assert.deepEqual(parsed.configuration.weights, {
-      startingRosterValue: 0.35,
-      record: 0.2,
-      pointsFor: 0.15,
-      strengthOfSchedule: 0.15,
+      startingRosterValue: 0.15,
+      record: 0.3,
+      pointsFor: 0.2,
+      strengthOfSchedule: 0.2,
       pointsAgainst: 0.1,
       benchValue: 0.05,
     });

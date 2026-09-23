@@ -16,13 +16,13 @@ import {
 export type PowerRankingsOverview = Awaited<ReturnType<typeof getLeagueOverview>>;
 export type MarketValues = ReadonlyMap<string, number>;
 
-export const POWER_RANKINGS_VERSION = "1.0" as const;
+export const POWER_RANKINGS_VERSION = "1.1" as const;
 
 export const POWER_RANKING_WEIGHTS = {
-  startingRosterValue: 0.35,
-  record: 0.2,
-  pointsFor: 0.15,
-  strengthOfSchedule: 0.15,
+  startingRosterValue: 0.15,
+  record: 0.3,
+  pointsFor: 0.2,
+  strengthOfSchedule: 0.2,
   pointsAgainst: 0.1,
   benchValue: 0.05,
 } as const;

@@ -294,8 +294,10 @@ describe("Power Rankings ready state", () => {
     const explanation = screen.getByText("Why You're Ranked Here").closest("div.rounded-xl");
     expect(screen.getAllByText("Roster 14").length).toBeGreaterThanOrEqual(1);
     expect(screen.getByText(/82\.5 Power Score/)).toBeTruthy();
-    expect(explanation?.textContent).toContain("$25,586");
-    expect(explanation?.textContent).toContain("$5,425");
+    expect(explanation?.textContent).toContain("25,586");
+    expect(explanation?.textContent).toContain("5,425");
+    expect(explanation?.textContent).not.toContain("$25,586");
+    expect(explanation?.textContent).not.toContain("$5,425");
     expect(explanation?.textContent).toContain("1-0");
     expect(explanation?.textContent).toContain("Win percentage: 100.0%");
     expect(explanation?.textContent).toContain("147.0");
@@ -387,7 +389,7 @@ describe("Power Rankings ready state", () => {
     expect(screen.getByText("Market-Valued Positions", { exact: true }).parentElement?.textContent).toContain("30");
     expect(screen.getByText(/Explicit zero values are valid/)).toBeTruthy();
     expect(screen.getByText(/K and DEF are excluded from/)).toBeTruthy();
-    expect(screen.getByText(/treated as \$0\/non-factor by DraftIQu, not as a provider-reported zero/)).toBeTruthy();
+    expect(screen.getByText(/treated as 0\/non-factor by DraftIQu, not as a provider-reported zero/)).toBeTruthy();
     expect(screen.getByText("Calculation-ready", { exact: true }).parentElement?.textContent).toContain("30");
     expect(screen.getByText("Unavailable / invalid", { exact: true }).parentElement?.textContent).toContain("0");
     expect(screen.getByText("Unresolved", { exact: true }).parentElement?.textContent).toContain("0");
@@ -419,6 +421,33 @@ describe("Power Rankings ready state", () => {
     expect(screen.getByRole("link", { name: "Stats Guy Fantasy" }).getAttribute("href")).toBe(
       "https://statsguyfantasy.com",
     );
+  });
+
+  it.each([
+    ["non_sf_redraft", "Non-Superflex Redraft"],
+    ["sf_redraft", "Superflex Redraft"],
+    ["non_sf_dynasty", "Non-Superflex Dynasty"],
+    ["sf_dynasty", "Superflex Dynasty"],
+  ] as const)("labels the %s market value format as %s", (format, expectedLabel) => {
+    const marketValues = makeMarketValuesMetadata();
+    mocks.getPowerRankings.mockReturnValue(
+      powerQuery(
+        makePowerRankingsResponse({
+          marketValues: {
+            ...marketValues,
+            context: {
+              ...marketValues.context,
+              format,
+            },
+          },
+        }),
+      ),
+    );
+
+    render(<LeaguePowerRankingsTab overview={makeOverview()} />);
+
+    expect(screen.getByText("Format").parentElement?.textContent).toContain(expectedLabel);
+    expect(screen.queryByText(format, { exact: true })).toBeNull();
   });
 
   it("shows an unknown provider value date instead of treating retrieval time as value freshness", () => {
@@ -490,6 +519,36 @@ describe("Power Rankings ready state", () => {
     expect(screen.getAllByText("Strength of Schedule", { exact: true }).some((node) => node.parentElement?.parentElement?.textContent?.includes("× 16% weight"))).toBe(true);
     expect(screen.getAllByText("Points Against", { exact: true }).some((node) => node.parentElement?.parentElement?.textContent?.includes("× 11% weight"))).toBe(true);
     expect(screen.getAllByText("Bench Market Value", { exact: true }).some((node) => node.parentElement?.parentElement?.textContent?.includes("× 7% weight"))).toBe(true);
+  });
+
+  it("displays the version 1.1 default weights and currency-free market value points", () => {
+    const response = makePowerRankingsResponse();
+    expect(response.version).toBe("1.1");
+    expect(response.calculationVersion).toBe("1.1");
+    expect(response.configuration.version).toBe("1.1");
+    mocks.getPowerRankings.mockReturnValue(powerQuery(response));
+
+    render(<LeaguePowerRankingsTab overview={makeOverview()} />);
+
+    const firstRow = teamRows()[0]!;
+    expect(firstRow.textContent).toContain("100");
+    expect(firstRow.textContent).toContain("40");
+    expect(firstRow.textContent).not.toContain("$");
+
+    fireEvent.click(
+      within(screen.getByRole("table")).getAllByRole("button", {
+        name: "Toggle details",
+      })[0]!,
+    );
+
+    const details = screen.getAllByText("Weighted Contributions (Out of 100)").at(-1)?.parentElement?.parentElement;
+    expect(details?.textContent).toContain("× 15% weight");
+    expect(details?.textContent).toContain("× 30% weight");
+    expect(details?.textContent?.match(/× 20% weight/g)).toHaveLength(2);
+    expect(details?.textContent).toContain("× 10% weight");
+    expect(details?.textContent).toContain("× 5% weight");
+    expect(details?.textContent).not.toContain("$100");
+    expect(details?.textContent).not.toContain("$40");
   });
 
   it("does not award weighted points when a raw component value is null", () => {
@@ -623,7 +682,7 @@ describe("Power Rankings readiness and freshness", () => {
     expect(screen.queryByTestId("blocked-component-startingRosterValue")).toBeNull();
     expect(screen.queryByTestId("blocked-component-benchValue")).toBeNull();
     expect(screen.queryByText(/Unavailable \/ invalid players:/)).toBeNull();
-    expect(screen.getByText(/treated as \$0\/non-factor by DraftIQu/)).toBeTruthy();
+    expect(screen.getByText(/treated as 0\/non-factor by DraftIQu/)).toBeTruthy();
     expect(screen.getByRole("link", { name: "Stats Guy Fantasy" })).toBeTruthy();
     expect(screen.queryByText("72.3")).toBeNull();
     expect(screen.queryByText(/#\d/)).toBeNull();

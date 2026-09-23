@@ -8,10 +8,10 @@ import type {
 } from "@workspace/api-client-react";
 
 const weights = {
-  startingRosterValue: 0.35,
-  record: 0.2,
-  pointsFor: 0.15,
-  strengthOfSchedule: 0.15,
+  startingRosterValue: 0.15,
+  record: 0.3,
+  pointsFor: 0.2,
+  strengthOfSchedule: 0.2,
   pointsAgainst: 0.1,
   benchValue: 0.05,
 } as const;
@@ -243,8 +243,8 @@ export function makePowerRankingsResponse(
   ];
 
   return {
-    version: "1.0",
-    calculationVersion: "1.0",
+    version: "1.1",
+    calculationVersion: "1.1",
     status: "READY",
     reasons: [],
     freshness: {
@@ -254,7 +254,7 @@ export function makePowerRankingsResponse(
       latestFailedAttempt: null,
     },
     configuration: {
-      version: "1.0",
+      version: "1.1",
       weights,
       normalization: {
         method: "MIN_MAX",

@@ -85,7 +85,7 @@ export function MethodologyPanel({ configuration }: { configuration: PowerRankin
               <ul className="list-disc pl-5 space-y-1.5 text-xs sm:text-sm">
                 <li><strong className="text-foreground">Scale:</strong> {configuration.normalization.scaleMin} to {configuration.normalization.scaleMax}</li>
                 <li><strong className="text-foreground">Method:</strong> {configuration.normalization.method}</li>
-                <li><strong className="text-foreground">Missing Data:</strong> Required missing components block the final score and rank; weights are never redistributed. The calculation layer treats valid-identity players absent from the selected Stats Guy format as $0/non-factors. This does not replace a missing or incompatible market-value snapshot.</li>
+                <li><strong className="text-foreground">Missing Data:</strong> Required missing components block the final score and rank; weights are never redistributed. The calculation layer treats valid-identity players absent from the selected Stats Guy format as 0/non-factors. This does not replace a missing or incompatible market-value snapshot.</li>
                 <li><strong className="text-foreground">Points Against Inversion:</strong> Unlike Points For where higher is better, Points Against is inverted so having fewer points scored against you results in a higher normalized score.</li>
               </ul>
             </AccordionContent>

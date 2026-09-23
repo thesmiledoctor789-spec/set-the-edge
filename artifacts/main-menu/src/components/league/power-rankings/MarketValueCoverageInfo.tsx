@@ -50,7 +50,7 @@ export function MarketValueCoverageInfo({ coverage, overview }: { coverage?: Mar
       </div>
       <p className="text-xs text-muted-foreground">
         Explicit zero values are valid. Players absent from the selected Stats Guy
-        format are treated as $0/non-factor by DraftIQu, not as a provider-reported
+        format are treated as 0/non-factor by DraftIQu, not as a provider-reported
         zero. Raw provider data is unchanged. K and DEF are excluded from
         market-value valuation; IR and taxi players are also excluded.
       </p>

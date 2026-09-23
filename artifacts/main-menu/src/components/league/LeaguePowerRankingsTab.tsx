@@ -25,6 +25,17 @@ import { UpgradePrompt, useEntitlements } from "@workspace/access";
 import { MethodologyPanel } from "./power-rankings/MethodologyPanel";
 import { MarketValueCoverageInfo } from "./power-rankings/MarketValueCoverageInfo";
 
+const MARKET_VALUE_FORMAT_LABELS: Record<string, string> = {
+  non_sf_redraft: "Non-Superflex Redraft",
+  sf_redraft: "Superflex Redraft",
+  non_sf_dynasty: "Non-Superflex Dynasty",
+  sf_dynasty: "Superflex Dynasty",
+};
+
+function formatMarketValueFormat(format: string) {
+  return MARKET_VALUE_FORMAT_LABELS[format] ?? format;
+}
+
 /**
  * Contextual, non-blocking Premium introduction. Hidden for members who
  * already have Premium or Founder access so entitled users are never asked to
@@ -308,7 +319,9 @@ export function LeaguePowerRankingsTab({ overview }: { overview: LeagueOverview 
              {marketValueContext?.format && (
                <div className="flex items-center gap-1.5 border-l border-border/50 pl-5">
                  <span className="text-muted-foreground font-semibold uppercase tracking-wider text-[10px]">Format</span>
-                 <span className="text-foreground font-medium">{marketValueContext.format}</span>
+                  <span className="text-foreground font-medium">
+                    {formatMarketValueFormat(marketValueContext.format)}
+                  </span>
                </div>
              )}
              <div className="text-muted-foreground">

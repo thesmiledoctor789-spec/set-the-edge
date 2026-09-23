@@ -115,6 +115,7 @@ export * from "./powerRankingComponentStatus";
 export * from "./powerRankingConfiguration";
 export * from "./powerRankingConfigurationNormalization";
 export * from "./powerRankingConfigurationNormalizationMethod";
+export * from "./powerRankingConfigurationVersion";
 export * from "./powerRankingFreshness";
 export * from "./powerRankingOptimizer";
 export * from "./powerRankingOptimizerStarter";
