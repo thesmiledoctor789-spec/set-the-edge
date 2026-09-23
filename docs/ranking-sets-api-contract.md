@@ -25,7 +25,26 @@ Order must be an exact permutation of existing canonical IDs (no additions/remov
 
 Errors use `{error:string}`: 400 validation, 401 unauthenticated, 404 missing/not owned,
 409 revision conflict/ineligible existing canonical player/missing baseline, 503 backend failure.
-No tier/note editing endpoint. Copy and reorder preserve existing tiers/notes.
+Tier editing uses the existing order endpoint (Phase 6); there is no second persistence mechanism and notes remain unchanged.
+Metadata includes `tiers: Array<{id:string,name:string}> | null`. Null means uninitialized;
+`[]` is an intentionally initialized empty configuration. GET never initializes tiers.
+The nullable JSONB column `ranking_sets.tiers` stores tier names and order; existing
+entry `tier_id` stores membership. Player rank remains the only player ordering.
+Order requests may include `tiers` AND `tierAssignments: Array<{canonicalPlayerId,tierId:string|null}>`.
+Both fields must be present together or absent together. IDs are unique, 1–120 characters,
+without surrounding whitespace; names are trimmed, 1–60 characters. Assignments cover every
+current player exactly once and reference configured tiers or null. The submitted canonical
+order must flatten configured tiers in order, with unassigned players at the tail.
+Empty tiers are allowed. Removing a populated tier in the UI is blocked; the API requires a
+complete valid reassignment so no operation can delete players.
+Legacy list ordering with initialized tiers preserves the previous rank slots' tier memberships:
+a player crossing a tier boundary takes the destination slot's tier. Within-tier moves do not
+change membership. Uninitialized legacy sets retain existing per-player reserved tier IDs.
+Full saves atomically update order, memberships, configuration, and one revision under the
+existing owner lock and eligibility checks. Copies inherit configuration and memberships
+independently; metadata patches do not change them. Invalid/stale writes roll back entirely.
+Default S/A/B/C/D initialization is client-owned, saved once through this endpoint, not a
+provider opinion or an automatic backend data migration.
 Baseline source and as-of are derived from the immutable snapshot reference.
 Entry market values are also projected from that original pinned snapshot, never
 from the latest snapshot. They do not affect saved rank/order. A raw provider

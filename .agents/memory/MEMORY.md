@@ -41,3 +41,4 @@
 - [Dormant product visibility](dormant-product-visibility.md) — Vegas Value is retired from all UI; its shared data infrastructure and Record Predictor's Vegas Verdicts remain.
 - [Premium discovery boundary](premium-discovery-boundary.md) — discovery does not authorize new paid gates, billing activation, or specific future-feature promises.
 - [Generated API contracts](generated-api-contracts.md) — keep partial-update enums default-free; fix Orval path/query export collisions at generation, not in generated files.
+- [Rankings tier boundaries](rankings-tier-boundaries.md) — list moves adopt destination tier slots so grouped tiers and the canonical list cannot diverge.

@@ -105,6 +105,10 @@ export const listRankingSetsResponseSetsItemModeDefault = `DRAFT`;
 export const listRankingSetsResponseSetsItemScoringFormatDefault = `PPR`;
 export const listRankingSetsResponseSetsItemWeekMax = 18;
 
+export const listRankingSetsResponseSetsItemTiersItemIdMax = 120;
+
+export const listRankingSetsResponseSetsItemTiersItemNameMax = 60;
+
 export const ListRankingSetsResponse = zod.object({
   sets: zod.array(
     zod.object({
@@ -126,6 +130,23 @@ export const ListRankingSetsResponse = zod.object({
         .max(listRankingSetsResponseSetsItemWeekMax)
         .nullable(),
       revision: zod.number().min(1),
+      tiers: zod
+        .array(
+          zod.object({
+            id: zod
+              .string()
+              .min(1)
+              .max(listRankingSetsResponseSetsItemTiersItemIdMax),
+            name: zod
+              .string()
+              .min(1)
+              .max(listRankingSetsResponseSetsItemTiersItemNameMax),
+          }),
+        )
+        .nullable()
+        .describe(
+          "Ordered tier configuration. Null means never initialized; an empty array is initialized with no tiers. GET never initializes tiers.",
+        ),
       baselineSnapshotId: zod.string(),
       source: zod.enum(["statsguy"]),
       sourceAsOf: zod.string().nullable(),
@@ -182,6 +203,10 @@ export const getRankingSetResponseSetModeDefault = `DRAFT`;
 export const getRankingSetResponseSetScoringFormatDefault = `PPR`;
 export const getRankingSetResponseSetWeekMax = 18;
 
+export const getRankingSetResponseSetTiersItemIdMax = 120;
+
+export const getRankingSetResponseSetTiersItemNameMax = 60;
+
 export const GetRankingSetResponse = zod.object({
   set: zod.object({
     id: zod.string(),
@@ -198,6 +223,20 @@ export const GetRankingSetResponse = zod.object({
       .default(getRankingSetResponseSetScoringFormatDefault),
     week: zod.number().min(1).max(getRankingSetResponseSetWeekMax).nullable(),
     revision: zod.number().min(1),
+    tiers: zod
+      .array(
+        zod.object({
+          id: zod.string().min(1).max(getRankingSetResponseSetTiersItemIdMax),
+          name: zod
+            .string()
+            .min(1)
+            .max(getRankingSetResponseSetTiersItemNameMax),
+        }),
+      )
+      .nullable()
+      .describe(
+        "Ordered tier configuration. Null means never initialized; an empty array is initialized with no tiers. GET never initializes tiers.",
+      ),
     baselineSnapshotId: zod.string(),
     source: zod.enum(["statsguy"]),
     sourceAsOf: zod.string().nullable(),
@@ -276,6 +315,10 @@ export const updateRankingSetResponseSetModeDefault = `DRAFT`;
 export const updateRankingSetResponseSetScoringFormatDefault = `PPR`;
 export const updateRankingSetResponseSetWeekMax = 18;
 
+export const updateRankingSetResponseSetTiersItemIdMax = 120;
+
+export const updateRankingSetResponseSetTiersItemNameMax = 60;
+
 export const UpdateRankingSetResponse = zod.object({
   set: zod.object({
     id: zod.string(),
@@ -296,6 +339,23 @@ export const UpdateRankingSetResponse = zod.object({
       .max(updateRankingSetResponseSetWeekMax)
       .nullable(),
     revision: zod.number().min(1),
+    tiers: zod
+      .array(
+        zod.object({
+          id: zod
+            .string()
+            .min(1)
+            .max(updateRankingSetResponseSetTiersItemIdMax),
+          name: zod
+            .string()
+            .min(1)
+            .max(updateRankingSetResponseSetTiersItemNameMax),
+        }),
+      )
+      .nullable()
+      .describe(
+        "Ordered tier configuration. Null means never initialized; an empty array is initialized with no tiers. GET never initializes tiers.",
+      ),
     baselineSnapshotId: zod.string(),
     source: zod.enum(["statsguy"]),
     sourceAsOf: zod.string().nullable(),
@@ -381,14 +441,50 @@ export const SaveRankingSetOrderParams = zod.object({
   id: zod.coerce.string().min(1),
 });
 
-export const SaveRankingSetOrderBody = zod.object({
-  expectedRevision: zod.number().min(1),
-  canonicalPlayerIds: zod
-    .array(zod.string())
-    .describe(
-      "Exact permutation of all canonical player ids currently in the ranking set.",
-    ),
-});
+export const saveRankingSetOrderBodyTiersItemIdMax = 120;
+
+export const saveRankingSetOrderBodyTiersItemNameMax = 60;
+
+export const saveRankingSetOrderBodyTierAssignmentsItemTierIdMax = 120;
+
+export const SaveRankingSetOrderBody = zod
+  .object({
+    expectedRevision: zod.number().min(1),
+    canonicalPlayerIds: zod
+      .array(zod.string())
+      .describe(
+        "Exact permutation of all canonical player ids currently in the ranking set.",
+      ),
+    tiers: zod
+      .array(
+        zod.object({
+          id: zod.string().min(1).max(saveRankingSetOrderBodyTiersItemIdMax),
+          name: zod
+            .string()
+            .min(1)
+            .max(saveRankingSetOrderBodyTiersItemNameMax),
+        }),
+      )
+      .optional(),
+    tierAssignments: zod
+      .array(
+        zod.object({
+          canonicalPlayerId: zod.string(),
+          tierId: zod
+            .string()
+            .min(1)
+            .max(saveRankingSetOrderBodyTierAssignmentsItemTierIdMax)
+            .nullable(),
+        }),
+      )
+      .optional()
+      .describe(
+        "Exactly one assignment per current canonical player; tierId references a configured tier or null.",
+      ),
+  })
+  .describe(
+    "Supply both tiers and tierAssignments for an atomic complete tier save, or omit both for legacy ordering. Full saves must flatten configured tiers in order with null assignments at the tail. Legacy saves preserve existing tier boundary slots.",
+  );
 
 export const saveRankingSetOrderResponseSetNameMax = 120;
 
@@ -398,6 +494,10 @@ export const saveRankingSetOrderResponseSetSeasonMax = 2100;
 export const saveRankingSetOrderResponseSetModeDefault = `DRAFT`;
 export const saveRankingSetOrderResponseSetScoringFormatDefault = `PPR`;
 export const saveRankingSetOrderResponseSetWeekMax = 18;
+
+export const saveRankingSetOrderResponseSetTiersItemIdMax = 120;
+
+export const saveRankingSetOrderResponseSetTiersItemNameMax = 60;
 
 export const SaveRankingSetOrderResponse = zod.object({
   set: zod.object({
@@ -419,6 +519,23 @@ export const SaveRankingSetOrderResponse = zod.object({
       .max(saveRankingSetOrderResponseSetWeekMax)
       .nullable(),
     revision: zod.number().min(1),
+    tiers: zod
+      .array(
+        zod.object({
+          id: zod
+            .string()
+            .min(1)
+            .max(saveRankingSetOrderResponseSetTiersItemIdMax),
+          name: zod
+            .string()
+            .min(1)
+            .max(saveRankingSetOrderResponseSetTiersItemNameMax),
+        }),
+      )
+      .nullable()
+      .describe(
+        "Ordered tier configuration. Null means never initialized; an empty array is initialized with no tiers. GET never initializes tiers.",
+      ),
     baselineSnapshotId: zod.string(),
     source: zod.enum(["statsguy"]),
     sourceAsOf: zod.string().nullable(),

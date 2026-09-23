@@ -8,6 +8,7 @@
 import type { RankingMode } from "./rankingMode";
 import type { RankingScoringFormat } from "./rankingScoringFormat";
 import type { RankingSetMetadataSource } from "./rankingSetMetadataSource";
+import type { RankingTier } from "./rankingTier";
 
 export interface RankingSetMetadata {
   id: string;
@@ -31,6 +32,11 @@ export interface RankingSetMetadata {
   week: number | null;
   /** @minimum 1 */
   revision: number;
+  /**
+   * Ordered tier configuration. Null means never initialized; an empty array is initialized with no tiers. GET never initializes tiers.
+   * @nullable
+   */
+  tiers: RankingTier[] | null;
   baselineSnapshotId: string;
   source: RankingSetMetadataSource;
   /** @nullable */

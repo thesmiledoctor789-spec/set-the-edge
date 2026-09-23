@@ -48,6 +48,7 @@ test("isolated real PostgreSQL ranking persistence, constraints, authorization a
     `);
     const migration = await readFile(new URL("../../../lib/db/migrations/20260923_ranking_sets.sql", import.meta.url), "utf8");
     await database.query(migration);
+    await database.query(await readFile(new URL("../../../lib/db/migrations/20260924_ranking_set_tiers.sql", import.meta.url), "utf8"));
     const digest = async () => (await database.query(`SELECT
       (SELECT jsonb_agg(to_jsonb(s) ORDER BY id) FROM market_value_snapshots s) AS snapshots,
       (SELECT jsonb_agg(to_jsonb(p) ORDER BY id) FROM market_value_snapshot_players p) AS players,
@@ -213,6 +214,82 @@ test("isolated real PostgreSQL ranking persistence, constraints, authorization a
       await assert.rejects(service.order("owner-a", original.set.id, { expectedRevision: 1, canonicalPlayerIds: ["b", "a", "c", "d"] }), isStatus(409));
       await database.query("UPDATE player_provider_ids SET canonical_player_id='a' WHERE id='a'");
       assert.deepEqual(await digest(), before);
+    });
+    await t.test("atomic tier persistence, legacy boundary slots, copy isolation, conflicts and rollback", async () => {
+      let current = await service.create("owner-a", { ...context, name: "Tier fixture" });
+      const id = current.set.id;
+      assert.equal(current.set.tiers, null);
+      assert.equal((await service.get("owner-a", id)).set.tiers, null);
+      const canonicalPlayerIds = ["b", "a", "c", "d"];
+      const tiers = [{ id: "s", name: " Elite " }, { id: "a", name: "Flex" }, { id: "empty", name: "Empty" }];
+      const tierAssignments = canonicalPlayerIds.map((canonicalPlayerId, i) => ({ canonicalPlayerId, tierId: i < 2 ? "s" : i === 2 ? "a" : null }));
+      const full = { expectedRevision: 1, canonicalPlayerIds, tiers, tierAssignments };
+      for (const body of [
+        { expectedRevision: 1, canonicalPlayerIds, tiers },
+        { expectedRevision: 1, canonicalPlayerIds, tierAssignments },
+        { ...full, tiers: null },
+        { ...full, tiers: [tiers[0], tiers[0]] },
+        { ...full, tiers: [{ id: "s", name: " " }] },
+        { ...full, tierAssignments: tierAssignments.slice(1) },
+        { ...full, tierAssignments: tierAssignments.map(e => ({ ...e, tierId: "missing" })) },
+        { ...full, canonicalPlayerIds: ["b", "c", "a", "d"] },
+        { ...full, canonicalPlayerIds: ["b", "a", "d", "c"] },
+      ]) {
+        await assert.rejects(service.order("owner-a", id, body), isStatus(400));
+        assert.deepEqual(await service.get("owner-a", id), current);
+      }
+      await assert.rejects(service.order("owner-b", id, full), isStatus(404));
+      current = await service.order("owner-a", id, full);
+      assert.deepEqual(current.set.tiers, [{ id: "s", name: "Elite" }, tiers[1], tiers[2]]);
+      assert.deepEqual(current.entries.map(e => e.tierId), ["s", "s", "a", null]);
+      assert.equal(SaveRankingSetOrderBody.safeParse(full).success, true);
+      assert.deepEqual(await service.get("owner-a", id), current);
+      assert.deepEqual((await service.list("owner-a")).sets.find(s => s.id === id)?.tiers, current.set.tiers);
+      await assert.rejects(service.order("owner-a", id, full), isStatus(409));
+      assert.deepEqual(await service.get("owner-a", id), current);
+      const copy = await service.copy("owner-a", id, { expectedRevision: 2, name: "Independent tiers" });
+      assert.deepEqual(copy.set.tiers, current.set.tiers);
+      assert.deepEqual(copy.entries, current.entries);
+      current = await service.order("owner-a", id, { expectedRevision: 2, canonicalPlayerIds: ["d", "b", "a", "c"] });
+      assert.deepEqual(current.entries.map(e => [e.canonicalPlayerId, e.rank, e.tierId]), [
+        ["d", 1, "s"], ["b", 2, "s"], ["a", 3, "a"], ["c", 4, null],
+      ]);
+      const patched = await service.update("owner-a", id, { expectedRevision: 3, name: "Rename only" });
+      assert.deepEqual(patched.set.tiers, current.set.tiers);
+      assert.deepEqual(patched.entries, current.entries);
+      current = patched;
+      // Force a database error AFTER entry updates, proving the entire tier save rolls back.
+      await database.query(`CREATE FUNCTION reject_tier_save() RETURNS trigger LANGUAGE plpgsql AS $$
+        BEGIN IF NEW.name = 'Rename only' THEN RAISE EXCEPTION 'intentional rollback'; END IF; RETURN NEW; END $$`);
+      await database.query("CREATE TRIGGER reject_tier_save BEFORE UPDATE ON ranking_sets FOR EACH ROW EXECUTE FUNCTION reject_tier_save()");
+      try {
+        await assert.rejects(service.order("owner-a", id, { ...full, expectedRevision: 4, tiers: [{ id: "s", name: "Changed" }, tiers[1]] }), /intentional rollback/);
+        assert.deepEqual(await service.get("owner-a", id), current);
+      } finally {
+        await database.query("DROP TRIGGER reject_tier_save ON ranking_sets");
+        await database.query("DROP FUNCTION reject_tier_save()");
+      }
+      // Empty initialized configuration must survive GET/copy and never revert to null.
+      current = await service.order("owner-a", id, { ...full, expectedRevision: 4, tiers: [], tierAssignments: tierAssignments.map(e => ({ ...e, tierId: null })) });
+      assert.deepEqual(current.set.tiers, []);
+      assert.deepEqual((await service.get("owner-a", id)).set.tiers, []);
+      assert.deepEqual((await service.get("owner-a", copy.set.id)).set.tiers, copy.set.tiers);
+      assert.deepEqual((await service.get("owner-a", copy.set.id)).entries, copy.entries);
+      const reordered = await service.order("owner-a", copy.set.id, {
+        expectedRevision: 1,
+        canonicalPlayerIds: ["c", "a", "b", "d"],
+        tiers: [{ id: "a", name: "First now" }, { id: "s", name: "Second now" }],
+        tierAssignments: [{ canonicalPlayerId: "c", tierId: "a" }, { canonicalPlayerId: "a", tierId: "a" },
+          { canonicalPlayerId: "b", tierId: "s" }, { canonicalPlayerId: "d", tierId: null }],
+      });
+      assert.deepEqual(reordered.entries.map(e => [e.canonicalPlayerId, e.rank, e.tierId]), [
+        ["c", 1, "a"], ["a", 2, "a"], ["b", 3, "s"], ["d", 4, null],
+      ]);
+      assert.deepEqual(await service.get("owner-a", copy.set.id), reordered);
+      assert.deepEqual(await service.get("owner-a", id), current);
+      assert.deepEqual(await digest(), before);
+      await service.delete("owner-a", id, current.set.revision);
+      await service.delete("owner-a", copy.set.id, reordered.set.revision);
     });
     await t.test("new market snapshots never overwrite saved ordering or baseline reference", async () => {
       await database.query(`INSERT INTO market_value_snapshots SELECT 'baseline-2',provider,provider_version,season,

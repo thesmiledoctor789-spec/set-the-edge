@@ -142,6 +142,19 @@ export interface RankingsBaselineResponse {
   warnings: string[];
 }
 
+export interface RankingTier {
+  /**
+   * @minLength 1
+   * @maxLength 120
+   */
+  id: string;
+  /**
+   * @minLength 1
+   * @maxLength 60
+   */
+  name: string;
+}
+
 export type RankingSetMetadataSource =
   (typeof RankingSetMetadataSource)[keyof typeof RankingSetMetadataSource];
 
@@ -171,6 +184,11 @@ export interface RankingSetMetadata {
   week: number | null;
   /** @minimum 1 */
   revision: number;
+  /**
+   * Ordered tier configuration. Null means never initialized; an empty array is initialized with no tiers. GET never initializes tiers.
+   * @nullable
+   */
+  tiers: RankingTier[] | null;
   baselineSnapshotId: string;
   source: RankingSetMetadataSource;
   /** @nullable */
@@ -291,11 +309,27 @@ export interface UpdateRankingSetRequest {
   week?: number | null;
 }
 
+export type SaveRankingSetOrderRequestTierAssignmentsItem = {
+  canonicalPlayerId: string;
+  /**
+   * @minLength 1
+   * @maxLength 120
+   * @nullable
+   */
+  tierId: string | null;
+};
+
+/**
+ * Supply both tiers and tierAssignments for an atomic complete tier save, or omit both for legacy ordering. Full saves must flatten configured tiers in order with null assignments at the tail. Legacy saves preserve existing tier boundary slots.
+ */
 export interface SaveRankingSetOrderRequest {
   /** @minimum 1 */
   expectedRevision: number;
   /** Exact permutation of all canonical player ids currently in the ranking set. */
   canonicalPlayerIds: string[];
+  tiers?: RankingTier[];
+  /** Exactly one assignment per current canonical player; tierId references a configured tier or null. */
+  tierAssignments?: SaveRankingSetOrderRequestTierAssignmentsItem[];
 }
 
 export type Plan = (typeof Plan)[keyof typeof Plan];

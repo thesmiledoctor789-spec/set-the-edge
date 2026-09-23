@@ -1,9 +1,30 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { CopyRankingSetBody, UpdateRankingSetBody } from "@workspace/api-zod";
-import { expectedRevision, projectRankingSetEntries, rankingSetBody, rankingSetContext, validateRankingOrder } from "../src/lib/rankingSets";
+import { expectedRevision, projectRankingSetEntries, rankingSetBody, rankingSetContext, validateRankingOrder, validateRankingTiers } from "../src/lib/rankingSets";
 
 const draft = { name: " My rankings ", season: 2026, mode: "DRAFT", scoringFormat: "PPR" };
+test("tier validation rejects malformed configuration, incomplete assignments and noncontiguous order", () => {
+  const tiers = [{ id: "s", name: " Elite " }, { id: "a", name: "Next" }];
+  const assignments = [{ canonicalPlayerId: "p", tierId: "s" }, { canonicalPlayerId: "q", tierId: "a" }, { canonicalPlayerId: "r", tierId: null }];
+  assert.deepEqual(validateRankingTiers(tiers, assignments, ["p", "q", "r"]), {
+    tiers: [{ id: "s", name: "Elite" }, { id: "a", name: "Next" }], tierIds: ["s", "a", null],
+  });
+  for (const config of [null, {}, [null], [{ id: "", name: "x" }], [{ id: " x", name: "x" }],
+    [{ id: "x".repeat(121), name: "x" }], [{ id: "x", name: " " }], [{ id: "x", name: "x".repeat(61) }],
+    [{ id: "x", name: "x", extra: 1 }], [tiers[0], tiers[0]]]) {
+    assert.throws(() => validateRankingTiers(config, assignments, ["p", "q", "r"]));
+  }
+  for (const assignment of [null, [], assignments.slice(1), [...assignments, assignments[0]],
+    assignments.map(a => ({ ...a, tierId: "unknown" })),
+    assignments.map(a => ({ ...a, canonicalPlayerId: "p" })),
+    assignments.map(a => ({ canonicalPlayerId: a.canonicalPlayerId })),
+    assignments.map(a => ({ ...a, extra: true }))]) {
+    assert.throws(() => validateRankingTiers(tiers, assignment, ["p", "q", "r"]));
+  }
+  for (const ids of [["q", "p", "r"], ["p", "r", "q"]]) assert.throws(() => validateRankingTiers(tiers, assignments, ids));
+  assert.deepEqual(validateRankingTiers([], assignments.map(a => ({ ...a, tierId: null })), ["p", "q", "r"]).tiers, []);
+});
 test("generated partial copy/update bodies preserve omitted context without defaults", () => {
   const previous = rankingSetContext({ ...draft, mode: "WEEKLY", week: 3, scoringFormat: "STANDARD" });
   for (const parsed of [

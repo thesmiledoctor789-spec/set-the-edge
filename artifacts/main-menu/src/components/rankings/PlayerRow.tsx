@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 
 interface PlayerRowProps {
   entry: RankingSetEntry;
+  tierName?: string;
   disabled?: boolean;
   canMoveUp?: boolean;
   canMoveDown?: boolean;
@@ -19,7 +20,7 @@ interface PlayerRowProps {
   onDragEnd?: DragEventHandler<HTMLDivElement>;
 }
 
-function getPositionColorClass(position: string | null) {
+export function getPositionColorClass(position: string | null) {
   switch (position) {
     case "RB":
       // Rankings uses the requested blue RB treatment, reusing the brand blue.
@@ -37,7 +38,7 @@ function getPositionColorClass(position: string | null) {
   }
 }
 
-function getInitials(name: string) {
+export function getInitials(name: string) {
   const safeName = name.trim() || "Unknown player";
   const parts = safeName.split(/\s+/);
   if (parts.length >= 2) {
@@ -46,7 +47,7 @@ function getInitials(name: string) {
   return safeName.substring(0, 2).toUpperCase();
 }
 
-export function PlayerRow({ entry, disabled, canMoveUp, canMoveDown, onMoveUp, onMoveDown, dragging, dropEdge, ...dragEvents }: PlayerRowProps) {
+export function PlayerRow({ entry, tierName, disabled, canMoveUp, canMoveDown, onMoveUp, onMoveDown, dragging, dropEdge, ...dragEvents }: PlayerRowProps) {
   const positionClass = getPositionColorClass(entry.position);
   
   const safeName = entry.playerName?.trim() || "Unknown player";
@@ -89,9 +90,8 @@ export function PlayerRow({ entry, disabled, canMoveUp, canMoveDown, onMoveUp, o
         </div>
       </div>
 
-      {/* Tier placeholder */}
-      <div className="hidden sm:flex w-24 flex-shrink-0 items-center justify-center opacity-30" title="Tier indicator placeholder">
-        <div className="h-1.5 w-12 rounded-full bg-border/50"></div>
+      <div className="hidden sm:flex w-24 flex-shrink-0 items-center justify-center text-xs text-primary" title={tierName}>
+        <span className="truncate">{tierName || "—"}</span>
       </div>
 
       <div className="ml-1 flex w-12 sm:w-24 flex-shrink-0 flex-col items-end justify-center text-right">

@@ -2,10 +2,11 @@ import { useEffect, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { getGetRankingSetQueryKey, useSaveRankingSetOrder, type RankingSetResponse, type RankingSetEntry } from "@workspace/api-client-react";
 import { getApiErrorMessage } from "@/lib/api-errors";
-import { reorderVisible, validateOrderResponse } from "./ranking-order";
+import { validateOrderResponse } from "./ranking-order";
+import { readTierOrder, initializeTiers, moveList, moveTierPlayer, flattenTiers, validateTierResponse, type TierOrder, type Tier } from "./ranking-tiers";
 
 export interface OrderStatus { dirty: boolean; pending: boolean }
-interface Draft extends OrderStatus {
+interface Draft extends OrderStatus, TierOrder {
   ids: string[];
   revision: number;
   error: string | null;
@@ -45,9 +46,11 @@ export function useRankingOrder(setId: string, data: RankingSetResponse | undefi
     update({ ...next, pending: true, error: null });
     try {
       const response = await mutation.mutateAsync({
-        id: setId, data: { expectedRevision: next.revision, canonicalPlayerIds: next.ids },
+        id: setId, data: { expectedRevision: next.revision, canonicalPlayerIds: next.ids,
+          ...(next.tiers !== null ? { tiers: next.tiers, tierAssignments: next.ids.map(canonicalPlayerId => ({ canonicalPlayerId, tierId: next.assignments[canonicalPlayerId] })) } : {}) },
       });
       validateOrderResponse(response, setId, next.ids, next.revision);
+      validateTierResponse(response, next);
       if (owner.current.generation === generation && universeConflict.current) {
         throw new Error("The player list changed while saving. Reload saved order to verify the server order.");
       }
@@ -68,25 +71,57 @@ export function useRankingOrder(setId: string, data: RankingSetResponse | undefi
   const move = (visible: string[], id: string, target: number) => {
     if (current.current?.pending || universeConflict.current || !data) return;
     const base = current.current ?? {
-      ids: data.entries.map(entry => entry.canonicalPlayerId), revision: data.set.revision,
+      ...readTierOrder(data), revision: data.set.revision,
       dirty: false, pending: false, error: null,
       metadata: new Map(data.entries.map(entry => [entry.canonicalPlayerId, entry])),
     };
     try {
-      const ids = reorderVisible(base.ids, visible, id, target);
+      const next = moveList(base, visible, id, target);
+      const { ids } = next;
       if (ids.every((value, index) => value === base.ids[index])) return;
-      void save({ ...base, ids, dirty: true });
+      void save({ ...base, ...next, dirty: true });
     } catch (error) {
       update({ ...base, error: getApiErrorMessage(error, "Invalid order.") });
     }
   };
+  const editTiers = (operation: (base: TierOrder) => TierOrder) => {
+    if (current.current?.pending || universeConflict.current || !data) return;
+    const base: Draft = current.current ?? { ...readTierOrder(data), revision: data.set.revision,
+      dirty: false, pending: false, error: null, metadata: new Map(data.entries.map(e => [e.canonicalPlayerId, e])) };
+    try {
+      const next = operation(base);
+      if (JSON.stringify([next.ids, next.tiers, next.assignments]) === JSON.stringify([base.ids, base.tiers, base.assignments])) return;
+      void save({ ...base, ...next, dirty: true });
+    } catch (error) { update({ ...base, error: getApiErrorMessage(error, "Invalid tier edit.") }); }
+  };
+  const manageTier = (action: "add" | "rename" | "delete" | "up" | "down", id?: string, name?: string) => editTiers(base => {
+    const tiers: Tier[] = [...(base.tiers ?? [])];
+    const index = tiers.findIndex(t => t.id === id);
+    if (action === "add") tiers.push({ id: crypto.randomUUID(), name: name?.trim() || "New tier" });
+    else {
+      if (index < 0) throw new Error("Tier not found.");
+      if (action === "rename") {
+        if (!name?.trim()) throw new Error("Tier name cannot be empty.");
+        tiers[index] = { ...tiers[index], name: name.trim() };
+      } else if (action === "delete") {
+        if (base.ids.some(player => base.assignments[player] === id)) throw new Error("Move all players out before deleting this tier.");
+        tiers.splice(index, 1);
+      } else {
+        const destination = index + (action === "up" ? -1 : 1);
+        if (destination < 0 || destination >= tiers.length) return base;
+        [tiers[index], tiers[destination]] = [tiers[destination], tiers[index]];
+      }
+    }
+    const next = { ...base, tiers };
+    return { ...next, ids: flattenTiers(next) };
+  });
   const reload = async () => {
     if (current.current?.pending) return;
     if (current.current?.dirty && !window.confirm("Reload saved order? Your local unsaved changes will be lost.")) return;
     const previous = current.current;
     if (!data) return;
     update({ ...(previous ?? {
-      ids: data.entries.map(e => e.canonicalPlayerId), revision: data.set.revision, dirty: false, error: null,
+      ...readTierOrder(data), revision: data.set.revision, dirty: false, error: null,
       metadata: new Map(data.entries.map(entry => [entry.canonicalPlayerId, entry])),
     }), pending: true });
     try {
@@ -108,9 +143,13 @@ export function useRankingOrder(setId: string, data: RankingSetResponse | undefi
     }
   }
   const entries = draft
-    ? draft.ids.map((id, index) => ({ ...draft.metadata.get(id)!, canonicalPlayerId: id, rank: index + 1 }))
+    ? draft.ids.map((id, index) => ({ ...draft.metadata.get(id)!, canonicalPlayerId: id, rank: index + 1, tierId: draft.assignments[id] }))
     : data?.entries ?? [];
   return {
+    tiers: draft ? draft.tiers : data?.set.tiers ?? null,
+    initialize: () => editTiers(initializeTiers), manageTier,
+    moveTier: (visible: string[], id: string, tier: string | null, target: string | null = null, after = false) =>
+      editTiers(base => moveTierPlayer(base, visible, id, tier, target, after)),
     entries, dirty: draft?.dirty ?? false, pending: draft?.pending ?? false, conflict: universeConflict.current,
     error: universeConflict.current
       ? "The players in this ranking changed elsewhere. Your complete local order has been retained. Reload saved order to use the current player list; reloading discards your local changes."

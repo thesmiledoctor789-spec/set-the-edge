@@ -5,10 +5,18 @@
  * DraftIQu API
  * OpenAPI spec version: 0.2.0
  */
+import type { RankingTier } from "./rankingTier";
+import type { SaveRankingSetOrderRequestTierAssignmentsItem } from "./saveRankingSetOrderRequestTierAssignmentsItem";
 
+/**
+ * Supply both tiers and tierAssignments for an atomic complete tier save, or omit both for legacy ordering. Full saves must flatten configured tiers in order with null assignments at the tail. Legacy saves preserve existing tier boundary slots.
+ */
 export interface SaveRankingSetOrderRequest {
   /** @minimum 1 */
   expectedRevision: number;
   /** Exact permutation of all canonical player ids currently in the ranking set. */
   canonicalPlayerIds: string[];
+  tiers?: RankingTier[];
+  /** Exactly one assignment per current canonical player; tierId references a configured tier or null. */
+  tierAssignments?: SaveRankingSetOrderRequestTierAssignmentsItem[];
 }

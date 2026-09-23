@@ -1,4 +1,4 @@
-import { useState, useMemo } from "react";
+import { useState, useMemo, useRef, useEffect } from "react";
 import { Link } from "wouter";
 import { useGetRankingSet, getGetRankingSetQueryKey } from "@workspace/api-client-react";
 import { AlertCircle, Search, LayoutList, Layers, Clock, Info } from "lucide-react";
@@ -9,6 +9,7 @@ import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Skeleton } from "@/components/ui/skeleton";
 import { PlayerRow } from "./PlayerRow";
+import { TierBoard } from "./TierBoard";
 import { useRankingOrder, type OrderStatus } from "./use-ranking-order";
 
 interface RankingsBoardProps {
@@ -27,8 +28,17 @@ export function RankingsBoard({ setId, onStatus }: RankingsBoardProps) {
   });
 
   const [search, setSearch] = useState("");
+  const [view, setView] = useState<"list" | "tiers">("list");
   const [positionFilter, setPositionFilter] = useState<PositionFilter>("ALL");
   const order = useRankingOrder(setId, data, refetch, onStatus);
+  const initializedFor = useRef<string | null>(null);
+  useEffect(() => {
+    // Wait for a pre-existing List save, and never regenerate after retry/reload.
+    if (view === "tiers" && data && !order.pending && !order.conflict && order.tiers === null && initializedFor.current !== setId) {
+      initializedFor.current = setId;
+      order.initialize();
+    }
+  }, [view, data, order.pending, order.conflict, order.tiers, order.initialize, setId]);
   const [dragged, setDragged] = useState<string | null>(null);
   const [dropTarget, setDropTarget] = useState<{ id: string; after: boolean } | null>(null);
 
@@ -160,11 +170,11 @@ export function RankingsBoard({ setId, onStatus }: RankingsBoardProps) {
         </div>
 
         <div className="flex items-center self-start sm:self-auto rounded-md border border-border/50 bg-card/50 p-1">
-          <Button variant="secondary" size="sm" className="h-7 cursor-default px-3 shadow-none">
+          <Button variant={view === "list" ? "secondary" : "ghost"} aria-pressed={view === "list"} onClick={() => setView("list")} size="sm" className="h-7 px-3 shadow-none">
             <LayoutList className="mr-2 h-4 w-4" />
             List
           </Button>
-          <Button variant="ghost" size="sm" className="h-7 px-3 text-muted-foreground opacity-50" disabled title="Tiers coming next phase">
+          <Button variant={view === "tiers" ? "secondary" : "ghost"} aria-pressed={view === "tiers"} size="sm" className="h-7 px-3" onClick={() => setView("tiers")}>
             <Layers className="mr-2 h-4 w-4" />
             Tiers
           </Button>
@@ -175,7 +185,8 @@ export function RankingsBoard({ setId, onStatus }: RankingsBoardProps) {
         <p role="status" aria-live="polite">
           {order.pending ? "Saving / loading order… Editing is temporarily disabled." : order.dirty ? "Unsaved changes" : "Saved order"}
         </p>
-        <p className="text-xs text-muted-foreground">Drag a row on desktop, or use Move up / Move down. On touch screens, scroll normally and use the arrow buttons. Filtered moves keep hidden players in their exact slots. Market values never change.</p>
+        <p className="text-xs text-muted-foreground">Drag a row or card on desktop, or use Move up / Move down. On touch screens, scroll normally and use the arrow buttons or tier selector. Market values never change.</p>
+        <p className="text-xs text-muted-foreground">Default S–D groups divide the existing order into five contiguous groups, not a fantasy methodology. List moves adopt the destination slot's tier. Within a filtered tier, hidden slots stay fixed; cross-tier moves preserve hidden players' relative order and membership. Moving a tier moves its entire group, including hidden players.</p>
         {order.error && <div role="alert" className="text-destructive">{order.error}</div>}
         {error && data && <p role="alert">Could not refresh this ranking. Your displayed order has been retained.</p>}
         <div className="flex gap-2">
@@ -184,7 +195,7 @@ export function RankingsBoard({ setId, onStatus }: RankingsBoardProps) {
         </div>
       </div>
 
-      <div className="rounded-xl border border-border/50 bg-card/30 overflow-hidden">
+      {view === "tiers" ? <TierBoard order={order} visible={filteredEntries} /> : <div className="rounded-xl border border-border/50 bg-card/30 overflow-hidden">
         {filteredEntries.length === 0 ? (
           <div className="flex flex-col items-center justify-center p-12 text-center text-muted-foreground">
             {entries.length === 0 ? (
@@ -197,7 +208,7 @@ export function RankingsBoard({ setId, onStatus }: RankingsBoardProps) {
           <div className="divide-y divide-border/50">
             {filteredEntries.map((entry, index) => {
               const id = entry.canonicalPlayerId;
-              return <PlayerRow key={id} entry={entry}
+              return <PlayerRow key={id} entry={entry} tierName={order.tiers?.find(t => t.id === entry.tierId)?.name}
                 disabled={order.pending || order.conflict} canMoveUp={index > 0} canMoveDown={index < visibleIds.length - 1}
                 onMoveUp={() => order.move(visibleIds, id, index - 1)}
                 onMoveDown={() => order.move(visibleIds, id, index + 1)}
@@ -235,7 +246,7 @@ export function RankingsBoard({ setId, onStatus }: RankingsBoardProps) {
             })}
           </div>
         )}
-      </div>
+      </div>}
     </div>
   );
 }

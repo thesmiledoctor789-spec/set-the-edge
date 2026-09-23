@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm";
-import { check, index, integer, pgTable, primaryKey, text, timestamp, unique } from "drizzle-orm/pg-core";
+import { check, index, integer, jsonb, pgTable, primaryKey, text, timestamp, unique } from "drizzle-orm/pg-core";
 import { usersTable } from "./appTables";
 import { canonicalPlayersTable } from "./playerIdentity";
 import { marketValueSnapshotsTable } from "./marketValues";
@@ -13,6 +13,7 @@ export const rankingSetsTable = pgTable("ranking_sets", {
   scoringFormat: text("scoring_format").notNull(),
   week: integer("week"),
   revision: integer("revision").notNull().default(1),
+  tiers: jsonb("tiers").$type<Array<{ id: string; name: string }>>(),
   baselineSnapshotId: text("baseline_snapshot_id").notNull().references(() => marketValueSnapshotsTable.id, { onDelete: "restrict" }),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),

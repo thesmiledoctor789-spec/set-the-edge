@@ -44,17 +44,47 @@ export function validateRankingOrder(value: unknown, existing: readonly string[]
   return ids;
 }
 
+export interface RankingTier { id: string; name: string }
+export function validateRankingTiers(value: unknown, assignments: unknown, ids: readonly string[]) {
+  if (!Array.isArray(value)) bad("tiers must be an array.");
+  const tiers: RankingTier[] = (value as unknown[]).map(item => {
+    const tier = rankingSetBody(item, ["id", "name"]);
+    if (typeof tier.id !== "string" || !tier.id.trim() || tier.id !== tier.id.trim() || tier.id.length > 120) bad("Tier IDs must contain 1–120 characters without surrounding whitespace.");
+    if (typeof tier.name !== "string" || !tier.name.trim() || tier.name.trim().length > 60) bad("Tier names must contain 1–60 characters.");
+    return { id: tier.id as string, name: (tier.name as string).trim() };
+  });
+  if (new Set(tiers.map(tier => tier.id)).size !== tiers.length) bad("Tier IDs must be unique.");
+  if (!Array.isArray(assignments)) bad("tierAssignments must be an array.");
+  const mapped = (assignments as unknown[]).map(item => {
+    const assignment = rankingSetBody(item, ["canonicalPlayerId", "tierId"]);
+    if (assignment.tierId !== null && (typeof assignment.tierId !== "string" || !tiers.some(tier => tier.id === assignment.tierId))) bad("Each tier assignment must reference a configured tier or null.");
+    return assignment;
+  });
+  validateRankingOrder(mapped.map(item => item.canonicalPlayerId), ids);
+  const byId = new Map(mapped.map(item => [item.canonicalPlayerId, item.tierId as string | null]));
+  const tierIds = ids.map(id => byId.get(id)!);
+  const positions = new Map(tiers.map((tier, index) => [tier.id, index]));
+  let previous = -1;
+  for (const tierId of tierIds) {
+    const position = tierId === null ? tiers.length : positions.get(tierId)!;
+    if (position < previous) bad("Order must flatten configured tiers in order, followed by unassigned players.");
+    previous = position;
+  }
+  return { tiers, tierIds };
+}
+
 interface SetRow extends Context {
+  tiers: RankingTier[] | null;
   id: string; revision: number; baselineSnapshotId: string;
   createdAt: Date; updatedAt: Date; context: unknown; baselineSeason: number;
 }
-const selectSet = `SELECT r.id,r.name,r.season,r.mode,r.scoring_format AS "scoringFormat",r.week,r.revision,
+const selectSet = `SELECT r.id,r.name,r.season,r.mode,r.scoring_format AS "scoringFormat",r.week,r.revision,r.tiers,
   r.baseline_snapshot_id AS "baselineSnapshotId",r.created_at AS "createdAt",r.updated_at AS "updatedAt",
   s.context,s.season AS "baselineSeason" FROM ranking_sets r
   JOIN market_value_snapshots s ON s.id=r.baseline_snapshot_id`;
 const metadata = (row: SetRow) => ({
   id: row.id, name: row.name, season: row.season, mode: row.mode, scoringFormat: row.scoringFormat,
-  week: row.week, revision: row.revision, baselineSnapshotId: row.baselineSnapshotId,
+  week: row.week, revision: row.revision, baselineSnapshotId: row.baselineSnapshotId, tiers: row.tiers,
   source: "statsguy" as const, sourceAsOf: rankingTimestamp(rankingRecord(row.context).providerValueAsOf),
   createdAt: row.createdAt.toISOString(), updatedAt: row.updatedAt.toISOString(),
 });
@@ -136,12 +166,12 @@ export class RankingSetsService {
     if (entries.some(entry => !ids.has(entry.canonicalPlayerId))) throw new RankingSetError(409, "Ranking set contains ineligible canonical players; no changes were saved.");
     return baseline;
   }
-  private async insert(client: PoolClient, owner: string, context: Context, snapshotId: string, entries: Pick<Entry, "canonicalPlayerId" | "rank" | "tierId" | "note">[], baseline: RankingsBaseline) {
+  private async insert(client: PoolClient, owner: string, context: Context, snapshotId: string, entries: Pick<Entry, "canonicalPlayerId" | "rank" | "tierId" | "note">[], baseline: RankingsBaseline, tiers: RankingTier[] | null = null) {
     const id = randomUUID();
     // Match leagueFoundation's ensureUser convention; authenticated identity only.
     await client.query("INSERT INTO users (clerk_user_id) VALUES ($1) ON CONFLICT (clerk_user_id) DO NOTHING", [owner]);
-    await client.query(`INSERT INTO ranking_sets(id,owner_user_id,name,season,mode,scoring_format,week,baseline_snapshot_id)
-      VALUES($1,$2,$3,$4,$5,$6,$7,$8)`, [id, owner, context.name, context.season, context.mode, context.scoringFormat, context.week, snapshotId]);
+    await client.query(`INSERT INTO ranking_sets(id,owner_user_id,name,season,mode,scoring_format,week,baseline_snapshot_id,tiers)
+      VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9::jsonb)`, [id, owner, context.name, context.season, context.mode, context.scoringFormat, context.week, snapshotId, tiers === null ? null : JSON.stringify(tiers)]);
     if (entries.length) await client.query(`INSERT INTO ranking_set_entries(ranking_set_id,canonical_player_id,rank,tier_id,note)
       SELECT $1,x."canonicalPlayerId",x.rank,x."tierId",x.note
       FROM jsonb_to_recordset($2::jsonb) AS x("canonicalPlayerId" text,rank integer,"tierId" text,note text)`, [id, JSON.stringify(entries)]);
@@ -173,7 +203,7 @@ export class RankingSetsService {
       const context = rankingSetContext(body, row);
       const entries = await this.entries(client, owner, id);
       const baseline = await this.eligible(client, row, entries);
-      return this.insert(client, owner, context, row.baselineSnapshotId, entries, baseline);
+      return this.insert(client, owner, context, row.baselineSnapshotId, entries, baseline, row.tiers);
     }, true);
   }
   async update(owner: string, id: string, input: unknown) {
@@ -190,21 +220,27 @@ export class RankingSetsService {
     }, true);
   }
   async order(owner: string, id: string, input: unknown) {
-    const body = rankingSetBody(input, ["expectedRevision", "canonicalPlayerIds"]);
+    const body = rankingSetBody(input, ["expectedRevision", "canonicalPlayerIds", "tiers", "tierAssignments"]);
+    const fullTiers = Object.hasOwn(body, "tiers");
+    if (fullTiers !== Object.hasOwn(body, "tierAssignments")) bad("tiers and tierAssignments must both be supplied or both omitted.");
     return this.transaction(async client => {
       const row = await this.owned(client, owner, id, true);
       this.checkRevision(row, body.expectedRevision);
       const entries = await this.entries(client, owner, id);
       const ids = validateRankingOrder(body.canonicalPlayerIds, entries.map(entry => entry.canonicalPlayerId));
+      const state = fullTiers ? validateRankingTiers(body.tiers, body.tierAssignments, ids) : null;
+      // Legacy list saves preserve existing tier boundary slots, not independent tier ordering.
+      const oldById = new Map(entries.map(entry => [entry.canonicalPlayerId, entry.tierId]));
+      const tierIds = state?.tierIds ?? (row.tiers !== null ? entries.map(entry => entry.tierId) : ids.map(id => oldById.get(id)!));
       const baseline = await this.eligible(client, row, entries);
       // Positive temporary offset avoids UNIQUE collisions without deferred constraints.
       const offset = Math.max(0, ...entries.map(entry => entry.rank)) + 1;
       await client.query(`UPDATE ranking_set_entries e SET rank=e.rank+$3 FROM ranking_sets r
         WHERE r.id=e.ranking_set_id AND r.owner_user_id=$1 AND r.id=$2`, [owner, id, offset]);
-      await client.query(`UPDATE ranking_set_entries e SET rank=x.ordinality::integer
-        FROM unnest($3::text[]) WITH ORDINALITY x(id,ordinality),ranking_sets r
-        WHERE e.canonical_player_id=x.id AND r.id=e.ranking_set_id AND r.owner_user_id=$1 AND r.id=$2`, [owner, id, ids]);
-      await client.query("UPDATE ranking_sets SET revision=revision+1,updated_at=clock_timestamp() WHERE owner_user_id=$1 AND id=$2", [owner, id]);
+      await client.query(`UPDATE ranking_set_entries e SET rank=x.ordinality::integer,tier_id=x.tier_id
+        FROM unnest($3::text[],$4::text[]) WITH ORDINALITY x(id,tier_id,ordinality),ranking_sets r
+        WHERE e.canonical_player_id=x.id AND r.id=e.ranking_set_id AND r.owner_user_id=$1 AND r.id=$2`, [owner, id, ids, tierIds]);
+      await client.query("UPDATE ranking_sets SET tiers=$3::jsonb,revision=revision+1,updated_at=clock_timestamp() WHERE owner_user_id=$1 AND id=$2", [owner, id, (state?.tiers ?? row.tiers) === null ? null : JSON.stringify(state?.tiers ?? row.tiers)]);
       return this.detail(client, owner, id, undefined, baseline);
     }, true);
   }
