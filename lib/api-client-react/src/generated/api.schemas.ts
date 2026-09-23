@@ -22,6 +22,24 @@ export const RankingScoringFormat = {
   STANDARD: "STANDARD",
 } as const;
 
+export type RankingSetMode =
+  (typeof RankingSetMode)[keyof typeof RankingSetMode];
+
+export const RankingSetMode = {
+  DRAFT: "DRAFT",
+  REST_OF_SEASON: "REST_OF_SEASON",
+  WEEKLY: "WEEKLY",
+} as const;
+
+export type RankingSetScoringFormat =
+  (typeof RankingSetScoringFormat)[keyof typeof RankingSetScoringFormat];
+
+export const RankingSetScoringFormat = {
+  PPR: "PPR",
+  HALF_PPR: "HALF_PPR",
+  STANDARD: "STANDARD",
+} as const;
+
 export type RankingsBaselineResponseStatus =
   (typeof RankingsBaselineResponseStatus)[keyof typeof RankingsBaselineResponseStatus];
 
@@ -122,6 +140,147 @@ export interface RankingsBaselineResponse {
   players: RankingsBaselinePlayer[];
   diagnostics: RankingsBaselineResponseDiagnostics;
   warnings: string[];
+}
+
+export type RankingSetMetadataSource =
+  (typeof RankingSetMetadataSource)[keyof typeof RankingSetMetadataSource];
+
+export const RankingSetMetadataSource = {
+  statsguy: "statsguy",
+} as const;
+
+export interface RankingSetMetadata {
+  id: string;
+  /**
+   * @minLength 1
+   * @maxLength 120
+   */
+  name: string;
+  /**
+   * @minimum 2000
+   * @maximum 2100
+   */
+  season: number;
+  mode: RankingMode;
+  scoringFormat: RankingScoringFormat;
+  /**
+   * @minimum 1
+   * @maximum 18
+   * @nullable
+   */
+  week: number | null;
+  /** @minimum 1 */
+  revision: number;
+  baselineSnapshotId: string;
+  source: RankingSetMetadataSource;
+  /** @nullable */
+  sourceAsOf: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface RankingSetEntry {
+  canonicalPlayerId: string;
+  /** @minimum 1 */
+  rank: number;
+  /** @nullable */
+  tierId: string | null;
+  /** @nullable */
+  note: string | null;
+  playerName: string;
+  /** @nullable */
+  position: string | null;
+  /** @nullable */
+  team: string | null;
+}
+
+export interface RankingSetListResponse {
+  sets: RankingSetMetadata[];
+}
+
+export interface RankingSetResponse {
+  set: RankingSetMetadata;
+  entries: RankingSetEntry[];
+}
+
+export interface CreateRankingSetRequest {
+  /**
+   * Trimmed by the service before validation and persistence.
+   * @minLength 1
+   * @maxLength 120
+   */
+  name: string;
+  /**
+   * @minimum 2000
+   * @maximum 2100
+   */
+  season: number;
+  mode: RankingSetMode;
+  scoringFormat: RankingSetScoringFormat;
+  /**
+   * Required when mode is WEEKLY and otherwise forbidden.
+   * @minimum 1
+   * @maximum 18
+   * @nullable
+   */
+  week?: number | null;
+}
+
+export interface CopyRankingSetRequest {
+  /**
+   * Trimmed by the service before validation and persistence.
+   * @minLength 1
+   * @maxLength 120
+   */
+  name: string;
+  /**
+   * @minimum 2000
+   * @maximum 2100
+   */
+  season?: number;
+  mode?: RankingSetMode;
+  scoringFormat?: RankingSetScoringFormat;
+  /**
+   * Required when the resulting mode is WEEKLY and otherwise forbidden.
+   * @minimum 1
+   * @maximum 18
+   * @nullable
+   */
+  week?: number | null;
+  /** @minimum 1 */
+  expectedRevision: number;
+}
+
+export interface UpdateRankingSetRequest {
+  /** @minimum 1 */
+  expectedRevision: number;
+  /**
+   * Trimmed by the service before validation and persistence.
+   * @minLength 1
+   * @maxLength 120
+   */
+  name?: string;
+  /**
+   * @minimum 2000
+   * @maximum 2100
+   */
+  season?: number;
+  mode?: RankingSetMode;
+  scoringFormat?: RankingSetScoringFormat;
+  /**
+   * Required when the resulting mode is WEEKLY and otherwise forbidden.
+   * @minimum 1
+   * @maximum 18
+   * @nullable
+   */
+  week?: number | null;
+}
+
+export interface SaveRankingSetOrderRequest {
+  /** @minimum 1 */
+  expectedRevision: number;
+  /** Exact permutation of all canonical player ids currently in the ranking set. */
+  canonicalPlayerIds: string[];
 }
 
 export type Plan = (typeof Plan)[keyof typeof Plan];
@@ -1371,6 +1530,11 @@ export interface HistoricalDataResponse {
 }
 
 /**
+ * Ranking-set backend failure
+ */
+export type RankingSetServerErrorResponse = ErrorResponse;
+
+/**
  * Authentication is required
  */
 export type UnauthorizedResponse = ErrorResponse;
@@ -1400,6 +1564,8 @@ export type UnprocessableEntityResponse = ErrorResponse;
  */
 export type ServiceUnavailableResponse = ErrorResponse;
 
+export type ExpectedRankingSetRevisionParameter = number;
+
 export type GetRankingsBaselineParams = {
   mode?: RankingMode;
   scoringFormat?: RankingScoringFormat;
@@ -1414,6 +1580,13 @@ export type GetRankingsBaselineParams = {
    * @maximum 18
    */
   week?: number;
+};
+
+export type RemoveRankingSetParams = {
+  /**
+   * @minimum 1
+   */
+  expectedRevision: ExpectedRankingSetRevisionParameter;
 };
 
 export type GetMyEntitlementsParams = {

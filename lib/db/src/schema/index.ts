@@ -28,3 +28,4 @@ export * from "./leagueFoundation";
 export * from "./playerIdentity";
 export * from "./marketValues";
 export * from "./leagueTrades";
+export * from "./rankingSets";

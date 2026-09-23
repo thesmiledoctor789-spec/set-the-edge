@@ -63,6 +63,15 @@ export default defineConfig({
             param: ['boolean', 'number', 'string'],
           },
         },
+        operations: {
+          removeRankingSet: {
+            zod: {
+              generate: {
+                param: false,
+              },
+            },
+          },
+        },
         useDates: true,
       },
     },

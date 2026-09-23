@@ -20,6 +20,8 @@ import type {
   AccountEntitlements,
   AdvanceRateResponse,
   BadRequestResponse,
+  CopyRankingSetRequest,
+  CreateRankingSetRequest,
   DraftPreviewRequest,
   DraftPreviewResponse,
   DraftStateRequest,
@@ -45,11 +47,17 @@ import type {
   NotFoundResponse,
   PositionOptionsResponse,
   PowerRankingsResponse,
+  RankingSetListResponse,
+  RankingSetResponse,
+  RankingSetServerErrorResponse,
   RankingsBaselineResponse,
+  RemoveRankingSetParams,
+  SaveRankingSetOrderRequest,
   ServiceUnavailableResponse,
   TeamSelectionRequest,
   UnauthorizedResponse,
   UnprocessableEntityResponse,
+  UpdateRankingSetRequest,
 } from "./api.schemas";
 
 import { customFetch } from "../custom-fetch";
@@ -166,6 +174,712 @@ export function useGetRankingsBaseline<
 
   return { ...query, queryKey: queryOptions.queryKey };
 }
+
+/**
+ * @summary List the authenticated user's ranking sets
+ */
+export const getListRankingSetsUrl = () => {
+  return `/api/rankings/sets`;
+};
+
+export const listRankingSets = async (
+  options?: RequestInit,
+): Promise<RankingSetListResponse> => {
+  return customFetch<RankingSetListResponse>(getListRankingSetsUrl(), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getListRankingSetsQueryKey = () => {
+  return [`/api/rankings/sets`] as const;
+};
+
+export const getListRankingSetsQueryOptions = <
+  TData = Awaited<ReturnType<typeof listRankingSets>>,
+  TError = ErrorType<UnauthorizedResponse | RankingSetServerErrorResponse>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof listRankingSets>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getListRankingSetsQueryKey();
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof listRankingSets>>> = ({
+    signal,
+  }) => listRankingSets({ signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof listRankingSets>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type ListRankingSetsQueryResult = NonNullable<
+  Awaited<ReturnType<typeof listRankingSets>>
+>;
+export type ListRankingSetsQueryError = ErrorType<
+  UnauthorizedResponse | RankingSetServerErrorResponse
+>;
+
+/**
+ * @summary List the authenticated user's ranking sets
+ */
+
+export function useListRankingSets<
+  TData = Awaited<ReturnType<typeof listRankingSets>>,
+  TError = ErrorType<UnauthorizedResponse | RankingSetServerErrorResponse>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof listRankingSets>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getListRankingSetsQueryOptions(options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+/**
+ * @summary Create a ranking set from the compatible baseline
+ */
+export const getCreateRankingSetUrl = () => {
+  return `/api/rankings/sets`;
+};
+
+export const createRankingSet = async (
+  createRankingSetRequest: CreateRankingSetRequest,
+  options?: RequestInit,
+): Promise<RankingSetResponse> => {
+  return customFetch<RankingSetResponse>(getCreateRankingSetUrl(), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(createRankingSetRequest),
+  });
+};
+
+export const getCreateRankingSetMutationOptions = <
+  TError = ErrorType<
+    | BadRequestResponse
+    | UnauthorizedResponse
+    | ErrorResponse
+    | RankingSetServerErrorResponse
+  >,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof createRankingSet>>,
+    TError,
+    { data: BodyType<CreateRankingSetRequest> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof createRankingSet>>,
+  TError,
+  { data: BodyType<CreateRankingSetRequest> },
+  TContext
+> => {
+  const mutationKey = ["createRankingSet"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof createRankingSet>>,
+    { data: BodyType<CreateRankingSetRequest> }
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return createRankingSet(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type CreateRankingSetMutationResult = NonNullable<
+  Awaited<ReturnType<typeof createRankingSet>>
+>;
+export type CreateRankingSetMutationBody = BodyType<CreateRankingSetRequest>;
+export type CreateRankingSetMutationError = ErrorType<
+  | BadRequestResponse
+  | UnauthorizedResponse
+  | ErrorResponse
+  | RankingSetServerErrorResponse
+>;
+
+/**
+ * @summary Create a ranking set from the compatible baseline
+ */
+export const useCreateRankingSet = <
+  TError = ErrorType<
+    | BadRequestResponse
+    | UnauthorizedResponse
+    | ErrorResponse
+    | RankingSetServerErrorResponse
+  >,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof createRankingSet>>,
+    TError,
+    { data: BodyType<CreateRankingSetRequest> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof createRankingSet>>,
+  TError,
+  { data: BodyType<CreateRankingSetRequest> },
+  TContext
+> => {
+  return useMutation(getCreateRankingSetMutationOptions(options));
+};
+
+/**
+ * @summary Get an authenticated ranking set
+ */
+export const getGetRankingSetUrl = (id: string) => {
+  return `/api/rankings/sets/${id}`;
+};
+
+export const getRankingSet = async (
+  id: string,
+  options?: RequestInit,
+): Promise<RankingSetResponse> => {
+  return customFetch<RankingSetResponse>(getGetRankingSetUrl(id), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getGetRankingSetQueryKey = (id: string) => {
+  return [`/api/rankings/sets/${id}`] as const;
+};
+
+export const getGetRankingSetQueryOptions = <
+  TData = Awaited<ReturnType<typeof getRankingSet>>,
+  TError = ErrorType<
+    UnauthorizedResponse | NotFoundResponse | RankingSetServerErrorResponse
+  >,
+>(
+  id: string,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof getRankingSet>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getGetRankingSetQueryKey(id);
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof getRankingSet>>> = ({
+    signal,
+  }) => getRankingSet(id, { signal, ...requestOptions });
+
+  return {
+    queryKey,
+    queryFn,
+    enabled: !!id,
+    ...queryOptions,
+  } as UseQueryOptions<
+    Awaited<ReturnType<typeof getRankingSet>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type GetRankingSetQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getRankingSet>>
+>;
+export type GetRankingSetQueryError = ErrorType<
+  UnauthorizedResponse | NotFoundResponse | RankingSetServerErrorResponse
+>;
+
+/**
+ * @summary Get an authenticated ranking set
+ */
+
+export function useGetRankingSet<
+  TData = Awaited<ReturnType<typeof getRankingSet>>,
+  TError = ErrorType<
+    UnauthorizedResponse | NotFoundResponse | RankingSetServerErrorResponse
+  >,
+>(
+  id: string,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof getRankingSet>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getGetRankingSetQueryOptions(id, options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+/**
+ * @summary Update ranking-set metadata and context
+ */
+export const getUpdateRankingSetUrl = (id: string) => {
+  return `/api/rankings/sets/${id}`;
+};
+
+export const updateRankingSet = async (
+  id: string,
+  updateRankingSetRequest: UpdateRankingSetRequest,
+  options?: RequestInit,
+): Promise<RankingSetResponse> => {
+  return customFetch<RankingSetResponse>(getUpdateRankingSetUrl(id), {
+    ...options,
+    method: "PATCH",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(updateRankingSetRequest),
+  });
+};
+
+export const getUpdateRankingSetMutationOptions = <
+  TError = ErrorType<
+    | BadRequestResponse
+    | UnauthorizedResponse
+    | NotFoundResponse
+    | ErrorResponse
+    | RankingSetServerErrorResponse
+  >,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof updateRankingSet>>,
+    TError,
+    { id: string; data: BodyType<UpdateRankingSetRequest> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof updateRankingSet>>,
+  TError,
+  { id: string; data: BodyType<UpdateRankingSetRequest> },
+  TContext
+> => {
+  const mutationKey = ["updateRankingSet"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof updateRankingSet>>,
+    { id: string; data: BodyType<UpdateRankingSetRequest> }
+  > = (props) => {
+    const { id, data } = props ?? {};
+
+    return updateRankingSet(id, data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type UpdateRankingSetMutationResult = NonNullable<
+  Awaited<ReturnType<typeof updateRankingSet>>
+>;
+export type UpdateRankingSetMutationBody = BodyType<UpdateRankingSetRequest>;
+export type UpdateRankingSetMutationError = ErrorType<
+  | BadRequestResponse
+  | UnauthorizedResponse
+  | NotFoundResponse
+  | ErrorResponse
+  | RankingSetServerErrorResponse
+>;
+
+/**
+ * @summary Update ranking-set metadata and context
+ */
+export const useUpdateRankingSet = <
+  TError = ErrorType<
+    | BadRequestResponse
+    | UnauthorizedResponse
+    | NotFoundResponse
+    | ErrorResponse
+    | RankingSetServerErrorResponse
+  >,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof updateRankingSet>>,
+    TError,
+    { id: string; data: BodyType<UpdateRankingSetRequest> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof updateRankingSet>>,
+  TError,
+  { id: string; data: BodyType<UpdateRankingSetRequest> },
+  TContext
+> => {
+  return useMutation(getUpdateRankingSetMutationOptions(options));
+};
+
+/**
+ * @summary Delete a ranking set
+ */
+export const getRemoveRankingSetUrl = (
+  id: string,
+  params: RemoveRankingSetParams,
+) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? "null" : value.toString());
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0
+    ? `/api/rankings/sets/${id}?${stringifiedParams}`
+    : `/api/rankings/sets/${id}`;
+};
+
+export const removeRankingSet = async (
+  id: string,
+  params: RemoveRankingSetParams,
+  options?: RequestInit,
+): Promise<void> => {
+  return customFetch<void>(getRemoveRankingSetUrl(id, params), {
+    ...options,
+    method: "DELETE",
+  });
+};
+
+export const getRemoveRankingSetMutationOptions = <
+  TError = ErrorType<
+    | BadRequestResponse
+    | UnauthorizedResponse
+    | NotFoundResponse
+    | ErrorResponse
+    | RankingSetServerErrorResponse
+  >,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof removeRankingSet>>,
+    TError,
+    { id: string; params: RemoveRankingSetParams },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof removeRankingSet>>,
+  TError,
+  { id: string; params: RemoveRankingSetParams },
+  TContext
+> => {
+  const mutationKey = ["removeRankingSet"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof removeRankingSet>>,
+    { id: string; params: RemoveRankingSetParams }
+  > = (props) => {
+    const { id, params } = props ?? {};
+
+    return removeRankingSet(id, params, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type RemoveRankingSetMutationResult = NonNullable<
+  Awaited<ReturnType<typeof removeRankingSet>>
+>;
+
+export type RemoveRankingSetMutationError = ErrorType<
+  | BadRequestResponse
+  | UnauthorizedResponse
+  | NotFoundResponse
+  | ErrorResponse
+  | RankingSetServerErrorResponse
+>;
+
+/**
+ * @summary Delete a ranking set
+ */
+export const useRemoveRankingSet = <
+  TError = ErrorType<
+    | BadRequestResponse
+    | UnauthorizedResponse
+    | NotFoundResponse
+    | ErrorResponse
+    | RankingSetServerErrorResponse
+  >,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof removeRankingSet>>,
+    TError,
+    { id: string; params: RemoveRankingSetParams },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof removeRankingSet>>,
+  TError,
+  { id: string; params: RemoveRankingSetParams },
+  TContext
+> => {
+  return useMutation(getRemoveRankingSetMutationOptions(options));
+};
+
+/**
+ * Unspecified context fields are inherited from the source ranking set.
+ * @summary Copy a ranking set
+ */
+export const getCopyRankingSetUrl = (id: string) => {
+  return `/api/rankings/sets/${id}/copy`;
+};
+
+export const copyRankingSet = async (
+  id: string,
+  copyRankingSetRequest: CopyRankingSetRequest,
+  options?: RequestInit,
+): Promise<RankingSetResponse> => {
+  return customFetch<RankingSetResponse>(getCopyRankingSetUrl(id), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(copyRankingSetRequest),
+  });
+};
+
+export const getCopyRankingSetMutationOptions = <
+  TError = ErrorType<
+    | BadRequestResponse
+    | UnauthorizedResponse
+    | NotFoundResponse
+    | ErrorResponse
+    | RankingSetServerErrorResponse
+  >,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof copyRankingSet>>,
+    TError,
+    { id: string; data: BodyType<CopyRankingSetRequest> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof copyRankingSet>>,
+  TError,
+  { id: string; data: BodyType<CopyRankingSetRequest> },
+  TContext
+> => {
+  const mutationKey = ["copyRankingSet"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof copyRankingSet>>,
+    { id: string; data: BodyType<CopyRankingSetRequest> }
+  > = (props) => {
+    const { id, data } = props ?? {};
+
+    return copyRankingSet(id, data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type CopyRankingSetMutationResult = NonNullable<
+  Awaited<ReturnType<typeof copyRankingSet>>
+>;
+export type CopyRankingSetMutationBody = BodyType<CopyRankingSetRequest>;
+export type CopyRankingSetMutationError = ErrorType<
+  | BadRequestResponse
+  | UnauthorizedResponse
+  | NotFoundResponse
+  | ErrorResponse
+  | RankingSetServerErrorResponse
+>;
+
+/**
+ * @summary Copy a ranking set
+ */
+export const useCopyRankingSet = <
+  TError = ErrorType<
+    | BadRequestResponse
+    | UnauthorizedResponse
+    | NotFoundResponse
+    | ErrorResponse
+    | RankingSetServerErrorResponse
+  >,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof copyRankingSet>>,
+    TError,
+    { id: string; data: BodyType<CopyRankingSetRequest> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof copyRankingSet>>,
+  TError,
+  { id: string; data: BodyType<CopyRankingSetRequest> },
+  TContext
+> => {
+  return useMutation(getCopyRankingSetMutationOptions(options));
+};
+
+/**
+ * @summary Save the exact player order for a ranking set
+ */
+export const getSaveRankingSetOrderUrl = (id: string) => {
+  return `/api/rankings/sets/${id}/order`;
+};
+
+export const saveRankingSetOrder = async (
+  id: string,
+  saveRankingSetOrderRequest: SaveRankingSetOrderRequest,
+  options?: RequestInit,
+): Promise<RankingSetResponse> => {
+  return customFetch<RankingSetResponse>(getSaveRankingSetOrderUrl(id), {
+    ...options,
+    method: "PUT",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(saveRankingSetOrderRequest),
+  });
+};
+
+export const getSaveRankingSetOrderMutationOptions = <
+  TError = ErrorType<
+    | BadRequestResponse
+    | UnauthorizedResponse
+    | NotFoundResponse
+    | ErrorResponse
+    | RankingSetServerErrorResponse
+  >,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof saveRankingSetOrder>>,
+    TError,
+    { id: string; data: BodyType<SaveRankingSetOrderRequest> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof saveRankingSetOrder>>,
+  TError,
+  { id: string; data: BodyType<SaveRankingSetOrderRequest> },
+  TContext
+> => {
+  const mutationKey = ["saveRankingSetOrder"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof saveRankingSetOrder>>,
+    { id: string; data: BodyType<SaveRankingSetOrderRequest> }
+  > = (props) => {
+    const { id, data } = props ?? {};
+
+    return saveRankingSetOrder(id, data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type SaveRankingSetOrderMutationResult = NonNullable<
+  Awaited<ReturnType<typeof saveRankingSetOrder>>
+>;
+export type SaveRankingSetOrderMutationBody =
+  BodyType<SaveRankingSetOrderRequest>;
+export type SaveRankingSetOrderMutationError = ErrorType<
+  | BadRequestResponse
+  | UnauthorizedResponse
+  | NotFoundResponse
+  | ErrorResponse
+  | RankingSetServerErrorResponse
+>;
+
+/**
+ * @summary Save the exact player order for a ranking set
+ */
+export const useSaveRankingSetOrder = <
+  TError = ErrorType<
+    | BadRequestResponse
+    | UnauthorizedResponse
+    | NotFoundResponse
+    | ErrorResponse
+    | RankingSetServerErrorResponse
+  >,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof saveRankingSetOrder>>,
+    TError,
+    { id: string; data: BodyType<SaveRankingSetOrderRequest> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof saveRankingSetOrder>>,
+  TError,
+  { id: string; data: BodyType<SaveRankingSetOrderRequest> },
+  TContext
+> => {
+  return useMutation(getSaveRankingSetOrderMutationOptions(options));
+};
 
 /**
  * Returns server health status

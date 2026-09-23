@@ -53,6 +53,193 @@ paths:
           $ref: "#/components/responses/Unauthorized"
         "503":
           $ref: "#/components/responses/ServiceUnavailable"
+  /rankings/sets:
+    get:
+      operationId: listRankingSets
+      tags: [rankings]
+      summary: List the authenticated user's ranking sets
+      security:
+        - clerkSession: []
+      responses:
+        "200":
+          description: Ranking-set metadata
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/RankingSetListResponse" }
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "503":
+          $ref: "#/components/responses/RankingSetServerError"
+    post:
+      operationId: createRankingSet
+      tags: [rankings]
+      summary: Create a ranking set from the compatible baseline
+      security:
+        - clerkSession: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/CreateRankingSetRequest" }
+      responses:
+        "201":
+          description: Created ranking set
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/RankingSetResponse" }
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "409":
+          description: A compatible baseline is unavailable
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ErrorResponse" }
+        "503":
+          $ref: "#/components/responses/RankingSetServerError"
+  /rankings/sets/{id}:
+    parameters:
+      - $ref: "#/components/parameters/RankingSetId"
+    get:
+      operationId: getRankingSet
+      tags: [rankings]
+      summary: Get an authenticated ranking set
+      security:
+        - clerkSession: []
+      responses:
+        "200":
+          description: Ranking-set detail
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/RankingSetResponse" }
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "503":
+          $ref: "#/components/responses/RankingSetServerError"
+    patch:
+      operationId: updateRankingSet
+      tags: [rankings]
+      summary: Update ranking-set metadata and context
+      security:
+        - clerkSession: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/UpdateRankingSetRequest" }
+      responses:
+        "200":
+          description: Updated ranking set
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/RankingSetResponse" }
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          description: Revision conflict or compatible baseline unavailable
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ErrorResponse" }
+        "503":
+          $ref: "#/components/responses/RankingSetServerError"
+    delete:
+      operationId: removeRankingSet
+      tags: [rankings]
+      summary: Delete a ranking set
+      security:
+        - clerkSession: []
+      parameters:
+        - $ref: "#/components/parameters/ExpectedRankingSetRevision"
+      responses:
+        "204":
+          description: Ranking set deleted
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          description: Revision conflict
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ErrorResponse" }
+        "503":
+          $ref: "#/components/responses/RankingSetServerError"
+  /rankings/sets/{id}/copy:
+    post:
+      operationId: copyRankingSet
+      tags: [rankings]
+      summary: Copy a ranking set
+      description: Unspecified context fields are inherited from the source ranking set.
+      security:
+        - clerkSession: []
+      parameters:
+        - $ref: "#/components/parameters/RankingSetId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/CopyRankingSetRequest" }
+      responses:
+        "201":
+          description: Copied ranking set
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/RankingSetResponse" }
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          description: Revision conflict or compatible baseline unavailable
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ErrorResponse" }
+        "503":
+          $ref: "#/components/responses/RankingSetServerError"
+  /rankings/sets/{id}/order:
+    put:
+      operationId: saveRankingSetOrder
+      tags: [rankings]
+      summary: Save the exact player order for a ranking set
+      security:
+        - clerkSession: []
+      parameters:
+        - $ref: "#/components/parameters/RankingSetId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/SaveRankingSetOrderRequest" }
+      responses:
+        "200":
+          description: Reordered ranking set
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/RankingSetResponse" }
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          description: Revision conflict
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ErrorResponse" }
+        "503":
+          $ref: "#/components/responses/RankingSetServerError"
   /healthz:
     get:
       operationId: healthCheck
@@ -546,6 +733,20 @@ components:
       scheme: bearer
       bearerFormat: Clerk session token
   parameters:
+    RankingSetId:
+      name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        minLength: 1
+    ExpectedRankingSetRevision:
+      name: expectedRevision
+      in: query
+      required: true
+      schema:
+        type: integer
+        minimum: 1
     LeagueId:
       name: leagueId
       in: path
@@ -554,6 +755,12 @@ components:
         type: string
         minLength: 1
   responses:
+    RankingSetServerError:
+      description: Ranking-set backend failure
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorResponse"
     Unauthorized:
       description: Authentication is required
       content:
@@ -600,6 +807,12 @@ components:
       type: string
       enum: [PPR, HALF_PPR, STANDARD]
       default: PPR
+    RankingSetMode:
+      type: string
+      enum: [DRAFT, REST_OF_SEASON, WEEKLY]
+    RankingSetScoringFormat:
+      type: string
+      enum: [PPR, HALF_PPR, STANDARD]
     RankingsBaselineResponse:
       type: object
       required: [status, mode, scoringFormat, season, week, baseline, players, diagnostics, warnings]
@@ -656,6 +869,119 @@ components:
         valueStatus: { type: string, enum: [PROVIDER_VALUE, MISSING_AS_ZERO] }
         source: { type: string, enum: [statsguy] }
         sourceAsOf: { type: [string, "null"] }
+    RankingSetMetadata:
+      type: object
+      additionalProperties: false
+      required: [id, name, season, mode, scoringFormat, week, revision, baselineSnapshotId, source, sourceAsOf, createdAt, updatedAt]
+      properties:
+        id: { type: string }
+        name: { type: string, minLength: 1, maxLength: 120 }
+        season: { type: integer, minimum: 2000, maximum: 2100 }
+        mode: { $ref: "#/components/schemas/RankingMode" }
+        scoringFormat: { $ref: "#/components/schemas/RankingScoringFormat" }
+        week: { type: [integer, "null"], minimum: 1, maximum: 18 }
+        revision: { type: integer, minimum: 1 }
+        baselineSnapshotId: { type: string }
+        source: { type: string, enum: [statsguy] }
+        sourceAsOf: { type: [string, "null"] }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+    RankingSetEntry:
+      type: object
+      additionalProperties: false
+      required: [canonicalPlayerId, rank, tierId, note, playerName, position, team]
+      properties:
+        canonicalPlayerId: { type: string }
+        rank: { type: integer, minimum: 1 }
+        tierId: { type: [string, "null"] }
+        note: { type: [string, "null"] }
+        playerName: { type: string }
+        position: { type: [string, "null"] }
+        team: { type: [string, "null"] }
+    RankingSetListResponse:
+      type: object
+      additionalProperties: false
+      required: [sets]
+      properties:
+        sets:
+          type: array
+          items: { $ref: "#/components/schemas/RankingSetMetadata" }
+    RankingSetResponse:
+      type: object
+      additionalProperties: false
+      required: [set, entries]
+      properties:
+        set: { $ref: "#/components/schemas/RankingSetMetadata" }
+        entries:
+          type: array
+          items: { $ref: "#/components/schemas/RankingSetEntry" }
+    CreateRankingSetRequest:
+      type: object
+      additionalProperties: false
+      required: [name, season, mode, scoringFormat]
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 120
+          description: Trimmed by the service before validation and persistence.
+        season: { type: integer, minimum: 2000, maximum: 2100 }
+        mode: { $ref: "#/components/schemas/RankingSetMode" }
+        scoringFormat: { $ref: "#/components/schemas/RankingSetScoringFormat" }
+        week:
+          type: [integer, "null"]
+          minimum: 1
+          maximum: 18
+          description: Required when mode is WEEKLY and otherwise forbidden.
+    CopyRankingSetRequest:
+      type: object
+      additionalProperties: false
+      required: [name, expectedRevision]
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 120
+          description: Trimmed by the service before validation and persistence.
+        season: { type: integer, minimum: 2000, maximum: 2100 }
+        mode: { $ref: "#/components/schemas/RankingSetMode" }
+        scoringFormat: { $ref: "#/components/schemas/RankingSetScoringFormat" }
+        week:
+          type: [integer, "null"]
+          minimum: 1
+          maximum: 18
+          description: Required when the resulting mode is WEEKLY and otherwise forbidden.
+        expectedRevision: { type: integer, minimum: 1 }
+    UpdateRankingSetRequest:
+      type: object
+      additionalProperties: false
+      required: [expectedRevision]
+      properties:
+        expectedRevision: { type: integer, minimum: 1 }
+        name:
+          type: string
+          minLength: 1
+          maxLength: 120
+          description: Trimmed by the service before validation and persistence.
+        season: { type: integer, minimum: 2000, maximum: 2100 }
+        mode: { $ref: "#/components/schemas/RankingSetMode" }
+        scoringFormat: { $ref: "#/components/schemas/RankingSetScoringFormat" }
+        week:
+          type: [integer, "null"]
+          minimum: 1
+          maximum: 18
+          description: Required when the resulting mode is WEEKLY and otherwise forbidden.
+    SaveRankingSetOrderRequest:
+      type: object
+      additionalProperties: false
+      required: [expectedRevision, canonicalPlayerIds]
+      properties:
+        expectedRevision: { type: integer, minimum: 1 }
+        canonicalPlayerIds:
+          type: array
+          uniqueItems: true
+          items: { type: string }
+          description: Exact permutation of all canonical player ids currently in the ranking set.
     Plan:
       type: string
       enum: [free, premium, founder]

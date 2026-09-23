@@ -94,6 +94,331 @@ export const GetRankingsBaselineResponse = zod.object({
 });
 
 /**
+ * @summary List the authenticated user's ranking sets
+ */
+export const listRankingSetsResponseSetsItemNameMax = 120;
+
+export const listRankingSetsResponseSetsItemSeasonMin = 2000;
+export const listRankingSetsResponseSetsItemSeasonMax = 2100;
+
+export const listRankingSetsResponseSetsItemModeDefault = `DRAFT`;
+export const listRankingSetsResponseSetsItemScoringFormatDefault = `PPR`;
+export const listRankingSetsResponseSetsItemWeekMax = 18;
+
+export const ListRankingSetsResponse = zod.object({
+  sets: zod.array(
+    zod.object({
+      id: zod.string(),
+      name: zod.string().min(1).max(listRankingSetsResponseSetsItemNameMax),
+      season: zod
+        .number()
+        .min(listRankingSetsResponseSetsItemSeasonMin)
+        .max(listRankingSetsResponseSetsItemSeasonMax),
+      mode: zod
+        .enum(["DRAFT", "REST_OF_SEASON", "WEEKLY"])
+        .default(listRankingSetsResponseSetsItemModeDefault),
+      scoringFormat: zod
+        .enum(["PPR", "HALF_PPR", "STANDARD"])
+        .default(listRankingSetsResponseSetsItemScoringFormatDefault),
+      week: zod
+        .number()
+        .min(1)
+        .max(listRankingSetsResponseSetsItemWeekMax)
+        .nullable(),
+      revision: zod.number().min(1),
+      baselineSnapshotId: zod.string(),
+      source: zod.enum(["statsguy"]),
+      sourceAsOf: zod.string().nullable(),
+      createdAt: zod.date(),
+      updatedAt: zod.date(),
+    }),
+  ),
+});
+
+/**
+ * @summary Create a ranking set from the compatible baseline
+ */
+export const createRankingSetBodyNameMax = 120;
+
+export const createRankingSetBodySeasonMin = 2000;
+export const createRankingSetBodySeasonMax = 2100;
+
+export const createRankingSetBodyWeekMax = 18;
+
+export const CreateRankingSetBody = zod.object({
+  name: zod
+    .string()
+    .min(1)
+    .max(createRankingSetBodyNameMax)
+    .describe("Trimmed by the service before validation and persistence."),
+  season: zod
+    .number()
+    .min(createRankingSetBodySeasonMin)
+    .max(createRankingSetBodySeasonMax),
+  mode: zod.enum(["DRAFT", "REST_OF_SEASON", "WEEKLY"]),
+  scoringFormat: zod.enum(["PPR", "HALF_PPR", "STANDARD"]),
+  week: zod
+    .number()
+    .min(1)
+    .max(createRankingSetBodyWeekMax)
+    .nullish()
+    .describe("Required when mode is WEEKLY and otherwise forbidden."),
+});
+
+/**
+ * @summary Get an authenticated ranking set
+ */
+
+export const GetRankingSetParams = zod.object({
+  id: zod.coerce.string().min(1),
+});
+
+export const getRankingSetResponseSetNameMax = 120;
+
+export const getRankingSetResponseSetSeasonMin = 2000;
+export const getRankingSetResponseSetSeasonMax = 2100;
+
+export const getRankingSetResponseSetModeDefault = `DRAFT`;
+export const getRankingSetResponseSetScoringFormatDefault = `PPR`;
+export const getRankingSetResponseSetWeekMax = 18;
+
+export const GetRankingSetResponse = zod.object({
+  set: zod.object({
+    id: zod.string(),
+    name: zod.string().min(1).max(getRankingSetResponseSetNameMax),
+    season: zod
+      .number()
+      .min(getRankingSetResponseSetSeasonMin)
+      .max(getRankingSetResponseSetSeasonMax),
+    mode: zod
+      .enum(["DRAFT", "REST_OF_SEASON", "WEEKLY"])
+      .default(getRankingSetResponseSetModeDefault),
+    scoringFormat: zod
+      .enum(["PPR", "HALF_PPR", "STANDARD"])
+      .default(getRankingSetResponseSetScoringFormatDefault),
+    week: zod.number().min(1).max(getRankingSetResponseSetWeekMax).nullable(),
+    revision: zod.number().min(1),
+    baselineSnapshotId: zod.string(),
+    source: zod.enum(["statsguy"]),
+    sourceAsOf: zod.string().nullable(),
+    createdAt: zod.date(),
+    updatedAt: zod.date(),
+  }),
+  entries: zod.array(
+    zod.object({
+      canonicalPlayerId: zod.string(),
+      rank: zod.number().min(1),
+      tierId: zod.string().nullable(),
+      note: zod.string().nullable(),
+      playerName: zod.string(),
+      position: zod.string().nullable(),
+      team: zod.string().nullable(),
+    }),
+  ),
+});
+
+/**
+ * @summary Update ranking-set metadata and context
+ */
+
+export const UpdateRankingSetParams = zod.object({
+  id: zod.coerce.string().min(1),
+});
+
+export const updateRankingSetBodyNameMax = 120;
+
+export const updateRankingSetBodySeasonMin = 2000;
+export const updateRankingSetBodySeasonMax = 2100;
+
+export const updateRankingSetBodyWeekMax = 18;
+
+export const UpdateRankingSetBody = zod.object({
+  expectedRevision: zod.number().min(1),
+  name: zod
+    .string()
+    .min(1)
+    .max(updateRankingSetBodyNameMax)
+    .optional()
+    .describe("Trimmed by the service before validation and persistence."),
+  season: zod
+    .number()
+    .min(updateRankingSetBodySeasonMin)
+    .max(updateRankingSetBodySeasonMax)
+    .optional(),
+  mode: zod.enum(["DRAFT", "REST_OF_SEASON", "WEEKLY"]).optional(),
+  scoringFormat: zod.enum(["PPR", "HALF_PPR", "STANDARD"]).optional(),
+  week: zod
+    .number()
+    .min(1)
+    .max(updateRankingSetBodyWeekMax)
+    .nullish()
+    .describe(
+      "Required when the resulting mode is WEEKLY and otherwise forbidden.",
+    ),
+});
+
+export const updateRankingSetResponseSetNameMax = 120;
+
+export const updateRankingSetResponseSetSeasonMin = 2000;
+export const updateRankingSetResponseSetSeasonMax = 2100;
+
+export const updateRankingSetResponseSetModeDefault = `DRAFT`;
+export const updateRankingSetResponseSetScoringFormatDefault = `PPR`;
+export const updateRankingSetResponseSetWeekMax = 18;
+
+export const UpdateRankingSetResponse = zod.object({
+  set: zod.object({
+    id: zod.string(),
+    name: zod.string().min(1).max(updateRankingSetResponseSetNameMax),
+    season: zod
+      .number()
+      .min(updateRankingSetResponseSetSeasonMin)
+      .max(updateRankingSetResponseSetSeasonMax),
+    mode: zod
+      .enum(["DRAFT", "REST_OF_SEASON", "WEEKLY"])
+      .default(updateRankingSetResponseSetModeDefault),
+    scoringFormat: zod
+      .enum(["PPR", "HALF_PPR", "STANDARD"])
+      .default(updateRankingSetResponseSetScoringFormatDefault),
+    week: zod
+      .number()
+      .min(1)
+      .max(updateRankingSetResponseSetWeekMax)
+      .nullable(),
+    revision: zod.number().min(1),
+    baselineSnapshotId: zod.string(),
+    source: zod.enum(["statsguy"]),
+    sourceAsOf: zod.string().nullable(),
+    createdAt: zod.date(),
+    updatedAt: zod.date(),
+  }),
+  entries: zod.array(
+    zod.object({
+      canonicalPlayerId: zod.string(),
+      rank: zod.number().min(1),
+      tierId: zod.string().nullable(),
+      note: zod.string().nullable(),
+      playerName: zod.string(),
+      position: zod.string().nullable(),
+      team: zod.string().nullable(),
+    }),
+  ),
+});
+
+/**
+ * @summary Delete a ranking set
+ */
+
+export const RemoveRankingSetQueryParams = zod.object({
+  expectedRevision: zod.number().min(1),
+});
+
+/**
+ * Unspecified context fields are inherited from the source ranking set.
+ * @summary Copy a ranking set
+ */
+
+export const CopyRankingSetParams = zod.object({
+  id: zod.coerce.string().min(1),
+});
+
+export const copyRankingSetBodyNameMax = 120;
+
+export const copyRankingSetBodySeasonMin = 2000;
+export const copyRankingSetBodySeasonMax = 2100;
+
+export const copyRankingSetBodyWeekMax = 18;
+
+export const CopyRankingSetBody = zod.object({
+  name: zod
+    .string()
+    .min(1)
+    .max(copyRankingSetBodyNameMax)
+    .describe("Trimmed by the service before validation and persistence."),
+  season: zod
+    .number()
+    .min(copyRankingSetBodySeasonMin)
+    .max(copyRankingSetBodySeasonMax)
+    .optional(),
+  mode: zod.enum(["DRAFT", "REST_OF_SEASON", "WEEKLY"]).optional(),
+  scoringFormat: zod.enum(["PPR", "HALF_PPR", "STANDARD"]).optional(),
+  week: zod
+    .number()
+    .min(1)
+    .max(copyRankingSetBodyWeekMax)
+    .nullish()
+    .describe(
+      "Required when the resulting mode is WEEKLY and otherwise forbidden.",
+    ),
+  expectedRevision: zod.number().min(1),
+});
+
+/**
+ * @summary Save the exact player order for a ranking set
+ */
+
+export const SaveRankingSetOrderParams = zod.object({
+  id: zod.coerce.string().min(1),
+});
+
+export const SaveRankingSetOrderBody = zod.object({
+  expectedRevision: zod.number().min(1),
+  canonicalPlayerIds: zod
+    .array(zod.string())
+    .describe(
+      "Exact permutation of all canonical player ids currently in the ranking set.",
+    ),
+});
+
+export const saveRankingSetOrderResponseSetNameMax = 120;
+
+export const saveRankingSetOrderResponseSetSeasonMin = 2000;
+export const saveRankingSetOrderResponseSetSeasonMax = 2100;
+
+export const saveRankingSetOrderResponseSetModeDefault = `DRAFT`;
+export const saveRankingSetOrderResponseSetScoringFormatDefault = `PPR`;
+export const saveRankingSetOrderResponseSetWeekMax = 18;
+
+export const SaveRankingSetOrderResponse = zod.object({
+  set: zod.object({
+    id: zod.string(),
+    name: zod.string().min(1).max(saveRankingSetOrderResponseSetNameMax),
+    season: zod
+      .number()
+      .min(saveRankingSetOrderResponseSetSeasonMin)
+      .max(saveRankingSetOrderResponseSetSeasonMax),
+    mode: zod
+      .enum(["DRAFT", "REST_OF_SEASON", "WEEKLY"])
+      .default(saveRankingSetOrderResponseSetModeDefault),
+    scoringFormat: zod
+      .enum(["PPR", "HALF_PPR", "STANDARD"])
+      .default(saveRankingSetOrderResponseSetScoringFormatDefault),
+    week: zod
+      .number()
+      .min(1)
+      .max(saveRankingSetOrderResponseSetWeekMax)
+      .nullable(),
+    revision: zod.number().min(1),
+    baselineSnapshotId: zod.string(),
+    source: zod.enum(["statsguy"]),
+    sourceAsOf: zod.string().nullable(),
+    createdAt: zod.date(),
+    updatedAt: zod.date(),
+  }),
+  entries: zod.array(
+    zod.object({
+      canonicalPlayerId: zod.string(),
+      rank: zod.number().min(1),
+      tierId: zod.string().nullable(),
+      note: zod.string().nullable(),
+      playerName: zod.string(),
+      position: zod.string().nullable(),
+      team: zod.string().nullable(),
+    }),
+  ),
+});
+
+/**
  * Returns server health status
  * @summary Health check
  */

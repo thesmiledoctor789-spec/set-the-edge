@@ -1,0 +1,47 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { CopyRankingSetBody, UpdateRankingSetBody } from "@workspace/api-zod";
+import { expectedRevision, rankingSetBody, rankingSetContext, validateRankingOrder } from "../src/lib/rankingSets";
+
+const draft = { name: " My rankings ", season: 2026, mode: "DRAFT", scoringFormat: "PPR" };
+test("generated partial copy/update bodies preserve omitted context without defaults", () => {
+  const previous = rankingSetContext({ ...draft, mode: "WEEKLY", week: 3, scoringFormat: "STANDARD" });
+  for (const parsed of [
+    CopyRankingSetBody.parse({ expectedRevision: 1, name: "Copied" }),
+    UpdateRankingSetBody.parse({ expectedRevision: 1, name: "Renamed" }),
+    UpdateRankingSetBody.parse({ expectedRevision: 1 }),
+  ]) {
+    for (const key of ["mode", "scoringFormat", "season", "week"]) assert.equal(Object.hasOwn(parsed, key), false, key);
+    const merged = rankingSetContext(parsed, previous);
+    assert.equal(merged.mode, "WEEKLY");
+    assert.equal(merged.scoringFormat, "STANDARD");
+    assert.equal(merged.week, 3);
+    assert.equal(merged.season, 2026);
+  }
+});
+test("ranking contexts validate typed input, registry modes/scoring, and conditional week", () => {
+  assert.equal(rankingSetContext(draft).name, "My rankings");
+  for (const mode of ["DRAFT", "REST_OF_SEASON", "WEEKLY"]) {
+    for (const scoringFormat of ["PPR", "HALF_PPR", "STANDARD"]) {
+      assert.equal(rankingSetContext({ ...draft, mode, scoringFormat, week: mode === "WEEKLY" ? 18 : null }).scoringFormat, scoringFormat);
+    }
+  }
+  for (const patch of [
+    { name: "" }, { name: " ".repeat(5) }, { name: "x".repeat(121) }, { name: null },
+    { season: "2026" }, { season: 1999 }, { season: 2101 }, { season: 2026.5 }, { season: null },
+    { mode: "FUTURE" }, { scoringFormat: "HALF" }, { week: 1 }, { mode: "WEEKLY" },
+    ...[0, 19, 1.5, "3", null].map(week => ({ mode: "WEEKLY", week })),
+  ]) assert.throws(() => rankingSetContext({ ...draft, ...patch }), undefined, JSON.stringify(patch));
+  const weekly = rankingSetContext({ ...draft, mode: "WEEKLY", week: 3 });
+  assert.equal(rankingSetContext({ name: "copy" }, weekly).week, 3);
+  assert.equal(rankingSetContext({ mode: "DRAFT" }, weekly).week, null);
+  assert.throws(() => rankingSetContext({ mode: "WEEKLY" }, rankingSetContext(draft)));
+  assert.throws(() => rankingSetContext({ mode: "DRAFT", week: 3 }, weekly));
+});
+test("strict bodies, revisions and exact permutations reject repair/insertion/deletion", () => {
+  for (const body of [null, [], "bad", { ownerUserId: "spoof" }, { tierId: "a" }]) assert.throws(() => rankingSetBody(body, ["name"]));
+  for (const revision of [null, undefined, "1", 0, -1, 1.5, Infinity]) assert.throws(() => expectedRevision(revision));
+  assert.equal(expectedRevision(1), 1);
+  assert.deepEqual(validateRankingOrder(["b", "a"], ["a", "b"]), ["b", "a"]);
+  for (const order of [null, ["a"], ["a", "a"], ["a", "b", "c"], ["a", "kicker"], ["a", 4]]) assert.throws(() => validateRankingOrder(order, ["a", "b"]));
+});

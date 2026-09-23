@@ -1,0 +1,369 @@
+Proceed to Phase 3: persistent user-owned Ranking Sets.
+
+Phase 2 is approved. Do not redesign the Phase 1/2 architecture unless necessary.
+
+The goal of this phase is to create the persistent data model and API layer for editable DraftIQu rankings.
+
+IMPORTANT ARCHITECTURE:
+
+Stats Guy market data and DraftIQu ranking state MUST remain separate.
+
+Stats Guy is the baseline/source of market value.
+
+A user's ranking is their ordering of canonical players based on that baseline plus their own manual decisions.
+
+Example:
+
+Stats Guy:
+- Gibbs = $45
+- Bijan = $43
+- Chase = $41
+
+User ranking:
+1. Chase
+2. Gibbs
+3. Bijan
+
+The user's ordering must NOT modify Stats Guy market values, Stats Guy snapshots, canonical player records, or existing Power Rankings data.
+
+Do not create:
+- a second player table
+- a second canonical identity system
+- a second Stats Guy system
+- duplicated player metadata
+- duplicated market-value storage
+
+Reuse all existing infrastructure from Phases 1 and 2.
+
+==================================================
+RANKING SET MODEL
+==================================================
+
+Create a persistent Ranking Set abstraction.
+
+A Ranking Set should support:
+
+- unique ID
+- owner/user ID
+- name
+- season
+- ranking mode:
+  - DRAFT
+  - REST_OF_SEASON
+  - WEEKLY
+- scoring format:
+  - PPR
+  - HALF_PPR
+  - STANDARD
+- week number when mode is WEEKLY
+- source/baseline reference
+- createdAt
+- updatedAt
+
+The model should be designed so that future versions can support additional ranking types without requiring a rewrite.
+
+For example, do not hard-code the entire application around only three modes.
+
+==================================================
+RANKING ENTRY MODEL
+==================================================
+
+Create persistent ranking entries associated with a Ranking Set.
+
+Each entry should reference the existing canonical player ID.
+
+At minimum:
+
+- rankingSetId
+- canonicalPlayerId
+- rank/order
+- tier ID or nullable tier field reserved for the future tier phase
+- optional private user note field, if adding this now does not complicate the schema
+
+Do not duplicate:
+- player name
+- team
+- position
+- Stats Guy market value
+
+Those should continue to come from existing canonical player/player-market-value systems.
+
+If denormalized fields are necessary for performance, document why before implementing them.
+
+The ranking entry represents the user's ranking decision, not the market value.
+
+==================================================
+CREATING A RANKING SET
+==================================================
+
+Implement the backend/service/API necessary to create a Ranking Set from the current Rankings baseline.
+
+For example:
+
+Create:
+"Joe's Week 3 Rankings"
+
+Mode:
+WEEKLY
+
+Scoring:
+PPR
+
+Week:
+3
+
+The initial ranking should be seeded from the Phase 2 baseline ordering.
+
+The baseline players should be copied into ranking entries with their initial order.
+
+After creation, subsequent user edits must be independent of the Stats Guy baseline.
+
+==================================================
+COPYING RANKING SETS
+==================================================
+
+Support copying an existing ranking set.
+
+Example:
+
+Week 2 Weekly Rankings
+        ↓
+Copy
+        ↓
+Week 3 Weekly Rankings
+
+The new ranking set gets its own ranking entries.
+
+Changes to the copy must not affect the original.
+
+The copy should preserve the player's ordering and tier information when tiers exist later.
+
+Do not copy private information belonging to another user.
+
+==================================================
+LOADING RANKINGS
+==================================================
+
+Implement APIs/services for:
+
+- list user's ranking sets
+- get one ranking set
+- create ranking set from baseline
+- copy ranking set
+- update ranking set metadata
+- save ranking entry ordering
+- delete/archive a ranking set if the existing application conventions support this
+
+Do not build the UI for these yet beyond whatever minimal client/API generation is required.
+
+==================================================
+DEFAULT RANKING SETS
+==================================================
+
+Do NOT automatically create a large number of ranking sets for every user.
+
+Do not create:
+- 9 permanent combinations of modes/scoring
+- weekly rankings for all 18 weeks
+- unnecessary database rows
+
+Instead, ranking sets should be created on demand.
+
+The user can create:
+- Draft
+- Rest of Season
+- Week 3
+- etc.
+
+from the current Stats Guy baseline.
+
+==================================================
+STATS GUY REFRESH BEHAVIOR
+==================================================
+
+This is important.
+
+Once a user creates a Ranking Set, later Stats Guy refreshes MUST NOT automatically overwrite the user's ranking order.
+
+The ranking set should retain:
+- its original seeded ordering
+- its user modifications
+- its baseline/source timestamp/reference
+
+If useful for future functionality, store enough metadata to know which Stats Guy snapshot originally seeded the ranking.
+
+Do NOT automatically regenerate the ranking set when the Stats Guy market value changes.
+
+Future phases may add an explicit:
+"Refresh from Stats Guy"
+or
+"Compare against latest market"
+
+feature.
+
+Do NOT implement that automatic overwrite behavior now.
+
+==================================================
+USER ISOLATION / AUTHORIZATION
+==================================================
+
+Ranking Sets are private to their owner by default.
+
+A user must never be able to:
+- load another user's private ranking set
+- modify another user's ranking set
+- delete another user's ranking set
+
+Use the existing authentication/user identity conventions.
+
+Do not introduce a second authentication mechanism.
+
+==================================================
+WEEKLY VALIDATION
+==================================================
+
+For WEEKLY ranking sets:
+- require week 1–18
+- reject invalid week values
+- require season
+- preserve the week as part of the ranking-set identity/context
+
+DRAFT and REST_OF_SEASON do not require a week.
+
+==================================================
+SCORING FORMAT
+==================================================
+
+Continue supporting:
+
+- PPR
+- HALF_PPR
+- STANDARD
+
+For now, all three are seeded from the same Stats Guy non_sf_redraft baseline as established in Phase 2.
+
+Do NOT invent scoring adjustments.
+
+The scoring format is primarily metadata for the ranking set until a format-specific DraftIQu ranking methodology is implemented later.
+
+==================================================
+POSITION FILTERING
+==================================================
+
+Do not store separate rankings for QB/RB/WR/TE.
+
+A Ranking Set should contain the complete eligible player pool.
+
+Position filtering will be a presentation concern in the UI.
+
+For example:
+
+One ranking set:
+1. Gibbs
+2. Bijan
+3. Chase
+4. JSN
+...
+
+The UI can filter that same ranking to:
+- RB
+- WR
+- QB
+- TE
+
+Do not create separate ranking sets for each position.
+
+==================================================
+ORDERING / DATA INTEGRITY
+==================================================
+
+Enforce reasonable data integrity.
+
+A ranking set should not contain:
+- duplicate canonical player IDs
+- duplicate ordering positions
+- invalid canonical player IDs
+- ineligible K/DEF players
+- inactive/invalid players according to the existing Phase 2 eligibility rules
+
+Do not silently repair corrupt ranking data in a way that could change a user's rankings without documenting it.
+
+==================================================
+DATABASE / MIGRATIONS
+==================================================
+
+Use the existing database conventions.
+
+Create the minimum necessary tables/relations/indexes.
+
+Before creating a new table, verify that an existing table cannot appropriately represent the concept.
+
+Do not modify existing Stats Guy market-value tables unless absolutely necessary.
+
+Create safe migrations.
+
+==================================================
+API CONTRACT
+==================================================
+
+Expose the necessary API endpoints through the existing API architecture.
+
+Use the existing generated API client/schema conventions.
+
+Do not bypass the existing API contract generation system.
+
+The frontend should eventually be able to:
+- create ranking set
+- list ranking sets
+- load ranking set
+- copy ranking set
+- save ranking ordering
+- update ranking metadata
+
+==================================================
+TESTING
+==================================================
+
+Add comprehensive tests for:
+
+1. Create ranking set from baseline.
+2. Ranking set receives the expected initial ordering.
+3. Ranking entries reference canonical player IDs.
+4. No duplicate players.
+5. No duplicate ranking positions.
+6. Stats Guy market values remain unchanged.
+7. Updating a ranking does not modify Stats Guy snapshots.
+8. Copying a ranking creates an independent ranking set.
+9. Updating the copy does not modify the original.
+10. User A cannot access User B's private rankings.
+11. User A cannot modify User B's rankings.
+12. WEEKLY requires week 1–18.
+13. DRAFT does not require a week.
+14. REST_OF_SEASON does not require a week.
+15. PPR/HALF_PPR/STANDARD metadata persists correctly.
+16. K/DEF cannot enter the ranking set.
+17. Invalid canonical players are rejected.
+18. Existing Stats Guy and Power Rankings functionality remains unchanged.
+
+Run the appropriate:
+- database migration checks
+- backend tests
+- API tests
+- TypeScript checks
+- production builds
+
+At the end report:
+
+1. Exact database changes.
+2. Exact API endpoints added.
+3. Exact files changed.
+4. How Ranking Sets relate to Stats Guy snapshots.
+5. How user ranking state is isolated from market data.
+6. Tests run and results.
+7. Any architectural decisions or tradeoffs.
+
+Do NOT build drag/drop yet.
+Do NOT build Tier View yet.
+Do NOT add expert rankings.
+Do NOT add a new player provider.
+Do NOT publish or deploy.
