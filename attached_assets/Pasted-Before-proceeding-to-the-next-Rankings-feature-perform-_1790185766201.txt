@@ -1,0 +1,258 @@
+Before proceeding to the next Rankings feature, perform a focused verification/hardening pass for the existing Phase 5 and Phase 6 functionality.
+
+Do NOT add new product functionality.
+
+The automated test suites for Rankings are already passing. The remaining gap is authenticated browser verification of the actual interactive UI.
+
+==================================================
+GOALS
+==================================================
+
+Verify the following in a real authenticated desktop browser:
+
+1. List View loads.
+2. Desktop mouse drag/drop works.
+3. Dragged player visibly moves.
+4. Drop indicator appears correctly.
+5. Final ordering saves.
+6. Reload preserves the ordering.
+7. Tier View opens successfully.
+8. S/A/B/C/D tiers render correctly on an initialized/uninitialized Ranking Set.
+9. Tier View visually renders player cards.
+10. A player can be moved within a tier.
+11. A player can be moved between tiers.
+12. Tier names can be edited.
+13. Tier order can be changed.
+14. List → Tier → List synchronization is correct.
+15. Reload preserves tier state.
+16. Position filtering works in Tier View.
+17. Filtered tier editing does not corrupt hidden players.
+18. Mobile Tier View renders correctly around 390px width.
+19. Mobile does not produce page-level horizontal scrolling.
+20. Move Up/Down remains functional as the guaranteed accessible fallback.
+
+==================================================
+BROWSER TESTING STRATEGY
+==================================================
+
+The previous browser worker disconnected while opening Tier View and authentication was lost.
+
+Do not assume this means Tier View is broken.
+
+Use a fresh authenticated browser session.
+
+If the existing browser automation framework has a known reliable authentication/setup path, use that.
+
+Create a temporary development ranking set specifically for verification.
+
+Do NOT use production data.
+
+Use a sufficiently small ranking set if that makes visual/browser testing more reliable.
+
+Example:
+- create one ranking set
+- initialize tiers
+- perform the tests
+- delete the temporary ranking set afterward if possible
+
+If cleanup is not possible, explicitly report the temporary test data that remains.
+
+==================================================
+DESKTOP LIST DRAG
+==================================================
+
+Verify an actual mouse interaction rather than only calling component logic.
+
+Example:
+
+1. Open Rankings.
+2. Select a ranking set.
+3. Record current top 10.
+4. Physically mouse-drag player #8 to #2.
+5. Confirm the UI visibly updates.
+6. Confirm ranks regenerate.
+7. Wait for save.
+8. Reload.
+9. Confirm #8 is now #2.
+
+If the automation framework cannot reliably perform native HTML drag/drop, investigate why.
+
+Do not replace a working implementation merely because one automation approach times out.
+
+If necessary, test the interaction using an appropriate browser-level pointer sequence rather than a high-level drag helper.
+
+If genuine desktop dragging is broken in the actual browser, fix it.
+
+==================================================
+TIER VIEW
+==================================================
+
+Verify the actual authenticated Tier View visually.
+
+For a new ranking set:
+
+1. Open Tiers.
+2. Confirm S/A/B/C/D appear.
+3. Confirm players appear in each tier.
+4. Confirm tier layout is visually coherent.
+5. Confirm no player is duplicated.
+6. Confirm no player is missing.
+
+Then:
+
+1. Rename S to "Elite".
+2. Add a new tier.
+3. Move a player within a tier.
+4. Move a player from one tier to another.
+5. Reorder tiers.
+6. Save.
+7. Reload.
+8. Confirm all changes persist.
+
+==================================================
+LIST/TIER CONSISTENCY
+==================================================
+
+Perform an explicit round-trip test.
+
+Start with:
+
+List:
+#1 Player A
+#2 Player B
+#3 Player C
+#4 Player D
+#5 Player E
+
+Switch to Tier View.
+
+Move Player E into the top tier above Player B.
+
+Switch back to List.
+
+Verify the resulting order is exactly reflected.
+
+Then switch back to Tiers.
+
+Verify:
+- same tier
+- same order
+- same players
+
+No duplicated or missing players.
+
+==================================================
+FILTERED TIER VIEW
+==================================================
+
+Test:
+
+ALL:
+S:
+QB A
+RB B
+WR C
+
+A:
+RB D
+WR E
+
+Apply RB filter.
+
+Verify only:
+RB B
+RB D
+
+are visible.
+
+Move RB D above RB B.
+
+Clear filter.
+
+Verify:
+- QB A remains where it was
+- WR C remains where it was
+- WR E remains where it was
+- tier memberships remain correct
+- full ranking remains valid
+
+Do not accept a test that only verifies the filtered view.
+
+==================================================
+MOBILE
+==================================================
+
+Open the actual Tier View at approximately 390px width.
+
+Verify:
+- tier labels visible
+- player cards visible
+- player names readable
+- position badges readable
+- controls accessible
+- no page-level horizontal overflow
+- no clipped tier content
+- no inaccessible controls
+
+Use Move Up/Down or equivalent controls if touch drag is not reliable.
+
+==================================================
+ERROR / SAVE STATE
+==================================================
+
+Verify:
+- saving indicator appears
+- saved state appears
+- failed save does not destroy local state
+- 409 behavior remains safe
+
+Do not intentionally create complicated failure conditions unless the browser environment makes them straightforward.
+
+==================================================
+IMPORTANT
+==================================================
+
+Do NOT add:
+- headshots
+- ranking history
+- movers
+- sharing
+- export
+- expert rankings
+- new data providers
+
+This is strictly a verification/hardening pass.
+
+If browser automation remains technically unable to perform native drag/drop despite the implementation working manually, report that explicitly rather than rewriting working code solely to satisfy the automation tool.
+
+==================================================
+FINAL REPORT
+==================================================
+
+Report:
+
+1. Desktop List drag:
+   - PASS / FAIL / AUTOMATION LIMITATION
+
+2. Tier View:
+   - PASS / FAIL / AUTOMATION LIMITATION
+
+3. List ↔ Tier synchronization:
+   - PASS / FAIL
+
+4. Tier persistence:
+   - PASS / FAIL
+
+5. Filtered Tier editing:
+   - PASS / FAIL
+
+6. Mobile Tier View:
+   - PASS / FAIL
+
+7. Any fixes made.
+
+8. Exact files changed.
+
+9. Temporary test data/accounts remaining.
+
+Do not publish or deploy.

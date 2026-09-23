@@ -54,3 +54,16 @@ an object, producing a misleading null-property crash and hook-order warning.
 
 **How to apply:** Finish the code batch before browser checks. A fresh-page
 reproduction, not a hot-reloaded tab, establishes whether this is an app defect.
+
+## Native drag verification
+
+Use separate browser mouse move, mouse down on the grip, held move, observation,
+and mouse up actions for native HTML dragging.
+
+**Why:** High-level drag attempts previously hung the notebook, but separated
+physical pointer actions verified the insertion indicator and persisted reorder
+without any application changes. Automation timeouts did not establish a drag bug.
+
+**How to apply:** Capture the held-drag indicator before mouse up, then compare
+the saved order after reload. Do not substitute synthetic drag events for this
+browser verification or rewrite working drag behavior just to satisfy a helper.
