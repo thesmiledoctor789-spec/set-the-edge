@@ -8,6 +8,20 @@
 import * as zod from "zod";
 
 /**
+ * Returns only confidently resolved external image URLs. Players without an unambiguous active provider mapping are omitted.
+ * @summary Get headshots resolved from trusted canonical player mappings
+ */
+
+export const GetPlayerHeadshotsResponse = zod.object({
+  headshots: zod.array(
+    zod.object({
+      canonicalPlayerId: zod.string().min(1),
+      url: zod.string().url(),
+    }),
+  ),
+});
+
+/**
  * Read-only Stats Guy non_sf_redraft seed. All modes and scoring formats use identical market data; no weekly, ROS, or scoring-specific methodology is implied.
  * @summary Get the authenticated player-ranking market baseline
  */

@@ -45,6 +45,7 @@ import type {
   MarketValueMetadata,
   MarketValueSyncInput,
   NotFoundResponse,
+  PlayerHeadshotsResponse,
   PositionOptionsResponse,
   PowerRankingsResponse,
   RankingSetListResponse,
@@ -68,6 +69,84 @@ type AwaitedInput<T> = PromiseLike<T> | T;
 type Awaited<O> = O extends AwaitedInput<infer T> ? T : never;
 
 type SecondParameter<T extends (...args: never) => unknown> = Parameters<T>[1];
+
+/**
+ * Returns only confidently resolved external image URLs. Players without an unambiguous active provider mapping are omitted.
+ * @summary Get headshots resolved from trusted canonical player mappings
+ */
+export const getGetPlayerHeadshotsUrl = () => {
+  return `/api/player-headshots`;
+};
+
+export const getPlayerHeadshots = async (
+  options?: RequestInit,
+): Promise<PlayerHeadshotsResponse> => {
+  return customFetch<PlayerHeadshotsResponse>(getGetPlayerHeadshotsUrl(), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getGetPlayerHeadshotsQueryKey = () => {
+  return [`/api/player-headshots`] as const;
+};
+
+export const getGetPlayerHeadshotsQueryOptions = <
+  TData = Awaited<ReturnType<typeof getPlayerHeadshots>>,
+  TError = ErrorType<UnauthorizedResponse | ServiceUnavailableResponse>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof getPlayerHeadshots>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getGetPlayerHeadshotsQueryKey();
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof getPlayerHeadshots>>
+  > = ({ signal }) => getPlayerHeadshots({ signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof getPlayerHeadshots>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type GetPlayerHeadshotsQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getPlayerHeadshots>>
+>;
+export type GetPlayerHeadshotsQueryError = ErrorType<
+  UnauthorizedResponse | ServiceUnavailableResponse
+>;
+
+/**
+ * @summary Get headshots resolved from trusted canonical player mappings
+ */
+
+export function useGetPlayerHeadshots<
+  TData = Awaited<ReturnType<typeof getPlayerHeadshots>>,
+  TError = ErrorType<UnauthorizedResponse | ServiceUnavailableResponse>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof getPlayerHeadshots>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getGetPlayerHeadshotsQueryOptions(options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
 
 /**
  * Read-only Stats Guy non_sf_redraft seed. All modes and scoring formats use identical market data; no weekly, ROS, or scoring-specific methodology is implied.

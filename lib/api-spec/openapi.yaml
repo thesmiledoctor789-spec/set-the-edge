@@ -18,6 +18,24 @@ tags:
   - name: rankings
     description: Authenticated player-ranking market baselines
 paths:
+  /player-headshots:
+    get:
+      operationId: getPlayerHeadshots
+      tags: [rankings]
+      summary: Get headshots resolved from trusted canonical player mappings
+      description: Returns only confidently resolved external image URLs. Players without an unambiguous active provider mapping are omitted.
+      security:
+        - clerkSession: []
+      responses:
+        "200":
+          description: Resolved canonical player headshots
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PlayerHeadshotsResponse" }
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
   /rankings/baseline:
     get:
       operationId: getRankingsBaseline
@@ -799,6 +817,21 @@ components:
             $ref: "#/components/schemas/ErrorResponse"
 
   schemas:
+    PlayerHeadshot:
+      type: object
+      additionalProperties: false
+      properties:
+        canonicalPlayerId: { type: string, minLength: 1 }
+        url: { type: string, format: uri }
+      required: [canonicalPlayerId, url]
+    PlayerHeadshotsResponse:
+      type: object
+      additionalProperties: false
+      properties:
+        headshots:
+          type: array
+          items: { $ref: "#/components/schemas/PlayerHeadshot" }
+      required: [headshots]
     RankingMode:
       type: string
       enum: [DRAFT, REST_OF_SEASON, WEEKLY]

@@ -209,6 +209,7 @@ export function RankingsBoard({ setId, onStatus }: RankingsBoardProps) {
             {filteredEntries.map((entry, index) => {
               const id = entry.canonicalPlayerId;
               return <PlayerRow key={id} entry={entry} tierName={order.tiers?.find(t => t.id === entry.tierId)?.name}
+                eagerHeadshot={index < 12}
                 disabled={order.pending || order.conflict} canMoveUp={index > 0} canMoveDown={index < visibleIds.length - 1}
                 onMoveUp={() => order.move(visibleIds, id, index - 1)}
                 onMoveDown={() => order.move(visibleIds, id, index + 1)}

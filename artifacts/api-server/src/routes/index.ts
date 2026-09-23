@@ -18,6 +18,7 @@ import leaguesRouter from "./leagues";
 import accountRouter from "./account";
 import rankingsRouter from "./rankings";
 import rankingSetsRouter from "./rankingSets";
+import playerHeadshotsRouter from "./playerHeadshots";
 
 const router: IRouter = Router();
 
@@ -40,5 +41,6 @@ router.use("/weekly-odds", weeklyOddsRouter);
 router.use("/leagues", leaguesRouter);
 router.use("/rankings", rankingsRouter);
 router.use("/rankings/sets", rankingSetsRouter);
+router.use("/player-headshots", playerHeadshotsRouter);
 
 export default router;

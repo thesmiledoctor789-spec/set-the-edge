@@ -11,6 +11,7 @@ import { RankingsBoard } from "./RankingsBoard";
 import { RankingSetSelector } from "./RankingSetSelector";
 import { CreateRankingDialog } from "./CreateRankingDialog";
 import type { OrderStatus } from "./use-ranking-order";
+import { PlayerHeadshotsQueryProvider } from "./PlayerHeadshotsQueryProvider";
 
 export function RankingsWorkspace() {
   const queryClient = useQueryClient();
@@ -137,7 +138,9 @@ export function RankingsWorkspace() {
               </AlertDescription>
             </Alert>
           )}
-          <RankingsBoard setId={activeSetId} key={`${activeSetId}:${boardGeneration}`} onStatus={value => { status.current = value; }} />
+          <PlayerHeadshotsQueryProvider>
+            <RankingsBoard setId={activeSetId} key={`${activeSetId}:${boardGeneration}`} onStatus={value => { status.current = value; }} />
+          </PlayerHeadshotsQueryProvider>
         </div>
       ) : null}
 

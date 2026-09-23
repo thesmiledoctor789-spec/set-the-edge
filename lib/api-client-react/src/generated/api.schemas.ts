@@ -5,6 +5,16 @@
  * DraftIQu API
  * OpenAPI spec version: 0.2.0
  */
+export interface PlayerHeadshot {
+  /** @minLength 1 */
+  canonicalPlayerId: string;
+  url: string;
+}
+
+export interface PlayerHeadshotsResponse {
+  headshots: PlayerHeadshot[];
+}
+
 export type RankingMode = (typeof RankingMode)[keyof typeof RankingMode];
 
 export const RankingMode = {

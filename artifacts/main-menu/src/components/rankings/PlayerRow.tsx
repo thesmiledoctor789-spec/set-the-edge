@@ -1,8 +1,8 @@
-import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import type { RankingSetEntry } from "@workspace/api-client-react";
 import type { DragEventHandler } from "react";
 import { ArrowUp, ArrowDown, GripVertical } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { getInitials, PlayerHeadshot } from "./PlayerHeadshot";
 
 interface PlayerRowProps {
   entry: RankingSetEntry;
@@ -18,6 +18,7 @@ interface PlayerRowProps {
   onDragOver?: DragEventHandler<HTMLDivElement>;
   onDrop?: DragEventHandler<HTMLDivElement>;
   onDragEnd?: DragEventHandler<HTMLDivElement>;
+  eagerHeadshot?: boolean;
 }
 
 export function getPositionColorClass(position: string | null) {
@@ -38,16 +39,9 @@ export function getPositionColorClass(position: string | null) {
   }
 }
 
-export function getInitials(name: string) {
-  const safeName = name.trim() || "Unknown player";
-  const parts = safeName.split(/\s+/);
-  if (parts.length >= 2) {
-    return `${parts[0][0]}${parts[1][0]}`.toUpperCase();
-  }
-  return safeName.substring(0, 2).toUpperCase();
-}
+export { getInitials };
 
-export function PlayerRow({ entry, tierName, disabled, canMoveUp, canMoveDown, onMoveUp, onMoveDown, dragging, dropEdge, ...dragEvents }: PlayerRowProps) {
+export function PlayerRow({ entry, tierName, disabled, canMoveUp, canMoveDown, onMoveUp, onMoveDown, dragging, dropEdge, eagerHeadshot, ...dragEvents }: PlayerRowProps) {
   const positionClass = getPositionColorClass(entry.position);
   
   const safeName = entry.playerName?.trim() || "Unknown player";
@@ -70,13 +64,9 @@ export function PlayerRow({ entry, tierName, disabled, canMoveUp, canMoveDown, o
         {rank}
       </div>
       
-      <Avatar className="hidden sm:flex h-12 w-12 border border-border/50 shadow-sm">
-        <AvatarFallback className="bg-card text-xs font-semibold text-muted-foreground">
-          {getInitials(safeName)}
-        </AvatarFallback>
-      </Avatar>
+      <PlayerHeadshot canonicalPlayerId={entry.canonicalPlayerId} playerName={safeName} eager={eagerHeadshot} />
 
-      <div className="ml-3 sm:ml-4 flex flex-1 flex-col min-w-0">
+      <div className="ml-2 sm:ml-3 flex flex-1 flex-col min-w-0">
         <span className="truncate text-base font-semibold leading-tight text-foreground sm:text-lg">
           {safeName}
         </span>

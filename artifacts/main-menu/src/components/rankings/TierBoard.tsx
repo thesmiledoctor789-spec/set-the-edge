@@ -2,7 +2,8 @@ import { useState } from "react";
 import type { RankingSetEntry } from "@workspace/api-client-react";
 import { ArrowUp, ArrowDown, Plus, Pencil, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { getInitials, getPositionColorClass } from "./PlayerRow";
+import { getPositionColorClass } from "./PlayerRow";
+import { PlayerHeadshot } from "./PlayerHeadshot";
 import type { useRankingOrder } from "./use-ranking-order";
 
 interface Props {
@@ -15,6 +16,7 @@ export function TierBoard({ order, visible }: Props) {
   const [edge, setEdge] = useState<{ id: string; after: boolean } | null>(null);
   const disabled = order.pending || order.conflict;
   const visibleIds = visible.map(e => e.canonicalPlayerId);
+  const eagerHeadshotIds = new Set(visibleIds.slice(0, 12));
   const tiers = order.tiers ?? [];
   const groups = [...tiers, { id: null, name: "Unassigned" }];
   const clearDrag = () => { setDragged(null); setEdge(null); };
@@ -70,7 +72,7 @@ export function TierBoard({ order, visible }: Props) {
               }}>
               {edge?.id === id && <span className="absolute -top-2 right-1 rounded bg-primary px-1 text-[9px] font-bold text-primary-foreground">Insert {edge.after ? "after" : "before"}</span>}
               <div className="flex min-w-0 items-center gap-2">
-                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-muted text-[10px] font-bold text-muted-foreground">{getInitials(name)}</span>
+                <PlayerHeadshot canonicalPlayerId={id} playerName={name} eager={eagerHeadshotIds.has(id)} />
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-xs font-semibold" title={name}>{name}</p>
                   <div className="mt-1 flex items-center gap-1.5 text-[10px]">

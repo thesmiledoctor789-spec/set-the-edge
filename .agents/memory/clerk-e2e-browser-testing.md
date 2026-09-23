@@ -64,6 +64,19 @@ and mouse up actions for native HTML dragging.
 physical pointer actions verified the insertion indicator and persisted reorder
 without any application changes. Automation timeouts did not establish a drag bug.
 
+## Browser worker loss
+
+If the testing notebook worker loses state, do not treat a newly authenticated
+empty account as continuation of the earlier verification.
+
+**Why:** A headshot check lost its fixture, browser session, and isolated ranking
+context across worker failures; a fresh login succeeded but could not establish the
+remaining persistence assertions.
+
+**How to apply:** Preserve completed evidence, report unfinished browser checks
+explicitly, and avoid repeatedly creating replacement accounts or ranking sets.
+Restore the exact managed app/API workflows if a test reset stopped them.
+
 **How to apply:** Capture the held-drag indicator before mouse up, then compare
 the saved order after reload. Do not substitute synthetic drag events for this
 browser verification or rewrite working drag behavior just to satisfy a helper.

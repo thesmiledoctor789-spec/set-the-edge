@@ -1,0 +1,92 @@
+Proceed with Phase 7 — Player Headshots, using ESPN/NFL public image assets as the initial sources.
+
+Important scope:
+- This is for DraftIQu's player-ranking UI.
+- Do NOT use initials as the primary visual when a headshot can be resolved.
+- Do NOT bypass authentication, anti-bot protections, CAPTCHAs, paywalls, robots restrictions, or rate limits.
+- Do NOT reverse-engineer private/undocumented APIs or scrape pages aggressively.
+- Only resolve image URLs that are publicly exposed and accessible through normal HTTP requests/browser loading.
+- Do not download an entire ESPN/NFL site or bulk-crawl pages.
+- Keep the image-source implementation isolated so the provider can be replaced later if licensing/access requirements change.
+
+Architecture:
+canonicalPlayerId
+→ resolvePlayerHeadshot(canonicalPlayerId)
+→ image URL or null
+→ reusable PlayerHeadshot component
+→ List View + Tier View
+
+Requirements:
+
+1. Create a provider-neutral headshot resolver.
+   - Do NOT put ESPN/NFL URL construction directly inside PlayerRow or TierBoard.
+   - Create something like:
+     resolvePlayerHeadshot(canonicalPlayerId)
+   - The resolver should use existing canonical player identity/mappings.
+   - Never match players by display name alone when a canonical ID or existing provider mapping is available.
+
+2. Initial sources:
+   - Attempt ESPN public player imagery where an existing ESPN player identifier/mapping is available.
+   - Attempt NFL public player imagery where a reliable existing identifier/mapping is available.
+   - Do not invent IDs using fuzzy name matching.
+   - If neither source resolves confidently, return null.
+
+3. Fallback:
+   - null/error/404/timeout must immediately fall back to the existing initials avatar.
+   - A failed image must NEVER break the ranking list, tier board, drag/drop, filtering, or loading state.
+   - Use an image onError fallback rather than allowing broken-image UI.
+
+4. Performance:
+   - Do not make one blocking request per player before rendering the rankings.
+   - Images should lazy-load where appropriate.
+   - Avoid repeated requests for the same canonical player.
+   - Add a small in-memory/browser cache if useful.
+   - Do not introduce a new database table solely for headshots unless absolutely necessary.
+   - Do not persist external image files locally.
+
+5. UI:
+   - Replace the current initials avatar with a square/circular player headshot when available.
+   - Keep the existing compact row dimensions and spacing.
+   - Preserve position-colored badges.
+   - Tier View and List View must use the same PlayerHeadshot component.
+   - Maintain the current responsive/mobile behavior.
+   - Do not change ranking logic, ordering, tiers, drag/drop, filters, or saved-ranking behavior.
+
+6. Security/robustness:
+   - Treat external image URLs as untrusted input.
+   - Only allow HTTPS image URLs from explicitly configured hosts.
+   - Add reasonable request timeout/error handling.
+   - Do not follow arbitrary user-supplied image URLs.
+   - Do not proxy external images through our server unless necessary.
+
+7. Licensing/access:
+   - Document that ESPN/NFL imagery is an external source and that DraftIQu does not claim ownership of those images.
+   - Do not represent the images as DraftIQu-owned assets.
+   - Put the source hosts behind a small configuration/provider layer so they can be disabled or replaced without touching the UI.
+   - If an image source cannot be used under its applicable terms, make disabling that provider a configuration change rather than rewriting the rankings UI.
+
+8. Testing:
+   - Test a player with a valid resolved headshot.
+   - Test a player with no mapping.
+   - Test a 404 image.
+   - Test an image timeout/error.
+   - Verify initials fallback.
+   - Verify List View still renders all players when images fail.
+   - Verify Tier View still renders all players when images fail.
+   - Verify drag/drop behavior is unchanged.
+   - Verify mobile layout remains unchanged.
+   - Verify no duplicate player identities are introduced.
+   - Verify no ranking/order/tier persistence behavior changes.
+
+Do not modify the ranking methodology or Stats Guy market-value logic.
+
+Do not publish/deploy.
+
+At the end, report:
+- exact files changed
+- exact headshot resolution strategy
+- which ESPN/NFL sources actually resolved successfully
+- fallback behavior
+- tests run and results
+- any licensing/access assumptions that remain unresolved
+- confirmation that no existing ranking behavior was changed.

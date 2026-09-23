@@ -106,6 +106,8 @@ export * from "./marketValueSyncInput";
 export * from "./matchupFinalizationEvaluation";
 export * from "./notFoundResponse";
 export * from "./plan";
+export * from "./playerHeadshot";
+export * from "./playerHeadshotsResponse";
 export * from "./positionCount";
 export * from "./positionOption";
 export * from "./positionOptionPosition";

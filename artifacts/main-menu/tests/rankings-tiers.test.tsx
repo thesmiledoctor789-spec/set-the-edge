@@ -7,6 +7,8 @@ import { RankingsBoard } from "@/components/rankings/RankingsBoard";
 
 const api = vi.hoisted(() => ({ save: vi.fn(), get: vi.fn() }));
 vi.mock("@workspace/api-client-react", () => ({
+  useGetPlayerHeadshots: () => ({ data: { headshots: [] } }),
+  getGetPlayerHeadshotsQueryKey: () => ["/api/player-headshots"],
   useSaveRankingSetOrder: () => ({ mutateAsync: api.save }),
   getGetRankingSetQueryKey: (id: string) => ["ranking", id],
   useGetRankingSet: (id: string) => useQuery({ queryKey: ["ranking", id], queryFn: () => api.get(id) }),

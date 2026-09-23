@@ -7,6 +7,8 @@ import { useRankingOrder } from "@/components/rankings/use-ranking-order";
 
 const api = vi.hoisted(() => ({ save: vi.fn(), get: vi.fn(), sets: [] as any[] }));
 vi.mock("@workspace/api-client-react", () => ({
+  useGetPlayerHeadshots: () => ({ data: { headshots: [] } }),
+  getGetPlayerHeadshotsQueryKey: () => ["/api/player-headshots"],
   useSaveRankingSetOrder: () => ({ mutateAsync: api.save }),
   getGetRankingSetQueryKey: (id: string) => ["ranking", id],
   getListRankingSetsQueryKey: () => ["rankings"],
