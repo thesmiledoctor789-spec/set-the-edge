@@ -7,12 +7,12 @@ import { Command, CommandInput, CommandList, CommandEmpty, CommandGroup, Command
 import { Badge } from "@/components/ui/badge";
 import { getPositionColorClass } from "./PlayerRow";
 import { PlayerHeadshot } from "./PlayerHeadshot";
+import { PlayerStatsTable, type StatsRow } from "./PlayerStatsTable";
 import {
   useGetRankingPlayerHistory,
   getGetRankingPlayerHistoryQueryKey,
   useGetRankingPlayerHistoricalStats,
   getGetRankingPlayerHistoricalStatsQueryKey,
-  type PlayerRawFantasyStats,
   type RankingSetEntry,
   type RankingTier,
 } from "@workspace/api-client-react";
@@ -134,48 +134,6 @@ function PlayerHistoryChart({ setId, playerId }: { setId: string, playerId: stri
   );
 }
 
-function statLine(parts: Array<[number | null, string]>): string {
-  const available = parts.filter(([value]) => value !== null);
-  return available.length
-    ? available.map(([value, label]) => `${value} ${label}`).join(" · ")
-    : "—";
-}
-
-function passingLine(stats: PlayerRawFantasyStats | null): string {
-  if (!stats) return "—";
-  return statLine([
-    [stats.completions, "CMP"],
-    [stats.passingAttempts, "ATT"],
-    [stats.passingYards, "YD"],
-    [stats.passingTouchdowns, "TD"],
-    [stats.interceptions, "INT"],
-  ]);
-}
-
-function rushingLine(stats: PlayerRawFantasyStats | null): string {
-  if (!stats) return "—";
-  return statLine([
-    [stats.rushingAttempts, "ATT"],
-    [stats.rushingYards, "YD"],
-    [stats.rushingTouchdowns, "TD"],
-  ]);
-}
-
-function receivingLine(stats: PlayerRawFantasyStats | null): string {
-  if (!stats) return "—";
-  return statLine([
-    [stats.receptions, "REC"],
-    [stats.receivingTargets, "TGT"],
-    [stats.receivingYards, "YD"],
-    [stats.receivingTouchdowns, "TD"],
-  ]);
-}
-
-function fumbleLine(stats: PlayerRawFantasyStats | null): string {
-  if (!stats) return "—";
-  return statLine([[stats.fumbles, "FUM"], [stats.fumblesLost, "LOST"]]);
-}
-
 function gameDateLabel(date: string): string {
   const parsed = new Date(date);
   if (!Number.isFinite(parsed.getTime())) return "—";
@@ -232,8 +190,6 @@ function PlayerDetailsContent({
   const activeSections = useRef<Record<string, SectionId>>({});
   const [activeSection, setActiveSection] = useState<SectionId>("overview");
   const activeSectionRef = useRef<SectionId>("overview");
-  const selectedCareerSeasons = useRef<Record<string, number>>({});
-  const [careerSelectionVersion, setCareerSelectionVersion] = useState(0);
   const positionClass = getPositionColorClass(entry.position);
   
   const userRank = typeof entry.rank === "number" && Number.isFinite(entry.rank) && !Number.isNaN(entry.rank) ? entry.rank : null;
@@ -258,10 +214,47 @@ function PlayerDetailsContent({
       retry: 1,
     },
   });
-  const selectedCareerSeason = historicalStats?.career.find(
-    (item) => item.season === selectedCareerSeasons.current[entry.canonicalPlayerId],
-  ) ?? historicalStats?.career[0] ?? null;
-  void careerSelectionVersion;
+  const careerSeasons = useMemo(
+    () => [...(historicalStats?.career ?? [])].sort((a, b) => b.season - a.season),
+    [historicalStats?.career],
+  );
+  const gameRows = useMemo<StatsRow[]>(() => (historicalStats?.games ?? []).map((game) => {
+    const opp = `${game.homeAway === "AWAY" ? "@" : ""}${game.opponent}`;
+    const status = (
+      <Badge variant="outline" className={`px-1.5 py-0 text-[10px] ${game.status === "COMPLETED" ? "" : "border-dashed"}`}>
+        {gameStatusLabel(game.status, game.statusDetail)}
+      </Badge>
+    );
+    const result = game.result ? <span className="text-muted-foreground">{game.result}</span> : null;
+    return {
+      key: game.eventId,
+      testId: `game-${game.eventId}`,
+      muted: game.status !== "COMPLETED",
+      lead: [
+        game.week,
+        <span className="font-medium">{opp}{result ? <span className="ml-1 text-[10px]">({result})</span> : null}</span>,
+        gameDateLabel(game.date),
+        status,
+      ],
+      cardTitle: <><span className="text-muted-foreground">Wk {game.week}</span> <span>{opp}</span></>,
+      cardMeta: <><span>{gameDateLabel(game.date)}</span>{result}{status}</>,
+      fantasyPoints: game.fantasyPoints,
+      stats: game.stats,
+    };
+  }), [historicalStats?.games]);
+  const careerRows = useMemo<StatsRow[]>(() => careerSeasons.map((item) => ({
+    key: String(item.season),
+    testId: `season-${item.season}`,
+    lead: [
+      <span className="font-medium">{item.season}</span>,
+      <span className="whitespace-normal break-words">{item.team ?? "—"}</span>,
+      item.gamesPlayed ?? "—",
+    ],
+    cardTitle: <><span>{item.season}</span> <span className="font-normal text-muted-foreground">{item.team ?? "—"}</span></>,
+    cardMeta: <span>{item.gamesPlayed ?? "—"} G</span>,
+    fantasyPoints: item.fantasyPoints,
+    stats: item.stats,
+  })), [careerSeasons]);
 
   const updateActiveSection = useCallback((section: SectionId) => {
     activeSectionRef.current = section;
@@ -461,51 +454,13 @@ function PlayerDetailsContent({
                 <div className="animate-pulse rounded-lg border border-border/50 p-6 text-sm text-muted-foreground">
                   Loading ESPN game logs…
                 </div>
-              ) : historicalStats?.games.length ? (
-                <div className="overflow-x-auto rounded-md border border-border">
-                  <table className="w-full min-w-[980px] text-left text-sm">
-                   <thead className="bg-muted/50 text-muted-foreground">
-                     <tr>
-                        <th className="px-3 py-2 font-medium">Week</th>
-                        <th className="px-3 py-2 font-medium">Opp</th>
-                        <th className="px-3 py-2 font-medium">Date</th>
-                        <th className="px-3 py-2 font-medium">Status</th>
-                        <th className="px-3 py-2 text-right font-medium">Fantasy Pts</th>
-                        <th className="px-3 py-2 font-medium">Passing</th>
-                        <th className="px-3 py-2 font-medium">Rushing</th>
-                        <th className="px-3 py-2 font-medium">Receiving</th>
-                        <th className="px-3 py-2 font-medium">Fumbles</th>
-                     </tr>
-                   </thead>
-                   <tbody className="divide-y divide-border">
-                      {historicalStats.games.map((game) => (
-                        <tr
-                          key={game.eventId}
-                          className={game.status !== "COMPLETED" ? "bg-muted/15 text-muted-foreground" : "hover:bg-muted/20"}
-                        >
-                          <td className="px-3 py-2">{game.week}</td>
-                          <td className="px-3 py-2 font-medium">
-                            {game.homeAway === "AWAY" ? "@" : ""}{game.opponent}
-                            {game.result ? <span className="ml-1 text-xs text-muted-foreground">({game.result})</span> : null}
-                          </td>
-                          <td className="px-3 py-2 whitespace-nowrap">
-                            {gameDateLabel(game.date)}
-                          </td>
-                          <td className="px-3 py-2">
-                            <Badge variant="outline" className={game.status === "COMPLETED" ? "" : "border-dashed"}>
-                              {gameStatusLabel(game.status, game.statusDetail)}
-                            </Badge>
-                          </td>
-                          <td className="px-3 py-2 text-right font-bold">{game.fantasyPoints ?? "—"}</td>
-                          <td className="px-3 py-2 whitespace-nowrap">{passingLine(game.stats)}</td>
-                          <td className="px-3 py-2 whitespace-nowrap">{rushingLine(game.stats)}</td>
-                          <td className="px-3 py-2 whitespace-nowrap">{receivingLine(game.stats)}</td>
-                          <td className="px-3 py-2 whitespace-nowrap">{fumbleLine(game.stats)}</td>
-                       </tr>
-                     ))}
-                   </tbody>
-                 </table>
-               </div>
+              ) : gameRows.length ? (
+                <PlayerStatsTable
+                  label="Game logs"
+                  testId="stats-game-logs"
+                  leadColumns={[{ label: "Wk" }, { label: "Opp" }, { label: "Date" }, { label: "Status" }]}
+                  rows={gameRows}
+                />
              ) : (
                 <StatsUnavailable kind="Game Logs" retry={statsError ? () => { void refetchStats(); } : undefined} />
              )}
@@ -517,60 +472,25 @@ function PlayerDetailsContent({
             data-testid="section-player-career"
             className="scroll-mt-4 border-t border-border/50 p-4"
           >
-              <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+              <div className="mb-4 flex flex-wrap items-baseline justify-between gap-3">
                 <h3 id="player-section-career-heading" className="font-display text-lg font-bold">Career</h3>
-                {historicalStats && historicalStats.career.length > 0 && (
-                  <label className="flex items-center gap-2 text-xs text-muted-foreground">
-                    Season
-                    <select
-                      aria-label="Career season"
-                      className="h-8 rounded-md border border-border bg-background px-2 text-sm text-foreground"
-                      value={selectedCareerSeason?.season ?? ""}
-                      onChange={(event) => {
-                        selectedCareerSeasons.current[entry.canonicalPlayerId] = Number(event.target.value);
-                        setCareerSelectionVersion((value) => value + 1);
-                      }}
-                    >
-                      {historicalStats.career.map((item) => (
-                        <option key={item.season} value={item.season}>{item.season}</option>
-                      ))}
-                    </select>
-                  </label>
+                {careerRows.length > 0 && (
+                  <span className="text-xs text-muted-foreground" data-testid="text-career-season-count">
+                    {careerRows.length} {careerRows.length === 1 ? "season" : "seasons"} · newest first
+                  </span>
                 )}
               </div>
               {statsLoading ? (
                 <div className="animate-pulse rounded-lg border border-border/50 p-6 text-sm text-muted-foreground">
                   Loading ESPN career statistics…
                 </div>
-              ) : selectedCareerSeason ? (
-                <div className="overflow-x-auto rounded-md border border-border">
-                  <table className="w-full min-w-[850px] text-left text-sm">
-                   <thead className="bg-muted/50 text-muted-foreground">
-                     <tr>
-                        <th className="px-3 py-2 font-medium">Season</th>
-                        <th className="px-3 py-2 font-medium">Team</th>
-                        <th className="px-3 py-2 text-right font-medium">G</th>
-                        <th className="px-3 py-2 text-right font-medium">Fantasy Pts</th>
-                        <th className="px-3 py-2 font-medium">Passing</th>
-                        <th className="px-3 py-2 font-medium">Rushing</th>
-                        <th className="px-3 py-2 font-medium">Receiving</th>
-                        <th className="px-3 py-2 font-medium">Fumbles</th>
-                     </tr>
-                   </thead>
-                    <tbody>
-                      <tr>
-                        <td className="px-3 py-2">{selectedCareerSeason.season}</td>
-                        <td className="px-3 py-2">{selectedCareerSeason.team ?? "—"}</td>
-                        <td className="px-3 py-2 text-right">{selectedCareerSeason.gamesPlayed ?? "—"}</td>
-                        <td className="px-3 py-2 text-right font-bold">{selectedCareerSeason.fantasyPoints ?? "—"}</td>
-                        <td className="px-3 py-2 whitespace-nowrap">{passingLine(selectedCareerSeason.stats)}</td>
-                        <td className="px-3 py-2 whitespace-nowrap">{rushingLine(selectedCareerSeason.stats)}</td>
-                        <td className="px-3 py-2 whitespace-nowrap">{receivingLine(selectedCareerSeason.stats)}</td>
-                        <td className="px-3 py-2 whitespace-nowrap">{fumbleLine(selectedCareerSeason.stats)}</td>
-                      </tr>
-                   </tbody>
-                 </table>
-               </div>
+              ) : careerRows.length ? (
+                <PlayerStatsTable
+                  label="Career seasons"
+                  testId="stats-career"
+                  leadColumns={[{ label: "Season" }, { label: "Team" }, { label: "G", align: "right" }]}
+                  rows={careerRows}
+                />
              ) : (
                 <StatsUnavailable kind="Career Stats" retry={statsError ? () => { void refetchStats(); } : undefined} />
              )}

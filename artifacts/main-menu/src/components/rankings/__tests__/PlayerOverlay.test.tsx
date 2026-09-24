@@ -481,25 +481,62 @@ describe("PlayerOverlay ESPN historical statistics", () => {
   it("shows real completed stats and leaves upcoming statistics blank", () => {
     render(<ControlledOverlay initialIds={["canonical-qb"]} />);
     const logs = screen.getByTestId("section-player-logs");
-    expect(within(logs).getByText("@MIA")).toBeTruthy();
-    expect(within(logs).getByText("18")).toBeTruthy();
-    expect(within(logs).getByText("Upcoming")).toBeTruthy();
-    const upcoming = within(logs).getByText("Upcoming").closest("tr");
-    expect(upcoming).toBeTruthy();
-    expect(upcoming?.textContent).toContain("—");
-    expect(upcoming?.textContent).not.toContain("0 FUM");
-    expect(upcoming?.textContent).not.toContain("Invalid Date");
+    const completedRow = within(logs).getByTestId("row-game-complete");
+    expect(completedRow.textContent).toContain("@MIA");
+    expect(completedRow.textContent).toContain("18");
+    const upcoming = within(logs).getByTestId("row-game-future");
+    expect(upcoming.textContent).toContain("Upcoming");
+    expect(upcoming.textContent).toContain("—");
+    expect(upcoming.textContent).not.toMatch(/\b0\b/);
+    expect(upcoming.textContent).not.toContain("Invalid Date");
+    const upcomingCard = within(logs).getByTestId("card-game-future");
+    expect(upcomingCard.textContent).toContain("Upcoming");
+    expect(upcomingCard.textContent).not.toMatch(/\b0\b/);
   });
 
-  it("selects individual prior seasons without duplicating the current season", () => {
+  it("renders grouped headers only for categories with real data", () => {
+    render(<ControlledOverlay initialIds={["canonical-qb"]} />);
+    const table = within(screen.getByTestId("section-player-logs")).getByRole("table", { name: "Game logs" });
+    for (const group of ["Fantasy", "Rushing", "Receiving", "Fumbles"]) {
+      expect(within(table).getByRole("columnheader", { name: group })).toBeTruthy();
+    }
+    expect(within(table).queryByRole("columnheader", { name: "Passing" })).toBeNull();
+    expect(within(table).getByRole("columnheader", { name: "FPTS" })).toBeTruthy();
+    expect(within(table).getByRole("columnheader", { name: "TGT" })).toBeTruthy();
+    const card = within(screen.getByTestId("section-player-logs")).getByTestId("card-game-complete");
+    expect(card.textContent).toContain("Rushing");
+    expect(card.textContent).not.toContain("Passing");
+    expect(card.textContent).toContain("75");
+  });
+
+  it("stacks every career season newest to oldest with no season selector", () => {
+    statsState.data = {
+      ...statsState.data!,
+      career: [
+        { season: 2021, team: "BUF", gamesPlayed: 0, stats: { ...rawStats, rushingTouchdowns: 0 }, fantasyPoints: 0 },
+        { season: 2023, team: "NYJ/BUF", gamesPlayed: 17, stats: rawStats, fantasyPoints: 250 },
+        { season: 2022, team: null, gamesPlayed: null, stats: rawStats, fantasyPoints: null },
+      ],
+    };
     render(<ControlledOverlay initialIds={["canonical-qb"]} />);
     const career = screen.getByTestId("section-player-career");
-    const selector = within(career).getByLabelText("Career season");
-    expect((selector as HTMLSelectElement).value).toBe("2023");
+    expect(within(career).queryByLabelText("Career season")).toBeNull();
+    expect(within(career).queryByRole("combobox")).toBeNull();
+    const rows = within(career).getAllByTestId(/^row-season-/).map((r) => r.getAttribute("data-testid"));
+    expect(rows).toEqual(["row-season-2023", "row-season-2022", "row-season-2021"]);
+    const cards = within(career).getAllByTestId(/^card-season-/).map((r) => r.getAttribute("data-testid"));
+    expect(cards).toEqual(["card-season-2023", "card-season-2022", "card-season-2021"]);
+    expect(within(career).getByTestId("row-season-2023").textContent).toContain("NYJ/BUF");
+    expect(within(career).getByTestId("card-season-2023").textContent).toContain("NYJ/BUF");
+    const missing = within(career).getByTestId("row-season-2022").textContent ?? "";
+    expect(missing).toContain("—");
+    const zeroCells = Array.from(within(career).getByTestId("row-season-2021").querySelectorAll("td")).map((td) => td.textContent);
+    // G, FPTS and rushing TD are genuine zeros and must render as "0", not blanks.
+    expect(zeroCells[2]).toBe("0");
+    expect(zeroCells[3]).toBe("0");
+    expect(zeroCells.filter((c) => c === "0").length).toBeGreaterThanOrEqual(3);
+    expect(zeroCells).not.toContain("—");
     expect(career.textContent).not.toContain("2024");
-    fireEvent.change(selector, { target: { value: "2022" } });
-    expect((selector as HTMLSelectElement).value).toBe("2022");
-    expect(within(career).getByText("220")).toBeTruthy();
   });
 
   it("shows stale provenance without hiding cached data", () => {
@@ -510,7 +547,7 @@ describe("PlayerOverlay ESPN historical statistics", () => {
     };
     render(<ControlledOverlay initialIds={["canonical-qb"]} />);
     expect(screen.getByRole("status").textContent).toContain("cached statistics");
-    expect(screen.getByText("18")).toBeTruthy();
+    expect(screen.getAllByText("18").length).toBeGreaterThan(0);
   });
 
   it("keeps the unavailable fallback and retries API failures", () => {
