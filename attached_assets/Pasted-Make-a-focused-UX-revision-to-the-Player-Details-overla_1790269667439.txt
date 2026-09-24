@@ -1,0 +1,191 @@
+Make a focused UX revision to the Player Details overlay. Do not change the underlying ranking, publishing, history, or player-data systems.
+
+1. CONVERT PLAYER DETAILS TO ONE CONTINUOUS PAGE
+
+The Player Details overlay should contain ALL sections on one vertically scrollable page:
+
+- Current Overview
+- Game Logs
+- Career
+- Ranking History
+
+Do NOT make these separate content tabs.
+
+The navigation row near the top should remain:
+
+Overview | Game Logs | Career | Ranking History
+
+but these are now SECTION NAVIGATION controls.
+
+Clicking a navigation item should smoothly scroll the Player Details content to that section.
+
+The entire player details panel should have its own scrollable content area while the player header/navigation can remain appropriately positioned.
+
+The sections should appear sequentially on the same page:
+
+--------------------------------
+Player Header
+--------------------------------
+Overview
+[overview content]
+
+Game Logs
+[game log content]
+
+Career
+[career content]
+
+Ranking History
+[history content]
+--------------------------------
+
+The user should be able to scroll naturally through all four sections without changing tabs or replacing the content.
+
+As the user scrolls, update the active navigation item to reflect the section currently in view.
+
+Do not reset scroll position when switching between player tabs unless opening a completely new player.
+
+2. EXPAND THE OVERVIEW
+
+The Overview section should be the beginning of the complete player page, not the only content shown initially.
+
+Keep the existing Current Overview information:
+
+- Season
+- Scoring
+- Team
+- Tier
+- Overall rank
+- Positional rank
+
+Then continue directly into Game Logs, Career, and Ranking History below it.
+
+Do not hide those sections behind separate tabs.
+
+3. GAME LOGS / CAREER
+
+Keep the current unavailable states because there is not yet a verified stats source.
+
+However, they should appear as sections in the continuous page:
+
+GAME LOGS
+[Unavailable state]
+
+CAREER
+[Unavailable state]
+
+Do not make clicking Game Logs or Career replace the Overview.
+
+4. RANKING HISTORY
+
+Keep the existing published-only Ranking History implementation.
+
+It should appear as the final section of the continuous player page.
+
+The history chart/table should remain unchanged unless necessary to fit the new layout.
+
+5. SECTION NAVIGATION
+
+The navigation row:
+
+Overview | Game Logs | Career | Ranking History
+
+should remain visually similar to the current implementation.
+
+Click behavior:
+- Overview → scroll to Overview
+- Game Logs → scroll to Game Logs
+- Career → scroll to Career
+- Ranking History → scroll to Ranking History
+
+Use smooth scrolling where appropriate.
+
+The active section should update while scrolling.
+
+Do not create a new route.
+
+Do not create separate pages.
+
+6. ADD PLAYER DROPDOWN POSITION COLORS
+
+The Add Player dropdown currently shows abbreviated positions such as:
+
+RB  Bijan Robinson
+WR  Ja'Marr Chase
+WR  Puka Nacua
+
+Make the position indicators use the EXACT same position color/design system already used throughout Rankings.
+
+RB → existing RB blue styling
+WR → existing WR red/pink styling
+TE → existing TE styling
+QB → existing QB styling
+
+Do not introduce new colors.
+
+The dropdown should make positions visually distinguishable at a glance while remaining compact.
+
+Use the existing PositionBadge component/design if one already exists rather than duplicating styling.
+
+Apply the same position treatment anywhere player positions appear inside the Player Details player picker.
+
+7. PLAYER TABS
+
+Keep the existing multi-player tab behavior:
+
+[Jahmyr Gibbs] [ + Add Player ]
+
+Opening another player still creates another player tab.
+
+Switching player tabs should switch the entire continuous player-details page to that player.
+
+The section navigation should continue working for whichever player is selected.
+
+Closing a player tab should behave exactly as it currently does.
+
+8. MOBILE
+
+Maintain the existing 390px mobile behavior.
+
+The entire Player Details content should scroll vertically without horizontal overflow.
+
+The section navigation should remain usable on mobile, including horizontal scrolling if necessary.
+
+Do not allow the section navigation to consume excessive vertical space.
+
+9. IMPORTANT — DO NOT CHANGE
+
+Do not modify:
+
+- Ranking Sets
+- ranking order
+- drag/drop
+- tiers
+- positional ranks
+- Compare to Market
+- Stats Guy
+- ESPN headshots
+- Publish Changes
+- Ranking History backend
+- historical snapshot behavior
+- player identity
+- autosave
+
+This is strictly a Player Details UX/layout revision.
+
+10. VERIFICATION
+
+Add/update tests proving:
+
+- All four sections exist simultaneously in the DOM/page.
+- Clicking each navigation item scrolls to the correct section.
+- Active section updates while scrolling.
+- Switching player tabs preserves the continuous-page structure.
+- Add Player dropdown displays correctly colored position badges.
+- Existing player-tab behavior still works.
+- Ranking History remains published-only.
+- 390px mobile has no horizontal overflow.
+
+Run the existing frontend tests, typechecks, production build, and authenticated browser verification.
+
+Do not publish or deploy.

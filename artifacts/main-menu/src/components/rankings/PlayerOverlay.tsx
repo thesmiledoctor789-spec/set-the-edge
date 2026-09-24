@@ -1,6 +1,5 @@
-import { useState, useMemo } from "react";
+import { useCallback, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription } from "@/components/ui/sheet";
-import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { Button } from "@/components/ui/button";
 import { X, Activity, CalendarDays, LayoutDashboard, Plus } from "lucide-react";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
@@ -172,12 +171,27 @@ function PlayerHistoryChart({ setId, playerId }: { setId: string, playerId: stri
 }
 
 function PlayerDetailsContent({ 
-  setId, season, scoringFormat, entry, posRank, tierName, compareMode, 
-  activeTab, onTabChange 
+  setId, season, scoringFormat, entry, posRank, tierName, compareMode,
 }: { 
   setId: string, season: number, scoringFormat: string, entry: RankingSetEntry, posRank: string, tierName?: string, compareMode: boolean,
-  activeTab: string, onTabChange: (v: string) => void
 }) {
+  type SectionId = "overview" | "logs" | "career" | "history";
+  const sections: Array<{ id: SectionId; label: string; icon: typeof LayoutDashboard }> = [
+    { id: "overview", label: "Overview", icon: LayoutDashboard },
+    { id: "logs", label: "Game Logs", icon: CalendarDays },
+    { id: "career", label: "Career", icon: Activity },
+  ];
+  const scrollContainerRef = useRef<HTMLDivElement>(null);
+  const sectionRefs = useRef<Record<SectionId, HTMLElement | null>>({
+    overview: null,
+    logs: null,
+    career: null,
+    history: null,
+  });
+  const scrollPositions = useRef<Record<string, number>>({});
+  const activeSections = useRef<Record<string, SectionId>>({});
+  const [activeSection, setActiveSection] = useState<SectionId>("overview");
+  const activeSectionRef = useRef<SectionId>("overview");
   const positionClass = getPositionColorClass(entry.position);
   
   const userRank = typeof entry.rank === "number" && Number.isFinite(entry.rank) && !Number.isNaN(entry.rank) ? entry.rank : null;
@@ -191,8 +205,65 @@ function PlayerDetailsContent({
   // Data contract
   const data: PlayerDetailsData = { career: null, gameLogs: null };
 
+  const updateActiveSection = useCallback((section: SectionId) => {
+    activeSectionRef.current = section;
+    activeSections.current[entry.canonicalPlayerId] = section;
+    setActiveSection(section);
+  }, [entry.canonicalPlayerId]);
+
+  useLayoutEffect(() => {
+    const container = scrollContainerRef.current;
+    if (!container) return;
+
+    const restoredSection = activeSections.current[entry.canonicalPlayerId] ?? "overview";
+    activeSectionRef.current = restoredSection;
+    setActiveSection(restoredSection);
+    container.scrollTop = scrollPositions.current[entry.canonicalPlayerId] ?? 0;
+
+    return () => {
+      scrollPositions.current[entry.canonicalPlayerId] = container.scrollTop;
+      activeSections.current[entry.canonicalPlayerId] = activeSectionRef.current;
+    };
+  }, [entry.canonicalPlayerId]);
+
+  const handleContentScroll = useCallback(() => {
+    const container = scrollContainerRef.current;
+    if (!container) return;
+
+    scrollPositions.current[entry.canonicalPlayerId] = container.scrollTop;
+    if (container.scrollHeight > container.clientHeight
+      && container.scrollTop + container.clientHeight >= container.scrollHeight - 1) {
+      updateActiveSection("history");
+      return;
+    }
+
+    const containerTop = container.getBoundingClientRect().top;
+    const activationLine = containerTop + 24;
+    let current: SectionId = "overview";
+    (["overview", "logs", "career", "history"] as SectionId[]).forEach((sectionId) => {
+      const section = sectionRefs.current[sectionId];
+      if (section && section.getBoundingClientRect().top <= activationLine) {
+        current = sectionId;
+      }
+    });
+    updateActiveSection(current);
+  }, [entry.canonicalPlayerId, updateActiveSection]);
+
+  const scrollToSection = (sectionId: SectionId) => {
+    const container = scrollContainerRef.current;
+    const section = sectionRefs.current[sectionId];
+    if (!container || !section) return;
+
+    updateActiveSection(sectionId);
+    const containerTop = container.getBoundingClientRect().top;
+    const sectionTop = section.getBoundingClientRect().top;
+    const top = container.scrollTop + sectionTop - containerTop;
+    const reducedMotion = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
+    container.scrollTo({ top, behavior: reducedMotion ? "auto" : "smooth" });
+  };
+
   return (
-    <div className="flex flex-col h-full overflow-hidden">
+    <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
       <div className="flex items-start gap-4 p-4 border-b border-border/50 bg-muted/10 shrink-0">
         <div className="scale-110 origin-top-left shrink-0">
           <PlayerHeadshot canonicalPlayerId={entry.canonicalPlayerId} playerName={entry.playerName} eager={true} />
@@ -232,21 +303,62 @@ function PlayerDetailsContent({
         </div>
       </div>
       
-      <Tabs value={activeTab} onValueChange={onTabChange} className="flex-1 flex flex-col min-h-0">
-        <TabsList className="w-full justify-start rounded-none border-b border-border/50 bg-background h-12 shrink-0 px-4 overflow-x-auto flex-nowrap hide-scrollbar">
-          <TabsTrigger value="overview" className="gap-2 whitespace-nowrap"><LayoutDashboard className="h-4 w-4" /> Overview</TabsTrigger>
-          <TabsTrigger value="logs" className="gap-2 whitespace-nowrap"><CalendarDays className="h-4 w-4" /> Game Logs</TabsTrigger>
-          <TabsTrigger value="career" className="gap-2 whitespace-nowrap"><Activity className="h-4 w-4" /> Career</TabsTrigger>
-          <TabsTrigger value="history" className="gap-2 whitespace-nowrap">
+      <div
+        role="tablist"
+        aria-label="Player detail sections"
+        className="flex h-12 w-full shrink-0 flex-nowrap justify-start overflow-x-auto border-b border-border/50 bg-background px-4 hide-scrollbar"
+      >
+        {sections.map(({ id, label, icon: Icon }) => (
+          <button
+            key={id}
+            type="button"
+            role="tab"
+            aria-selected={activeSection === id}
+            aria-controls={`player-section-${id}`}
+            data-testid={`button-player-section-${id}`}
+            onClick={() => scrollToSection(id)}
+            className={`inline-flex h-full shrink-0 items-center gap-2 whitespace-nowrap border-b-2 px-3 text-sm font-medium transition-colors ${
+              activeSection === id
+                ? "border-primary text-foreground"
+                : "border-transparent text-muted-foreground hover:text-foreground"
+            }`}
+          >
+            <Icon className="h-4 w-4" /> {label}
+          </button>
+        ))}
+        <button
+          type="button"
+          role="tab"
+          aria-selected={activeSection === "history"}
+          aria-controls="player-section-history"
+          data-testid="button-player-section-history"
+          onClick={() => scrollToSection("history")}
+          className={`inline-flex h-full shrink-0 items-center gap-2 whitespace-nowrap border-b-2 px-3 text-sm font-medium transition-colors ${
+            activeSection === "history"
+              ? "border-primary text-foreground"
+              : "border-transparent text-muted-foreground hover:text-foreground"
+          }`}
+        >
             <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="lucide lucide-history"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l4 2"/></svg>
             Ranking History
-          </TabsTrigger>
-        </TabsList>
-        <div className="flex-1 overflow-y-auto">
-          <TabsContent value="overview" className="p-4 m-0">
+        </button>
+      </div>
+      <div
+        ref={scrollContainerRef}
+        data-testid="player-details-scroll"
+        className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden"
+        onScroll={handleContentScroll}
+      >
+          <section
+            id="player-section-overview"
+            ref={(node) => { sectionRefs.current.overview = node; }}
+            aria-labelledby="player-section-overview-heading"
+            data-testid="section-player-overview"
+            className="scroll-mt-4 p-4"
+          >
              <div className="flex flex-col gap-4">
-               <h3 className="font-display font-bold text-lg">Current Overview</h3>
-               <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 p-4 rounded-lg bg-card border border-border shadow-sm">
+               <h3 id="player-section-overview-heading" className="font-display font-bold text-lg">Current Overview</h3>
+               <div className="grid grid-cols-2 sm:grid-cols-3 gap-4 p-4 rounded-lg bg-card border border-border shadow-sm">
                  <div>
                    <p className="text-xs text-muted-foreground font-medium uppercase tracking-wider">Season</p>
                    <p className="font-semibold">{season}</p>
@@ -263,10 +375,25 @@ function PlayerDetailsContent({
                    <p className="text-xs text-muted-foreground font-medium uppercase tracking-wider">Tier</p>
                    <p className="font-semibold">{tierName || "Unassigned"}</p>
                  </div>
+                  <div>
+                    <p className="text-xs text-muted-foreground font-medium uppercase tracking-wider">Overall rank</p>
+                    <p className="font-semibold">{userRank ?? "—"}</p>
+                  </div>
+                  <div>
+                    <p className="text-xs text-muted-foreground font-medium uppercase tracking-wider">Positional rank</p>
+                    <p className="font-semibold">{posRank}</p>
+                  </div>
                </div>
              </div>
-          </TabsContent>
-          <TabsContent value="logs" className="p-4 m-0">
+          </section>
+          <section
+            id="player-section-logs"
+            ref={(node) => { sectionRefs.current.logs = node; }}
+            aria-labelledby="player-section-logs-heading"
+            data-testid="section-player-logs"
+            className="scroll-mt-4 border-t border-border/50 p-4"
+          >
+             <h3 id="player-section-logs-heading" className="mb-4 font-display text-lg font-bold">Game Logs</h3>
              {data.gameLogs ? (
                <div className="overflow-x-auto rounded-md border border-border">
                  <table className="w-full text-sm text-left">
@@ -295,8 +422,15 @@ function PlayerDetailsContent({
                  <p className="text-xs">Historical game performance is not available for this data source.</p>
                </div>
              )}
-          </TabsContent>
-          <TabsContent value="career" className="p-4 m-0">
+          </section>
+          <section
+            id="player-section-career"
+            ref={(node) => { sectionRefs.current.career = node; }}
+            aria-labelledby="player-section-career-heading"
+            data-testid="section-player-career"
+            className="scroll-mt-4 border-t border-border/50 p-4"
+          >
+             <h3 id="player-section-career-heading" className="mb-4 font-display text-lg font-bold">Career</h3>
              {data.career ? (
                <div className="overflow-x-auto rounded-md border border-border">
                  <table className="w-full text-sm text-left">
@@ -327,14 +461,19 @@ function PlayerDetailsContent({
                  <p className="text-xs">Aggregated career statistics are not available for this data source.</p>
                </div>
              )}
-          </TabsContent>
-          <TabsContent value="history" className="p-4 m-0">
-            <h3 className="font-display font-bold text-lg mb-2">Publication History</h3>
+          </section>
+          <section
+            id="player-section-history"
+            ref={(node) => { sectionRefs.current.history = node; }}
+            aria-labelledby="player-section-history-heading"
+            data-testid="section-player-history"
+            className="scroll-mt-4 border-t border-border/50 p-4"
+          >
+             <h3 id="player-section-history-heading" className="font-display font-bold text-lg mb-2">Publication History</h3>
             <p className="text-xs text-muted-foreground mb-4">Tracking how you've ranked {entry.playerName} over time.</p>
             <PlayerHistoryChart setId={setId} playerId={entry.canonicalPlayerId} />
-          </TabsContent>
-        </div>
-      </Tabs>
+          </section>
+      </div>
     </div>
   );
 }
@@ -343,18 +482,7 @@ export function PlayerOverlay({ setId, season, scoringFormat, openPlayerIds, act
   const isOpen = openPlayerIds.length > 0;
   const [openPicker, setOpenPicker] = useState(false);
   
-  // Track active tab per player ID to persist section on switch
-  const [activeTabs, setActiveTabs] = useState<Record<string, string>>({});
-
   const activeEntry = useMemo(() => entries.find(e => e.canonicalPlayerId === activePlayerId), [entries, activePlayerId]);
-
-  const handleTabChange = (val: string) => {
-    if (activePlayerId) {
-      setActiveTabs(prev => ({ ...prev, [activePlayerId]: val }));
-    }
-  };
-
-  const currentTab = activePlayerId ? (activeTabs[activePlayerId] || "overview") : "overview";
 
   if (!isOpen) return null;
 
@@ -441,8 +569,14 @@ export function PlayerOverlay({ setId, season, scoringFormat, openPlayerIds, act
                               setOpenPicker(false);
                             }}
                           >
-                            <span className="flex items-center gap-2">
-                              <span className="w-6 text-[10px] text-muted-foreground font-bold">{e.position}</span>
+                             <span className="flex min-w-0 items-center gap-2">
+                               <Badge
+                                 variant="outline"
+                                 data-testid={`badge-player-picker-position-${e.canonicalPlayerId}`}
+                                 className={`min-w-8 justify-center px-1.5 py-0 text-[10px] font-bold ${getPositionColorClass(e.position)}`}
+                               >
+                                 {e.position || "UNK"}
+                               </Badge>
                               <span className="truncate">{e.playerName}</span>
                             </span>
                           </CommandItem>
@@ -465,8 +599,6 @@ export function PlayerOverlay({ setId, season, scoringFormat, openPlayerIds, act
              posRank={posRanks[activeEntry.canonicalPlayerId] || "—"} 
              tierName={tiers.find(t => t.id === activeEntry.tierId)?.name}
              compareMode={compareMode}
-             activeTab={currentTab}
-             onTabChange={handleTabChange}
            />
         ) : (
            <div className="flex-1 flex items-center justify-center text-muted-foreground">Select a player to view details</div>
