@@ -52,13 +52,15 @@ imported.
 Resolution first considers a Sleeper catalog `espn_id`, but accepts it only
 when that exact ESPN record corroborates the Sleeper full name and position.
 Team is not used for this authoritative-ID path because trades can make stored
-team metadata stale. Otherwise it requires a unique exact normalized ESPN
+team metadata stale. Otherwise it requires a unique normalized ESPN
 full/display/structured first-plus-last name (or an existing controlled
-canonical alias) plus position plus explicitly normalized team. ESPN `shortName` values are
-not identity aliases, so an initial and last name cannot create a link. There is
-no fuzzy match and suffixes are not stripped. Duplicate candidates on either
-side, including multiple active Sleeper mappings that corroborate different
-ESPN IDs, are rejected.
+canonical alias) plus position plus explicitly normalized team. Name
+normalization is limited to case, punctuation, apostrophes, whitespace, and
+terminal Jr./Sr./II/III/IV suffixes; canonical names are not modified. ESPN
+`shortName` values are not identity aliases, so an initial and last name cannot
+create a link. There is no fuzzy match. Duplicate normalized candidates on
+either the ESPN or canonical side, including multiple active Sleeper mappings
+that corroborate different ESPN IDs, are rejected.
 Existing active, inactive, and conflicting mappings are never redirected or
 reactivated.
 
@@ -107,5 +109,16 @@ development 2026 Draft/PPR ranking-set baseline remained 260 eligible players
 headshot eligibility and includes canonical records without a recognized
 current NFL team.
 
-No schema or migration was added. The operation did not create or modify
-canonical players and did not run against production.
+After suffix normalization was authorized, the development import considered
+the same 233 canonical players and resolved all 233: 66 by a corroborated
+Sleeper ESPN ID and 167 by normalized name, position, and team. It retained 214
+existing active mappings and inserted the 19 newly safe mappings, with zero
+unmatched players, ambiguities, inactive mappings, or conflicts. A post-import
+dry-run found all 233 mappings active, zero additional inserts, and zero
+unresolved players or conflicts. ESPN's current team roster sources
+corroborated Kenneth Walker III (`4567048`), Travis Etienne Jr. (`4239996`),
+Luther Burden III (`4685278`), and Jahmyr Gibbs (`4429795`).
+
+No schema or migration was added. The development import created only ESPN
+provider mappings; it did not create or modify canonical players, ranking sets,
+or production data.

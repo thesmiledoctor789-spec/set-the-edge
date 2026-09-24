@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { GetRankingsBaselineResponse } from "@workspace/api-zod";
-import { buildRankingsBaseline, parseRankingsQuery, selectRankingSnapshot, type RankingSnapshot, type RankingCanonicalPlayer, type RankingProviderRow } from "../src/lib/rankingsBaseline";
+import { buildRankingsBaseline, parseRankingsQuery, selectRankingSnapshot, type RankingSnapshot, type RankingCanonicalPlayer, type RankingProviderRow, type RankingIdentity } from "../src/lib/rankingsBaseline";
 
 const now = new Date("2026-08-01T12:00:00Z");
 const query = parseRankingsQuery({ season: "2026" }, now);
@@ -14,10 +14,15 @@ const player = (id: string, extra: Partial<RankingCanonicalPlayer> = {}): Rankin
   id, display_name: `Canonical ${id}`, position: "TE", nfl_team: "NE", is_active: true, ...extra,
 });
 const row = (id: string | null, value: string | number | null, extra: Partial<RankingProviderRow> = {}): RankingProviderRow => ({
-  canonical_player_id: id, market_value: value, resolution_status: "RESOLVED", resolution_metadata: {}, raw_metadata: { player: { position: "TE", name: "Ignored provider name" } }, ...extra,
+  canonical_player_id: id, provider_player_id: id ? `s-${id}` : undefined, market_value: value, resolution_status: "RESOLVED", resolution_metadata: {}, raw_metadata: { player: { position: "TE", name: "Ignored provider name" } }, ...extra,
 });
+const identitiesFor = (canonicalPlayers: RankingCanonicalPlayer[]): RankingIdentity[] =>
+  [...new Set(canonicalPlayers.map(candidate => candidate.id))].map(id => ({
+    provider_player_id: `s-${id}`,
+    canonical_player_id: id,
+  }));
 const build = (canonicalPlayers: RankingCanonicalPlayer[], rows: RankingProviderRow[], extra: Partial<Parameters<typeof buildRankingsBaseline>[0]> = {}) =>
-  buildRankingsBaseline({ query, snapshot, canonicalPlayers, rows, now, ...extra });
+  buildRankingsBaseline({ query, snapshot, canonicalPlayers, rows, identities: identitiesFor(canonicalPlayers), now, ...extra });
 
 test("no snapshot is NOT_READY, never fabricated zeroes; generated contract accepts both states", () => {
   const absent = build([player("a")], [], { snapshot: null });
@@ -100,6 +105,36 @@ test("production identity evidence requires active mapping; missing/inactive map
     identities: [{ provider_player_id: "s-a", canonical_player_id: "a" }],
   });
   assert.equal(valid.players[0].marketValue, 50);
+});
+
+test("synthetic-looking canonical fixtures are rejected by missing identity evidence, not names or teams", () => {
+  const canonicalPlayers = [
+    player("second", { display_name: "Second Player", position: "RB", nfl_team: "TST" }),
+    player("dual", { display_name: "Dual Eligible Player", position: "RB", nfl_team: "TST" }),
+    player("ordinary", { display_name: "Ordinary Fixture", position: "RB", nfl_team: "NE" }),
+    player("legitimate", { display_name: "Second Player", position: "RB", nfl_team: "TST" }),
+  ];
+  const result = build(canonicalPlayers, [], {
+    identities: [{ provider_player_id: "real-sleeper-id", canonical_player_id: "legitimate" }],
+  });
+  assert.deepEqual(result.players.map(candidate => candidate.canonicalPlayerId), ["legitimate"]);
+  assert.equal(result.players[0].valueStatus, "MISSING_AS_ZERO");
+  assert.equal(result.players[0].marketValue, null);
+  assert.equal(result.diagnostics.excludedIdentity, 3);
+});
+
+test("multiple mappings per canonical and ambiguous provider mappings are rejected", () => {
+  const result = build(["one", "two", "three"].map(id => player(id)), [], {
+    identities: [
+      { provider_player_id: "one-a", canonical_player_id: "one" },
+      { provider_player_id: "one-b", canonical_player_id: "one" },
+      { provider_player_id: "shared", canonical_player_id: "two" },
+      { provider_player_id: "shared", canonical_player_id: "three" },
+    ],
+  });
+  assert.deepEqual(result.players, []);
+  assert.equal(result.diagnostics.excludedIdentity, 3);
+  assert.equal(result.diagnostics.missingAsZero, 0);
 });
 
 test("48-hour freshness boundary, unknown/invalid and future timestamps safe and stale", () => {

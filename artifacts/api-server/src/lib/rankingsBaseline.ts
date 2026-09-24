@@ -113,10 +113,27 @@ export function buildRankingsBaseline(input: {
   const identityBlocked = new Set(adapted.ambiguousCanonicalIds);
   const canonicalIds = new Set(input.canonicalPlayers.map(player => player.id));
   const mappings = new Map<string, Set<string>>();
+  const canonicalMappings = new Map<string, Set<string>>();
   for (const identity of input.identities ?? []) {
     const ids = mappings.get(identity.provider_player_id) ?? new Set<string>();
     ids.add(identity.canonical_player_id);
     mappings.set(identity.provider_player_id, ids);
+    const providerIds = canonicalMappings.get(identity.canonical_player_id) ?? new Set<string>();
+    providerIds.add(identity.provider_player_id);
+    canonicalMappings.set(identity.canonical_player_id, providerIds);
+  }
+  // A canonical player is eligible only when one active Sleeper identity points
+  // uniquely back to it. Provider value absence remains a valid calculation-layer
+  // zero after identity has been established.
+  for (const player of input.canonicalPlayers) {
+    const providerIds = canonicalMappings.get(player.id);
+    if (providerIds?.size !== 1) {
+      identityBlocked.add(player.id);
+      continue;
+    }
+    const providerId = [...providerIds][0];
+    const candidates = mappings.get(providerId);
+    if (candidates?.size !== 1 || !candidates.has(player.id)) identityBlocked.add(player.id);
   }
   for (const row of input.rows) {
     const id = row.canonical_player_id?.trim();

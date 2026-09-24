@@ -111,8 +111,10 @@ export function normalizeEspnName(value: string): string {
     .normalize("NFKD")
     .replace(/[\u0300-\u036f]/g, "")
     .toLowerCase()
+    .replace(/['’‘ʻʼ`]/g, "")
     .replace(/[^a-z0-9]+/g, " ")
-    .trim();
+    .trim()
+    .replace(/\s+(?:jr|sr|ii|iii|iv)$/, "");
 }
 
 /** Explicit provider abbreviation equivalences only; this does not infer teams. */
@@ -198,8 +200,11 @@ function sleeperNamePositionKey(player: SleeperPlayer | undefined): string | nul
 }
 
 /**
- * Plan exact-only links. Any duplicate on the ESPN side, or two canonicals
- * claiming one athlete on the canonical side, rejects every affected link.
+ * Plan links using only a corroborated provider ID or a normalized name plus
+ * position and team. Name normalization is deliberately limited to
+ * punctuation, whitespace, case, apostrophes, and generational suffixes. Any
+ * duplicate on the ESPN side, or two canonicals claiming one athlete on the
+ * canonical side, rejects every affected link.
  */
 export function planEspnIdentityMappings(
   canonicals: readonly CanonicalIdentity[],

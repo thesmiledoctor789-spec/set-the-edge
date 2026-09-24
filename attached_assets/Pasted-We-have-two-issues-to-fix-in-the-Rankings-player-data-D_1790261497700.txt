@@ -1,0 +1,250 @@
+We have two issues to fix in the Rankings player data. Do NOT change ranking logic, tiers, sorting, market comparison, or persistence behavior.
+
+==================================================
+1. FIX ESPN HEADSHOT MATCHING FOR NAME SUFFIXES
+==================================================
+
+The current ESPN headshot resolver is failing for legitimate players when the provider/display names differ because of suffixes such as:
+
+Jr.
+Sr.
+II
+III
+IV
+
+Examples that must resolve:
+
+Kenneth Walker III
+ESPN ID: 4567048
+
+Travis Etienne Jr.
+ESPN ID: 4239996
+
+Luther Burden III
+Resolve his verified ESPN athlete ID and headshot.
+
+The problem should be fixed at the identity-resolution layer, NOT by adding one-off UI exceptions.
+
+Implement normalized matching for provider identity resolution:
+
+- case-insensitive
+- punctuation-insensitive
+- normalize apostrophes
+- normalize whitespace
+- normalize suffixes:
+  Jr / Jr.
+  Sr / Sr.
+  II
+  III
+  IV
+
+However:
+
+DO NOT rely on normalized name alone.
+
+Require supporting identity evidence such as:
+- team
+- position
+- existing canonical/provider mapping
+- verified provider ID
+
+Do not create ambiguous matches.
+
+The canonical player name must remain unchanged.
+
+Example:
+
+Canonical:
+Kenneth Walker III
+
+Provider:
+Kenneth Walker
+
+should be eligible for matching if the other identity evidence confirms the same player.
+
+==================================================
+2. INVESTIGATE THE FAKE/EMPTY PLAYER BLOCK
+==================================================
+
+There is currently a huge block of invalid players in Rankings.
+
+The browser shows approximately ranks 197–236 containing records such as:
+
+"Second Player"
+"Dual Eligible ..."
+"Second Player"
+"Dual Eligible ..."
+
+with team:
+
+TST
+
+and generated positions such as:
+
+RB69
+RB70
+...
+RB108
+
+These are clearly not legitimate NFL players and should NOT be present in the canonical Rankings player pool.
+
+IMPORTANT:
+Do NOT simply filter names containing "Second Player" or "Dual Eligible".
+
+Find the actual source of these records.
+
+Trace the complete data path:
+
+Stats Guy snapshot
+→ canonical player identity
+→ provider mapping
+→ eligibility projection
+→ Ranking Set creation
+→ Rankings API
+→ frontend
+
+Determine exactly where these test/synthetic players entered the system.
+
+Look specifically for:
+- test fixtures accidentally persisted
+- development seed data
+- synthetic canonical players
+- duplicate identity records
+- malformed Stats Guy snapshot rows
+- provider import contamination
+- test-team "TST"
+- "Second Player"
+- "Dual Eligible"
+- any IDs associated with these records
+
+Search the database and codebase for these exact strings.
+
+==================================================
+3. DO NOT HIDE THE PROBLEM
+==================================================
+
+Do not solve this by adding a frontend filter that hides:
+
+"Second Player"
+"Dual Eligible"
+"TST"
+
+The underlying canonical/eligibility data must be corrected.
+
+A frontend filter would leave the database and ranking API corrupted.
+
+==================================================
+4. DETERMINE WHETHER EXISTING RANKING SETS ARE CONTAMINATED
+==================================================
+
+Check whether these invalid players exist in:
+
+- canonical player tables
+- provider mappings
+- Stats Guy snapshots
+- Ranking Set entries
+- development seed/test data
+
+Determine whether they were present before the ESPN headshot work or introduced by the headshot work.
+
+Do not delete valid player data.
+
+Do not modify existing user ranking order unless the invalid synthetic players are confirmed to be invalid records.
+
+If existing Ranking Sets contain invalid synthetic entries, report exactly what would need to happen before modifying them.
+
+==================================================
+5. CLEANUP
+==================================================
+
+Once the source of the synthetic players is identified:
+
+- remove only confirmed invalid test/synthetic records
+- remove associated invalid provider mappings/snapshots if appropriate
+- preserve legitimate NFL players
+- preserve canonical identity relationships
+- preserve Stats Guy data for legitimate players
+
+If cleanup requires a database migration, make it additive/reviewable and development-only.
+
+Do not touch production.
+
+==================================================
+6. HEADSHOT VERIFICATION
+==================================================
+
+After fixing identity resolution, verify actual ESPN headshots for:
+
+Kenneth Walker III
+Travis Etienne Jr.
+Luther Burden III
+Jahmyr Gibbs
+
+Then test several additional players whose names contain:
+
+Jr.
+Sr.
+II
+III
+
+Verify that they resolve correctly.
+
+Use direct ESPN CDN URLs only after the ESPN athlete ID has been confidently resolved.
+
+==================================================
+7. RANKING INTEGRITY
+==================================================
+
+After cleanup, verify:
+
+- legitimate eligible player count
+- no synthetic TST players
+- no "Second Player"
+- no "Dual Eligible"
+- no duplicate canonical players
+- no duplicate provider IDs
+- QB/RB/WR/TE eligibility remains correct
+- positional ranks are contiguous among legitimate players
+- ranking order is unchanged for legitimate players
+
+Do NOT alter Stats Guy methodology.
+
+Do NOT alter the user's ranking order.
+
+Do NOT alter tiers.
+
+Do NOT alter Compare to Market.
+
+==================================================
+8. TESTING
+==================================================
+
+Add regression tests proving:
+
+1. Kenneth Walker III resolves to ESPN ID 4567048.
+2. Travis Etienne Jr. resolves to ESPN ID 4239996.
+3. Suffix normalization works.
+4. Ambiguous normalized-name matches are rejected.
+5. Synthetic "Second Player" records cannot enter the eligible Rankings pool.
+6. "Dual Eligible" test records cannot enter the eligible Rankings pool.
+7. TST test-team records cannot enter the eligible Rankings pool.
+8. Legitimate players remain eligible.
+9. Headshot failures still fall back to initials.
+10. Ranking count contains only legitimate eligible players.
+
+Run authenticated browser verification after the fix.
+
+Do NOT publish or deploy.
+
+At the end report:
+
+- root cause of the synthetic-player contamination
+- where the bad records originated
+- how many invalid records were found
+- how many legitimate players remain
+- exact cleanup performed
+- ESPN IDs resolved
+- exact files/database migrations changed
+- automated test results
+- browser verification results
+- whether any existing Ranking Sets required cleanup

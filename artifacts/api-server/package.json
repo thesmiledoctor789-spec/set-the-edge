@@ -19,6 +19,7 @@
     "test:retired-product": "node --import tsx --test tests/retired-product-visibility.test.ts",
     "test:market-values": "node --import tsx --test tests/stats-guy-client.test.ts tests/market-value-context.test.ts tests/stats-guy-integration.test.ts",
     "test:ranking-sets": "node --import tsx --test tests/ranking-sets*.test.ts tests/rankings-*.test.ts",
+    "rankings:cleanup-synthetic": "node --import tsx scripts/cleanup-rankings-synthetic-players.ts",
     "identity:populate": "node --import tsx scripts/populate-sleeper-identities.ts",
     "update-adp": "node ./scripts/update-adp.mjs"
   },

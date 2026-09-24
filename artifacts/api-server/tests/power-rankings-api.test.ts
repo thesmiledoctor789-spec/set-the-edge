@@ -458,6 +458,15 @@ test("power rankings is an authorized persisted read with no provider dependency
     globalThis.fetch = originalFetch;
     if (serverStarted) await closeServer(server);
     await pool.query("DELETE FROM leagues WHERE id = $1", [leagueId]);
+    await pool.query("DELETE FROM canonical_players WHERE id IN ($1, $2)", [
+      canonicalA,
+      canonicalB,
+    ]);
+    const leakedCanonicals = await pool.query<{ count: number }>(
+      "SELECT count(*)::int AS count FROM canonical_players WHERE id IN ($1, $2)",
+      [canonicalA, canonicalB],
+    );
+    assert.equal(leakedCanonicals.rows[0]?.count, 0, "test-owned canonical fixtures must not leak");
     await pool.query("DELETE FROM users WHERE clerk_user_id IN ($1, $2)", [
       ownerId,
       nonmemberId,
