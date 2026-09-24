@@ -1,0 +1,162 @@
+Implement **Phase 11: Publish Changes UI** for the Player Rankings system.
+
+The backend publication system is already implemented and tested. This task is to build the user-facing UI around it.
+
+### Goal
+
+Separate the user's continuously autosaved **working rankings** from their intentionally published rankings.
+
+Autosave should continue working exactly as it does now.
+
+A user should explicitly click **Publish Changes** when they want their current rankings to become the official published snapshot used for Ranking History.
+
+### Rankings page
+
+Add a clearly visible **Publish Changes** control near the Ranking Set title / publication status.
+
+The UI should communicate three states:
+
+1. **Published / No Changes**
+
+   * Current working rankings match the latest published snapshot.
+   * Button should be disabled or visually indicate there is nothing to publish.
+
+2. **Unpublished Changes**
+
+   * The user has made changes since the last publication.
+   * Show a clear indicator such as:
+
+     * `Unsaved to History`
+     * `X changes since publish`
+   * `Publish Changes` should be active.
+
+3. **Never Published**
+
+   * No historical snapshot exists yet.
+   * Clearly indicate that publishing will create the first snapshot.
+
+Do not confuse this with autosave. Changes are still persisted automatically; they simply have not been **published to history**.
+
+### Publish interaction
+
+Clicking **Publish Changes** should:
+
+1. Ensure the latest autosaved ranking revision has completed.
+2. Call the existing publication endpoint.
+3. Use the existing revision protection / `expectedRevision` behavior.
+4. Show a concise loading state while publishing.
+5. On success:
+
+   * Update publication status immediately.
+   * Remove the unpublished-change indicator.
+   * Preserve the user's current rankings, filters, search, view, tier state, and scroll position.
+6. If the server reports `unchanged`, treat it as a successful no-op.
+7. If the publication fails:
+
+   * Keep the user's current rankings untouched.
+   * Keep the unpublished-change indicator.
+   * Show a retryable error.
+   * Do not reload the page or reset UI state.
+
+### Publication status
+
+Use the existing:
+
+`GET /api/rankings/sets/:id/publication-status`
+
+Do not create a second publication-status system.
+
+The UI should be derived from the server's persisted revision/publication state rather than trying to infer publication status entirely from frontend state.
+
+### Confirmation behavior
+
+Do **not** add an annoying confirmation modal for every normal publication.
+
+Instead, use a lightweight confirmation only if necessary to prevent an accidental click, such as a compact confirmation/popover:
+
+> Publish your current rankings?
+>
+> This will create today's Ranking History snapshot.
+
+Allow the user to cancel.
+
+If the existing UX supports a direct publish action cleanly, a confirmation step is optional.
+
+### Same-day behavior
+
+Respect the existing backend behavior:
+
+* First publication of the day creates today's snapshot.
+* Publishing changed rankings again on the same day replaces today's snapshot.
+* Publishing identical content again returns `unchanged`.
+* Previous days remain immutable.
+
+The UI should communicate that publishing again later the same day updates today's snapshot rather than creating another historical entry.
+
+### Ranking History integration
+
+Do not add a standalone Ranking History page.
+
+Ranking History remains inside **Player Details** only.
+
+After publishing, opening a player's Ranking History should reflect the newly published snapshot.
+
+Do not create history entries from autosave.
+
+### UI placement
+
+Keep the existing DraftIQu visual language.
+
+The control should feel like a natural part of the Ranking Set header rather than a separate workflow.
+
+Example layout:
+
+`2026 Draft Rankings     Full PPR     [Published Sep 24] [Publish Changes]`
+
+The exact styling is up to the existing component system.
+
+### Important safeguards
+
+Do not change:
+
+* ranking order logic
+* drag/drop behavior
+* tier behavior
+* positional ranks
+* market comparison
+* Stats Guy values
+* ESPN player data
+* headshots
+* Player Details
+* Game Logs
+* Career Logs
+* Ranking History backend
+* autosave behavior
+* ranking-set persistence
+
+The only purpose of this task is exposing the already-tested publication system through a polished UI.
+
+### Verification
+
+Add tests covering:
+
+* Initial never-published state
+* Published/no-change state
+* Unpublished changes state
+* Publish success
+* Same-day replacement
+* `unchanged` response
+* Publication failure
+* Retry after failure
+* Autosave occurring before publish
+* Revision conflict / stale revision
+* UI state remaining intact after publication
+* Publication status after page reload
+* Player Ranking History reflecting a newly published snapshot
+* No history creation from ordinary autosave
+
+Run frontend/backend typechecks and production builds.
+
+Perform authenticated browser verification on desktop and 390px mobile.
+
+Do not publish or deploy this implementation.

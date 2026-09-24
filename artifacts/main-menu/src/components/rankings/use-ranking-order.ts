@@ -157,6 +157,8 @@ export function useRankingOrder(setId: string, data: RankingSetResponse | undefi
     error: universeConflict.current
       ? "The players in this ranking changed elsewhere. Your complete local order has been retained. Reload saved order to use the current player list; reloading discards your local changes."
       : draft?.error,
+    /** Live, read-only check for async callers holding an older render's order object. */
+    isCleanAndIdle: () => !current.current?.dirty && !current.current?.pending && !universeConflict.current,
     move, reload, retry: () => { if (current.current?.dirty && !current.current.pending && !universeConflict.current) void save(current.current); },
   };
 }

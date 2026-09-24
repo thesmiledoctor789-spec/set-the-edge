@@ -1,4 +1,5 @@
 import { useState, useMemo, useRef, useEffect } from "react";
+import { createPortal } from "react-dom";
 import { Link } from "wouter";
 import { useGetRankingSet, getGetRankingSetQueryKey } from "@workspace/api-client-react";
 import { AlertCircle, Search, LayoutList, Layers, Clock, Info } from "lucide-react";
@@ -19,11 +20,13 @@ import { computePositionalRanks, sortEntries } from "./ranking-presentation";
 interface RankingsBoardProps {
   setId: string;
   onStatus?: (status: OrderStatus) => void;
+  /** Header slot owned by RankingsWorkspace; publication renders there beside the title. */
+  publicationSlot?: HTMLElement | null;
 }
 
 type PositionFilter = "ALL" | "QB" | "RB" | "WR" | "TE";
 
-export function RankingsBoard({ setId, onStatus }: RankingsBoardProps) {
+export function RankingsBoard({ setId, onStatus, publicationSlot }: RankingsBoardProps) {
   const { data, isLoading, error, refetch } = useGetRankingSet(setId, {
     query: {
       enabled: !!setId,
@@ -160,6 +163,22 @@ export function RankingsBoard({ setId, onStatus }: RankingsBoardProps) {
   const sourceAsOfStr = set.sourceAsOf ? new Date(set.sourceAsOf).toLocaleDateString() : "Unknown";
   const isStale = set.sourceAsOf && (new Date().getTime() - new Date(set.sourceAsOf).getTime() > 48 * 60 * 60 * 1000);
 
+  const publication = (
+    <RankingPublication
+      setId={setId}
+      orderDirty={order.dirty}
+      orderPending={order.pending}
+      orderConflict={order.conflict}
+      expectedRevision={data.set.revision}
+      onStaleRevision={() => {
+        // Only a clean, idle order may adopt the latest persisted revision.
+        // Read live draft state: this runs after an async publish, and edits made
+        // while it was in flight may not be reflected in this render's order.dirty.
+        if (order.isCleanAndIdle()) void order.reload();
+      }}
+    />
+  );
+
   return (
     <div className="flex flex-col space-y-6">
       <div className="flex flex-col gap-4">
@@ -234,13 +253,7 @@ export function RankingsBoard({ setId, onStatus }: RankingsBoardProps) {
         </div>
       </div>
 
-      <RankingPublication
-        setId={setId}
-        orderDirty={order.dirty}
-        orderPending={order.pending}
-        orderConflict={order.conflict}
-        expectedRevision={data?.set.revision ?? 1}
-      />
+      {publicationSlot ? createPortal(publication, publicationSlot) : publication}
 
       <div className="space-y-2 text-sm">
         <p role="status" aria-live="polite">

@@ -310,3 +310,24 @@ describe("rankings autosave UI", () => {
     expect(rows()).toEqual(["a", "b", "d", "c"]);
   });
 });
+
+describe("publish stale-revision recovery boundary", () => {
+  it("a stale render's order object reports live dirty/pending state so edits during publish are never reloaded away", async () => {
+    client = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } });
+    let resolveSave: (value: unknown) => void = () => {};
+    api.save.mockImplementation(() => new Promise(resolve => { resolveSave = resolve; }));
+    const data = response(["a", "b"], 1, "one");
+    const { result } = renderHook(() => useRankingOrder("one", data as any, vi.fn(), vi.fn()), {
+      wrapper: ({ children }) => <QueryClientProvider client={client}>{children}</QueryClientProvider>,
+    });
+    const capturedAtPublishClick = result.current;
+    expect(capturedAtPublishClick.isCleanAndIdle()).toBe(true);
+    act(() => result.current.move(["a", "b"], "a", 1));
+    // The old object's render-time flags are stale, but the live check is not.
+    expect(capturedAtPublishClick.dirty).toBe(false);
+    expect(capturedAtPublishClick.isCleanAndIdle()).toBe(false);
+    await act(async () => resolveSave(response(["b", "a"], 2, "one")));
+    expect(capturedAtPublishClick.isCleanAndIdle()).toBe(true);
+  });
+});
+

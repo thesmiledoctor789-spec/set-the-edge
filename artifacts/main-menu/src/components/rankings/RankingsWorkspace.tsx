@@ -19,6 +19,7 @@ export function RankingsWorkspace() {
   const [isCreateOpen, setIsCreateOpen] = useState(false);
   const status = useRef<OrderStatus>({ dirty: false, pending: false });
   const [boardGeneration, setBoardGeneration] = useState(0);
+  const [publicationSlot, setPublicationSlot] = useState<HTMLDivElement | null>(null);
   const canLeave = () => !(status.current.dirty || status.current.pending) ||
     window.confirm("Leave this ranking? Local unsaved changes will be discarded. A save already in progress may still finish.");
   const openCreate = () => {
@@ -85,8 +86,10 @@ export function RankingsWorkspace() {
             </p>
           </div>
         )}
+        <div className="flex w-full flex-col items-stretch gap-3 sm:w-auto sm:items-end">
+        {activeSetId && <div ref={setPublicationSlot} className="w-full sm:w-auto" />}
         {sets.length > 0 && !error && (
-          <div className="flex w-full items-center gap-2 sm:w-auto">
+          <div className="flex w-full items-center gap-2 sm:w-auto sm:justify-end">
             <RankingSetSelector
               sets={sets}
               activeSetId={activeSetId}
@@ -101,6 +104,7 @@ export function RankingsWorkspace() {
             </Button>
           </div>
         )}
+        </div>
       </header>
 
       {error && !activeSetId ? (
@@ -154,7 +158,7 @@ export function RankingsWorkspace() {
             </Alert>
           )}
           <PlayerHeadshotsQueryProvider>
-            <RankingsBoard setId={activeSetId} key={`${activeSetId}:${boardGeneration}`} onStatus={value => { status.current = value; }} />
+            <RankingsBoard setId={activeSetId} key={`${activeSetId}:${boardGeneration}`} onStatus={value => { status.current = value; }} publicationSlot={publicationSlot} />
           </PlayerHeadshotsQueryProvider>
         </div>
       ) : null}

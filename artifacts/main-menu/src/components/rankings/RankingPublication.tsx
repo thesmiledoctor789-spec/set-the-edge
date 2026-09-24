@@ -5,10 +5,10 @@ import {
   useGetRankingPublicationStatus,
   usePublishRankingSet,
   type RankingSetPublication,
+  type RankingSetPublicationStatus,
 } from "@workspace/api-client-react";
 import { useQueryClient } from "@tanstack/react-query";
-import { AlertCircle, CheckCircle2, UploadCloud, Clock } from "lucide-react";
-import { Alert, AlertTitle, AlertDescription } from "@/components/ui/alert";
+import { AlertCircle, CheckCircle2, UploadCloud, CircleDot, History, RotateCw, X } from "lucide-react";
 
 interface RankingPublicationProps {
   setId: string;
@@ -16,12 +16,39 @@ interface RankingPublicationProps {
   orderPending: boolean;
   orderConflict: boolean;
   expectedRevision: number;
+  /** Called after a 409/412 so the order owner can load the latest persisted revision. */
+  onStaleRevision?: () => void;
 }
 
-export function RankingPublication({ setId, orderDirty, orderPending, orderConflict, expectedRevision }: RankingPublicationProps) {
+type Tone = "ok" | "pending" | "new" | "muted" | "error";
+
+const toneClasses: Record<Tone, string> = {
+  ok: "border-emerald-500/30 bg-emerald-500/10 text-emerald-300",
+  pending: "border-amber-400/40 bg-amber-400/10 text-amber-300",
+  new: "border-primary/40 bg-primary/10 text-primary",
+  muted: "border-border/60 bg-muted/40 text-muted-foreground",
+  error: "border-destructive/40 bg-destructive/10 text-destructive",
+};
+
+function formatDay(value: string | null | undefined) {
+  if (!value) return null;
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return null;
+  return date.toLocaleDateString(undefined, { month: "short", day: "numeric", timeZone: "UTC" });
+}
+
+function formatTime(value: string | null | undefined) {
+  if (!value) return null;
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return null;
+  return date.toLocaleString(undefined, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
+}
+
+export function RankingPublication({ setId, orderDirty, orderPending, orderConflict, expectedRevision, onStaleRevision }: RankingPublicationProps) {
   const queryClient = useQueryClient();
   const publishMutation = usePublishRankingSet();
   const [confirmation, setConfirmation] = useState<RankingSetPublication["status"] | null>(null);
+  const [confirming, setConfirming] = useState(false);
 
   const {
     data: statusResponse,
@@ -34,9 +61,11 @@ export function RankingPublication({ setId, orderDirty, orderPending, orderConfl
       enabled: !!setId,
       queryKey: getGetRankingPublicationStatusQueryKey(setId),
       staleTime: 1000 * 60 * 5,
-    }
+    },
   });
   const refetchRef = useRef(refetch);
+  const onStaleRef = useRef(onStaleRevision);
+  onStaleRef.current = onStaleRevision;
   refetchRef.current = refetch;
 
   // Publication days are UTC. Keep one focus listener and one timer which is
@@ -48,11 +77,7 @@ export function RankingPublication({ setId, orderDirty, orderPending, orderConfl
     let midnightTimer: ReturnType<typeof setTimeout>;
     const scheduleMidnightRefetch = () => {
       const now = new Date();
-      const nextMidnight = Date.UTC(
-        now.getUTCFullYear(),
-        now.getUTCMonth(),
-        now.getUTCDate() + 1,
-      );
+      const nextMidnight = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() + 1);
       midnightTimer = setTimeout(() => {
         void refetchRef.current();
         scheduleMidnightRefetch();
@@ -74,6 +99,7 @@ export function RankingPublication({ setId, orderDirty, orderPending, orderConfl
     const previous = previousPersistedState.current;
     previousPersistedState.current = { setId, expectedRevision };
     if (previous.setId === setId && previous.expectedRevision !== expectedRevision) {
+      setConfirmation(null);
       void refetchRef.current();
     }
   }, [setId, expectedRevision]);
@@ -82,6 +108,7 @@ export function RankingPublication({ setId, orderDirty, orderPending, orderConfl
   const canPublish = statusResponse?.canPublish;
   const publishedAt = statusResponse?.publishedAt;
   const statusMatchesPersistedRevision = statusResponse?.currentRevision === expectedRevision;
+  const autosaveBusy = orderDirty || orderPending;
 
   const isPublishDisabled =
     orderDirty ||
@@ -91,115 +118,192 @@ export function RankingPublication({ setId, orderDirty, orderPending, orderConfl
     !statusMatchesPersistedRevision ||
     publishMutation.isPending;
 
-  const handlePublish = async () => {
-    if (isPublishDisabled) return;
+  // A pending confirm must not survive into a state where publishing is blocked.
+  useEffect(() => {
+    if (isPublishDisabled) setConfirming(false);
+  }, [isPublishDisabled]);
 
+  const publish = async () => {
+    if (isPublishDisabled) return;
+    setConfirming(false);
     setConfirmation(null);
     try {
-      const result = await publishMutation.mutateAsync({
-        id: setId,
-        data: { expectedRevision },
-      });
+      const result = await publishMutation.mutateAsync({ id: setId, data: { expectedRevision } });
       setConfirmation(result.status);
-      await refetchRef.current();
+
+      // Patch the persisted status immediately, then confirm with the server.
+      queryClient.setQueryData<RankingSetPublicationStatus>(
+        getGetRankingPublicationStatusQueryKey(setId),
+        old => old ? {
+          ...old,
+          status: "PUBLISHED_TODAY",
+          canPublish: false,
+          publishedAt: result.publishedAt,
+          publicationDate: result.publicationDate,
+          sourceRevision: result.sourceRevision,
+        } : old,
+      );
+      void refetchRef.current();
 
       const historyPrefix = `/api/rankings/sets/${setId}/players/`;
       queryClient.invalidateQueries({
-        predicate: (query) => {
+        predicate: query => {
           const path = query.queryKey[0];
-          return typeof path === "string" &&
-            path.startsWith(historyPrefix) &&
-            path.endsWith("/history");
+          return typeof path === "string" && path.startsWith(historyPrefix) && path.endsWith("/history");
         },
       });
-    } catch {
-      // Refreshing exposes a revision race and disables publishing until the
-      // parent receives the newly persisted revision. Existing status remains
-      // visible while the actionable mutation error is shown below.
+    } catch (error) {
+      // Refresh status and ask the order owner to pull the latest persisted
+      // revision (it declines when a local draft is dirty or saving).
       void refetchRef.current();
+      const code = error && typeof error === "object" && "status" in error ? (error as { status?: number }).status : undefined;
+      if (code === 409 || code === 412) onStaleRef.current?.();
     }
   };
 
-  const statusDescription = isStatusLoading
-    ? "Loading private history status…"
-    : isStatusError
-      ? "Private history status could not be loaded."
-      : status === "PUBLISHED_TODAY"
-        ? "Today's private history snapshot matches your saved rankings."
-        : status === "UNPUBLISHED_CHANGES"
-          ? "You have saved changes that aren't in your private history yet."
-          : status === "PUBLISHED_OTHER_DAY"
-            ? "Your private history has an earlier snapshot, but none for today."
-            : status === "NO_PUBLICATION"
-              ? "No private history snapshot has been created yet."
-              : "Private history status is unavailable.";
+  const lastDay = formatDay(statusResponse?.publicationDate ?? publishedAt);
+  const lastTime = formatTime(publishedAt);
 
-  const confirmationDescription = confirmation === "created"
-    ? "Today's private history snapshot was created."
-    : confirmation === "replaced"
-      ? "Today's private history snapshot was updated."
-      : confirmation === "unchanged"
-        ? "Today's private history snapshot already matches your saved rankings."
+  let tone: Tone = "muted";
+  let chip = "Checking history";
+  let detail = "Loading publication status.";
+  if (isStatusError && !statusResponse) {
+    tone = "error";
+    chip = "Status unavailable";
+    detail = "Publication status could not be loaded.";
+  } else if (status === "PUBLISHED_TODAY") {
+    tone = "ok";
+    chip = lastDay ? `Published ${lastDay}` : "Published today";
+    detail = "No changes since publish. Today's snapshot matches your saved rankings.";
+  } else if (status === "UNPUBLISHED_CHANGES") {
+    tone = "pending";
+    chip = "Unpublished to history";
+    detail = "Saved changes are not in Ranking History yet. Publishing again today updates today's snapshot.";
+  } else if (status === "PUBLISHED_OTHER_DAY") {
+    tone = "pending";
+    chip = lastDay ? `Last published ${lastDay}` : "Earlier snapshot";
+    detail = "No snapshot for today yet. Publishing creates today's snapshot; earlier days stay unchanged.";
+  } else if (status === "NO_PUBLICATION") {
+    tone = "new";
+    chip = "Never published";
+    detail = "Publishing creates your first Ranking History snapshot.";
+  } else if (!isStatusLoading) {
+    detail = "Publication status is unavailable.";
+  }
+
+  const blockedReason = orderConflict
+    ? "Resolve the save conflict before publishing."
+    : autosaveBusy
+      ? "Waiting for autosave to finish before publishing."
+      : statusResponse && !statusMatchesPersistedRevision
+        ? "Syncing latest saved revision."
         : null;
 
-  const mutationErrorStatus = publishMutation.error &&
-    typeof publishMutation.error === "object" &&
-    "status" in publishMutation.error
-      ? (publishMutation.error as { status?: number }).status
-      : undefined;
+  const confirmCopy = status === "PUBLISHED_TODAY" || status === "UNPUBLISHED_CHANGES"
+    ? "This replaces today's Ranking History snapshot. It does not add a new entry."
+    : status === "NO_PUBLICATION"
+      ? "This creates your first Ranking History snapshot."
+      : "This creates today's Ranking History snapshot.";
+
+  const confirmationDescription = confirmation === "created"
+    ? "Today's snapshot was created."
+    : confirmation === "replaced"
+      ? "Today's snapshot was updated with your latest rankings."
+      : confirmation === "unchanged"
+        ? "No content changes. Today's snapshot already matches your saved rankings."
+        : null;
+
+  const mutationErrorStatus = publishMutation.error && typeof publishMutation.error === "object" && "status" in publishMutation.error
+    ? (publishMutation.error as { status?: number }).status
+    : undefined;
   const stalePublication = mutationErrorStatus === 409 || mutationErrorStatus === 412;
 
+  const buttonLabel = publishMutation.isPending
+    ? "Publishing…"
+    : status === "PUBLISHED_TODAY" && !canPublish
+      ? "Up to date"
+      : "Publish Changes";
+
   return (
-    <div className="flex flex-col gap-3 p-4 rounded-xl border border-border/50 bg-card/30">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div className="flex flex-col gap-1">
-          <h3 className="font-display font-bold text-lg flex items-center gap-2">
-            Publication Status
-            {status === "PUBLISHED_TODAY" && <CheckCircle2 className="h-4 w-4 text-emerald-500" />}
-            {status === "UNPUBLISHED_CHANGES" && <Clock className="h-4 w-4 text-warning" />}
-          </h3>
-          <p className="text-sm text-muted-foreground">
-            {statusDescription}
-            {publishedAt && ` Last saved to history: ${new Date(publishedAt).toLocaleString()}`}
-          </p>
-        </div>
-        <Button onClick={handlePublish} disabled={isPublishDisabled} className="whitespace-nowrap shrink-0">
-          <UploadCloud className="mr-2 h-4 w-4" />
-          {publishMutation.isPending ? "Publishing…" : "Publish Changes"}
+    <div className="relative flex w-full flex-col gap-2 sm:w-auto sm:items-end" data-testid="ranking-publication">
+      <div className="flex flex-wrap items-center gap-2 sm:justify-end">
+        <span
+          className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-semibold tracking-wide ${toneClasses[tone]}`}
+          data-tone={tone}
+          title={lastTime ? `Last published ${lastTime}` : undefined}
+        >
+          {tone === "ok" ? <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
+            : tone === "error" ? <AlertCircle className="h-3.5 w-3.5" aria-hidden="true" />
+            : tone === "new" ? <History className="h-3.5 w-3.5" aria-hidden="true" />
+            : <CircleDot className="h-3.5 w-3.5" aria-hidden="true" />}
+          {chip}
+        </span>
+        <Button
+          size="sm"
+          onClick={() => setConfirming(value => !value)}
+          disabled={isPublishDisabled}
+          aria-expanded={confirming}
+          aria-haspopup="dialog"
+          className="h-8 whitespace-nowrap"
+          variant={status === "PUBLISHED_TODAY" ? "outline" : "default"}
+        >
+          <UploadCloud className="mr-1.5 h-4 w-4" aria-hidden="true" />
+          {buttonLabel}
         </Button>
       </div>
 
+      <p className="max-w-sm text-xs text-muted-foreground sm:text-right" aria-live="polite">
+        {publishMutation.isError ? null : confirmationDescription ?? detail}
+        {!confirmationDescription && blockedReason && !publishMutation.isError && <span className="block text-amber-300/90">{blockedReason}</span>}
+      </p>
+
+      {confirming && (
+        <div
+          role="dialog"
+          aria-label="Confirm publish"
+          className="z-20 w-full rounded-lg border border-border/70 bg-popover p-3 text-left shadow-lg shadow-black/40 sm:absolute sm:right-0 sm:top-11 sm:w-80"
+        >
+          <p className="text-sm font-semibold">Publish your current rankings?</p>
+          <p className="mt-1 text-xs text-muted-foreground">{confirmCopy}</p>
+          <div className="mt-3 flex justify-end gap-2">
+            <Button size="sm" variant="ghost" className="h-7" onClick={() => setConfirming(false)}>
+              <X className="mr-1 h-3.5 w-3.5" aria-hidden="true" />Cancel
+            </Button>
+            <Button size="sm" className="h-7" onClick={() => void publish()}>Publish</Button>
+          </div>
+        </div>
+      )}
+
       {isStatusError && (
-        <Alert variant="destructive" className="py-2">
-          <AlertCircle className="h-4 w-4" />
-          <AlertTitle className="text-sm">Status unavailable</AlertTitle>
-          <AlertDescription className="text-xs">
+        <div role="alert" className="flex max-w-sm items-start gap-2 rounded-md border border-destructive/40 bg-destructive/10 px-3 py-2 text-xs text-destructive">
+          <AlertCircle className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+          <span>
             {statusError instanceof Error ? statusError.message : "Check your connection and try again."}{" "}
-            <button className="underline font-medium" type="button" onClick={() => void refetchRef.current()}>
-              Retry
-            </button>
-          </AlertDescription>
-        </Alert>
+            <button className="font-semibold underline" type="button" onClick={() => void refetchRef.current()}>Retry</button>
+          </span>
+        </div>
       )}
 
       {publishMutation.isError && (
-        <Alert variant="destructive" className="py-2">
-          <AlertCircle className="h-4 w-4" />
-          <AlertTitle className="text-sm">Publication Failed</AlertTitle>
-          <AlertDescription className="text-xs">
-            {stalePublication
-              ? "Your saved rankings changed before publishing. Wait for the latest revision to load, then try again."
-              : "Your private history could not be updated. Your saved rankings are unchanged; try again."}
-          </AlertDescription>
-        </Alert>
-      )}
-
-      {confirmationDescription && !publishMutation.isError && (
-        <Alert className="py-2">
-          <CheckCircle2 className="h-4 w-4" />
-          <AlertTitle className="text-sm">Publication complete</AlertTitle>
-          <AlertDescription className="text-xs">{confirmationDescription}</AlertDescription>
-        </Alert>
+        <div role="alert" className="flex max-w-sm items-start gap-2 rounded-md border border-destructive/40 bg-destructive/10 px-3 py-2 text-xs text-destructive">
+          <AlertCircle className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+          <div className="flex-1">
+            <p className="font-semibold">Publication failed</p>
+            <p className="text-destructive/90">
+              {stalePublication
+                ? "Your saved rankings changed before publishing. Wait for the latest revision to load, then try again."
+                : "Ranking History could not be updated. Your saved rankings are unchanged."}
+            </p>
+            <button
+              type="button"
+              className="mt-1 inline-flex items-center gap-1 font-semibold underline disabled:opacity-50 disabled:no-underline"
+              disabled={isPublishDisabled}
+              onClick={() => void publish()}
+            >
+              <RotateCw className="h-3 w-3" aria-hidden="true" />Retry publish
+            </button>
+          </div>
+        </div>
       )}
     </div>
   );

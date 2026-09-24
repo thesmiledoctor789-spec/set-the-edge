@@ -22,3 +22,13 @@ snapshots and violate expectations about same-day replacement.
 
 **How to apply:** Require an explicit compatibility policy before adopting user
 timezones. Never quietly derive them from request headers or server-local time.
+
+Publication conflict recovery must check live autosave state, not state captured
+when the publish request began.
+
+**Why:** Users can edit while publication is in flight. A response-time recovery
+based on the original clean state can discard those newer edits.
+
+**How to apply:** Any automatic reload following a publication conflict must
+verify the order is still clean and idle at response time; otherwise leave the
+draft intact and let the existing save/conflict flow resolve it.
