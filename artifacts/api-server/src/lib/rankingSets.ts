@@ -94,6 +94,7 @@ interface Entry {
 }
 type RankingsBaseline = Awaited<ReturnType<typeof getRankingsBaseline>>;
 type ProjectedEntry = Entry & {
+  marketRank: number | null;
   marketValue: number | null;
   valueStatus: "PROVIDER_VALUE" | "MISSING_AS_ZERO" | "UNAVAILABLE";
 };
@@ -104,6 +105,7 @@ export function projectRankingSetEntries(entries: readonly Entry[], baseline: Ra
     const value = values.get(entry.canonicalPlayerId);
     return {
       ...entry,
+      marketRank: value?.rank ?? null,
       marketValue: value?.marketValue ?? null,
       valueStatus: value?.valueStatus ?? "UNAVAILABLE",
     };
@@ -189,9 +191,11 @@ export class RankingSetsService {
     return this.transaction(async client => {
       const baseline = await getRankingsBaseline(context, client);
       if (!baseline.baseline) throw new RankingSetError(409, "No compatible Stats Guy baseline is available.");
+      const tiers = ["S", "A", "B", "C", "D"].map(name => ({ id: randomUUID(), name }));
       return this.insert(client, owner, context, baseline.baseline.snapshotId,
         baseline.players.map(player => ({ canonicalPlayerId: player.canonicalPlayerId, rank: player.rank, tierId: null, note: null })),
-        baseline);
+        baseline,
+        tiers);
     }, true);
   }
   async copy(owner: string, id: string, input: unknown) {

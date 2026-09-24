@@ -932,7 +932,7 @@ components:
         updatedAt: { type: string, format: date-time }
     RankingSetEntry:
       type: object
-      description: Saved rank is independent from market evidence in the ranking set's original pinned Stats Guy baseline. UNAVAILABLE means the saved entry is no longer eligible/resolvable in that baseline projection.
+      description: Saved rank is independent from market evidence in the ranking set's original pinned Stats Guy baseline. marketRank is the exact rank of the attached baseline player when resolvable. UNAVAILABLE means the saved entry is no longer eligible/resolvable in that baseline projection.
       additionalProperties: false
       required: [canonicalPlayerId, rank, tierId, note, playerName, position, team, marketValue, valueStatus]
       properties:
@@ -943,6 +943,10 @@ components:
         playerName: { type: string }
         position: { type: [string, "null"] }
         team: { type: [string, "null"] }
+        marketRank:
+          type: [integer, "null"]
+          minimum: 1
+          description: Exact rank from the ranking set's pinned Stats Guy baseline, or null when that player is unavailable. Optional for backwards-compatible fixtures.
         marketValue: { type: [number, "null"] }
         valueStatus: { type: string, enum: [PROVIDER_VALUE, MISSING_AS_ZERO, UNAVAILABLE] }
     RankingSetListResponse:

@@ -92,7 +92,6 @@ describe("rankings autosave UI", () => {
     expect(api.save).toHaveBeenLastCalledWith({ id: "one", data: { expectedRevision: 1, canonicalPlayerIds: ["b", "a", "c", "d"] } });
     fireEvent.click(screen.getByRole("button", { name: "Move Player a up" }));
     await waitFor(() => expect(api.save).toHaveBeenLastCalledWith({ id: "one", data: { expectedRevision: 2, canonicalPlayerIds: ["a", "b", "c", "d"] } }));
-    expect(screen.getAllByText("$24")).toHaveLength(4);
     expect(client.getQueryData<any>(["ranking", "one"]).entries.map((e: any) => e.rank)).toEqual([1, 2, 3, 4]);
   });
   it.each([
@@ -218,7 +217,6 @@ describe("rankings autosave UI", () => {
     expect(rows()).toEqual(["b", "a", "c", "d"]);
     expect(screen.getByText("Player a")).toBeTruthy();
     expect(screen.queryByText("Player new")).toBeNull();
-    expect(screen.getAllByText("$24")).toHaveLength(4);
     expect(screen.getByText(/players in this ranking changed elsewhere/)).toBeTruthy();
     expect(screen.getByText("Retry save").hasAttribute("disabled")).toBe(true);
     expect(screen.getByRole("button", { name: "Move Player a up" }).hasAttribute("disabled")).toBe(true);

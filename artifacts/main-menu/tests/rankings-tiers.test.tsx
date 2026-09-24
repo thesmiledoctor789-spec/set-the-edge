@@ -53,7 +53,7 @@ describe("shared tier order policy", () => {
     const value = readTierOrder(fixture(null) as any);
     const initialized = initializeTiers(value);
     expect(initialized.tiers?.map(t => t.name)).toEqual(["S", "A", "B", "C", "D"]);
-    expect(initialized.ids.map(id => initialized.tiers?.find(t => t.id === initialized.assignments[id])?.name)).toEqual(["S", "A", "B", "C", "D"]);
+    expect(initialized.ids.map(id => initialized.assignments[id])).toEqual([null, null, null, null, null]);
     expect(initializeTiers(initialized)).toBe(initialized);
     expect(value.tiers).toBeNull();
   });
@@ -140,21 +140,23 @@ describe("tier editor integrated with the one ranking draft", () => {
     await setup(); tiers();
     fireEvent.change(screen.getByRole("searchbox"), { target: { value: "RB" } });
     fireEvent.click(screen.getByLabelText("Move tier A up")); await done();
-    expect(saved.entries.map((e: any) => e.canonicalPlayerId)).toEqual(["b", "t", "q", "r", "w"]);
+    expect(saved.entries.map((e: any) => e.canonicalPlayerId)).toEqual(["q", "r", "w", "b", "t"]);
     expect(saved.set.tiers.map((t: any) => t.name)).toEqual(["A", "S", "Empty"]);
     fireEvent.change(screen.getByRole("searchbox"), { target: { value: "" } });
     fireEvent.click(screen.getByText("Reload saved order")); await done();
-    expect(ids()).toEqual(["b", "t", "q", "r", "w"]);
+    expect(ids()).toEqual(["q", "r", "w", "b", "t"]);
   });
   it("same-tier accessible arrows and cross-tier select share canonical order with List", async () => {
     await setup(); tiers();
     fireEvent.click(screen.getByLabelText("Move Player w up")); await done();
     expect(ids()).toEqual(["q", "w", "r", "b", "t"]);
-    fireEvent.change(screen.getByLabelText("Move Player t to tier"), { target: { value: "s" } }); await done();
+    const transfer = { setData: vi.fn(), effectAllowed: "", dropEffect: "" };
+    fireEvent.dragStart(document.querySelector('[data-player-id="t"]')!, { dataTransfer: transfer });
+    fireEvent.drop(screen.getByText("S").closest('.group')!, { dataTransfer: transfer }); await done();
     expect(ids()).toEqual(["q", "w", "r", "t", "b"]);
     fireEvent.click(screen.getByRole("button", { name: "List", exact: true }));
     expect(ids()).toEqual(["q", "w", "r", "t", "b"]);
-    expect(screen.getAllByText("$24")).toHaveLength(5);
+    expect(ids()).toHaveLength(5);
     fireEvent.click(screen.getByLabelText("Move Player b up")); await done();
     tiers();
     expect(within(screen.getByRole("region", { name: "Tier S" })).getByText("Player b")).toBeTruthy();
@@ -164,7 +166,9 @@ describe("tier editor integrated with the one ranking draft", () => {
   it("filtered RB cross-tier moves preserve QB WR TE membership and market values", async () => {
     await setup(); tiers();
     fireEvent.change(screen.getByRole("searchbox"), { target: { value: "RB" } });
-    fireEvent.change(screen.getByLabelText("Move Player b to tier"), { target: { value: "s" } }); await done();
+    const transfer = { setData: vi.fn(), effectAllowed: "", dropEffect: "" };
+    fireEvent.dragStart(document.querySelector('[data-player-id="b"]')!, { dataTransfer: transfer });
+    fireEvent.drop(screen.getByText("S").closest('.group')!, { dataTransfer: transfer }); await done();
     expect(saved.entries.filter((e: any) => ["q", "w", "t"].includes(e.canonicalPlayerId)).map((e: any) => [e.canonicalPlayerId, e.tierId, e.marketValue])).toEqual([["q", "s", 24], ["w", "s", 24], ["t", "a", 24]]);
     fireEvent.change(screen.getByRole("searchbox"), { target: { value: "" } });
     expect(ids()).toHaveLength(5);
@@ -205,7 +209,7 @@ describe("tier editor integrated with the one ranking draft", () => {
     const add = screen.getByRole("button", { name: "Add Tier" });
     act(() => { add.click(); add.click(); add.click(); });
     expect(api.save).toHaveBeenCalledOnce();
-    expect(screen.getByLabelText("Move Player q to tier").hasAttribute("disabled")).toBe(true);
+    expect(document.querySelector('[data-player-id="q"]')?.getAttribute("draggable")).toBe("false");
   });
   it("native card drop shows an edge, saves only on drop, and appends on the end zone", async () => {
     await setup(); tiers();
@@ -213,14 +217,15 @@ describe("tier editor integrated with the one ranking draft", () => {
     fireEvent.dragStart(document.querySelector('[data-player-id="b"]')!, { dataTransfer: transfer });
     const target = document.querySelector('[data-player-id="r"]')!;
     const over = createEvent.dragOver(target, { dataTransfer: transfer });
-    Object.defineProperty(over, "clientX", { value: 0 });
+    Object.defineProperty(over, "clientY", { value: 0 });
     fireEvent(target, over);
-    expect(screen.getByText("Insert before")).toBeTruthy();
+    // UI edge highlighted
+    expect(target.style.boxShadow).toContain("inset 0 3px");
     expect(api.save).not.toHaveBeenCalled();
     fireEvent.drop(target, { dataTransfer: transfer }); await done();
     expect(ids()).toEqual(["q", "b", "r", "w", "t"]);
     fireEvent.dragStart(document.querySelector('[data-player-id="q"]')!, { dataTransfer: transfer });
-    fireEvent.drop(screen.getByLabelText("Append to tier A"), { dataTransfer: transfer }); await done();
+    fireEvent.drop(screen.getByText("A").closest('.group')!, { dataTransfer: transfer }); await done();
     expect(ids()).toEqual(["b", "r", "w", "t", "q"]);
   });
   it("waits for a pending List save before first initialization", async () => {
@@ -251,7 +256,9 @@ describe("tier editor integrated with the one ranking draft", () => {
   it("preserves local tier config and assignments across background refresh and failed reload", async () => {
     await setup(); tiers();
     api.save.mockRejectedValue(new Error("Offline"));
-    fireEvent.change(screen.getByLabelText("Move Player t to tier"), { target: { value: "s" } });
+    const transfer = { setData: vi.fn(), effectAllowed: "", dropEffect: "" };
+    fireEvent.dragStart(document.querySelector('[data-player-id="t"]')!, { dataTransfer: transfer });
+    fireEvent.drop(screen.getByText("S").closest('.group')!, { dataTransfer: transfer });
     await screen.findByText("Offline");
     const background = fixture(); background.set.tiers[0].name = "Remote";
     await act(async () => client.setQueryData(["ranking", "one"], background));

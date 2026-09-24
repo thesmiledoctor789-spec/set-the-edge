@@ -224,21 +224,24 @@ describe("Rankings List View", () => {
     });
   });
 
-  it("9. Market value displays independently from ranking + 10. Null market values display safely", () => {
+  it("9. Market rank displays conditionally via Compare to Market + 10. Null market values display safely", () => {
     auth.userId = "user-a";
     mockListRankingSets.mockReturnValue({ data: { sets: [{ id: "set1" }] }, isLoading: false });
     mockGetRankingSet.mockReturnValue({
       data: {
         set: { id: "set1", mode: "DRAFT", scoringFormat: "PPR", season: 2026 },
         entries: [
-          { canonicalPlayerId: "p1", rank: 1, playerName: "Player A", marketValue: 45 },
-          { canonicalPlayerId: "p2", rank: 2, playerName: "Player B", marketValue: null }
+          { canonicalPlayerId: "p1", rank: 1, playerName: "Player A", marketValue: 45, marketRank: 3 },
+          { canonicalPlayerId: "p2", rank: 2, playerName: "Player B", marketValue: null, marketRank: null }
         ]
       }, isLoading: false
     });
 
     render(<Rankings />);
-    expect(screen.getByText("$45")).toBeTruthy();
+    expect(screen.queryByText("#3")).toBeNull(); // not visible by default
+
+    fireEvent.click(screen.getByRole("switch", { name: /Compare to Market/ }));
+    expect(screen.getAllByText("#3")).toBeTruthy(); // visible now (multiple because responsive layout creates copies)
     expect(screen.getAllByText("—").length).toBeGreaterThan(0);
   });
 
@@ -275,6 +278,69 @@ describe("Rankings List View", () => {
     expect(screen.getByText("UP")).toBeTruthy(); // Initials for Unknown player
   });
 
+  it("15. Market sorting preserves canonical ranking and disables drag", async () => {
+    auth.userId = "user-a";
+    mockListRankingSets.mockReturnValue({ data: { sets: [{ id: "set1" }] }, isLoading: false });
+    mockGetRankingSet.mockReturnValue({
+      data: {
+        set: { id: "set1", mode: "DRAFT", scoringFormat: "PPR", season: 2026 },
+        entries: [
+          { canonicalPlayerId: "p1", rank: 1, playerName: "Player A", marketValue: 45, marketRank: 5 },
+          { canonicalPlayerId: "p2", rank: 2, playerName: "Player B", marketValue: 40, marketRank: 1 },
+          { canonicalPlayerId: "p3", rank: 3, playerName: "Player C", marketValue: 30, marketRank: 3 }
+        ]
+      }, isLoading: false
+    });
+
+    render(<Rankings />);
+    const ids = () => [...document.querySelectorAll("[data-player-id]")].map(row => row.getAttribute("data-player-id"));
+    expect(ids()).toEqual(["p1", "p2", "p3"]);
+
+    fireEvent.click(screen.getByRole("switch", { name: /Compare to Market/ }));
+    const select = screen.getByLabelText("Sort rankings");
+    fireEvent.change(select, { target: { value: "market" } });
+
+    // Ordered by marketRank: 1, 3, 5 -> p2, p3, p1
+    await waitFor(() => expect(ids()).toEqual(["p2", "p3", "p1"]));
+
+    // Drag should be disabled
+    expect(document.querySelector('[data-player-id="p1"]')?.getAttribute("draggable")).toBe("false");
+
+    // Sort by difference
+    // p1: 5 - 1 = +4
+    // p2: 1 - 2 = -1
+    // p3: 3 - 3 = 0
+    // Diff descending: p1 (+4), p3 (0), p2 (-1)
+    fireEvent.change(select, { target: { value: "difference" } });
+    await waitFor(() => expect(ids()).toEqual(["p1", "p3", "p2"]));
+
+    // Turn off resets to canonical
+    fireEvent.click(screen.getByRole("switch", { name: /Compare to Market/ }));
+    await waitFor(() => expect(ids()).toEqual(["p1", "p2", "p3"]));
+    expect(document.querySelector('[data-player-id="p1"]')?.getAttribute("draggable")).toBe("true");
+  });
+
+  it("16. Tier view disables market sorting", async () => {
+    auth.userId = "user-a";
+    mockListRankingSets.mockReturnValue({ data: { sets: [{ id: "set1" }] }, isLoading: false });
+    mockGetRankingSet.mockReturnValue({
+      data: {
+        set: { id: "set1", mode: "DRAFT", scoringFormat: "PPR", season: 2026, tiers: [] },
+        entries: [
+          { canonicalPlayerId: "p1", rank: 1, playerName: "Player A", tierId: null }
+        ]
+      }, isLoading: false
+    });
+
+    render(<Rankings />);
+    fireEvent.click(screen.getByRole("switch", { name: /Compare to Market/ }));
+    const select = screen.getByLabelText("Sort rankings");
+
+    fireEvent.click(screen.getByRole("button", { name: "Tiers" }));
+    await waitFor(() => {
+      expect((select as HTMLSelectElement).disabled).toBe(true);
+    });
+  });
   it("Weekly mode validation check", async () => {
     auth.userId = "user-a";
     mockListRankingSets.mockReturnValue({ data: { sets: [] }, isLoading: false });

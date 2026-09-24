@@ -217,7 +217,7 @@ export const RankingSetEntryValueStatus = {
 } as const;
 
 /**
- * Saved rank is independent from market evidence in the ranking set's original pinned Stats Guy baseline. UNAVAILABLE means the saved entry is no longer eligible/resolvable in that baseline projection.
+ * Saved rank is independent from market evidence in the ranking set's original pinned Stats Guy baseline. marketRank is the exact rank of the attached baseline player when resolvable. UNAVAILABLE means the saved entry is no longer eligible/resolvable in that baseline projection.
  */
 export interface RankingSetEntry {
   canonicalPlayerId: string;
@@ -232,6 +232,12 @@ export interface RankingSetEntry {
   position: string | null;
   /** @nullable */
   team: string | null;
+  /**
+   * Exact rank from the ranking set's pinned Stats Guy baseline, or null when that player is unavailable. Optional for backwards-compatible fixtures.
+   * @minimum 1
+   * @nullable
+   */
+  marketRank?: number | null;
   /** @nullable */
   marketValue: number | null;
   valueStatus: RankingSetEntryValueStatus;

@@ -71,6 +71,13 @@ function LeagueIQSection() {
       </div>
 
       <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3 max-w-5xl mx-auto">
+        <Link href="/rankings" className="rounded-2xl border border-border/50 bg-secondary/10 p-6 flex flex-col hover:border-primary/40 transition-colors">
+          <div className="h-10 w-10 rounded-lg bg-primary/15 flex items-center justify-center text-primary mb-4">
+            <ClipboardList className="h-5 w-5" />
+          </div>
+          <h3 className="font-display font-bold text-lg mb-2">My Rankings</h3>
+          <p className="text-sm text-muted-foreground leading-relaxed">Create and manage your own custom fantasy football draft rankings with intuitive tier boundaries and drag-and-drop ordering.</p>
+        </Link>
         {[
           { name: "Power Rankings", desc: "See where your roster stands with basic league rankings, available free.", icon: Trophy },
           { name: "Matchups", desc: "Weekly matchup breakdowns with predictive analytics.", icon: Target },

@@ -46,35 +46,50 @@ export function RankingsWorkspace() {
 
     setSelectedSetId(id);
     setIsCreateOpen(false);
-    
+
     // Explicitly refetch in the background, but the UI is unblocked
-    refetch(); 
+    refetch();
   };
 
   const sets = data?.sets || [];
-  
+
   // activeSetId prioritizes the selected ID. If none is explicitly selected, fall back to the first set.
   // We no longer require the selectedSetId to exist in `sets` before honoring it,
   // preventing the UI from dropping the active selection if the list refetch fails.
   const activeSetId = selectedSetId || (sets.length > 0 ? sets[0].id : null);
+  const activeSet = sets.find(s => s.id === activeSetId);
 
   const isAuthError = (error as any)?.status === 401 || (error as any)?.status === 403;
+
+  const modeLabel = activeSet?.mode === "DRAFT" ? "Draft" : activeSet?.mode === "REST_OF_SEASON" ? "Rest-of-Season" : "Weekly";
+  const scoringLabel = activeSet?.scoringFormat === "HALF_PPR" ? "Half PPR" : activeSet?.scoringFormat === "PPR" ? "Full PPR" : "Standard";
+  const activeTitle = activeSet ? `${activeSet.season} ${modeLabel} Rankings` : "Rankings";
 
   return (
     <section className="mx-auto w-full max-w-6xl px-4 py-10 sm:px-6 sm:py-14" aria-labelledby="rankings-title">
       <header className="mb-8 flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-end">
-        <div>
-          <p className="mb-2 text-xs font-semibold uppercase tracking-widest text-primary">Player Rankings</p>
-          <h1 id="rankings-title" className="font-display text-3xl font-bold sm:text-4xl">Rankings</h1>
-          <p className="mt-3 max-w-2xl text-muted-foreground">
-            Your dedicated player rankings workspace.
-          </p>
-        </div>
+        {activeSet ? (
+          <div>
+            <h1 id="rankings-title" className="font-display text-3xl font-bold sm:text-4xl">{activeTitle}</h1>
+            <div className="mt-2 flex flex-wrap items-center gap-2">
+              <span className="text-sm font-medium text-muted-foreground bg-muted/50 px-2 py-0.5 rounded border border-border/50">{scoringLabel}</span>
+              {activeSet.week && <span className="text-sm font-medium text-muted-foreground bg-muted/50 px-2 py-0.5 rounded border border-border/50">Week {activeSet.week}</span>}
+            </div>
+          </div>
+        ) : (
+          <div>
+            <p className="mb-2 text-xs font-semibold uppercase tracking-widest text-primary">Player Rankings</p>
+            <h1 id="rankings-title" className="font-display text-3xl font-bold sm:text-4xl">Rankings</h1>
+            <p className="mt-3 max-w-2xl text-muted-foreground">
+              Your dedicated player rankings workspace.
+            </p>
+          </div>
+        )}
         {sets.length > 0 && !error && (
           <div className="flex w-full items-center gap-2 sm:w-auto">
-            <RankingSetSelector 
-              sets={sets} 
-              activeSetId={activeSetId} 
+            <RankingSetSelector
+              sets={sets}
+              activeSetId={activeSetId}
               onChange={id => {
                 if (id === activeSetId || !canLeave()) return;
                 status.current = { dirty: false, pending: false };
@@ -144,10 +159,10 @@ export function RankingsWorkspace() {
         </div>
       ) : null}
 
-      <CreateRankingDialog 
-        open={isCreateOpen} 
-        onOpenChange={setIsCreateOpen} 
-        onSuccess={handleCreateSuccess} 
+      <CreateRankingDialog
+        open={isCreateOpen}
+        onOpenChange={setIsCreateOpen}
+        onSuccess={handleCreateSuccess}
       />
     </section>
   );

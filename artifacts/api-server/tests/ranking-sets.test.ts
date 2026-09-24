@@ -69,8 +69,8 @@ test("strict bodies, revisions and exact permutations reject repair/insertion/de
 test("ranking-set market projection preserves raw null and is independent of saved rank/order", () => {
   const baseline = {
     players: [
-      { canonicalPlayerId: "valued", marketValue: 37, valueStatus: "PROVIDER_VALUE" },
-      { canonicalPlayerId: "raw-null", marketValue: null, valueStatus: "MISSING_AS_ZERO" },
+      { canonicalPlayerId: "valued", rank: 1, marketValue: 37, valueStatus: "PROVIDER_VALUE" },
+      { canonicalPlayerId: "raw-null", rank: 2, marketValue: null, valueStatus: "MISSING_AS_ZERO" },
     ],
   } as unknown as Parameters<typeof projectRankingSetEntries>[1];
   const entries = [
@@ -79,10 +79,10 @@ test("ranking-set market projection preserves raw null and is independent of sav
     { canonicalPlayerId: "valued", rank: 3, tierId: null, note: null, playerName: "Value", position: "WR", team: "BUF" },
   ];
   assert.deepEqual(projectRankingSetEntries(entries, baseline).map(entry => [
-    entry.canonicalPlayerId, entry.rank, entry.marketValue, entry.valueStatus,
+    entry.canonicalPlayerId, entry.rank, entry.marketRank, entry.marketValue, entry.valueStatus,
   ]), [
-    ["raw-null", 1, null, "MISSING_AS_ZERO"],
-    ["unavailable", 2, null, "UNAVAILABLE"],
-    ["valued", 3, 37, "PROVIDER_VALUE"],
+    ["raw-null", 1, 2, null, "MISSING_AS_ZERO"],
+    ["unavailable", 2, null, null, "UNAVAILABLE"],
+    ["valued", 3, 1, 37, "PROVIDER_VALUE"],
   ]);
 });

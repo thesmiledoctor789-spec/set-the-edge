@@ -8,9 +8,11 @@ import { Button } from "@/components/ui/button";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Skeleton } from "@/components/ui/skeleton";
+import { Switch } from "@/components/ui/switch";
 import { PlayerRow } from "./PlayerRow";
 import { TierBoard } from "./TierBoard";
 import { useRankingOrder, type OrderStatus } from "./use-ranking-order";
+import { computePositionalRanks, sortEntries } from "./ranking-presentation";
 
 interface RankingsBoardProps {
   setId: string;
@@ -30,17 +32,28 @@ export function RankingsBoard({ setId, onStatus }: RankingsBoardProps) {
   const [search, setSearch] = useState("");
   const [view, setView] = useState<"list" | "tiers">("list");
   const [positionFilter, setPositionFilter] = useState<PositionFilter>("ALL");
+  const [compareMode, setCompareMode] = useState(false);
+  const [sortMode, setSortMode] = useState<"my_rankings" | "market" | "difference">("my_rankings");
+
+  useEffect(() => {
+    if (!compareMode) {
+      setSortMode("my_rankings");
+    }
+  }, [compareMode]);
+
   const order = useRankingOrder(setId, data, refetch, onStatus);
   const initializedFor = useRef<string | null>(null);
   useEffect(() => {
-    // Wait for a pre-existing List save, and never regenerate after retry/reload.
     if (view === "tiers" && data && !order.pending && !order.conflict && order.tiers === null && initializedFor.current !== setId) {
       initializedFor.current = setId;
       order.initialize();
     }
   }, [view, data, order.pending, order.conflict, order.tiers, order.initialize, setId]);
+
   const [dragged, setDragged] = useState<string | null>(null);
   const [dropTarget, setDropTarget] = useState<{ id: string; after: boolean } | null>(null);
+
+  const posRanks = useMemo(() => computePositionalRanks(order.entries), [order.entries]);
 
   const filteredEntries = useMemo(() => {
     let result = order.entries;
@@ -55,7 +68,7 @@ export function RankingsBoard({ setId, onStatus }: RankingsBoardProps) {
         const safeName = (e.playerName || "").toLowerCase();
         const safeTeam = (e.team || "").toLowerCase();
         const safePos = (e.position || "").toLowerCase();
-        return safeName.includes(lowerSearch) || 
+        return safeName.includes(lowerSearch) ||
                safeTeam.includes(lowerSearch) ||
                safePos.includes(lowerSearch);
       });
@@ -63,7 +76,11 @@ export function RankingsBoard({ setId, onStatus }: RankingsBoardProps) {
 
     return result;
   }, [order.entries, search, positionFilter]);
-  const visibleIds = filteredEntries.map(entry => entry.canonicalPlayerId);
+
+  const activeSortMode = view === "tiers" ? "my_rankings" : sortMode;
+  const displayEntries = useMemo(() => sortEntries(filteredEntries, activeSortMode, compareMode), [filteredEntries, activeSortMode, compareMode]);
+  const visibleIds = displayEntries.map(entry => entry.canonicalPlayerId);
+  const isMarketSort = compareMode && activeSortMode !== "my_rankings";
 
   if (error && !data) {
     const status = (error as any)?.status;
@@ -102,82 +119,85 @@ export function RankingsBoard({ setId, onStatus }: RankingsBoardProps) {
   }
 
   const { set, entries } = data;
-  
+
   const modeLabel = set.mode === "DRAFT" ? "Draft" : set.mode === "REST_OF_SEASON" ? "Rest-of-Season" : "Weekly";
   const scoringLabel = set.scoringFormat === "HALF_PPR" ? "Half PPR" : set.scoringFormat === "PPR" ? "Full PPR" : "Standard";
-  
-  const title = `${set.season} ${modeLabel} Rankings`;
 
-  // Provenance metadata handling
+  const title = `${set.season} ${modeLabel} Rankings`;
   const sourceAsOfStr = set.sourceAsOf ? new Date(set.sourceAsOf).toLocaleDateString() : "Unknown";
   const isStale = set.sourceAsOf && (new Date().getTime() - new Date(set.sourceAsOf).getTime() > 48 * 60 * 60 * 1000);
 
   return (
-    <div className="mt-8 flex flex-col space-y-6">
+    <div className="flex flex-col space-y-6">
       <div className="flex flex-col gap-4">
-        <div className="flex flex-wrap items-center gap-2">
-          <Badge variant="secondary" className="bg-primary/10 text-primary hover:bg-primary/20">
-            {title}
-          </Badge>
-          <Badge variant="outline" className="border-border/50 text-muted-foreground">
-            {scoringLabel}
-          </Badge>
-          {set.week && (
-            <Badge variant="outline" className="border-border/50 text-muted-foreground">
-              Week {set.week}
-            </Badge>
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex flex-col gap-3 sm:flex-1 sm:flex-row sm:items-center">
+            <div className="relative w-full sm:max-w-xs">
+              <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
+              <Input
+                type="search"
+                placeholder="Search players..."
+                aria-label="Search players"
+                className="pl-9 bg-card/50 w-full"
+                value={search}
+                onChange={e => setSearch(e.target.value)}
+              />
+            </div>
+            <Tabs value={positionFilter} onValueChange={(v) => setPositionFilter(v as PositionFilter)} className="w-full sm:w-auto">
+              <TabsList className="bg-card/50 w-full justify-start overflow-x-auto sm:justify-center">
+                <TabsTrigger value="ALL">ALL</TabsTrigger>
+                <TabsTrigger value="QB">QB</TabsTrigger>
+                <TabsTrigger value="RB">RB</TabsTrigger>
+                <TabsTrigger value="WR">WR</TabsTrigger>
+                <TabsTrigger value="TE">TE</TabsTrigger>
+              </TabsList>
+            </Tabs>
+          </div>
+
+          <div className="flex flex-col sm:flex-row items-start sm:items-center gap-4">
+            <div className="flex items-center gap-2">
+              <Switch id="compare-market" checked={compareMode} onCheckedChange={setCompareMode} />
+              <label htmlFor="compare-market" className="text-sm font-medium leading-none cursor-pointer">
+                Compare to Market <span className="text-muted-foreground">{compareMode ? "ON" : "OFF"}</span>
+              </label>
+            </div>
+          </div>
+        </div>
+
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex items-center self-start sm:self-auto rounded-md border border-border/50 bg-card/50 p-1">
+            <Button variant={view === "list" ? "secondary" : "ghost"} aria-pressed={view === "list"} onClick={() => setView("list")} size="sm" className="h-7 px-3 shadow-none">
+              <LayoutList className="mr-2 h-4 w-4" />
+              List
+            </Button>
+            <Button variant={view === "tiers" ? "secondary" : "ghost"} aria-pressed={view === "tiers"} size="sm" className="h-7 px-3" onClick={() => setView("tiers")}>
+              <Layers className="mr-2 h-4 w-4" />
+              Tiers
+            </Button>
+          </div>
+
+          {compareMode && (
+            <div className="flex items-center gap-2 self-start sm:self-auto">
+              <label htmlFor="market-sort" className="text-xs font-medium text-muted-foreground">Sort:</label>
+              <select
+                id="market-sort"
+                aria-label="Sort rankings"
+                value={activeSortMode}
+                onChange={e => setSortMode(e.target.value as any)}
+                className="h-8 rounded-md border border-input bg-background px-2 py-1 text-sm transition-colors focus:outline-none focus:ring-1 focus:ring-primary"
+                disabled={view === "tiers"}
+              >
+                <option value="my_rankings">My Rankings</option>
+                <option value="market">Market</option>
+                <option value="difference">Difference</option>
+              </select>
+              {view === "tiers" && (
+                <span className="text-[10px] text-muted-foreground ml-1">
+                  (In List View)
+                </span>
+              )}
+            </div>
           )}
-        </div>
-        
-        {/* Provenance Strip */}
-        <div className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-md bg-muted/30 px-3 py-2 text-xs text-muted-foreground">
-          <div className="flex items-center gap-1.5">
-            <Info className="h-3.5 w-3.5" />
-            <span>Seed: <strong className="text-foreground">Stats Guy MV</strong> (all modes share identical methodology)</span>
-          </div>
-          <div className="flex items-center gap-1.5">
-            <Clock className={`h-3.5 w-3.5 ${isStale ? "text-warning" : ""}`} />
-            <span className={isStale ? "text-warning font-medium" : ""}>
-              Baseline As Of: {sourceAsOfStr} {isStale && "(Stale)"}
-            </span>
-          </div>
-        </div>
-      </div>
-
-      {/* Stack on mobile, row on SM+ */}
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-        <div className="flex flex-col gap-3 sm:flex-1 sm:flex-row sm:items-center">
-          <div className="relative w-full sm:max-w-xs">
-            <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
-            <Input 
-              type="search" 
-              placeholder="Search players..." 
-              aria-label="Search players"
-              className="pl-9 bg-card/50 w-full" 
-              value={search}
-              onChange={e => setSearch(e.target.value)}
-            />
-          </div>
-          <Tabs value={positionFilter} onValueChange={(v) => setPositionFilter(v as PositionFilter)} className="w-full sm:w-auto">
-            <TabsList className="bg-card/50 w-full justify-start overflow-x-auto sm:justify-center">
-              <TabsTrigger value="ALL">ALL</TabsTrigger>
-              <TabsTrigger value="QB">QB</TabsTrigger>
-              <TabsTrigger value="RB">RB</TabsTrigger>
-              <TabsTrigger value="WR">WR</TabsTrigger>
-              <TabsTrigger value="TE">TE</TabsTrigger>
-            </TabsList>
-          </Tabs>
-        </div>
-
-        <div className="flex items-center self-start sm:self-auto rounded-md border border-border/50 bg-card/50 p-1">
-          <Button variant={view === "list" ? "secondary" : "ghost"} aria-pressed={view === "list"} onClick={() => setView("list")} size="sm" className="h-7 px-3 shadow-none">
-            <LayoutList className="mr-2 h-4 w-4" />
-            List
-          </Button>
-          <Button variant={view === "tiers" ? "secondary" : "ghost"} aria-pressed={view === "tiers"} size="sm" className="h-7 px-3" onClick={() => setView("tiers")}>
-            <Layers className="mr-2 h-4 w-4" />
-            Tiers
-          </Button>
         </div>
       </div>
 
@@ -185,8 +205,7 @@ export function RankingsBoard({ setId, onStatus }: RankingsBoardProps) {
         <p role="status" aria-live="polite">
           {order.pending ? "Saving / loading order… Editing is temporarily disabled." : order.dirty ? "Unsaved changes" : "Saved order"}
         </p>
-        <p className="text-xs text-muted-foreground">Drag a row or card on desktop, or use Move up / Move down. On touch screens, scroll normally and use the arrow buttons or tier selector. Market values never change.</p>
-        <p className="text-xs text-muted-foreground">Default S–D groups divide the existing order into five contiguous groups, not a fantasy methodology. List moves adopt the destination slot's tier. Within a filtered tier, hidden slots stay fixed; cross-tier moves preserve hidden players' relative order and membership. Moving a tier moves its entire group, including hidden players.</p>
+        <p className="text-xs text-muted-foreground">Drag a row or card on desktop, or use Move up / Move down. On touch screens, scroll normally and use the arrow buttons.</p>
         {order.error && <div role="alert" className="text-destructive">{order.error}</div>}
         {error && data && <p role="alert">Could not refresh this ranking. Your displayed order has been retained.</p>}
         <div className="flex gap-2">
@@ -195,59 +214,108 @@ export function RankingsBoard({ setId, onStatus }: RankingsBoardProps) {
         </div>
       </div>
 
-      {view === "tiers" ? <TierBoard order={order} visible={filteredEntries} /> : <div className="rounded-xl border border-border/50 bg-card/30 overflow-hidden">
-        {filteredEntries.length === 0 ? (
-          <div className="flex flex-col items-center justify-center p-12 text-center text-muted-foreground">
-            {entries.length === 0 ? (
-              <p>This ranking set has no players yet.</p>
-            ) : (
-              <p>No players match your search and filter criteria.</p>
-            )}
-          </div>
-        ) : (
-          <div className="divide-y divide-border/50">
-            {filteredEntries.map((entry, index) => {
-              const id = entry.canonicalPlayerId;
-              return <PlayerRow key={id} entry={entry} tierName={order.tiers?.find(t => t.id === entry.tierId)?.name}
-                eagerHeadshot={index < 12}
-                disabled={order.pending || order.conflict} canMoveUp={index > 0} canMoveDown={index < visibleIds.length - 1}
-                onMoveUp={() => order.move(visibleIds, id, index - 1)}
-                onMoveDown={() => order.move(visibleIds, id, index + 1)}
-                dragging={dragged === id}
-                dropEdge={dropTarget?.id === id ? (dropTarget.after ? "bottom" : "top") : undefined}
-                onDragStart={event => {
-                  if (order.pending || order.conflict) { event.preventDefault(); return; }
-                  event.dataTransfer.effectAllowed = "move";
-                  event.dataTransfer.setData("text/plain", id);
-                  setDragged(id);
-                }}
-                onDragOver={event => {
-                  if (!dragged || order.pending || order.conflict) return;
-                  event.preventDefault();
-                  event.dataTransfer.dropEffect = "move";
-                  const bounds = event.currentTarget.getBoundingClientRect();
-                  const after = event.clientY > bounds.top + bounds.height / 2;
-                  // Native dragover fires repeatedly while the pointer stays in one
-                  // drop zone. Avoid rerendering every row unless that zone changes.
-                  if (dropTarget?.id !== id || dropTarget.after !== after) {
-                    setDropTarget({ id, after });
-                  }
-                }}
-                onDrop={event => {
-                  event.preventDefault();
-                  if (dragged && dropTarget?.id === id && !order.pending && !order.conflict) {
-                    const source = visibleIds.indexOf(dragged);
-                    const insertion = index + (dropTarget.after ? 1 : 0);
-                    order.move(visibleIds, dragged, Math.max(0, Math.min(visibleIds.length - 1, insertion - (source < insertion ? 1 : 0))));
-                  }
-                  setDragged(null); setDropTarget(null);
-                }}
-                onDragEnd={() => { setDragged(null); setDropTarget(null); }}
-              />;
-            })}
-          </div>
-        )}
-      </div>}
+      {isMarketSort && view === "list" && (
+        <Alert variant="default" className="bg-muted/50 text-muted-foreground border-border/50 py-2">
+          <Info className="h-4 w-4" />
+          <AlertDescription className="text-xs ml-1">
+            Player reordering is disabled while sorted by {activeSortMode === "market" ? "Market" : "Difference"}. Return to "My Rankings" to edit your order.
+          </AlertDescription>
+        </Alert>
+      )}
+
+      {view === "tiers" ? (
+        <TierBoard order={order} displayEntries={displayEntries} compareMode={compareMode} posRanks={posRanks} />
+      ) : (
+        <div className="rounded-xl border border-border/50 bg-card/30 overflow-hidden">
+          {displayEntries.length === 0 ? (
+            <div className="flex flex-col items-center justify-center p-12 text-center text-muted-foreground">
+              {entries.length === 0 ? (
+                <p>This ranking set has no players yet.</p>
+              ) : (
+                <p>No players match your search and filter criteria.</p>
+              )}
+            </div>
+          ) : (
+            <div className="flex flex-col">
+              <div className="flex items-center gap-1 p-2 sm:p-4 border-b border-border/50 bg-muted/20 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                <div className="w-4 shrink-0"></div>
+                <div className="w-7 sm:w-16 flex-shrink-0 text-center" title="Your Rank">
+                  <span className="sm:hidden">Rnk</span>
+                  <span className="hidden sm:inline">{compareMode ? "Your Rank" : "Rank"}</span>
+                </div>
+                <div className="w-7 sm:w-14 flex-shrink-0"></div>
+                <div className="ml-2 sm:ml-3 flex-1">Player</div>
+                <div className="ml-auto flex shrink-0 items-center gap-2 sm:gap-4">
+                  <div className="w-10 sm:w-12 text-right">Pos</div>
+                  {compareMode && (
+                     <div className="hidden sm:flex items-center gap-4">
+                       <div className="w-10 sm:w-16 text-right" title="Market Rank">Market</div>
+                       <div className="w-10 sm:w-16 text-right" title="Difference">Diff</div>
+                     </div>
+                  )}
+                  <div className="ml-1 w-9 sm:w-[72px]"></div>
+                </div>
+              </div>
+
+              <div className="divide-y divide-border/50">
+                {displayEntries.map((entry, index) => {
+                  const id = entry.canonicalPlayerId;
+                  return <PlayerRow key={id} entry={entry} tierName={order.tiers?.find(t => t.id === entry.tierId)?.name}
+                    posRank={posRanks[id] || "—"}
+                    compareMode={compareMode}
+                    isMarketSort={isMarketSort}
+                    eagerHeadshot={index < 12}
+                    disabled={order.pending || order.conflict || isMarketSort} canMoveUp={index > 0} canMoveDown={index < visibleIds.length - 1}
+                    onMoveUp={() => order.move(visibleIds, id, index - 1)}
+                    onMoveDown={() => order.move(visibleIds, id, index + 1)}
+                    dragging={dragged === id}
+                    dropEdge={dropTarget?.id === id ? (dropTarget.after ? "bottom" : "top") : undefined}
+                    onDragStart={event => {
+                      if (order.pending || order.conflict || isMarketSort) { event.preventDefault(); return; }
+                      event.dataTransfer.effectAllowed = "move";
+                      event.dataTransfer.setData("text/plain", id);
+                      setDragged(id);
+                    }}
+                    onDragOver={event => {
+                      if (!dragged || order.pending || order.conflict || isMarketSort) return;
+                      event.preventDefault();
+                      event.dataTransfer.dropEffect = "move";
+                      const bounds = event.currentTarget.getBoundingClientRect();
+                      const after = event.clientY > bounds.top + bounds.height / 2;
+                      if (dropTarget?.id !== id || dropTarget.after !== after) {
+                        setDropTarget({ id, after });
+                      }
+                    }}
+                    onDrop={event => {
+                      event.preventDefault();
+                      if (dragged && dropTarget?.id === id && !order.pending && !order.conflict && !isMarketSort) {
+                        const source = visibleIds.indexOf(dragged);
+                        const insertion = index + (dropTarget.after ? 1 : 0);
+                        order.move(visibleIds, dragged, Math.max(0, Math.min(visibleIds.length - 1, insertion - (source < insertion ? 1 : 0))));
+                      }
+                      setDragged(null); setDropTarget(null);
+                    }}
+                    onDragEnd={() => { setDragged(null); setDropTarget(null); }}
+                  />;
+                })}
+              </div>
+            </div>
+          )}
+        </div>
+      )}
+
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-2 px-3 py-2 text-xs text-muted-foreground bg-muted/20 rounded-md">
+        <div className="flex items-center gap-1.5">
+          <Info className="h-3.5 w-3.5" />
+          <span>Seed: <strong className="text-foreground">Stats Guy MV</strong> (all modes share identical methodology)</span>
+        </div>
+        <div className="flex items-center gap-1.5">
+          <Clock className={`h-3.5 w-3.5 ${isStale ? "text-warning" : ""}`} />
+          <span className={isStale ? "text-warning font-medium" : ""}>
+            Baseline As Of: {sourceAsOfStr} {isStale && "(Stale)"}
+          </span>
+        </div>
+      </div>
     </div>
   );
 }

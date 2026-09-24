@@ -67,14 +67,16 @@ test("isolated real PostgreSQL ranking persistence, constraints, authorization a
       assert.equal(original.set.sourceAsOf, "2026-09-01T12:00:00.000Z");
       assert.equal(original.set.revision, 1);
       assert.equal("ownerUserId" in original.set, false);
+      assert.deepEqual(original.set.tiers?.map(tier => tier.name), ["S", "A", "B", "C", "D"]);
+      assert.equal(new Set(original.set.tiers?.map(tier => tier.id)).size, 5);
       for (const e of original.entries) {
         assert.equal(e.tierId, null); assert.equal(e.note, null);
       }
-      assert.deepEqual(original.entries.map(e => [e.canonicalPlayerId, e.rank, e.marketValue, e.valueStatus]), [
-        ["b", 1, 50, "PROVIDER_VALUE"],
-        ["a", 2, 40, "PROVIDER_VALUE"],
-        ["c", 3, null, "MISSING_AS_ZERO"],
-        ["d", 4, null, "MISSING_AS_ZERO"],
+      assert.deepEqual(original.entries.map(e => [e.canonicalPlayerId, e.rank, e.marketRank, e.marketValue, e.valueStatus]), [
+        ["b", 1, 1, 50, "PROVIDER_VALUE"],
+        ["a", 2, 2, 40, "PROVIDER_VALUE"],
+        ["c", 3, 3, null, "MISSING_AS_ZERO"],
+        ["d", 4, 4, null, "MISSING_AS_ZERO"],
       ]);
       assert.deepEqual(await digest(), before);
     });
@@ -151,6 +153,9 @@ test("isolated real PostgreSQL ranking persistence, constraints, authorization a
       }
     });
     await t.test("copy/order preserve reserved tiers and private notes, independent metadata/context, revision races", async () => {
+      // Simulate a pre-tier-configuration set: existing null configuration and
+      // assignments must be copied and reordered without implicit migration.
+      await database.query("UPDATE ranking_sets SET tiers=NULL WHERE id=$1", [original.set.id]);
       await database.query("UPDATE ranking_set_entries SET tier_id='tier-1',note='private' WHERE ranking_set_id=$1 AND canonical_player_id='a'", [original.set.id]);
       const copy = await service.copy("owner-a", original.set.id, { expectedRevision: 1, name: "Weekly copy", mode: "WEEKLY", week: 3, scoringFormat: "HALF_PPR" });
       assert.notEqual(copy.set.id, original.set.id);
@@ -194,8 +199,8 @@ test("isolated real PostgreSQL ranking persistence, constraints, authorization a
         const stale = await service.get("owner-a", original.set.id);
         assert.equal(stale.entries.length, 4);
         assert.deepEqual(
-          [stale.entries.find(e => e.canonicalPlayerId === "a")?.marketValue, stale.entries.find(e => e.canonicalPlayerId === "a")?.valueStatus],
-          [null, "UNAVAILABLE"],
+          [stale.entries.find(e => e.canonicalPlayerId === "a")?.marketRank, stale.entries.find(e => e.canonicalPlayerId === "a")?.marketValue, stale.entries.find(e => e.canonicalPlayerId === "a")?.valueStatus],
+          [null, null, "UNAVAILABLE"],
         );
         if (change === "position=NULL") assert.equal(stale.entries.find(e => e.canonicalPlayerId === "a")?.position, null);
         await assert.rejects(service.copy("owner-a", original.set.id, { expectedRevision: 1, name: "no" }), isStatus(409));
@@ -218,8 +223,9 @@ test("isolated real PostgreSQL ranking persistence, constraints, authorization a
     await t.test("atomic tier persistence, legacy boundary slots, copy isolation, conflicts and rollback", async () => {
       let current = await service.create("owner-a", { ...context, name: "Tier fixture" });
       const id = current.set.id;
-      assert.equal(current.set.tiers, null);
-      assert.equal((await service.get("owner-a", id)).set.tiers, null);
+      assert.deepEqual(current.set.tiers?.map(tier => tier.name), ["S", "A", "B", "C", "D"]);
+      assert.ok(current.entries.every(entry => entry.tierId === null));
+      assert.deepEqual((await service.get("owner-a", id)).set.tiers, current.set.tiers);
       const canonicalPlayerIds = ["b", "a", "c", "d"];
       const tiers = [{ id: "s", name: " Elite " }, { id: "a", name: "Flex" }, { id: "empty", name: "Empty" }];
       const tierAssignments = canonicalPlayerIds.map((canonicalPlayerId, i) => ({ canonicalPlayerId, tierId: i < 2 ? "s" : i === 2 ? "a" : null }));
