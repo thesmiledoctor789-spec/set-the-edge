@@ -28,13 +28,13 @@ interface PlayerRowProps {
 export function getPositionColorClass(position: string | null) {
   switch (position) {
     case "RB":
-      return "bg-pos-te/10 text-pos-te border-pos-te/20";
+      return "bg-[#00ceb8] text-[#022047] border-transparent";
     case "WR":
-      return "bg-destructive/10 text-destructive border-destructive/20";
+      return "bg-[#58a7ff] text-[#022047] border-transparent";
     case "QB":
-      return "bg-pos-qb/10 text-pos-qb border-pos-qb/20";
+      return "bg-[#ff2a6d] text-[#022047] border-transparent";
     case "TE":
-      return "bg-pos-te/10 text-pos-te border-pos-te/20";
+      return "bg-[#ffae58] text-[#022047] border-transparent";
     case "K":
       return "bg-pos-k/10 text-pos-k border-pos-k/20";
     default:

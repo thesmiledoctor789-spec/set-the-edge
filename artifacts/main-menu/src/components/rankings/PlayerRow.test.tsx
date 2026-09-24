@@ -26,13 +26,25 @@ describe("PlayerRow", () => {
       />
     );
     const posClass = getPositionColorClass("RB");
-    // Escape slashes for querySelectorAll
-    const selector = `span.${posClass.replace(/ /g, '.').replace(/\//g, '\\/')}`;
-    const badges = container.querySelectorAll(selector);
+    const badges = Array.from(container.querySelectorAll("span")).filter(
+      badge => posClass.split(" ").every(token => badge.classList.contains(token)),
+    );
     // One for the position below name, one for the Positional Rank on the right
     expect(badges.length).toBe(2);
     expect(badges[0].textContent).toBe("RB");
     expect(badges[1].textContent).toBe("RB1");
+    expect(badges[0].className).toBe(badges[1].className);
+  });
+
+  it.each([
+    ["QB", "#ff2a6d"],
+    ["RB", "#00ceb8"],
+    ["WR", "#58a7ff"],
+    ["TE", "#ffae58"],
+  ])("matches the reference color for %s", (position, color) => {
+    expect(getPositionColorClass(position)).toBe(
+      `bg-[${color}] text-[#022047] border-transparent`,
+    );
   });
 
   it("displays the tier correctly and handles compact comparison mode", () => {
