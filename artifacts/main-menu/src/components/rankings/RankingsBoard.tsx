@@ -247,6 +247,7 @@ export function RankingsBoard({ setId, onStatus }: RankingsBoardProps) {
                 <div className="ml-2 sm:ml-3 flex-1">Player</div>
                 <div className="ml-auto flex shrink-0 items-center gap-2 sm:gap-4">
                   <div className="w-10 sm:w-12 text-right">Pos</div>
+                  <div className="w-8 sm:w-10 text-center">Tier</div>
                   {compareMode && (
                      <div className="hidden sm:flex items-center gap-4">
                        <div className="w-10 sm:w-16 text-right" title="Market Rank">Market</div>

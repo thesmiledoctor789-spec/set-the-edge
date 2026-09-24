@@ -217,10 +217,10 @@ describe("tier editor integrated with the one ranking draft", () => {
     fireEvent.dragStart(document.querySelector('[data-player-id="b"]')!, { dataTransfer: transfer });
     const target = document.querySelector('[data-player-id="r"]')!;
     const over = createEvent.dragOver(target, { dataTransfer: transfer });
-    Object.defineProperty(over, "clientY", { value: 0 });
+    Object.defineProperty(over, "clientX", { value: 0 });
     fireEvent(target, over);
     // UI edge highlighted
-    expect(target.style.boxShadow).toContain("inset 0 3px");
+    expect(target.style.boxShadow).toContain("inset 3px 0");
     expect(api.save).not.toHaveBeenCalled();
     fireEvent.drop(target, { dataTransfer: transfer }); await done();
     expect(ids()).toEqual(["q", "b", "r", "w", "t"]);

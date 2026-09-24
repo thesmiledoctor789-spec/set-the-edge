@@ -13,7 +13,7 @@ interface PlayerRowProps {
   onMoveUp?: () => void;
   onMoveDown?: () => void;
   dragging?: boolean;
-  dropEdge?: "top" | "bottom";
+  dropEdge?: "top" | "bottom" | "left" | "right";
   onDragStart?: DragEventHandler<HTMLDivElement>;
   onDragOver?: DragEventHandler<HTMLDivElement>;
   onDrop?: DragEventHandler<HTMLDivElement>;
@@ -22,6 +22,7 @@ interface PlayerRowProps {
   posRank: string;
   compareMode: boolean;
   isMarketSort: boolean;
+  compact?: boolean;
 }
 
 export function getPositionColorClass(position: string | null) {
@@ -43,7 +44,7 @@ export function getPositionColorClass(position: string | null) {
 
 export { getInitials };
 
-export function PlayerRow({ entry, tierName, disabled, canMoveUp, canMoveDown, onMoveUp, onMoveDown, dragging, dropEdge, eagerHeadshot, posRank, compareMode, isMarketSort, ...dragEvents }: PlayerRowProps) {
+export function PlayerRow({ entry, tierName, disabled, canMoveUp, canMoveDown, onMoveUp, onMoveDown, dragging, dropEdge, eagerHeadshot, posRank, compareMode, isMarketSort, compact, ...dragEvents }: PlayerRowProps) {
   const positionClass = getPositionColorClass(entry.position);
   const safeName = entry.playerName?.trim() || "Unknown player";
 
@@ -56,6 +57,52 @@ export function PlayerRow({ entry, tierName, disabled, canMoveUp, canMoveDown, o
   const diff = marketRank !== null && userRank !== null ? marketRank - userRank : null;
   const diffDisplay = diff === null ? "—" : diff === 0 ? "—" : diff > 0 ? `+${diff}` : `${diff}`;
   const diffColor = diff === null || diff === 0 ? "text-muted-foreground" : diff > 0 ? "text-emerald-500" : "text-destructive";
+
+  if (compact) {
+    return (
+      <div {...dragEvents} draggable={!disabled && !isMarketSort} data-player-id={entry.canonicalPlayerId}
+        style={{
+          touchAction: "pan-y",
+          boxShadow: dropEdge === "left" ? "inset 3px 0 0 hsl(var(--primary))" : dropEdge === "right" ? "inset -3px 0 0 hsl(var(--primary))" : undefined
+        }}
+        className={`flex items-center gap-2 rounded-md border p-1.5 pr-2 transition-colors duration-150 motion-reduce:transition-none ${(disabled || isMarketSort) ? "cursor-wait" : "cursor-grab active:cursor-grabbing"} ${dragging ? "bg-primary/15 border-primary ring-1 ring-inset ring-primary" : "bg-card/50 hover:bg-card border-border/50"}`}>
+        <GripVertical className={`h-3 w-3 shrink-0 ${(disabled || isMarketSort) ? "text-muted-foreground/30" : "text-muted-foreground"}`} aria-hidden="true" />
+        <div className="w-5 text-center font-display text-xs font-bold text-muted-foreground">
+          {rankDisplay}
+        </div>
+        <div className="scale-75 origin-left -ml-1">
+          <PlayerHeadshot canonicalPlayerId={entry.canonicalPlayerId} playerName={safeName} eager={eagerHeadshot} />
+        </div>
+        <div className="flex flex-col min-w-0 -ml-1">
+          <span className="truncate text-sm font-semibold leading-tight text-foreground max-w-[100px]">
+            {safeName}
+          </span>
+          <div className="mt-0.5 flex flex-col gap-0.5">
+            <div className="flex items-center gap-1.5 text-[10px]">
+              <span className={`inline-flex items-center rounded-sm border px-1.5 py-0.5 font-bold tracking-wider ${positionClass}`}>
+                {posRank !== "—" ? posRank : entry.position || "UNK"}
+              </span>
+              <span className="text-muted-foreground font-medium uppercase tracking-wider">
+                {entry.team || "—"}
+              </span>
+            </div>
+            {compareMode && (
+              <div className="flex items-center gap-1.5 text-[9px] font-medium">
+                <span className="text-muted-foreground">Mkt {marketRank !== null ? `#${marketRank}` : "—"}</span>
+                <span className="text-muted-foreground">·</span>
+                <span className={diffColor}>{diffDisplay}</span>
+              </div>
+            )}
+          </div>
+        </div>
+
+        <div className="flex shrink-0 flex-col ml-1 -mr-1" onDragStart={event => event.preventDefault()}>
+          <button type="button" className="flex h-5 w-5 items-center justify-center text-muted-foreground hover:bg-muted/50 hover:text-foreground disabled:opacity-30 rounded-t-sm" disabled={disabled || !canMoveUp || isMarketSort} onClick={onMoveUp} aria-label={`Move ${safeName} up`} title="Move up"><ArrowUp className="h-3 w-3" /></button>
+          <button type="button" className="flex h-5 w-5 items-center justify-center text-muted-foreground hover:bg-muted/50 hover:text-foreground disabled:opacity-30 rounded-b-sm" disabled={disabled || !canMoveDown || isMarketSort} onClick={onMoveDown} aria-label={`Move ${safeName} down`} title="Move down"><ArrowDown className="h-3 w-3" /></button>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div {...dragEvents} draggable={!disabled && !isMarketSort} data-player-id={entry.canonicalPlayerId}
@@ -91,8 +138,18 @@ export function PlayerRow({ entry, tierName, disabled, canMoveUp, canMoveDown, o
 
       <div className="ml-auto flex shrink-0 items-center gap-2 sm:gap-4">
         <div className="flex w-10 sm:w-12 items-center justify-end">
-          <span className="font-display text-sm font-bold text-muted-foreground">
-            {posRank}
+          {posRank !== "—" ? (
+            <span className={`inline-flex items-center rounded-sm border px-1.5 py-0.5 text-[10px] font-bold tracking-wider ${positionClass}`}>
+              {posRank}
+            </span>
+          ) : (
+            <span className="font-display text-sm font-bold text-muted-foreground">—</span>
+          )}
+        </div>
+
+        <div className="flex w-8 sm:w-10 items-center justify-center min-w-0">
+          <span className="font-display text-sm font-bold text-muted-foreground truncate max-w-full" title={tierName || "—"}>
+            {tierName || "—"}
           </span>
         </div>
 

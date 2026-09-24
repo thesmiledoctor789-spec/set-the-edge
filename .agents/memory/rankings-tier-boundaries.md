@@ -23,3 +23,12 @@ semantics. Moving whole tier groups would silently change their personal ranks.
 **How to apply:** Preserve existing assignments on read/copy. New empty tiers are
 a manual starting point, not methodology. Never let market comparison sorts or
 filtered presentation become a second persisted ordering.
+
+Automatic allocation is allowed only through the user's explicit Generate Tier
+List action, not initialization or opening Tier View.
+
+**Why:** Empty initial tiers preserve user control; the later requested generator
+is an optional convenience, not a new ranking methodology.
+
+**How to apply:** Generate from the full current personal order and existing tier
+configuration only. Never use market values or filtered results as its input.

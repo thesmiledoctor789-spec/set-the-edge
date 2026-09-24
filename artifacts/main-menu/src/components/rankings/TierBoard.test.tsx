@@ -48,6 +48,7 @@ function setup() {
     moveBoundary: vi.fn((...args: unknown[]) => save("boundary", ...args)),
     shiftBoundary: vi.fn(),
     manageTier: vi.fn(),
+    generateTiers: vi.fn(),
   };
   render(<TierBoard order={order as any} displayEntries={entries as any} compareMode={false} posRanks={{}} />);
   return { order, save };
@@ -70,19 +71,19 @@ describe("TierBoard native drops", () => {
     expect(save).toHaveBeenCalledOnce();
   });
 
-  it("uses the row drop coordinates, not stale dragover state, and saves", () => {
+  it("uses the row drop coordinates horizontally for players and saves", () => {
     const { order, save } = setup();
     const source = document.querySelector('[data-player-id="u"]')!;
     const target = document.querySelector('[data-player-id="b"]')!;
     vi.spyOn(target, "getBoundingClientRect").mockReturnValue({
-      top: 100, bottom: 140, height: 40, left: 0, right: 200, width: 200, x: 0, y: 100,
+      top: 100, bottom: 140, height: 40, left: 100, right: 300, width: 200, x: 100, y: 100,
       toJSON: () => ({}),
     });
     const dataTransfer = transfer();
 
     fireEvent.dragStart(source, { dataTransfer });
-    fireEvent(target, Object.assign(createEvent.dragOver(target, { dataTransfer }), { clientY: 105 }));
-    fireEvent(target, Object.assign(createEvent.drop(target, { dataTransfer }), { clientY: 139 }));
+    fireEvent(target, Object.assign(createEvent.dragOver(target, { dataTransfer }), { clientX: 105 }));
+    fireEvent(target, Object.assign(createEvent.drop(target, { dataTransfer }), { clientX: 250 }));
 
     expect(order.moveTier).toHaveBeenCalledWith(["u", "b", "c"], "u", "a", "b", true);
     expect(save).toHaveBeenCalledOnce();
@@ -93,15 +94,53 @@ describe("TierBoard native drops", () => {
     const handle = screen.getByRole("button", { name: "Drag tier S" });
     const target = document.querySelector('[data-player-id="b"]')!;
     vi.spyOn(target, "getBoundingClientRect").mockReturnValue({
-      top: 100, bottom: 140, height: 40, left: 0, right: 200, width: 200, x: 0, y: 100,
+      top: 100, bottom: 140, height: 40, left: 100, right: 300, width: 200, x: 100, y: 100,
       toJSON: () => ({}),
     });
     const dataTransfer = transfer();
 
     fireEvent.dragStart(handle, { dataTransfer });
-    fireEvent.drop(target, { dataTransfer, clientY: 105 });
+    fireEvent.drop(target, { dataTransfer, clientX: 105 }); // clientX < mid -> before
 
-    expect(order.moveBoundary).toHaveBeenCalledWith("s", "b");
+    expect(order.moveBoundary).toHaveBeenCalledWith("s", "b"); // b is the target, meaning before b
     expect(save).toHaveBeenCalledOnce();
+  });
+});
+
+describe("TierBoard generate action", () => {
+  it("calls order.generateTiers when clicked and confirmed", () => {
+    const { order } = setup();
+    order.generateTiers = vi.fn();
+
+    vi.spyOn(window, "confirm").mockReturnValue(true);
+    const btn = screen.getByRole("button", { name: "Generate Tier List" });
+    fireEvent.click(btn);
+
+    expect(window.confirm).toHaveBeenCalled();
+    expect(order.generateTiers).toHaveBeenCalledOnce();
+  });
+
+  it("does not call order.generateTiers if confirmation is cancelled", () => {
+    const { order } = setup();
+    order.generateTiers = vi.fn();
+
+    vi.spyOn(window, "confirm").mockReturnValue(false);
+    const btn = screen.getByRole("button", { name: "Generate Tier List" });
+    fireEvent.click(btn);
+
+    expect(window.confirm).toHaveBeenCalled();
+    expect(order.generateTiers).not.toHaveBeenCalled();
+  });
+
+  it("disables the button if no tiers exist", () => {
+    const order = {
+      tiers: [],
+      entries: [entry("u", null, "Unassigned")],
+      pending: false,
+      conflict: false,
+    };
+    render(<TierBoard order={order as any} displayEntries={order.entries as any} compareMode={false} posRanks={{}} />);
+    const btn = screen.getByRole("button", { name: "Generate Tier List" });
+    expect((btn as HTMLButtonElement).disabled).toBe(true);
   });
 });

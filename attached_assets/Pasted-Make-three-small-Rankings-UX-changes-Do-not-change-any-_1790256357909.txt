@@ -1,0 +1,38 @@
+Make three small Rankings UX changes. Do not change any existing ranking, tier, sorting, market, persistence, or comparison behavior.
+
+1. MAIN LIST — SHOW TIER
+- Add the player's current tier (S/A/B/C/etc.) on the right side of each List View row, near the existing RB1/WR1/TE1 designation.
+- Example:
+  RB1    S
+  WR1    S
+  RB2    A
+- If a player is unassigned, show a subtle "—" or equivalent.
+- Tier is derived from the player's existing tier assignment and must update immediately when tiers change.
+
+2. POSITION RANK STYLING
+- Make the RB1/WR1/RB2/etc. indicator use the exact same position color and visual treatment as the position badge underneath the player's name.
+- RB = existing RB badge styling
+- WR = existing WR badge styling
+- QB = existing QB badge styling
+- TE = existing TE badge styling
+- Do not create a second color system.
+
+3. "GENERATE TIER LIST" BUTTON
+- Add a clearly visible "Generate Tier List" action in Tier View.
+- This should automatically distribute the current ranked players into a conventional tier-list structure similar to online tier makers.
+- Use the user's CURRENT ranking order as the sole input.
+- Do NOT use Stats Guy market values or any external methodology.
+- Populate tiers from the top of the user's ranking downward.
+- Use the tiers the user currently has configured, in their existing order.
+- If the user has S/A/B/C/D, fill S first, then A, then B, etc.
+- Continue generating tiers as far down as necessary based on the number of players and available tiers.
+- Do not create unnecessary tiers beyond the user's configured tier set.
+- Preserve the canonical player order within each tier.
+- The generated result should look and behave like a typical tier-maker board: horizontal player cards/items grouped under colored tier labels, rather than a five-column equal split.
+- Generating should replace the current tier assignments, so require a confirmation if the user has existing tier edits that would be overwritten.
+- Save through the existing ranking/tier persistence flow.
+- Do not modify the player's canonical overall ranking.
+
+Keep everything else exactly as it currently works.
+
+Run the relevant frontend tests and authenticated browser verification. Do not publish or deploy.

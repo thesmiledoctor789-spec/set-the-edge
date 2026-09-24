@@ -3,7 +3,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { getGetRankingSetQueryKey, useSaveRankingSetOrder, type RankingSetResponse, type RankingSetEntry } from "@workspace/api-client-react";
 import { getApiErrorMessage } from "@/lib/api-errors";
 import { validateOrderResponse } from "./ranking-order";
-import { readTierOrder, initializeTiers, moveList, moveTierPlayer, moveTierBoundary, shiftTierBoundary, reorderTierSeparator, validateTierResponse, type TierOrder, type Tier } from "./ranking-tiers";
+import { readTierOrder, initializeTiers, generateTierAssignments, moveList, moveTierPlayer, moveTierBoundary, shiftTierBoundary, reorderTierSeparator, validateTierResponse, type TierOrder, type Tier } from "./ranking-tiers";
 
 export interface OrderStatus { dirty: boolean; pending: boolean }
 interface Draft extends OrderStatus, TierOrder {
@@ -144,7 +144,9 @@ export function useRankingOrder(setId: string, data: RankingSetResponse | undefi
     : data?.entries ?? [];
   return {
     tiers: draft ? draft.tiers : data?.set.tiers ?? null,
-    initialize: () => editTiers(initializeTiers), manageTier,
+    initialize: () => editTiers(initializeTiers),
+    generateTiers: () => editTiers(generateTierAssignments),
+    manageTier,
     moveTier: (visible: string[], id: string, tier: string | null, target: string | null = null, after = false) =>
       editTiers(base => moveTierPlayer(base, visible, id, tier, target, after)),
     moveBoundary: (tierId: string, beforePlayerId: string | null) =>

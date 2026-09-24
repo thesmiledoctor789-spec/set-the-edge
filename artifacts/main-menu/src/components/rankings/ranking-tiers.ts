@@ -18,6 +18,24 @@ export function initializeTiers(base: TierOrder): TierOrder {
   return { ...base, tiers, assignments: Object.fromEntries(base.ids.map(id => [id, null])) };
 }
 
+/** Replace assignments with roughly equal contiguous groups in configured tier order. */
+export function generateTierAssignments(base: TierOrder): TierOrder {
+  if (!base.tiers?.length) {
+    throw new Error("Cannot generate tier assignments without configured tiers.");
+  }
+  const size = Math.floor(base.ids.length / base.tiers.length);
+  const remainder = base.ids.length % base.tiers.length;
+  const assignments: Record<string, string | null> = {};
+  let player = 0;
+  base.tiers.forEach((tier, tierIndex) => {
+    const tierSize = size + (tierIndex < remainder ? 1 : 0);
+    for (let count = 0; count < tierSize; count++) {
+      assignments[base.ids[player++]] = tier.id;
+    }
+  });
+  return { ...base, assignments };
+}
+
 export function flattenTiers(base: TierOrder): string[] {
   return [...(base.tiers ?? []).map(t => t.id), null].flatMap(tier => base.ids.filter(id => base.assignments[id] === tier));
 }
