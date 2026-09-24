@@ -32,6 +32,7 @@ vi.mock("@workspace/access", () => ({
     annual: { label: "$60", amount: 6000, per: "year" },
   },
   URLS: { signUp: "/sign-up" },
+  CUSTOM_RANKINGS_BENEFITS: ["Drag-and-drop player ordering and Tier View editing"],
   track: vi.fn(),
 }));
 

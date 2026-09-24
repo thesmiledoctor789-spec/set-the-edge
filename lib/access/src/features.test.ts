@@ -11,7 +11,6 @@ const comingSoonFeatures = [
   "historicalAnalytics",
   "advancedTradeAnalysis",
   "advancedWaiverAnalysis",
-  "customRankings",
   "leagueExports",
   "shareableGraphics",
   "expandedLeagueAnalytics",
@@ -21,8 +20,9 @@ describe("feature registry", () => {
   it("contains the exact shared feature contract", () => {
     expect(Object.keys(FEATURES)).toHaveLength(25);
     expect(Object.values(FEATURES).filter(({ tier }) => tier === "FREE")).toHaveLength(12);
-    expect(Object.values(FEATURES).filter(({ tier }) => tier === "PREMIUM")).toHaveLength(5);
-    expect(Object.values(FEATURES).filter(({ tier }) => tier === "COMING_SOON")).toHaveLength(8);
+    expect(Object.values(FEATURES).filter(({ tier }) => tier === "PREMIUM")).toHaveLength(6);
+    expect(Object.values(FEATURES).filter(({ tier }) => tier === "COMING_SOON")).toHaveLength(7);
+    expect(FEATURES.customRankings.tier).toBe("PREMIUM");
 
     for (const feature of comingSoonFeatures) {
       expect(FEATURES[feature]).toMatchObject({
@@ -70,15 +70,25 @@ describe("feature registry", () => {
     expect(free.projectionEditing).toBe(false);
     expect(free.playerCompare).toBe(false);
     expect(free.pdfExport).toBe(false);
+    expect(free.customRankings).toBe(false);
     expect(premium.vegasValue).toBe(true);
     expect(premium.liveDraftSync).toBe(true);
     expect(premium.projectionEditing).toBe(true);
     expect(premium.playerCompare).toBe(true);
     expect(premium.pdfExport).toBe(true);
+    expect(premium.customRankings).toBe(true);
 
     for (const feature of comingSoonFeatures) {
       expect(free[feature]).toBe(false);
       expect(premium[feature]).toBe(false);
     }
+  });
+});
+import { CUSTOM_RANKINGS_BENEFITS, PREMIUM_FEATURES } from "./constants";
+describe("custom rankings benefits", () => {
+  it("lists specific premium ranking tools", () => {
+    expect(CUSTOM_RANKINGS_BENEFITS.join(" ")).toMatch(/Drag-and-drop/);
+    expect(CUSTOM_RANKINGS_BENEFITS.join(" ")).toMatch(/Ranking History/);
+    expect(PREMIUM_FEATURES.some(f => f.includes("Custom player rankings"))).toBe(true);
   });
 });

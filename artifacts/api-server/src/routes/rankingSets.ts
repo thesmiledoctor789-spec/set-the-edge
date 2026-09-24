@@ -10,7 +10,7 @@ import {
   PublishRankingSetParams,
   PublishRankingSetResponse,
 } from "@workspace/api-zod";
-import { Router, type Request, type Response } from "express";
+import { Router, type Request, type RequestHandler, type Response } from "express";
 import {
   getRankingPublicationStatus,
   getRankingPlayerHistory,
@@ -21,16 +21,20 @@ import {
   HistoricalStatsError,
 } from "../lib/historicalStats";
 import { RankingSetError, RankingSetsService } from "../lib/rankingSets";
+import { requireFeature } from "../middlewares/entitlements";
 
 export function createRankingSetsRouter(dependencies: {
   service: Pick<RankingSetsService, "list" | "get" | "create" | "copy" | "update" | "order" | "delete">;
   getAuthenticatedUserId: (req: Request) => string | null | undefined;
+  // Injection keeps route-level tests independent of the billing database.
+  requireCustomRankings?: RequestHandler;
   publishRankingSet?: typeof publishRankingSet;
   getRankingPublicationStatus?: typeof getRankingPublicationStatus;
   getRankingPlayerHistory?: typeof getRankingPlayerHistory;
   getPlayerHistoricalStats?: typeof getPlayerHistoricalStats;
 }) {
   const router = Router();
+  router.use(dependencies.requireCustomRankings ?? requireFeature("customRankings"));
   const handle = (run: (owner: string, req: Request, res: Response) => Promise<unknown>) => async (req: Request, res: Response) => {
     const owner = dependencies.getAuthenticatedUserId(req);
     if (!owner) { res.status(401).json({ error: "Unauthorized" }); return; }

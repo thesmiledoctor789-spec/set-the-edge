@@ -2,7 +2,7 @@ import { useCallback, useState } from "react";
 import { useAuth } from "@clerk/react";
 import { Link } from "wouter";
 import { Check, Loader2, Sparkles, AlertCircle } from "lucide-react";
-import { useEntitlements, PremiumBadge, FounderBadge, PRICING, URLS } from "@workspace/access";
+import { useEntitlements, PremiumBadge, FounderBadge, PRICING, URLS, CUSTOM_RANKINGS_BENEFITS } from "@workspace/access";
 import { track } from "@workspace/access";
 import { hasNonTerminalSubscription, useBillingReturn } from "../hooks/useBillingReturn";
 
@@ -14,6 +14,7 @@ const FREE_FEATURES = [
   "Basic Power Rankings",
   "Trades",
   "Waivers",
+  "DraftIQu Market Rankings (Stats Guy market)",
 ];
 
 const PREMIUM_FEATURES = [
@@ -21,7 +22,7 @@ const PREMIUM_FEATURES = [
   { name: "Historical analytics", comingSoon: true },
   { name: "Advanced trade analysis", comingSoon: true },
   { name: "Advanced waiver analysis", comingSoon: true },
-  { name: "Custom rankings/tools", comingSoon: true },
+  ...CUSTOM_RANKINGS_BENEFITS.map(name => ({ name, comingSoon: false })),
   { name: "Exports and shareable graphics", comingSoon: true },
   { name: "Multiple/expanded league analytics", comingSoon: true },
 ];

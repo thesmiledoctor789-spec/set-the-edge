@@ -9,7 +9,7 @@ test("ranking API backend failures are explicit 503 without internal detail leak
   const service = new RankingSetsService();
   service.list = async () => { throw new Error("sensitive database connection detail"); };
   const app = express();
-  app.use(createRankingSetsRouter({ service, getAuthenticatedUserId: () => "verified-user" }));
+  app.use(createRankingSetsRouter({ service, getAuthenticatedUserId: () => "verified-user", requireCustomRankings: (_req, _res, next) => next() }));
   const server = createServer(app);
   await new Promise<void>(resolve => server.listen(0, "127.0.0.1", resolve));
   try {

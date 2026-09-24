@@ -321,6 +321,7 @@ test("isolated real PostgreSQL ranking persistence, constraints, authorization a
         service,
         // Test-only auth injection; production router uses existing Clerk getAuth.
         getAuthenticatedUserId: req => req.headers["x-test-owner"] as string | undefined,
+        requireCustomRankings: (_req, _res, next) => next(),
       }));
       const server = createServer(app);
       await new Promise<void>(resolve => server.listen(0, "127.0.0.1", resolve));

@@ -52,8 +52,7 @@ export const FEATURES = {
   },
   customRankings: {
     label: "Custom Rankings",
-    tier: "COMING_SOON",
-    plannedTier: "PREMIUM",
+    tier: "PREMIUM",
   },
   leagueExports: {
     label: "League Exports",

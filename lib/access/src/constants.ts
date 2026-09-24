@@ -28,6 +28,16 @@ export const PREMIUM_FEATURES = [
   "Projection editing",
   "Player Compare tool",
   "PDF exports",
+  "Custom player rankings with drag-and-drop and tiers",
   "Advanced trade analysis (coming soon)",
   "Every future premium tool",
+] as const;
+
+/** Premium custom-rankings benefits (free users keep DraftIQu Market Rankings). */
+export const CUSTOM_RANKINGS_BENEFITS = [
+  "Multiple custom Ranking Sets built from the DraftIQu market",
+  "Drag-and-drop player ordering and Tier View editing",
+  "Compare to Market and ranking modes",
+  "Publish Changes with full Ranking History",
+  "PNG, CSV and clipboard exports",
 ] as const;

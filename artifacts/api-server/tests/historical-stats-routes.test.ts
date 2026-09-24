@@ -27,6 +27,7 @@ test("historical stats route is authenticated and passes owner/set/canonical ide
   app.use("/rankings/sets", createRankingSetsRouter({
     service,
     getAuthenticatedUserId: () => "owner-1",
+    requireCustomRankings: (_req, _res, next) => next(),
     getPlayerHistoricalStats: async (...values) => {
       args = values;
       return {
@@ -47,6 +48,7 @@ test("historical stats route rejects unauthenticated access before provider work
   app.use("/rankings/sets", createRankingSetsRouter({
     service,
     getAuthenticatedUserId: () => null,
+    requireCustomRankings: (_req, _res, next) => next(),
     getPlayerHistoricalStats: async () => { called = true; throw new Error("unexpected"); },
   }));
   const response = await request(app, "/rankings/sets/set-1/players/canonical-1/historical-stats");

@@ -55,6 +55,7 @@ async function withServer(
   app.use("/api/rankings/sets", createRankingSetsRouter({
     service: new RankingSetsService(),
     getAuthenticatedUserId: () => owner,
+    requireCustomRankings: (_req, _res, next) => next(),
     ...overrides,
   }));
   const server = createServer(app);

@@ -4,6 +4,11 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 const auth = vi.hoisted(() => ({ isLoaded: true, userId: null as string | null }));
 vi.mock("@clerk/react", () => ({ useAuth: () => auth }));
+vi.mock("@workspace/access", () => ({
+  useEntitlements: () => ({ isLoading: false, isError: false, canAccess: (f: string) => f === "customRankings", refetch: vi.fn() }),
+  UpgradeModal: () => null,
+  CUSTOM_RANKINGS_BENEFITS: [],
+}));
 vi.mock("wouter", () => ({ useLocation: () => ["/rankings"], Link: (props: any) => <a {...props} /> }));
 
 const mockListRankingSets = vi.fn();
@@ -14,12 +19,15 @@ const mockQueryClientSetQueryData = vi.fn();
 vi.mock("@tanstack/react-query", () => ({
   useQueryClient: () => ({
     setQueryData: mockQueryClientSetQueryData,
+    cancelQueries: vi.fn(),
+    removeQueries: vi.fn(),
   }),
 }));
 
 vi.mock("@workspace/api-client-react", () => {
   return {
     useListRankingSets: () => mockListRankingSets(),
+    useGetRankingsBaseline: () => ({ data: undefined, isLoading: true }),
     useCreateRankingSet: () => mockCreateRankingSet(),
     useGetRankingSet: (id: string, options: any) => mockGetRankingSet(id, options),
     useGetPlayerHeadshots: () => ({ data: { headshots: [] } }),

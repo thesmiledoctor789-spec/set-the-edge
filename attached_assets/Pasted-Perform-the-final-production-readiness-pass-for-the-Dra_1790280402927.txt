@@ -1,0 +1,211 @@
+Perform the final production-readiness pass for the DraftIQu Player Rankings system and add the Premium access gate for custom rankings.
+
+## 1. Production readiness
+
+Resolve the remaining verification gaps from the previous pass.
+
+Authenticated browser-verify:
+
+* Desktop List View
+* Desktop drag/drop + persistence
+* Tier View + tier editing
+* Publish Changes
+* Same-day publication replacement
+* Player Details
+* Game Logs + Career
+* Ranking History
+* PNG export
+* CSV export
+* Clipboard export
+* Compare to Market
+* Ranking Set switching/copying
+* 390×844 mobile Rankings
+* 390×844 Player Details
+* No horizontal overflow
+* Cross-account Ranking Set ownership protection
+
+Fix only genuine bugs discovered during verification. Do not introduce unrelated features.
+
+Run the full relevant test suites, frontend/backend typechecks, and production builds.
+
+---
+
+# 2. Premium access model
+
+Custom Player Rankings are now a **Premium feature**.
+
+### Free users
+
+Free users should be able to:
+
+* View the DraftIQu **base Market Rankings**
+* View the current Stats Guy market ranking
+* Use the basic market-ranking presentation
+
+Free users should NOT be able to:
+
+* Create custom Ranking Sets
+* Reorder players
+* Drag/drop players
+* Create/edit tiers
+* Publish custom rankings
+* Create ranking history
+* Use custom ranking comparison functionality
+* Export custom rankings
+
+Do not remove the existing Market Rankings experience.
+
+The free experience should essentially be:
+
+**"View DraftIQu Market Rankings"**
+
+with Stats Guy as the underlying market source.
+
+### Premium users
+
+Premium users retain the full existing Rankings functionality:
+
+* Create Ranking Sets
+* Custom player ordering
+* Drag/drop
+* Tier View
+* Ranking modes
+* Compare to Market
+* Publish Changes
+* Ranking History
+* Player Details
+* Exports
+* Multiple Ranking Sets
+
+Do not change the existing ranking methodology or Stats Guy market data.
+
+---
+
+# 3. Enforcement
+
+The Premium restriction must be enforced at the **backend/API layer**, not only through UI hiding.
+
+A free user attempting to:
+
+* POST a Ranking Set
+* modify a Ranking Set
+* reorder a Ranking Set
+* copy a Ranking Set
+* delete/manage a custom Ranking Set
+* publish a Ranking Set
+* access protected custom-ranking data
+
+must receive the application's standard Premium/entitlement response.
+
+Do not rely on the frontend to protect Premium functionality.
+
+Existing ownership checks must remain intact.
+
+Do not allow a free user to bypass Premium through direct API requests.
+
+Use the application's existing subscription/entitlement system rather than creating a second billing system or hard-coded user list.
+
+---
+
+# 4. Premium card
+
+Update the existing Premium upsell/card to explicitly communicate that Premium now includes:
+
+**Custom Player Rankings**
+
+Suggested feature list:
+
+* Custom Player Rankings
+* Drag & Drop Rankings
+* Tier Lists
+* Compare to Market
+* Ranking History
+* Player Details & Game Logs
+* Export Your Rankings
+
+Keep the existing DraftIQu premium-card design and pricing.
+
+Do not redesign the entire subscription system.
+
+---
+
+# 5. Free-user UX
+
+When a free user reaches a Premium-only action, show the existing DraftIQu Premium upgrade experience rather than a generic error.
+
+Examples:
+
+* "Create Ranking Set" → Premium prompt
+* Dragging/reordering → Premium prompt or disabled interaction
+* Tiers → Premium prompt
+* Publish Changes → Premium prompt
+* Export custom rankings → Premium prompt
+
+Do not make the free experience feel broken.
+
+The base Market Rankings should remain immediately usable.
+
+Clearly distinguish:
+
+**Market Rankings**
+from
+**My Rankings / Custom Rankings**
+
+---
+
+# 6. Existing users and data
+
+Do not delete or modify existing Ranking Sets.
+
+Existing Premium users retain all existing functionality and data.
+
+If entitlement state changes, access should update without modifying the underlying Ranking Set data.
+
+Do not alter:
+
+* Stats Guy snapshots
+* canonical player identities
+* ESPN headshots
+* historical statistics
+* Ranking History data
+* Player Details
+* ranking methodology
+
+---
+
+# 7. Tests
+
+Add/verify tests for:
+
+* Free user can view Market Rankings
+* Free user cannot create Ranking Sets
+* Free user cannot reorder
+* Free user cannot edit tiers
+* Free user cannot publish
+* Free user cannot access custom Ranking Set APIs
+* Free user cannot bypass restrictions through direct API calls
+* Premium user retains all existing functionality
+* Existing Ranking Set ownership checks still work
+* Premium card displays the new Custom Rankings benefit
+* Entitlement changes are respected
+* Market Rankings remain available to free users
+
+Then run the complete relevant test suites, typechecks, and production builds.
+
+## Final requirement
+
+This is the final production gate.
+
+Do not add new Ranking features after this pass.
+
+At completion, report:
+
+1. Production issues found/fixed
+2. Premium gating implementation
+3. Free-user experience
+4. Premium-user experience
+5. Browser verification results
+6. Test/build results
+7. Any remaining blockers
+
+**Do not publish or deploy automatically.**
