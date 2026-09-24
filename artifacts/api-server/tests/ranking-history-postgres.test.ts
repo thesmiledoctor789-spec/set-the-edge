@@ -69,6 +69,23 @@ test("isolated PostgreSQL published ranking history invariants", { skip: !proces
       setId ? [setId] : [],
     )).rows[0].count);
 
+    await t.test("publication status starts owner-scoped with no snapshot and allows publishing", async () => {
+      assert.deepEqual(await service.getRankingPublicationStatus("owner-a", "set-a"), {
+        rankingSetId: "set-a",
+        currentRevision: 1,
+        publicationDate: null,
+        publishedAt: null,
+        sourceRevision: null,
+        status: "NO_PUBLICATION",
+        canPublish: true,
+        timezone: "UTC",
+      });
+      await assert.rejects(
+        service.getRankingPublicationStatus("owner-b", "set-a"),
+        is404,
+      );
+    });
+
     await t.test("working edits, tier edits and Stats Guy/market changes never create or mutate history", async () => {
       assert.equal(await count(), 0, "existing sets receive no fabricated history");
       await database.query("UPDATE ranking_set_entries SET rank=rank+10 WHERE ranking_set_id='set-a'");
@@ -92,6 +109,16 @@ test("isolated PostgreSQL published ranking history invariants", { skip: !proces
         snapshotId: "history-1", publicationDate: "2026-09-24",
         publishedAt: "2026-09-24T09:00:00.000Z", sourceRevision: 2, status: "created",
       });
+      assert.deepEqual(await service.getRankingPublicationStatus("owner-a", "set-a"), {
+        rankingSetId: "set-a",
+        currentRevision: 2,
+        publicationDate: "2026-09-24",
+        publishedAt: "2026-09-24T09:00:00.000Z",
+        sourceRevision: 2,
+        status: "PUBLISHED_TODAY",
+        canPublish: false,
+        timezone: "UTC",
+      });
       assert.equal(await count("set-a"), 1);
       const columns = (await database.query(`SELECT column_name FROM information_schema.columns
         WHERE table_schema=$1 AND table_name='ranking_set_history_entries' ORDER BY column_name`, [schema])).rows.map(row => row.column_name);
@@ -105,6 +132,10 @@ test("isolated PostgreSQL published ranking history invariants", { skip: !proces
 
     await t.test("identical same-day publish is a content no-op even after source revision changes", async () => {
       await database.query("UPDATE ranking_sets SET revision=revision+1 WHERE id='set-a'");
+      await assert.rejects(
+        service.publishRankingSet("owner-a", "set-a", 2),
+        (error: unknown) => error instanceof RankingSetError && error.status === 409,
+      );
       now = new Date("2026-09-24T10:00:00.000Z");
       const publication = await service.publishRankingSet("owner-a", "set-a");
       assert.equal(publication.status, "unchanged");
@@ -112,6 +143,7 @@ test("isolated PostgreSQL published ranking history invariants", { skip: !proces
       assert.equal(publication.sourceRevision, 2);
       assert.equal(publication.publishedAt, "2026-09-24T09:00:00.000Z");
       assert.equal(await count("set-a"), 1);
+      assert.equal((await service.getRankingPublicationStatus("owner-a", "set-a")).status, "PUBLISHED_TODAY");
     });
 
     await t.test("changed same-day publish atomically replaces entries with stable snapshot id", async () => {
@@ -119,6 +151,21 @@ test("isolated PostgreSQL published ranking history invariants", { skip: !proces
       await database.query(`UPDATE ranking_set_entries SET rank=CASE canonical_player_id WHEN 'c' THEN 1 WHEN 'a' THEN 2 ELSE 3 END
         WHERE ranking_set_id='set-a'`);
       await database.query("UPDATE ranking_sets SET revision=revision+1 WHERE id='set-a'");
+      assert.deepEqual(
+        Object.assign({}, await service.getRankingPublicationStatus("owner-a", "set-a"), {
+          publishedAt: null,
+        }),
+        {
+          rankingSetId: "set-a",
+          currentRevision: 4,
+          publicationDate: "2026-09-24",
+          publishedAt: null,
+          sourceRevision: 2,
+          status: "UNPUBLISHED_CHANGES",
+          canPublish: true,
+          timezone: "UTC",
+        },
+      );
       now = new Date("2026-09-24T17:00:00.000Z");
       const replaced = await service.publishRankingSet("owner-a", "set-a");
       assert.equal(replaced.status, "replaced");
@@ -157,6 +204,8 @@ test("isolated PostgreSQL published ranking history invariants", { skip: !proces
         WHERE ranking_set_id='set-a'`);
       await database.query("UPDATE ranking_sets SET revision=revision+1 WHERE id='set-a'");
       now = new Date("2026-09-25T00:01:00.000Z");
+      const beforeNextDayPublish = await service.getRankingPublicationStatus("owner-a", "set-a");
+      assert.equal(beforeNextDayPublish.status, "UNPUBLISHED_CHANGES");
       const next = await service.publishRankingSet("owner-a", "set-a");
       assert.equal(next.status, "created");
       assert.equal(await count("set-a"), 2);
@@ -171,6 +220,19 @@ test("isolated PostgreSQL published ranking history invariants", { skip: !proces
       ]);
       await database.query("UPDATE ranking_set_entries SET tier_id=NULL WHERE ranking_set_id='set-a'");
       assert.deepEqual(await service.getRankingPlayerHistory("owner-a", "set-a", "a"), history);
+      await database.query(`UPDATE ranking_set_entries SET tier_id=CASE canonical_player_id
+        WHEN 'a' THEN 's' WHEN 'c' THEN 'b' ELSE NULL END WHERE ranking_set_id='set-a'`);
+    });
+
+    await t.test("identical content from an older UTC day is publishable", async () => {
+      now = new Date("2026-09-26T00:01:00.000Z");
+      const status = await service.getRankingPublicationStatus("owner-a", "set-a");
+      assert.equal(status.status, "PUBLISHED_OTHER_DAY");
+      assert.equal(status.canPublish, true);
+      assert.equal(status.publicationDate, "2026-09-25");
+      const next = await service.publishRankingSet("owner-a", "set-a", status.currentRevision);
+      assert.equal(next.status, "created");
+      assert.equal(next.publicationDate, "2026-09-26");
     });
 
     await t.test("owners and sets are isolated and nonowners receive 404", async () => {

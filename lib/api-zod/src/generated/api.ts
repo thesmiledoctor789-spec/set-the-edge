@@ -609,6 +609,10 @@ export const PublishRankingSetParams = zod.object({
   id: zod.coerce.string().min(1),
 });
 
+export const PublishRankingSetBody = zod.object({
+  expectedRevision: zod.number().min(1).optional(),
+});
+
 export const publishRankingSetResponsePublicationDateRegExp = new RegExp(
   "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
 );
@@ -621,6 +625,40 @@ export const PublishRankingSetResponse = zod.object({
   publishedAt: zod.string().describe("ISO 8601 UTC publication timestamp."),
   sourceRevision: zod.number().min(1),
   status: zod.enum(["created", "replaced", "unchanged"]),
+});
+
+/**
+ * Compares the current persisted content with the latest publication. Publication days use UTC.
+ * @summary Get publication state for the current persisted ranking
+ */
+
+export const GetRankingPublicationStatusParams = zod.object({
+  id: zod.coerce.string().min(1),
+});
+
+export const getRankingPublicationStatusResponsePublicationDateRegExp =
+  new RegExp("^[0-9]{4}-[0-9]{2}-[0-9]{2}$");
+
+export const GetRankingPublicationStatusResponse = zod.object({
+  rankingSetId: zod.string(),
+  currentRevision: zod.number().min(1),
+  publicationDate: zod
+    .string()
+    .regex(getRankingPublicationStatusResponsePublicationDateRegExp)
+    .nullable(),
+  publishedAt: zod
+    .string()
+    .nullable()
+    .describe("ISO 8601 UTC timestamp for the latest publication."),
+  sourceRevision: zod.number().min(1).nullable(),
+  status: zod.enum([
+    "PUBLISHED_TODAY",
+    "UNPUBLISHED_CHANGES",
+    "NO_PUBLICATION",
+    "PUBLISHED_OTHER_DAY",
+  ]),
+  canPublish: zod.boolean(),
+  timezone: zod.enum(["UTC"]),
 });
 
 /**

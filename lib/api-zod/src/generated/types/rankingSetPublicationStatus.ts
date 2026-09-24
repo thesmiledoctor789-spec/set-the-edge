@@ -5,12 +5,29 @@
  * DraftIQu API
  * OpenAPI spec version: 0.2.0
  */
+import type { RankingSetPublicationStatusStatus } from "./rankingSetPublicationStatusStatus";
+import type { RankingSetPublicationStatusTimezone } from "./rankingSetPublicationStatusTimezone";
 
-export type RankingSetPublicationStatus =
-  (typeof RankingSetPublicationStatus)[keyof typeof RankingSetPublicationStatus];
-
-export const RankingSetPublicationStatus = {
-  created: "created",
-  replaced: "replaced",
-  unchanged: "unchanged",
-} as const;
+export interface RankingSetPublicationStatus {
+  rankingSetId: string;
+  /** @minimum 1 */
+  currentRevision: number;
+  /**
+   * @nullable
+   * @pattern ^[0-9]{4}-[0-9]{2}-[0-9]{2}$
+   */
+  publicationDate: string | null;
+  /**
+   * ISO 8601 UTC timestamp for the latest publication.
+   * @nullable
+   */
+  publishedAt: string | null;
+  /**
+   * @minimum 1
+   * @nullable
+   */
+  sourceRevision: number | null;
+  status: RankingSetPublicationStatusStatus;
+  canPublish: boolean;
+  timezone: RankingSetPublicationStatusTimezone;
+}

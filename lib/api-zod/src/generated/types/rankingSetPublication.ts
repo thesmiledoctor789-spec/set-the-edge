@@ -5,7 +5,7 @@
  * DraftIQu API
  * OpenAPI spec version: 0.2.0
  */
-import type { RankingSetPublicationStatus } from "./rankingSetPublicationStatus";
+import type { RankingSetPublicationStatusProperty } from "./rankingSetPublicationStatusProperty";
 
 export interface RankingSetPublication {
   snapshotId: string;
@@ -15,5 +15,5 @@ export interface RankingSetPublication {
   publishedAt: string;
   /** @minimum 1 */
   sourceRevision: number;
-  status: RankingSetPublicationStatus;
+  status: RankingSetPublicationStatusProperty;
 }

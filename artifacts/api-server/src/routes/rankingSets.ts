@@ -1,12 +1,16 @@
 import { getAuth } from "@clerk/express";
 import {
+  GetRankingPublicationStatusParams,
+  GetRankingPublicationStatusResponse,
   GetRankingPlayerHistoryParams,
   GetRankingPlayerHistoryResponse,
+  PublishRankingSetBody,
   PublishRankingSetParams,
   PublishRankingSetResponse,
 } from "@workspace/api-zod";
 import { Router, type Request, type Response } from "express";
 import {
+  getRankingPublicationStatus,
   getRankingPlayerHistory,
   publishRankingSet,
 } from "../lib/rankingHistory";
@@ -16,6 +20,7 @@ export function createRankingSetsRouter(dependencies: {
   service: Pick<RankingSetsService, "list" | "get" | "create" | "copy" | "update" | "order" | "delete">;
   getAuthenticatedUserId: (req: Request) => string | null | undefined;
   publishRankingSet?: typeof publishRankingSet;
+  getRankingPublicationStatus?: typeof getRankingPublicationStatus;
   getRankingPlayerHistory?: typeof getRankingPlayerHistory;
 }) {
   const router = Router();
@@ -39,8 +44,25 @@ export function createRankingSetsRouter(dependencies: {
   router.put("/:id/order", handle(async (owner, req, res) => res.json(await service.order(owner, id(req), req.body))));
   router.post("/:id/publish", handle(async (owner, req, res) => {
     const params = PublishRankingSetParams.parse(req.params);
-    const result = await (dependencies.publishRankingSet ?? publishRankingSet)(owner, params.id);
+    const rawBody = req.body ?? {};
+    const parsedBody = PublishRankingSetBody.safeParse(rawBody);
+    if (
+      !parsedBody.success
+      || rawBody === null
+      || typeof rawBody !== "object"
+      || Array.isArray(rawBody)
+      || Object.keys(rawBody).some(key => key !== "expectedRevision")
+      || (parsedBody.data.expectedRevision !== undefined
+        && !Number.isSafeInteger(parsedBody.data.expectedRevision))
+    ) throw new RankingSetError(400, "Invalid publication request.");
+    const body = parsedBody.data;
+    const result = await (dependencies.publishRankingSet ?? publishRankingSet)(owner, params.id, body.expectedRevision);
     res.json(PublishRankingSetResponse.parse(result));
+  }));
+  router.get("/:id/publication-status", handle(async (owner, req, res) => {
+    const params = GetRankingPublicationStatusParams.parse(req.params);
+    const result = await (dependencies.getRankingPublicationStatus ?? getRankingPublicationStatus)(owner, params.id);
+    res.json(GetRankingPublicationStatusResponse.parse(result));
   }));
   router.get("/:id/players/:playerId/history", handle(async (owner, req, res) => {
     const params = GetRankingPlayerHistoryParams.parse(req.params);

@@ -51,6 +51,8 @@ import type {
   RankingPlayerHistoryResponse,
   RankingSetListResponse,
   RankingSetPublication,
+  RankingSetPublicationInput,
+  RankingSetPublicationStatus,
   RankingSetResponse,
   RankingSetServerErrorResponse,
   RankingsBaselineResponse,
@@ -972,31 +974,38 @@ export const getPublishRankingSetUrl = (id: string) => {
 
 export const publishRankingSet = async (
   id: string,
+  rankingSetPublicationInput?: RankingSetPublicationInput,
   options?: RequestInit,
 ): Promise<RankingSetPublication> => {
   return customFetch<RankingSetPublication>(getPublishRankingSetUrl(id), {
     ...options,
     method: "POST",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(rankingSetPublicationInput),
   });
 };
 
 export const getPublishRankingSetMutationOptions = <
   TError = ErrorType<
-    UnauthorizedResponse | NotFoundResponse | RankingSetServerErrorResponse
+    | BadRequestResponse
+    | UnauthorizedResponse
+    | NotFoundResponse
+    | ErrorResponse
+    | RankingSetServerErrorResponse
   >,
   TContext = unknown,
 >(options?: {
   mutation?: UseMutationOptions<
     Awaited<ReturnType<typeof publishRankingSet>>,
     TError,
-    { id: string },
+    { id: string; data: BodyType<RankingSetPublicationInput> },
     TContext
   >;
   request?: SecondParameter<typeof customFetch>;
 }): UseMutationOptions<
   Awaited<ReturnType<typeof publishRankingSet>>,
   TError,
-  { id: string },
+  { id: string; data: BodyType<RankingSetPublicationInput> },
   TContext
 > => {
   const mutationKey = ["publishRankingSet"];
@@ -1010,11 +1019,11 @@ export const getPublishRankingSetMutationOptions = <
 
   const mutationFn: MutationFunction<
     Awaited<ReturnType<typeof publishRankingSet>>,
-    { id: string }
+    { id: string; data: BodyType<RankingSetPublicationInput> }
   > = (props) => {
-    const { id } = props ?? {};
+    const { id, data } = props ?? {};
 
-    return publishRankingSet(id, requestOptions);
+    return publishRankingSet(id, data, requestOptions);
   };
 
   return { mutationFn, ...mutationOptions };
@@ -1023,9 +1032,14 @@ export const getPublishRankingSetMutationOptions = <
 export type PublishRankingSetMutationResult = NonNullable<
   Awaited<ReturnType<typeof publishRankingSet>>
 >;
-
+export type PublishRankingSetMutationBody =
+  BodyType<RankingSetPublicationInput>;
 export type PublishRankingSetMutationError = ErrorType<
-  UnauthorizedResponse | NotFoundResponse | RankingSetServerErrorResponse
+  | BadRequestResponse
+  | UnauthorizedResponse
+  | NotFoundResponse
+  | ErrorResponse
+  | RankingSetServerErrorResponse
 >;
 
 /**
@@ -1033,25 +1047,128 @@ export type PublishRankingSetMutationError = ErrorType<
  */
 export const usePublishRankingSet = <
   TError = ErrorType<
-    UnauthorizedResponse | NotFoundResponse | RankingSetServerErrorResponse
+    | BadRequestResponse
+    | UnauthorizedResponse
+    | NotFoundResponse
+    | ErrorResponse
+    | RankingSetServerErrorResponse
   >,
   TContext = unknown,
 >(options?: {
   mutation?: UseMutationOptions<
     Awaited<ReturnType<typeof publishRankingSet>>,
     TError,
-    { id: string },
+    { id: string; data: BodyType<RankingSetPublicationInput> },
     TContext
   >;
   request?: SecondParameter<typeof customFetch>;
 }): UseMutationResult<
   Awaited<ReturnType<typeof publishRankingSet>>,
   TError,
-  { id: string },
+  { id: string; data: BodyType<RankingSetPublicationInput> },
   TContext
 > => {
   return useMutation(getPublishRankingSetMutationOptions(options));
 };
+
+/**
+ * Compares the current persisted content with the latest publication. Publication days use UTC.
+ * @summary Get publication state for the current persisted ranking
+ */
+export const getGetRankingPublicationStatusUrl = (id: string) => {
+  return `/api/rankings/sets/${id}/publication-status`;
+};
+
+export const getRankingPublicationStatus = async (
+  id: string,
+  options?: RequestInit,
+): Promise<RankingSetPublicationStatus> => {
+  return customFetch<RankingSetPublicationStatus>(
+    getGetRankingPublicationStatusUrl(id),
+    {
+      ...options,
+      method: "GET",
+    },
+  );
+};
+
+export const getGetRankingPublicationStatusQueryKey = (id: string) => {
+  return [`/api/rankings/sets/${id}/publication-status`] as const;
+};
+
+export const getGetRankingPublicationStatusQueryOptions = <
+  TData = Awaited<ReturnType<typeof getRankingPublicationStatus>>,
+  TError = ErrorType<
+    UnauthorizedResponse | NotFoundResponse | RankingSetServerErrorResponse
+  >,
+>(
+  id: string,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof getRankingPublicationStatus>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey =
+    queryOptions?.queryKey ?? getGetRankingPublicationStatusQueryKey(id);
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof getRankingPublicationStatus>>
+  > = ({ signal }) =>
+    getRankingPublicationStatus(id, { signal, ...requestOptions });
+
+  return {
+    queryKey,
+    queryFn,
+    enabled: !!id,
+    ...queryOptions,
+  } as UseQueryOptions<
+    Awaited<ReturnType<typeof getRankingPublicationStatus>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type GetRankingPublicationStatusQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getRankingPublicationStatus>>
+>;
+export type GetRankingPublicationStatusQueryError = ErrorType<
+  UnauthorizedResponse | NotFoundResponse | RankingSetServerErrorResponse
+>;
+
+/**
+ * @summary Get publication state for the current persisted ranking
+ */
+
+export function useGetRankingPublicationStatus<
+  TData = Awaited<ReturnType<typeof getRankingPublicationStatus>>,
+  TError = ErrorType<
+    UnauthorizedResponse | NotFoundResponse | RankingSetServerErrorResponse
+  >,
+>(
+  id: string,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof getRankingPublicationStatus>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getGetRankingPublicationStatusQueryOptions(id, options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
 
 /**
  * Returns publications in ascending order. Movement compares only with the preceding published snapshot; a positive value means improvement. UTC is used because no trusted account or ranking-set timezone is persisted.

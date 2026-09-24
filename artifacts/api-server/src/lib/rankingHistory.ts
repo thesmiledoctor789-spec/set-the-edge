@@ -156,29 +156,91 @@ export class RankingHistoryService {
     }
   }
 
-  private async ownedSet(client: PoolClient, ownerUserId: string, setId: string, lock: boolean) {
+  private async ownedSet(client: PoolClient, ownerUserId: string, setId: string, lock: boolean | "share") {
     const result = await client.query<{
       id: string;
       revision: number;
       tiers: WorkingTier[] | null;
     }>(`SELECT id,revision,tiers FROM ranking_sets
-      WHERE owner_user_id=$1 AND id=$2${lock ? " FOR UPDATE" : ""}`, [ownerUserId, setId]);
+      WHERE owner_user_id=$1 AND id=$2${lock === "share" ? " FOR SHARE" : lock ? " FOR UPDATE" : ""}`, [ownerUserId, setId]);
     if (!result.rows[0]) throw new RankingSetError(404, "Ranking set not found.");
     return result.rows[0];
   }
 
-  async publishRankingSet(ownerUserId: string, setId: string) {
+  private async currentPublishedState(client: PoolClient, setId: string, rankingSet: {
+    revision: number;
+    tiers: WorkingTier[] | null;
+  }) {
+    const working = (await client.query<WorkingEntry>(`SELECT
+      e.canonical_player_id AS "canonicalPlayerId",e.rank,e.tier_id AS "tierId",p.position
+      FROM ranking_set_entries e
+      JOIN canonical_players p ON p.id=e.canonical_player_id
+      WHERE e.ranking_set_id=$1
+      ORDER BY e.rank`, [setId])).rows;
+    return {
+      entries: buildPublishedEntries(working, rankingSet.tiers),
+      revision: rankingSet.revision,
+    };
+  }
+
+  async getRankingPublicationStatus(ownerUserId: string, setId: string) {
+    return this.transaction(async client => {
+      // A shared parent lock gives one consistent view of revision, tiers and entries,
+      // and waits for autosave/publish writers without mutating the set.
+      const rankingSet = await this.ownedSet(client, ownerUserId, setId, "share");
+      const current = await this.currentPublishedState(client, setId, rankingSet);
+      const latest = (await client.query<{
+        publicationDate: string;
+        publishedAt: Date;
+        sourceRevision: number;
+        contentHash: string;
+      }>(`SELECT publication_date::text AS "publicationDate",published_at AS "publishedAt",
+        source_revision AS "sourceRevision",content_hash AS "contentHash"
+        FROM ranking_set_history WHERE ranking_set_id=$1
+        ORDER BY publication_date DESC,published_at DESC,id DESC LIMIT 1`, [setId])).rows[0];
+
+      if (!latest) {
+        return {
+          rankingSetId: setId,
+          currentRevision: current.revision,
+          publicationDate: null,
+          publishedAt: null,
+          sourceRevision: null,
+          status: "NO_PUBLICATION" as const,
+          canPublish: true,
+          timezone: RANKING_HISTORY_TIMEZONE,
+        };
+      }
+
+      const changed = latest.contentHash !== publishedContentHash(current.entries);
+      const sameUtcDay = latest.publicationDate === utcPublicationDate(this.dependencies.now());
+      const status = changed
+        ? "UNPUBLISHED_CHANGES" as const
+        : sameUtcDay
+          ? "PUBLISHED_TODAY" as const
+          : "PUBLISHED_OTHER_DAY" as const;
+      return {
+        rankingSetId: setId,
+        currentRevision: current.revision,
+        publicationDate: latest.publicationDate,
+        publishedAt: latest.publishedAt.toISOString(),
+        sourceRevision: latest.sourceRevision,
+        status,
+        canPublish: status !== "PUBLISHED_TODAY",
+        timezone: RANKING_HISTORY_TIMEZONE,
+      };
+    });
+  }
+
+  async publishRankingSet(ownerUserId: string, setId: string, expectedRevision?: number) {
     return this.transaction(async client => {
       // This is the same parent-row lock used by autosave writes. It serializes the
       // persisted working-state read with autosave and all concurrent publishes.
       const rankingSet = await this.ownedSet(client, ownerUserId, setId, true);
-      const working = (await client.query<WorkingEntry>(`SELECT
-        e.canonical_player_id AS "canonicalPlayerId",e.rank,e.tier_id AS "tierId",p.position
-        FROM ranking_set_entries e
-        JOIN canonical_players p ON p.id=e.canonical_player_id
-        WHERE e.ranking_set_id=$1
-        ORDER BY e.rank`, [setId])).rows;
-      const entries = buildPublishedEntries(working, rankingSet.tiers);
+      if (expectedRevision !== undefined && rankingSet.revision !== expectedRevision) {
+        throw new RankingSetError(409, "Ranking set revision conflict; reload before publishing.");
+      }
+      const entries = (await this.currentPublishedState(client, setId, rankingSet)).entries;
       const contentHash = publishedContentHash(entries);
       const publishedAt = this.dependencies.now();
       const publicationDate = utcPublicationDate(publishedAt);
@@ -279,8 +341,11 @@ export function createRankingHistoryService(
 
 const rankingHistoryService = createRankingHistoryService();
 
-export const publishRankingSet = (ownerUserId: string, setId: string) =>
-  rankingHistoryService.publishRankingSet(ownerUserId, setId);
+export const publishRankingSet = (ownerUserId: string, setId: string, expectedRevision?: number) =>
+  rankingHistoryService.publishRankingSet(ownerUserId, setId, expectedRevision);
+
+export const getRankingPublicationStatus = (ownerUserId: string, setId: string) =>
+  rankingHistoryService.getRankingPublicationStatus(ownerUserId, setId);
 
 export const getRankingPlayerHistory = (ownerUserId: string, setId: string, playerId: string) =>
   rankingHistoryService.getRankingPlayerHistory(ownerUserId, setId, playerId);

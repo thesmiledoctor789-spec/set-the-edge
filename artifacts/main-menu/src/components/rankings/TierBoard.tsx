@@ -10,6 +10,7 @@ interface Props {
   displayEntries: RankingSetEntry[];
   compareMode: boolean;
   posRanks: Record<string, string>;
+  onOpenPlayer?: (id: string) => void;
 }
 
 function getTierColorClass(index: number, isUnassigned: boolean) {
@@ -27,7 +28,7 @@ function getTierColorClass(index: number, isUnassigned: boolean) {
   return colors[index % colors.length];
 }
 
-export function TierBoard({ order, displayEntries, compareMode, posRanks }: Props) {
+export function TierBoard({ order, displayEntries, compareMode, posRanks, onOpenPlayer }: Props) {
   type DraggedItem = { type: "player" | "tier", id: string };
   const dragRef = useRef<DraggedItem | null>(null);
   const [dragged, setDragged] = useState<DraggedItem | null>(null);
@@ -222,6 +223,7 @@ export function TierBoard({ order, displayEntries, compareMode, posRanks }: Prop
                         posRank={posRanks[id] || "—"}
                         compareMode={compareMode}
                         isMarketSort={false}
+                        onOpenPlayer={() => onOpenPlayer?.(id)}
                         disabled={disabled}
                         canMoveUp={visibleIds.indexOf(id) > 0}
                         canMoveDown={visibleIds.indexOf(id) < visibleIds.length - 1}

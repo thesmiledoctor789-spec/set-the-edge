@@ -5,7 +5,7 @@ import { cleanup } from "@testing-library/react";
 import { TierBoard } from "./TierBoard";
 
 vi.mock("./PlayerHeadshot", () => ({
-  PlayerHeadshot: () => <div />,
+  PlayerHeadshot: ({ canonicalPlayerId }: { canonicalPlayerId: string }) => <span data-testid={`headshot-${canonicalPlayerId}`} />,
   getInitials: (name: string) => name.slice(0, 2),
 }));
 
@@ -142,5 +142,33 @@ describe("TierBoard generate action", () => {
     render(<TierBoard order={order as any} displayEntries={order.entries as any} compareMode={false} posRanks={{}} />);
     const btn = screen.getByRole("button", { name: "Generate Tier List" });
     expect((btn as HTMLButtonElement).disabled).toBe(true);
+  });
+});
+
+describe("TierBoard player details integration", () => {
+  it("passes the canonical player ID when the player name or headshot is clicked", () => {
+    const onOpenPlayer = vi.fn();
+    const entries = [entry("canonical-gibbs", "a", "Gibbs")];
+    const order = {
+      tiers: [{ id: "a", name: "A" }],
+      entries,
+      pending: false,
+      conflict: false,
+    };
+    const { container } = render(
+      <TierBoard
+        order={order as any}
+        displayEntries={entries as any}
+        compareMode={false}
+        posRanks={{ "canonical-gibbs": "RB1" }}
+        onOpenPlayer={onOpenPlayer}
+      />,
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "Gibbs" }));
+    fireEvent.click(screen.getByTestId("headshot-canonical-gibbs"));
+    expect(onOpenPlayer).toHaveBeenNthCalledWith(1, "canonical-gibbs");
+    expect(onOpenPlayer).toHaveBeenNthCalledWith(2, "canonical-gibbs");
+    expect(container.querySelector("button button")).toBeNull();
   });
 });

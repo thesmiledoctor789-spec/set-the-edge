@@ -1,6 +1,8 @@
-import { render, screen } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { PlayerRow, getPositionColorClass } from "./PlayerRow";
+
+afterEach(cleanup);
 
 describe("PlayerRow", () => {
   const mockEntry = {
@@ -74,5 +76,52 @@ describe("PlayerRow", () => {
     expect(screen.queryByText("Mkt #3")).not.toBeNull();
     // And diff display '+2'
     expect(screen.queryByText("+2")).not.toBeNull();
+  });
+
+  it.each([
+    ["List", false],
+    ["Tier", true],
+  ])("keeps canonical identity and opens from the player name in %s mode", (_mode, compact) => {
+    const onOpenPlayer = vi.fn();
+    const { container } = render(
+      <PlayerRow
+        compact={compact}
+        entry={{ ...mockEntry, canonicalPlayerId: "canonical-player-123" }}
+        posRank="RB1"
+        compareMode={false}
+        isMarketSort={false}
+        onOpenPlayer={onOpenPlayer}
+      />,
+    );
+
+    expect(container.querySelector('[data-player-id="canonical-player-123"]')).not.toBeNull();
+    expect(screen.getByTestId("headshot-canonical-player-123")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Test Player" }));
+    expect(onOpenPlayer).toHaveBeenCalledOnce();
+    expect(container.querySelector("button button")).toBeNull();
+  });
+
+  it.each([
+    ["List", false, "canonical-list-player"],
+    ["Tier", true, "canonical-tier-player"],
+  ])("opens a %s player from the headshot with its canonical ID and no nested buttons", (_mode, compact, canonicalPlayerId) => {
+    const onOpenPlayer = vi.fn();
+    const { container } = render(
+      <PlayerRow
+        compact={compact}
+        entry={{ ...mockEntry, canonicalPlayerId }}
+        posRank="RB1"
+        compareMode={false}
+        isMarketSort={false}
+        onOpenPlayer={onOpenPlayer}
+      />,
+    );
+
+    const headshot = screen.getByTestId(`headshot-${canonicalPlayerId}`);
+    expect(headshot.closest("button")).not.toBeNull();
+    expect(container.querySelector(`[data-player-id="${canonicalPlayerId}"]`)).not.toBeNull();
+    fireEvent.click(headshot);
+    expect(onOpenPlayer).toHaveBeenCalledOnce();
+    expect(container.querySelector("button button")).toBeNull();
   });
 });

@@ -348,10 +348,10 @@ export interface SaveRankingSetOrderRequest {
   tierAssignments?: SaveRankingSetOrderRequestTierAssignmentsItem[];
 }
 
-export type RankingSetPublicationStatus =
-  (typeof RankingSetPublicationStatus)[keyof typeof RankingSetPublicationStatus];
+export type RankingSetPublicationStatusProperty =
+  (typeof RankingSetPublicationStatusProperty)[keyof typeof RankingSetPublicationStatusProperty];
 
-export const RankingSetPublicationStatus = {
+export const RankingSetPublicationStatusProperty = {
   created: "created",
   replaced: "replaced",
   unchanged: "unchanged",
@@ -365,7 +365,53 @@ export interface RankingSetPublication {
   publishedAt: string;
   /** @minimum 1 */
   sourceRevision: number;
-  status: RankingSetPublicationStatus;
+  status: RankingSetPublicationStatusProperty;
+}
+
+export interface RankingSetPublicationInput {
+  /** @minimum 1 */
+  expectedRevision?: number;
+}
+
+export type RankingSetPublicationStatusStatus =
+  (typeof RankingSetPublicationStatusStatus)[keyof typeof RankingSetPublicationStatusStatus];
+
+export const RankingSetPublicationStatusStatus = {
+  PUBLISHED_TODAY: "PUBLISHED_TODAY",
+  UNPUBLISHED_CHANGES: "UNPUBLISHED_CHANGES",
+  NO_PUBLICATION: "NO_PUBLICATION",
+  PUBLISHED_OTHER_DAY: "PUBLISHED_OTHER_DAY",
+} as const;
+
+export type RankingSetPublicationStatusTimezone =
+  (typeof RankingSetPublicationStatusTimezone)[keyof typeof RankingSetPublicationStatusTimezone];
+
+export const RankingSetPublicationStatusTimezone = {
+  UTC: "UTC",
+} as const;
+
+export interface RankingSetPublicationStatus {
+  rankingSetId: string;
+  /** @minimum 1 */
+  currentRevision: number;
+  /**
+   * @nullable
+   * @pattern ^[0-9]{4}-[0-9]{2}-[0-9]{2}$
+   */
+  publicationDate: string | null;
+  /**
+   * ISO 8601 UTC timestamp for the latest publication.
+   * @nullable
+   */
+  publishedAt: string | null;
+  /**
+   * @minimum 1
+   * @nullable
+   */
+  sourceRevision: number | null;
+  status: RankingSetPublicationStatusStatus;
+  canPublish: boolean;
+  timezone: RankingSetPublicationStatusTimezone;
 }
 
 export interface RankingHistoryTier {

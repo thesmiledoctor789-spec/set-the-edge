@@ -23,6 +23,7 @@ interface PlayerRowProps {
   compareMode: boolean;
   isMarketSort: boolean;
   compact?: boolean;
+  onOpenPlayer?: () => void;
 }
 
 export function getPositionColorClass(position: string | null) {
@@ -44,7 +45,7 @@ export function getPositionColorClass(position: string | null) {
 
 export { getInitials };
 
-export function PlayerRow({ entry, tierName, disabled, canMoveUp, canMoveDown, onMoveUp, onMoveDown, dragging, dropEdge, eagerHeadshot, posRank, compareMode, isMarketSort, compact, ...dragEvents }: PlayerRowProps) {
+export function PlayerRow({ entry, tierName, disabled, canMoveUp, canMoveDown, onMoveUp, onMoveDown, dragging, dropEdge, eagerHeadshot, posRank, compareMode, isMarketSort, compact, onOpenPlayer, ...dragEvents }: PlayerRowProps) {
   const positionClass = getPositionColorClass(entry.position);
   const safeName = entry.playerName?.trim() || "Unknown player";
 
@@ -70,13 +71,13 @@ export function PlayerRow({ entry, tierName, disabled, canMoveUp, canMoveDown, o
         <div className="w-5 text-center font-display text-xs font-bold text-muted-foreground">
           {rankDisplay}
         </div>
-        <div className="scale-75 origin-left -ml-1">
+        <button type="button" onClick={onOpenPlayer} className="scale-75 origin-left -ml-1 hover:opacity-80 transition-opacity focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded-full">
           <PlayerHeadshot canonicalPlayerId={entry.canonicalPlayerId} playerName={safeName} eager={eagerHeadshot} />
-        </div>
+        </button>
         <div className="flex flex-col min-w-0 -ml-1">
-          <span className="truncate text-sm font-semibold leading-tight text-foreground max-w-[100px]">
+          <button type="button" onClick={onOpenPlayer} className="truncate text-left text-sm font-semibold leading-tight text-foreground hover:text-primary transition-colors focus-visible:outline-none focus-visible:underline max-w-[100px]">
             {safeName}
-          </span>
+          </button>
           <div className="mt-0.5 flex flex-col gap-0.5">
             <div className="flex items-center gap-1.5 text-[10px]">
               <span className={`inline-flex items-center rounded-sm border px-1.5 py-0.5 font-bold tracking-wider ${positionClass}`}>
@@ -113,12 +114,14 @@ export function PlayerRow({ entry, tierName, disabled, canMoveUp, canMoveDown, o
         {rankDisplay}
       </div>
 
-      <PlayerHeadshot canonicalPlayerId={entry.canonicalPlayerId} playerName={safeName} eager={eagerHeadshot} />
+      <button type="button" onClick={onOpenPlayer} aria-label={`View ${safeName} details`} className="shrink-0 rounded-full hover:opacity-80 focus-visible:ring-2 focus-visible:ring-primary">
+        <PlayerHeadshot canonicalPlayerId={entry.canonicalPlayerId} playerName={safeName} eager={eagerHeadshot} />
+      </button>
 
       <div className="ml-2 sm:ml-3 flex flex-1 flex-col min-w-0">
-        <span className="truncate text-base font-semibold leading-tight text-foreground sm:text-lg">
+        <button type="button" onClick={onOpenPlayer} className="truncate text-left text-base font-semibold leading-tight text-foreground hover:text-primary transition-colors focus-visible:outline-none focus-visible:underline sm:text-lg">
           {safeName}
-        </span>
+        </button>
         <div className="mt-1 flex flex-wrap items-center gap-2 text-xs">
           <span className={`inline-flex items-center rounded-sm border px-1.5 py-0.5 text-[10px] font-bold tracking-wider ${positionClass}`}>
             {entry.position || "UNK"}

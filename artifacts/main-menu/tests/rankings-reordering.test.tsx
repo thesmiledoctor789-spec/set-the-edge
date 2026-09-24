@@ -10,6 +10,12 @@ vi.mock("@workspace/api-client-react", () => ({
   useGetPlayerHeadshots: () => ({ data: { headshots: [] } }),
   getGetPlayerHeadshotsQueryKey: () => ["/api/player-headshots"],
   useSaveRankingSetOrder: () => ({ mutateAsync: api.save }),
+    usePublishRankingSet: () => ({ mutateAsync: vi.fn(), isPending: false, isError: false }),
+    useGetRankingPublicationStatus: () => ({ data: { status: "created", canPublish: true }, refetch: vi.fn() }),
+    getGetRankingPublicationStatusQueryKey: (id) => ["pubStatus", id],
+    getGetRankingPlayerHistoryQueryKey: (id, playerId) => ["history", id, playerId],
+    useGetRankingPlayerHistory: () => ({ data: { history: [] }, isLoading: false }),
+
   getGetRankingSetQueryKey: (id: string) => ["ranking", id],
   getListRankingSetsQueryKey: () => ["rankings"],
   useGetRankingSet: (id: string) => useQuery({ queryKey: ["ranking", id], queryFn: () => api.get(id) }),

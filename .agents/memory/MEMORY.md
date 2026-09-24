@@ -44,3 +44,4 @@
 - [Rankings tier boundaries](rankings-tier-boundaries.md) — list moves adopt destination tier slots so grouped tiers and the canonical list cannot diverge.
 - [ESPN headshot identity safety](espn-headshot-identity.md) — no fuzzy headshot matching; distinguish saved ID coverage from browser image-load counts.
 - [Published ranking history](ranking-history-boundary.md) — explicit publication only, never autosave or market history; timezone changes need a compatibility policy.
+- [Browser test resource limits](browser-test-resource-limits.md) — run frontend tests with one worker outside browser passes; reconcile interrupted test mutations before cleanup.

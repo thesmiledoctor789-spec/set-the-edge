@@ -11,6 +11,8 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Switch } from "@/components/ui/switch";
 import { PlayerRow } from "./PlayerRow";
 import { TierBoard } from "./TierBoard";
+import { PlayerOverlay } from "./PlayerOverlay";
+import { RankingPublication } from "./RankingPublication";
 import { useRankingOrder, type OrderStatus } from "./use-ranking-order";
 import { computePositionalRanks, sortEntries } from "./ranking-presentation";
 
@@ -34,6 +36,37 @@ export function RankingsBoard({ setId, onStatus }: RankingsBoardProps) {
   const [positionFilter, setPositionFilter] = useState<PositionFilter>("ALL");
   const [compareMode, setCompareMode] = useState(false);
   const [sortMode, setSortMode] = useState<"my_rankings" | "market" | "difference">("my_rankings");
+
+  const [openPlayerIds, setOpenPlayerIds] = useState<string[]>([]);
+  const [activePlayerId, setActivePlayerId] = useState<string | null>(null);
+
+  const handleOpenPlayer = (id: string) => {
+    setOpenPlayerIds(prev => {
+      if (!prev.includes(id)) return [...prev, id];
+      return prev;
+    });
+    setActivePlayerId(id);
+  };
+
+  const handleClosePlayer = (id: string) => {
+    setOpenPlayerIds(prev => {
+      const next = prev.filter(p => p !== id);
+      if (activePlayerId === id) {
+        setActivePlayerId(next[next.length - 1] || null);
+      }
+      return next;
+    });
+  };
+
+  const handleSwitchPlayer = (id: string) => {
+    setActivePlayerId(id);
+  };
+
+  const handleCloseAll = () => {
+    setOpenPlayerIds([]);
+    setActivePlayerId(null);
+  };
+
 
   useEffect(() => {
     if (!compareMode) {
@@ -201,6 +234,14 @@ export function RankingsBoard({ setId, onStatus }: RankingsBoardProps) {
         </div>
       </div>
 
+      <RankingPublication
+        setId={setId}
+        orderDirty={order.dirty}
+        orderPending={order.pending}
+        orderConflict={order.conflict}
+        expectedRevision={data?.set.revision ?? 1}
+      />
+
       <div className="space-y-2 text-sm">
         <p role="status" aria-live="polite">
           {order.pending ? "Saving / loading order… Editing is temporarily disabled." : order.dirty ? "Unsaved changes" : "Saved order"}
@@ -224,7 +265,7 @@ export function RankingsBoard({ setId, onStatus }: RankingsBoardProps) {
       )}
 
       {view === "tiers" ? (
-        <TierBoard order={order} displayEntries={displayEntries} compareMode={compareMode} posRanks={posRanks} />
+        <TierBoard order={order} displayEntries={displayEntries} compareMode={compareMode} posRanks={posRanks} onOpenPlayer={handleOpenPlayer} />
       ) : (
         <div className="rounded-xl border border-border/50 bg-card/30 overflow-hidden">
           {displayEntries.length === 0 ? (
@@ -297,6 +338,7 @@ export function RankingsBoard({ setId, onStatus }: RankingsBoardProps) {
                       setDragged(null); setDropTarget(null);
                     }}
                     onDragEnd={() => { setDragged(null); setDropTarget(null); }}
+                    onOpenPlayer={() => handleOpenPlayer(id)}
                   />;
                 })}
               </div>
@@ -317,6 +359,21 @@ export function RankingsBoard({ setId, onStatus }: RankingsBoardProps) {
           </span>
         </div>
       </div>
+      <PlayerOverlay
+        setId={setId}
+        season={data?.set.season ?? 2024}
+        scoringFormat={data?.set.scoringFormat ?? "HALF_PPR"}
+        openPlayerIds={openPlayerIds}
+        activePlayerId={activePlayerId}
+        onClosePlayer={handleClosePlayer}
+        onCloseAll={handleCloseAll}
+        onSwitchPlayer={handleSwitchPlayer}
+        onAddPlayer={handleOpenPlayer}
+        entries={order.entries}
+        posRanks={posRanks}
+        compareMode={compareMode}
+        tiers={order.tiers || []}
+      />
     </div>
   );
 }
