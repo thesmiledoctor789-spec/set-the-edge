@@ -1,4 +1,4 @@
-# Rankings synthetic-player prevention and proposed DEV cleanup
+# Rankings synthetic-player prevention and completed DEV cleanup
 
 ## Provenance
 
@@ -57,11 +57,10 @@ or raw provider rows.
   legitimate missing-value zero behavior, multiple mappings, and ambiguous
   provider mappings.
 
-## Current dry-run impact
+## Reviewed cleanup impact
 
-The original prepared script identified 8 sets and 352 entries. Before its
-guarded apply could run, a new contaminated set was created. The authoritative
-development read now identifies exactly:
+The final authoritative development read identified and the user approved
+exactly:
 
 - 44 canonical fixtures
 - 9 Ranking Sets
@@ -84,70 +83,76 @@ f18560c1-c3c9-478d-929d-71f0150cf310
 3cb1784b-92cc-4a8c-a615-55480f8cee9a
 ```
 
-## Prepared cleanup (not applied)
+## Completed development cleanup
 
-Dry-run is the default:
+The runtime script guard remains unchanged and was not bypassed. After the user
+explicitly approved the ninth set, the main agent executed the equivalent
+reviewed artifact `docs/cleanup-rankings-synthetic-development.sql` through the
+platform `executeSql({ environment: "development" })` route. Its internal
+`current_database() = 'heliumdb'` assertion, exact 44-canonical allowlist, exact
+9-set allowlist, 396-entry impact assertion, and every pre/postflight invariant
+passed. PostgreSQL returned `COMMIT`.
 
-```sh
-pnpm --filter @workspace/api-server rankings:cleanup-synthetic
-```
+The completed operation used one serializable transaction and locked canonical,
+provider-identity, Ranking Set, and entry tables against concurrent writers. It:
 
-Apply mode is intentionally development-only and requires both an explicit
-flag and an independently supplied exact database-name confirmation:
-
-```sh
-RANKINGS_CLEANUP_TARGET_DATABASE="$PGDATABASE" \
-  pnpm --filter @workspace/api-server rankings:cleanup-synthetic -- \
-  --apply --confirm-development
-```
-
-Do not run apply mode without explicit user authorization. `NODE_ENV` alone
-never authorizes it. Apply mode also refuses deployment/production signals and
-refuses any impact drift from 44 canonical players, 8 sets, and 352 entries.
-
-The script guard remains unchanged and must not be bypassed. Because the
-platform runtime guard rejected apply and the impact drifted, an equivalent
-reviewed SQL artifact now exists at
-`docs/cleanup-rankings-synthetic-development.sql`. It is restricted internally
-to `current_database() = 'heliumdb'` and is intended only for the platform
-`executeSql({ environment: "development" })` route. It expects the exact 44
-canonical IDs, the exact 9 Ranking Set IDs, and exactly 396 entries. It has not
-been executed. The ninth set, `3cb1784b-92cc-4a8c-a615-55480f8cee9a`
-(`test 3`), requires explicit user consent before execution.
-
-The SQL artifact repeats the transaction locks, drift assertions, temporary
-rank plan, high-rank uniqueness-safe compaction, revision increments, and
-rollback-on-error behavior. It additionally hashes provider mappings and Stats
-Guy snapshots before/after, verifies exact legitimate ID order plus tier/note
-state, and checks every affected set ends with 216 contiguous entries.
-
-The proposed operation uses one serializable transaction and locks canonical,
-provider-identity, Ranking Set, and entry tables against concurrent writers.
-It:
-
-1. Re-audits the explicit 44-ID allowlist and dependencies.
-2. Plans every legitimate row's compact rank and retains its exact note/tier.
-3. Deletes only the 352 allowlisted entries.
-4. Uses a temporary high-rank offset before assigning contiguous ranks, avoiding
+1. Re-audited the explicit 44-ID allowlist and dependencies.
+2. Planned every legitimate row's compact rank and retained its exact note/tier.
+3. Deleted only the 396 allowlisted entries.
+4. Used a temporary high-rank offset before assigning contiguous ranks, avoiding
    the immediate unique rank constraint.
-5. Increments each affected Ranking Set revision to reject stale browser saves.
-6. Deletes only the 44 allowlisted canonical rows.
-7. Verifies contiguous ranks, revision increments, exact note/tier preservation,
+5. Incremented each of the 9 affected Ranking Set revisions once.
+6. Deleted only the 44 allowlisted canonical rows.
+7. Verified contiguous ranks, revision increments, exact note/tier preservation,
    and absence of synthetic references.
-8. Verifies provider mapping and Stats Guy snapshot row counts did not change
-   before committing; any failure rolls back the entire transaction.
+8. Verified provider mapping and Stats Guy snapshot counts and content hashes
+   did not change before committing.
 
 Legitimate relative order is preserved: ranks 1–193 remain unchanged and the
 legitimate rows formerly at 238–260 compact to 194–216. Tier definitions,
 legitimate tier assignments, notes, baseline snapshots, market evidence, and
 Stats Guy data are not changed.
 
-## Files
+The transaction deleted 44 canonical fixtures and 396 Ranking Set entries,
+updated 1,944 legitimate rows to their compact ranks, and incremented 9
+revisions. Independent post-cleanup reads confirmed:
 
+- zero `TST`, `Second Player`, or `Dual Eligible Player` canonical/ranking rows
+- all 9 affected sets contain exactly 216 entries with ranks 1–216
+- QB/RB/WR/TE eligible counts are 22/80/86/28
+- no duplicate active canonical groups or provider IDs
+- provider mappings and both Stats Guy snapshots remain unchanged
+
+## Verification results
+
+- Automated: ESPN identity 8 tests, baseline 11 tests, full Ranking Sets suite
+  32 tests, source-contamination integration test 1 test passed (baseline tests
+  overlap the full Ranking Sets suite). API typecheck and whitespace check passed.
+- Authenticated fresh Draft/PPR set had 216 entries and no synthetic players;
+  positional ranks were contiguous QB1–22, RB1–80, WR1–86, TE1–28.
+- Actual rendered 600×436 ESPN images verified for Walker (4567048),
+  Etienne (4239996), Burden (4685278), Gibbs (4429795), Pitts (4360248),
+  and Cook (4379399). Minshew/Bennett exist in the ESPN catalog but not in
+  this canonical Rankings pool, so no Rankings image claim is made for them.
+- All position filters, List, generated Tiers, Compare ON, native player drag,
+  restored order/reload, and 390px mobile passed. Mobile width was 384px inside
+  the 390px viewport. Comparison reset to OFF on reload is intentional UI-only
+  state, not a regression.
+- The disposable browser set and entries were removed; the nine existing sets
+  were not modified during browser testing.
+- No production changes, schema changes, publishing, or deployment.
+
+## Exact changed files
+
+- `.agents/memory/database-test-connections.md`
+- `.agents/memory/espn-headshot-identity.md`
+- `artifacts/api-server/package.json`
+- `artifacts/api-server/scripts/cleanup-rankings-synthetic-players.ts`
+- `artifacts/api-server/src/lib/espnIdentity.ts`
 - `artifacts/api-server/src/lib/rankingsBaseline.ts`
+- `artifacts/api-server/tests/espn-identity.test.ts`
 - `artifacts/api-server/tests/rankings-baseline.test.ts`
 - `artifacts/api-server/tests/power-rankings-api.test.ts`
-- `artifacts/api-server/scripts/cleanup-rankings-synthetic-players.ts`
-- `artifacts/api-server/package.json`
+- `docs/espn-headshot-import.md`
 - `docs/rankings-player-data-cleanup.md`
 - `docs/cleanup-rankings-synthetic-development.sql`

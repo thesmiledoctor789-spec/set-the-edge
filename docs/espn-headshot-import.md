@@ -6,8 +6,8 @@ Automated verification: 12 backend tests (identity import and headshot resolver)
 29 frontend tests (headshots, query cache, player rows, tier board) passed.
 Both application TypeScript checks passed. No schema changes or migrations.
 
-Authenticated browser traversal of the full 260-entry development Draft/PPR
-ranking observed 193 actual loaded images (complete, positive naturalWidth,
+Authenticated browser traversal of the then-current 260-entry development
+Draft/PPR ranking observed 193 actual loaded images (complete, positive naturalWidth,
 visible opacity), four mapped images that failed to load, and 63 entries
 without a mapped URL. Total initials fallbacks: 67. These are observed browser
 results, not a guarantee of CDN availability in other sessions.
@@ -103,8 +103,8 @@ The 19 safe fallbacks were:
 Fifteen had no authoritative Sleeper ESPN ID and no exact ESPN identity tuple.
 Four had a Sleeper ESPN ID but could not be corroborated without prohibited
 suffix removal. A post-import dry-run found all 214 mappings active, zero
-additional inserts, zero conflicts, and the same 19 fallbacks. The current
-development 2026 Draft/PPR ranking-set baseline remained 260 eligible players
+additional inserts, zero conflicts, and the same 19 fallbacks. At that time the
+development 2026 Draft/PPR ranking-set baseline contained 260 eligible players
 (22 QB, 124 RB, 86 WR, 28 TE); that broader baseline count is independent of
 headshot eligibility and includes canonical records without a recognized
 current NFL team.
@@ -118,6 +118,11 @@ dry-run found all 233 mappings active, zero additional inserts, and zero
 unresolved players or conflicts. ESPN's current team roster sources
 corroborated Kenneth Walker III (`4567048`), Travis Etienne Jr. (`4239996`),
 Luther Burden III (`4685278`), and Jahmyr Gibbs (`4429795`).
+
+The later approved synthetic-player cleanup removed 44 unrelated leaked test
+canonicals from Rankings. The clean Draft/PPR eligible pool is 216 players:
+22 QB, 80 RB, 86 WR, and 28 TE. This did not modify any ESPN mapping or Stats
+Guy snapshot row.
 
 No schema or migration was added. The development import created only ESPN
 provider mappings; it did not create or modify canonical players, ranking sets,

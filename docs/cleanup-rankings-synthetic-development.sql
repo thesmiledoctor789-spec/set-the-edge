@@ -1,8 +1,12 @@
--- DEVELOPMENT ONLY. This artifact is intended solely for the platform
--- executeSql({ environment: "development" }) path.
+-- COMPLETED DEVELOPMENT CLEANUP RECORD.
 --
--- It has NOT been executed. The ninth affected Ranking Set requires explicit
--- user consent before execution. Never send this artifact to production.
+-- The user approved all nine affected Ranking Sets, including
+-- 3cb1784b-92cc-4a8c-a615-55480f8cee9a. The main agent executed this artifact
+-- successfully through executeSql({ environment: "development" }) against
+-- heliumdb. PostgreSQL returned COMMIT after every pre/postflight assertion.
+--
+-- This file is retained as the exact reviewed operation and audit record.
+-- Do not rerun it and never send it to production.
 
 BEGIN ISOLATION LEVEL SERIALIZABLE;
 

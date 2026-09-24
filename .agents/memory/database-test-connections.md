@@ -39,3 +39,14 @@ schema-compatible database.
 cross-schema dependencies; inject only fixture provider responses, compare shared
 provider state before/after, and remove only the owned temporary database. If
 those isolation guarantees or permissions are unavailable, retain the safe skip.
+
+Canonical player fixtures are independently owned data: deleting a fixture
+league does not cascade to `canonical_players`. A leaked active skill-position
+canonical can contaminate a global eligibility projection even when it has no
+provider mapping, snapshot value, alias, or surviving roster reference.
+
+**How to apply:** Track every canonical ID created by a test and delete those
+rows explicitly after league-owned rows have been removed, or run the scenario
+in an isolated schema/database. Eligibility projections should also require
+unique active provider identity evidence so an orphan canonical cannot become a
+missing-value eligible player.
