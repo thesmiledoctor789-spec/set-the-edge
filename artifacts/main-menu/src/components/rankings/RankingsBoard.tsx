@@ -16,6 +16,7 @@ import { PlayerOverlay } from "./PlayerOverlay";
 import { RankingPublication } from "./RankingPublication";
 import { useRankingOrder, type OrderStatus } from "./use-ranking-order";
 import { computePositionalRanks, sortEntries } from "./ranking-presentation";
+import { RankingsExportMenu } from "./export/RankingsExportMenu";
 
 interface RankingsBoardProps {
   setId: string;
@@ -227,6 +228,21 @@ export function RankingsBoard({ setId, onStatus, publicationSlot }: RankingsBoar
               Tiers
             </Button>
           </div>
+
+          <RankingsExportMenu
+            set={{ name: data.set.name, season: data.set.season, mode: data.set.mode, scoringFormat: data.set.scoringFormat, week: data.set.week }}
+            canonicalEntries={order.entries}
+            currentEntries={displayEntries}
+            tiers={order.tiers}
+            posRanks={posRanks}
+            view={view}
+            compareMode={compareMode}
+            positionFilter={positionFilter}
+            search={search}
+            orderDirty={order.dirty}
+            orderPending={order.pending}
+            orderConflict={order.conflict}
+          />
 
           {compareMode && (
             <div className="flex items-center gap-2 self-start sm:self-auto">

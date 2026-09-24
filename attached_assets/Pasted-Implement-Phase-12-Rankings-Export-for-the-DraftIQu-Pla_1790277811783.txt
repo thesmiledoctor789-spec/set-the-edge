@@ -1,0 +1,303 @@
+Implement **Phase 12: Rankings Export** for the DraftIQu Player Rankings system.
+
+The existing Tier View already has a TierMaker-style PNG export capability. Build on that rather than creating a separate export architecture.
+
+### Goal
+
+Give users simple ways to take their DraftIQu rankings outside the application.
+
+Prioritize:
+
+1. PNG/image export
+2. Clipboard/text export
+3. CSV export
+
+Do NOT build public sharing links or collaborative rankings as part of this phase.
+
+---
+
+## 1. Tier List PNG Export
+
+Preserve the existing TierMaker-style tier-list PNG functionality.
+
+Polish it where necessary so the exported image represents the user's current ranking state accurately.
+
+The export should include:
+
+* DraftIQu branding
+* Ranking Set name
+* Season
+* Mode/scoring format where useful
+* Tier names
+* Player headshots
+* Player names
+* Position indicators where appropriate
+* Current tier ordering
+* Current player ordering within tiers
+
+The generated image must reflect the **current persisted ranking state**.
+
+Do not create a separate ranking representation for export.
+
+### Tier behavior
+
+If the user has:
+
+`S → A → B → C → D`
+
+the image should preserve that exact tier order.
+
+If the user has added custom tiers, renamed tiers, or reordered tiers, export exactly what is currently displayed.
+
+Empty tiers should behave consistently with the existing Tier View.
+
+---
+
+## 2. List View PNG Export
+
+Add an image export option to List View as well.
+
+Create a clean vertical rankings graphic suitable for:
+
+* YouTube thumbnails/content
+* Video overlays
+* Discord
+* Social media
+* Personal reference
+
+The image should include:
+
+* DraftIQu branding
+* Ranking Set name
+* Season
+* Scoring format
+* Overall rank
+* Player name
+* Team
+* Position / positional rank
+* Player headshot
+
+Do NOT display Stats Guy dollar values by default.
+
+This should represent **My Rankings**, not the market ranking.
+
+If Compare to Market is enabled, allow the user to choose whether the export is:
+
+* My Rankings
+* Market
+* Comparison
+
+Do not alter the ranking data itself.
+
+---
+
+## 3. Clipboard / Text Export
+
+Add a simple text-copy option.
+
+Example:
+
+```text
+2026 PPR RB Rankings
+
+1. Bijan Robinson — ATL
+2. Jahmyr Gibbs — DET
+3. Saquon Barkley — PHI
+4. Jonathan Taylor — IND
+5. De'Von Achane — MIA
+```
+
+For Tier View:
+
+```text
+2026 PPR RB Tiers
+
+S
+Jahmyr Gibbs
+Bijan Robinson
+Saquon Barkley
+
+A
+De'Von Achane
+Jonathan Taylor
+...
+```
+
+Use the current ranking order and tier structure.
+
+Copying should use the user's current ranking state.
+
+---
+
+## 4. CSV Export
+
+Provide a simple CSV download containing the current ranking data.
+
+Include:
+
+* Rank
+* Player
+* Position
+* Positional Rank
+* Team
+* Tier
+* Market Rank, if available
+* Difference, if Compare to Market is enabled
+
+Do not include raw internal IDs unless there is a legitimate need.
+
+CSV export is for data portability and analysis, not presentation.
+
+---
+
+## 5. Filters and Search
+
+Be explicit about whether the export represents:
+
+### Full Rankings
+
+Default behavior should export the **entire ranking set**, regardless of the currently selected position/search filter.
+
+This prevents accidentally creating an incomplete ranking export.
+
+However, provide an optional:
+
+**Export current view**
+
+which exports only what the user currently sees.
+
+For example:
+
+`RB filter → Export Current View → RB rankings only`
+
+Search results should only be exported when the user explicitly chooses "Current View."
+
+---
+
+## 6. Market Comparison
+
+Respect the existing Compare to Market functionality.
+
+When comparison is OFF:
+
+* Export My Rankings.
+
+When comparison is ON:
+
+Allow the export menu to choose:
+
+* **My Rankings**
+* **Market Ranking**
+* **Comparison**
+
+For Comparison, include:
+
+* My Rank
+* Market Rank
+* Difference
+
+Do not change the underlying market ranking or ranking-set data.
+
+---
+
+## 7. Export UI
+
+Use a single **Export** button/dropdown rather than adding multiple large buttons to the rankings header.
+
+Example:
+
+**Export ▾**
+
+* Tier List PNG
+* Rankings PNG
+* Copy as Text
+* Download CSV
+
+Only show relevant options for the current view.
+
+Keep the UI consistent with the existing DraftIQu design.
+
+---
+
+## 8. Important Data Rules
+
+Exports must use the same canonical ranking data as the Rankings UI.
+
+Do not:
+
+* Recalculate rankings
+* Create new ranks
+* Modify tiers
+* Modify market values
+* Create ranking history
+* Trigger publication
+* Create database records
+
+Exporting is completely read-only.
+
+Do not export unpublished changes as if they were published history. If the user has unpublished changes, the export should clearly represent the **current working rankings** and should not create a publication snapshot.
+
+---
+
+## 9. Headshots
+
+Reuse the existing ESPN headshot resolver.
+
+If a headshot is unavailable:
+
+* Use the existing initials fallback.
+* Do not omit the player.
+* Do not make additional provider requests specifically for export.
+
+---
+
+## 10. Verification
+
+Add automated tests for:
+
+* Tier PNG export
+* Custom tier ordering
+* Custom tier names
+* List PNG export
+* Text export
+* CSV export
+* Full-ranking export
+* Current-view export
+* Position filters
+* Search/current-view behavior
+* Compare to Market OFF
+* Compare to Market ON
+* My Rankings export
+* Market export
+* Comparison export
+* Missing headshots
+* Unpublished ranking changes
+* Export does not modify ranking data
+* Export does not create history
+* Export does not trigger publication
+
+Perform authenticated browser verification on:
+
+* Desktop List View
+* Desktop Tier View
+* 390px mobile
+* Full rankings export
+* Current-view export
+* PNG rendering with headshots
+* Custom tiers
+* Text clipboard export
+* CSV download
+
+Do not change:
+
+* Ranking methodology
+* Stats Guy integration
+* Autosave
+* Tier logic
+* Ranking History
+* Publish Changes
+* Player Details
+* ESPN historical statistics
+* Market comparison logic
+
+Nothing should be published or deployed as part of this implementation.

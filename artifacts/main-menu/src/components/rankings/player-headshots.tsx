@@ -34,3 +34,7 @@ export function PlayerHeadshotProvider({
 export function usePlayerHeadshot(canonicalPlayerId: string) {
   return useContext(PlayerHeadshotContext)(canonicalPlayerId);
 }
+/** Read-only access to the existing resolver (used by exports; never fetches). */
+export function usePlayerHeadshotResolver() {
+  return useContext(PlayerHeadshotContext);
+}
