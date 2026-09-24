@@ -601,6 +601,70 @@ export const SaveRankingSetOrderResponse = zod.object({
 });
 
 /**
+ * Creates today's UTC publication or replaces it with the latest persisted working state. Identical same-day publications are unchanged.
+ * @summary Publish the current persisted working ranking
+ */
+
+export const PublishRankingSetParams = zod.object({
+  id: zod.coerce.string().min(1),
+});
+
+export const publishRankingSetResponsePublicationDateRegExp = new RegExp(
+  "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+);
+
+export const PublishRankingSetResponse = zod.object({
+  snapshotId: zod.string(),
+  publicationDate: zod
+    .string()
+    .regex(publishRankingSetResponsePublicationDateRegExp),
+  publishedAt: zod.string().describe("ISO 8601 UTC publication timestamp."),
+  sourceRevision: zod.number().min(1),
+  status: zod.enum(["created", "replaced", "unchanged"]),
+});
+
+/**
+ * Returns publications in ascending order. Movement compares only with the preceding published snapshot; a positive value means improvement. UTC is used because no trusted account or ranking-set timezone is persisted.
+ * @summary Get a player's explicitly published ranking history
+ */
+
+export const GetRankingPlayerHistoryParams = zod.object({
+  id: zod.coerce.string().min(1),
+  playerId: zod.coerce.string().min(1),
+});
+
+export const getRankingPlayerHistoryResponseHistoryItemPublicationDateRegExp =
+  new RegExp("^[0-9]{4}-[0-9]{2}-[0-9]{2}$");
+
+export const GetRankingPlayerHistoryResponse = zod.object({
+  rankingSetId: zod.string(),
+  canonicalPlayerId: zod.string(),
+  timezone: zod.enum(["UTC"]),
+  history: zod.array(
+    zod.object({
+      snapshotId: zod.string(),
+      publicationDate: zod
+        .string()
+        .regex(getRankingPlayerHistoryResponseHistoryItemPublicationDateRegExp),
+      publishedAt: zod.string().describe("ISO 8601 UTC publication timestamp."),
+      sourceRevision: zod.number().min(1),
+      overallRank: zod.number().min(1),
+      positionalRank: zod.number().min(1),
+      tier: zod.union([
+        zod.object({
+          id: zod.string(),
+          name: zod.string(),
+          color: zod.string(),
+        }),
+        zod.null(),
+      ]),
+      overallMovement: zod.number().nullable(),
+      positionalMovement: zod.number().nullable(),
+    }),
+  ),
+});
+
+/**
  * Returns server health status
  * @summary Health check
  */

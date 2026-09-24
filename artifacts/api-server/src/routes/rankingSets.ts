@@ -1,10 +1,22 @@
 import { getAuth } from "@clerk/express";
+import {
+  GetRankingPlayerHistoryParams,
+  GetRankingPlayerHistoryResponse,
+  PublishRankingSetParams,
+  PublishRankingSetResponse,
+} from "@workspace/api-zod";
 import { Router, type Request, type Response } from "express";
+import {
+  getRankingPlayerHistory,
+  publishRankingSet,
+} from "../lib/rankingHistory";
 import { RankingSetError, RankingSetsService } from "../lib/rankingSets";
 
 export function createRankingSetsRouter(dependencies: {
   service: Pick<RankingSetsService, "list" | "get" | "create" | "copy" | "update" | "order" | "delete">;
   getAuthenticatedUserId: (req: Request) => string | null | undefined;
+  publishRankingSet?: typeof publishRankingSet;
+  getRankingPlayerHistory?: typeof getRankingPlayerHistory;
 }) {
   const router = Router();
   const handle = (run: (owner: string, req: Request, res: Response) => Promise<unknown>) => async (req: Request, res: Response) => {
@@ -25,6 +37,16 @@ export function createRankingSetsRouter(dependencies: {
   router.patch("/:id", handle(async (owner, req, res) => res.json(await service.update(owner, id(req), req.body))));
   router.post("/:id/copy", handle(async (owner, req, res) => res.status(201).json(await service.copy(owner, id(req), req.body))));
   router.put("/:id/order", handle(async (owner, req, res) => res.json(await service.order(owner, id(req), req.body))));
+  router.post("/:id/publish", handle(async (owner, req, res) => {
+    const params = PublishRankingSetParams.parse(req.params);
+    const result = await (dependencies.publishRankingSet ?? publishRankingSet)(owner, params.id);
+    res.json(PublishRankingSetResponse.parse(result));
+  }));
+  router.get("/:id/players/:playerId/history", handle(async (owner, req, res) => {
+    const params = GetRankingPlayerHistoryParams.parse(req.params);
+    const result = await (dependencies.getRankingPlayerHistory ?? getRankingPlayerHistory)(owner, params.id, params.playerId);
+    res.json(GetRankingPlayerHistoryResponse.parse(result));
+  }));
   router.delete("/:id", handle(async (owner, req, res) => {
     const revision = req.query.expectedRevision;
     if (Object.keys(req.query).some(key => key !== "expectedRevision") || typeof revision !== "string" || !/^[1-9]\d*$/.test(revision)) {

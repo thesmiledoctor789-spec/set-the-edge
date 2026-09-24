@@ -48,7 +48,9 @@ import type {
   PlayerHeadshotsResponse,
   PositionOptionsResponse,
   PowerRankingsResponse,
+  RankingPlayerHistoryResponse,
   RankingSetListResponse,
+  RankingSetPublication,
   RankingSetResponse,
   RankingSetServerErrorResponse,
   RankingsBaselineResponse,
@@ -959,6 +961,206 @@ export const useSaveRankingSetOrder = <
 > => {
   return useMutation(getSaveRankingSetOrderMutationOptions(options));
 };
+
+/**
+ * Creates today's UTC publication or replaces it with the latest persisted working state. Identical same-day publications are unchanged.
+ * @summary Publish the current persisted working ranking
+ */
+export const getPublishRankingSetUrl = (id: string) => {
+  return `/api/rankings/sets/${id}/publish`;
+};
+
+export const publishRankingSet = async (
+  id: string,
+  options?: RequestInit,
+): Promise<RankingSetPublication> => {
+  return customFetch<RankingSetPublication>(getPublishRankingSetUrl(id), {
+    ...options,
+    method: "POST",
+  });
+};
+
+export const getPublishRankingSetMutationOptions = <
+  TError = ErrorType<
+    UnauthorizedResponse | NotFoundResponse | RankingSetServerErrorResponse
+  >,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof publishRankingSet>>,
+    TError,
+    { id: string },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof publishRankingSet>>,
+  TError,
+  { id: string },
+  TContext
+> => {
+  const mutationKey = ["publishRankingSet"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof publishRankingSet>>,
+    { id: string }
+  > = (props) => {
+    const { id } = props ?? {};
+
+    return publishRankingSet(id, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type PublishRankingSetMutationResult = NonNullable<
+  Awaited<ReturnType<typeof publishRankingSet>>
+>;
+
+export type PublishRankingSetMutationError = ErrorType<
+  UnauthorizedResponse | NotFoundResponse | RankingSetServerErrorResponse
+>;
+
+/**
+ * @summary Publish the current persisted working ranking
+ */
+export const usePublishRankingSet = <
+  TError = ErrorType<
+    UnauthorizedResponse | NotFoundResponse | RankingSetServerErrorResponse
+  >,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof publishRankingSet>>,
+    TError,
+    { id: string },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof publishRankingSet>>,
+  TError,
+  { id: string },
+  TContext
+> => {
+  return useMutation(getPublishRankingSetMutationOptions(options));
+};
+
+/**
+ * Returns publications in ascending order. Movement compares only with the preceding published snapshot; a positive value means improvement. UTC is used because no trusted account or ranking-set timezone is persisted.
+ * @summary Get a player's explicitly published ranking history
+ */
+export const getGetRankingPlayerHistoryUrl = (id: string, playerId: string) => {
+  return `/api/rankings/sets/${id}/players/${playerId}/history`;
+};
+
+export const getRankingPlayerHistory = async (
+  id: string,
+  playerId: string,
+  options?: RequestInit,
+): Promise<RankingPlayerHistoryResponse> => {
+  return customFetch<RankingPlayerHistoryResponse>(
+    getGetRankingPlayerHistoryUrl(id, playerId),
+    {
+      ...options,
+      method: "GET",
+    },
+  );
+};
+
+export const getGetRankingPlayerHistoryQueryKey = (
+  id: string,
+  playerId: string,
+) => {
+  return [`/api/rankings/sets/${id}/players/${playerId}/history`] as const;
+};
+
+export const getGetRankingPlayerHistoryQueryOptions = <
+  TData = Awaited<ReturnType<typeof getRankingPlayerHistory>>,
+  TError = ErrorType<
+    UnauthorizedResponse | NotFoundResponse | RankingSetServerErrorResponse
+  >,
+>(
+  id: string,
+  playerId: string,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof getRankingPlayerHistory>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey =
+    queryOptions?.queryKey ?? getGetRankingPlayerHistoryQueryKey(id, playerId);
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof getRankingPlayerHistory>>
+  > = ({ signal }) =>
+    getRankingPlayerHistory(id, playerId, { signal, ...requestOptions });
+
+  return {
+    queryKey,
+    queryFn,
+    enabled: !!(id && playerId),
+    ...queryOptions,
+  } as UseQueryOptions<
+    Awaited<ReturnType<typeof getRankingPlayerHistory>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type GetRankingPlayerHistoryQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getRankingPlayerHistory>>
+>;
+export type GetRankingPlayerHistoryQueryError = ErrorType<
+  UnauthorizedResponse | NotFoundResponse | RankingSetServerErrorResponse
+>;
+
+/**
+ * @summary Get a player's explicitly published ranking history
+ */
+
+export function useGetRankingPlayerHistory<
+  TData = Awaited<ReturnType<typeof getRankingPlayerHistory>>,
+  TError = ErrorType<
+    UnauthorizedResponse | NotFoundResponse | RankingSetServerErrorResponse
+  >,
+>(
+  id: string,
+  playerId: string,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof getRankingPlayerHistory>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getGetRankingPlayerHistoryQueryOptions(
+    id,
+    playerId,
+    options,
+  );
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
 
 /**
  * Returns server health status

@@ -348,6 +348,65 @@ export interface SaveRankingSetOrderRequest {
   tierAssignments?: SaveRankingSetOrderRequestTierAssignmentsItem[];
 }
 
+export type RankingSetPublicationStatus =
+  (typeof RankingSetPublicationStatus)[keyof typeof RankingSetPublicationStatus];
+
+export const RankingSetPublicationStatus = {
+  created: "created",
+  replaced: "replaced",
+  unchanged: "unchanged",
+} as const;
+
+export interface RankingSetPublication {
+  snapshotId: string;
+  /** @pattern ^[0-9]{4}-[0-9]{2}-[0-9]{2}$ */
+  publicationDate: string;
+  /** ISO 8601 UTC publication timestamp. */
+  publishedAt: string;
+  /** @minimum 1 */
+  sourceRevision: number;
+  status: RankingSetPublicationStatus;
+}
+
+export interface RankingHistoryTier {
+  id: string;
+  name: string;
+  color: string;
+}
+
+export interface RankingPlayerHistoryEntry {
+  snapshotId: string;
+  /** @pattern ^[0-9]{4}-[0-9]{2}-[0-9]{2}$ */
+  publicationDate: string;
+  /** ISO 8601 UTC publication timestamp. */
+  publishedAt: string;
+  /** @minimum 1 */
+  sourceRevision: number;
+  /** @minimum 1 */
+  overallRank: number;
+  /** @minimum 1 */
+  positionalRank: number;
+  tier: RankingHistoryTier | null;
+  /** @nullable */
+  overallMovement: number | null;
+  /** @nullable */
+  positionalMovement: number | null;
+}
+
+export type RankingPlayerHistoryResponseTimezone =
+  (typeof RankingPlayerHistoryResponseTimezone)[keyof typeof RankingPlayerHistoryResponseTimezone];
+
+export const RankingPlayerHistoryResponseTimezone = {
+  UTC: "UTC",
+} as const;
+
+export interface RankingPlayerHistoryResponse {
+  rankingSetId: string;
+  canonicalPlayerId: string;
+  timezone: RankingPlayerHistoryResponseTimezone;
+  history: RankingPlayerHistoryEntry[];
+}
+
 export type Plan = (typeof Plan)[keyof typeof Plan];
 
 export const Plan = {

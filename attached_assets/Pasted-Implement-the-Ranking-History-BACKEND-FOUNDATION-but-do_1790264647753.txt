@@ -1,0 +1,393 @@
+Implement the Ranking History BACKEND FOUNDATION, but do NOT build the Player Details UI yet.
+
+IMPORTANT ARCHITECTURAL CHANGE:
+
+Ranking History must track only EXPLICITLY PUBLISHED rankings.
+
+Autosaved working edits must NEVER create historical snapshots.
+
+==================================================
+1. WORKING RANKING VS. PUBLISHED RANKING
+==================================================
+
+DraftIQu now has two concepts:
+
+WORKING RANKING
+- The user's current editable ranking.
+- Existing drag/drop, tier editing, autosave, and persistence continue to work exactly as they do now.
+- Changes can be made freely.
+- Temporary mistakes do not become history.
+- Saving the working ranking does NOT create a historical snapshot.
+
+PUBLISHED RANKING
+- The ranking state the user explicitly decides represents their rankings.
+- A historical snapshot is created ONLY when the user explicitly publishes.
+- This is the state eventually displayed in Player Details → Ranking History.
+
+Example:
+
+User accidentally:
+S → B → S
+
+Then clicks Publish Changes.
+
+History records only the final S state.
+
+There must be NO historical record of the temporary B assignment.
+
+==================================================
+2. PUBLISH CHANGES
+==================================================
+
+Add the backend/API foundation for an explicit "Publish Changes" action.
+
+The frontend button/UI does NOT need to be implemented in this phase unless required for testing.
+
+Eventually the Rankings UI will contain something like:
+
+[ Publish Changes ]
+
+Publishing should:
+
+1. Read the current persisted working Ranking Set state.
+2. Create/update the appropriate historical snapshot.
+3. Mark that state as the user's published ranking for that period.
+4. Return the resulting snapshot metadata.
+
+Publishing must be authenticated and owner-scoped.
+
+Do not change the user's working ranking when publishing.
+
+==================================================
+3. DAILY SNAPSHOT RULE
+==================================================
+
+Historical snapshots should be limited to approximately ONE published snapshot per Ranking Set per calendar day.
+
+If a user publishes multiple times on the same day:
+
+- Do NOT create multiple historical snapshots.
+- Update/replace today's published snapshot with the latest explicitly published state.
+
+Example:
+
+September 24:
+
+9:00 AM:
+Gibbs #8 → Publish
+
+12:00 PM:
+Gibbs #4 → Publish
+
+5:00 PM:
+Gibbs #1 → Publish
+
+History should contain ONE September 24 snapshot representing the final published state:
+
+Sep 24 → Gibbs #1
+
+September 25's first publication creates a new snapshot.
+
+Use the applicable Ranking Set/user timezone consistently. Do not use arbitrary server-local dates if the application already has a trusted user/account timezone mechanism.
+
+If no reliable user timezone exists, document the fallback rather than inventing one.
+
+==================================================
+4. IMMUTABLE HISTORY
+==================================================
+
+Historical snapshots should represent published states.
+
+Once a day has been published, a later same-day Publish may replace that day's snapshot with the latest published state.
+
+Previous calendar days must remain immutable.
+
+Do not allow normal Ranking Set editing to mutate historical snapshots.
+
+Do not create history from:
+- drag/drop
+- Move Up/Move Down
+- tier movement
+- tier renaming
+- tier reordering
+- filtering
+- searching
+- switching List/Tiers
+- Compare to Market
+- market sorting
+- opening Player Details
+- saving an identical working state
+
+ONLY explicit Publish Changes creates historical state.
+
+==================================================
+5. DATA MODEL
+==================================================
+
+Use an additive database design.
+
+Prefer:
+
+ranking_set_history
+- id
+- ranking_set_id
+- snapshot date
+- published timestamp
+- revision/source revision
+- created_at
+- updated_at if required for same-day replacement
+
+ranking_set_history_entries
+- history snapshot ID
+- canonical player ID
+- overall rank
+- positional rank
+- tier information as appropriate
+
+Use foreign keys and uniqueness constraints.
+
+There should be a uniqueness rule preventing multiple historical snapshots for the same Ranking Set and calendar date.
+
+Do NOT duplicate:
+- player metadata
+- team
+- position
+- headshot
+- canonical identity
+- Stats Guy market value
+
+Reference the existing canonical player system.
+
+==================================================
+6. HISTORY IS PER RANKING SET
+==================================================
+
+History belongs to the specific user's Ranking Set.
+
+Two users can rank the same player differently.
+
+Two Ranking Sets owned by the same user can also have different histories.
+
+Do not create a global player-ranking history.
+
+==================================================
+7. INITIAL PUBLISHING / EXISTING SETS
+==================================================
+
+Do NOT fabricate historical history for existing Ranking Sets.
+
+Existing Ranking Sets should have no historical snapshots unless the user explicitly publishes them.
+
+When the user first clicks Publish Changes on an existing set:
+
+- create the first historical snapshot
+- use the current working ranking
+- record the actual publication timestamp/date
+
+Do not pretend that the ranking existed historically before publication.
+
+==================================================
+8. API
+==================================================
+
+Create authenticated, owner-scoped APIs designed around the eventual Player Details use case.
+
+At minimum:
+
+POST /api/rankings/sets/:id/publish
+
+GET /api/rankings/sets/:id/players/:playerId/history
+
+The publish response should identify:
+
+- snapshot ID
+- publication date
+- publication timestamp
+- whether a new snapshot was created or the current day's snapshot was replaced
+- revision
+
+The player history response should provide enough information for the future Player Details → Ranking History tab:
+
+- historical dates
+- overall rank
+- positional rank
+- tier
+- movement from previous published snapshot
+
+Movement should be calculated from published snapshots only.
+
+Do not use market rank.
+
+All endpoints must enforce Ranking Set ownership.
+
+Generate/update OpenAPI and typed clients using the existing project process.
+
+==================================================
+9. FUTURE PLAYER DETAILS UI
+==================================================
+
+The eventual interaction is:
+
+Rankings
+→ click player name/headshot
+→ Player Details overlay
+→ Ranking History tab
+
+Ranking History is NOT a standalone Rankings view.
+
+Do NOT add:
+
+- History tab beside List/Tiers
+- standalone History page
+- history button in the main Rankings navigation
+- global historical ranking table
+
+The eventual Player Details overlay will contain:
+
+General
+Game Logs
+Career
+Ranking History
+
+Do NOT build that overlay in this phase.
+
+==================================================
+10. FUTURE RANKING HISTORY PRESENTATION
+==================================================
+
+Design the API so the future Player Details tab can show something like:
+
+Jahmyr Gibbs
+
+DraftIQu Ranking History
+
+Sep 21    #8    RB4    A
+Sep 22    #4    RB2    S
+Sep 23    #2    RB1    S
+Sep 24    #1    RB1    S
+
+And eventually a chart:
+
+Rank
+1 ┤                         ●
+2 ┤                    ●────┘
+3 ┤
+4 ┤              ●
+5 ┤
+6 ┤
+7 ┤
+8 ┤        ●
+  └────────────────────────────
+   Sep 21  Sep 22  Sep 23  Sep 24
+
+Lower numerical rank appears higher on the chart.
+
+The API should provide actual published snapshots only.
+
+Do not interpolate missing dates.
+
+==================================================
+11. RANKING HISTORY VS MARKET
+==================================================
+
+Ranking History represents:
+
+USER'S PUBLISHED DRAFTIQU RANKING
+
+It does NOT represent:
+
+- Stats Guy historical ranking
+- market-value changes
+- market rank
+- expert rankings
+
+Market comparison can remain available separately through the existing Compare to Market functionality.
+
+==================================================
+12. EXISTING RANKINGS MUST REMAIN UNCHANGED
+==================================================
+
+Do not modify:
+
+- List View
+- Tier View
+- drag/drop
+- tier editing
+- Generate Tier List
+- positional ranks
+- Compare to Market
+- market sorting
+- Stats Guy
+- ESPN headshots
+- existing Ranking Set persistence
+- current working ranking behavior
+
+Autosave must continue working exactly as it does now.
+
+The only new distinction is:
+
+AUTOSAVE = working state
+
+PUBLISH = historical state
+
+==================================================
+13. TESTING
+==================================================
+
+Add regression tests proving:
+
+1. Dragging a player does NOT create history.
+2. Changing a tier does NOT create history.
+3. Saving a working ranking does NOT create history.
+4. Explicit Publish creates a snapshot.
+5. Publishing twice on the same calendar day produces only ONE snapshot.
+6. The second same-day publish replaces the day's published state.
+7. Publishing on the next calendar day creates a new snapshot.
+8. An accidental S → B → S edit followed by Publish records only S.
+9. Existing Ranking Sets do not receive fabricated historical records.
+10. Two users' Ranking Set histories remain isolated.
+11. Two Ranking Sets owned by the same user remain isolated.
+12. Player history returns only published snapshots.
+13. Historical snapshots from previous days cannot be altered by normal ranking edits.
+14. Ownership checks prevent access to another user's history.
+15. Market values are not stored in history.
+16. Stats Guy changes do not create history.
+17. Identical Publish operations do not create unnecessary duplicate records.
+
+Run PostgreSQL integration tests where appropriate.
+
+Run API tests.
+
+Run frontend/backend typechecks and production builds.
+
+==================================================
+14. DO NOT BUILD YET
+==================================================
+
+Do NOT implement:
+
+- Player Details overlay
+- player comparison tabs
+- Game Logs
+- Career Logs
+- Ranking History UI
+- ranking-history chart
+- standalone History page
+- sharing/export
+
+This phase is only the persistence/API foundation for published ranking history.
+
+Do not publish or deploy.
+
+At the end report:
+
+- exact schema changes
+- exact API endpoints
+- how Publish works
+- how same-day replacement works
+- timezone behavior
+- how existing Ranking Sets are handled
+- automated test results
+- PostgreSQL test results
+- confirmation that autosaved edits do not create history
+- confirmation that no standalone Ranking History UI was added
