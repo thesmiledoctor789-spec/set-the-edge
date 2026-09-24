@@ -547,34 +547,28 @@ export function PlayerOverlay({ setId, season, scoringFormat, openPlayerIds, act
             if (!e) return null;
             const isActive = id === activePlayerId;
             return (
-              <button 
+              <div
                 key={id} 
-                onClick={() => onSwitchPlayer(id)}
                 className={`flex items-center gap-2 px-3 py-1.5 rounded-t-lg border-t border-x transition-colors min-w-max group ${isActive ? 'bg-background border-border text-foreground shadow-[0_1px_0_hsl(var(--background))] z-10 relative' : 'bg-transparent border-transparent text-muted-foreground hover:bg-muted/50 relative'}`}
-                aria-selected={isActive}
-                role="tab"
               >
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={isActive}
+                  onClick={() => onSwitchPlayer(id)}
+                  className="rounded-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+                >
                 <span className="text-xs font-semibold truncate max-w-[120px]">{e.playerName}</span>
-                <div
-                  role="button"
-                  tabIndex={0}
-                  onClick={(ev) => {
-                    ev.stopPropagation();
-                    onClosePlayer(id);
-                  }}
-                  onKeyDown={(ev) => {
-                    if (ev.key === 'Enter' || ev.key === ' ') {
-                      ev.preventDefault();
-                      ev.stopPropagation();
-                      onClosePlayer(id);
-                    }
-                  }}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => onClosePlayer(id)}
                   className="shrink-0 p-0.5 rounded-sm hover:bg-muted/80 text-muted-foreground hover:text-foreground opacity-50 group-hover:opacity-100 transition-opacity focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
                   aria-label={`Close ${e.playerName}`}
                 >
                   <X className="h-3 w-3" />
-                </div>
-              </button>
+                </button>
+              </div>
             );
           })}
           

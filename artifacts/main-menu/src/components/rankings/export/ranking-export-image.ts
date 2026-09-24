@@ -71,18 +71,28 @@ export function layoutPages(exp: RankingExport): ImagePage[] {
 export type ImageSource = CanvasImageSource | null;
 export interface RenderDeps {
   createCanvas?: (w: number, h: number) => HTMLCanvasElement;
-  loadImage?: (url: string) => Promise<ImageSource>;
+  loadImage?: (url: string, signal?: AbortSignal) => Promise<ImageSource>;
   logoUrl?: string | null;
 }
 
-export function loadCorsImage(url: string, timeoutMs = 5000): Promise<ImageSource> {
+export function loadCorsImage(url: string, signal?: AbortSignal): Promise<ImageSource> {
   return new Promise(resolve => {
+    if (signal?.aborted) { resolve(null); return; }
     const img = new Image();
-    const timer = setTimeout(() => resolve(null), timeoutMs);
+    const finish = (image: ImageSource) => {
+      clearTimeout(timer);
+      signal?.removeEventListener("abort", abort);
+      img.onload = null;
+      img.onerror = null;
+      resolve(image);
+    };
+    const abort = () => { img.src = ""; finish(null); };
+    const timer = setTimeout(() => finish(null), 5000);
+    signal?.addEventListener("abort", abort, { once: true });
     img.crossOrigin = "anonymous";
     img.decoding = "async";
-    img.onload = () => { clearTimeout(timer); resolve(img); };
-    img.onerror = () => { clearTimeout(timer); resolve(null); };
+    img.onload = () => finish(img);
+    img.onerror = () => finish(null);
     img.src = url;
   });
 }
@@ -306,18 +316,41 @@ function toBlob(canvas: HTMLCanvasElement): Promise<Blob> {
   });
 }
 
-async function loadAll(urls: Map<string, string>, load: (url: string) => Promise<ImageSource>) {
+const IMAGE_LOADING_BUDGET_MS = 10_000;
+
+async function loadAll(urls: Map<string, string>, logoUrl: string | null | undefined, load: (url: string, signal?: AbortSignal) => Promise<ImageSource>) {
   const out = new Map<string, ImageSource>();
   const entries = [...urls];
+  if (!entries.length && !logoUrl) return { images: out, logo: null };
+  const controller = new AbortController();
+  let expired = false;
+  let logo: ImageSource = null;
   let next = 0;
   const worker = async () => {
-    while (next < entries.length) {
+    while (!expired && next < entries.length) {
       const [id, url] = entries[next++];
-      out.set(id, await load(url).catch(() => null));
+      const image = await Promise.resolve().then(() => load(url, controller.signal)).catch(() => null);
+      if (!expired) out.set(id, image);
     }
   };
-  await Promise.all(Array.from({ length: Math.min(8, entries.length) }, worker));
-  return out;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    const deadline = new Promise<void>(resolve => {
+      timer = setTimeout(() => { expired = true; controller.abort(); resolve(); }, IMAGE_LOADING_BUDGET_MS);
+    });
+    const loading = Promise.all([
+      ...Array.from({ length: Math.min(8, entries.length) }, worker),
+      ...(logoUrl ? [Promise.resolve().then(() => load(logoUrl, controller.signal)).then(image => {
+        if (!expired) logo = image;
+      }).catch(() => {})] : []),
+    ]);
+    await Promise.race([loading, deadline]);
+  } finally {
+    if (timer !== undefined) clearTimeout(timer);
+    expired = true;
+    controller.abort();
+  }
+  return { images: out, logo };
 }
 
 export interface RenderResult { blobs: Blob[]; missingHeadshots: number; usedInitialsFallback: boolean }
@@ -334,8 +367,7 @@ export async function renderRankingImages(
     const url = resolveHeadshot(r.playerId); // existing resolver only
     if (url) urls.set(r.playerId, url);
   }
-  const images = await loadAll(urls, load);
-  const logo = deps.logoUrl ? await load(deps.logoUrl).catch(() => null) : null;
+  const { images, logo } = await loadAll(urls, deps.logoUrl, load);
   const pages = layoutPages(exp);
 
   const draw = (withImages: boolean) => Promise.all(pages.map((page, i) => {

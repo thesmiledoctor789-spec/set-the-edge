@@ -295,7 +295,11 @@ describe("PlayerOverlay", () => {
       <ControlledOverlay onClosePlayer={onClosePlayer} onCloseAll={onCloseAll} />,
     );
 
-    fireEvent.click(screen.getByRole("button", { name: "Close Player One" }));
+    const closePlayer = screen.getByRole("button", { name: "Close Player One" });
+    expect(closePlayer.tagName).toBe("BUTTON");
+    expect(closePlayer.parentElement?.closest("button")).toBeNull();
+    expect(screen.getByRole("tab", { name: "Player One" }).contains(closePlayer)).toBe(false);
+    fireEvent.click(closePlayer);
     expect(onClosePlayer).toHaveBeenCalledWith("canonical-qb");
     expect(screen.queryByText("Player One")).toBeNull();
     expect(screen.getAllByText("Player Two").length).toBeGreaterThan(0);

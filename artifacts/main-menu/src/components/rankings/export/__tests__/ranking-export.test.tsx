@@ -169,6 +169,35 @@ describe("PNG renderer", () => {
     expect(load).not.toHaveBeenCalled();
   });
 
+  it("finishes within one shared image budget, retaining loaded images and using initials for the rest", async () => {
+    vi.useFakeTimers();
+    try {
+      const many = Array.from({ length: 216 }, (_, i) => ({ ...e(`p${i}`, `Player ${i}`, "WR", "NYJ", null, i + 1), rank: i + 1 }));
+      const exp = buildRankingExport(input({ canonicalEntries: many, currentEntries: many, posRanks: computePositionalRanks(many) }));
+      const m = mockCanvas();
+      const loaded = {} as CanvasImageSource;
+      const loadImage = vi.fn((url: string) => url.endsWith("/p0")
+        ? Promise.resolve(loaded)
+        : new Promise<CanvasImageSource>(() => {}));
+      const pending = renderRankingImages(exp, id => `https://example.com/${id}`, {
+        createCanvas: m.createCanvas, loadImage, logoUrl: "https://example.com/logo",
+      });
+      await vi.advanceTimersByTimeAsync(9_999);
+      expect(vi.getTimerCount()).toBe(1);
+      await vi.advanceTimersByTimeAsync(1);
+      const result = await pending;
+      expect(result.blobs.length).toBeGreaterThan(1);
+      expect(result.missingHeadshots).toBe(215);
+      expect(m.drawn).toContain(loaded);
+      expect(m.texts).toContain("P1");
+      expect(loadImage).toHaveBeenCalledWith("https://example.com/logo", expect.any(AbortSignal));
+      expect(loadImage.mock.calls.length).toBeLessThanOrEqual(10); // eight headshot workers + logo; no later batches
+      expect(vi.getTimerCount()).toBe(0);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it("tier PNG draws tiers in configured order with custom names", async () => {
     const m = mockCanvas();
     await renderRankingImages(buildRankingExport(input({ view: "tiers" })), () => null, { createCanvas: m.createCanvas });
