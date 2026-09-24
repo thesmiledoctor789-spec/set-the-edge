@@ -30,6 +30,7 @@ it("keeps rankings nonblocking when the isolated metadata query fails", () => {
     staleTime: 300_000,
     gcTime: 900_000,
     retry: false,
+    retryOnMount: false,
     refetchOnWindowFocus: false,
   });
   expect(options.request.signal).toBeInstanceOf(AbortSignal);

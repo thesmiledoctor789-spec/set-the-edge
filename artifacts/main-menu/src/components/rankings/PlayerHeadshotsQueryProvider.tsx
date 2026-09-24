@@ -17,6 +17,7 @@ export function PlayerHeadshotsQueryProvider({ children }: { children: ReactNode
       staleTime: 5 * 60_000,
       gcTime: 15 * 60_000,
       retry: false,
+      retryOnMount: false,
       refetchOnWindowFocus: false,
     },
     // The getter creates a fresh timeout signal for every generated queryFn run.

@@ -3,15 +3,25 @@ import { PLAYER_HEADSHOT_LOAD_TIMEOUT_MS } from "./player-headshot-config";
 import { usePlayerHeadshot } from "./player-headshots";
 
 const MAX_FAILED_HEADSHOTS = 512;
+const MAX_LOADED_HEADSHOTS = 512;
 const failedHeadshots = new Set<string>();
+const loadedHeadshots = new Set<string>();
+
+function rememberBounded(cache: Set<string>, key: string, limit: number) {
+  if (cache.has(key)) return;
+  cache.add(key);
+  if (cache.size > limit) {
+    const oldest = cache.values().next().value;
+    if (oldest) cache.delete(oldest);
+  }
+}
 
 function rememberFailure(key: string) {
-  if (failedHeadshots.has(key)) return;
-  failedHeadshots.add(key);
-  if (failedHeadshots.size > MAX_FAILED_HEADSHOTS) {
-    const oldest = failedHeadshots.values().next().value;
-    if (oldest) failedHeadshots.delete(oldest);
-  }
+  rememberBounded(failedHeadshots, key, MAX_FAILED_HEADSHOTS);
+}
+
+function rememberLoaded(key: string) {
+  rememberBounded(loadedHeadshots, key, MAX_LOADED_HEADSHOTS);
 }
 
 export function getInitials(name: string) {
@@ -23,6 +33,7 @@ export function getInitials(name: string) {
 
 export function clearFailedHeadshotsForTests() {
   failedHeadshots.clear();
+  loadedHeadshots.clear();
 }
 
 export function PlayerHeadshot({
@@ -38,11 +49,11 @@ export function PlayerHeadshot({
   const failureKey = url ? `${canonicalPlayerId}\n${url}` : "";
   const rootRef = useRef<HTMLSpanElement>(null);
   const [nearViewport, setNearViewport] = useState(eager);
-  const [loaded, setLoaded] = useState(false);
+  const [loaded, setLoaded] = useState(() => !!failureKey && loadedHeadshots.has(failureKey));
   const [failed, setFailed] = useState(() => !!failureKey && failedHeadshots.has(failureKey));
 
   useEffect(() => {
-    setLoaded(false);
+    setLoaded(!!failureKey && loadedHeadshots.has(failureKey));
     setFailed(!!failureKey && failedHeadshots.has(failureKey));
   }, [failureKey]);
 
@@ -83,6 +94,10 @@ export function PlayerHeadshot({
     rememberFailure(failureKey);
     setFailed(true);
   };
+  const load = () => {
+    rememberLoaded(failureKey);
+    setLoaded(true);
+  };
   const safeName = playerName?.trim() || "Unknown player";
   const showImage = !!url && nearViewport && !failed;
 
@@ -102,11 +117,11 @@ export function PlayerHeadshot({
           alt=""
           aria-hidden="true"
           draggable={false}
-          // IntersectionObserver is the lazy-loading gate. Once mounted the
-          // request must start now so the bounded load timer is meaningful.
+          // IntersectionObserver already defers offscreen requests. Start a
+          // mounted image immediately so native lazy deferral cannot time out.
           loading="eager"
           decoding="async"
-          onLoad={() => setLoaded(true)}
+          onLoad={load}
           onError={fail}
           className={`absolute inset-0 h-full w-full object-cover transition-opacity motion-reduce:transition-none ${loaded ? "opacity-100" : "opacity-0"}`}
           data-testid={`headshot-image-${canonicalPlayerId}`}

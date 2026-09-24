@@ -41,10 +41,10 @@ describe("player headshots", () => {
   it("shows permanent initials beneath a valid allowlisted image", () => {
     render(<Subject headshots={[{
       canonicalPlayerId: "player-1",
-      url: "https://a.espncdn.com/i/headshots/nfl/players/full/123.png",
+      url: "https://a.espncdn.com/combiner/i?img=/i/headshots/nfl/players/full/123.png",
     }]} />);
     const image = screen.getByTestId("headshot-image-player-1");
-    expect(image.getAttribute("src")).toBe("https://a.espncdn.com/i/headshots/nfl/players/full/123.png");
+    expect(image.getAttribute("src")).toBe("https://a.espncdn.com/combiner/i?img=/i/headshots/nfl/players/full/123.png");
     expect(image.getAttribute("draggable")).toBe("false");
     expect(screen.getByText("JA")).toBeTruthy();
     fireEvent.load(image);
@@ -58,6 +58,9 @@ describe("player headshots", () => {
     ["unapproved host", [{ canonicalPlayerId: "player-1", url: "https://example.com/player.png" }]],
     ["URL credentials", [{ canonicalPlayerId: "player-1", url: "https://user:pass@a.espncdn.com/player.png" }]],
     ["nonstandard port", [{ canonicalPlayerId: "player-1", url: "https://a.espncdn.com:444/player.png" }]],
+    ["legacy non-combiner path", [{ canonicalPlayerId: "player-1", url: "https://a.espncdn.com/i/headshots/nfl/players/full/123.png" }]],
+    ["encoded image path", [{ canonicalPlayerId: "player-1", url: "https://a.espncdn.com/combiner/i?img=%2Fi%2Fheadshots%2Fnfl%2Fplayers%2Ffull%2F123.png" }]],
+    ["extra query data", [{ canonicalPlayerId: "player-1", url: "https://a.espncdn.com/combiner/i?img=/i/headshots/nfl/players/full/123.png&x=1" }]],
     ["malformed URL", [{ canonicalPlayerId: "player-1", url: "not a url" }]],
   ])("uses initials for %s", (_label, headshots) => {
     render(<Subject headshots={headshots as PlayerHeadshotRecord[]} />);
@@ -74,7 +77,7 @@ describe("player headshots", () => {
   it("falls back on image error and does not retry that failed URL after remount", () => {
     const records = [{
       canonicalPlayerId: "player-1",
-      url: "https://a.espncdn.com/i/headshots/nfl/players/full/404.png",
+      url: "https://a.espncdn.com/combiner/i?img=/i/headshots/nfl/players/full/404.png",
     }];
     const first = render(<Subject headshots={records} />);
     fireEvent.error(screen.getByTestId("headshot-image-player-1"));
@@ -90,7 +93,7 @@ describe("player headshots", () => {
     vi.useFakeTimers();
     render(<Subject headshots={[{
       canonicalPlayerId: "player-1",
-      url: "https://a.espncdn.com/i/headshots/nfl/players/full/slow.png",
+      url: "https://a.espncdn.com/combiner/i?img=/i/headshots/nfl/players/full/999.png",
     }]} />);
     expect(screen.getByTestId("headshot-image-player-1")).toBeTruthy();
     act(() => vi.advanceTimersByTime(PLAYER_HEADSHOT_LOAD_TIMEOUT_MS));
@@ -119,23 +122,38 @@ describe("player headshots", () => {
     expect(observe).not.toHaveBeenCalled();
     view.rerender(<Subject eager={false} headshots={[{
       canonicalPlayerId: "player-1",
-      url: "https://a.espncdn.com/i/headshots/nfl/players/full/delayed.png",
+      url: "https://a.espncdn.com/combiner/i?img=/i/headshots/nfl/players/full/4429795.png",
     }]} />);
     expect(observe).toHaveBeenCalledOnce();
     expect(screen.queryByTestId("headshot-image-player-1")).toBeNull();
     act(() => notifyIntersection?.([{ isIntersecting: true }]));
     const image = screen.getByTestId("headshot-image-player-1");
     expect(image.getAttribute("loading")).toBe("eager");
+    expect(image.getAttribute("src")).toBe(
+      "https://a.espncdn.com/combiner/i?img=/i/headshots/nfl/players/full/4429795.png",
+    );
+  });
+
+  it("caches a successful image load across remounts", () => {
+    const records = [{
+      canonicalPlayerId: "player-1",
+      url: "https://a.espncdn.com/combiner/i?img=/i/headshots/nfl/players/full/4429795.png",
+    }];
+    const first = render(<Subject headshots={records} />);
+    fireEvent.load(screen.getByTestId("headshot-image-player-1"));
+    first.unmount();
+    render(<Subject headshots={records} />);
+    expect(screen.getByTestId("headshot-image-player-1").className).toContain("opacity-100");
   });
 
   it("builds one synchronous batch resolver and reuses it for 260 canonical IDs", () => {
     const records = Array.from({ length: 260 }, (_, index) => ({
       canonicalPlayerId: `player-${index}`,
-      url: `https://a.espncdn.com/i/headshots/nfl/players/full/${index}.png`,
+      url: `https://a.espncdn.com/combiner/i?img=/i/headshots/nfl/players/full/${index + 1}.png`,
     }));
     const resolve = createPlayerHeadshotResolver(records);
     for (let index = 0; index < 260; index += 1) {
-      expect(resolve(`player-${index}`)).toContain(`/${index}.png`);
+      expect(resolve(`player-${index}`)).toContain(`/${index + 1}.png`);
     }
     expect(resolve("missing")).toBeNull();
     expect(resolve("player-42")).toBe(resolve("player-42"));

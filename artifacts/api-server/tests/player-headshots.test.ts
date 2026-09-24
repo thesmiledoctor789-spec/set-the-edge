@@ -22,10 +22,10 @@ const active = (
   canonicalIsActive: true,
 });
 
-test("resolves an exact numeric ESPN mapping to the configured HTTPS CDN", () => {
-  assert.deepEqual(resolvePlayerHeadshots([active("canonical-1", "espn", "3139477")]), [{
-    canonicalPlayerId: "canonical-1",
-    url: "https://a.espncdn.com/i/headshots/nfl/players/full/3139477.png",
+test("resolves Jahmyr Gibbs to the exact ESPN combiner URL without encoding its image path", () => {
+  assert.deepEqual(resolvePlayerHeadshots([active("jahmyr-gibbs", "espn", "4429795")]), [{
+    canonicalPlayerId: "jahmyr-gibbs",
+    url: "https://a.espncdn.com/combiner/i?img=/i/headshots/nfl/players/full/4429795.png",
   }]);
 });
 
@@ -71,7 +71,7 @@ test("ambiguous identities fail closed while exact duplicate rows are deduplicat
   ]);
   assert.deepEqual(result, [{
     canonicalPlayerId: "safe",
-    url: "https://a.espncdn.com/i/headshots/nfl/players/full/10.png",
+    url: "https://a.espncdn.com/combiner/i?img=/i/headshots/nfl/players/full/10.png",
   }]);
 });
 

@@ -47,7 +47,10 @@ export function espnHeadshotUrl(
       || configuredOrigin.username
       || configuredOrigin.password
     ) return null;
-    const url = new URL(`/i/headshots/nfl/players/full/${providerPlayerId}.png`, configuredOrigin);
+    const url = new URL(
+      `/combiner/i?img=/i/headshots/nfl/players/full/${providerPlayerId}.png`,
+      configuredOrigin,
+    );
     return isAllowedUrl(url, config) ? url.href : null;
   } catch {
     return null;

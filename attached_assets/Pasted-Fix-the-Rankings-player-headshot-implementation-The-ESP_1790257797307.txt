@@ -1,0 +1,165 @@
+Fix the Rankings player headshot implementation. The ESPN CDN itself works; the current problem is that DraftIQu has no ESPN player IDs mapped for its canonical players.
+
+Use this confirmed working example:
+
+Jahmyr Gibbs
+ESPN ID: 4429795
+Image:
+https://a.espncdn.com/combiner/i?img=/i/headshots/nfl/players/full/4429795.png
+
+GOAL:
+Every eligible NFL player in Rankings should attempt to display their ESPN headshot using:
+
+https://a.espncdn.com/combiner/i?img=/i/headshots/nfl/players/full/{ESPN_PLAYER_ID}.png
+
+Do NOT use name-based URL construction.
+
+1. ESPN PLAYER ID RESOLUTION
+
+Build a reliable ESPN ID mapping for the existing canonical DraftIQu players.
+
+Use an accessible ESPN player/athlete data source to obtain the ESPN athlete ID where available.
+
+The mapping must ultimately be:
+
+canonicalPlayerId → ESPN player ID → ESPN CDN headshot URL
+
+Do not guess IDs from names.
+
+Do not use fuzzy matching that could associate the wrong player.
+
+Reuse existing canonical identity/team/provider mappings wherever possible to establish identity safely.
+
+Jahmyr Gibbs must resolve to ESPN ID 4429795 and render his headshot.
+
+2. PERSISTENCE / CACHING
+
+Do not make a fresh ESPN lookup every time Rankings renders.
+
+Cache/persist the ESPN provider ID mapping using the existing player/provider identity architecture if appropriate.
+
+Do NOT duplicate player identities or create a second canonical player system.
+
+If adding provider metadata requires a schema change, keep it additive and provider-specific.
+
+3. HEADSHOT URL
+
+Once an ESPN ID is known, construct exactly:
+
+https://a.espncdn.com/combiner/i?img=/i/headshots/nfl/players/full/{ESPN_ID}.png
+
+Do not download, mirror, or proxy the image.
+
+The browser should load the image directly from ESPN's CDN.
+
+4. SHARED COMPONENT
+
+Keep the existing PlayerHeadshot component and provider-neutral resolver.
+
+The component should receive the canonical player identity and resolve:
+
+canonical player
+→ ESPN mapping
+→ ESPN CDN URL
+→ image
+
+Keep the existing initials fallback.
+
+5. FALLBACK
+
+If:
+- no ESPN ID exists
+- ESPN lookup fails
+- image returns 404
+- image times out
+- image fails to load
+
+show the existing initials avatar.
+
+A failed image must never remove the player or break Rankings.
+
+6. LIST + TIER VIEW
+
+Use the same PlayerHeadshot component everywhere.
+
+Verify headshots appear in:
+
+- List View
+- Tier View
+- generated tier-list presentation
+- Compare to Market mode
+- filtered views
+- mobile layout
+
+7. PERFORMANCE
+
+Do not block Rankings rendering while resolving every headshot.
+
+Use lazy loading where appropriate.
+
+Cache successful and failed resolutions.
+
+Do not make hundreds of redundant requests.
+
+8. TEST DATA
+
+At minimum, explicitly test:
+
+Jahmyr Gibbs → ESPN ID 4429795 → working ESPN CDN image.
+
+Also test several players from:
+- RB
+- WR
+- QB
+- TE
+
+Verify their images resolve.
+
+9. BROWSER VERIFICATION
+
+Use the authenticated Rankings page and verify that actual player headshots—not initials—appear.
+
+Specifically verify:
+
+- Jahmyr Gibbs
+- several RBs
+- several WRs
+- at least one QB
+- at least one TE
+
+Verify List View.
+
+Verify Tier View.
+
+Verify 390px mobile.
+
+Verify drag/drop still works with image-loaded rows.
+
+Verify Compare to Market still works.
+
+10. IMPORTANT
+
+Do not change:
+- ranking methodology
+- Stats Guy
+- canonical player identity
+- ranking order
+- tiers
+- market comparison
+- sorting
+- persistence behavior
+
+This is strictly a headshot/provider-resolution fix.
+
+Do not publish or deploy.
+
+At the end report:
+
+- how ESPN IDs were obtained
+- how many eligible players received ESPN IDs
+- how many successfully rendered ESPN headshots
+- how many fell back to initials
+- the exact files/schema changes
+- automated test results
+- authenticated browser verification results
+- confirmation that Jahmyr Gibbs resolves to ESPN ID 4429795 and his headshot renders.
