@@ -5,10 +5,13 @@ import express from "express";
 import {
   espnHeadshotUrl,
   getPlayerHeadshots,
+  resolveHeadshotsWithCatalog,
   resolvePlayerHeadshots,
+  type HeadshotIdentityRow,
   type TrustedHeadshotMapping,
 } from "../src/lib/headshots";
 import { createPlayerHeadshotsRouter } from "../src/routes/playerHeadshots";
+import { VERIFIED_ESPN_HEADSHOTS } from "../src/lib/verifiedEspnHeadshots";
 
 const active = (
   canonicalPlayerId: string,
@@ -20,6 +23,73 @@ const active = (
   providerPlayerId,
   mappingIsActive: true,
   canonicalIsActive: true,
+});
+
+const identity = (
+  canonicalPlayerId: string,
+  displayName: string,
+  position: string,
+  nflTeam: string | null,
+  provider: string | null = null,
+  providerPlayerId: string | null = null,
+  mappingIsActive: boolean | null = null,
+  canonicalIsActive = true,
+): HeadshotIdentityRow => ({
+  canonicalPlayerId, displayName, position, nflTeam,
+  provider, providerPlayerId, mappingIsActive, canonicalIsActive,
+});
+
+test("vetted base and ESPN-verified additions contain 252 complete unique identities", () => {
+  const entries = Object.entries(VERIFIED_ESPN_HEADSHOTS)
+    .flatMap(([position, list]) => list.split(";").map(entry => [position, ...entry.split("|")]));
+  assert.equal(entries.length, 252);
+  assert.ok(entries.every(([, name, team, id]) =>
+    Boolean(name && team && /^[1-9]\d*$/.test(id))));
+  assert.equal(new Set(entries.map(([, , , id]) => id)).size, entries.length);
+});
+
+test("bundled catalog uses current canonical IDs and strict normalized full identity", () => {
+  const rows = [
+    identity("prod-gibbs", "Jahmyr Gibbs Jr.", "RB", "DET"),
+    identity("prod-mahomes", "Patrick Mahomes", "QB", "KC"),
+    identity("other-team", "Jahmyr Gibbs", "RB", "NYJ"),
+    identity("other-position", "Patrick Mahomes", "WR", "KC"),
+  ];
+  assert.deepEqual(resolveHeadshotsWithCatalog(rows).map(row => row.canonicalPlayerId),
+    ["prod-gibbs", "prod-mahomes"]);
+  assert.match(resolveHeadshotsWithCatalog(rows)[0].url, /4429795\.png$/);
+});
+
+test("snapshot fails closed on ambiguous identity, inactive player, and provider reuse", () => {
+  const catalog = { RB: "D'Andre Swift|CHI|20;D Andre Swift|CHI|21;Other|DET|20" };
+  assert.deepEqual(resolveHeadshotsWithCatalog([
+    identity("one", "D'Andre Swift", "RB", "CHI"),
+    identity("two", "Other", "RB", "DET"),
+  ], catalog), []);
+  assert.deepEqual(resolveHeadshotsWithCatalog([
+    identity("one", "Jahmyr Gibbs", "RB", "DET"),
+    identity("two", "Jahmyr Gibbs Jr.", "RB", "DET", null, null, null, false),
+  ]), []);
+});
+
+test("existing inactive/conflicting mappings reserve both provider and canonical sides", () => {
+  const catalog = { RB: "Jahmyr Gibbs|DET|4429795;Other|NYJ|33" };
+  assert.deepEqual(resolveHeadshotsWithCatalog([
+    identity("gibbs", "Jahmyr Gibbs", "RB", "DET", "espn", "123", false),
+    identity("other", "Other", "RB", "NYJ", "espn", "4429795", false),
+  ], catalog), []);
+  assert.deepEqual(resolveHeadshotsWithCatalog([
+    identity("gibbs", "Jahmyr Gibbs", "RB", "DET"),
+    identity("other", "Other", "RB", "NYJ", "espn", "4429795", true),
+  ], catalog).map(row => row.canonicalPlayerId), ["other"]);
+  assert.deepEqual(resolveHeadshotsWithCatalog([
+    identity("gibbs", "Jahmyr Gibbs", "RB", "DET"),
+    identity("other", "Other", "RB", "NYJ", "espn", "4429795", false, false),
+  ], catalog), []);
+  assert.deepEqual(resolveHeadshotsWithCatalog([
+    identity("gibbs", "Jahmyr Gibbs", "RB", "DET", "espn", "999", true),
+  ], catalog).map(row => row.url),
+    ["https://a.espncdn.com/combiner/i?img=/i/headshots/nfl/players/full/999.png"]);
 });
 
 test("resolves Jahmyr Gibbs to the exact ESPN combiner URL without encoding its image path", () => {
@@ -99,15 +169,15 @@ test("database service performs one bounded active mapping batch query", async (
   const client = {
     query: async (config: unknown) => {
       calls.push(config);
-      return { rows: [active("one", "espn", "3139477")] };
+      return { rows: [identity("one", "Patrick Mahomes", "QB", "KC", "espn", "3139477", true)] };
     },
   };
   const response = await getPlayerHeadshots(client);
   assert.equal(calls.length, 1);
   const config = calls[0] as { text: string; query_timeout: number };
-  assert.match(config.text, /INNER JOIN canonical_players/);
-  assert.match(config.text, /p\.is_active = true/);
-  assert.match(config.text, /c\.is_active = true/);
+  assert.match(config.text, /FROM canonical_players c/);
+  assert.match(config.text, /LEFT JOIN player_provider_ids/);
+  assert.doesNotMatch(config.text, /(?:INSERT|UPDATE|DELETE|CREATE)\s/i);
   assert.equal(config.query_timeout, 1500);
   assert.equal(response.headshots.length, 1);
 });

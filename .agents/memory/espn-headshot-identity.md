@@ -20,3 +20,18 @@ provider ID is independently corroborated, and reject ambiguity on both the
 provider and canonical sides. Never modify canonical names. Report unresolved
 players honestly and distinguish saved ID coverage from actual browser
 image-load counts.
+
+## Cross-environment photo coverage
+
+Treat photo identity imports as environment-local data, not something a code
+release necessarily carries to the live database. A reviewed bundled catalog
+may supply missing read-time mappings, but must match current full-name,
+position, and team and must never override a persisted identity or tombstone.
+
+**Why:** Development photo coverage previously hid an empty production ESPN
+mapping set. Matching development canonical IDs in production would be unsafe.
+
+**How to apply:** Check coverage against production identities read-only before
+claiming a photo rollout is ready. Preserve existing mappings and fail closed
+for ambiguous or stale catalog identities; do not loosen identity rules to
+reach a coverage target.

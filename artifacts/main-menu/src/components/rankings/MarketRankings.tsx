@@ -5,6 +5,8 @@ import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
+import { PlayerHeadshot } from "./PlayerHeadshot";
+import { PlayerHeadshotsQueryProvider } from "./PlayerHeadshotsQueryProvider";
 import { getPositionColorClass } from "./PlayerRow";
 
 const FORMATS: { id: RankingScoringFormat; label: string }[] = [
@@ -57,9 +59,10 @@ export function MarketRankings() {
         </div>
       </div>
 
-      <p className="text-xs text-muted-foreground">
-        Source: Stats Guy market{asOf ? ` · updated ${asOf}` : ""}{data?.status === "STALE" ? " · refresh pending" : ""}
-      </p>
+      <div className="text-xs text-muted-foreground">
+        <p>Source: Stats Guy market{asOf ? ` · updated ${asOf}` : ""}{data?.status === "STALE" ? " · refresh pending" : ""}</p>
+        <p>All scoring selections currently use the same 1QB redraft market; PPR settings do not change these rankings.</p>
+      </div>
 
       {isLoading ? (
         <div className="space-y-2">{Array.from({ length: 8 }).map((_, i) => <Skeleton key={i} className="h-12 w-full rounded-lg" />)}</div>
@@ -77,17 +80,20 @@ export function MarketRankings() {
           The market snapshot for this format isn't ready yet. Check back shortly.
         </div>
       ) : (
-        <ol className="overflow-hidden rounded-xl border border-border/50 bg-card/40" aria-label="Market rankings">
-          {players.map(p => (
-            <li key={p.canonicalPlayerId} className="flex items-center gap-3 border-b border-border/30 px-3 py-2.5 last:border-0 sm:px-4">
-              <span className="w-8 shrink-0 text-right font-mono text-sm tabular-nums text-muted-foreground">{p.rank}</span>
-              <span className={`w-12 shrink-0 rounded px-1.5 py-0.5 text-center text-xs font-bold ${getPositionColorClass(p.position)}`}>{p.position}{p.posRank}</span>
-              <span className="min-w-0 flex-1 truncate font-medium">{p.playerName}</span>
-              <span className="w-10 shrink-0 text-xs text-muted-foreground">{p.team ?? "FA"}</span>
-            </li>
-          ))}
-          {players.length === 0 && <li className="p-6 text-center text-sm text-muted-foreground">No players match your filters.</li>}
-        </ol>
+        <PlayerHeadshotsQueryProvider>
+          <ol className="overflow-hidden rounded-xl border border-border/50 bg-card/40" aria-label="Market rankings">
+            {players.map(p => (
+              <li key={p.canonicalPlayerId} className="flex min-w-0 items-center gap-2 border-b border-border/30 px-2 py-2.5 last:border-0 sm:gap-3 sm:px-4">
+                <span className="w-7 shrink-0 text-right font-mono text-sm tabular-nums text-muted-foreground sm:w-8">{p.rank}</span>
+                <PlayerHeadshot canonicalPlayerId={p.canonicalPlayerId} playerName={p.playerName} />
+                <span className={`w-12 shrink-0 rounded px-1.5 py-0.5 text-center text-xs font-bold ${getPositionColorClass(p.position)}`}>{p.position}{p.posRank}</span>
+                <span className="min-w-0 flex-1 truncate font-medium" title={p.playerName}>{p.playerName}</span>
+                <span className="w-8 shrink-0 truncate text-xs text-muted-foreground sm:w-10">{p.team ?? "FA"}</span>
+              </li>
+            ))}
+            {players.length === 0 && <li className="p-6 text-center text-sm text-muted-foreground">No players match your filters.</li>}
+          </ol>
+        </PlayerHeadshotsQueryProvider>
       )}
     </div>
   );

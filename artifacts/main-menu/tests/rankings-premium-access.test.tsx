@@ -6,6 +6,7 @@ const state = vi.hoisted(() => ({
   entitlements: {} as any,
   listSets: vi.fn(),
   baseline: vi.fn(),
+  headshots: vi.fn(),
   removeQueries: vi.fn(),
   cancelQueries: vi.fn(),
 }));
@@ -26,6 +27,8 @@ vi.mock("@/components/rankings/RankingsWorkspace", () => ({
 vi.mock("@workspace/api-client-react", () => ({
   getListRankingSetsQueryKey: () => ["/api/rankings/sets"],
   useGetRankingsBaseline: (params: any) => state.baseline(params),
+  getGetPlayerHeadshotsQueryKey: () => ["/api/player-headshots"],
+  useGetPlayerHeadshots: (options: any) => state.headshots(options),
 }));
 
 import { Rankings } from "@/pages/Rankings";
@@ -47,7 +50,11 @@ const ready = {
 const refetchEnt = vi.fn();
 const setPremium = (v: boolean, isError = false) => { state.entitlements = { isLoading: false, isError, refetch: refetchEnt, canAccess: (f: string) => v && f === "customRankings" }; };
 
-beforeEach(() => { state.baseline.mockReturnValue(ready); setPremium(false); });
+beforeEach(() => {
+  state.baseline.mockReturnValue(ready);
+  state.headshots.mockReturnValue({ data: { headshots: [] } });
+  setPremium(false);
+});
 afterEach(() => { cleanup(); vi.clearAllMocks(); });
 
 describe("Rankings premium access", () => {
@@ -55,6 +62,9 @@ describe("Rankings premium access", () => {
     render(<Rankings />);
     expect(screen.getByTestId("market-rankings")).toBeTruthy();
     expect(screen.getByText("Bijan Robinson")).toBeTruthy();
+    expect(screen.getByText(/PPR settings do not change these rankings/)).toBeTruthy();
+    expect(screen.getByTestId("headshot-a").textContent).toContain("BR");
+    expect(state.headshots).toHaveBeenCalledOnce();
     expect(state.baseline).toHaveBeenCalledWith({ mode: "DRAFT", scoringFormat: "PPR" });
     expect(screen.queryByTestId("custom-workspace")).toBeNull();
     expect(state.listSets).not.toHaveBeenCalled();
@@ -67,6 +77,29 @@ describe("Rankings premium access", () => {
     expect(screen.getByText("Ja'Marr Chase")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Half PPR" }));
     expect(state.baseline).toHaveBeenLastCalledWith({ mode: "DRAFT", scoringFormat: "HALF_PPR" });
+  });
+
+  it("loads matching photos for free users and falls back when an image fails", () => {
+    state.headshots.mockReturnValue({ data: { headshots: [
+      { canonicalPlayerId: "a", url: "https://a.espncdn.com/combiner/i?img=/i/headshots/nfl/players/full/123.png" },
+    ] } });
+    render(<Rankings />);
+    const photo = screen.getByTestId("headshot-image-a");
+    expect(photo.getAttribute("src")).toContain("/123.png");
+    expect(screen.queryByTestId("headshot-image-b")).toBeNull();
+    expect(screen.getByTestId("headshot-b").textContent).toContain("JC");
+    fireEvent.error(photo);
+    expect(screen.queryByTestId("headshot-image-a")).toBeNull();
+    expect(screen.getByTestId("headshot-a").textContent).toContain("BR");
+    expect(screen.queryByTestId("upgrade-modal")).toBeNull();
+  });
+
+  it("keeps free rankings and initials visible when photo metadata fails", () => {
+    state.headshots.mockReturnValue({ data: undefined, isError: true });
+    render(<Rankings />);
+    expect(screen.getByText("Bijan Robinson")).toBeTruthy();
+    expect(screen.getByTestId("headshot-a").textContent).toContain("BR");
+    expect(screen.queryByTestId("headshot-image-a")).toBeNull();
   });
 
   it("free users get the upgrade prompt with ranking benefits from custom actions", () => {

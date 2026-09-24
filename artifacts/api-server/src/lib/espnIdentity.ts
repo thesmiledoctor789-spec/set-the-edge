@@ -162,7 +162,7 @@ function athleteKeys(athlete: EspnAthlete): string[] {
     .map((name) => `${name}\u0000${position}\u0000${team}`);
 }
 
-function identityKey(
+export function identityKey(
   name: string,
   position: string | null | undefined,
   team: string | null | undefined,

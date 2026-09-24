@@ -1,4 +1,6 @@
 import { pool } from "@workspace/db";
+import { identityKey } from "./espnIdentity";
+import { VERIFIED_ESPN_HEADSHOTS } from "./verifiedEspnHeadshots";
 import {
   HEADSHOT_PROVIDER_CONFIG,
   type HeadshotProvider,
@@ -11,6 +13,17 @@ export interface TrustedHeadshotMapping {
   providerPlayerId: string;
   mappingIsActive: boolean;
   canonicalIsActive: boolean;
+}
+
+export interface HeadshotIdentityRow {
+  canonicalPlayerId: string;
+  displayName: string;
+  position: string | null;
+  nflTeam: string | null;
+  canonicalIsActive: boolean;
+  provider: string | null;
+  providerPlayerId: string | null;
+  mappingIsActive: boolean | null;
 }
 
 export interface ResolvedHeadshot {
@@ -141,6 +154,78 @@ export function resolvePlayerHeadshots(
   return results.sort((a, b) => a.canonicalPlayerId.localeCompare(b.canonicalPlayerId));
 }
 
+/**
+ * Match the vetted snapshot to CURRENT canonical identities, never to dev IDs.
+ * Persisted ESPN rows (even inactive ones) reserve both sides before fallback
+ * matching. Duplicates on either side of the strict identity key fail closed.
+ */
+export function resolveHeadshotsWithCatalog(
+  rows: readonly HeadshotIdentityRow[],
+  catalog: Readonly<Record<string, string>> = VERIFIED_ESPN_HEADSHOTS,
+): ResolvedHeadshot[] {
+  const occupiedCanonicals = new Set<string>();
+  const occupiedEspnIds = new Set<string>();
+  const mappings: TrustedHeadshotMapping[] = [];
+  const canonicalByKey = new Map<string, Set<string>>();
+  for (const row of rows) {
+    if (row.provider === "espn") {
+      occupiedCanonicals.add(row.canonicalPlayerId);
+      if (row.providerPlayerId) occupiedEspnIds.add(row.providerPlayerId);
+    }
+    if (row.provider && row.providerPlayerId) {
+      mappings.push({
+        canonicalPlayerId: row.canonicalPlayerId,
+        provider: row.provider,
+        providerPlayerId: row.providerPlayerId,
+        mappingIsActive: row.mappingIsActive === true,
+        canonicalIsActive: row.canonicalIsActive,
+      });
+    }
+    const key = identityKey(row.displayName, row.position, row.nflTeam);
+    if (key) {
+      const owners = canonicalByKey.get(key) ?? new Set<string>();
+      owners.add(row.canonicalPlayerId);
+      canonicalByKey.set(key, owners);
+    }
+  }
+
+  const catalogByKey = new Map<string, Set<string>>();
+  const keysByEspnId = new Map<string, Set<string>>();
+  for (const [position, entries] of Object.entries(catalog)) {
+    for (const entry of entries.split(";")) {
+      const [name, team, id, extra] = entry.split("|");
+      if (extra !== undefined || !id || !NUMERIC_PROVIDER_ID.test(id)) continue;
+      const key = identityKey(name, position, team);
+      if (!key) continue;
+      const ids = catalogByKey.get(key) ?? new Set<string>();
+      ids.add(id);
+      catalogByKey.set(key, ids);
+      const keys = keysByEspnId.get(id) ?? new Set<string>();
+      keys.add(key);
+      keysByEspnId.set(id, keys);
+    }
+  }
+  // Also disallow a canonical from borrowing an ID with competing claims
+  // through a different name/position/team in the current canonical catalog.
+  for (const row of rows) {
+    if (!row.canonicalIsActive || occupiedCanonicals.has(row.canonicalPlayerId)) continue;
+    const key = identityKey(row.displayName, row.position, row.nflTeam);
+    if (!key || canonicalByKey.get(key)?.size !== 1) continue;
+    const ids = catalogByKey.get(key);
+    if (ids?.size !== 1) continue;
+    const id = [...ids][0];
+    if (occupiedEspnIds.has(id) || keysByEspnId.get(id)?.size !== 1) continue;
+    mappings.push({
+      canonicalPlayerId: row.canonicalPlayerId,
+      provider: "espn",
+      providerPlayerId: id,
+      canonicalIsActive: true,
+      mappingIsActive: true,
+    });
+  }
+  return resolvePlayerHeadshots(mappings);
+}
+
 export interface HeadshotQueryClient {
   query<T>(config: {
     text: string;
@@ -152,18 +237,21 @@ export interface HeadshotQueryClient {
 export async function getPlayerHeadshots(
   client: HeadshotQueryClient = pool as unknown as HeadshotQueryClient,
 ): Promise<{ headshots: ResolvedHeadshot[] }> {
-  const result = await client.query<TrustedHeadshotMapping>({
-    text: `SELECT p.canonical_player_id AS "canonicalPlayerId",
-                  p.provider,
-                  p.provider_player_id AS "providerPlayerId",
-                  p.is_active AS "mappingIsActive",
-                  c.is_active AS "canonicalIsActive"
-             FROM player_provider_ids p
-             INNER JOIN canonical_players c ON c.id = p.canonical_player_id
-            WHERE p.provider IN ('espn', 'nfl')
-              AND p.is_active = true
-              AND c.is_active = true`,
+  const result = await client.query<HeadshotIdentityRow>({
+    text: `SELECT c.id AS "canonicalPlayerId",
+                   c.display_name AS "displayName",
+                   c.position,
+                   c.nfl_team AS "nflTeam",
+                   c.is_active AS "canonicalIsActive",
+                   p.provider,
+                   p.provider_player_id AS "providerPlayerId",
+                   p.is_active AS "mappingIsActive"
+              FROM canonical_players c
+              LEFT JOIN player_provider_ids p ON p.canonical_player_id = c.id
+                   AND p.provider IN ('espn', 'nfl')
+             WHERE c.position IN ('QB', 'RB', 'WR', 'TE', 'K')
+                OR p.provider IS NOT NULL`,
     query_timeout: 1500,
   });
-  return { headshots: resolvePlayerHeadshots(result.rows) };
+  return { headshots: resolveHeadshotsWithCatalog(result.rows) };
 }
