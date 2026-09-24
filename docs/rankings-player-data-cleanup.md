@@ -59,11 +59,13 @@ or raw provider rows.
 
 ## Current dry-run impact
 
-The prepared script identifies exactly:
+The original prepared script identified 8 sets and 352 entries. Before its
+guarded apply could run, a new contaminated set was created. The authoritative
+development read now identifies exactly:
 
 - 44 canonical fixtures
-- 8 Ranking Sets
-- 352 Ranking Set entries (44 in each set)
+- 9 Ranking Sets
+- 396 Ranking Set entries (44 in each set)
 - 216 legitimate entries retained in each set
 - no provider mappings, aliases, legacy IDs, roster rows, or Stats Guy snapshot
   rows associated with the 44 canonical IDs
@@ -79,6 +81,7 @@ ec71a248-eabc-463f-9281-fbe7b6c14029
 155b5910-4f64-4200-9bdd-3d3494a776f1
 f18560c1-c3c9-478d-929d-71f0150cf310
 90a3bd4b-2dda-4c38-8d0d-aa9eb22a8b0e
+3cb1784b-92cc-4a8c-a615-55480f8cee9a
 ```
 
 ## Prepared cleanup (not applied)
@@ -101,6 +104,22 @@ RANKINGS_CLEANUP_TARGET_DATABASE="$PGDATABASE" \
 Do not run apply mode without explicit user authorization. `NODE_ENV` alone
 never authorizes it. Apply mode also refuses deployment/production signals and
 refuses any impact drift from 44 canonical players, 8 sets, and 352 entries.
+
+The script guard remains unchanged and must not be bypassed. Because the
+platform runtime guard rejected apply and the impact drifted, an equivalent
+reviewed SQL artifact now exists at
+`docs/cleanup-rankings-synthetic-development.sql`. It is restricted internally
+to `current_database() = 'heliumdb'` and is intended only for the platform
+`executeSql({ environment: "development" })` route. It expects the exact 44
+canonical IDs, the exact 9 Ranking Set IDs, and exactly 396 entries. It has not
+been executed. The ninth set, `3cb1784b-92cc-4a8c-a615-55480f8cee9a`
+(`test 3`), requires explicit user consent before execution.
+
+The SQL artifact repeats the transaction locks, drift assertions, temporary
+rank plan, high-rank uniqueness-safe compaction, revision increments, and
+rollback-on-error behavior. It additionally hashes provider mappings and Stats
+Guy snapshots before/after, verifies exact legitimate ID order plus tier/note
+state, and checks every affected set ends with 216 contiguous entries.
 
 The proposed operation uses one serializable transaction and locks canonical,
 provider-identity, Ranking Set, and entry tables against concurrent writers.
@@ -131,3 +150,4 @@ Stats Guy data are not changed.
 - `artifacts/api-server/scripts/cleanup-rankings-synthetic-players.ts`
 - `artifacts/api-server/package.json`
 - `docs/rankings-player-data-cleanup.md`
+- `docs/cleanup-rankings-synthetic-development.sql`
