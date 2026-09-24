@@ -1,0 +1,194 @@
+Implement the Player Details historical statistics system using ESPN as the raw NFL data source.
+
+### Goal
+
+Populate the existing **Game Logs** and **Career** sections with real historical NFL data from ESPN. Do NOT use ESPN fantasy rankings, projections, or player rankings. ESPN is strictly a source for raw player statistics, games, opponents, dates, and schedules.
+
+Calculate fantasy points ourselves from the raw statistics.
+
+### ESPN data
+
+Use verified ESPN NFL athlete/game-log endpoints and existing verified ESPN player IDs from our headshot mappings.
+
+For each player:
+
+* Current season game logs
+* Previous NFL seasons for Career
+* Future scheduled games for the current season
+* Opponent
+* Week
+* Game date
+* Home/away
+* Game status
+* Raw passing/rushing/receiving/fumble statistics
+* Any other relevant fantasy-scoring statistics ESPN provides
+
+Use ESPN's player game-log/statistics endpoints rather than ESPN Fantasy APIs. ESPN provides athlete gamelogs and season-specific statistics, while its NFL scoreboard provides scheduled games and game status.
+
+### Game Logs UI
+
+Populate the existing Game Logs section with a table similar to:
+
+| Week | Opp | Date | Status | Fantasy Pts | Passing | Rushing | Receiving | Fumbles |
+| ---- | --- | ---- | ------ | ----------: | ------- | ------- | --------- | ------- |
+
+Keep the existing visual style.
+
+For completed games:
+
+* Show the actual statistics.
+* Calculate fantasy points locally.
+* Never use an ESPN-provided fantasy ranking or projection.
+
+For future games:
+
+* Show the scheduled opponent/date/week.
+* Leave statistical fields blank/`—`.
+* Leave fantasy points blank/`—`.
+* Clearly distinguish scheduled/upcoming games from completed games.
+* Do NOT fabricate zeroes for games that have not occurred.
+
+For postponed/cancelled games, preserve the appropriate ESPN game status rather than treating them as completed or as zero-stat games.
+
+### Fantasy-point calculation
+
+Calculate fantasy points from the raw ESPN statistics using the Ranking Set's scoring format:
+
+* PPR
+* Half PPR
+* Standard
+
+Use the league-standard fantasy scoring components already supported by DraftIQu.
+
+At minimum support:
+
+* Passing yards
+* Passing TDs
+* Interceptions
+* Rushing yards
+* Rushing TDs
+* Receptions
+* Receiving yards
+* Receiving TDs
+* Fumbles lost
+
+Keep the calculation in a reusable backend utility so the exact same calculation can be used anywhere else in Player Details later.
+
+Clearly document the scoring formula and add unit tests for it.
+
+### Career section
+
+The Career section should show previous completed NFL seasons using the same ESPN raw-data source.
+
+Do not turn this into a fantasy-ranking/projection section.
+
+For each season provide:
+
+* Season
+* Games played where available
+* Fantasy points calculated by DraftIQu
+* Passing totals
+* Rushing totals
+* Receiving totals
+* Fumbles
+* Relevant season totals
+
+Allow the user to select/view individual previous seasons.
+
+The current season should remain in **Game Logs** rather than being duplicated unnecessarily in Career.
+
+### Future schedule
+
+Future games should be obtained from ESPN's NFL schedule/scoreboard data and merged with the player's team schedule.
+
+This is important: a player's game log should continue beyond the most recent completed game so the user can see upcoming matchups.
+
+Example:
+
+Week 3 — NYG — completed — 24.6 fantasy points
+Week 4 — @DAL — upcoming — —
+Week 5 — PHI — upcoming — —
+
+Do not show future games as zero fantasy points.
+
+### Data architecture
+
+Keep ESPN behind a provider-neutral interface.
+
+Do NOT couple the Player Details UI directly to ESPN API response shapes.
+
+Create something conceptually like:
+
+`HistoricalStatsProvider`
+→ `ESPNHistoricalStatsProvider`
+
+The provider should normalize ESPN data into our own internal schema.
+
+Continue using canonical DraftIQu player IDs as the application's identity. ESPN IDs should remain external provider identifiers.
+
+Do not perform name-based matching when a verified ESPN ID exists.
+
+### Caching / freshness
+
+Do not make an ESPN request every time a user opens a player.
+
+Cache normalized historical data appropriately.
+
+However, current-season/future-schedule data should be refreshable so that a completed Thursday Night Football game can appear shortly after the game ends.
+
+The system should tolerate ESPN data being temporarily unavailable without breaking Player Details.
+
+Show an unobtrusive stale/unavailable state when appropriate.
+
+Do not fabricate data.
+
+### Real-time/current-game behavior
+
+For completed games, prefer ESPN's finalized box-score/game-log data.
+
+If ESPN initially returns incomplete statistics immediately after a game, allow subsequent refreshes to replace the incomplete values with the finalized statistics.
+
+Do not create a new ranking-history snapshot from these stat updates. This system is completely independent from Ranking Set publishing/history.
+
+### Player Details
+
+Replace the current:
+
+`Game Logs Unavailable`
+
+and Career unavailable state with real data when ESPN data is available.
+
+Keep the existing unavailable state as a fallback if ESPN genuinely has no usable data.
+
+Do not alter the Player Details layout, tabs, player comparison tabs, Ranking History, Publish Changes, autosave, ranking logic, tier logic, or market comparison.
+
+### Important constraints
+
+* ESPN raw statistics only.
+* No ESPN fantasy rankings.
+* No ESPN projections.
+* No ESPN expert rankings.
+* No ESPN-derived player ranking influencing DraftIQu rankings.
+* DraftIQu calculates fantasy points itself.
+* Future games display with blank statistics.
+* Historical data is read-only.
+* No fabricated statistics.
+* Preserve existing player identity and ESPN-ID mappings.
+* Keep the provider implementation replaceable.
+
+### Testing
+
+Add tests covering:
+
+1. ESPN player game-log normalization.
+2. ESPN season-history normalization.
+3. ESPN future schedule normalization.
+4. Completed vs upcoming game handling.
+5. PPR calculation.
+6. Half-PPR calculation.
+7. Standard calculation.
+8. Passing/rushing/receiving/fumble scoring.
+9. Missing-stat handling.
+10. Post-game incomplete → finalized data replacement.
+11. ESPN/API failure fallback.
+12.

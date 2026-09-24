@@ -453,6 +453,125 @@ export interface RankingPlayerHistoryResponse {
   history: RankingPlayerHistoryEntry[];
 }
 
+export interface PlayerRawFantasyStats {
+  /** @nullable */
+  completions: number | null;
+  /** @nullable */
+  passingAttempts: number | null;
+  /** @nullable */
+  passingYards: number | null;
+  /** @nullable */
+  passingTouchdowns: number | null;
+  /** @nullable */
+  interceptions: number | null;
+  /** @nullable */
+  rushingAttempts: number | null;
+  /** @nullable */
+  rushingYards: number | null;
+  /** @nullable */
+  rushingTouchdowns: number | null;
+  /** @nullable */
+  receptions: number | null;
+  /** @nullable */
+  receivingTargets: number | null;
+  /** @nullable */
+  receivingYards: number | null;
+  /** @nullable */
+  receivingTouchdowns: number | null;
+  /** @nullable */
+  fumbles: number | null;
+  /** @nullable */
+  fumblesLost: number | null;
+}
+
+export type PlayerHistoricalGameHomeAway =
+  (typeof PlayerHistoricalGameHomeAway)[keyof typeof PlayerHistoricalGameHomeAway];
+
+export const PlayerHistoricalGameHomeAway = {
+  HOME: "HOME",
+  AWAY: "AWAY",
+  NEUTRAL: "NEUTRAL",
+} as const;
+
+export type PlayerHistoricalGameStatus =
+  (typeof PlayerHistoricalGameStatus)[keyof typeof PlayerHistoricalGameStatus];
+
+export const PlayerHistoricalGameStatus = {
+  COMPLETED: "COMPLETED",
+  UPCOMING: "UPCOMING",
+  IN_PROGRESS: "IN_PROGRESS",
+  POSTPONED: "POSTPONED",
+  CANCELLED: "CANCELLED",
+} as const;
+
+export interface PlayerHistoricalGame {
+  eventId: string;
+  season: number;
+  /** @minimum 1 */
+  week: number;
+  date: string;
+  opponent: string;
+  homeAway: PlayerHistoricalGameHomeAway;
+  status: PlayerHistoricalGameStatus;
+  statusDetail: string;
+  /** @nullable */
+  result: string | null;
+  stats: PlayerRawFantasyStats | null;
+  /** @nullable */
+  fantasyPoints: number | null;
+}
+
+export interface PlayerHistoricalSeason {
+  season: number;
+  /** @nullable */
+  team: string | null;
+  /**
+   * @minimum 0
+   * @nullable
+   */
+  gamesPlayed: number | null;
+  stats: PlayerRawFantasyStats;
+  /** @nullable */
+  fantasyPoints: number | null;
+}
+
+export type PlayerHistoricalStatsResponseScoringFormat =
+  (typeof PlayerHistoricalStatsResponseScoringFormat)[keyof typeof PlayerHistoricalStatsResponseScoringFormat];
+
+export const PlayerHistoricalStatsResponseScoringFormat = {
+  PPR: "PPR",
+  HALF_PPR: "HALF_PPR",
+  STANDARD: "STANDARD",
+} as const;
+
+export type PlayerHistoricalStatsResponseSource =
+  (typeof PlayerHistoricalStatsResponseSource)[keyof typeof PlayerHistoricalStatsResponseSource];
+
+export const PlayerHistoricalStatsResponseSource = {
+  ESPN: "ESPN",
+} as const;
+
+export type PlayerHistoricalStatsResponseSourceStatus =
+  (typeof PlayerHistoricalStatsResponseSourceStatus)[keyof typeof PlayerHistoricalStatsResponseSourceStatus];
+
+export const PlayerHistoricalStatsResponseSourceStatus = {
+  FRESH: "FRESH",
+  STALE: "STALE",
+} as const;
+
+export interface PlayerHistoricalStatsResponse {
+  canonicalPlayerId: string;
+  season: number;
+  scoringFormat: PlayerHistoricalStatsResponseScoringFormat;
+  source: PlayerHistoricalStatsResponseSource;
+  sourceStatus: PlayerHistoricalStatsResponseSourceStatus;
+  fetchedAt: string;
+  /** @nullable */
+  warning: string | null;
+  games: PlayerHistoricalGame[];
+  career: PlayerHistoricalSeason[];
+}
+
 export type Plan = (typeof Plan)[keyof typeof Plan];
 
 export const Plan = {

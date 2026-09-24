@@ -340,6 +340,32 @@ paths:
           $ref: "#/components/responses/NotFound"
         "503":
           $ref: "#/components/responses/RankingSetServerError"
+  /rankings/sets/{id}/players/{playerId}/historical-stats:
+    get:
+      operationId: getRankingPlayerHistoricalStats
+      tags: [rankings]
+      summary: Get normalized NFL game logs and career statistics
+      description: Owner-scoped raw ESPN NFL statistics and schedule data normalized by DraftIQu. Fantasy points are calculated using the ranking set scoring format; ESPN fantasy rankings and projections are never used.
+      security:
+        - clerkSession: []
+      parameters:
+        - $ref: "#/components/parameters/RankingSetId"
+        - name: playerId
+          in: path
+          required: true
+          schema: { type: string, minLength: 1 }
+      responses:
+        "200":
+          description: Normalized historical player statistics
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PlayerHistoricalStatsResponse" }
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "503":
+          $ref: "#/components/responses/RankingSetServerError"
   /healthz:
     get:
       operationId: healthCheck
@@ -1201,6 +1227,72 @@ components:
         history:
           type: array
           items: { $ref: "#/components/schemas/RankingPlayerHistoryEntry" }
+    PlayerRawFantasyStats:
+      type: object
+      additionalProperties: false
+      required: [completions, passingAttempts, passingYards, passingTouchdowns, interceptions, rushingAttempts, rushingYards, rushingTouchdowns, receptions, receivingTargets, receivingYards, receivingTouchdowns, fumbles, fumblesLost]
+      properties:
+        completions: { type: [number, "null"] }
+        passingAttempts: { type: [number, "null"] }
+        passingYards: { type: [number, "null"] }
+        passingTouchdowns: { type: [number, "null"] }
+        interceptions: { type: [number, "null"] }
+        rushingAttempts: { type: [number, "null"] }
+        rushingYards: { type: [number, "null"] }
+        rushingTouchdowns: { type: [number, "null"] }
+        receptions: { type: [number, "null"] }
+        receivingTargets: { type: [number, "null"] }
+        receivingYards: { type: [number, "null"] }
+        receivingTouchdowns: { type: [number, "null"] }
+        fumbles: { type: [number, "null"] }
+        fumblesLost: { type: [number, "null"] }
+    PlayerHistoricalGame:
+      type: object
+      additionalProperties: false
+      required: [eventId, season, week, date, opponent, homeAway, status, statusDetail, result, stats, fantasyPoints]
+      properties:
+        eventId: { type: string }
+        season: { type: integer }
+        week: { type: integer, minimum: 1 }
+        date: { type: string }
+        opponent: { type: string }
+        homeAway: { type: string, enum: [HOME, AWAY, NEUTRAL] }
+        status: { type: string, enum: [COMPLETED, UPCOMING, IN_PROGRESS, POSTPONED, CANCELLED] }
+        statusDetail: { type: string }
+        result: { type: [string, "null"] }
+        stats:
+          anyOf:
+            - $ref: "#/components/schemas/PlayerRawFantasyStats"
+            - type: "null"
+        fantasyPoints: { type: [number, "null"] }
+    PlayerHistoricalSeason:
+      type: object
+      additionalProperties: false
+      required: [season, team, gamesPlayed, stats, fantasyPoints]
+      properties:
+        season: { type: integer }
+        team: { type: [string, "null"] }
+        gamesPlayed: { type: [integer, "null"], minimum: 0 }
+        stats: { $ref: "#/components/schemas/PlayerRawFantasyStats" }
+        fantasyPoints: { type: [number, "null"] }
+    PlayerHistoricalStatsResponse:
+      type: object
+      additionalProperties: false
+      required: [canonicalPlayerId, season, scoringFormat, source, sourceStatus, fetchedAt, warning, games, career]
+      properties:
+        canonicalPlayerId: { type: string }
+        season: { type: integer }
+        scoringFormat: { type: string, enum: [PPR, HALF_PPR, STANDARD] }
+        source: { type: string, enum: [ESPN] }
+        sourceStatus: { type: string, enum: [FRESH, STALE] }
+        fetchedAt: { type: string }
+        warning: { type: [string, "null"] }
+        games:
+          type: array
+          items: { $ref: "#/components/schemas/PlayerHistoricalGame" }
+        career:
+          type: array
+          items: { $ref: "#/components/schemas/PlayerHistoricalSeason" }
     Plan:
       type: string
       enum: [free, premium, founder]

@@ -46,6 +46,7 @@ import type {
   MarketValueSyncInput,
   NotFoundResponse,
   PlayerHeadshotsResponse,
+  PlayerHistoricalStatsResponse,
   PositionOptionsResponse,
   PowerRankingsResponse,
   RankingPlayerHistoryResponse,
@@ -1267,6 +1268,124 @@ export function useGetRankingPlayerHistory<
   },
 ): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
   const queryOptions = getGetRankingPlayerHistoryQueryOptions(
+    id,
+    playerId,
+    options,
+  );
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+/**
+ * Owner-scoped raw ESPN NFL statistics and schedule data normalized by DraftIQu. Fantasy points are calculated using the ranking set scoring format; ESPN fantasy rankings and projections are never used.
+ * @summary Get normalized NFL game logs and career statistics
+ */
+export const getGetRankingPlayerHistoricalStatsUrl = (
+  id: string,
+  playerId: string,
+) => {
+  return `/api/rankings/sets/${id}/players/${playerId}/historical-stats`;
+};
+
+export const getRankingPlayerHistoricalStats = async (
+  id: string,
+  playerId: string,
+  options?: RequestInit,
+): Promise<PlayerHistoricalStatsResponse> => {
+  return customFetch<PlayerHistoricalStatsResponse>(
+    getGetRankingPlayerHistoricalStatsUrl(id, playerId),
+    {
+      ...options,
+      method: "GET",
+    },
+  );
+};
+
+export const getGetRankingPlayerHistoricalStatsQueryKey = (
+  id: string,
+  playerId: string,
+) => {
+  return [
+    `/api/rankings/sets/${id}/players/${playerId}/historical-stats`,
+  ] as const;
+};
+
+export const getGetRankingPlayerHistoricalStatsQueryOptions = <
+  TData = Awaited<ReturnType<typeof getRankingPlayerHistoricalStats>>,
+  TError = ErrorType<
+    UnauthorizedResponse | NotFoundResponse | RankingSetServerErrorResponse
+  >,
+>(
+  id: string,
+  playerId: string,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof getRankingPlayerHistoricalStats>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey =
+    queryOptions?.queryKey ??
+    getGetRankingPlayerHistoricalStatsQueryKey(id, playerId);
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof getRankingPlayerHistoricalStats>>
+  > = ({ signal }) =>
+    getRankingPlayerHistoricalStats(id, playerId, {
+      signal,
+      ...requestOptions,
+    });
+
+  return {
+    queryKey,
+    queryFn,
+    enabled: !!(id && playerId),
+    ...queryOptions,
+  } as UseQueryOptions<
+    Awaited<ReturnType<typeof getRankingPlayerHistoricalStats>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type GetRankingPlayerHistoricalStatsQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getRankingPlayerHistoricalStats>>
+>;
+export type GetRankingPlayerHistoricalStatsQueryError = ErrorType<
+  UnauthorizedResponse | NotFoundResponse | RankingSetServerErrorResponse
+>;
+
+/**
+ * @summary Get normalized NFL game logs and career statistics
+ */
+
+export function useGetRankingPlayerHistoricalStats<
+  TData = Awaited<ReturnType<typeof getRankingPlayerHistoricalStats>>,
+  TError = ErrorType<
+    UnauthorizedResponse | NotFoundResponse | RankingSetServerErrorResponse
+  >,
+>(
+  id: string,
+  playerId: string,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof getRankingPlayerHistoricalStats>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getGetRankingPlayerHistoricalStatsQueryOptions(
     id,
     playerId,
     options,

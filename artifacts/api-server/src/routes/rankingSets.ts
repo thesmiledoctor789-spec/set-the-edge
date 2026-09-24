@@ -4,6 +4,8 @@ import {
   GetRankingPublicationStatusResponse,
   GetRankingPlayerHistoryParams,
   GetRankingPlayerHistoryResponse,
+  GetRankingPlayerHistoricalStatsParams,
+  GetRankingPlayerHistoricalStatsResponse,
   PublishRankingSetBody,
   PublishRankingSetParams,
   PublishRankingSetResponse,
@@ -14,6 +16,10 @@ import {
   getRankingPlayerHistory,
   publishRankingSet,
 } from "../lib/rankingHistory";
+import {
+  getPlayerHistoricalStats,
+  HistoricalStatsError,
+} from "../lib/historicalStats";
 import { RankingSetError, RankingSetsService } from "../lib/rankingSets";
 
 export function createRankingSetsRouter(dependencies: {
@@ -22,6 +28,7 @@ export function createRankingSetsRouter(dependencies: {
   publishRankingSet?: typeof publishRankingSet;
   getRankingPublicationStatus?: typeof getRankingPublicationStatus;
   getRankingPlayerHistory?: typeof getRankingPlayerHistory;
+  getPlayerHistoricalStats?: typeof getPlayerHistoricalStats;
 }) {
   const router = Router();
   const handle = (run: (owner: string, req: Request, res: Response) => Promise<unknown>) => async (req: Request, res: Response) => {
@@ -29,7 +36,9 @@ export function createRankingSetsRouter(dependencies: {
     if (!owner) { res.status(401).json({ error: "Unauthorized" }); return; }
     try { await run(owner, req, res); }
     catch (err) {
-      if (err instanceof RankingSetError) { res.status(err.status).json({ error: err.message }); return; }
+      if (err instanceof RankingSetError || err instanceof HistoricalStatsError) {
+        res.status(err.status).json({ error: err.message }); return;
+      }
       req.log?.error({ err }, "Ranking sets unavailable");
       res.status(503).json({ error: "Ranking sets unavailable" });
     }
@@ -68,6 +77,13 @@ export function createRankingSetsRouter(dependencies: {
     const params = GetRankingPlayerHistoryParams.parse(req.params);
     const result = await (dependencies.getRankingPlayerHistory ?? getRankingPlayerHistory)(owner, params.id, params.playerId);
     res.json(GetRankingPlayerHistoryResponse.parse(result));
+  }));
+  router.get("/:id/players/:playerId/historical-stats", handle(async (owner, req, res) => {
+    const params = GetRankingPlayerHistoricalStatsParams.parse(req.params);
+    const result = await (dependencies.getPlayerHistoricalStats ?? getPlayerHistoricalStats)(
+      owner, params.id, params.playerId,
+    );
+    res.json(GetRankingPlayerHistoricalStatsResponse.parse(result));
   }));
   router.delete("/:id", handle(async (owner, req, res) => {
     const revision = req.query.expectedRevision;

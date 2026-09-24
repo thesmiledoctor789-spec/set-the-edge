@@ -3,7 +3,11 @@ import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { render, screen, fireEvent, cleanup, within } from "@testing-library/react";
 import { PlayerOverlay } from "../PlayerOverlay";
 import { getPositionColorClass } from "../PlayerRow";
-import type { RankingSetEntry, RankingPlayerHistoryEntry } from "@workspace/api-client-react";
+import type {
+  PlayerHistoricalStatsResponse,
+  RankingSetEntry,
+  RankingPlayerHistoryEntry,
+} from "@workspace/api-client-react";
 
 window.ResizeObserver = class ResizeObserver {
   observe() {}
@@ -29,6 +33,12 @@ Object.defineProperty(window, "matchMedia", { configurable: true, value: matchMe
 const historyState = vi.hoisted(() => ({
   records: [] as RankingPlayerHistoryEntry[],
 }));
+const statsState = vi.hoisted(() => ({
+  data: undefined as PlayerHistoricalStatsResponse | undefined,
+  isLoading: false,
+  isError: false,
+  refetch: vi.fn(),
+}));
 
 vi.mock("../PlayerHeadshot", () => ({
   PlayerHeadshot: ({ canonicalPlayerId, playerName }: { canonicalPlayerId: string; playerName: string }) => (
@@ -44,6 +54,12 @@ vi.mock("@workspace/api-client-react", async () => {
       data: { history: historyState.records },
       isLoading: false,
       error: null,
+    })),
+    useGetRankingPlayerHistoricalStats: vi.fn(() => ({
+      data: statsState.data,
+      isLoading: statsState.isLoading,
+      isError: statsState.isError,
+      refetch: statsState.refetch,
     })),
   };
 });
@@ -171,6 +187,9 @@ afterEach(cleanup);
 beforeEach(() => {
   vi.clearAllMocks();
   historyState.records = [];
+  statsState.data = undefined;
+  statsState.isLoading = false;
+  statsState.isError = false;
   matchMedia.mockReturnValue({
     matches: false,
     media: "(prefers-reduced-motion: reduce)",
@@ -394,5 +413,113 @@ describe("PlayerOverlay", () => {
     expect(screen.getByRole("tab", { name: "Player One" })).toBeTruthy();
     expect(screen.getByRole("tab", { name: "Ranking History" })).toBeTruthy();
     expect(screen.getByTestId("player-details-scroll").classList.contains("overflow-x-hidden")).toBe(true);
+  });
+});
+
+describe("PlayerOverlay ESPN historical statistics", () => {
+  const rawStats = {
+    completions: null,
+    passingAttempts: null,
+    passingYards: null,
+    passingTouchdowns: null,
+    interceptions: null,
+    rushingAttempts: 12,
+    rushingYards: 75,
+    rushingTouchdowns: 1,
+    receptions: 5,
+    receivingTargets: 7,
+    receivingYards: 40,
+    receivingTouchdowns: 0,
+    fumbles: 1,
+    fumblesLost: 1,
+  };
+
+  beforeEach(() => {
+    statsState.data = {
+      canonicalPlayerId: "canonical-qb",
+      season: 2024,
+      scoringFormat: "HALF_PPR",
+      source: "ESPN",
+      sourceStatus: "FRESH",
+      fetchedAt: "2024-10-01T00:00:00Z",
+      warning: null,
+      games: [
+        {
+          eventId: "complete",
+          season: 2024,
+          week: 3,
+          date: "2024-09-22T17:00:00Z",
+          opponent: "MIA",
+          homeAway: "AWAY",
+          status: "COMPLETED",
+          statusDetail: "Final",
+          result: "W 24-17",
+          stats: rawStats,
+          fantasyPoints: 18,
+        },
+        {
+          eventId: "future",
+          season: 2024,
+          week: 4,
+          date: "not-a-date",
+          opponent: "NYJ",
+          homeAway: "HOME",
+          status: "UPCOMING",
+          statusDetail: "Scheduled",
+          result: null,
+          stats: null,
+          fantasyPoints: null,
+        },
+      ],
+      career: [
+        { season: 2023, team: "BUF", gamesPlayed: 17, stats: rawStats, fantasyPoints: 250 },
+        { season: 2022, team: "BUF", gamesPlayed: 16, stats: rawStats, fantasyPoints: 220 },
+      ],
+    };
+  });
+
+  it("shows real completed stats and leaves upcoming statistics blank", () => {
+    render(<ControlledOverlay initialIds={["canonical-qb"]} />);
+    const logs = screen.getByTestId("section-player-logs");
+    expect(within(logs).getByText("@MIA")).toBeTruthy();
+    expect(within(logs).getByText("18")).toBeTruthy();
+    expect(within(logs).getByText("Upcoming")).toBeTruthy();
+    const upcoming = within(logs).getByText("Upcoming").closest("tr");
+    expect(upcoming).toBeTruthy();
+    expect(upcoming?.textContent).toContain("—");
+    expect(upcoming?.textContent).not.toContain("0 FUM");
+    expect(upcoming?.textContent).not.toContain("Invalid Date");
+  });
+
+  it("selects individual prior seasons without duplicating the current season", () => {
+    render(<ControlledOverlay initialIds={["canonical-qb"]} />);
+    const career = screen.getByTestId("section-player-career");
+    const selector = within(career).getByLabelText("Career season");
+    expect((selector as HTMLSelectElement).value).toBe("2023");
+    expect(career.textContent).not.toContain("2024");
+    fireEvent.change(selector, { target: { value: "2022" } });
+    expect((selector as HTMLSelectElement).value).toBe("2022");
+    expect(within(career).getByText("220")).toBeTruthy();
+  });
+
+  it("shows stale provenance without hiding cached data", () => {
+    statsState.data = {
+      ...statsState.data!,
+      sourceStatus: "STALE",
+      warning: "ESPN is temporarily unavailable. Showing recently cached statistics.",
+    };
+    render(<ControlledOverlay initialIds={["canonical-qb"]} />);
+    expect(screen.getByRole("status").textContent).toContain("cached statistics");
+    expect(screen.getByText("18")).toBeTruthy();
+  });
+
+  it("keeps the unavailable fallback and retries API failures", () => {
+    statsState.data = undefined;
+    statsState.isError = true;
+    render(<ControlledOverlay initialIds={["canonical-qb"]} />);
+    expect(screen.getByText("Game Logs Unavailable")).toBeTruthy();
+    expect(screen.getByText("Career Stats Unavailable")).toBeTruthy();
+    fireEvent.click(screen.getAllByRole("button", { name: "Retry" })[0]);
+    expect(statsState.refetch).toHaveBeenCalledTimes(1);
   });
 });

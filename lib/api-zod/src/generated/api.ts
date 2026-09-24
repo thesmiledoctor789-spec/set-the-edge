@@ -703,6 +703,94 @@ export const GetRankingPlayerHistoryResponse = zod.object({
 });
 
 /**
+ * Owner-scoped raw ESPN NFL statistics and schedule data normalized by DraftIQu. Fantasy points are calculated using the ranking set scoring format; ESPN fantasy rankings and projections are never used.
+ * @summary Get normalized NFL game logs and career statistics
+ */
+
+export const GetRankingPlayerHistoricalStatsParams = zod.object({
+  id: zod.coerce.string().min(1),
+  playerId: zod.coerce.string().min(1),
+});
+
+export const getRankingPlayerHistoricalStatsResponseCareerItemGamesPlayedMin = 0;
+
+export const GetRankingPlayerHistoricalStatsResponse = zod.object({
+  canonicalPlayerId: zod.string(),
+  season: zod.number(),
+  scoringFormat: zod.enum(["PPR", "HALF_PPR", "STANDARD"]),
+  source: zod.enum(["ESPN"]),
+  sourceStatus: zod.enum(["FRESH", "STALE"]),
+  fetchedAt: zod.string(),
+  warning: zod.string().nullable(),
+  games: zod.array(
+    zod.object({
+      eventId: zod.string(),
+      season: zod.number(),
+      week: zod.number().min(1),
+      date: zod.string(),
+      opponent: zod.string(),
+      homeAway: zod.enum(["HOME", "AWAY", "NEUTRAL"]),
+      status: zod.enum([
+        "COMPLETED",
+        "UPCOMING",
+        "IN_PROGRESS",
+        "POSTPONED",
+        "CANCELLED",
+      ]),
+      statusDetail: zod.string(),
+      result: zod.string().nullable(),
+      stats: zod.union([
+        zod.object({
+          completions: zod.number().nullable(),
+          passingAttempts: zod.number().nullable(),
+          passingYards: zod.number().nullable(),
+          passingTouchdowns: zod.number().nullable(),
+          interceptions: zod.number().nullable(),
+          rushingAttempts: zod.number().nullable(),
+          rushingYards: zod.number().nullable(),
+          rushingTouchdowns: zod.number().nullable(),
+          receptions: zod.number().nullable(),
+          receivingTargets: zod.number().nullable(),
+          receivingYards: zod.number().nullable(),
+          receivingTouchdowns: zod.number().nullable(),
+          fumbles: zod.number().nullable(),
+          fumblesLost: zod.number().nullable(),
+        }),
+        zod.null(),
+      ]),
+      fantasyPoints: zod.number().nullable(),
+    }),
+  ),
+  career: zod.array(
+    zod.object({
+      season: zod.number(),
+      team: zod.string().nullable(),
+      gamesPlayed: zod
+        .number()
+        .min(getRankingPlayerHistoricalStatsResponseCareerItemGamesPlayedMin)
+        .nullable(),
+      stats: zod.object({
+        completions: zod.number().nullable(),
+        passingAttempts: zod.number().nullable(),
+        passingYards: zod.number().nullable(),
+        passingTouchdowns: zod.number().nullable(),
+        interceptions: zod.number().nullable(),
+        rushingAttempts: zod.number().nullable(),
+        rushingYards: zod.number().nullable(),
+        rushingTouchdowns: zod.number().nullable(),
+        receptions: zod.number().nullable(),
+        receivingTargets: zod.number().nullable(),
+        receivingYards: zod.number().nullable(),
+        receivingTouchdowns: zod.number().nullable(),
+        fumbles: zod.number().nullable(),
+        fumblesLost: zod.number().nullable(),
+      }),
+      fantasyPoints: zod.number().nullable(),
+    }),
+  ),
+});
+
+/**
  * Returns server health status
  * @summary Health check
  */

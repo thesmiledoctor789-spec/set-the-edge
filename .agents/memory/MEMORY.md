@@ -45,3 +45,4 @@
 - [ESPN headshot identity safety](espn-headshot-identity.md) — no fuzzy headshot matching; distinguish saved ID coverage from browser image-load counts.
 - [Published ranking history](ranking-history-boundary.md) — explicit publication only, never autosave or market history; timezone changes need a compatibility policy.
 - [Browser test resource limits](browser-test-resource-limits.md) — run frontend tests with one worker outside browser passes; reconcile interrupted test mutations before cleanup.
+- [ESPN raw-stat omissions](espn-historical-stat-semantics.md) — positional gamelogs can omit fumbles; supplement with athlete/team-scoped box scores, never opponent zeroes.

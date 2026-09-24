@@ -30,6 +30,7 @@ vi.mock("@workspace/api-client-react", () => {
     getGetRankingPublicationStatusQueryKey: (id) => ["pubStatus", id],
     getGetRankingPlayerHistoryQueryKey: (id, playerId) => ["history", id, playerId],
     useGetRankingPlayerHistory: () => ({ data: { history: [] }, isLoading: false }),
+    useGetRankingPlayerHistoricalStats: () => ({ data: undefined, isLoading: false, isError: false, refetch: vi.fn() }),
 
     getGetRankingSetQueryKey: (id: string) => ["/api/rankings/sets", id],
     getListRankingSetsQueryKey: () => ["/api/rankings/sets"],

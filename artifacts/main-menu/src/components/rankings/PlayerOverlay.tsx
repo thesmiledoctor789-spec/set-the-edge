@@ -7,51 +7,15 @@ import { Command, CommandInput, CommandList, CommandEmpty, CommandGroup, Command
 import { Badge } from "@/components/ui/badge";
 import { getPositionColorClass } from "./PlayerRow";
 import { PlayerHeadshot } from "./PlayerHeadshot";
-import { useGetRankingPlayerHistory, getGetRankingPlayerHistoryQueryKey, type RankingSetEntry, type RankingTier, type RankingPlayerHistoryEntry } from "@workspace/api-client-react";
-
-// Stats Contracts
-export interface PlayerPassingStats {
-  yards?: number | null;
-  touchdowns?: number | null;
-  interceptions?: number | null;
-}
-export interface PlayerRushingStats {
-  yards?: number | null;
-  touchdowns?: number | null;
-}
-export interface PlayerReceivingStats {
-  receptions?: number | null;
-  yards?: number | null;
-  touchdowns?: number | null;
-  targets?: number | null;
-}
-
-export interface PlayerCareerStats {
-  season: number;
-  team?: string | null;
-  gamesPlayed?: number | null;
-  fantasyPoints?: number | null;
-  passing?: PlayerPassingStats;
-  rushing?: PlayerRushingStats;
-  receiving?: PlayerReceivingStats;
-  provenanceScoringFormat?: string | null;
-}
-
-export interface PlayerGameLog {
-  week: number;
-  opponent?: string | null;
-  result?: string | null;
-  fantasyPoints?: number | null;
-  passing?: PlayerPassingStats;
-  rushing?: PlayerRushingStats;
-  receiving?: PlayerReceivingStats;
-  provenanceScoringFormat?: string | null;
-}
-
-export interface PlayerDetailsData {
-  career: PlayerCareerStats[] | null;
-  gameLogs: PlayerGameLog[] | null;
-}
+import {
+  useGetRankingPlayerHistory,
+  getGetRankingPlayerHistoryQueryKey,
+  useGetRankingPlayerHistoricalStats,
+  getGetRankingPlayerHistoricalStatsQueryKey,
+  type PlayerRawFantasyStats,
+  type RankingSetEntry,
+  type RankingTier,
+} from "@workspace/api-client-react";
 
 interface PlayerOverlayProps {
   setId: string;
@@ -170,6 +134,82 @@ function PlayerHistoryChart({ setId, playerId }: { setId: string, playerId: stri
   );
 }
 
+function statLine(parts: Array<[number | null, string]>): string {
+  const available = parts.filter(([value]) => value !== null);
+  return available.length
+    ? available.map(([value, label]) => `${value} ${label}`).join(" · ")
+    : "—";
+}
+
+function passingLine(stats: PlayerRawFantasyStats | null): string {
+  if (!stats) return "—";
+  return statLine([
+    [stats.completions, "CMP"],
+    [stats.passingAttempts, "ATT"],
+    [stats.passingYards, "YD"],
+    [stats.passingTouchdowns, "TD"],
+    [stats.interceptions, "INT"],
+  ]);
+}
+
+function rushingLine(stats: PlayerRawFantasyStats | null): string {
+  if (!stats) return "—";
+  return statLine([
+    [stats.rushingAttempts, "ATT"],
+    [stats.rushingYards, "YD"],
+    [stats.rushingTouchdowns, "TD"],
+  ]);
+}
+
+function receivingLine(stats: PlayerRawFantasyStats | null): string {
+  if (!stats) return "—";
+  return statLine([
+    [stats.receptions, "REC"],
+    [stats.receivingTargets, "TGT"],
+    [stats.receivingYards, "YD"],
+    [stats.receivingTouchdowns, "TD"],
+  ]);
+}
+
+function fumbleLine(stats: PlayerRawFantasyStats | null): string {
+  if (!stats) return "—";
+  return statLine([[stats.fumbles, "FUM"], [stats.fumblesLost, "LOST"]]);
+}
+
+function gameDateLabel(date: string): string {
+  const parsed = new Date(date);
+  if (!Number.isFinite(parsed.getTime())) return "—";
+  return parsed.toLocaleDateString(undefined, { month: "short", day: "numeric", timeZone: "UTC" });
+}
+
+function gameStatusLabel(status: string, detail: string): string {
+  if (status === "UPCOMING") return "Upcoming";
+  if (status === "IN_PROGRESS") return "In progress";
+  if (status === "POSTPONED") return "Postponed";
+  if (status === "CANCELLED") return "Cancelled";
+  return detail || "Final";
+}
+
+function StatsUnavailable({
+  kind,
+  retry,
+}: {
+  kind: "Game Logs" | "Career Stats";
+  retry?: () => void;
+}) {
+  const Icon = kind === "Game Logs" ? CalendarDays : Activity;
+  return (
+    <div className="flex flex-col items-center gap-2 rounded-lg border border-dashed border-border/50 bg-muted/20 p-8 text-center text-muted-foreground">
+      <Icon className="h-8 w-8 opacity-50" />
+      <p className="font-medium">{kind} Unavailable</p>
+      <p className="text-xs">ESPN historical statistics are temporarily unavailable for this player.</p>
+      {retry && (
+        <Button type="button" variant="outline" size="sm" onClick={retry}>Retry</Button>
+      )}
+    </div>
+  );
+}
+
 function PlayerDetailsContent({ 
   setId, season, scoringFormat, entry, posRank, tierName, compareMode,
 }: { 
@@ -192,6 +232,8 @@ function PlayerDetailsContent({
   const activeSections = useRef<Record<string, SectionId>>({});
   const [activeSection, setActiveSection] = useState<SectionId>("overview");
   const activeSectionRef = useRef<SectionId>("overview");
+  const selectedCareerSeasons = useRef<Record<string, number>>({});
+  const [careerSelectionVersion, setCareerSelectionVersion] = useState(0);
   const positionClass = getPositionColorClass(entry.position);
   
   const userRank = typeof entry.rank === "number" && Number.isFinite(entry.rank) && !Number.isNaN(entry.rank) ? entry.rank : null;
@@ -202,8 +244,24 @@ function PlayerDetailsContent({
   const diffDisplay = diff === null ? "—" : diff === 0 ? "—" : diff > 0 ? `+${diff}` : `${diff}`;
   const diffColor = diff === null || diff === 0 ? "text-muted-foreground" : diff > 0 ? "text-emerald-500" : "text-destructive";
 
-  // Data contract
-  const data: PlayerDetailsData = { career: null, gameLogs: null };
+  const {
+    data: historicalStats,
+    isLoading: statsLoading,
+    isError: statsError,
+    refetch: refetchStats,
+  } = useGetRankingPlayerHistoricalStats(setId, entry.canonicalPlayerId, {
+    query: {
+      enabled: Boolean(setId && entry.canonicalPlayerId),
+      queryKey: getGetRankingPlayerHistoricalStatsQueryKey(setId, entry.canonicalPlayerId),
+      staleTime: 5 * 60 * 1000,
+      gcTime: 60 * 60 * 1000,
+      retry: 1,
+    },
+  });
+  const selectedCareerSeason = historicalStats?.career.find(
+    (item) => item.season === selectedCareerSeasons.current[entry.canonicalPlayerId],
+  ) ?? historicalStats?.career[0] ?? null;
+  void careerSelectionVersion;
 
   const updateActiveSection = useCallback((section: SectionId) => {
     activeSectionRef.current = section;
@@ -343,6 +401,11 @@ function PlayerDetailsContent({
             Ranking History
         </button>
       </div>
+      {historicalStats?.warning && (
+        <p role="status" className="m-3 mb-0 shrink-0 rounded-md border border-warning/30 bg-warning/10 px-3 py-2 text-xs text-muted-foreground">
+          {historicalStats.warning}
+        </p>
+      )}
       <div
         ref={scrollContainerRef}
         data-testid="player-details-scroll"
@@ -394,33 +457,57 @@ function PlayerDetailsContent({
             className="scroll-mt-4 border-t border-border/50 p-4"
           >
              <h3 id="player-section-logs-heading" className="mb-4 font-display text-lg font-bold">Game Logs</h3>
-             {data.gameLogs ? (
-               <div className="overflow-x-auto rounded-md border border-border">
-                 <table className="w-full text-sm text-left">
+              {statsLoading ? (
+                <div className="animate-pulse rounded-lg border border-border/50 p-6 text-sm text-muted-foreground">
+                  Loading ESPN game logs…
+                </div>
+              ) : historicalStats?.games.length ? (
+                <div className="overflow-x-auto rounded-md border border-border">
+                  <table className="w-full min-w-[980px] text-left text-sm">
                    <thead className="bg-muted/50 text-muted-foreground">
                      <tr>
-                       <th className="px-4 py-2 font-medium">Week</th>
-                       <th className="px-4 py-2 font-medium">Opp</th>
-                       <th className="px-4 py-2 font-medium text-right">FPTS</th>
+                        <th className="px-3 py-2 font-medium">Week</th>
+                        <th className="px-3 py-2 font-medium">Opp</th>
+                        <th className="px-3 py-2 font-medium">Date</th>
+                        <th className="px-3 py-2 font-medium">Status</th>
+                        <th className="px-3 py-2 text-right font-medium">Fantasy Pts</th>
+                        <th className="px-3 py-2 font-medium">Passing</th>
+                        <th className="px-3 py-2 font-medium">Rushing</th>
+                        <th className="px-3 py-2 font-medium">Receiving</th>
+                        <th className="px-3 py-2 font-medium">Fumbles</th>
                      </tr>
                    </thead>
                    <tbody className="divide-y divide-border">
-                     {data.gameLogs.map((log) => (
-                       <tr key={log.week} className="hover:bg-muted/20">
-                         <td className="px-4 py-2">{log.week}</td>
-                         <td className="px-4 py-2">{log.opponent || "—"} {log.result ? `(${log.result})` : ""}</td>
-                         <td className="px-4 py-2 text-right font-bold">{log.fantasyPoints ?? "—"}</td>
+                      {historicalStats.games.map((game) => (
+                        <tr
+                          key={game.eventId}
+                          className={game.status !== "COMPLETED" ? "bg-muted/15 text-muted-foreground" : "hover:bg-muted/20"}
+                        >
+                          <td className="px-3 py-2">{game.week}</td>
+                          <td className="px-3 py-2 font-medium">
+                            {game.homeAway === "AWAY" ? "@" : ""}{game.opponent}
+                            {game.result ? <span className="ml-1 text-xs text-muted-foreground">({game.result})</span> : null}
+                          </td>
+                          <td className="px-3 py-2 whitespace-nowrap">
+                            {gameDateLabel(game.date)}
+                          </td>
+                          <td className="px-3 py-2">
+                            <Badge variant="outline" className={game.status === "COMPLETED" ? "" : "border-dashed"}>
+                              {gameStatusLabel(game.status, game.statusDetail)}
+                            </Badge>
+                          </td>
+                          <td className="px-3 py-2 text-right font-bold">{game.fantasyPoints ?? "—"}</td>
+                          <td className="px-3 py-2 whitespace-nowrap">{passingLine(game.stats)}</td>
+                          <td className="px-3 py-2 whitespace-nowrap">{rushingLine(game.stats)}</td>
+                          <td className="px-3 py-2 whitespace-nowrap">{receivingLine(game.stats)}</td>
+                          <td className="px-3 py-2 whitespace-nowrap">{fumbleLine(game.stats)}</td>
                        </tr>
                      ))}
                    </tbody>
                  </table>
                </div>
              ) : (
-               <div className="p-8 border border-dashed border-border/50 rounded-lg bg-muted/20 text-center text-muted-foreground flex flex-col items-center gap-2">
-                 <CalendarDays className="h-8 w-8 opacity-50" />
-                 <p className="font-medium">Game Logs Unavailable</p>
-                 <p className="text-xs">Historical game performance is not available for this data source.</p>
-               </div>
+                <StatsUnavailable kind="Game Logs" retry={statsError ? () => { void refetchStats(); } : undefined} />
              )}
           </section>
           <section
@@ -430,36 +517,62 @@ function PlayerDetailsContent({
             data-testid="section-player-career"
             className="scroll-mt-4 border-t border-border/50 p-4"
           >
-             <h3 id="player-section-career-heading" className="mb-4 font-display text-lg font-bold">Career</h3>
-             {data.career ? (
-               <div className="overflow-x-auto rounded-md border border-border">
-                 <table className="w-full text-sm text-left">
+              <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+                <h3 id="player-section-career-heading" className="font-display text-lg font-bold">Career</h3>
+                {historicalStats && historicalStats.career.length > 0 && (
+                  <label className="flex items-center gap-2 text-xs text-muted-foreground">
+                    Season
+                    <select
+                      aria-label="Career season"
+                      className="h-8 rounded-md border border-border bg-background px-2 text-sm text-foreground"
+                      value={selectedCareerSeason?.season ?? ""}
+                      onChange={(event) => {
+                        selectedCareerSeasons.current[entry.canonicalPlayerId] = Number(event.target.value);
+                        setCareerSelectionVersion((value) => value + 1);
+                      }}
+                    >
+                      {historicalStats.career.map((item) => (
+                        <option key={item.season} value={item.season}>{item.season}</option>
+                      ))}
+                    </select>
+                  </label>
+                )}
+              </div>
+              {statsLoading ? (
+                <div className="animate-pulse rounded-lg border border-border/50 p-6 text-sm text-muted-foreground">
+                  Loading ESPN career statistics…
+                </div>
+              ) : selectedCareerSeason ? (
+                <div className="overflow-x-auto rounded-md border border-border">
+                  <table className="w-full min-w-[850px] text-left text-sm">
                    <thead className="bg-muted/50 text-muted-foreground">
                      <tr>
-                       <th className="px-4 py-2 font-medium">Season</th>
-                       <th className="px-4 py-2 font-medium">Team</th>
-                       <th className="px-4 py-2 font-medium text-right">G</th>
-                       <th className="px-4 py-2 font-medium text-right">FPTS</th>
+                        <th className="px-3 py-2 font-medium">Season</th>
+                        <th className="px-3 py-2 font-medium">Team</th>
+                        <th className="px-3 py-2 text-right font-medium">G</th>
+                        <th className="px-3 py-2 text-right font-medium">Fantasy Pts</th>
+                        <th className="px-3 py-2 font-medium">Passing</th>
+                        <th className="px-3 py-2 font-medium">Rushing</th>
+                        <th className="px-3 py-2 font-medium">Receiving</th>
+                        <th className="px-3 py-2 font-medium">Fumbles</th>
                      </tr>
                    </thead>
-                   <tbody className="divide-y divide-border">
-                     {data.career.map((c) => (
-                       <tr key={c.season} className="hover:bg-muted/20">
-                         <td className="px-4 py-2">{c.season}</td>
-                         <td className="px-4 py-2">{c.team || "—"}</td>
-                         <td className="px-4 py-2 text-right">{c.gamesPlayed ?? "—"}</td>
-                         <td className="px-4 py-2 text-right font-bold">{c.fantasyPoints ?? "—"}</td>
-                       </tr>
-                     ))}
+                    <tbody>
+                      <tr>
+                        <td className="px-3 py-2">{selectedCareerSeason.season}</td>
+                        <td className="px-3 py-2">{selectedCareerSeason.team ?? "—"}</td>
+                        <td className="px-3 py-2 text-right">{selectedCareerSeason.gamesPlayed ?? "—"}</td>
+                        <td className="px-3 py-2 text-right font-bold">{selectedCareerSeason.fantasyPoints ?? "—"}</td>
+                        <td className="px-3 py-2 whitespace-nowrap">{passingLine(selectedCareerSeason.stats)}</td>
+                        <td className="px-3 py-2 whitespace-nowrap">{rushingLine(selectedCareerSeason.stats)}</td>
+                        <td className="px-3 py-2 whitespace-nowrap">{receivingLine(selectedCareerSeason.stats)}</td>
+                        <td className="px-3 py-2 whitespace-nowrap">{fumbleLine(selectedCareerSeason.stats)}</td>
+                      </tr>
                    </tbody>
                  </table>
                </div>
              ) : (
-               <div className="p-8 border border-dashed border-border/50 rounded-lg bg-muted/20 text-center text-muted-foreground flex flex-col items-center gap-2">
-                 <Activity className="h-8 w-8 opacity-50" />
-                 <p className="font-medium">Career Stats Unavailable</p>
-                 <p className="text-xs">Aggregated career statistics are not available for this data source.</p>
-               </div>
+                <StatsUnavailable kind="Career Stats" retry={statsError ? () => { void refetchStats(); } : undefined} />
              )}
           </section>
           <section
