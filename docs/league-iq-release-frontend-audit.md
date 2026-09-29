@@ -1,0 +1,49 @@
+# Final execution status
+
+See [the final release verdict](league-iq-release-verdict.md) for fresh results:
+412 Vitest, 17 Node and 123 access tests passed; frontend/access typechecks and
+production build passed. Authenticated desktop/mobile evidence and its Premium
+statistics coverage limitation are documented there. This supersedes the pending
+execution ledger below.
+
+# League IQ frontend release audit
+
+Scope: final readiness review of the current candidate, not a feature launch or a production verification. Evidence below is a source/contract inspection; **source coverage is not a substitute for an authenticated desktop/mobile browser smoke or executed tests**. No deployment, production write, billing operation, or role/entitlement-policy change was made for this review.
+
+## Source-to-route matrix
+
+| Surface / route | Contract and inspected evidence | Release assessment / boundary |
+|---|---|---|
+| Home `/` → library `/leagues` | `Home.tsx` links to League IQ; `Dashboard.tsx` resolves an explicitly selected league against the authenticated `/api/leagues` list before requesting its overview/rankings. `Leagues.tsx` scopes the query by user, has loading, empty, failure and retry states, and links to import. | Free, signed-in league content; guests receive the library sign-in boundary. Dashboard URL is not authorization. |
+| Import `/leagues/add` | `AddLeague.tsx` previews Sleeper ID or reads `draftiqu.leagues.v2` locally, presents season and optional team preference, then calls preview/import with an idempotency key. `use-leagues.ts` rejects malformed/unsupported local data rather than silently overwriting it. `LeagueAuthBoundary.tsx` resets private form state on account switch. | Import creates a server copy; local library is read-only. Live import was **not** performed in this audit. |
+| League `/leagues/:id` and six sections | `App.tsx` registers overview, matchups, rosters, power-rankings, trades, waivers; `LeagueDetail.tsx` validates tab names, scopes overview query to account+league, rejects mismatched overview IDs, hides unauthorized/not-found leagues, and exposes retry for read failures. Team preference explicitly disclaims ownership verification. | API `routes/leagues.ts` applies Clerk authentication to every league read/write and performs league authorization in domain functions. UI account query isolation is not a substitute for server authorization. |
+| Automatic/manual sync | `Layout.tsx` mounts `BackgroundLeagueSync.tsx` across league routes. Entry requests admission once per user; status polling occurs while running; successful attempt transitions invalidate league/market/rankings cache keys. Status includes retained-data and retry copy. `LeagueDetail.tsx` shows last success, running/partial/failed/stale metadata and manual Sleeper retry. Mutation completions check league/user identity before displaying or invalidating. | Failed or partial updates do not claim new data; previous accepted snapshots remain visible. Background admission is not a guarantee that upstream data is current. |
+| Matchups + rosters | `LeagueMatchupsTab.tsx` uses persisted weeks/lineups and only assigns results on valid finalized pairings; absent weekly lineups do not substitute today's roster. `LeagueRostersTab.tsx` and `TeamRoster.tsx` distinguish saved lineup, optimized value totals, unavailable points, unresolved identities, excluded K/DEF and snapshot timestamps. | Narrow layouts stack cards; week/team selectors and details remain accessible. Live mobile interaction not established by source inspection. |
+| Power Rankings | `LeaguePowerRankingsTab.tsx` scopes the query and manual market refresh to user+league, includes readiness, provider/as-of/staleness/coverage, cooldown and read/refresh retries. `PowerRankingsReadiness.tsx` identifies missing components rather than zero-filling them. | Basic rankings remain Free. Separate advanced power rankings remain Coming Soon. Market values are attributed to Stats Guy Fantasy, not an independent League IQ market quote. |
+| Trades + roster fit + replacement | `LeagueTradesTab.tsx` exposes current transaction history, filters, retained-data failure copy and a debounced trade evaluation with stale-selection discard and explicit retry. Missing/unowned canonical assets cannot be selected. Server `tradeCalculator.ts` validates two distinct teams, uniquely owned active player IDs, snapshot compatibility, legal slots, selected-roster coverage, estimated replacement from compatible market positions, bench cuts and bounded raw/fit weights. | Raw/overall/fit are withheld when prerequisites are absent; replacement is an *estimate*, not confirmed free-agent availability. Tiers are explicitly unavailable without compatible snapshot linkage. Free basic calculator/history are not paywalled. |
+| Waivers + player identity/value | `LeagueWaiversTab.tsx` distinguishes complete/failed activity and current (not transaction-day) value; `LeaguePlayerValue.tsx` distinguishes unavailable/ambiguous, non-factor $0 **calculation** and K/DEF exclusion from provider quotes. | No invented historical quote or successful acquisition from a failed claim. Advanced waiver analysis remains Coming Soon. |
+| Rankings + historical player stats `/rankings` | `Rankings.tsx`, `rankings/PlayerOverlay.tsx`, `PlayerStatsTable.tsx` render player statistics only when a canonical player/set is present; errors and empty data have distinct retry/unavailable states. API `routes/rankings.ts` owns the read contract; premium custom ranking-set writes use `rankingSets.ts` feature middleware. | Public/basic rankings and player details are distinct from gated custom ranking-set operations. Do not infer a League IQ trade tier from an unrelated ranking set. |
+| Premium entitlement boundary | `lib/access/src/features.ts` marks nine basic league features (library, import, overview, power rankings, matchups, rosters, trades, waivers, sync) Free; advanced trade, power, waiver, history, exports and expanded analytics Coming Soon. `useEntitlements.ts` grants only explicit server `true` for gated features and fails closed on missing/error identity. League premium asides in power/trade/waiver tabs are nonblocking Coming Soon notices hidden for verified Premium/Founder users. | No new paid league operation, billing call, role grant, or change to subscription boundaries was introduced. `/api/leagues` is authenticated, **not** `requireFeature("advanced...")`; custom ranking-set endpoints remain gated separately. |
+
+## Route / responsive contract
+
+The app's Wouter paths above are root-relative; the main-menu artifact has preview path `/`. `vite.config.ts` requires `PORT` and `BASE_PATH` and uses `base: basePath` for built asset URLs. A production candidate build must explicitly provide both (expected `BASE_PATH=/` for main-menu) and must not be reported as passed from a build made without these values. League tabs use horizontally scrollable tab navigation (`overflow-x-auto`); history and trade panels stack below their responsive breakpoints. This is code-level responsive evidence, **not** a measured viewport/overflow pass. Routes under `/leagues` are wrapped with `LeagueAuthBoundary`; `/rankings` has its own ranking-set gate and public baseline.
+
+## Validation ledger
+
+| Gate | Evidence/count | Result |
+|---|---|---|
+| Main-menu Vitest, single worker | Source inventory: 28 `*.test.ts(x)` files within the 31 main-menu test files (`*.test.ts(x)` plus 3 Node `*.test.mjs` files). Execute `pnpm --dir artifacts/main-menu exec vitest run --config vitest.config.ts --maxWorkers=1`; record actual suite/test counts and failures here. | **Not executed in this source-inspection segment.** |
+| Main-menu Node tests | 3 `tests/*.test.mjs`; execute `node --test artifacts/main-menu/tests/*.test.mjs` and record actual pass counts. | **Not executed in this source-inspection segment.** |
+| Shared access suite | Source inventory: 9 test files under `lib/access`; use the owning package's test command and record actual suite/test counts. | **Not executed in this source-inspection segment.** |
+| Frontend typecheck | `pnpm --dir artifacts/main-menu typecheck` and shared-access typecheck; record compiler result. | **Not executed in this source-inspection segment.** |
+| Main-menu production bundle | `PORT=<valid nonzero port> BASE_PATH=/ pnpm --dir artifacts/main-menu build`; inspect emitted asset paths and report result. | **Not executed in this source-inspection segment.** |
+| Authenticated desktop/mobile and guest routes | Verify home → league entry, library/import boundary, all six tabs, `/rankings`, player stats, Premium/Account, sign-in return, error/retry, and narrow-width overflow in already-running preview. | **Not performed in this source-inspection segment.** |
+
+Test inventory is a file count, **not** a passing-test count. The owning release validation must fill actual executed totals before calling this a final green gate.
+
+## Findings and release decision
+
+- **Confirmed release-blocking bugs from source inspection: 0.** No source change warranted without a reproduced failing contract.
+- **Remaining verification gate:** actual single-worker tests/typechecks/build and authenticated desktop/mobile smoke; do not represent these as passed until their results are recorded. Existing prior production-authentication/schema caveats in `phase18-final-production-release-gate.md` are outside this frontend-only audit and are not implicitly resolved here.
+- No live sync/import/trade was submitted to a real member account as audit evidence; source and fixture tests cannot establish live provider freshness or production entitlement configuration.
