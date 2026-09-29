@@ -5,6 +5,7 @@ import express from "express";
 import {
   espnHeadshotUrl,
   getPlayerHeadshots,
+  resolveEspnIdentitiesWithCatalog,
   resolveHeadshotsWithCatalog,
   resolvePlayerHeadshots,
   type HeadshotIdentityRow,
@@ -58,6 +59,20 @@ test("bundled catalog uses current canonical IDs and strict normalized full iden
   assert.deepEqual(resolveHeadshotsWithCatalog(rows).map(row => row.canonicalPlayerId),
     ["prod-gibbs", "prod-mahomes"]);
   assert.match(resolveHeadshotsWithCatalog(rows)[0].url, /4429795\.png$/);
+});
+
+test("statistics and headshots share a trusted ESPN ID, without borrowing conflicting identities", () => {
+  const rows = [
+    identity("production-gibbs", "Jahmyr Gibbs", "RB", "DET"),
+    identity("production-allen", "Josh Allen", "QB", "BUF"),
+    identity("blocked", "Patrick Mahomes", "QB", "KC", "espn", "123", false),
+  ];
+  const ids = resolveEspnIdentitiesWithCatalog(rows);
+  assert.equal(ids.find(row => row.canonicalPlayerId === "production-gibbs")?.providerPlayerId, "4429795");
+  assert.equal(ids.some(row => row.canonicalPlayerId === "blocked"), false);
+  assert.equal(resolveEspnIdentitiesWithCatalog([
+    ...rows, identity("duplicate-gibbs", "Jahmyr Gibbs Jr.", "RB", "DET"),
+  ]).some(row => row.providerPlayerId === "4429795"), false);
 });
 
 test("snapshot fails closed on ambiguous identity, inactive player, and provider reuse", () => {

@@ -394,7 +394,7 @@ test("schedule status is authoritative and an individual box-score failure prese
   assert.match(normalized.warning ?? "", /box scores/);
 });
 
-test("an individual Career season failure does not discard current-season data", async () => {
+test("missing all available career seasons without current logs returns a partial warning", async () => {
   const provider = new ESPNHistoricalStatsProvider(async (url) => {
     if (url.includes("season=2025")) throw new Error("season unavailable");
     if (url.includes("/schedule?")) return { events: [] };
@@ -408,17 +408,68 @@ test("an individual Career season failure does not discard current-season data",
       filters: [{ name: "season", options: [{ value: "2026" }, { value: "2025" }] }],
     };
   });
-  const normalized = await provider.getPlayerHistory({
-    espnPlayerId: "4429795",
-    canonicalPlayerId: "canonical-gibbs",
-    position: "RB",
-    team: "DET",
-    season: 2026,
-    scoringFormat: "PPR",
+  const result = await provider.getPlayerHistory({
+    espnPlayerId: "4429795", canonicalPlayerId: "canonical-gibbs",
+    position: "RB", team: "DET", season: 2026, scoringFormat: "PPR",
   });
-  assert.deepEqual(normalized.games, []);
-  assert.deepEqual(normalized.career, []);
-  assert.match(normalized.warning ?? "", /2025 career statistics/);
+  assert.deepEqual(result.games, []);
+  assert.deepEqual(result.career, []);
+  assert.match(result.warning ?? "", /2025 career statistics are temporarily unavailable/);
+});
+
+test("malformed ESPN game logs report a parse failure rather than an empty season", () => {
+  assert.throws(() => normalizeEspnGameLog({ names: [], events: {} }, 2025, "PPR", "RB"),
+    { status: 502 });
+});
+
+test("ESPN filter-only response for a season without appearances is valid empty data", () => {
+  const parsed = normalizeEspnGameLog({
+    filters: [
+      { name: "league", value: "nfl", options: [{ value: "nfl" }] },
+      { name: "season", value: "2022", options: [{ value: "2023" }, { value: "2024" }] },
+    ],
+  }, 2022, "PPR", "RB");
+  assert.deepEqual(parsed.games, []);
+  assert.equal(parsed.totals, null);
+  assert.deepEqual(parsed.availableSeasons, [2023, 2024]);
+  assert.throws(() => normalizeEspnGameLog({
+    filters: [{ name: "season", value: "2024", options: [] }],
+  }, 2022, "PPR", "RB"), { status: 502 });
+});
+
+test("future-only rookie schedule and true-empty valid ESPN payload remain successful", async () => {
+  const provider = new ESPNHistoricalStatsProvider(async (url) => {
+    if (url.includes("/schedule?")) return { events: [{
+      id: "future-rookie", date: "2026-09-08T00:00:00Z", week: { number: 1 },
+      competitions: [{
+        status: { type: { state: "pre", name: "STATUS_SCHEDULED" } },
+        competitors: [
+          { homeAway: "home", team: { abbreviation: "ARI" } },
+          { homeAway: "away", team: { abbreviation: "SEA" } },
+        ],
+      }],
+    }] };
+    return { names: [], events: {}, seasonTypes: [], filters: [
+      { name: "season", value: "2026", options: [{ value: "2026" }] },
+    ] };
+  });
+  const input = {
+    espnPlayerId: "4870808", canonicalPlayerId: "rookie",
+    position: "RB", team: "ARI", season: 2026, scoringFormat: "PPR" as const,
+  };
+  const future = await provider.getPlayerHistory(input);
+  assert.equal(future.games[0].status, "UPCOMING");
+  assert.equal(future.games[0].stats, null);
+  assert.deepEqual(future.career, []);
+  const emptyProvider = new ESPNHistoricalStatsProvider(async (url) =>
+    url.includes("/schedule?") ? { events: [] } : {
+      names: [], events: {}, seasonTypes: [],
+      filters: [{ name: "season", value: "2026", options: [{ value: "2026" }] }],
+    });
+  const empty = await emptyProvider.getPlayerHistory(input);
+  assert.deepEqual(empty.games, []);
+  assert.deepEqual(empty.career, []);
+  assert.equal(empty.warning, null);
 });
 
 function result(points: number | null): Omit<HistoricalStatsResult, "sourceStatus"> {
@@ -491,4 +542,18 @@ test("returns stale cached data on ESPN failure and throws when no cache exists"
     }),
     /ESPN down/,
   );
+});
+
+test("an initial provider failure is not cached and retry can load fresh player data", async () => {
+  let attempts = 0;
+  const loader = async () => {
+    if (++attempts === 1) throw new Error("network unavailable");
+    return result(18);
+  };
+  const options = { freshTtlMs: 10_000, staleTtlMs: 20_000, now: 100 };
+  await assert.rejects(loadHistoricalStatsCached("retry", loader, options), /network unavailable/);
+  const retried = await loadHistoricalStatsCached("retry", loader, options);
+  assert.equal(attempts, 2);
+  assert.equal(retried.sourceStatus, "FRESH");
+  assert.equal(retried.games[0].fantasyPoints, 18);
 });

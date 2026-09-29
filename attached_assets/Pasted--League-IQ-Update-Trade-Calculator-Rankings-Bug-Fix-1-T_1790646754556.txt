@@ -1,0 +1,427 @@
+# League IQ Update — Trade Calculator + Rankings Bug Fix
+
+## 1. Trade Calculator — Roster-Aware Trade Evaluation
+
+Upgrade the **League IQ Trade Calculator** to function similarly to the general concept of FantasyCalc's trade calculator, but with an important differentiator:
+
+> **Player values should remain the primary foundation of the trade evaluation, while roster construction and team context should modify the evaluation.**
+
+The calculator should **not** simply determine whether Team A receives more raw player value than Team B.
+
+### Core Trade Value
+
+Use the existing League IQ player rankings/values as the primary input into trade evaluation.
+
+For each player involved in a trade, consider:
+
+* Current League IQ overall ranking
+* Positional ranking
+* Tier
+* Player value
+* Position scarcity
+* Relative value compared to other players at the position
+
+The raw player-value component should carry the **largest weight** in the final evaluation.
+
+### Roster Construction
+
+After calculating the raw value of each side, analyze the rosters of both teams to determine how the incoming/outgoing players affect each team's actual roster.
+
+The calculator should consider:
+
+#### Positional Strength
+
+Determine whether the team is:
+
+* Strong at the position
+* Average at the position
+* Weak at the position
+* Critically lacking depth at the position
+
+Example:
+
+If Team A has:
+
+* RB1: Jahmyr Gibbs
+* RB2: Saquon Barkley
+* RB3: another strong RB
+* WR1: weak
+* WR2: weak
+
+and is offered a strong WR in exchange for a similarly valued RB, the calculator should recognize that the WR may provide **more roster utility** to Team A despite the raw values being relatively close.
+
+Conversely, a team with elite WR depth but weak RB depth should receive a contextual benefit from acquiring an RB.
+
+### Starting Lineup vs. Bench
+
+Roster construction should distinguish between:
+
+* Players projected to start
+* Flex candidates
+* Bench depth
+* Excess depth
+* Positions with limited usable depth
+
+A player who significantly improves a team's starting lineup should receive more contextual value than an equally valued player who would primarily remain on the bench.
+
+### Positional Scarcity
+
+Account for the relative scarcity of each position.
+
+The calculator should consider:
+
+* Starting lineup requirements
+* Number of starting RB/WR/TE/FLEX positions
+* League size
+* Available replacement-level players
+* Difference between the player's value and the expected value of a replacement player
+
+This should help prevent the calculator from treating every point of player value as equally interchangeable.
+
+### Depth / Concentration
+
+Identify situations where a team is:
+
+* Too concentrated at one position
+* Extremely thin at another position
+* Trading away its only viable starter
+* Trading away important depth
+* Acquiring redundant depth
+* Consolidating multiple players into a superior starter
+* Splitting one elite asset into multiple useful starters
+
+These factors should affect the **contextual portion** of the evaluation.
+
+### Trade Evaluation
+
+The calculator should ultimately produce **two separate evaluations**:
+
+#### Raw Value
+
+Example:
+
+**Team A**
+
+* Value Sent: 82
+* Value Received: 91
+* Net Value: +9
+
+**Team B**
+
+* Value Sent: 91
+* Value Received: 82
+* Net Value: -9
+
+This represents the player-value component only.
+
+#### Roster Fit
+
+Then calculate how the trade affects each team's roster construction.
+
+Example:
+
+**Team A**
+
+* Raw Value: +9
+* Roster Fit: +6
+* Overall Trade Impact: Strong Positive
+
+**Team B**
+
+* Raw Value: -9
+* Roster Fit: +4
+* Overall Trade Impact: Slight Negative / Context Dependent
+
+Do not allow roster fit to completely override a major value discrepancy. A substantially worse player-value trade should not suddenly become an excellent trade simply because of roster construction.
+
+### Recommended Weighting
+
+Start with approximately:
+
+* **70–80% Player Value**
+* **20–30% Roster Construction**
+
+Make these weights configurable in the backend so they can be tuned later.
+
+The system should be designed so that roster context **adjusts** the valuation rather than replacing the underlying player valuation.
+
+---
+
+# 2. Trade Calculator UX
+
+The calculator should feel similar to a modern fantasy trade calculator.
+
+Allow users to:
+
+1. Select Team A
+2. Select Team B
+3. Add players to Team A's outgoing side
+4. Add players to Team B's outgoing side
+5. See both sides update dynamically
+
+Display:
+
+### Trade Summary
+
+**Team A Gives**
+
+* Player
+* League IQ Value
+* Position
+* Tier
+
+**Team A Gets**
+
+* Player
+* League IQ Value
+* Position
+* Tier
+
+Then show:
+
+### Team A
+
+**Raw Value:** +X
+**Roster Fit:** +X
+**Overall Impact:** X
+
+### Team B
+
+**Raw Value:** -X
+**Roster Fit:** +X
+**Overall Impact:** X
+
+Also provide a concise explanation such as:
+
+> "Team A gives up slightly more raw value, but the incoming WR significantly improves its starting lineup while the outgoing RB is replaceable due to strong RB depth."
+
+The explanation should be generated from the actual roster data and trade calculations, not hardcoded.
+
+---
+
+# 3. Trade Calculator Should Understand League Settings
+
+The calculator should use the league's actual roster configuration when available.
+
+Consider:
+
+* League size
+* Scoring format
+* QB/RB/WR/TE requirements
+* FLEX requirements
+* Superflex requirements
+* Bench size
+* TE premium
+* PPR / Half-PPR / Standard
+* Any other supported League IQ league settings
+
+Do not hardcode positional assumptions when the league configuration is available.
+
+---
+
+# 4. ESPN Historical Stats Bug — Rankings Player Details
+
+There is currently a bug in the **Rankings → Player Details** section.
+
+The screenshot shows:
+
+> **Game Logs Unavailable**
+> ESPN historical statistics are temporarily unavailable for this player.
+
+and:
+
+> **Career Stats Unavailable**
+> ESPN historical statistics are temporarily unavailable for this player.
+
+This is occurring on the player details page for **Jahmyr Gibbs**, despite the player having extensive historical NFL statistics.
+
+### Screenshot Reference
+
+The Rankings player details page is successfully displaying:
+
+* Player
+* Position
+* Team
+* Overall Rank
+* Positional Rank
+* Tier
+* PPR
+* 2026 ranking information
+
+However, the following are failing:
+
+* Game Logs
+* Career Stats
+
+Investigate the existing ESPN historical statistics integration rather than creating a second statistics system.
+
+---
+
+# 5. ESPN Stats Debugging Requirements
+
+Trace the complete request flow:
+
+**Player Details → Frontend request → Backend endpoint → ESPN player identifier → ESPN API/request → Response normalization → Frontend rendering**
+
+Determine exactly where the failure is occurring.
+
+Check for:
+
+### Player ID Mapping
+
+Make sure the player being selected from the Rankings system has the correct ESPN identifier.
+
+Do not assume the League IQ internal player ID is the same as the ESPN player ID.
+
+Verify the ESPN ID for players such as Jahmyr Gibbs.
+
+### Player Name Normalization
+
+Ensure the existing normalization system still correctly handles:
+
+* First/last names
+* Suffixes
+* Apostrophes
+* Hyphens
+* Nicknames
+* Team changes
+* ESPN naming differences
+
+Do not remove the existing normalization logic that was previously implemented.
+
+### ESPN Endpoint / Response
+
+Verify that the current ESPN historical-statistics endpoint is still returning the expected structure.
+
+Check:
+
+* HTTP status
+* Response body
+* Player ID
+* Season
+* Event/game data
+* Statistics fields
+* Career statistics fields
+
+If ESPN changed the response structure, update the parser/normalizer rather than simply hiding the error.
+
+### Error Handling
+
+Improve the error handling so the UI distinguishes between:
+
+1. Player ID not found
+2. ESPN request failed
+3. ESPN returned no historical data
+4. ESPN returned data but parsing failed
+5. Temporary ESPN/API failure
+
+Do not display "temporarily unavailable" for every possible backend failure.
+
+Log the actual failure server-side so future debugging is easier.
+
+---
+
+# 6. Do Not Break Existing Rankings Features
+
+The following existing functionality must continue working:
+
+* Ranking Sets
+* Custom Player Rankings
+* List View
+* Tier View
+* My Rankings
+* Drag-and-drop rankings
+* Player Details overlay
+* Ranking History
+* Ranking History chart
+* Game Logs
+* Career statistics
+* Future games
+* PPR scoring
+* Half-PPR scoring
+* Standard scoring
+* ESPN headshot resolution
+* Player/team normalization
+* Premium entitlement gating
+
+The ESPN fix should use the existing architecture wherever possible rather than duplicating functionality.
+
+---
+
+# 7. Testing Requirements
+
+After implementation, test the Rankings player details page using multiple players, not just Jahmyr Gibbs.
+
+Test players across:
+
+* RB
+* WR
+* QB
+* TE
+
+Include players with:
+
+* Multiple seasons of NFL data
+* Current-season data
+* Historical game logs
+* Career statistics
+
+Confirm that:
+
+* Game Logs populate
+* Career Stats populate
+* Player-specific data is correct
+* The correct player is being queried
+* No player receives another player's statistics
+* Failed requests produce useful error states
+* Retry still works
+
+Then test the Trade Calculator using several roster constructions.
+
+Specifically test:
+
+### Test A — Equal-ish Value, Different Roster Needs
+
+A team with strong RB depth trading for a WR versus a team with weak RB depth.
+
+### Test B — Massive Value Difference
+
+Ensure roster fit cannot make a significantly inferior player-value trade appear equal.
+
+### Test C — Starter vs. Bench
+
+Test a player who becomes an immediate starter versus a player who would remain on the bench.
+
+### Test D — Depth Consolidation
+
+Test a 2-for-1 where one team consolidates depth into a higher-tier starter.
+
+### Test E — Position Scarcity
+
+Test a scarce position against a deep position.
+
+---
+
+# 8. Architecture Goal
+
+Build the Trade Calculator so the evaluation can eventually evolve into a more sophisticated League IQ model.
+
+Use a structure conceptually similar to:
+
+**Base Player Value**
+↓
+**Position / Scarcity Adjustment**
+↓
+**Roster Construction Adjustment**
+↓
+**Starting Lineup Impact**
+↓
+**Depth / Replacement-Level Adjustment**
+↓
+**Final Trade Evaluation**
+
+The important distinction is:
+
+> **League IQ should not become a "who needs what?" calculator that ignores player value. It should be a player-value calculator that understands what each player's value means for the specific roster.**
+
+Keep the player-value system as the foundation and make roster construction the contextual layer on top of it.

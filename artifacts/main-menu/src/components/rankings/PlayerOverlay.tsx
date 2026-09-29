@@ -151,21 +151,35 @@ function gameStatusLabel(status: string, detail: string): string {
 function StatsUnavailable({
   kind,
   retry,
+  message,
 }: {
   kind: "Game Logs" | "Career Stats";
   retry?: () => void;
+  message: string;
 }) {
   const Icon = kind === "Game Logs" ? CalendarDays : Activity;
   return (
     <div className="flex flex-col items-center gap-2 rounded-lg border border-dashed border-border/50 bg-muted/20 p-8 text-center text-muted-foreground">
       <Icon className="h-8 w-8 opacity-50" />
       <p className="font-medium">{kind} Unavailable</p>
-      <p className="text-xs">ESPN historical statistics are temporarily unavailable for this player.</p>
+      <p className="text-xs">{message}</p>
       {retry && (
         <Button type="button" variant="outline" size="sm" onClick={retry}>Retry</Button>
       )}
     </div>
   );
+}
+
+function statsErrorMessage(error: unknown): string {
+  if (!error || typeof error !== "object" || !("status" in error)
+    || typeof error.status !== "number") return "Unable to load player statistics. Please retry.";
+  if (error.status === 401 || error.status === 403) return "Sign in with access to this feature to view player statistics.";
+  const data = "data" in error ? error.data : null;
+  if (data && typeof data === "object" && "error" in data && typeof data.error === "string") {
+    return data.error;
+  }
+  return error.status >= 500 ? "Unable to reach ESPN right now. Please retry."
+    : "Player statistics are unavailable.";
 }
 
 function PlayerDetailsContent({ 
@@ -204,6 +218,7 @@ function PlayerDetailsContent({
     data: historicalStats,
     isLoading: statsLoading,
     isError: statsError,
+    error: statsFailure,
     refetch: refetchStats,
   } = useGetRankingPlayerHistoricalStats(setId, entry.canonicalPlayerId, {
     query: {
@@ -462,7 +477,7 @@ function PlayerDetailsContent({
                   rows={gameRows}
                 />
              ) : (
-                <StatsUnavailable kind="Game Logs" retry={statsError ? () => { void refetchStats(); } : undefined} />
+                 <StatsUnavailable kind="Game Logs" message={statsError ? statsErrorMessage(statsFailure) : historicalStats?.warning ?? `No game logs are available for ${season}.`} retry={statsError ? () => { void refetchStats(); } : undefined} />
              )}
           </section>
           <section
@@ -492,7 +507,7 @@ function PlayerDetailsContent({
                   rows={careerRows}
                 />
              ) : (
-                <StatsUnavailable kind="Career Stats" retry={statsError ? () => { void refetchStats(); } : undefined} />
+                 <StatsUnavailable kind="Career Stats" message={statsError ? statsErrorMessage(statsFailure) : historicalStats?.warning ?? "No previous NFL seasons are available for this player."} retry={statsError ? () => { void refetchStats(); } : undefined} />
              )}
           </section>
           <section

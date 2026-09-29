@@ -2037,6 +2037,119 @@ export const GetPowerRankingsResponse = zod.object({
 });
 
 /**
+ * Team and canonical player IDs only. Values, scoring, rosters, lineup and replacement levels are server-owned.
+ * @summary Evaluate a proposed two-team trade against persisted roster and market data
+ */
+
+export const EvaluateLeagueTradeParams = zod.object({
+  leagueId: zod.coerce.string().min(1),
+});
+
+export const evaluateLeagueTradeBodyTeamAGivesMax = 12;
+
+export const evaluateLeagueTradeBodyTeamBGivesMax = 12;
+
+export const EvaluateLeagueTradeBody = zod.object({
+  teamAId: zod.string().min(1),
+  teamBId: zod.string().min(1),
+  teamAGives: zod
+    .array(zod.string().min(1))
+    .min(1)
+    .max(evaluateLeagueTradeBodyTeamAGivesMax),
+  teamBGives: zod
+    .array(zod.string().min(1))
+    .min(1)
+    .max(evaluateLeagueTradeBodyTeamBGivesMax),
+});
+
+export const EvaluateLeagueTradeResponse = zod.object({
+  teamA: zod.object({
+    teamId: zod.string(),
+    gives: zod.array(
+      zod.object({
+        id: zod.string(),
+        name: zod.string(),
+        position: zod.string(),
+        value: zod.number().nullable(),
+        overallRank: zod.number().nullable(),
+        positionRank: zod.number().nullable(),
+        tier: zod.number().nullable(),
+      }),
+    ),
+    gets: zod.array(
+      zod.object({
+        id: zod.string(),
+        name: zod.string(),
+        position: zod.string(),
+        value: zod.number().nullable(),
+        overallRank: zod.number().nullable(),
+        positionRank: zod.number().nullable(),
+        tier: zod.number().nullable(),
+      }),
+    ),
+    valueSent: zod.number().nullable(),
+    valueReceived: zod.number().nullable(),
+    raw: zod.number().nullable(),
+    rosterFit: zod.number().nullable(),
+    overall: zod.number().nullable(),
+    impact: zod.string(),
+    starterDelta: zod.number().nullable(),
+    benchDelta: zod.number().nullable(),
+    explanations: zod.array(zod.string()),
+  }),
+  teamB: zod.object({
+    teamId: zod.string(),
+    gives: zod.array(
+      zod.object({
+        id: zod.string(),
+        name: zod.string(),
+        position: zod.string(),
+        value: zod.number().nullable(),
+        overallRank: zod.number().nullable(),
+        positionRank: zod.number().nullable(),
+        tier: zod.number().nullable(),
+      }),
+    ),
+    gets: zod.array(
+      zod.object({
+        id: zod.string(),
+        name: zod.string(),
+        position: zod.string(),
+        value: zod.number().nullable(),
+        overallRank: zod.number().nullable(),
+        positionRank: zod.number().nullable(),
+        tier: zod.number().nullable(),
+      }),
+    ),
+    valueSent: zod.number().nullable(),
+    valueReceived: zod.number().nullable(),
+    raw: zod.number().nullable(),
+    rosterFit: zod.number().nullable(),
+    overall: zod.number().nullable(),
+    impact: zod.string(),
+    starterDelta: zod.number().nullable(),
+    benchDelta: zod.number().nullable(),
+    explanations: zod.array(zod.string()),
+  }),
+  weights: zod.object({
+    raw: zod.number(),
+    fit: zod.number(),
+  }),
+  warnings: zod.array(zod.string()),
+  source: zod.object({
+    provider: zod.string(),
+    snapshotId: zod.string().nullable(),
+    scoringFormat: zod.string(),
+    pprValue: zod.number().nullable(),
+    teamCount: zod.number(),
+    benchSpots: zod.number(),
+    tePremium: zod.number().nullable(),
+    providerValueAsOf: zod.string().nullable(),
+    isStale: zod.boolean(),
+  }),
+});
+
+/**
  * Read-only. Does not call Stats Guy or any other provider.
  * @summary Get compatible persisted Stats Guy market-value metadata
  */

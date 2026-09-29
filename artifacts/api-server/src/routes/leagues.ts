@@ -8,6 +8,8 @@ import {
   PreviewLeagueImportBody,
   SelectLeagueTeamBody,
   SyncLeagueMarketValuesParams,
+  EvaluateLeagueTradeParams,
+  EvaluateLeagueTradeBody,
 } from "@workspace/api-zod";
 import {
   getLeague,
@@ -24,6 +26,7 @@ import {
 import { synchronizeLeague } from "../lib/leagueSync";
 import { getLeagueOverview } from "../lib/leagueOverview";
 import { getPowerRankings } from "../lib/powerRankings";
+import { getTradeEvaluation } from "../lib/tradeCalculator";
 import {
   getMarketValueMetadata,
   syncMarketValues,
@@ -190,6 +193,21 @@ router.get(
       return;
     }
     res.json(await getPowerRankings(userId, parsed.data.leagueId));
+  }),
+);
+
+router.post(
+  "/:leagueId/trade-evaluation",
+  withAuth(async (userId, req, res) => {
+    const params = EvaluateLeagueTradeParams.safeParse(req.params);
+    const body = EvaluateLeagueTradeBody.strict().safeParse(req.body);
+    if (!params.success || !body.success) {
+      res.status(400).json({ error: "Invalid trade evaluation request", code: "INVALID_REQUEST",
+        details: { params: params.success ? undefined : params.error.flatten(),
+          body: body.success ? undefined : body.error.flatten() } });
+      return;
+    }
+    res.json(await getTradeEvaluation(userId, params.data.leagueId, body.data));
   }),
 );
 

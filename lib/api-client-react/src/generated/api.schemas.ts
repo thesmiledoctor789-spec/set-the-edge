@@ -1311,6 +1311,88 @@ export interface LeagueOverview {
   waiverHistory: LeagueWaiverHistory;
 }
 
+export interface LeagueTradeEvaluationInput {
+  /** @minLength 1 */
+  teamAId: string;
+  /** @minLength 1 */
+  teamBId: string;
+  /**
+   * @minItems 1
+   * @maxItems 12
+   */
+  teamAGives: string[];
+  /**
+   * @minItems 1
+   * @maxItems 12
+   */
+  teamBGives: string[];
+}
+
+export interface LeagueTradeEvaluationPlayer {
+  id: string;
+  name: string;
+  position: string;
+  /** @nullable */
+  value: number | null;
+  /** @nullable */
+  overallRank: number | null;
+  /** @nullable */
+  positionRank: number | null;
+  /** @nullable */
+  tier: number | null;
+}
+
+export interface LeagueTradeEvaluationTeam {
+  teamId: string;
+  gives: LeagueTradeEvaluationPlayer[];
+  gets: LeagueTradeEvaluationPlayer[];
+  /** @nullable */
+  valueSent: number | null;
+  /** @nullable */
+  valueReceived: number | null;
+  /** @nullable */
+  raw: number | null;
+  /** @nullable */
+  rosterFit: number | null;
+  /** @nullable */
+  overall: number | null;
+  impact: string;
+  /** @nullable */
+  starterDelta: number | null;
+  /** @nullable */
+  benchDelta: number | null;
+  explanations: string[];
+}
+
+export type LeagueTradeEvaluationWeights = {
+  raw: number;
+  fit: number;
+};
+
+export type LeagueTradeEvaluationSource = {
+  provider: string;
+  /** @nullable */
+  snapshotId: string | null;
+  scoringFormat: string;
+  /** @nullable */
+  pprValue: number | null;
+  teamCount: number;
+  benchSpots: number;
+  /** @nullable */
+  tePremium: number | null;
+  /** @nullable */
+  providerValueAsOf: string | null;
+  isStale: boolean;
+};
+
+export interface LeagueTradeEvaluation {
+  teamA: LeagueTradeEvaluationTeam;
+  teamB: LeagueTradeEvaluationTeam;
+  weights: LeagueTradeEvaluationWeights;
+  warnings: string[];
+  source: LeagueTradeEvaluationSource;
+}
+
 export type PowerRankingReadiness =
   (typeof PowerRankingReadiness)[keyof typeof PowerRankingReadiness];
 

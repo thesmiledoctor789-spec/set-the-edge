@@ -159,10 +159,10 @@ export function resolvePlayerHeadshots(
  * Persisted ESPN rows (even inactive ones) reserve both sides before fallback
  * matching. Duplicates on either side of the strict identity key fail closed.
  */
-export function resolveHeadshotsWithCatalog(
+export function resolveEspnIdentitiesWithCatalog(
   rows: readonly HeadshotIdentityRow[],
   catalog: Readonly<Record<string, string>> = VERIFIED_ESPN_HEADSHOTS,
-): ResolvedHeadshot[] {
+): TrustedHeadshotMapping[] {
   const occupiedCanonicals = new Set<string>();
   const occupiedEspnIds = new Set<string>();
   const mappings: TrustedHeadshotMapping[] = [];
@@ -223,7 +223,40 @@ export function resolveHeadshotsWithCatalog(
       mappingIsActive: true,
     });
   }
-  return resolvePlayerHeadshots(mappings);
+  // Return only unambiguous ESPN identities; NFL mappings are not ESPN IDs.
+  // The same identity resolution is used for photos and statistics.
+  const active = mappings.filter((row) =>
+    row.provider === "espn" && row.mappingIsActive && row.canonicalIsActive
+    && NUMERIC_PROVIDER_ID.test(row.providerPlayerId));
+  const byCanonical = new Map<string, Set<string>>();
+  const byId = new Map<string, Set<string>>();
+  for (const row of active) {
+    const ids = byCanonical.get(row.canonicalPlayerId) ?? new Set<string>();
+    ids.add(row.providerPlayerId);
+    byCanonical.set(row.canonicalPlayerId, ids);
+    const owners = byId.get(row.providerPlayerId) ?? new Set<string>();
+    owners.add(row.canonicalPlayerId);
+    byId.set(row.providerPlayerId, owners);
+  }
+  return active.filter((row) =>
+    byCanonical.get(row.canonicalPlayerId)?.size === 1
+    && byId.get(row.providerPlayerId)?.size === 1);
+}
+
+export function resolveHeadshotsWithCatalog(
+  rows: readonly HeadshotIdentityRow[],
+  catalog: Readonly<Record<string, string>> = VERIFIED_ESPN_HEADSHOTS,
+): ResolvedHeadshot[] {
+  return resolvePlayerHeadshots([
+    ...resolveEspnIdentitiesWithCatalog(rows, catalog),
+    ...rows.filter((row) => row.provider === "nfl" && row.providerPlayerId).map((row) => ({
+      canonicalPlayerId: row.canonicalPlayerId,
+      provider: "nfl",
+      providerPlayerId: row.providerPlayerId!,
+      mappingIsActive: row.mappingIsActive === true,
+      canonicalIsActive: row.canonicalIsActive,
+    })),
+  ]);
 }
 
 export interface HeadshotQueryClient {
@@ -234,9 +267,9 @@ export interface HeadshotQueryClient {
 }
 
 /** One bounded database read; no external request occurs on the API request path. */
-export async function getPlayerHeadshots(
+export async function getPlayerHeadshotIdentityRows(
   client: HeadshotQueryClient = pool as unknown as HeadshotQueryClient,
-): Promise<{ headshots: ResolvedHeadshot[] }> {
+): Promise<HeadshotIdentityRow[]> {
   const result = await client.query<HeadshotIdentityRow>({
     text: `SELECT c.id AS "canonicalPlayerId",
                    c.display_name AS "displayName",
@@ -253,5 +286,11 @@ export async function getPlayerHeadshots(
                 OR p.provider IS NOT NULL`,
     query_timeout: 1500,
   });
-  return { headshots: resolveHeadshotsWithCatalog(result.rows) };
+  return result.rows;
+}
+
+export async function getPlayerHeadshots(
+  client: HeadshotQueryClient = pool as unknown as HeadshotQueryClient,
+): Promise<{ headshots: ResolvedHeadshot[] }> {
+  return { headshots: resolveHeadshotsWithCatalog(await getPlayerHeadshotIdentityRows(client)) };
 }

@@ -1,4 +1,6 @@
 import { pool } from "@workspace/db";
+import { getPlayerHeadshotIdentityRows, resolveEspnIdentitiesWithCatalog } from "./headshots";
+import { logger } from "./logger";
 
 export type ScoringFormat = "PPR" | "HALF_PPR" | "STANDARD";
 export type GameStatus = "COMPLETED" | "UPCOMING" | "IN_PROGRESS" | "POSTPONED" | "CANCELLED";
@@ -158,10 +160,17 @@ export function normalizeEspnGameLog(
   position: string,
 ): { games: HistoricalGame[]; totals: RawFantasyStats | null; team: string | null; availableSeasons: number[] } {
   const root = record(payload);
-  if (!root) throw new Error("Invalid ESPN game-log response");
-  const names = root.names;
-  const events = record(root.events) ?? {};
-  const seasonTypes = array(root.seasonTypes);
+  const seasonFilter = array(root?.filters).map(record).find((filter) => filter?.name === "season");
+  const validSeasonFilter = seasonFilter?.value === String(season) && Array.isArray(seasonFilter.options);
+  // ESPN returns only the league/season filters for a valid season without
+  // appearances (e.g. Gibbs before his rookie year). This is not a parse error.
+  const sparseEmpty = root && Object.keys(root).length === 1
+    && Object.hasOwn(root, "filters") && Array.isArray(root.filters) && validSeasonFilter;
+  if (!sparseEmpty && (!root || !Array.isArray(root.names) || !Array.isArray(root.seasonTypes)
+    || !record(root.events))) throw new HistoricalStatsError(502, "ESPN returned statistics in an unexpected format.");
+  const names = root?.names;
+  const events = record(root?.events) ?? {};
+  const seasonTypes = array(root?.seasonTypes);
   const regular = seasonTypes
     .flatMap((value) => array(record(value)?.categories))
     .map(record)
@@ -192,7 +201,6 @@ export function normalizeEspnGameLog(
     ?? array(record(record(seasonTypes[0])?.summary)?.stats).map(record).find((item) => item?.type === "total")?.stats;
   const totals = totalsValues ? statsFrom(names, totalsValues) : null;
   const team = seasonTypes.map(record).map((value) => string(value?.displayTeam)).find(Boolean) ?? null;
-  const seasonFilter = array(root.filters).map(record).find((filter) => filter?.name === "season");
   const availableSeasons = array(seasonFilter?.options)
     .map(record).map((option) => Number(option?.value)).filter(Number.isSafeInteger);
   return { games, totals, team, availableSeasons };
@@ -200,7 +208,7 @@ export function normalizeEspnGameLog(
 
 export function normalizeEspnSchedule(payload: unknown, team: string, season: number): HistoricalGame[] {
   const root = record(payload);
-  if (!root || !Array.isArray(root.events)) throw new Error("Invalid ESPN team schedule response");
+  if (!root || !Array.isArray(root.events)) throw new HistoricalStatsError(502, "ESPN returned a schedule in an unexpected format.");
   return root.events.flatMap((eventValue): HistoricalGame[] => {
     const event = record(eventValue);
     const competition = record(array(event?.competitions)[0]);
@@ -302,6 +310,9 @@ export function normalizeEspnBoxscoreAthleteStats(
 }
 
 export function normalizeEspnCoreSeasonStats(payload: unknown): Partial<RawFantasyStats> {
+  if (!Array.isArray(record(record(payload)?.splits)?.categories)) {
+    throw new HistoricalStatsError(502, "ESPN returned season totals in an unexpected format.");
+  }
   const categories = array(record(record(payload)?.splits)?.categories).map(record);
   const byName = new Map<string, number | null>();
   for (const category of categories) {
@@ -364,12 +375,26 @@ async function mapConcurrent<T, R>(
 
 export class ESPNHistoricalStatsProvider implements HistoricalStatsProvider {
   constructor(private readonly fetchJson: FetchJson = async (url) => {
-    const response = await fetch(url, {
-      headers: { accept: "application/json", "user-agent": "DraftIQu historical statistics" },
-      signal: AbortSignal.timeout(10_000),
-    });
-    if (!response.ok) throw new Error(`ESPN request failed with HTTP ${response.status}`);
-    return response.json();
+    let response: Response;
+    try {
+      response = await fetch(url, {
+        headers: { accept: "application/json", "user-agent": "DraftIQu historical statistics" },
+        signal: AbortSignal.timeout(10_000),
+      });
+    } catch (error) {
+      throw new HistoricalStatsError(503, "Unable to reach ESPN right now.", { cause: error });
+    }
+    if (!response.ok) {
+      const temporary = response.status === 429 || response.status >= 500;
+      throw new HistoricalStatsError(temporary ? 503 : 502,
+        temporary ? "ESPN is temporarily unavailable. Please retry." : "ESPN statistics request failed.",
+        { cause: new Error(`ESPN HTTP ${response.status}`) });
+    }
+    try {
+      return await response.json();
+    } catch (error) {
+      throw new HistoricalStatsError(502, "ESPN returned statistics in an unexpected format.", { cause: error });
+    }
   }) {}
 
   private async getBoxscore(eventId: string): Promise<unknown> {
@@ -401,8 +426,11 @@ export class ESPNHistoricalStatsProvider implements HistoricalStatsProvider {
         `${ESPN_SCHEDULE}/${encodeURIComponent(input.team.toLowerCase())}/schedule?season=${input.season}`,
       );
       schedule = normalizeEspnSchedule(schedulePayload, input.team, input.season);
-    } catch {
-      warnings.add("The ESPN schedule is temporarily unavailable; showing available game-log data.");
+    } catch (error) {
+      logger.warn({ err: error, season: input.season, espnPlayerId: input.espnPlayerId }, "ESPN schedule unavailable");
+      warnings.add(error instanceof HistoricalStatsError && error.status === 502
+        ? "The ESPN schedule could not be parsed; showing available game-log data."
+        : "The ESPN schedule is temporarily unavailable; showing available game-log data.");
     }
     const scheduleByEvent = new Map(schedule.map((game) => [game.eventId, game]));
     const finalizedCurrentGames = await mapConcurrent(current.games, 4, async (game) => {
@@ -410,8 +438,12 @@ export class ESPNHistoricalStatsProvider implements HistoricalStatsProvider {
       if (scheduled && scheduled.status !== "COMPLETED") return game;
       if (game.fantasyPoints !== null || !game.stats) return game;
       try {
+         const boxscorePayload = await this.getBoxscore(game.eventId);
+         if (!Array.isArray(record(record(boxscorePayload)?.boxscore)?.players)) {
+           throw new HistoricalStatsError(502, "ESPN returned a box score in an unexpected format.");
+         }
         const supplement = normalizeEspnBoxscoreAthleteStats(
-          await this.getBoxscore(game.eventId),
+           boxscorePayload,
           input.espnPlayerId,
           scheduled?.status === "COMPLETED" && game.status === "COMPLETED",
           scheduled?.status === "COMPLETED" ? input.team : null,
@@ -423,8 +455,11 @@ export class ESPNHistoricalStatsProvider implements HistoricalStatsProvider {
           warnings.add("Some ESPN box scores are not yet complete; affected fantasy points remain blank.");
         }
         return { ...game, stats, fantasyPoints };
-      } catch {
-        warnings.add("Some ESPN box scores are temporarily unavailable; affected fantasy points remain blank.");
+      } catch (error) {
+        logger.warn({ err: error, eventId: game.eventId, espnPlayerId: input.espnPlayerId }, "ESPN box score unavailable");
+         warnings.add(error instanceof HistoricalStatsError && error.status === 502
+           ? "Some ESPN box scores could not be parsed; affected fantasy points remain blank."
+           : "Some ESPN box scores are temporarily unavailable; affected fantasy points remain blank.");
         return game;
       }
     });
@@ -466,8 +501,11 @@ export class ESPNHistoricalStatsProvider implements HistoricalStatsProvider {
           );
           stats = mergeMissingStats(stats, normalizeEspnCoreSeasonStats(core));
           gamesPlayed = normalizeEspnCoreGamesPlayed(core);
-        } catch {
-          warnings.add(`Some ESPN ${season} season totals are temporarily unavailable.`);
+        } catch (error) {
+          logger.warn({ err: error, season, espnPlayerId: input.espnPlayerId }, "ESPN Core season statistics unavailable");
+          warnings.add(error instanceof HistoricalStatsError && error.status === 502
+            ? `Some ESPN ${season} season totals could not be parsed.`
+            : `Some ESPN ${season} season totals are temporarily unavailable.`);
         }
         return {
           season,
@@ -477,11 +515,16 @@ export class ESPNHistoricalStatsProvider implements HistoricalStatsProvider {
           stats,
           fantasyPoints: calculateFantasyPoints(stats, input.scoringFormat, input.position),
         };
-      } catch {
-        warnings.add(`ESPN ${season} career statistics are temporarily unavailable.`);
+      } catch (error) {
+        logger.warn({ err: error, season, espnPlayerId: input.espnPlayerId }, "ESPN career game log unavailable");
+        warnings.add(error instanceof HistoricalStatsError && error.status === 502
+          ? `ESPN ${season} career statistics could not be parsed.`
+          : `ESPN ${season} career statistics are temporarily unavailable.`);
         return null;
       }
     })).filter((value): value is HistoricalSeason => value !== null);
+    // A rookie's upcoming schedule is useful even without past logs or career
+    // seasons. A valid empty response is also a no-data state, not an outage.
     return {
       canonicalPlayerId: input.canonicalPlayerId,
       season: input.season,
@@ -568,30 +611,40 @@ export async function getPlayerHistoricalStats(
 ): Promise<HistoricalStatsResult> {
   const result = await pool.query<{
     season: number; scoring_format: ScoringFormat; position: string; nfl_team: string;
-    espn_player_id: string;
+    espn_player_id: string | null;
   }>(
     `SELECT r.season, r.scoring_format, p.position, p.nfl_team,
             provider.provider_player_id AS espn_player_id
        FROM ranking_sets r
        JOIN ranking_set_entries e ON e.ranking_set_id = r.id
        JOIN canonical_players p ON p.id = e.canonical_player_id
-       JOIN player_provider_ids provider
+        LEFT JOIN player_provider_ids provider
          ON provider.canonical_player_id = p.id
-        AND provider.provider = 'espn' AND provider.is_active = TRUE
+         AND provider.provider = 'espn'
       WHERE r.id = $1 AND r.owner_user_id = $2 AND p.id = $3`,
     [rankingSetId, owner, canonicalPlayerId],
   );
-  if (!result.rowCount) throw new HistoricalStatsError(404, "Player statistics are unavailable.");
+  if (!result.rowCount) throw new HistoricalStatsError(404, "Player is not in this ranking set.");
   if (result.rowCount !== 1) {
     throw new HistoricalStatsError(409, "Player statistics identity is ambiguous.");
   }
   const row = result.rows[0];
-  if (!row.nfl_team || !row.position || !/^[1-9]\d*$/.test(row.espn_player_id)) {
-    throw new HistoricalStatsError(404, "Player statistics are unavailable.");
+  if (!row.nfl_team || !row.position) {
+    throw new HistoricalStatsError(404, "No ESPN player ID is available for this player.");
   }
+  // The shared photo identity catalog is safe for statistics only through the
+  // same global ambiguity/tombstone checks. Never infer an ESPN ID from a
+  // canonical ID, a name alone, or a fuzzy match.
+  const identities = await getPlayerHeadshotIdentityRows();
+  const matches = resolveEspnIdentitiesWithCatalog(identities)
+    .filter((identity) => identity.canonicalPlayerId === canonicalPlayerId);
+  if (matches.length !== 1 || (row.espn_player_id && row.espn_player_id !== matches[0].providerPlayerId)) {
+    throw new HistoricalStatsError(404, "No trusted ESPN player ID is available for this player.");
+  }
+  const espnPlayerId = matches[0].providerPlayerId;
   const key = [
     canonicalPlayerId,
-    row.espn_player_id,
+    espnPlayerId,
     row.position,
     row.season,
     row.scoring_format,
@@ -601,7 +654,7 @@ export async function getPlayerHistoricalStats(
   return loadHistoricalStatsCached(
     key,
     () => provider.getPlayerHistory({
-        espnPlayerId: row.espn_player_id,
+         espnPlayerId,
         canonicalPlayerId,
         position: row.position,
         team: row.nfl_team,
@@ -616,7 +669,7 @@ export async function getPlayerHistoricalStats(
 }
 
 export class HistoricalStatsError extends Error {
-  constructor(readonly status: number, message: string) { super(message); }
+  constructor(readonly status: number, message: string, options?: ErrorOptions) { super(message, options); }
 }
 
 export function clearHistoricalStatsCacheForTests(): void {

@@ -18,12 +18,26 @@ reflect what the *user's* lineup can actually start. A position-local
 dedicated slot into FLEX/superflex; slot-aware lineup optimization captures
 that opportunity without bans or named-player exceptions.
 
-**How to apply:** Any future decision product (trade, waiver, start-sit)
-scoring "value" of acquiring a player must condition replacement level on
-the acquiring roster's startable slots, never on raw or pool-global points.
+**How to apply:** Recommendation utility in decision products must condition
+replacement level on the acquiring roster's startable slots, never on raw or
+pool-global points. Keep that utility separate from quoted market asset value.
 Repeat the same replacement threshold for every virtual slot at a position,
 including configured K/DST slots. Attribute explanations to the actual
 before/after selection removed: a rostered removal is an upgrade; removing a
 virtual starter/FLEX/superflex replacement uses that slot label. The user
 explicitly rejects hard caps/rules — behavior must emerge continuously from
 roster construction.
+
+## Trade calculator distinction
+
+The League IQ trade calculator deliberately keeps raw market asset value
+dominant (70–80%) and roster utility secondary (20–30%). Do not replace its
+raw-value output with VOR or let fit erase a major asset-value disadvantage.
+
+**Why:** The user explicitly requested a player-value calculator adjusted for
+roster needs, rather than a needs-only recommendation engine.
+
+**How to apply:** Use legal lineup and replacement analysis for the fit
+component. Keep before/after utility and raw asset-value totals separate,
+label estimated replacement availability, and do not treat user ranking-set
+tiers as authoritative tiers for an unrelated league market snapshot.

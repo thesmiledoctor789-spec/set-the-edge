@@ -1,8 +1,9 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import { ChevronDown, ArrowRightLeft } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { LeaguePlayerValue, StatsGuyCredit } from "./LeaguePlayerValue";
 import { UpgradePrompt, useEntitlements } from "@workspace/access";
+import { useEvaluateLeagueTrade, type LeagueTradeEvaluation, type LeagueTradeEvaluationTeam } from "@workspace/api-client-react";
 import type { 
   LeagueOverview, 
   LeagueTradeHistory, 
@@ -10,6 +11,167 @@ import type {
   LeagueTradeAsset,
   LeagueOverviewRosterPlayer
 } from "@workspace/api-client-react";
+
+export function TradeCalculator({ overview }: { overview: LeagueOverview }) {
+  const [teamAId, setTeamAId] = useState("");
+  const [teamBId, setTeamBId] = useState("");
+  const [teamAGives, setTeamAGives] = useState<string[]>([]);
+  const [teamBGives, setTeamBGives] = useState<string[]>([]);
+  const evaluation = useEvaluateLeagueTrade();
+  const { mutateAsync } = evaluation;
+  const [response, setResponse] = useState<{
+    key: string; data?: LeagueTradeEvaluation; error?: string; pending?: boolean;
+  } | null>(null);
+  const generationRef = useRef(0);
+  const retryingRef = useRef(false);
+  const rosterSnapshot = overview.rosters.map(roster =>
+    `${roster.teamId}:${roster.snapshotId}:${roster.capturedAt}:${roster.players.map(p =>
+      `${p.id}:${p.marketValueValuesAsOf ?? ""}:${p.draftIquMarketValue ?? ""}`).join(",")}`).join("|");
+  const selectionKey = JSON.stringify([overview.league.id, rosterSnapshot, teamAId, teamBId, teamAGives, teamBGives]);
+  const currentKeyRef = useRef(selectionKey);
+  currentKeyRef.current = selectionKey;
+  const visible = response?.key === selectionKey ? response : null;
+  const ready = !!teamAId && !!teamBId && teamAGives.length > 0 && teamBGives.length > 0;
+  useEffect(() => {
+    const generation = ++generationRef.current;
+    retryingRef.current = false;
+    if (!ready) return () => { generationRef.current++; };
+    const timer = window.setTimeout(() => {
+      setResponse({ key: selectionKey, pending: true });
+      void mutateAsync({ leagueId: overview.league.id,
+        data: { teamAId, teamBId, teamAGives, teamBGives } })
+        .then(data => {
+          if (generationRef.current === generation && currentKeyRef.current === selectionKey)
+            setResponse({ key: selectionKey, data });
+        })
+        .catch(error => {
+          if (generationRef.current === generation && currentKeyRef.current === selectionKey)
+            setResponse({ key: selectionKey, error: error instanceof Error ? error.message : "Trade evaluation failed. Try again." });
+        });
+    }, 300);
+    return () => { window.clearTimeout(timer); generationRef.current++; };
+  }, [selectionKey, ready, teamAId, teamBId, teamAGives, teamBGives, overview.league.id, mutateAsync]);
+  const teams = overview.teams.filter(team => overview.rosters.some(roster => roster.teamId === team.id));
+  const roster = (id: string) => overview.rosters.find(r => r.teamId === id)?.players.filter(p =>
+    (p.rosterStatus === "STARTER" || p.rosterStatus === "BENCH") && p.canonicalPlayerId) ?? [];
+  const add = (id: string, side: "A" | "B") => {
+    if (!id) return;
+    if (side === "A") setTeamAGives(current => current.includes(id) ? current : [...current, id]);
+    else setTeamBGives(current => current.includes(id) ? current : [...current, id]);
+  };
+  const changeTeam = (side: "A" | "B", id: string) => {
+    if (side === "A") { setTeamAId(id); setTeamAGives([]); }
+    else { setTeamBId(id); setTeamBGives([]); }
+  };
+  const teamName = (id: string) => teams.find(t => t.id === id)?.name ?? "Team";
+  const format = (n: number | null) => n == null ? "Unavailable" : `${n > 0 ? "+" : ""}${n.toLocaleString()}`;
+  const summary = (team: LeagueTradeEvaluationTeam, name: string) => (
+    <section className="rounded-xl border border-border/60 bg-card p-4 space-y-3" key={team.teamId}>
+      <h4 className="font-bold">{name}</h4>
+      {(["gives", "gets"] as const).map(key => (
+        <div key={key}>
+          <h5 className="text-xs font-semibold uppercase text-muted-foreground">{name} {key === "gives" ? "gives" : "gets"}</h5>
+          {team[key].map(p => <p key={p.id} className="text-sm py-1">
+            {p.name} · {p.position} · {p.value == null ? "Value unavailable" : `$${p.value.toLocaleString()}`}
+            {" · "}{p.tier == null ? "Tier unavailable" : `Tier ${p.tier}`}
+            {" · "}{p.overallRank == null ? "Rank unavailable" : `Snapshot overall quote rank #${p.overallRank}`}
+            {p.positionRank == null ? "" : ` · League roster ${p.position} #${p.positionRank}`}
+          </p>)}
+        </div>
+      ))}
+      <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 text-sm border-t pt-3">
+        <p>Value sent<br /><strong>{team.valueSent == null ? "Unavailable" : `$${team.valueSent.toLocaleString()}`}</strong></p>
+        <p>Value received<br /><strong>{team.valueReceived == null ? "Unavailable" : `$${team.valueReceived.toLocaleString()}`}</strong></p>
+        <p>Raw net value<br /><strong>{format(team.raw)}</strong></p>
+        <p>Roster fit<br /><strong>{format(team.rosterFit)}</strong></p>
+        <p>Overall impact<br /><strong>{format(team.overall)}</strong></p>
+      </div>
+      <p className="text-sm font-semibold">{team.impact}</p>
+      {team.explanations.map((reason, index) => <p key={index} className="text-xs text-muted-foreground">{reason}</p>)}
+    </section>
+  );
+  return (
+    <section className="rounded-xl border border-border/60 bg-muted/10 p-4 sm:p-6 space-y-5" data-testid="trade-calculator">
+      <div>
+        <h2 className="text-xl font-bold">Trade Calculator</h2>
+        <p className="text-sm text-muted-foreground">Compare a proposed trade using current league market values and each team's actual starting slots.</p>
+      </div>
+      <div className="grid gap-4 md:grid-cols-2">
+        {(["A", "B"] as const).map(side => {
+          const selected = side === "A" ? teamAId : teamBId;
+          const picked = side === "A" ? teamAGives : teamBGives;
+          const setPicked = side === "A" ? setTeamAGives : setTeamBGives;
+          const players = roster(selected);
+          return <div key={side} className="rounded-lg border bg-card p-4 space-y-3">
+            <label htmlFor={`trade-team-${side}`} className="block text-sm font-semibold">Team {side}</label>
+            <select id={`trade-team-${side}`} aria-label={`Select Team ${side}`} value={selected}
+              onChange={e => changeTeam(side, e.target.value)} className="w-full rounded-md border bg-background p-2 text-sm">
+              <option value="">Select a team</option>
+              {teams.filter(t => t.id !== (side === "A" ? teamBId : teamAId)).map(t =>
+                <option key={t.id} value={t.id}>{t.name}</option>)}
+            </select>
+            <label htmlFor={`trade-player-${side}`} className="block text-xs font-semibold">Team {side} sends</label>
+            <select id={`trade-player-${side}`} aria-label={`Add Team ${side} outgoing player`} value=""
+              disabled={!selected || picked.length >= 12} onChange={e => add(e.target.value, side)}
+              className="w-full rounded-md border bg-background p-2 text-sm">
+              <option value="">Add a player</option>
+              {players.filter(p => !picked.includes(p.canonicalPlayerId!)).map(p =>
+                <option key={p.id} value={p.canonicalPlayerId!}>{p.displayName ?? p.canonicalPlayerId} · {p.position ?? "?"}</option>)}
+            </select>
+            {picked.map(id => {
+              const player = players.find(p => p.canonicalPlayerId === id);
+              return <div key={id} className="flex justify-between gap-2 text-sm">
+                <span>{player?.displayName ?? id} · {player?.position ?? "?"} · Overview value: {player?.draftIquMarketValue == null ? "Unavailable" : `$${player.draftIquMarketValue.toLocaleString()}`} · Tier unavailable</span>
+                <button type="button" aria-label={`Remove ${player?.displayName ?? id}`} className="text-primary underline"
+                  onClick={() => setPicked(current => current.filter(p => p !== id))}>Remove</button>
+              </div>;
+            })}
+          </div>;
+        })}
+      </div>
+      {ready && (!visible || visible.pending) && <p role="status" className="text-sm text-muted-foreground">Evaluating trade…</p>}
+      {visible?.error && <div role="alert" className="text-sm text-destructive">{visible.error}
+        <button type="button" className="ml-2 underline" onClick={() => {
+          // Retry is exclusively available after failure; the debounce for
+          // this selection has already completed, so it cannot double-submit.
+          if (retryingRef.current) return;
+          retryingRef.current = true;
+          const generation = ++generationRef.current;
+          setResponse({ key: selectionKey, pending: true });
+          void mutateAsync({ leagueId: overview.league.id,
+            data: { teamAId, teamBId, teamAGives, teamBGives } }).then(data => {
+              if (generationRef.current === generation && currentKeyRef.current === selectionKey) {
+                retryingRef.current = false;
+                setResponse({ key: selectionKey, data });
+              }
+            }).catch(error => {
+              if (generationRef.current === generation && currentKeyRef.current === selectionKey) {
+                retryingRef.current = false;
+                setResponse({ key: selectionKey, error: error instanceof Error ? error.message : "Trade evaluation failed. Try again." });
+              }
+            });
+        }}>Retry</button>
+      </div>}
+      {visible?.data && <div className="space-y-4" aria-live="polite">
+        <p className="text-xs text-muted-foreground">Based on {visible.data.source.provider} selected-format market snapshot
+          {visible.data.source.providerValueAsOf ? ` as of ${new Date(visible.data.source.providerValueAsOf).toLocaleString()}` : " (date unavailable)"}.
+          Raw {Math.round(visible.data.weights.raw * 100)}% · Roster fit {Math.round(visible.data.weights.fit * 100)}%.
+          {visible.data.source.isStale ? " Snapshot is stale." : ""}
+        </p>
+        <p className="text-xs text-muted-foreground">
+          {visible.data.source.teamCount}-team · {visible.data.source.scoringFormat} ({visible.data.source.pprValue ?? "unknown"} PPR) ·
+          {" "}{visible.data.source.benchSpots} bench spots · TE premium {visible.data.source.tePremium ?? "unavailable"}.
+          Starting and FLEX/Superflex slots come from the league's saved roster configuration.
+        </p>
+        {visible.data.warnings.map((warning, i) => <p key={i} role="status" className="text-xs text-warning">{warning}</p>)}
+        <div className="grid gap-4 md:grid-cols-2">
+          {summary(visible.data.teamA, teamName(visible.data.teamA.teamId))}
+          {summary(visible.data.teamB, teamName(visible.data.teamB.teamId))}
+        </div>
+      </div>}
+    </section>
+  );
+}
 
 function PremiumAside() {
   const { isPremium, isFounder, isLoading, isSignedIn, entitlements } = useEntitlements();
@@ -51,6 +213,8 @@ export function LeagueTradesTab({ overview }: { overview: LeagueOverview }) {
 
   if (!tradeHistory || tradeHistory.availability === 'UNAVAILABLE') {
     return (
+      <div className="space-y-6">
+      <TradeCalculator overview={overview} />
       <div className="bg-muted/20 border border-dashed rounded-xl p-10 text-center">
         <ArrowRightLeft className="h-9 w-9 mx-auto mb-3 text-muted-foreground" />
         <h3 className="font-semibold text-lg">No Trade History Available</h3>
@@ -60,6 +224,7 @@ export function LeagueTradesTab({ overview }: { overview: LeagueOverview }) {
         <div className="mt-4 text-xs text-muted-foreground space-y-1">
           {syncInfo}
         </div>
+      </div>
       </div>
     );
   }
@@ -80,6 +245,7 @@ export function LeagueTradesTab({ overview }: { overview: LeagueOverview }) {
 
   return (
     <div className="space-y-6">
+      <TradeCalculator overview={overview} />
       <header className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-border/50 pb-4">
         <div>
           <h2 className="text-xl font-bold">Trade History</h2>

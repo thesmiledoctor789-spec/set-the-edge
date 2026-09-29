@@ -41,10 +41,14 @@ export function createRankingSetsRouter(dependencies: {
     try { await run(owner, req, res); }
     catch (err) {
       if (err instanceof RankingSetError || err instanceof HistoricalStatsError) {
+        if (err instanceof HistoricalStatsError && err.status >= 500) {
+          req.log?.error({ err, playerId: req.params.playerId, rankingSetId: req.params.id }, "ESPN historical statistics failed");
+        }
         res.status(err.status).json({ error: err.message }); return;
       }
       req.log?.error({ err }, "Ranking sets unavailable");
-      res.status(503).json({ error: "Ranking sets unavailable" });
+      res.status(503).json({ error: req.path.endsWith("/historical-stats")
+        ? "Unable to load player statistics right now." : "Ranking sets unavailable" });
     }
   };
   const id = (req: Request) => String(req.params.id);

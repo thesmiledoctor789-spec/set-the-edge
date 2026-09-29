@@ -37,6 +37,7 @@ const statsState = vi.hoisted(() => ({
   data: undefined as PlayerHistoricalStatsResponse | undefined,
   isLoading: false,
   isError: false,
+  error: null as unknown,
   refetch: vi.fn(),
 }));
 
@@ -59,6 +60,7 @@ vi.mock("@workspace/api-client-react", async () => {
       data: statsState.data,
       isLoading: statsState.isLoading,
       isError: statsState.isError,
+      error: statsState.error,
       refetch: statsState.refetch,
     })),
   };
@@ -190,6 +192,7 @@ beforeEach(() => {
   statsState.data = undefined;
   statsState.isLoading = false;
   statsState.isError = false;
+  statsState.error = null;
   matchMedia.mockReturnValue({
     matches: false,
     media: "(prefers-reduced-motion: reduce)",
@@ -557,10 +560,19 @@ describe("PlayerOverlay ESPN historical statistics", () => {
   it("keeps the unavailable fallback and retries API failures", () => {
     statsState.data = undefined;
     statsState.isError = true;
+    statsState.error = { status: 404, data: { error: "No trusted ESPN player ID is available for this player." } };
     render(<ControlledOverlay initialIds={["canonical-qb"]} />);
     expect(screen.getByText("Game Logs Unavailable")).toBeTruthy();
     expect(screen.getByText("Career Stats Unavailable")).toBeTruthy();
+    expect(screen.getAllByText("No trusted ESPN player ID is available for this player.")).toHaveLength(2);
     fireEvent.click(screen.getAllByRole("button", { name: "Retry" })[0]);
     expect(statsState.refetch).toHaveBeenCalledTimes(1);
+  });
+
+  it("does not label an empty season or career as a temporary ESPN outage", () => {
+    statsState.data = { ...statsState.data!, games: [], career: [] };
+    render(<ControlledOverlay initialIds={["canonical-qb"]} />);
+    expect(screen.getByTestId("section-player-logs").textContent).toContain("No game logs are available for 2024.");
+    expect(screen.getByTestId("section-player-career").textContent).toContain("No previous NFL seasons are available for this player.");
   });
 });

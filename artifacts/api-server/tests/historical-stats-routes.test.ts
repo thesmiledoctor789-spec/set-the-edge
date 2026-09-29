@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import express from "express";
 import { createRankingSetsRouter } from "../src/routes/rankingSets";
+import { HistoricalStatsError } from "../src/lib/historicalStats";
 
 const service = {
   list: async () => ({}), get: async () => ({}), create: async () => ({}),
@@ -54,4 +55,23 @@ test("historical stats route rejects unauthenticated access before provider work
   const response = await request(app, "/rankings/sets/set-1/players/canonical-1/historical-stats");
   assert.equal(response.status, 401);
   assert.equal(called, false);
+});
+
+test("historical stats route preserves distinct safe identity and provider failures", async () => {
+  for (const [error, status, message] of [
+    [new HistoricalStatsError(404, "No trusted ESPN player ID is available for this player."), 404, "No trusted ESPN player ID"],
+    [new HistoricalStatsError(502, "ESPN returned statistics in an unexpected format."), 502, "unexpected format"],
+    [new HistoricalStatsError(503, "ESPN is temporarily unavailable. Please retry."), 503, "temporarily unavailable"],
+  ] as const) {
+    const app = express();
+    app.use("/rankings/sets", createRankingSetsRouter({
+      service,
+      getAuthenticatedUserId: () => "owner-1",
+      requireCustomRankings: (_req, _res, next) => next(),
+      getPlayerHistoricalStats: async () => { throw error; },
+    }));
+    const response = await request(app, "/rankings/sets/set-1/players/canonical-1/historical-stats");
+    assert.equal(response.status, status);
+    assert.match((await response.json()).error, new RegExp(message));
+  }
 });

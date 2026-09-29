@@ -41,6 +41,8 @@ import type {
   LeagueSettings,
   LeagueSyncResponse,
   LeagueTeamsResponse,
+  LeagueTradeEvaluation,
+  LeagueTradeEvaluationInput,
   LegacyEntitlements,
   MarketValueMetadata,
   MarketValueSyncInput,
@@ -2539,6 +2541,113 @@ export function useGetPowerRankings<
 
   return { ...query, queryKey: queryOptions.queryKey };
 }
+
+/**
+ * Team and canonical player IDs only. Values, scoring, rosters, lineup and replacement levels are server-owned.
+ * @summary Evaluate a proposed two-team trade against persisted roster and market data
+ */
+export const getEvaluateLeagueTradeUrl = (leagueId: string) => {
+  return `/api/leagues/${leagueId}/trade-evaluation`;
+};
+
+export const evaluateLeagueTrade = async (
+  leagueId: string,
+  leagueTradeEvaluationInput: LeagueTradeEvaluationInput,
+  options?: RequestInit,
+): Promise<LeagueTradeEvaluation> => {
+  return customFetch<LeagueTradeEvaluation>(
+    getEvaluateLeagueTradeUrl(leagueId),
+    {
+      ...options,
+      method: "POST",
+      headers: { "Content-Type": "application/json", ...options?.headers },
+      body: JSON.stringify(leagueTradeEvaluationInput),
+    },
+  );
+};
+
+export const getEvaluateLeagueTradeMutationOptions = <
+  TError = ErrorType<
+    | BadRequestResponse
+    | UnauthorizedResponse
+    | ForbiddenResponse
+    | NotFoundResponse
+  >,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof evaluateLeagueTrade>>,
+    TError,
+    { leagueId: string; data: BodyType<LeagueTradeEvaluationInput> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof evaluateLeagueTrade>>,
+  TError,
+  { leagueId: string; data: BodyType<LeagueTradeEvaluationInput> },
+  TContext
+> => {
+  const mutationKey = ["evaluateLeagueTrade"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof evaluateLeagueTrade>>,
+    { leagueId: string; data: BodyType<LeagueTradeEvaluationInput> }
+  > = (props) => {
+    const { leagueId, data } = props ?? {};
+
+    return evaluateLeagueTrade(leagueId, data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type EvaluateLeagueTradeMutationResult = NonNullable<
+  Awaited<ReturnType<typeof evaluateLeagueTrade>>
+>;
+export type EvaluateLeagueTradeMutationBody =
+  BodyType<LeagueTradeEvaluationInput>;
+export type EvaluateLeagueTradeMutationError = ErrorType<
+  | BadRequestResponse
+  | UnauthorizedResponse
+  | ForbiddenResponse
+  | NotFoundResponse
+>;
+
+/**
+ * @summary Evaluate a proposed two-team trade against persisted roster and market data
+ */
+export const useEvaluateLeagueTrade = <
+  TError = ErrorType<
+    | BadRequestResponse
+    | UnauthorizedResponse
+    | ForbiddenResponse
+    | NotFoundResponse
+  >,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof evaluateLeagueTrade>>,
+    TError,
+    { leagueId: string; data: BodyType<LeagueTradeEvaluationInput> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof evaluateLeagueTrade>>,
+  TError,
+  { leagueId: string; data: BodyType<LeagueTradeEvaluationInput> },
+  TContext
+> => {
+  return useMutation(getEvaluateLeagueTradeMutationOptions(options));
+};
 
 /**
  * Read-only. Does not call Stats Guy or any other provider.
