@@ -519,6 +519,44 @@ paths:
         "401":
           $ref: "#/components/responses/Unauthorized"
 
+  /leagues/background-sync:
+    get:
+      operationId: getBackgroundLeagueSync
+      tags: [leagues]
+      summary: Read member-scoped background synchronization status without starting provider calls
+      security:
+        - clerkSession: []
+      responses:
+        "200":
+          description: Status for every league in the authenticated user's membership
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/BackgroundSyncResponse" }
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+    post:
+      operationId: requestBackgroundLeagueSync
+      tags: [leagues]
+      summary: Nonblocking admission for stale Sleeper leagues and the provider-global eligible Stats Guy pull
+      description: Returns before provider operations complete. Poll GET; refresh league/market reads when their latest attempt becomes successful or partial. Body must be empty. Existing manual sync routes remain available.
+      security:
+        - clerkSession: []
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/MarketValueSyncInput"
+      responses:
+        "202":
+          description: Admission decision; a started job continues in the background
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/BackgroundSyncResponse" }
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+
   /leagues/preview:
     post:
       operationId: previewLeagueImport
@@ -1639,6 +1677,57 @@ components:
     LeagueSyncRunStatus:
       type: string
       enum: [RUNNING, SUCCESS, PARTIAL, FAILED]
+
+    BackgroundSyncDecision:
+      type: string
+      enum: [SYNC_ELIGIBLE, SYNC_NOT_NEEDED, SYNC_ALREADY_RUNNING, SYNC_STARTED, SYNC_COMPLETED, SYNC_FAILED]
+    BackgroundProviderAttempt:
+      type: object
+      properties:
+        id: { type: string }
+        status: { type: string, enum: [RUNNING, SUCCESS, PARTIAL, FAILED] }
+        startedAt: { type: string, format: date-time }
+        completedAt: { type: string, format: date-time, nullable: true }
+        error: { type: string, nullable: true }
+        counts:
+          type: object
+          additionalProperties: { type: number }
+      required: [id, status, startedAt, completedAt, error, counts]
+    BackgroundProviderStatus:
+      type: object
+      properties:
+        state: { $ref: "#/components/schemas/BackgroundSyncDecision" }
+        lastSuccessfulAt: { type: string, format: date-time, nullable: true }
+        lastAttempt:
+          allOf:
+            - $ref: "#/components/schemas/BackgroundProviderAttempt"
+          nullable: true
+        retryAt: { type: string, format: date-time, nullable: true }
+      required: [state, lastSuccessfulAt, lastAttempt, retryAt]
+    BackgroundSyncResponse:
+      type: object
+      properties:
+        leagues:
+          type: array
+          items:
+            type: object
+            properties:
+              leagueId: { type: string }
+              sleeper: { $ref: "#/components/schemas/BackgroundProviderStatus" }
+              statsguy: { $ref: "#/components/schemas/BackgroundProviderStatus" }
+            required: [leagueId, sleeper, statsguy]
+        market:
+          type: object
+          properties:
+            lastSuccessfulAt: { type: string, format: date-time, nullable: true }
+            retryAt: { type: string, format: date-time, nullable: true }
+            running: { type: boolean }
+            lastAttempt:
+              allOf:
+                - $ref: "#/components/schemas/BackgroundProviderAttempt"
+              nullable: true
+          required: [lastSuccessfulAt, retryAt, running, lastAttempt]
+      required: [leagues, market]
 
     LeagueSyncRun:
       type: object

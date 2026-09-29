@@ -2,6 +2,7 @@ import { ReactNode, useEffect } from "react";
 import { Link, useLocation } from "wouter";
 import { useAuth, useUser } from "@clerk/react";
 import { User } from "lucide-react";
+import { BackgroundLeagueSync } from "./leagues/BackgroundLeagueSync";
 import { BrandHeader, BrandIdentity, ProductNavigation } from "@workspace/brand";
 import {
   FounderCountdown,
@@ -105,6 +106,7 @@ export function Layout({ children }: { children: ReactNode }) {
         />
       </div>
 
+      <BackgroundLeagueSync />
       <main className="flex-1 w-full flex flex-col">{children}</main>
 
       <FeedbackButton inlineOnMobile buttonClassName="block w-max ml-auto mr-4 mb-4 sm:bottom-4 sm:right-4 sm:m-0" />

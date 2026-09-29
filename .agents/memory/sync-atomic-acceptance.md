@@ -47,3 +47,15 @@ a complete activity history would turn unobserved activity into false emptiness.
 
 **How to apply:** Preserve older trade reads, but mark newly supported history
 unavailable until a successful scan explicitly establishes the broader coverage.
+
+Automatic refresh must recheck freshness after acquiring the same durable lock
+as manual sync, not only at initial admission. Recover orphaned RUNNING attempts
+only while holding that lock.
+
+**Why:** A manual or other-process sync can complete between admission and lock
+acquisition, otherwise causing another unnecessary provider pull. Elapsed time
+alone cannot distinguish a crashed worker from a slow active provider call.
+
+**How to apply:** Keep failure retry backoff separate from successful freshness.
+Statsguy's daily limit is provider-global and starts at successful completion;
+failed pulls must not advance that successful clock or discard accepted values.

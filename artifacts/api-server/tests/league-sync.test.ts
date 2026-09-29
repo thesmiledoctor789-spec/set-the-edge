@@ -20,6 +20,7 @@ test("Sleeper season sync persists repeatable history, safe resolutions, decimal
   const db = await import("@workspace/db");
   const { LeagueDomainError } = await import("../src/lib/leagueErrors");
   const { synchronizeLeague, getLeagueSyncState } = await import("../src/lib/leagueSync");
+  const { getBackgroundLeagueStatus } = await import("../src/lib/backgroundLeagueSync");
   const suffix = randomUUID().replace(/-/g, "");
   const userId = `phase4-sync-user-${suffix}`;
   const otherUserId = `phase4-sync-other-${suffix}`;
@@ -184,6 +185,29 @@ test("Sleeper season sync persists repeatable history, safe resolutions, decimal
     assert.equal(first.run.week, 1);
     assert.equal(first.sync.isStale, false);
     assert.equal(first.sync.lastSuccessfulSyncAt !== null, true);
+    assert.equal(await synchronizeLeague(userId, leagueId, { ifStale: true }), null,
+      "admission inside the lock must not start a second provider request after manual success");
+    const holder = await db.pool.connect();
+    try {
+      assert.equal((await holder.query<{ locked: boolean }>(
+        "SELECT pg_try_advisory_lock(hashtext($1)) AS locked", [leagueId],
+      )).rows[0]?.locked, true);
+      await assert.rejects(() => synchronizeLeague(userId, leagueId, { ifStale: true }),
+        (error: unknown) => error instanceof LeagueDomainError && error.code === "SYNC_IN_PROGRESS");
+    } finally {
+      await holder.query("SELECT pg_advisory_unlock(hashtext($1))", [leagueId]);
+      holder.release();
+    }
+    const orphanId = `orphan-${suffix}`;
+    await db.pool.query(
+      `INSERT INTO league_sync_runs (id, league_id, provider, season, status, counts, warnings)
+       VALUES ($1, $2, 'sleeper', '2025', 'RUNNING', '{}'::jsonb, '[]'::jsonb)`,
+      [orphanId, leagueId],
+    );
+    const recoveredStatus = await getBackgroundLeagueStatus(userId);
+    assert.equal(recoveredStatus.leagues.find((league) => league.leagueId === leagueId)?.sleeper.lastAttempt?.status, "FAILED",
+      "an orphaned worker must not leave a false RUNNING status");
+    assert.equal(recoveredStatus.leagues.find((league) => league.leagueId === leagueId)?.sleeper.lastSuccessfulAt, first.sync.lastSuccessfulSyncAt);
 
     const firstCounts = await db.pool.query<{
       teams: string;

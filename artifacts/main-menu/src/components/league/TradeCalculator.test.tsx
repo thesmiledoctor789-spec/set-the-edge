@@ -223,4 +223,38 @@ describe("TradeCalculator", () => {
     expect(api.mutateAsync).toHaveBeenCalledTimes(2);
     expect(screen.getByText(/NEW SNAPSHOT · WR/)).toBeTruthy();
   });
+
+  it("keeps selected players and recalculates when settings or market metadata changes", async () => {
+    api.mutateAsync.mockResolvedValueOnce(result("OLD")).mockResolvedValueOnce(result("NEW"));
+    const view = render(<TradeCalculator overview={overview} />);
+    select("A", "a", "a1");
+    select("B", "b", "b1");
+    await act(async () => { await vi.advanceTimersByTimeAsync(300); });
+    const updated = { ...overview, league: { ...overview.league, settings: { ...overview.league.settings, scoringFormat: "HALF_PPR" } },
+      rosters: overview.rosters.map((r, i) => i === 0 ? { ...r,
+        players: r.players.map(p => p.id === "a1" ? { ...p, marketValueStatus: "STALE" } : p) } : r) } as LeagueOverview;
+    view.rerender(<TradeCalculator overview={updated} />);
+    expect((screen.getByLabelText("Select Team A") as HTMLSelectElement).value).toBe("a");
+    expect(screen.getByText(/Alpha One · WR · BENCH · Overview value/)).toBeTruthy();
+    expect(screen.queryByText(/OLD · WR/)).toBeNull();
+    await act(async () => { await vi.advanceTimersByTimeAsync(300); });
+    expect(api.mutateAsync).toHaveBeenCalledTimes(2);
+    expect(screen.getByText(/NEW · WR/)).toBeTruthy();
+  });
+
+  it("warns and preserves removed selections without evaluating an invalid trade", async () => {
+    api.mutateAsync.mockResolvedValue(result("OLD"));
+    const view = render(<TradeCalculator overview={overview} />);
+    select("A", "a", "a1");
+    select("B", "b", "b1");
+    await act(async () => { await vi.advanceTimersByTimeAsync(300); });
+    const updated = { ...overview, rosters: overview.rosters.map((r, i) =>
+      i === 0 ? { ...r, players: r.players.filter(p => p.id !== "a1") } : r) } as LeagueOverview;
+    view.rerender(<TradeCalculator overview={updated} />);
+    expect(screen.getByTestId("warning-trade-removed-assets").textContent).toContain("no longer");
+    expect(screen.getByRole("button", { name: "Remove a1" })).toBeTruthy();
+    expect(screen.queryByText(/OLD · WR/)).toBeNull();
+    await act(async () => { await vi.advanceTimersByTimeAsync(300); });
+    expect(api.mutateAsync).toHaveBeenCalledTimes(1);
+  });
 });

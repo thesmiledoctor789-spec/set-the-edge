@@ -24,6 +24,7 @@ import {
   type ImportInput,
 } from "../lib/leagueFoundation";
 import { synchronizeLeague } from "../lib/leagueSync";
+import { getBackgroundLeagueStatus, requestBackgroundLeagueSync } from "../lib/backgroundLeagueSync";
 import { getLeagueOverview } from "../lib/leagueOverview";
 import { getPowerRankings } from "../lib/powerRankings";
 import { getTradeEvaluation } from "../lib/tradeCalculator";
@@ -107,6 +108,26 @@ router.get(
   "/",
   withAuth(async (userId, _req, res) => {
     res.json(await listLeagues(userId));
+  }),
+);
+
+router.get(
+  "/background-sync",
+  withAuth(async (userId, _req, res) => {
+    res.json(await getBackgroundLeagueStatus(userId));
+  }),
+);
+
+router.post(
+  "/background-sync",
+  withAuth(async (userId, req, res) => {
+    const body = req.body;
+    if (body !== undefined && (body === null || typeof body !== "object" ||
+      Array.isArray(body) || Object.keys(body).length !== 0)) {
+      res.status(400).json({ error: "Background synchronization accepts an empty body only", code: "INVALID_REQUEST" });
+      return;
+    }
+    res.status(202).json(await requestBackgroundLeagueSync(userId));
   }),
 );
 

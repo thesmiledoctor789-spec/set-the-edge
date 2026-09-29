@@ -1,0 +1,526 @@
+# League IQ — Automatic Data Sync on Page Load
+
+Currently, users must manually trigger synchronization for both Sleeper league data and Statsguy market values.
+
+Change this so synchronization happens **automatically when League IQ loads**, while preserving performance and respecting the Statsguy once-per-day limitation.
+
+## 1. Core Requirement
+
+When an authenticated user opens League IQ:
+
+### Sleeper
+
+Automatically determine whether the user's synced Sleeper data should be refreshed and, when appropriate, start a background Sleeper sync.
+
+### Statsguy
+
+Automatically determine whether Statsguy market values need to be refreshed and, when the 24-hour cooldown has expired, start a background Statsguy sync.
+
+**Do not make the user manually click Sync for normal operation.**
+
+The existing manual sync functionality can remain as a fallback/debugging mechanism.
+
+---
+
+# 2. Critical UX Requirement — Do NOT Block Page Loading
+
+Sleeper synchronization currently takes approximately **30 seconds**.
+
+Do NOT make the League IQ page wait for the Sleeper sync to finish.
+
+The desired behavior is:
+
+```text
+User opens League IQ
+        ↓
+Load existing cached/saved data immediately
+        ↓
+Render League IQ
+        ↓
+Start background synchronization
+        ↓
+Sleeper sync runs
+        ↓
+Save updated league data
+        ↓
+Update affected UI/data
+```
+
+The user should be able to use League IQ immediately.
+
+Do NOT introduce a 30-second loading screen simply because a background sync is occurring.
+
+---
+
+# 3. Stale-While-Revalidate Behavior
+
+Use a stale-while-revalidate approach.
+
+### Initial page load
+
+If previously synchronized data exists:
+
+1. Immediately display the existing data.
+2. Determine whether it needs synchronization.
+3. Start the appropriate sync in the background.
+4. Update the application when the new data is available.
+
+If no synchronized data exists:
+
+1. Display an appropriate initial/loading state.
+2. Start the required sync.
+3. Populate the application when synchronization completes.
+
+This is especially important for the Trade Calculator.
+
+Users should be able to open the Trade Calculator using the most recently successful data while a newer sync is occurring.
+
+---
+
+# 4. Sleeper Automatic Sync
+
+Sleeper synchronization currently takes approximately 30 seconds.
+
+Implement automatic synchronization without blocking the page.
+
+### Required behavior
+
+On League IQ load:
+
+* Determine the user's Sleeper league(s)
+* Determine the timestamp of the most recent successful sync
+* Determine whether a refresh is appropriate
+* If appropriate, enqueue/start the sync in the background
+
+Use the existing Sleeper synchronization implementation rather than creating a second sync system.
+
+### Important
+
+Prevent duplicate simultaneous Sleeper syncs.
+
+For example:
+
+```text
+Tab A opens League IQ
+        ↓
+Sleeper sync starts
+
+Tab B opens shortly afterward
+        ↓
+Must NOT start another identical Sleeper sync
+```
+
+The backend should have a synchronization lock/deduplication mechanism.
+
+Multiple browser requests should resolve to the same active sync rather than creating concurrent 30-second API operations.
+
+---
+
+# 5. Sleeper Sync Frequency
+
+Do not blindly synchronize Sleeper on every render, React mount, route change, or component refresh.
+
+The automatic sync should be triggered from an appropriate application-level lifecycle event.
+
+Avoid:
+
+* Sync on every component render
+* Sync every time the Trade Calculator opens
+* Sync every route transition
+* Multiple syncs caused by React Strict Mode
+* Multiple syncs caused by multiple browser tabs
+
+Use the existing sync timestamp/state to determine whether a refresh is already current or already in progress.
+
+The exact freshness threshold can use the existing application's sync policy if one already exists.
+
+If no threshold exists, make the threshold configurable rather than hardcoding it throughout the application.
+
+---
+
+# 6. Statsguy Automatic Sync
+
+Statsguy has a different constraint:
+
+> Statsguy market values can only be pulled once per day.
+
+The application must respect this limitation.
+
+### Required behavior
+
+On League IQ load:
+
+1. Check the timestamp of the last **successful** Statsguy market-value sync.
+2. If it occurred less than 24 hours ago:
+
+   * Do not make another Statsguy request.
+   * Use the existing cached market values.
+3. If it occurred 24+ hours ago:
+
+   * Start a background Statsguy sync.
+4. Save the successful sync timestamp only after a successful pull.
+
+Do NOT reset the 24-hour timer when a request fails.
+
+For example:
+
+```text
+Last successful sync: Monday 10:00 AM
+
+Tuesday 9:00 AM
+→ No request
+
+Tuesday 10:01 AM
+→ Request allowed
+
+Tuesday 10:02 AM
+→ Another page load
+→ No request
+
+Wednesday 9:00 AM
+→ No request
+
+Wednesday 10:01 AM
+→ Request allowed
+```
+
+The 24-hour restriction must be enforced on the backend, not merely in frontend JavaScript.
+
+---
+
+# 7. Sync Status
+
+Add a lightweight sync status indicator so users understand what is happening without interrupting their workflow.
+
+For example:
+
+**Up to date**
+
+or:
+
+**Updating league data…**
+
+or:
+
+**Updating market values…**
+
+or:
+
+**Last synced 2 minutes ago**
+
+The indicator should be subtle and should not cover the application.
+
+Do not require users to wait for synchronization.
+
+---
+
+# 8. Data Updates After Background Sync
+
+When a background sync completes successfully:
+
+### Sleeper
+
+Update any affected:
+
+* League rosters
+* Team ownership
+* Player ownership
+* Starting lineups
+* Bench status
+* League settings
+* Trade Calculator roster data
+* Other Sleeper-derived league information
+
+### Statsguy
+
+Update:
+
+* Market values
+* Market-linked player information
+* Any features that consume Statsguy values
+
+The update should happen without requiring a full browser refresh.
+
+However, avoid unnecessarily reloading the entire application state if only a subset of data changed.
+
+---
+
+# 9. Trade Calculator Integration
+
+The Trade Calculator should always use the **latest successfully synchronized data**.
+
+Example:
+
+```text
+User opens League IQ
+↓
+Existing roster data loads immediately
+↓
+Trade Calculator becomes usable
+↓
+Sleeper background sync begins
+↓
+Sleeper sync completes
+↓
+Roster data updates
+↓
+Trade Calculator recalculates using the new roster
+```
+
+If the user is currently viewing a trade calculation when the sync completes:
+
+* Preserve the players selected in the trade
+* Refresh the underlying roster data
+* Recalculate the trade
+* Do not reset the user's trade
+
+---
+
+# 10. Failure Handling
+
+Background synchronization failures must not destroy previously valid data.
+
+If Sleeper fails:
+
+* Keep the last successful Sleeper data
+* Display a non-blocking warning/status
+* Record the failure
+* Allow retry
+* Do not overwrite valid roster data with incomplete data
+
+If Statsguy fails:
+
+* Keep the previous market values
+* Do not update the "last successful sync" timestamp
+* Allow another attempt once the retry policy permits
+* Clearly distinguish provider failure from "market data is unavailable"
+
+The user should still be able to use League IQ with the last known good data.
+
+---
+
+# 11. Concurrency / Locking
+
+Implement server-side protection against duplicate synchronization.
+
+The backend should be able to answer:
+
+```text
+SYNC_NOT_NEEDED
+SYNC_ALREADY_RUNNING
+SYNC_STARTED
+SYNC_COMPLETED
+SYNC_FAILED
+```
+
+or an equivalent state model.
+
+The important requirement is that two simultaneous page loads cannot cause duplicate expensive provider requests.
+
+For example:
+
+```text
+User A loads page
+    ↓
+Backend checks Sleeper
+    ↓
+No current sync
+    ↓
+Sync starts
+
+User B loads page
+    ↓
+Backend checks Sleeper
+    ↓
+Sync already running
+    ↓
+Do not start another sync
+    ↓
+Return current sync status
+```
+
+---
+
+# 12. Multi-Tab Protection
+
+The same authenticated user may have League IQ open in multiple tabs.
+
+Do not allow every tab to independently initiate:
+
+* Sleeper sync
+* Statsguy sync
+
+The backend must be the source of truth for synchronization state.
+
+Frontend checks are useful for UX optimization, but they must not be relied upon as the enforcement mechanism.
+
+---
+
+# 13. Page / Route Behavior
+
+The automatic sync should occur when the user enters the League IQ application or otherwise loads the relevant league context.
+
+It should NOT trigger repeatedly when the user navigates between:
+
+* Rankings
+* Trade Calculator
+* Player Details
+* League pages
+* Other League IQ sections
+
+One appropriate background sync should serve the entire session.
+
+If a user returns to League IQ later, the freshness check can determine whether another sync is appropriate.
+
+---
+
+# 14. Existing Manual Sync
+
+Do not immediately remove the existing manual sync functionality.
+
+Keep it available as a fallback, but change its role from:
+
+> Primary way to keep data current
+
+to:
+
+> Manual retry / force refresh
+
+The manual action should still respect provider limitations.
+
+For Statsguy, "Force Refresh" must NOT bypass the once-per-day restriction unless the existing provider explicitly allows it.
+
+---
+
+# 15. Logging / Observability
+
+Add useful backend logging for:
+
+* Sync requested
+* Sync skipped because data is fresh
+* Sync skipped because another sync is running
+* Sleeper sync started
+* Sleeper sync completed
+* Sleeper sync failed
+* Statsguy sync started
+* Statsguy sync completed
+* Statsguy sync skipped because <24 hours
+* Statsguy sync failed
+* Duration
+* Number of records updated
+
+Do not log sensitive authentication information.
+
+This will make it much easier to diagnose synchronization problems later.
+
+---
+
+# 16. Performance Goal
+
+The key performance goal is:
+
+> **Automatic synchronization should improve data freshness without making League IQ feel slower.**
+
+The user should experience:
+
+```text
+OPEN LEAGUE IQ
+↓
+Existing data appears immediately
+↓
+Application is usable
+↓
+Background sync quietly runs
+↓
+Fresh data replaces stale data when available
+```
+
+NOT:
+
+```text
+OPEN LEAGUE IQ
+↓
+WAIT 30 SECONDS
+↓
+Sleeper sync
+↓
+WAIT
+↓
+League IQ finally loads
+```
+
+---
+
+# 17. Testing Requirements
+
+Add/modify tests for:
+
+### Sleeper
+
+* Automatic sync starts when appropriate
+* Fresh Sleeper data does not unnecessarily resync
+* Existing data renders while sync is running
+* Sync completion updates data
+* Failed sync preserves previous data
+* Two simultaneous requests create only one sync
+* Multiple tabs/users cannot create duplicate syncs for the same league
+* React Strict Mode does not cause duplicate syncs
+* Trade Calculator updates after successful sync
+
+### Statsguy
+
+* Sync occurs when >24 hours since last successful sync
+* Sync does not occur when <24 hours
+* Multiple page loads within 24 hours create no additional requests
+* Failed requests do not update the successful-sync timestamp
+* Previous market values remain after failure
+* Concurrent requests cannot create duplicate daily pulls
+
+### UI
+
+Verify:
+
+* Page loads immediately with cached data
+* Background sync status is visible but unobtrusive
+* Successful sync updates the UI
+* Failure does not break League IQ
+* Retry works
+* Trade Calculator preserves its current trade during a background sync
+
+---
+
+# 18. Regression Requirements
+
+After implementation:
+
+* Run the complete existing test suite
+* Run frontend typecheck
+* Run backend typecheck
+* Run production build
+* Verify no new console errors
+* Verify no page-level horizontal overflow
+* Verify desktop
+* Verify 390×844 mobile
+
+Do not deploy yet.
+
+Report:
+
+1. Sleeper freshness policy implemented
+2. Statsguy 24-hour enforcement implemented
+3. Duplicate-sync protection implemented
+4. Background loading behavior verified
+5. Failure behavior verified
+6. Trade Calculator behavior after sync verified
+7. Test count
+8. Typecheck status
+9. Production build status
+10. Any remaining caveats
+
+## Acceptance Criteria
+
+The implementation is complete when a user can simply open League IQ and have:
+
+**Latest available Sleeper data + latest eligible Statsguy market data**
+
+automatically maintained in the background without manually pressing Sync and without waiting ~30 seconds for the application to become usable.

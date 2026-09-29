@@ -18,6 +18,7 @@ import {
   type SleeperPlayer,
 } from "./sleeperIdentity";
 import type { TradeSnapshotEntry } from "./leagueTrades";
+import { logger } from "./logger";
 import {
   transactionId,
   type TransactionSnapshotEntry,
@@ -90,7 +91,6 @@ interface OptionalFetch<T> {
   error: string | null;
 }
 
-const RUNNING_TIMEOUT_MS = 10 * 60 * 1000;
 const DEFAULT_FRESHNESS_TTL_MS = 15 * 60 * 1000;
 
 function isObject(value: unknown): value is Record<string, unknown> {
@@ -1232,7 +1232,8 @@ async function releaseLeagueLock(client: PoolClient, leagueId: string): Promise<
   await client.query(`SELECT pg_advisory_unlock(hashtext($1))`, [leagueId]).catch(() => undefined);
 }
 
-async function failStaleRuns(client: PoolClient, leagueId: string): Promise<void> {
+/** Only call while holding this league's advisory lock: an orphan is then certain. */
+export async function failStaleRuns(client: PoolClient, leagueId: string): Promise<void> {
   await client.query(
     `UPDATE league_sync_runs
         SET status = 'FAILED',
@@ -1243,23 +1244,38 @@ async function failStaleRuns(client: PoolClient, leagueId: string): Promise<void
               ELSE '["Recovered stale RUNNING synchronization"]'::jsonb
             END,
             updated_at = NOW()
-      WHERE league_id = $1
-        AND status = 'RUNNING'
-        AND started_at < NOW() - ($2::text || ' milliseconds')::interval`,
-    [leagueId, String(RUNNING_TIMEOUT_MS)],
+      WHERE league_id = $1 AND status = 'RUNNING'`,
+    [leagueId],
   );
 }
 
+export function isSleeperSyncDue(lastSuccessfulAt: string | null, lastAttempt: { status: string; completedAt: string | null; startedAt: string } | null): boolean {
+  const now = Date.now();
+  const ttl = Number(process.env.LEAGUE_SYNC_FRESHNESS_TTL_MS);
+  const retry = Number(process.env.LEAGUE_SYNC_FAILURE_RETRY_MS);
+  const freshnessMs = Number.isFinite(ttl) && ttl > 0 ? ttl : 15 * 60 * 1000;
+  const backoffMs = Number.isFinite(retry) && retry > 0 ? retry : 5 * 60 * 1000;
+  if (lastAttempt && (lastAttempt.status === "FAILED" || lastAttempt.status === "PARTIAL") &&
+    lastAttempt.completedAt && now - Date.parse(lastAttempt.completedAt) < backoffMs) return false;
+  return !lastSuccessfulAt || now - Date.parse(lastSuccessfulAt) >= freshnessMs;
+}
+
+export async function synchronizeLeague(userId: string, leagueId: string, options: { ifStale: true }): Promise<{ leagueId: string; run: LeagueSyncRunResponse; sync: LeagueSyncStateResponse } | null>;
+export async function synchronizeLeague(userId: string, leagueId: string): Promise<{ leagueId: string; run: LeagueSyncRunResponse; sync: LeagueSyncStateResponse }>;
 export async function synchronizeLeague(
   userId: string,
   leagueId: string,
-): Promise<{ leagueId: string; run: LeagueSyncRunResponse; sync: LeagueSyncStateResponse }> {
+  options?: { ifStale: true },
+): Promise<{ leagueId: string; run: LeagueSyncRunResponse; sync: LeagueSyncStateResponse } | null> {
+  const started = Date.now();
+  logger.info({ leagueId }, "[sleeper] sync requested");
   const lockClient = await pool.connect();
   let runId: string | null = null;
   let league: SyncLeague;
   try {
     league = await loadLeagueForSync(lockClient, userId, leagueId);
     if (!(await acquireLeagueLock(lockClient, leagueId))) {
+      logger.info({ leagueId }, "[sleeper] sync already running");
       throw new LeagueDomainError(
         "A synchronization is already running for this league",
         409,
@@ -1267,6 +1283,13 @@ export async function synchronizeLeague(
       );
     }
     await failStaleRuns(lockClient, leagueId);
+    if (options?.ifStale) {
+      const sync = await getLeagueSyncState(lockClient, leagueId);
+      if (!isSleeperSyncDue(sync.lastSuccessfulSyncAt, sync.lastAttempt)) {
+        logger.info({ leagueId }, "[sleeper] background sync skipped; data is fresh or retry backoff active");
+        return null;
+      }
+    }
     runId = runIdFor();
     await lockClient.query(
       `INSERT INTO league_sync_runs
@@ -1274,6 +1297,7 @@ export async function synchronizeLeague(
        VALUES ($1, $2, 'sleeper', $3, NULL, 'RUNNING', '{}'::jsonb, '[]'::jsonb)`,
       [runId, leagueId, league.season],
     );
+    logger.info({ leagueId, runId }, "[sleeper] sync started");
     let payload: SyncPayload;
     try {
       // No database transaction is held while talking to Sleeper.
@@ -1281,6 +1305,7 @@ export async function synchronizeLeague(
     } catch (error) {
       await markRunFailedIfRunning(lockClient, runId, errorText(error));
       const run = await loadSyncRun(lockClient, runId);
+      logger.warn({ leagueId, durationMs: Date.now() - started, error: run.error }, "[sleeper] sync failed");
       return { leagueId, run, sync: await getLeagueSyncState(lockClient, leagueId) };
     }
 
@@ -1323,6 +1348,7 @@ export async function synchronizeLeague(
       await markRunFailedIfRunning(lockClient, runId, errorText(error));
     }
     const run = await loadSyncRun(lockClient, runId);
+    logger.info({ leagueId, status: run.status, durationMs: Date.now() - started, counts: run.counts }, "[sleeper] sync completed");
     return { leagueId, run, sync: await getLeagueSyncState(lockClient, leagueId) };
   } catch (error) {
     // Every failure after run creation must leave a terminal attempt. This

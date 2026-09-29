@@ -169,16 +169,14 @@ async function requireSchema(db: Database, t: { skip: (reason?: string) => void 
   return true;
 }
 
-/** Makes another controlled explicit sync eligible without waiting a day. */
+/** Makes another controlled explicit sync eligible without waiting a day.
+ * Both the success and the failed-attempt backoff clocks use completion time. */
 async function ageBulkGuard(db: Database): Promise<void> {
   await db.pool.query(
     `UPDATE market_value_sync_runs
-        SET started_at = NOW() - INTERVAL '26 hours'
-      WHERE id = (
-        SELECT id FROM market_value_sync_runs
-         WHERE provider = 'statsguy' AND request_key = 'statsguy:players'
-         ORDER BY started_at DESC, id DESC LIMIT 1
-      )`,
+        SET started_at = NOW() - INTERVAL '26 hours',
+            completed_at = CASE WHEN completed_at IS NOT NULL THEN NOW() - INTERVAL '26 hours' ELSE NULL END
+      WHERE provider = 'statsguy' AND request_key = 'statsguy:players'`,
   );
 }
 
@@ -407,7 +405,7 @@ test("Stats Guy bulk values persist safely, retain history, and power authorized
       [`${leagueA}-sync`, leagueA],
     );
 
-    const { getMarketValueMetadata, syncMarketValues: refreshMarketValues } = await import("../src/lib/marketValues");
+    const { getMarketValueMetadata, marketBulkEligibility, syncMarketValues: refreshMarketValues } = await import("../src/lib/marketValues");
     const syncMarketValues: typeof refreshMarketValues = (user, league, options) =>
       refreshMarketValues(user, league, { fetchIdentityCatalog: async () => new Map(), ...options });
     const { getPowerRankings } = await import("../src/lib/powerRankings");
@@ -441,6 +439,17 @@ test("Stats Guy bulk values persist safely, retain history, and power authorized
     assert.equal(first.latestAttempt?.status, "PARTIAL", "unmapped source IDs remain explicit");
     assert.ok(first.snapshotId);
     const firstSnapshot = first.snapshotId!;
+    await db.pool.query(
+      `INSERT INTO market_value_sync_runs
+        (id, league_id, provider, context_key, request_key, season, context, status)
+       SELECT $1, league_id, provider, context_key, request_key, season, context, 'RUNNING'
+         FROM market_value_sync_runs WHERE id = $2`,
+      [`${suffix}-orphan`, first.latestAttempt!.id],
+    );
+    const marketStatus = await marketBulkEligibility();
+    assert.equal(marketStatus.lastAttempt?.status, "FAILED", "an orphaned market worker must not report RUNNING after a crash");
+    assert.equal(marketStatus.lastSuccessfulAt, first.lastSuccessfulRetrieval,
+      "recovering an orphan must preserve the previous successful retrieval clock");
     const persisted = await db.pool.query<{
       provider_player_id: string; canonical_player_id: string | null;
       market_value: string; resolution_status: string;

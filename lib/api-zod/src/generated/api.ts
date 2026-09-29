@@ -1116,6 +1116,86 @@ export const ListLeaguesResponse = zod.object({
 });
 
 /**
+ * @summary Read member-scoped background synchronization status without starting provider calls
+ */
+export const GetBackgroundLeagueSyncResponse = zod.object({
+  leagues: zod.array(
+    zod.object({
+      leagueId: zod.string(),
+      sleeper: zod.object({
+        state: zod.enum([
+          "SYNC_ELIGIBLE",
+          "SYNC_NOT_NEEDED",
+          "SYNC_ALREADY_RUNNING",
+          "SYNC_STARTED",
+          "SYNC_COMPLETED",
+          "SYNC_FAILED",
+        ]),
+        lastSuccessfulAt: zod.date().nullable(),
+        lastAttempt: zod
+          .object({
+            id: zod.string(),
+            status: zod.enum(["RUNNING", "SUCCESS", "PARTIAL", "FAILED"]),
+            startedAt: zod.date(),
+            completedAt: zod.date().nullable(),
+            error: zod.string().nullable(),
+            counts: zod.record(zod.string(), zod.number()),
+          })
+          .nullable(),
+        retryAt: zod.date().nullable(),
+      }),
+      statsguy: zod.object({
+        state: zod.enum([
+          "SYNC_ELIGIBLE",
+          "SYNC_NOT_NEEDED",
+          "SYNC_ALREADY_RUNNING",
+          "SYNC_STARTED",
+          "SYNC_COMPLETED",
+          "SYNC_FAILED",
+        ]),
+        lastSuccessfulAt: zod.date().nullable(),
+        lastAttempt: zod
+          .object({
+            id: zod.string(),
+            status: zod.enum(["RUNNING", "SUCCESS", "PARTIAL", "FAILED"]),
+            startedAt: zod.date(),
+            completedAt: zod.date().nullable(),
+            error: zod.string().nullable(),
+            counts: zod.record(zod.string(), zod.number()),
+          })
+          .nullable(),
+        retryAt: zod.date().nullable(),
+      }),
+    }),
+  ),
+  market: zod.object({
+    lastSuccessfulAt: zod.date().nullable(),
+    retryAt: zod.date().nullable(),
+    running: zod.boolean(),
+    lastAttempt: zod
+      .object({
+        id: zod.string(),
+        status: zod.enum(["RUNNING", "SUCCESS", "PARTIAL", "FAILED"]),
+        startedAt: zod.date(),
+        completedAt: zod.date().nullable(),
+        error: zod.string().nullable(),
+        counts: zod.record(zod.string(), zod.number()),
+      })
+      .nullable(),
+  }),
+});
+
+/**
+ * Returns before provider operations complete. Poll GET; refresh league/market reads when their latest attempt becomes successful or partial. Body must be empty. Existing manual sync routes remain available.
+ * @summary Nonblocking admission for stale Sleeper leagues and the provider-global eligible Stats Guy pull
+ */
+export const RequestBackgroundLeagueSyncBody = zod
+  .object({})
+  .describe(
+    "Empty object; settings, season, identities, and values are server-derived.",
+  );
+
+/**
  * Sleeper facts are fetched by the server and are never taken from browser-supplied canonical fields.
  * @summary Preview a league before importing it
  */

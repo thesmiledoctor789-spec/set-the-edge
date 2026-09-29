@@ -840,6 +840,64 @@ export interface LeagueDetail {
   sync?: LeagueSyncState;
 }
 
+export type BackgroundSyncDecision =
+  (typeof BackgroundSyncDecision)[keyof typeof BackgroundSyncDecision];
+
+export const BackgroundSyncDecision = {
+  SYNC_ELIGIBLE: "SYNC_ELIGIBLE",
+  SYNC_NOT_NEEDED: "SYNC_NOT_NEEDED",
+  SYNC_ALREADY_RUNNING: "SYNC_ALREADY_RUNNING",
+  SYNC_STARTED: "SYNC_STARTED",
+  SYNC_COMPLETED: "SYNC_COMPLETED",
+  SYNC_FAILED: "SYNC_FAILED",
+} as const;
+
+export type BackgroundProviderAttemptStatus =
+  (typeof BackgroundProviderAttemptStatus)[keyof typeof BackgroundProviderAttemptStatus];
+
+export const BackgroundProviderAttemptStatus = {
+  RUNNING: "RUNNING",
+  SUCCESS: "SUCCESS",
+  PARTIAL: "PARTIAL",
+  FAILED: "FAILED",
+} as const;
+
+export type BackgroundProviderAttemptCounts = { [key: string]: number };
+
+export interface BackgroundProviderAttempt {
+  id: string;
+  status: BackgroundProviderAttemptStatus;
+  startedAt: string;
+  completedAt: string | null;
+  error: string | null;
+  counts: BackgroundProviderAttemptCounts;
+}
+
+export interface BackgroundProviderStatus {
+  state: BackgroundSyncDecision;
+  lastSuccessfulAt: string | null;
+  lastAttempt: BackgroundProviderAttempt | null;
+  retryAt: string | null;
+}
+
+export type BackgroundSyncResponseLeaguesItem = {
+  leagueId: string;
+  sleeper: BackgroundProviderStatus;
+  statsguy: BackgroundProviderStatus;
+};
+
+export type BackgroundSyncResponseMarket = {
+  lastSuccessfulAt: string | null;
+  retryAt: string | null;
+  running: boolean;
+  lastAttempt: BackgroundProviderAttempt | null;
+};
+
+export interface BackgroundSyncResponse {
+  leagues: BackgroundSyncResponseLeaguesItem[];
+  market: BackgroundSyncResponseMarket;
+}
+
 export interface LeagueSyncResponse {
   leagueId: string;
   run: LeagueSyncRun;

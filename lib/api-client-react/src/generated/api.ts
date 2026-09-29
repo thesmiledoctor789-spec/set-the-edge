@@ -19,6 +19,7 @@ import type {
 import type {
   AccountEntitlements,
   AdvanceRateResponse,
+  BackgroundSyncResponse,
   BadRequestResponse,
   CopyRankingSetRequest,
   CreateRankingSetRequest,
@@ -2064,6 +2065,175 @@ export function useListLeagues<
 
   return { ...query, queryKey: queryOptions.queryKey };
 }
+
+/**
+ * @summary Read member-scoped background synchronization status without starting provider calls
+ */
+export const getGetBackgroundLeagueSyncUrl = () => {
+  return `/api/leagues/background-sync`;
+};
+
+export const getBackgroundLeagueSync = async (
+  options?: RequestInit,
+): Promise<BackgroundSyncResponse> => {
+  return customFetch<BackgroundSyncResponse>(getGetBackgroundLeagueSyncUrl(), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getGetBackgroundLeagueSyncQueryKey = () => {
+  return [`/api/leagues/background-sync`] as const;
+};
+
+export const getGetBackgroundLeagueSyncQueryOptions = <
+  TData = Awaited<ReturnType<typeof getBackgroundLeagueSync>>,
+  TError = ErrorType<UnauthorizedResponse>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof getBackgroundLeagueSync>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey =
+    queryOptions?.queryKey ?? getGetBackgroundLeagueSyncQueryKey();
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof getBackgroundLeagueSync>>
+  > = ({ signal }) => getBackgroundLeagueSync({ signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof getBackgroundLeagueSync>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type GetBackgroundLeagueSyncQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getBackgroundLeagueSync>>
+>;
+export type GetBackgroundLeagueSyncQueryError = ErrorType<UnauthorizedResponse>;
+
+/**
+ * @summary Read member-scoped background synchronization status without starting provider calls
+ */
+
+export function useGetBackgroundLeagueSync<
+  TData = Awaited<ReturnType<typeof getBackgroundLeagueSync>>,
+  TError = ErrorType<UnauthorizedResponse>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof getBackgroundLeagueSync>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getGetBackgroundLeagueSyncQueryOptions(options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+/**
+ * Returns before provider operations complete. Poll GET; refresh league/market reads when their latest attempt becomes successful or partial. Body must be empty. Existing manual sync routes remain available.
+ * @summary Nonblocking admission for stale Sleeper leagues and the provider-global eligible Stats Guy pull
+ */
+export const getRequestBackgroundLeagueSyncUrl = () => {
+  return `/api/leagues/background-sync`;
+};
+
+export const requestBackgroundLeagueSync = async (
+  marketValueSyncInput: MarketValueSyncInput,
+  options?: RequestInit,
+): Promise<BackgroundSyncResponse> => {
+  return customFetch<BackgroundSyncResponse>(
+    getRequestBackgroundLeagueSyncUrl(),
+    {
+      ...options,
+      method: "POST",
+      headers: { "Content-Type": "application/json", ...options?.headers },
+      body: JSON.stringify(marketValueSyncInput),
+    },
+  );
+};
+
+export const getRequestBackgroundLeagueSyncMutationOptions = <
+  TError = ErrorType<BadRequestResponse | UnauthorizedResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof requestBackgroundLeagueSync>>,
+    TError,
+    { data: BodyType<MarketValueSyncInput> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof requestBackgroundLeagueSync>>,
+  TError,
+  { data: BodyType<MarketValueSyncInput> },
+  TContext
+> => {
+  const mutationKey = ["requestBackgroundLeagueSync"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof requestBackgroundLeagueSync>>,
+    { data: BodyType<MarketValueSyncInput> }
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return requestBackgroundLeagueSync(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type RequestBackgroundLeagueSyncMutationResult = NonNullable<
+  Awaited<ReturnType<typeof requestBackgroundLeagueSync>>
+>;
+export type RequestBackgroundLeagueSyncMutationBody =
+  BodyType<MarketValueSyncInput>;
+export type RequestBackgroundLeagueSyncMutationError = ErrorType<
+  BadRequestResponse | UnauthorizedResponse
+>;
+
+/**
+ * @summary Nonblocking admission for stale Sleeper leagues and the provider-global eligible Stats Guy pull
+ */
+export const useRequestBackgroundLeagueSync = <
+  TError = ErrorType<BadRequestResponse | UnauthorizedResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof requestBackgroundLeagueSync>>,
+    TError,
+    { data: BodyType<MarketValueSyncInput> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof requestBackgroundLeagueSync>>,
+  TError,
+  { data: BodyType<MarketValueSyncInput> },
+  TContext
+> => {
+  return useMutation(getRequestBackgroundLeagueSyncMutationOptions(options));
+};
 
 /**
  * Sleeper facts are fetched by the server and are never taken from browser-supplied canonical fields.

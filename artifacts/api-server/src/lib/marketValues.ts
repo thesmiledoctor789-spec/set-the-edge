@@ -25,8 +25,20 @@ const PROVIDER = "statsguy" as const;
 const BULK_REQUEST_KEY = "statsguy:players";
 const RATE_LIMIT_MS = 24 * 60 * 60 * 1000;
 const BULK_RETRY_AFTER_SECONDS = RATE_LIMIT_MS / 1000;
+const FAILURE_RETRY_MS = 5 * 60 * 1000;
+/** Successful retrievals gate the whole provider; failures only impose retry backoff. */
+export function marketCooldownUntil(
+  lastSuccessfulAt: string | null,
+  previous: { status: string; startedAt: string; completedAt?: string | null; retryAfterSeconds: number | null } | null,
+): number {
+  const successUntil = lastSuccessfulAt ? Date.parse(lastSuccessfulAt) + RATE_LIMIT_MS : 0;
+  const retryUntil = previous?.status === "FAILED"
+    ? Date.parse(previous.completedAt ?? previous.startedAt) +
+      (previous.retryAfterSeconds ? Math.max(FAILURE_RETRY_MS, previous.retryAfterSeconds * 1000) : FAILURE_RETRY_MS)
+    : 0;
+  return Math.max(successUntil, retryUntil);
+}
 const STALE_AFTER_MS = 48 * 60 * 60 * 1000;
-const RUNNING_TIMEOUT_MS = 10 * 60 * 1000;
 
 type QueryClient = Pick<PoolClient, "query">;
 type ResolutionStatus = "RESOLVED" | "UNRESOLVED" | "AMBIGUOUS";
@@ -217,24 +229,70 @@ async function recoverRuns(client: QueryClient): Promise<void> {
       error = COALESCE(error, 'Market-value synchronization lease expired'),
       warnings = CASE WHEN jsonb_typeof(warnings) = 'array' THEN warnings || '["Recovered stale RUNNING market-value synchronization"]'::jsonb ELSE '["Recovered stale RUNNING market-value synchronization"]'::jsonb END,
       updated_at = NOW()
-     WHERE provider = $1 AND request_key = $2 AND status = 'RUNNING'
-       AND started_at < NOW() - ($3::text || ' milliseconds')::interval`,
-    [PROVIDER, BULK_REQUEST_KEY, String(RUNNING_TIMEOUT_MS)],
+     WHERE provider = $1 AND request_key = $2 AND status = 'RUNNING'`,
+    [PROVIDER, BULK_REQUEST_KEY],
   );
 }
 async function assertBulkCooldown(client: QueryClient): Promise<void> {
-  const result = await client.query<{ started_at: Date | string; retry_after_seconds: number | null }>(
-    `SELECT started_at, retry_after_seconds FROM market_value_sync_runs
+  const result = await client.query<{ started_at: Date | string; completed_at: Date | string | null; retry_after_seconds: number | null; status: string }>(
+    `SELECT started_at, completed_at, retry_after_seconds, status FROM market_value_sync_runs
      WHERE provider = $1 AND request_key = $2 ORDER BY started_at DESC, id DESC LIMIT 1`,
     [PROVIDER, BULK_REQUEST_KEY],
   );
-  const previous = result.rows[0]; if (!previous) return;
-  const wait = Math.max(RATE_LIMIT_MS, (Number(previous.retry_after_seconds) || 0) * 1_000);
-  const remaining = wait - (Date.now() - new Date(previous.started_at).getTime());
+  const previous = result.rows[0];
+  // Accepted PARTIAL runs have a usable snapshot and count as successful pulls.
+  // Failed attempts never reset the successful 24-hour clock. They have a short
+  // retry backoff (or the provider's longer explicit Retry-After) instead.
+  const successful = await client.query<{ completed_at: Date | string }>(
+    `SELECT completed_at FROM market_value_sync_runs
+       WHERE provider = $1 AND request_key = $2 AND status IN ('SUCCESS', 'PARTIAL')
+       ORDER BY completed_at DESC LIMIT 1`,
+    [PROVIDER, BULK_REQUEST_KEY],
+  );
+  const remaining = marketCooldownUntil(iso(successful.rows[0]?.completed_at),
+    previous ? { status: previous.status, startedAt: iso(previous.started_at)!, completedAt: iso(previous.completed_at), retryAfterSeconds: previous.retry_after_seconds } : null) - Date.now();
   if (remaining > 0) throw new LeagueDomainError(
     "Stats Guy bulk values were requested recently. One bulk refresh per day is sufficient; try again after the cooldown.",
     429, "MARKET_VALUE_RATE_LIMITED", { retryAfterSeconds: Math.ceil(remaining / 1000) },
   );
+}
+
+/** Cheap provider-global admission view, independent of league format and snapshot age. */
+export async function marketBulkEligibility(): Promise<{ lastSuccessfulAt: string | null; retryAt: string | null; running: boolean;
+  lastAttempt: { id: string; status: string; startedAt: string; completedAt: string | null; error: string | null; counts: Record<string, number> } | null }> {
+  const client = await pool.connect();
+  let available = false;
+  try {
+    available = await acquireBulkLock(client);
+    if (available) await recoverRuns(client);
+  } finally {
+    if (available) await releaseBulkLock(client);
+    client.release();
+  }
+  const result = await pool.query<{ id: string | null; started_at: Date | string | null; completed_at: Date | string | null; retry_after_seconds: number | null; status: string | null; error: string | null; counts: unknown; last_success: Date | string | null }>(
+    `SELECT attempt.id, attempt.started_at, attempt.completed_at, attempt.retry_after_seconds,
+            attempt.status, attempt.error, attempt.counts, success.completed_at AS last_success
+       FROM (SELECT 1) anchor
+       LEFT JOIN LATERAL (
+         SELECT id, started_at, completed_at, retry_after_seconds, status, error, counts
+           FROM market_value_sync_runs WHERE provider = $1 AND request_key = $2
+          ORDER BY started_at DESC, id DESC LIMIT 1
+       ) attempt ON TRUE
+       LEFT JOIN LATERAL (
+         SELECT completed_at FROM market_value_sync_runs
+          WHERE provider = $1 AND request_key = $2 AND status IN ('SUCCESS', 'PARTIAL')
+          ORDER BY completed_at DESC LIMIT 1
+       ) success ON TRUE`, [PROVIDER, BULK_REQUEST_KEY],
+  );
+  const previous = result.rows[0];
+  const lastSuccessfulAt = iso(previous.last_success);
+  const until = marketCooldownUntil(lastSuccessfulAt, previous.id
+    ? { status: previous.status!, startedAt: iso(previous.started_at)!, completedAt: iso(previous.completed_at), retryAfterSeconds: previous.retry_after_seconds }
+    : null);
+  return { lastSuccessfulAt, retryAt: until > Date.now() ? new Date(until).toISOString() : null,
+    running: previous?.status === "RUNNING",
+    lastAttempt: previous.id ? { id: previous.id, status: previous.status!, startedAt: iso(previous.started_at)!,
+      completedAt: iso(previous.completed_at), error: previous.error, counts: numRecord(previous.counts) } : null };
 }
 async function insertRun(client: QueryClient, id: string, leagueId: string, context: MarketValueContext | null, error?: string): Promise<void> {
   await client.query(
@@ -481,6 +539,8 @@ export async function getMarketValueMetadata(userId: string, leagueId: string, o
   } finally { owned?.release(); }
 }
 export async function syncMarketValues(userId: string, leagueId: string, options: { fetchPlayers?: (context: MarketValueContext) => Promise<MarketValueProviderResult>; fetchIdentityCatalog?: () => Promise<SleeperPlayerCatalog> } = {}): Promise<MarketValueMetadata> {
+  const started = Date.now();
+  logger.info({ leagueId }, "[statsguy] sync requested");
   const client = await pool.connect(); let locked = false; let released = false; let run: string | null = null; let committed = false;
   const release = async () => { if (locked) await releaseBulkLock(client); client.release(); released = true; };
   try {
@@ -488,9 +548,13 @@ export async function syncMarketValues(userId: string, leagueId: string, options
     if (!resolved.context) { await insertRun(client, runId(), leagueId, null, "Persisted league settings are not supported by Stats Guy."); await release(); return getMarketValueMetadata(userId, leagueId); }
     const context = resolved.context;
     locked = await acquireBulkLock(client);
-    if (!locked) throw new LeagueDomainError("A Stats Guy bulk market-value synchronization is already running.", 409, "MARKET_VALUE_SYNC_IN_PROGRESS");
+    if (!locked) {
+      logger.info({ leagueId }, "[statsguy] sync skipped; another request is running");
+      throw new LeagueDomainError("A Stats Guy bulk market-value synchronization is already running.", 409, "MARKET_VALUE_SYNC_IN_PROGRESS");
+    }
     await recoverRuns(client); await assertBulkCooldown(client);
     run = runId(); await insertRun(client, run, leagueId, context);
+    logger.info({ leagueId, runId: run }, "[statsguy] sync started");
     // Only bootstrap authoritative identities already retained by this league.
     // Fetch outside the acceptance transaction; never infer identity by name.
     const identityIds = await getLeagueSleeperIdentityIds(client, leagueId);
@@ -510,9 +574,10 @@ export async function syncMarketValues(userId: string, leagueId: string, options
         recordsAccepted: 0,
         error: fetched.error.message,
         retryAfterSeconds: fetched.error.code === "RATE_LIMITED"
-          ? Math.max(BULK_RETRY_AFTER_SECONDS, fetched.error.retryAfterSeconds ?? 0)
+          ? fetched.error.retryAfterSeconds ?? null
           : null,
       });
+      logger.warn({ leagueId, durationMs: Date.now() - started, error: fetched.error.message }, "[statsguy] sync failed; previous values retained");
       await release(); return getMarketValueMetadata(userId, leagueId);
     }
     await client.query("BEGIN");
@@ -559,11 +624,12 @@ export async function syncMarketValues(userId: string, leagueId: string, options
     ];
     await finishRun(client, run, warnings.length ? "PARTIAL" : "SUCCESS", { snapshotId: persisted.id, recordsFetched: fetched.dataset.values.length, recordsAccepted: persisted.accepted, counts: persisted.counts, warnings });
     await client.query("COMMIT"); committed = true;
+    logger.info({ leagueId, durationMs: Date.now() - started, recordsFetched: fetched.dataset.values.length, recordsAccepted: persisted.accepted }, "[statsguy] sync completed");
     await release(); return getMarketValueMetadata(userId, leagueId);
   } catch (error) {
     if (!committed) await client.query("ROLLBACK").catch(() => undefined);
     if (run && !committed) await finishRun(client, run, "FAILED", { error: "Market-value synchronization failed. Existing persisted values were preserved." }).catch(() => undefined);
-    logger.error({ err: error, leagueId }, "[statsguy] market-value synchronization failed");
+    logger.error({ err: error, leagueId, durationMs: Date.now() - started }, "[statsguy] market-value synchronization failed");
     throw error;
   } finally { if (!released) { if (locked) await releaseBulkLock(client); client.release(); } }
 }

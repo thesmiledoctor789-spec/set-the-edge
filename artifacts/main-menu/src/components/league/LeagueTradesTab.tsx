@@ -26,14 +26,32 @@ export function TradeCalculator({ overview }: { overview: LeagueOverview }) {
   } | null>(null);
   const generationRef = useRef(0);
   const retryingRef = useRef(false);
-  const rosterSnapshot = overview.rosters.map(roster =>
-    `${roster.teamId}:${roster.snapshotId}:${roster.capturedAt}:${roster.players.map(p =>
-      `${p.id}:${p.marketValueValuesAsOf ?? ""}:${p.draftIquMarketValue ?? ""}`).join(",")}`).join("|");
+  const rosterSnapshot = JSON.stringify({
+    settings: overview.league.settings,
+    rosters: overview.rosters.map(roster => ({
+      teamId: roster.teamId, snapshotId: roster.snapshotId, capturedAt: roster.capturedAt,
+      players: roster.players.map(p => ({
+        id: p.id, canonicalPlayerId: p.canonicalPlayerId, rosterStatus: p.rosterStatus,
+        lineupStatus: p.lineupStatus, eligiblePositions: p.eligiblePositions,
+        marketValue: p.marketValue, providerMarketValue: p.providerMarketValue,
+        draftIquMarketValue: p.draftIquMarketValue, marketValueStatus: p.marketValueStatus,
+        marketValueValuesAsOf: p.marketValueValuesAsOf,
+      })),
+    })),
+  });
   const selectionKey = JSON.stringify([overview.league.id, rosterSnapshot, teamAId, teamBId, teamAGives, teamBGives]);
   const currentKeyRef = useRef(selectionKey);
   currentKeyRef.current = selectionKey;
   const visible = response?.key === selectionKey ? response : null;
-  const ready = !!teamAId && !!teamBId && teamAGives.length > 0 && teamBGives.length > 0;
+  const available = (teamId: string, ids: string[]) => ids.filter(id =>
+    !overview.rosters.find(r => r.teamId === teamId)?.players.some(p =>
+      p.canonicalPlayerId === id && (p.rosterStatus === "STARTER" || p.rosterStatus === "BENCH")));
+  const missingA = available(teamAId, teamAGives);
+  const missingB = available(teamBId, teamBGives);
+  const missing = missingA.length > 0 || missingB.length > 0 ||
+    (!!teamAId && !overview.teams.some(t => t.id === teamAId)) ||
+    (!!teamBId && !overview.teams.some(t => t.id === teamBId));
+  const ready = !!teamAId && !!teamBId && teamAGives.length > 0 && teamBGives.length > 0 && !missing;
   useEffect(() => {
     const generation = ++generationRef.current;
     retryingRef.current = false;
@@ -148,6 +166,9 @@ export function TradeCalculator({ overview }: { overview: LeagueOverview }) {
           </div>;
         })}
       </div>
+      {missing && <p role="alert" data-testid="warning-trade-removed-assets" className="text-sm text-warning">
+        A selected team or player is no longer on its original roster after the latest sync. Your selections are preserved; remove unavailable assets or select a different team to evaluate this trade.
+      </p>}
       {ready && (!visible || visible.pending) && <p role="status" className="text-sm text-muted-foreground">Evaluating trade…</p>}
       {visible?.error && <div role="alert" className="text-sm text-destructive">{visible.error}
         <button type="button" className="ml-2 underline" onClick={() => {
