@@ -1,5 +1,10 @@
 # League IQ release-readiness verdict
 
+> Superseded for the current candidate by the global StatsGuy synchronization
+> change. See global-statsguy-market-sync.md: publishing is held until the
+> requested live cross-league global-refresh check passes. The audit below
+> describes the earlier candidate only.
+
 ## Decision
 
 Ready to publish the audited candidate with the limitations below disclosed.

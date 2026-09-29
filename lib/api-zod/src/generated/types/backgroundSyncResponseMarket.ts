@@ -6,8 +6,17 @@
  * OpenAPI spec version: 0.2.0
  */
 import type { BackgroundProviderAttempt } from "./backgroundProviderAttempt";
+import type { BackgroundSyncDecision } from "./backgroundSyncDecision";
+import type { BackgroundSyncResponseMarketValuesAsOf } from "./backgroundSyncResponseMarketValuesAsOf";
 
 export type BackgroundSyncResponseMarket = {
+  state: BackgroundSyncDecision;
+  snapshotId: string | null;
+  valuesAsOf: BackgroundSyncResponseMarketValuesAsOf;
+  syncDate: string | null;
+  startedAt: Date | null;
+  completedAt: Date | null;
+  lastError: string | null;
   lastSuccessfulAt: Date | null;
   retryAt: Date | null;
   running: boolean;

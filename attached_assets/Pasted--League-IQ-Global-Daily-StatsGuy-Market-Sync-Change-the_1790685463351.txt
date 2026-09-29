@@ -1,0 +1,627 @@
+# League IQ — Global Daily StatsGuy Market Sync
+
+Change the StatsGuy synchronization architecture so that **StatsGuy market data is refreshed once per day site-wide**, rather than once per league.
+
+## Core Requirement
+
+StatsGuy market values are global League IQ data.
+
+A successful StatsGuy bulk refresh must update the **single shared market-value snapshot used across the entire application**.
+
+It must NOT be tied to the league currently being viewed.
+
+### Current Problem
+
+Currently:
+
+```text
+User opens League A
+↓
+StatsGuy sync
+↓
+League A gets new market values
+
+League B
+↓
+Still has old StatsGuy values
+
+Rankings
+↓
+Still has old StatsGuy values
+```
+
+This is incorrect.
+
+### Desired Behavior
+
+```text
+Any authenticated user opens League IQ
+        ↓
+Check global StatsGuy snapshot
+        ↓
+If today's sync has already occurred
+        ↓
+Use existing global snapshot
+
+If today's sync has NOT occurred
+        ↓
+Start one global StatsGuy bulk refresh
+        ↓
+Save global market snapshot
+        ↓
+Every League IQ feature uses the new snapshot
+```
+
+Once the daily StatsGuy sync succeeds, **all leagues and all relevant League IQ pages should immediately use the same updated market data.**
+
+---
+
+# 1. Global StatsGuy Snapshot
+
+Create/use a single global StatsGuy market-data state.
+
+The synchronization state should NOT be keyed by:
+
+* League ID
+* User ID
+* Sleeper league
+* Team
+* Rankings page
+
+It should be global to the League IQ application.
+
+The global state should track at minimum:
+
+* Last successful StatsGuy sync timestamp
+* StatsGuy `valuesAsOf`
+* Current market snapshot/version
+* Sync status
+* Sync started timestamp
+* Sync completed timestamp
+* Last error, if applicable
+
+Use the existing persistent database architecture where possible.
+
+Do not create a separate market snapshot for every league.
+
+---
+
+# 2. Once-Per-Day Automatic Sync
+
+League IQ should automatically check the global StatsGuy sync state when the application loads.
+
+If a successful StatsGuy sync has already occurred during the current daily window:
+
+> **Do not make another StatsGuy bulk request.**
+
+If a successful sync has not occurred during the daily window:
+
+> Start one global StatsGuy bulk refresh.
+
+The exact daily boundary should be deterministic and documented.
+
+Prefer using a single UTC-based daily boundary rather than allowing each user's local timezone to create a different sync window.
+
+For example:
+
+```text
+StatsGuy sync date = UTC calendar date
+```
+
+This means the entire site shares one consistent daily market snapshot.
+
+---
+
+# 3. Concurrency Protection
+
+This is critical.
+
+If 100 users open League IQ around the same time and today's StatsGuy sync has not happened:
+
+```text
+User 1 → requests global sync
+User 2 → requests global sync
+User 3 → requests global sync
+...
+User 100 → requests global sync
+```
+
+There must still be **exactly one StatsGuy bulk provider request**.
+
+Use the existing database locking/synchronization mechanism.
+
+The flow should be:
+
+```text
+Request
+↓
+Check global sync state
+↓
+Acquire global StatsGuy lock
+↓
+Re-check global sync state
+↓
+If already synced → release lock
+↓
+Otherwise → perform StatsGuy bulk refresh
+↓
+Persist global snapshot
+↓
+Release lock
+```
+
+The freshness check MUST happen again after acquiring the lock.
+
+---
+
+# 4. Manual Sync
+
+The existing manual StatsGuy refresh should be changed to operate on the **global market snapshot**, not the current league.
+
+If a user manually refreshes StatsGuy:
+
+```text
+User is viewing League A
+↓
+Manual StatsGuy refresh
+↓
+Global StatsGuy snapshot updates
+↓
+League A uses new values
+↓
+League B uses new values
+↓
+League C uses new values
+↓
+Rankings use new values
+↓
+All other market-value consumers use new values
+```
+
+Do not create a League A-specific snapshot.
+
+### Important
+
+A manual refresh should NOT create multiple daily snapshots.
+
+If today's global sync has already completed successfully, the manual refresh should not unnecessarily make another bulk provider request.
+
+Instead display something like:
+
+> **StatsGuy market data is already current for today.**
+> Last updated: [timestamp]
+
+The manual action can remain available as a status/refresh check, but it should not bypass the global daily policy.
+
+---
+
+# 5. Rankings Must Use the Global Snapshot
+
+The Rankings system must consume the same global StatsGuy market snapshot.
+
+After the daily StatsGuy refresh:
+
+```text
+StatsGuy
+↓
+Global market snapshot
+↓
+Rankings
+```
+
+The Rankings page must NOT retain a league-specific or user-specific copy of the old market values unless that is explicitly required for historical data.
+
+If Rankings currently caches StatsGuy values independently, update the architecture so the active/current values reference the global market snapshot.
+
+Historical ranking snapshots may remain immutable.
+
+Do NOT rewrite historical ranking data when the daily StatsGuy snapshot changes.
+
+---
+
+# 6. Trade Calculator
+
+The Trade Calculator must use the latest successful global StatsGuy snapshot.
+
+Example:
+
+```text
+8:00 AM
+Global StatsGuy snapshot = yesterday
+
+User opens League A
+↓
+Existing market values load immediately
+↓
+Global sync begins
+
+8:00:30 AM
+New StatsGuy snapshot succeeds
+
+↓
+Global market snapshot updated
+
+League A Trade Calculator
+→ New values
+
+League B Trade Calculator
+→ New values
+
+League C Trade Calculator
+→ New values
+```
+
+The Trade Calculator should not need to perform its own StatsGuy request.
+
+Roster-specific calculations remain league-specific:
+
+* Roster construction
+* Starter/bench
+* Position needs
+* Replacement values
+* Trade fit
+
+Only the market-value foundation is global.
+
+---
+
+# 7. Sleeper Must Remain League-Specific
+
+Do NOT apply the global-sync architecture to Sleeper roster data.
+
+Sleeper remains:
+
+```text
+League A
+→ League A Sleeper sync
+
+League B
+→ League B Sleeper sync
+```
+
+StatsGuy becomes:
+
+```text
+Global League IQ
+→ One shared StatsGuy market snapshot
+```
+
+This distinction is important.
+
+### Data ownership
+
+| Data                    | Scope                                              |
+| ----------------------- | -------------------------------------------------- |
+| Sleeper roster          | League-specific                                    |
+| Sleeper league settings | League-specific                                    |
+| Sleeper team ownership  | League-specific                                    |
+| StatsGuy market values  | **Global**                                         |
+| StatsGuy `valuesAsOf`   | **Global**                                         |
+| League IQ Rankings      | Application/user context, using global market data |
+| Roster fit              | League-specific                                    |
+| Replacement value       | League-specific/contextual                         |
+
+---
+
+# 8. Cached Data / Failure Behavior
+
+If today's StatsGuy refresh fails:
+
+* Keep yesterday's successful global snapshot.
+* Continue using it everywhere.
+* Do not replace valid values with null/zero.
+* Record the failure.
+* Display a non-blocking status.
+* Allow another attempt according to the retry policy.
+
+A failed global refresh must NOT affect existing market values in any league or rankings page.
+
+Example:
+
+```text
+Yesterday's snapshot
+       ↓
+Today's refresh fails
+       ↓
+Yesterday's snapshot remains active
+       ↓
+League A → old valid values
+League B → old valid values
+Rankings → old valid values
+Trade Calculator → old valid values
+```
+
+---
+
+# 9. New Users / No Snapshot
+
+If League IQ has no successful StatsGuy snapshot yet:
+
+1. Start the global StatsGuy synchronization.
+2. Show the application using whatever non-market data is available.
+3. Do not fabricate market values.
+4. Populate the global snapshot after successful synchronization.
+5. Update dependent UI when the snapshot becomes available.
+
+There should never be multiple first-time StatsGuy syncs running simultaneously.
+
+---
+
+# 10. Market Snapshot Versioning
+
+Give each successful global StatsGuy refresh a unique snapshot/version identifier.
+
+For example:
+
+```text
+StatsGuy Snapshot
+ID: 2026-09-29-001
+valuesAsOf: 2026-09-29T...
+syncedAt: 2026-09-29T...
+```
+
+Dependent calculations can reference the active snapshot version.
+
+This makes it possible to determine:
+
+* Which market snapshot a calculation used
+* Whether a page is stale
+* Whether a recalculation is required
+* Whether historical data should remain unchanged
+
+Do not modify historical snapshots.
+
+---
+
+# 11. Background Refresh
+
+Maintain the existing non-blocking behavior.
+
+Opening League IQ should NOT wait for the StatsGuy refresh.
+
+Desired behavior:
+
+```text
+Open League IQ
+↓
+Load current global snapshot immediately
+↓
+Render application
+↓
+Check daily sync status
+↓
+If needed → background StatsGuy sync
+↓
+New snapshot completes
+↓
+Affected current data updates
+```
+
+Do not introduce a blocking loading screen.
+
+---
+
+# 12. Cross-League Update
+
+This is the most important acceptance criterion.
+
+Test the following:
+
+### Before Sync
+
+```text
+League A → StatsGuy value = X
+League B → StatsGuy value = X
+Rankings → StatsGuy value = X
+```
+
+Perform one global StatsGuy refresh.
+
+### After Sync
+
+```text
+League A → StatsGuy value = Y
+League B → StatsGuy value = Y
+Rankings → StatsGuy value = Y
+```
+
+All must reference the same successful global snapshot.
+
+There should never be:
+
+```text
+League A → Y
+League B → X
+Rankings → X
+```
+
+after a successful global refresh.
+
+---
+
+# 13. Daily Sync Test
+
+Test:
+
+### First user of the day
+
+```text
+No successful sync today
+↓
+Global StatsGuy request
+↓
+Success
+↓
+Global snapshot updated
+```
+
+### Second user
+
+```text
+Successful sync already exists today
+↓
+No provider request
+↓
+Uses same snapshot
+```
+
+### Second league
+
+```text
+User opens another league
+↓
+No provider request
+↓
+Uses same global snapshot
+```
+
+### Rankings
+
+```text
+User opens Rankings
+↓
+No provider request
+↓
+Uses same global snapshot
+```
+
+### Multiple simultaneous users
+
+```text
+100 simultaneous page loads
+↓
+Exactly one StatsGuy provider request
+```
+
+---
+
+# 14. Remove League-Specific StatsGuy Sync State
+
+Search the existing implementation for any StatsGuy synchronization state keyed by:
+
+* `leagueId`
+* `userId`
+* `rosterId`
+
+Remove or refactor those references where they represent the **current market snapshot**.
+
+Do NOT remove league-specific data that merely consumes the StatsGuy snapshot.
+
+The goal is:
+
+> One global market snapshot, many consumers.
+
+---
+
+# 15. UI Messaging
+
+Update messaging to reflect the global behavior.
+
+Instead of:
+
+> StatsGuy values synced for this league.
+
+Use:
+
+> **StatsGuy market data updated site-wide.**
+
+Or:
+
+> **StatsGuy market data is current.**
+> Last updated: [timestamp]
+
+If a refresh is occurring:
+
+> **Updating StatsGuy market data…**
+
+If a failure occurs:
+
+> **StatsGuy market data could not be refreshed. Using the last successful snapshot.**
+
+Do not tell users they need to sync each individual league.
+
+---
+
+# 16. Testing Requirements
+
+Add tests covering:
+
+* Global snapshot creation
+* Global daily freshness
+* Cross-league consumption
+* Rankings consumption
+* Trade Calculator consumption
+* Multiple simultaneous requests
+* Database lock behavior
+* Manual refresh
+* Failed refresh
+* Retry
+* No snapshot
+* Existing cached snapshot
+* Snapshot versioning
+* Historical ranking preservation
+* Sleeper remaining league-specific
+
+Specifically assert:
+
+> **One successful StatsGuy sync updates every consumer of the market snapshot.**
+
+---
+
+# 17. Regression Requirements
+
+After implementation:
+
+* Run the complete test suite.
+* Frontend typecheck.
+* Backend typecheck.
+* Production builds.
+* Authenticated desktop browser verification.
+* 390×844 mobile verification.
+* Verify no unexpected console errors.
+* Verify no horizontal overflow.
+
+Test at least two different synced leagues in the same account.
+
+Confirm that a StatsGuy refresh triggered while viewing League A updates the market values seen in League B and Rankings without requiring a separate StatsGuy sync.
+
+Do not deploy until this cross-league behavior is verified.
+
+## Final Architecture
+
+The final model should be:
+
+```text
+                    ┌─────────────────────┐
+                    │       StatsGuy      │
+                    │   Global Market API │
+                    └──────────┬──────────┘
+                               │
+                         1× daily
+                               │
+                               ▼
+                    ┌─────────────────────┐
+                    │ Global Market       │
+                    │ Snapshot            │
+                    └──────────┬──────────┘
+                               │
+              ┌────────────────┼────────────────┐
+              │                │                │
+              ▼                ▼                ▼
+          Rankings       Trade Calculator    Other Features
+              │                │
+              │                ▼
+              │          League-specific
+              │          roster analysis
+              │
+              ▼
+       Same StatsGuy values
+       across entire site
+
+Sleeper remains separate:
+League A → League A roster
+League B → League B roster
+League C → League C roster
+```
+
+**Acceptance criterion:** StatsGuy market data is synchronized **once per day globally**, and every League IQ league, Rankings page, and market-value consumer uses the same latest successful StatsGuy snapshot.

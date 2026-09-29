@@ -40,6 +40,8 @@ export function PowerRankingsReadiness({
   const hasUnsupportedMarketContext = marketValues?.status === "UNSUPPORTED";
   const genericMissingMessage =
     "Stats Guy Fantasy market values haven't been loaded for this league yet.";
+  const globalMissingMessage =
+    "The global StatsGuy market snapshot is not available yet. League data remains available while it updates.";
   const serverReasons = prResponse.reasons.filter(
     (reason) => reason !== genericMissingMessage,
   );
@@ -50,7 +52,7 @@ export function PowerRankingsReadiness({
       ]
     : hasNeverLoadedMarketMetadata
       ? [
-          genericMissingMessage,
+           globalMissingMessage,
           ...serverReasons,
         ]
       : serverReasons.length > 0

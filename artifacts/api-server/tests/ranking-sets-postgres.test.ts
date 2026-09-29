@@ -33,6 +33,9 @@ test("isolated real PostgreSQL ranking persistence, constraints, authorization a
       CREATE TABLE player_provider_ids(id text PRIMARY KEY,provider text,provider_player_id text,canonical_player_id text REFERENCES canonical_players(id),is_active boolean);
       CREATE TABLE market_value_snapshots(id text PRIMARY KEY,provider text,provider_version text,season integer,context jsonb,retrieved_at timestamptz,last_observed_at timestamptz);
       CREATE TABLE market_value_snapshot_players(id text PRIMARY KEY,snapshot_id text REFERENCES market_value_snapshots(id),canonical_player_id text REFERENCES canonical_players(id),provider_player_id text,market_value numeric,resolution_status text,resolution_metadata jsonb,raw_metadata jsonb);
+      CREATE TABLE global_market_snapshots(id text PRIMARY KEY,values_as_of jsonb,retrieved_at timestamptz);
+      CREATE TABLE global_market_state(key text PRIMARY KEY,snapshot_id text);
+      CREATE TABLE global_market_players(snapshot_id text,provider_player_id text,values jsonb,raw_metadata jsonb);
       CREATE TABLE power_rankings_fixture(id text PRIMARY KEY,payload jsonb);
       INSERT INTO users VALUES('owner-a'),('owner-b');
       INSERT INTO canonical_players VALUES

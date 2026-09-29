@@ -57,5 +57,6 @@ acquisition, otherwise causing another unnecessary provider pull. Elapsed time
 alone cannot distinguish a crashed worker from a slow active provider call.
 
 **How to apply:** Keep failure retry backoff separate from successful freshness.
-Statsguy's daily limit is provider-global and starts at successful completion;
-failed pulls must not advance that successful clock or discard accepted values.
+StatsGuy's daily limit is provider-global and uses the UTC calendar date of
+successful completion; failed pulls must not advance that successful clock or
+discard accepted values. See global-statsguy-daily.md for migration semantics.

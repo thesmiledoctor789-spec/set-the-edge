@@ -64,9 +64,10 @@ export function MarketRankings() {
         <p>All scoring selections currently use the same 1QB redraft market; PPR settings do not change these rankings.</p>
       </div>
 
-      {isLoading ? (
+      {isError && data && <p role="alert" className="text-xs text-warning">Could not refresh StatsGuy market rankings. Showing the last successful snapshot.</p>}
+      {isLoading && !data ? (
         <div className="space-y-2">{Array.from({ length: 8 }).map((_, i) => <Skeleton key={i} className="h-12 w-full rounded-lg" />)}</div>
-      ) : isError ? (
+      ) : isError && !data ? (
         <Alert variant="destructive">
           <AlertCircle className="h-4 w-4" />
           <AlertTitle>Market rankings unavailable</AlertTitle>

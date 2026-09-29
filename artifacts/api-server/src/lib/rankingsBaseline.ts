@@ -26,7 +26,7 @@ export interface RankingCanonicalPlayer {
   is_active: boolean;
 }
 export interface RankingProviderRow extends PersistedMarketValueRow {
-  provider_player_id?: string;
+  provider_player_id?: string | null;
 }
 export interface RankingIdentity {
   provider_player_id: string;
@@ -59,8 +59,8 @@ export function selectRankingSnapshot(snapshots: readonly RankingSnapshot[], sea
   return snapshots.filter(snapshot => {
     const context = rankingRecord(snapshot.context);
     return snapshot.provider === "statsguy" &&
-      snapshot.provider_version === MARKET_VALUE_CONTEXT_VERSION &&
-      context.version === MARKET_VALUE_CONTEXT_VERSION &&
+      (snapshot.provider_version === MARKET_VALUE_CONTEXT_VERSION && context.version === MARKET_VALUE_CONTEXT_VERSION ||
+        snapshot.provider_version === "statsguy-global-v1" && context.version === "statsguy-global-v1") &&
       snapshot.season === season && context.season === season &&
       context.format === "non_sf_redraft" && context.isDynasty === false;
   }).sort((a, b) => {

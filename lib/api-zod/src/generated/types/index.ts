@@ -19,6 +19,7 @@ export * from "./backgroundSyncDecision";
 export * from "./backgroundSyncResponse";
 export * from "./backgroundSyncResponseLeaguesItem";
 export * from "./backgroundSyncResponseMarket";
+export * from "./backgroundSyncResponseMarketValuesAsOf";
 export * from "./badRequestResponse";
 export * from "./copyRankingSetRequest";
 export * from "./createRankingSetRequest";

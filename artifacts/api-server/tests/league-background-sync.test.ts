@@ -33,10 +33,10 @@ test("two simultaneous page admissions schedule exactly one job; terminal failur
   assert.equal(calls, 3);
 });
 
-test("Stats Guy provider-global 24-hour gate depends on successful retrieval, never a failed attempt", () => {
+test("Stats Guy UTC-day gate depends on successful retrieval, never a failed attempt", () => {
   const success = "2026-01-01T12:00:00.000Z";
   const failed = { status: "FAILED", startedAt: "2026-01-02T12:00:00.000Z", retryAfterSeconds: null as number | null };
-  const successExpiry = Date.parse(success) + 24 * 60 * 60 * 1000;
+  const successExpiry = Date.parse("2026-01-02T00:00:00Z");
   assert.equal(marketCooldownUntil(success, null), successExpiry);
   // Failed pulls have their own short backoff; they do not replace success.
   assert.equal(marketCooldownUntil(success, failed), Date.parse(failed.startedAt) + 5 * 60 * 1000);
@@ -46,5 +46,6 @@ test("Stats Guy provider-global 24-hour gate depends on successful retrieval, ne
   assert.equal(marketCooldownUntil(null, { ...failed, status: "RUNNING" }), 0,
     "a running request is protected by the provider lock, not a false daily cooldown");
   assert.equal(marketCooldownUntil(null, null), 0);
-  assert.equal(marketCooldownUntil("2026-01-02T11:00:00Z", failed), Date.parse("2026-01-03T11:00:00Z"));
+  assert.equal(marketCooldownUntil("2026-01-02T11:00:00Z", failed), Date.parse("2026-01-03T00:00:00Z"));
+  assert.equal(marketCooldownUntil("2026-01-01T23:59:59Z", null), Date.parse("2026-01-02T00:00:00Z"));
 });

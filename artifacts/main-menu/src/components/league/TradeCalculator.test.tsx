@@ -5,10 +5,15 @@ import { TradeCalculator } from "./LeagueTradesTab";
 
 const api = vi.hoisted(() => ({
   mutateAsync: vi.fn(),
+  snapshotId: "market-v1",
+}));
+vi.mock("@clerk/react", () => ({
+  useAuth: () => ({ isLoaded: true, userId: "account-a" }),
 }));
 vi.mock("@workspace/api-client-react", async () => ({
   ...(await vi.importActual<typeof import("@workspace/api-client-react")>("@workspace/api-client-react")),
   useEvaluateLeagueTrade: () => ({ mutateAsync: api.mutateAsync }),
+  useGetBackgroundLeagueSync: () => ({ data: { market: { snapshotId: api.snapshotId } } }),
 }));
 
 const player = (id: string, name: string) => ({
@@ -59,6 +64,25 @@ describe("TradeCalculator", () => {
   beforeEach(() => {
     vi.useFakeTimers();
     api.mutateAsync.mockReset();
+    api.snapshotId = "market-v1";
+  });
+
+  it("reevaluates the selected trade when the global snapshot changes without clearing either side", async () => {
+    api.mutateAsync.mockResolvedValue(result("b1"));
+    const view = render(<TradeCalculator overview={overview} />);
+    select("A", "a", "a1");
+    select("B", "b", "b1");
+    await act(async () => { await vi.advanceTimersByTimeAsync(300); });
+    api.snapshotId = "market-v2";
+    view.rerender(<TradeCalculator overview={overview} />);
+    await act(async () => { await vi.advanceTimersByTimeAsync(300); });
+    expect(api.mutateAsync).toHaveBeenCalledTimes(2);
+    expect(api.mutateAsync).toHaveBeenLastCalledWith({
+      leagueId: "league",
+      data: { teamAId: "a", teamBId: "b", teamAGives: ["a1"], teamBGives: ["b1"] },
+    });
+    expect(screen.getByText(/Alpha One · WR/)).toBeTruthy();
+    expect(screen.getByText(/Beta One · WR/)).toBeTruthy();
   });
   afterEach(() => {
     cleanup();

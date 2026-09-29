@@ -886,7 +886,18 @@ export type BackgroundSyncResponseLeaguesItem = {
   statsguy: BackgroundProviderStatus;
 };
 
+export type BackgroundSyncResponseMarketValuesAsOf = {
+  [key: string]: string;
+} | null;
+
 export type BackgroundSyncResponseMarket = {
+  state: BackgroundSyncDecision;
+  snapshotId: string | null;
+  valuesAsOf: BackgroundSyncResponseMarketValuesAsOf;
+  syncDate: string | null;
+  startedAt: string | null;
+  completedAt: string | null;
+  lastError: string | null;
   lastSuccessfulAt: string | null;
   retryAt: string | null;
   running: boolean;

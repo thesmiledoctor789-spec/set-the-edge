@@ -18,6 +18,44 @@ const timestamps = {
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
 };
 
+/** Accepted bulk retrievals are append-only, including repeated provider calculation timestamps. */
+export const globalMarketSnapshotsTable = pgTable("global_market_snapshots", {
+  id: text("id").primaryKey(),
+  valuesAsOf: jsonb("values_as_of").notNull(),
+  retrievedAt: timestamp("retrieved_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+export const globalMarketPlayersTable = pgTable("global_market_players", {
+  snapshotId: text("snapshot_id").notNull().references(() => globalMarketSnapshotsTable.id, { onDelete: "restrict" }),
+  providerPlayerId: text("provider_player_id").notNull(),
+  values: jsonb("values").notNull(),
+  rawMetadata: jsonb("raw_metadata").notNull(),
+}, table => [
+  unique("global_market_players_snapshot_provider_key").on(table.snapshotId, table.providerPlayerId),
+]);
+
+export const globalMarketStateTable = pgTable("global_market_state", {
+  key: text("key").primaryKey(),
+  snapshotId: text("snapshot_id").references(() => globalMarketSnapshotsTable.id, { onDelete: "restrict" }),
+  lastSuccessfulAt: timestamp("last_successful_at", { withTimezone: true }),
+  syncDate: text("sync_date"),
+  latestRunId: text("latest_run_id"),
+});
+
+export const globalMarketRunsTable = pgTable("global_market_runs", {
+  id: text("id").primaryKey(),
+  status: text("status").notNull(),
+  startedAt: timestamp("started_at", { withTimezone: true }).notNull().defaultNow(),
+  completedAt: timestamp("completed_at", { withTimezone: true }),
+  snapshotId: text("snapshot_id").references(() => globalMarketSnapshotsTable.id, { onDelete: "restrict" }),
+  recordsFetched: integer("records_fetched"),
+  recordsAccepted: integer("records_accepted"),
+  counts: jsonb("counts").notNull().default({}),
+  warnings: jsonb("warnings").notNull().default([]),
+  error: text("error"),
+  retryAfterSeconds: integer("retry_after_seconds"),
+}, table => [index("global_market_runs_started_idx").on(table.startedAt.desc())]);
+
 /**
  * Immutable provider value states. Provider-specific calculation timestamps
  * live in context JSONB so Stats Guy's valuesAsOf can remain distinct from

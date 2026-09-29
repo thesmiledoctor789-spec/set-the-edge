@@ -6,6 +6,7 @@ import { LeagueDomainError } from "./leagueErrors";
 import { getLeagueOverview } from "./leagueOverview";
 import {
   resolveMarketValueContext,
+  STATS_GUY_FORMATS,
   type MarketValueContext,
 } from "./marketValueContext";
 import {
@@ -16,22 +17,16 @@ import {
 import { statsGuyMarketValueProvider } from "./statsGuyMarketValueProvider";
 import { logger } from "./logger";
 import { isMarketValueExcludedPosition } from "./marketValuePositions";
-import {
-  fetchSleeperPlayerCatalog, getLeagueSleeperIdentityIds,
-  populateSleeperPlayerIdentities, type SleeperPlayerCatalog,
-} from "./sleeperIdentity";
 
 const PROVIDER = "statsguy" as const;
 const BULK_REQUEST_KEY = "statsguy:players";
-const RATE_LIMIT_MS = 24 * 60 * 60 * 1000;
-const BULK_RETRY_AFTER_SECONDS = RATE_LIMIT_MS / 1000;
 const FAILURE_RETRY_MS = 5 * 60 * 1000;
-/** Successful retrievals gate the whole provider; failures only impose retry backoff. */
+/** The daily boundary is 00:00 UTC; failures never advance the successful date. */
 export function marketCooldownUntil(
   lastSuccessfulAt: string | null,
   previous: { status: string; startedAt: string; completedAt?: string | null; retryAfterSeconds: number | null } | null,
 ): number {
-  const successUntil = lastSuccessfulAt ? Date.parse(lastSuccessfulAt) + RATE_LIMIT_MS : 0;
+  const successUntil = lastSuccessfulAt ? Date.parse(`${lastSuccessfulAt.slice(0, 10)}T00:00:00.000Z`) + 86400000 : 0;
   const retryUntil = previous?.status === "FAILED"
     ? Date.parse(previous.completedAt ?? previous.startedAt) +
       (previous.retryAfterSeconds ? Math.max(FAILURE_RETRY_MS, previous.retryAfterSeconds * 1000) : FAILURE_RETRY_MS)
@@ -41,7 +36,6 @@ export function marketCooldownUntil(
 const STALE_AFTER_MS = 48 * 60 * 60 * 1000;
 
 type QueryClient = Pick<PoolClient, "query">;
-type ResolutionStatus = "RESOLVED" | "UNRESOLVED" | "AMBIGUOUS";
 const isSafeMarketValue = (value: unknown): value is number =>
   typeof value === "number" &&
   Number.isFinite(value) &&
@@ -54,12 +48,6 @@ export const normalizeMarketValue = (value: unknown): number | null =>
  * Re-export the provider contract from the core market-value entry point.
  */
 export type { ExternalMarketValue, MarketValueProvider, MarketValueProviderResult };
-interface ResolvedPlayer {
-  player: ExternalMarketValue;
-  canonicalPlayerId: string | null;
-  ambiguousCanonicalPlayerId: string | null;
-  status: ResolutionStatus;
-}
 export interface MarketValueCoverage {
   activeRosterPlayers: number; activeCanonicalPlayers: number;
   valuedActiveCanonicalPlayers: number; missingActiveCanonicalPlayers: number;
@@ -98,6 +86,41 @@ interface RunRow extends QueryResultRow {
 interface SnapshotRow extends QueryResultRow {
   id: string; provider_version: string; retrieved_at: Date | string;
   last_observed_at: Date | string; context: unknown;
+}
+const GLOBAL_VERSION = "statsguy-global-v1";
+export const globalSnapshotQuery = `SELECT s.id, '${GLOBAL_VERSION}' AS provider_version,
+ s.retrieved_at, s.retrieved_at AS last_observed_at,
+ jsonb_build_object('providerValueAsOf', s.values_as_of->$1::text) AS context
+ FROM global_market_state state JOIN global_market_snapshots s ON s.id = state.snapshot_id
+ WHERE state.key = 'statsguy'`;
+/** Global raw evidence is projected into the requested format at read time. */
+export async function readMarketSnapshot(client: QueryClient, format: string, contextKey: string): Promise<SnapshotRow | null> {
+  const current = await client.query<SnapshotRow>(globalSnapshotQuery, [format]);
+  if (current.rows[0]) return current.rows[0];
+  // Older deployments retain league-context snapshots until the first global acceptance.
+  const legacy = await client.query<SnapshotRow>(
+    `SELECT id, provider_version, retrieved_at, last_observed_at, context FROM market_value_snapshots
+      WHERE provider = $1 AND context_key = $2 ORDER BY last_observed_at DESC, id DESC LIMIT 1`,
+    [PROVIDER, contextKey],
+  );
+  return legacy.rows[0] ?? null;
+}
+export async function readMarketPlayers(client: QueryClient, snapshotId: string, format: string): Promise<PersistedMarketValueRow[]> {
+  const global = await client.query<PersistedMarketValueRow>(
+    `SELECT m.canonical_player_id, p.provider_player_id,
+       CASE WHEN p.values ? $2::text THEN p.values->>$2::text ELSE NULL END AS market_value,
+       CASE WHEN m.canonical_player_id IS NULL THEN 'UNRESOLVED' ELSE 'RESOLVED' END AS resolution_status,
+       '{}'::jsonb AS resolution_metadata, p.raw_metadata
+       FROM global_market_players p
+       LEFT JOIN player_provider_ids m ON m.provider = 'sleeper' AND m.is_active = TRUE
+         AND m.provider_player_id = p.provider_player_id
+       WHERE p.snapshot_id = $1`, [snapshotId, format],
+  );
+  if (global.rows.length || (await client.query("SELECT 1 FROM global_market_snapshots WHERE id = $1", [snapshotId])).rows.length) return global.rows;
+  return (await client.query<PersistedMarketValueRow>(
+    `SELECT canonical_player_id, provider_player_id, market_value, resolution_status, resolution_metadata, raw_metadata
+       FROM market_value_snapshot_players WHERE snapshot_id = $1`, [snapshotId],
+  )).rows;
 }
 export interface PersistedMarketValueRow {
   canonical_player_id: string | null;
@@ -163,7 +186,6 @@ const hash = (value: unknown) => createHash("sha256").update(JSON.stringify(valu
 const runId = () => `mvr_${randomUUID().replace(/-/g, "")}`;
 export const marketValueSnapshotIdentity = (key: string, asOf: string) =>
   `mvs_${hash(`${key}\0${asOf}`).slice(0, 32)}`;
-const playerRowId = (snapshot: string, player: string) => `mvsp_${hash(`${snapshot}\0${player}`).slice(0, 32)}`;
 const iso = (value: Date | string | null | undefined) => value == null ? null : new Date(value).toISOString();
 const finite = (value: unknown): number | null => typeof value === "number" && Number.isFinite(value) ? value : typeof value === "string" && value.trim() && Number.isFinite(Number(value)) ? Number(value) : null;
 const record = (value: unknown): Record<string, unknown> | null => value && typeof value === "object" && !Array.isArray(value) ? value as Record<string, unknown> : null;
@@ -271,101 +293,75 @@ async function releaseBulkLock(client: QueryClient): Promise<void> {
 }
 async function recoverRuns(client: QueryClient): Promise<void> {
   await client.query(
-    `UPDATE market_value_sync_runs SET status = 'FAILED', completed_at = NOW(),
-      error = COALESCE(error, 'Market-value synchronization lease expired'),
-      warnings = CASE WHEN jsonb_typeof(warnings) = 'array' THEN warnings || '["Recovered stale RUNNING market-value synchronization"]'::jsonb ELSE '["Recovered stale RUNNING market-value synchronization"]'::jsonb END,
-      updated_at = NOW()
-     WHERE provider = $1 AND request_key = $2 AND status = 'RUNNING'`,
-    [PROVIDER, BULK_REQUEST_KEY],
+    `UPDATE global_market_runs SET status = 'FAILED', completed_at = NOW(),
+      error = COALESCE(error, 'Market-value synchronization lease expired')
+     WHERE status = 'RUNNING'`,
   );
-}
-async function assertBulkCooldown(client: QueryClient): Promise<void> {
-  const result = await client.query<{ started_at: Date | string; completed_at: Date | string | null; retry_after_seconds: number | null; status: string }>(
-    `SELECT started_at, completed_at, retry_after_seconds, status FROM market_value_sync_runs
-     WHERE provider = $1 AND request_key = $2 ORDER BY started_at DESC, id DESC LIMIT 1`,
-    [PROVIDER, BULK_REQUEST_KEY],
-  );
-  const previous = result.rows[0];
-  // Accepted PARTIAL runs have a usable snapshot and count as successful pulls.
-  // Failed attempts never reset the successful 24-hour clock. They have a short
-  // retry backoff (or the provider's longer explicit Retry-After) instead.
-  const successful = await client.query<{ completed_at: Date | string }>(
-    `SELECT completed_at FROM market_value_sync_runs
-       WHERE provider = $1 AND request_key = $2 AND status IN ('SUCCESS', 'PARTIAL')
-       ORDER BY completed_at DESC LIMIT 1`,
-    [PROVIDER, BULK_REQUEST_KEY],
-  );
-  const remaining = marketCooldownUntil(iso(successful.rows[0]?.completed_at),
-    previous ? { status: previous.status, startedAt: iso(previous.started_at)!, completedAt: iso(previous.completed_at), retryAfterSeconds: previous.retry_after_seconds } : null) - Date.now();
-  if (remaining > 0) throw new LeagueDomainError(
-    "Stats Guy bulk values were requested recently. One bulk refresh per day is sufficient; try again after the cooldown.",
-    429, "MARKET_VALUE_RATE_LIMITED", { retryAfterSeconds: Math.ceil(remaining / 1000) },
-  );
+  // Old deployments used the identical session lock; only after acquiring it
+  // can an abandoned legacy RUNNING row be called orphaned.
+  await client.query(`UPDATE market_value_sync_runs SET status='FAILED',completed_at=NOW(),
+    error=COALESCE(error,'Market-value synchronization lease expired'),updated_at=NOW()
+    WHERE provider=$1 AND request_key=$2 AND status='RUNNING'`, [PROVIDER, BULK_REQUEST_KEY]);
 }
 
 /** Cheap provider-global admission view, independent of league format and snapshot age. */
-export async function marketBulkEligibility(): Promise<{ lastSuccessfulAt: string | null; retryAt: string | null; running: boolean;
-  lastAttempt: { id: string; status: string; startedAt: string; completedAt: string | null; error: string | null; counts: Record<string, number> } | null }> {
-  const client = await pool.connect();
+export interface GlobalMarketEligibility {
+  snapshotId: string | null; valuesAsOf: Record<string, string> | null; syncDate: string | null;
+  startedAt: string | null; completedAt: string | null; lastError: string | null;
+  lastSuccessfulAt: string | null; retryAt: string | null; running: boolean;
+  lastAttempt: { id: string; status: string; startedAt: string; completedAt: string | null; error: string | null; counts: Record<string, number> } | null;
+}
+export async function marketBulkEligibility(client?: QueryClient): Promise<GlobalMarketEligibility> {
+  if (client) return readGlobalEligibility(client);
+  const owned = await pool.connect();
   let available = false;
   try {
-    available = await acquireBulkLock(client);
-    if (available) await recoverRuns(client);
+    available = await acquireBulkLock(owned);
+    if (available) await recoverRuns(owned);
+    return await readGlobalEligibility(owned);
   } finally {
-    if (available) await releaseBulkLock(client);
-    client.release();
+    if (available) await releaseBulkLock(owned);
+    owned.release();
   }
-  const result = await pool.query<{ id: string | null; started_at: Date | string | null; completed_at: Date | string | null; retry_after_seconds: number | null; status: string | null; error: string | null; counts: unknown; last_success: Date | string | null }>(
+}
+async function readGlobalEligibility(client: QueryClient): Promise<GlobalMarketEligibility> {
+  const result = await client.query<{ id: string | null; started_at: Date | string | null; completed_at: Date | string | null; retry_after_seconds: number | null; status: string | null; error: string | null; counts: unknown; last_success: Date | string | null; snapshot_id: string | null; sync_date: string | null; values_as_of: unknown }>(
     `SELECT attempt.id, attempt.started_at, attempt.completed_at, attempt.retry_after_seconds,
-            attempt.status, attempt.error, attempt.counts, success.completed_at AS last_success
+            attempt.status, attempt.error, attempt.counts, state.last_successful_at AS last_success,
+            state.snapshot_id, state.sync_date, snapshot.values_as_of
        FROM (SELECT 1) anchor
        LEFT JOIN LATERAL (
          SELECT id, started_at, completed_at, retry_after_seconds, status, error, counts
-           FROM market_value_sync_runs WHERE provider = $1 AND request_key = $2
+           FROM global_market_runs
           ORDER BY started_at DESC, id DESC LIMIT 1
        ) attempt ON TRUE
-       LEFT JOIN LATERAL (
-         SELECT completed_at FROM market_value_sync_runs
-          WHERE provider = $1 AND request_key = $2 AND status IN ('SUCCESS', 'PARTIAL')
-          ORDER BY completed_at DESC LIMIT 1
-       ) success ON TRUE`, [PROVIDER, BULK_REQUEST_KEY],
+       LEFT JOIN global_market_state state ON state.key = 'statsguy'
+       LEFT JOIN global_market_snapshots snapshot ON snapshot.id = state.snapshot_id`,
   );
-  const previous = result.rows[0];
-  const lastSuccessfulAt = iso(previous.last_success);
+  const previous = result.rows[0]!;
+  // An accepted legacy bulk is still a provider request. Never spend another
+  // request merely because this deployment has not accepted a global snapshot.
+  const legacy = previous.snapshot_id ? null : (await client.query<{ completed_at: Date | string; status: string; started_at: Date | string; retry_after_seconds: number | null }>(
+    `SELECT completed_at, status, started_at, retry_after_seconds FROM market_value_sync_runs
+       WHERE provider = $1 AND request_key = $2 AND status IN ('SUCCESS', 'PARTIAL')
+       ORDER BY completed_at DESC LIMIT 1`,
+    [PROVIDER, BULK_REQUEST_KEY],
+  )).rows[0];
+  const legacyAttempt = previous.snapshot_id ? null : (await client.query<{ completed_at: Date | string | null; status: string; started_at: Date | string; retry_after_seconds: number | null }>(
+    `SELECT completed_at, status, started_at, retry_after_seconds FROM market_value_sync_runs
+       WHERE provider = $1 AND request_key = $2 ORDER BY started_at DESC, id DESC LIMIT 1`,
+    [PROVIDER, BULK_REQUEST_KEY],
+  )).rows[0];
+  const lastSuccessfulAt = iso(previous.last_success ?? legacy?.completed_at);
   const until = marketCooldownUntil(lastSuccessfulAt, previous.id
     ? { status: previous.status!, startedAt: iso(previous.started_at)!, completedAt: iso(previous.completed_at), retryAfterSeconds: previous.retry_after_seconds }
-    : null);
-  return { lastSuccessfulAt, retryAt: until > Date.now() ? new Date(until).toISOString() : null,
+    : legacyAttempt ? { status: legacyAttempt.status, startedAt: iso(legacyAttempt.started_at)!, completedAt: iso(legacyAttempt.completed_at), retryAfterSeconds: legacyAttempt.retry_after_seconds } : null);
+  return { snapshotId: previous.snapshot_id, valuesAsOf: record(previous.values_as_of) as Record<string, string> | null,
+    syncDate: previous.sync_date, startedAt: iso(previous.started_at), completedAt: iso(previous.completed_at), lastError: previous.error,
+    lastSuccessfulAt, retryAt: until > Date.now() ? new Date(until).toISOString() : null,
     running: previous?.status === "RUNNING",
     lastAttempt: previous.id ? { id: previous.id, status: previous.status!, startedAt: iso(previous.started_at)!,
       completedAt: iso(previous.completed_at), error: previous.error, counts: numRecord(previous.counts) } : null };
-}
-async function insertRun(client: QueryClient, id: string, leagueId: string, context: MarketValueContext | null, error?: string): Promise<void> {
-  await client.query(
-    `INSERT INTO market_value_sync_runs
-      (id, league_id, provider, context_key, request_key, season, context, status, completed_at, error, retry_after_seconds)
-     VALUES ($1, $2, $3, $4, $5, $6, $7::jsonb, $8, CASE WHEN $8 = 'FAILED' THEN NOW() ELSE NULL END, $9, $10)`,
-    [
-      id, leagueId, PROVIDER, context?.contextKey ?? `unsupported:${leagueId}`,
-      context ? BULK_REQUEST_KEY : `unsupported:${leagueId}`,
-      context?.season ?? null, context ? JSON.stringify(context) : null,
-      error ? "FAILED" : "RUNNING", error ?? null,
-      // A supported sync has passed the global guard and is now an actual
-      // provider attempt. Retain its server-enforced cooldown from RUNNING
-      // through every terminal outcome. Unsupported diagnostic rows never
-      // called the provider and intentionally expose no retry interval.
-      context ? BULK_RETRY_AFTER_SECONDS : null,
-    ],
-  );
-}
-async function finishRun(client: QueryClient, id: string, status: MarketValueAttempt["status"], input: { snapshotId?: string | null; recordsFetched?: number; recordsAccepted?: number; counts?: Record<string, number>; warnings?: string[]; error?: string | null; retryAfterSeconds?: number | null }): Promise<void> {
-  await client.query(
-    `UPDATE market_value_sync_runs SET status = $1, completed_at = NOW(), snapshot_id = $2,
-      records_fetched = $3, records_accepted = $4, counts = $5::jsonb, warnings = $6::jsonb,
-      error = $7, retry_after_seconds = COALESCE($8, retry_after_seconds), updated_at = NOW()
-     WHERE id = $9 AND status = 'RUNNING'`,
-    [status, input.snapshotId ?? null, input.recordsFetched ?? null, input.recordsAccepted ?? null, JSON.stringify(input.counts ?? {}), JSON.stringify(input.warnings ?? []), input.error ?? null, input.retryAfterSeconds ?? null, id],
-  );
 }
 async function currentContext(client: QueryClient, userId: string, leagueId: string) {
   await authorizeLeague(client as PoolClient, userId, leagueId);
@@ -377,105 +373,6 @@ async function currentContext(client: QueryClient, userId: string, leagueId: str
   );
   const row = result.rows[0];
   return resolveMarketValueContext({ league: { season: row?.season, settings: { pprValue: finite(row?.ppr_value), teamCount: finite(row?.team_count), qbSlots: finite(row?.qb_slots), superflex: row?.superflex, values: row?.values } } });
-}
-async function resolvePlayers(client: QueryClient, players: ExternalMarketValue[]): Promise<ResolvedPlayer[]> {
-  const ids = players.map((player) => player.providerPlayerId);
-  const mappings = ids.length === 0 ? [] : (await client.query<{ provider_player_id: string; canonical_player_id: string }>(
-    `SELECT provider_player_id, canonical_player_id FROM player_provider_ids
-      WHERE provider = 'sleeper' AND is_active = TRUE AND provider_player_id = ANY($1::text[])`, [ids],
-  )).rows;
-  const bySleeperId = new Map(mappings.map((item) => [item.provider_player_id, item.canonical_player_id]));
-  const resolved: ResolvedPlayer[] = players.map((player) => {
-    const canonicalPlayerId = bySleeperId.get(player.providerPlayerId) ?? null;
-    return {
-      player,
-      canonicalPlayerId,
-      ambiguousCanonicalPlayerId: null,
-      status: canonicalPlayerId ? "RESOLVED" : "UNRESOLVED",
-    };
-  });
-  // Sleeper identities are authoritative, but a malformed local mapping can
-  // still point two distinct Sleeper IDs at one canonical person. Do not
-  // choose first/last provider value: both become explicitly ambiguous.
-  const byCanonical = new Map<string, ResolvedPlayer[]>();
-  for (const row of resolved) {
-    if (!row.canonicalPlayerId) continue;
-    const group = byCanonical.get(row.canonicalPlayerId) ?? [];
-    group.push(row);
-    byCanonical.set(row.canonicalPlayerId, group);
-  }
-  for (const [canonicalPlayerId, group] of byCanonical) {
-    if (group.length < 2) continue;
-    for (const row of group) {
-      row.canonicalPlayerId = null;
-      row.ambiguousCanonicalPlayerId = canonicalPlayerId;
-      row.status = "AMBIGUOUS";
-    }
-  }
-  return resolved;
-}
-function selectedValueRows(rows: ResolvedPlayer[], context: MarketValueContext) {
-  return rows.map((row) => {
-    const candidate = row.player.values[context.format];
-    return {
-      ...row,
-      // Missing is deliberately null in retained provider identity rows, never
-      // undefined or zero. Zero interpretation belongs only to calculations.
-      marketValue: normalizeMarketValue(candidate),
-    };
-  });
-}
-async function persistSnapshot(client: QueryClient, context: MarketValueContext, asOf: string, rows: ResolvedPlayer[]): Promise<{ id: string; accepted: number; counts: Record<string, number> }> {
-  // valuesAsOf, rather than retrieval time or content, is the provider's immutable
-  // observation identity. This intentionally retains A→B→A when each run has a
-  // distinct provider timestamp, even if the numeric values happen to match.
-  const id = marketValueSnapshotIdentity(context.contextKey, asOf);
-  const existing = await client.query<{ id: string }>(
-    `SELECT id FROM market_value_snapshots
-      WHERE provider = $1 AND context_key = $2 AND context->>'providerValueAsOf' = $3 LIMIT 1`,
-    [PROVIDER, context.contextKey, asOf],
-  );
-  const selected = selectedValueRows(rows, context);
-  const counts = {
-    returned: rows.length,
-    valued: selected.filter((row) => row.marketValue !== null).length,
-    resolved: rows.filter((row) => row.status === "RESOLVED").length,
-    unresolved: rows.filter((row) => row.status === "UNRESOLVED").length,
-    ambiguous: rows.filter((row) => row.status === "AMBIGUOUS").length,
-    missingValues: selected.filter((row) => row.marketValue === null).length,
-  };
-  if (existing.rows[0]) {
-    // Provider value runs are immutable, but canonical identity may have been
-    // bootstrapped since retrieval (including by another league). Reconcile
-    // identity only; never replace stored values or their provider provenance.
-    for (const row of rows) {
-      await client.query(
-        `UPDATE market_value_snapshot_players
-            SET canonical_player_id = $3, resolution_status = $4,
-                resolution_metadata = $5::jsonb
-          WHERE snapshot_id = $1 AND provider_player_id = $2`,
-        [existing.rows[0].id, row.player.providerPlayerId, row.canonicalPlayerId, row.status,
-          JSON.stringify({ matchedBy: row.canonicalPlayerId ? "sleeper_id" : null, ambiguousCanonicalPlayerId: row.ambiguousCanonicalPlayerId })],
-      );
-    }
-    await client.query("UPDATE market_value_snapshots SET last_observed_at = NOW(), updated_at = NOW() WHERE id = $1", [existing.rows[0].id]);
-    return { id: existing.rows[0].id, accepted: counts.valued, counts };
-  }
-  const snapshotContext = { ...context, providerValueAsOf: asOf };
-  await client.query(
-    `INSERT INTO market_value_snapshots (id, provider, context_key, season, provider_version, context, content_hash)
-     VALUES ($1, $2, $3, $4, $5, $6::jsonb, $7)`,
-    [id, PROVIDER, context.contextKey, context.season, context.version, JSON.stringify(snapshotContext), hash({ providerValueAsOf: asOf })],
-  );
-  for (const row of selected) {
-    await client.query(
-      `INSERT INTO market_value_snapshot_players
-        (id, snapshot_id, canonical_player_id, provider_player_id, market_value, resolution_status, resolution_metadata, raw_metadata)
-       VALUES ($1, $2, $3, $4, $5, $6, $7::jsonb, $8::jsonb)`,
-       [playerRowId(id, row.player.providerPlayerId), id, row.canonicalPlayerId, row.player.providerPlayerId, row.marketValue, row.status, JSON.stringify({ matchedBy: row.canonicalPlayerId ? "sleeper_id" : null, ambiguousCanonicalPlayerId: row.ambiguousCanonicalPlayerId }), JSON.stringify({ player: { id: row.player.providerPlayerId, name: row.player.displayName, team: row.player.team, position: row.player.position }, format: context.format, providerValueAsOf: asOf, missingSelectedFormatValue: row.marketValue === null })],
-    );
-  }
-  return { id, accepted: counts.valued, counts };
 }
 export function calculateMarketValueCoverage(
   players: readonly {
@@ -555,13 +452,12 @@ export async function getMarketValueMetadata(userId: string, leagueId: string, o
   try {
     const resolved = resolveMarketValueContext(overview);
     if (!resolved.context) {
-      const failed = await client.query<RunRow>(`SELECT id, status, started_at, completed_at, records_fetched, records_accepted, counts, warnings, error, retry_after_seconds FROM market_value_sync_runs WHERE league_id = $1 AND provider = $2 AND context_key = $3 ORDER BY started_at DESC, id DESC LIMIT 1`, [leagueId, PROVIDER, `unsupported:${leagueId}`]);
+      const failed = await client.query<RunRow>(`SELECT id, status, started_at, completed_at, records_fetched, records_accepted, counts, warnings, error, retry_after_seconds FROM global_market_runs ORDER BY started_at DESC, id DESC LIMIT 1`);
       const latestAttempt = failed.rows[0] ? responseRun(failed.rows[0]) : null;
       return { provider: PROVIDER, context: null, snapshotId: null, snapshotVersion: null, providerValueAsOf: null, retrievedAt: null, lastObservedAt: null, lastSuccessfulRetrieval: null, latestAttempt, latestFailure: latestAttempt?.status === "FAILED" ? latestAttempt : null, status: "UNSUPPORTED", isStale: true, staleReason: latestAttempt?.error ?? "Persisted league settings are not supported by Stats Guy.", coverage: await coverage(overview, undefined), warnings: resolved.reasons };
     }
     const context = resolved.context;
-    const snapshots = await client.query<SnapshotRow>(`SELECT id, provider_version, retrieved_at, last_observed_at, context FROM market_value_snapshots WHERE provider = $1 AND context_key = $2 ORDER BY last_observed_at DESC, id DESC LIMIT 1`, [PROVIDER, context.contextKey]);
-    const snapshot = snapshots.rows[0] ?? null;
+    const snapshot = await readMarketSnapshot(client, context.format, context.contextKey);
     let adapted: PersistedMarketValueAdaptation = {
       values: new Map(),
       providerValues: new Map(),
@@ -570,10 +466,9 @@ export async function getMarketValueMetadata(userId: string, leagueId: string, o
       invalidCanonicalIds: new Set(),
     };
     if (snapshot) {
-      const players = await client.query<PersistedMarketValueRow>("SELECT canonical_player_id, provider_player_id, market_value, resolution_status, resolution_metadata, raw_metadata FROM market_value_snapshot_players WHERE snapshot_id = $1", [snapshot.id]);
-      adapted = adaptPersistedMarketValueRows(await projectMarketSnapshotIdentities(client, players.rows), context);
+      adapted = adaptPersistedMarketValueRows(await projectMarketSnapshotIdentities(client, await readMarketPlayers(client, snapshot.id, context.format)), context);
     }
-    const attempts = await client.query<RunRow>(`SELECT id, status, started_at, completed_at, records_fetched, records_accepted, counts, warnings, error, retry_after_seconds FROM market_value_sync_runs WHERE league_id = $1 AND provider = $2 AND context_key = $3 ORDER BY started_at DESC, id DESC`, [leagueId, PROVIDER, context.contextKey]);
+    const attempts = await client.query<RunRow>(`SELECT id, status, started_at, completed_at, records_fetched, records_accepted, counts, warnings, error, retry_after_seconds FROM global_market_runs ORDER BY started_at DESC, id DESC`);
     const latestAttempt = attempts.rows[0] ? responseRun(attempts.rows[0]) : null;
     const latestFailureRow = attempts.rows.find((row) => row.status === "FAILED");
     const asOf = snapshotAsOf(snapshot);
@@ -584,124 +479,113 @@ export async function getMarketValueMetadata(userId: string, leagueId: string, o
     return { provider: PROVIDER, context, snapshotId: snapshot?.id ?? null, snapshotVersion: snapshot?.provider_version ?? null, providerValueAsOf: asOf, retrievedAt: iso(snapshot?.retrieved_at), lastObservedAt: iso(snapshot?.last_observed_at), lastSuccessfulRetrieval: iso(snapshot?.last_observed_at), latestAttempt, latestFailure: latestFailureRow ? responseRun(latestFailureRow) : null, status: !snapshot ? "UNAVAILABLE" : staleReason ? "STALE" : "AVAILABLE", isStale: staleReason !== null, staleReason, coverage: valueCoverage, warnings };
   } finally { owned?.release(); }
 }
-export async function syncMarketValues(userId: string, leagueId: string, options: { fetchPlayers?: (context: MarketValueContext) => Promise<MarketValueProviderResult>; fetchIdentityCatalog?: () => Promise<SleeperPlayerCatalog> } = {}): Promise<MarketValueMetadata> {
-  const started = Date.now();
-  logger.info({ leagueId }, "[statsguy] sync requested");
-  const client = await pool.connect(); let locked = false; let released = false; let run: string | null = null; let committed = false;
-  const release = async () => { if (locked) await releaseBulkLock(client); client.release(); released = true; };
+export async function syncMarketValues(userId: string, leagueId: string, options: { fetchPlayers?: (context: MarketValueContext) => Promise<MarketValueProviderResult> } = {}): Promise<MarketValueMetadata> {
+  await syncGlobalMarketValues(options, { userId, leagueId });
+  return getMarketValueMetadata(userId, leagueId);
+}
+export async function syncGlobalMarketValues(
+  options: { fetchPlayers?: (context: MarketValueContext) => Promise<MarketValueProviderResult> } = {},
+  authorizedLeague?: { userId: string; leagueId: string },
+): Promise<void> {
+  // Authorization precedes the global lock; the provider call cannot grant league access.
+  const client = await pool.connect();
+  let locked = false;
+  let run: string | null = null;
+  let accepted = false;
   try {
-    const resolved = await currentContext(client, userId, leagueId);
-    if (!resolved.context) { await insertRun(client, runId(), leagueId, null, "Persisted league settings are not supported by Stats Guy."); await release(); return getMarketValueMetadata(userId, leagueId); }
-    const context = resolved.context;
+    const resolved = authorizedLeague
+      ? await currentContext(client, authorizedLeague.userId, authorizedLeague.leagueId)
+      : { context: { season: new Date().getUTCFullYear(), format: "non_sf_redraft", isDynasty: false,
+          numQbs: 1, numTeams: 0, ppr: 0, tep: 0, version: "market-value-context-v2", contextKey: "statsguy:global" } as MarketValueContext };
+    const providerContext = resolved.context ?? { season: new Date().getUTCFullYear(), format: "non_sf_redraft",
+      isDynasty: false, numQbs: 1, numTeams: 0, ppr: 0, tep: 0,
+      version: "market-value-context-v2", contextKey: "statsguy:global" } as MarketValueContext;
     locked = await acquireBulkLock(client);
-    if (!locked) {
-      logger.info({ leagueId }, "[statsguy] sync skipped; another request is running");
-      throw new LeagueDomainError("A Stats Guy bulk market-value synchronization is already running.", 409, "MARKET_VALUE_SYNC_IN_PROGRESS");
-    }
-    await recoverRuns(client); await assertBulkCooldown(client);
-    run = runId(); await insertRun(client, run, leagueId, context);
-    logger.info({ leagueId, runId: run }, "[statsguy] sync started");
-    // Only bootstrap authoritative identities already retained by this league.
-    // Fetch outside the acceptance transaction; never infer identity by name.
-    const identityIds = await getLeagueSleeperIdentityIds(client, leagueId);
-    const missingIdentities = await client.query(
-      `SELECT id FROM unnest($1::text[]) AS requested(id)
-        WHERE NOT EXISTS (SELECT 1 FROM player_provider_ids p
-          WHERE p.provider = 'sleeper' AND p.provider_player_id = requested.id)`,
-      [identityIds],
-    );
-    const identityCatalog = missingIdentities.rows.length
-      ? await (options.fetchIdentityCatalog ?? fetchSleeperPlayerCatalog)()
-      : new Map();
-    const fetched = await (options.fetchPlayers ?? statsGuyMarketValueProvider.fetchPlayers)(context);
+    if (!locked) throw new LeagueDomainError("A Stats Guy bulk market-value synchronization is already running.", 409, "MARKET_VALUE_SYNC_IN_PROGRESS");
+    await recoverRuns(client);
+    const eligibility = await readGlobalEligibility(client);
+    if (eligibility.retryAt) return;
+    run = runId();
+    await client.query("INSERT INTO global_market_runs(id,status) VALUES ($1,'RUNNING')", [run]);
+    await client.query(`INSERT INTO global_market_state(key, latest_run_id) VALUES ('statsguy',$1)
+      ON CONFLICT(key) DO UPDATE SET latest_run_id=EXCLUDED.latest_run_id`, [run]);
+    const fetched = await (options.fetchPlayers ?? statsGuyMarketValueProvider.fetchPlayers)(providerContext);
     if (!fetched.ok) {
-      await finishRun(client, run, "FAILED", {
-        recordsFetched: 0,
-        recordsAccepted: 0,
-        error: fetched.error.message,
-        retryAfterSeconds: fetched.error.code === "RATE_LIMITED"
-          ? fetched.error.retryAfterSeconds ?? null
-          : null,
-      });
-      logger.warn({ leagueId, durationMs: Date.now() - started, error: fetched.error.message }, "[statsguy] sync failed; previous values retained");
-      await release(); return getMarketValueMetadata(userId, leagueId);
+      await client.query(`UPDATE global_market_runs SET status='FAILED',completed_at=clock_timestamp(),error=$2,
+        retry_after_seconds=$3 WHERE id=$1 AND status='RUNNING'`, [run, fetched.error.message, fetched.error.retryAfterSeconds ?? null]);
+      return;
     }
+    validateGlobalDataset(fetched.dataset);
     await client.query("BEGIN");
-    const current = await currentContext(client, userId, leagueId);
-    if (!current.context || current.context.contextKey !== context.contextKey) {
-      await client.query("ROLLBACK");
-      await finishRun(client, run, "FAILED", { recordsFetched: fetched.dataset.values.length, recordsAccepted: 0, error: "Persisted league settings changed while Stats Guy values were being retrieved." });
-      await release(); return getMarketValueMetadata(userId, leagueId);
+    const snapshotId = `gm_${randomUUID().replace(/-/g, "")}`;
+    await client.query("INSERT INTO global_market_snapshots(id,values_as_of) VALUES ($1,$2::jsonb)",
+      [snapshotId, JSON.stringify(fetched.dataset.valuesAsOf)]);
+    // A single shared metadata-only compatibility row preserves the existing
+    // ranking_sets FK. Provider values live exclusively in global_market_players.
+    await client.query(`INSERT INTO market_value_snapshots
+      (id,provider,context_key,season,provider_version,context,content_hash)
+      VALUES ($1,'statsguy','statsguy:global',$2,'statsguy-global-v1',$3::jsonb,$1)`,
+      [snapshotId, new Date().getUTCFullYear(), JSON.stringify({
+        version: GLOBAL_VERSION, season: new Date().getUTCFullYear(), format: "non_sf_redraft",
+        isDynasty: false, providerValueAsOf: fetched.dataset.valuesAsOf.non_sf_redraft,
+      })]);
+    for (const player of fetched.dataset.values) {
+      await client.query(`INSERT INTO global_market_players(snapshot_id,provider_player_id,values,raw_metadata)
+        VALUES ($1,$2,$3::jsonb,$4::jsonb)`, [snapshotId, player.providerPlayerId,
+        JSON.stringify(player.values), JSON.stringify({ player: { id: player.providerPlayerId, name: player.displayName, team: player.team, position: player.position } })]);
     }
-    const selectedProviderValues = fetched.dataset.values.filter((player) => {
-      const value = player.values[context.format];
-      return isSafeMarketValue(value);
-    }).length;
-    if (selectedProviderValues === 0) {
-      // No snapshot may be created for an empty selected format. End the
-      // acceptance transaction before recording the terminal failed attempt.
-      await client.query("ROLLBACK");
-      await finishRun(client, run, "FAILED", {
-        recordsFetched: fetched.dataset.values.length,
-        recordsAccepted: 0,
-        counts: {
-          returned: fetched.dataset.values.length,
-          valued: 0,
-          resolved: 0,
-          unresolved: 0,
-          ambiguous: 0,
-          missingValues: fetched.dataset.values.length,
-        },
-        warnings: ["Stats Guy returned no numeric values for this compatible format."],
-        error: "Stats Guy returned no numeric values for the selected market-value format. Existing persisted values were preserved.",
-      });
-      await release(); return getMarketValueMetadata(userId, leagueId);
-    }
-    if (identityIds.length) {
-      await client.query("SELECT pg_advisory_xact_lock(hashtext('sleeper-player-identity-population'))");
-      await populateSleeperPlayerIdentities(identityCatalog, { providerPlayerIds: identityIds, leagueId, client });
-    }
-    const rows = await resolvePlayers(client, fetched.dataset.values);
-    const persisted = await persistSnapshot(client, context, fetched.dataset.valuesAsOf[context.format], rows);
-    const warnings = [
-      ...(persisted.counts.unresolved ? ["Some Stats Guy Sleeper IDs are not mapped to canonical players."] : []),
-      ...(persisted.counts.ambiguous ? ["Multiple Stats Guy Sleeper IDs map to the same canonical player; those values were excluded."] : []),
-      ...(persisted.counts.missingValues ? [`${persisted.counts.missingValues} Stats Guy player record(s) have no value for the selected format and were excluded from rankings values.`] : []),
-    ];
-    await finishRun(client, run, warnings.length ? "PARTIAL" : "SUCCESS", { snapshotId: persisted.id, recordsFetched: fetched.dataset.values.length, recordsAccepted: persisted.accepted, counts: persisted.counts, warnings });
-    await client.query("COMMIT"); committed = true;
-    logger.info({ leagueId, durationMs: Date.now() - started, recordsFetched: fetched.dataset.values.length, recordsAccepted: persisted.accepted }, "[statsguy] sync completed");
-    await release(); return getMarketValueMetadata(userId, leagueId);
+    await client.query(`UPDATE global_market_runs SET status='SUCCESS',completed_at=clock_timestamp(),
+      snapshot_id=$2,records_fetched=$3,records_accepted=$3,counts=$4::jsonb
+      WHERE id=$1 AND status='RUNNING'`, [run, snapshotId, fetched.dataset.values.length, JSON.stringify({ returned: fetched.dataset.values.length })]);
+    await client.query(`UPDATE global_market_state SET snapshot_id=$1,last_successful_at=clock_timestamp(),
+      sync_date=(clock_timestamp() AT TIME ZONE 'UTC')::date::text WHERE key='statsguy'`, [snapshotId]);
+    await client.query("COMMIT");
+    accepted = true;
+    return;
   } catch (error) {
-    if (!committed) await client.query("ROLLBACK").catch(() => undefined);
-    if (run && !committed) await finishRun(client, run, "FAILED", { error: "Market-value synchronization failed. Existing persisted values were preserved." }).catch(() => undefined);
-    logger.error({ err: error, leagueId, durationMs: Date.now() - started }, "[statsguy] market-value synchronization failed");
+    if (!accepted) {
+      await client.query("ROLLBACK").catch(() => undefined);
+      if (run) await client.query(`UPDATE global_market_runs SET status='FAILED',completed_at=clock_timestamp(),
+        error=COALESCE(error,$2) WHERE id=$1 AND status='RUNNING'`,
+      [run, error instanceof Error ? error.message : "Market synchronization failed"]).catch(() => undefined);
+    }
     throw error;
-  } finally { if (!released) { if (locked) await releaseBulkLock(client); client.release(); } }
+  } finally {
+    if (locked) await releaseBulkLock(client);
+    client.release();
+  }
+}
+export function validateGlobalDataset(dataset: { values: ExternalMarketValue[]; valuesAsOf: Readonly<Record<string, string>> }): void {
+  if (!dataset.values.length || new Set(dataset.values.map(p => p.providerPlayerId)).size !== dataset.values.length)
+    throw new Error("Stats Guy bulk response has no unique player identities.");
+  if (!dataset.values.some(p => Object.values(p.values).some(isSafeMarketValue)))
+    throw new Error("Stats Guy bulk response contains no numeric values in any format.");
+  for (const format of STATS_GUY_FORMATS) {
+    if (!dataset.valuesAsOf[format] || !Number.isFinite(Date.parse(dataset.valuesAsOf[format])))
+      throw new Error(`Stats Guy bulk response has invalid ${format} valuesAsOf.`);
+  }
+  for (const player of dataset.values) {
+    if (!player.providerPlayerId.trim()) throw new Error("Stats Guy bulk response has an empty player ID.");
+    for (const value of Object.values(player.values)) if (value !== undefined && value !== null && !isSafeMarketValue(value))
+      throw new Error("Stats Guy bulk response contains an invalid market value.");
+  }
 }
 /** Read-only provider-neutral adapter used by the locked Power Rankings engine. */
 export async function getPersistedMarketValuesForPowerRankings(userId: string, leagueId: string, overview: Awaited<ReturnType<typeof getLeagueOverview>>): Promise<{ values: ReadonlyMap<string, number> | undefined; positions: ReadonlyMap<string, string>; metadata: MarketValueMetadata }> {
   const metadata = await getMarketValueMetadata(userId, leagueId, { overview });
   if (!metadata.context || !metadata.snapshotId) return { values: undefined, positions: new Map(), metadata };
-  const result = await pool.query<PersistedMarketValueRow & { canonical_position: string | null }>(
-    `SELECT v.canonical_player_id, v.provider_player_id, v.market_value, v.resolution_status, v.resolution_metadata,
-            v.raw_metadata, p.position AS canonical_position
-       FROM market_value_snapshot_players v
-       LEFT JOIN canonical_players p ON p.id = v.canonical_player_id
-      WHERE v.snapshot_id = $1`,
-    [metadata.snapshotId],
-  );
+  const rows = await readMarketPlayers(pool, metadata.snapshotId, metadata.context.format);
   // Only identities accepted by the same calculation adapter may enter the
   // replacement pool. Canonical metadata supplies positions beyond the league rosters.
-  const projected = await projectMarketSnapshotIdentities(pool, result.rows);
+  const projected = await projectMarketSnapshotIdentities(pool, rows);
   const values = adaptPersistedMarketValueRows(projected, metadata.context).values;
   const positions = new Map<string, string>();
   for (const row of projected) {
     const id = row.canonical_player_id;
     if (id && values.has(id)) {
       // A newly projected row did not have a canonical at snapshot capture.
-      const position = row.canonical_position;
-      if (position) positions.set(id, position.trim().toUpperCase());
+      const position = record(record(row.raw_metadata)?.player)?.position;
+      if (typeof position === "string" && position.trim()) positions.set(id, position.trim().toUpperCase());
     }
   }
   return { values, positions, metadata };

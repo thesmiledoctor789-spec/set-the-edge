@@ -20,6 +20,8 @@ vi.mock("@clerk/react", () => ({
 
 vi.mock("@workspace/api-client-react", () => ({
   getListLeaguesQueryKey: () => ["/api/leagues"],
+  getGetBackgroundLeagueSyncQueryKey: () => ["/api/leagues/background-sync"],
+  useGetBackgroundLeagueSync: () => ({ data: undefined }),
   useListLeagues: (...args: unknown[]) => mocks.listLeagues(...args),
   useEvaluateLeagueTrade: () => ({ mutateAsync: vi.fn() }),
 }));

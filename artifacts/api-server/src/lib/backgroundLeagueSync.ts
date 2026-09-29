@@ -1,8 +1,7 @@
 import { pool } from "@workspace/db";
 import { failStaleRuns, synchronizeLeague } from "./leagueSync";
-import { marketBulkEligibility, syncMarketValues } from "./marketValues";
+import { marketBulkEligibility, syncGlobalMarketValues, type GlobalMarketEligibility } from "./marketValues";
 import { logger } from "./logger";
-import { resolveMarketValueContext } from "./marketValueContext";
 
 export type SyncDecision = "SYNC_ELIGIBLE" | "SYNC_NOT_NEEDED" | "SYNC_ALREADY_RUNNING" | "SYNC_STARTED" | "SYNC_COMPLETED" | "SYNC_FAILED";
 export interface ProviderStatus {
@@ -18,7 +17,12 @@ export interface BackgroundLeagueStatus {
 }
 export interface BackgroundSyncStatus {
   leagues: BackgroundLeagueStatus[];
-  market: { lastSuccessfulAt: string | null; retryAt: string | null; running: boolean; lastAttempt: ProviderStatus["lastAttempt"] };
+  market: GlobalMarketEligibility & { state: SyncDecision };
+}
+export function decideGlobalMarketSync(bulk: GlobalMarketEligibility, jobRunning = false): SyncDecision {
+  if (bulk.running || jobRunning) return "SYNC_ALREADY_RUNNING";
+  if (bulk.lastAttempt?.status === "FAILED" && bulk.retryAt) return "SYNC_FAILED";
+  return bulk.retryAt ? "SYNC_NOT_NEEDED" : "SYNC_ELIGIBLE";
 }
 
 const sleeperJobs = new Map<string, Promise<void>>();
@@ -116,14 +120,7 @@ export async function getBackgroundLeagueStatus(userId: string): Promise<Backgro
       completedAt: iso(row.run_completed), error: row.run_error, counts: row.run_counts ?? {},
     } : null;
     const sleeper = decideSleeperSync(iso(row.last_success), run);
-    const eligibleMarket = row.provider === "sleeper" && row.settings_id !== null &&
-      resolveMarketValueContext({ league: { season: row.season, settings: {
-        pprValue: row.ppr_value === null ? null : Number(row.ppr_value),
-        teamCount: row.team_count, qbSlots: row.qb_slots,
-        superflex: row.superflex, values: row.settings_values,
-      } } }).context !== null;
-    const marketState: SyncDecision = !eligibleMarket || bulk.retryAt
-      ? "SYNC_NOT_NEEDED" : bulk.running || marketJob ? "SYNC_ALREADY_RUNNING" : "SYNC_ELIGIBLE";
+    const marketState = decideGlobalMarketSync(bulk, !!marketJob);
     return {
       leagueId: row.id,
       sleeper: {
@@ -132,12 +129,12 @@ export async function getBackgroundLeagueStatus(userId: string): Promise<Backgro
         lastSuccessfulAt: iso(row.last_success), lastAttempt: run, retryAt: sleeper.retryAt,
       },
       statsguy: {
-        state: bulk.lastAttempt?.status === "FAILED" && bulk.retryAt && eligibleMarket ? "SYNC_FAILED" as const : marketState,
+        state: marketState,
         lastSuccessfulAt: bulk.lastSuccessfulAt, lastAttempt: bulk.lastAttempt, retryAt: bulk.retryAt,
       },
     };
   });
-  return { leagues, market: { ...bulk, running: bulk.running || !!marketJob } };
+  return { leagues, market: { ...bulk, running: bulk.running || !!marketJob, state: decideGlobalMarketSync(bulk, !!marketJob) } };
 }
 
 /** Admission is nonblocking: existing advisory locks are the cross-process authority. */
@@ -158,25 +155,25 @@ export async function requestBackgroundLeagueSync(userId: string): Promise<Backg
       }
     });
   }
-  const marketLeague = result.leagues.find((league) => league.statsguy.state === "SYNC_ELIGIBLE" && !marketJob);
-  if (marketLeague) {
-    const id = marketLeague.leagueId;
+  const startMarket = result.market.state === "SYNC_ELIGIBLE" && !marketJob;
+  if (startMarket) {
     marketJob = Promise.resolve().then(async () => {
       try {
-        const outcome = await syncMarketValues(userId, id);
-        logger.info({ leagueId: id, status: outcome.latestAttempt?.status, recordsAccepted: outcome.latestAttempt?.recordsAccepted }, "[statsguy] background sync finished");
+        await syncGlobalMarketValues();
+        logger.info("[statsguy] global background sync finished");
       } catch (error) {
-        logger.error({ err: error, leagueId: id }, "[statsguy] background sync failed");
+        logger.error({ err: error }, "[statsguy] global background sync failed");
       }
     }).finally(() => { marketJob = null; });
   }
   return {
     ...result,
+    market: { ...result.market, running: result.market.running || startMarket, state: startMarket ? "SYNC_STARTED" : result.market.state },
     leagues: result.leagues.map((league) => ({
       ...league,
       sleeper: { ...league.sleeper, state: league.sleeper.state === "SYNC_ELIGIBLE" && sleeperJobs.has(league.leagueId)
         ? "SYNC_STARTED" : league.sleeper.state },
-      statsguy: { ...league.statsguy, state: league.leagueId === marketLeague?.leagueId
+      statsguy: { ...league.statsguy, state: startMarket
         ? "SYNC_STARTED" : league.statsguy.state === "SYNC_ELIGIBLE"
         ? "SYNC_ALREADY_RUNNING" : league.statsguy.state },
     })),

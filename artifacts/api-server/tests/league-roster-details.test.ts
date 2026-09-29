@@ -20,7 +20,8 @@ test("TE premium propagates once through roster totals, trades and waiver assets
     ...valueRow(position, 100), raw_metadata: { player: { position } },
   }));
   const client = { query: async (sql: string) => ({
-    rows: sql.includes("FROM market_value_snapshot_players") ? rows : [{
+    rows: sql.includes("FROM market_value_snapshot_players") ? rows
+      : sql.includes("FROM global_market_players") || sql.includes("FROM global_market_snapshots") ? [] : [{
       id: "snapshot", context: {}, retrieved_at: "2025-09-01", last_observed_at: "2025-09-01",
     }],
   }) } as unknown as Parameters<typeof addLeagueRosterMarketValues>[0];

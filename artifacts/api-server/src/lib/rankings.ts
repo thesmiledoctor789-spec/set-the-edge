@@ -1,5 +1,5 @@
 import { pool } from "@workspace/db";
-import { projectMarketSnapshotIdentities } from "./marketValues";
+import { projectMarketSnapshotIdentities, readMarketPlayers } from "./marketValues";
 import {
   buildRankingsBaseline, selectRankingSnapshot,
   type RankingsQuery, type RankingSnapshot, type RankingCanonicalPlayer,
@@ -8,7 +8,22 @@ import {
 
 /** Read-only global market baseline; deliberately unrelated to league ownership. */
 export async function getRankingsBaseline(query: RankingsQuery, client: Pick<typeof pool, "query"> = pool, snapshotId?: string) {
-  const snapshots = await client.query<RankingSnapshot>(
+  const global = await client.query<RankingSnapshot>(
+    `SELECT s.id, 'statsguy' AS provider, 'statsguy-global-v1' AS provider_version,
+       $1::integer AS season, jsonb_build_object('version','statsguy-global-v1','season',$1::integer,
+       'format','non_sf_redraft','isDynasty',false,'providerValueAsOf',s.values_as_of->>'non_sf_redraft') AS context,
+       s.retrieved_at, s.retrieved_at AS last_observed_at
+       FROM global_market_snapshots s
+       JOIN global_market_state state ON state.snapshot_id=s.id AND state.key='statsguy'
+       WHERE ($2::text IS NULL OR s.id=$2)
+       UNION ALL
+       SELECT s.id, 'statsguy', 'statsguy-global-v1', $1::integer,
+       jsonb_build_object('version','statsguy-global-v1','season',$1::integer,
+       'format','non_sf_redraft','isDynasty',false,'providerValueAsOf',s.values_as_of->>'non_sf_redraft'),
+       s.retrieved_at, s.retrieved_at
+       FROM global_market_snapshots s WHERE $2::text IS NOT NULL AND s.id=$2`, [query.season, snapshotId ?? null],
+  );
+  const snapshots = global.rows.length ? global : await client.query<RankingSnapshot>(
     `SELECT id, provider, provider_version, season, context, retrieved_at, last_observed_at
        FROM market_value_snapshots
       WHERE provider = 'statsguy' AND provider_version = 'market-value-context-v2'
@@ -21,12 +36,9 @@ export async function getRankingsBaseline(query: RankingsQuery, client: Pick<typ
   if (!snapshot) return buildRankingsBaseline({ query, snapshot: null, canonicalPlayers: [], rows: [] });
   // Sequential queries also support one transaction-bound pg Client.
   const canonical = await client.query<RankingCanonicalPlayer>("SELECT id, display_name, position, nfl_team, is_active FROM canonical_players");
-  const values = await client.query<RankingProviderRow>(
-      `SELECT canonical_player_id, provider_player_id, market_value, resolution_status, resolution_metadata, raw_metadata
-         FROM market_value_snapshot_players WHERE snapshot_id = $1`, [snapshot.id],
-    );
+  const values = await readMarketPlayers(client, snapshot.id, "non_sf_redraft");
   const identities = await client.query<RankingIdentity>(
       "SELECT provider_player_id, canonical_player_id FROM player_provider_ids WHERE provider = 'sleeper' AND is_active = true",
     );
-  return buildRankingsBaseline({ query, snapshot, canonicalPlayers: canonical.rows, rows: await projectMarketSnapshotIdentities(client, values.rows), identities: identities.rows });
+  return buildRankingsBaseline({ query, snapshot, canonicalPlayers: canonical.rows, rows: await projectMarketSnapshotIdentities(client, values), identities: identities.rows });
 }

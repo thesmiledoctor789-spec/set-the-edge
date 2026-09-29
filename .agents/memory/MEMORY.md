@@ -34,6 +34,7 @@
 - [League analytics readiness](league-analytics-readiness.md) — validate expected league population and component coverage; complete local inputs do not guarantee ranking readiness.
 - [Calculation UI provenance](calculation-ui-provenance.md) — keep calculated scores and their input metadata atomic; show newer refresh outcomes separately.
 - [Stats Guy provider semantics](statsguy-provider-semantics.md) — raw format absence stays missing; valid-identity calculation absence is $0; snapshot and timestamp evidence stay unchanged.
+- [Global StatsGuy daily policy](global-statsguy-daily.md) — UTC-day shared bulk data supersedes rolling cooldown; honor legacy success on migration day without fabricating formats.
 - [Fantasy-week finalization](fantasy-week-finalization.md) — DraftIQu cutoff policy supersedes provider-finality gating; elapsed cutoff does not refresh saved scores or standings.
 - [Sleeper identity bootstrap](sleeper-identity-bootstrap.md) — legacy names/source labels do not establish provider identity; population must not merge unmapped canonicals by name.
 - [Home league context](home-league-context.md) — root is a shared landing page; preserve reusable dashboard logic, with no automatic or remembered league selection.

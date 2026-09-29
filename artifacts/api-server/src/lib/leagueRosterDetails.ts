@@ -5,6 +5,8 @@ import { resolveMarketValueContext } from "./marketValueContext";
 import {
   adaptPersistedMarketValueRows,
   projectMarketSnapshotIdentities,
+  readMarketSnapshot,
+  readMarketPlayers,
   type PersistedMarketValueAdaptation,
 } from "./marketValues";
 import type { LeagueTrade, LeagueTradeHistory } from "./leagueTrades";
@@ -178,25 +180,9 @@ export async function addLeagueRosterMarketValues(
   let snapshot: SnapshotRow | null = null;
   let playerRows: SnapshotPlayerRow[] = [];
   if (resolved.context) {
-    const snapshots = await client.query<SnapshotRow>(
-      `SELECT id, context, retrieved_at, last_observed_at
-         FROM market_value_snapshots
-        WHERE provider = 'statsguy'
-          AND context_key = $1
-        ORDER BY last_observed_at DESC, id DESC
-        LIMIT 1`,
-      [resolved.context.contextKey],
-    );
-    snapshot = snapshots.rows[0] ?? null;
+    snapshot = await readMarketSnapshot(client, resolved.context.format, resolved.context.contextKey);
     if (snapshot) {
-      const players = await client.query<SnapshotPlayerRow>(
-        `SELECT canonical_player_id, provider_player_id, market_value,
-                resolution_status, resolution_metadata, raw_metadata
-           FROM market_value_snapshot_players
-          WHERE snapshot_id = $1`,
-        [snapshot.id],
-      );
-      playerRows = await projectMarketSnapshotIdentities(client, players.rows);
+      playerRows = await projectMarketSnapshotIdentities(client, await readMarketPlayers(client, snapshot.id, resolved.context.format));
     }
   }
 

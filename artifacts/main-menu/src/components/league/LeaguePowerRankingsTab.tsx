@@ -3,8 +3,7 @@ import {
   useGetPowerRankings,
   useSyncLeagueMarketValues,
   getGetPowerRankingsQueryKey,
-  getGetLeagueMarketValuesQueryKey,
-  getGetLeagueOverviewQueryKey,
+  getGetBackgroundLeagueSyncQueryKey,
   LeagueOverview,
   MarketValueMetadata,
 } from "@workspace/api-client-react";
@@ -142,18 +141,10 @@ export function LeaguePowerRankingsTab({ overview }: { overview: LeagueOverview 
     } finally {
       try {
         if (!isCurrentRequest(requestIdentity)) return;
+        // This legacy route now checks the global daily policy. Only the
+        // coordinator may fan out market reads after a *new* snapshot appears.
         await queryClient.invalidateQueries({
-          queryKey: userQueryKey(userId, getGetPowerRankingsQueryKey(leagueId ?? "")),
-          exact: true,
-        });
-        if (!isCurrentRequest(requestIdentity)) return;
-        await queryClient.invalidateQueries({
-          queryKey: userQueryKey(userId, getGetLeagueMarketValuesQueryKey(leagueId ?? "")),
-          exact: true,
-        });
-        if (!isCurrentRequest(requestIdentity)) return;
-        await queryClient.invalidateQueries({
-          queryKey: userQueryKey(userId, getGetLeagueOverviewQueryKey(leagueId ?? "")),
+          queryKey: userQueryKey(userId, getGetBackgroundLeagueSyncQueryKey()),
           exact: true,
         });
       } finally {
@@ -385,7 +376,7 @@ export function LeaguePowerRankingsTab({ overview }: { overview: LeagueOverview 
             ) : (
               <RefreshCw className="h-4 w-4 mr-2" />
             )}
-            {cooldownSeconds > 0 ? `Refresh in ${cooldownMinutes}m` : "Refresh Market Values"}
+            {cooldownSeconds > 0 ? `Check again in ${cooldownMinutes}m` : "Check StatsGuy market data"}
           </Button>
           <div className="text-[10px] text-muted-foreground font-medium w-full lg:w-auto lg:text-right">
             Market values provided by <a href="https://statsguyfantasy.com" target="_blank" rel="noreferrer" className="underline hover:text-foreground transition-colors font-semibold">Stats Guy Fantasy</a>

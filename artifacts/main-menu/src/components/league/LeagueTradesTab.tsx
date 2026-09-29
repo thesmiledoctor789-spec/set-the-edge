@@ -3,7 +3,9 @@ import { ChevronDown, ArrowRightLeft } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { LeaguePlayerValue, StatsGuyCredit } from "./LeaguePlayerValue";
 import { UpgradePrompt, useEntitlements } from "@workspace/access";
-import { useEvaluateLeagueTrade, type LeagueTradeEvaluation, type LeagueTradeEvaluationTeam } from "@workspace/api-client-react";
+import { useAuth } from "@clerk/react";
+import { useEvaluateLeagueTrade, useGetBackgroundLeagueSync, getGetBackgroundLeagueSyncQueryKey, type BackgroundSyncResponse, type LeagueTradeEvaluation, type LeagueTradeEvaluationTeam } from "@workspace/api-client-react";
+import { userQueryKey } from "@/lib/query-keys";
 import type { 
   LeagueOverview, 
   LeagueTradeHistory, 
@@ -13,6 +15,14 @@ import type {
 } from "@workspace/api-client-react";
 
 export function TradeCalculator({ overview }: { overview: LeagueOverview }) {
+  const { userId, isLoaded } = useAuth();
+  const { data: backgroundStatus } = useGetBackgroundLeagueSync({
+    query: {
+      enabled: isLoaded && !!userId,
+      queryKey: userQueryKey(userId, getGetBackgroundLeagueSyncQueryKey()),
+    },
+  });
+  const globalMarket = backgroundStatus?.market as (BackgroundSyncResponse["market"] & { snapshotId?: string | null }) | undefined;
   const [teamAId, setTeamAId] = useState("");
   const [teamBId, setTeamBId] = useState("");
   const [teamASearch, setTeamASearch] = useState("");
@@ -39,7 +49,7 @@ export function TradeCalculator({ overview }: { overview: LeagueOverview }) {
       })),
     })),
   });
-  const selectionKey = JSON.stringify([overview.league.id, rosterSnapshot, teamAId, teamBId, teamAGives, teamBGives]);
+  const selectionKey = JSON.stringify([overview.league.id, rosterSnapshot, globalMarket?.snapshotId ?? globalMarket?.lastSuccessfulAt, teamAId, teamBId, teamAGives, teamBGives]);
   const currentKeyRef = useRef(selectionKey);
   currentKeyRef.current = selectionKey;
   const visible = response?.key === selectionKey ? response : null;

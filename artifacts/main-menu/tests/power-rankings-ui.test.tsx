@@ -82,6 +82,7 @@ vi.mock("@tanstack/react-query", () => ({
 }));
 
 vi.mock("@workspace/api-client-react", () => ({
+  getGetBackgroundLeagueSyncQueryKey: () => ["/api/leagues/background-sync"],
   getGetPowerRankingsQueryKey: (leagueId: string) => [
     `/api/leagues/${leagueId}/power-rankings`,
   ],
@@ -696,8 +697,8 @@ describe("Power Rankings readiness and freshness", () => {
     render(<LeaguePowerRankingsTab overview={makeOverview()} />);
 
     expect(screen.getByText("Power Rankings Aren't Ready Yet")).toBeTruthy();
-    expect(screen.getByText("Stats Guy Fantasy market values haven't been loaded for this league yet.")).toBeTruthy();
-    expect(screen.getByText("Refresh Market Values")).toBeTruthy();
+    expect(screen.getByText("The global StatsGuy market snapshot is not available yet. League data remains available while it updates.")).toBeTruthy();
+    expect(screen.getByText("Check StatsGuy market data")).toBeTruthy();
     expect(screen.getByText("30")).toBeTruthy();
     expect(screen.getByText("Market-Valued Positions", { exact: true }).parentElement?.textContent).toContain("30");
     expect(screen.getByText("Calculation-ready", { exact: true }).parentElement?.textContent).toContain("0");
@@ -1040,33 +1041,21 @@ describe("Power Rankings refresh behavior", () => {
       mocks.getPowerRankings.mockReturnValue(powerQuery(initial));
       const view = render(<LeaguePowerRankingsTab overview={makeOverview()} />);
 
-      fireEvent.click(screen.getByRole("button", { name: "Refresh Market Values" }));
+      fireEvent.click(screen.getByRole("button", { name: "Check StatsGuy market data" }));
       await waitFor(() =>
         expect(mocks.syncMarketValues).toHaveBeenCalledWith({
           leagueId: "league-1",
           data: {},
         }),
       );
-      expect(mocks.queryClient.invalidateQueries).toHaveBeenCalledWith({
-        queryKey: [
-          "clerk-user",
-          "user-a",
-          "/api/leagues/league-1/power-rankings",
-        ],
-        exact: true,
-      });
-      expect(mocks.queryClient.invalidateQueries).toHaveBeenCalledWith({
-        queryKey: [
-          "clerk-user",
-          "user-a",
-          "/api/leagues/league-1/market-values",
-        ],
-        exact: true,
-      });
       await waitFor(() => expect(mocks.queryClient.invalidateQueries).toHaveBeenCalledWith({
-        queryKey: ["clerk-user", "user-a", "/api/leagues/league-1/overview"],
+        queryKey: ["clerk-user", "user-a", "/api/leagues/background-sync"],
         exact: true,
       }));
+      expect(mocks.queryClient.invalidateQueries).not.toHaveBeenCalledWith({
+        queryKey: ["clerk-user", "user-a", "/api/leagues/league-1/power-rankings"],
+        exact: true,
+      });
 
       mocks.getPowerRankings.mockReturnValue(powerQuery(updated));
       view.rerender(<LeaguePowerRankingsTab overview={makeOverview()} />);
@@ -1093,10 +1082,10 @@ describe("Power Rankings refresh behavior", () => {
     );
     render(<LeaguePowerRankingsTab overview={makeOverview()} />);
 
-    fireEvent.click(screen.getByRole("button", { name: "Refresh Market Values" }));
+    fireEvent.click(screen.getByRole("button", { name: "Check StatsGuy market data" }));
     await waitFor(() => expect(mocks.syncMarketValues).toHaveBeenCalledTimes(1));
 
-    const button = await screen.findByRole("button", { name: /Refresh in 120m/ });
+    const button = await screen.findByRole("button", { name: /Check again in 120m/ });
     expect((button as HTMLButtonElement).disabled).toBe(true);
   });
 
@@ -1115,9 +1104,9 @@ describe("Power Rankings refresh behavior", () => {
     );
     render(<LeaguePowerRankingsTab overview={makeOverview()} />);
 
-    fireEvent.click(screen.getByRole("button", { name: "Refresh Market Values" }));
+    fireEvent.click(screen.getByRole("button", { name: "Check StatsGuy market data" }));
 
-    const button = await screen.findByRole("button", { name: /Refresh in 1440m/ });
+    const button = await screen.findByRole("button", { name: /Check again in 1440m/ });
     expect((button as HTMLButtonElement).disabled).toBe(true);
   });
 
@@ -1135,7 +1124,7 @@ describe("Power Rankings refresh behavior", () => {
     mocks.syncMarketValues.mockResolvedValue(refreshedMetadata);
     const view = render(<LeaguePowerRankingsTab overview={makeOverview()} />);
 
-    fireEvent.click(screen.getByRole("button", { name: "Refresh Market Values" }));
+    fireEvent.click(screen.getByRole("button", { name: "Check StatsGuy market data" }));
     await waitFor(() => expect(mocks.syncMarketValues).toHaveBeenCalledTimes(1));
     expect(screen.getByText("Stats Guy Values").parentElement?.textContent).not.toContain("2026");
 
@@ -1154,8 +1143,8 @@ describe("Power Rankings refresh behavior", () => {
     });
     render(<LeaguePowerRankingsTab overview={makeOverview()} />);
 
-    fireEvent.click(screen.getByRole("button", { name: "Refresh Market Values" }));
-    const button = await screen.findByRole("button", { name: /Refresh in 60m/ });
+    fireEvent.click(screen.getByRole("button", { name: "Check StatsGuy market data" }));
+    const button = await screen.findByRole("button", { name: /Check again in 60m/ });
     expect(button).toBeTruthy();
     expect((button as HTMLButtonElement).disabled).toBe(true);
     expect(screen.getByText(/Sync Error: Market values are on cooldown/)).toBeTruthy();
@@ -1181,7 +1170,7 @@ describe("Power Rankings refresh behavior", () => {
 
     render(<LeaguePowerRankingsTab overview={makeOverview()} />);
 
-    const button = screen.getByRole("button", { name: "Refresh Market Values" });
+    const button = screen.getByRole("button", { name: "Check StatsGuy market data" });
     expect((button as HTMLButtonElement).disabled).toBe(false);
     fireEvent.click(button);
     await waitFor(() =>
@@ -1198,7 +1187,7 @@ describe("Power Rankings refresh behavior", () => {
       .mockResolvedValueOnce(makeMarketValuesMetadata());
     render(<LeaguePowerRankingsTab overview={makeOverview()} />);
     const button = screen.getByRole("button", {
-      name: "Refresh Market Values",
+      name: "Check StatsGuy market data",
     }) as HTMLButtonElement;
 
     fireEvent.click(button);
@@ -1219,7 +1208,7 @@ describe("Power Rankings refresh behavior", () => {
     );
     const view = render(<LeaguePowerRankingsTab overview={makeOverview()} />);
 
-    fireEvent.click(screen.getByRole("button", { name: "Refresh Market Values" }));
+    fireEvent.click(screen.getByRole("button", { name: "Check StatsGuy market data" }));
     await waitFor(() => expect(mocks.syncMarketValues).toHaveBeenCalledTimes(1));
 
     mocks.auth.userId = "user-b";
@@ -1243,7 +1232,7 @@ describe("Power Rankings refresh behavior", () => {
     );
     const view = render(<LeaguePowerRankingsTab overview={makeOverview()} />);
 
-    fireEvent.click(screen.getByRole("button", { name: "Refresh Market Values" }));
+    fireEvent.click(screen.getByRole("button", { name: "Check StatsGuy market data" }));
     await waitFor(() => expect(mocks.syncMarketValues).toHaveBeenCalledTimes(1));
 
     view.unmount();

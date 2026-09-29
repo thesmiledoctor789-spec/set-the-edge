@@ -1719,6 +1719,16 @@ components:
         market:
           type: object
           properties:
+            state: { $ref: "#/components/schemas/BackgroundSyncDecision" }
+            snapshotId: { type: string, nullable: true }
+            valuesAsOf:
+              type: object
+              additionalProperties: { type: string, format: date-time }
+              nullable: true
+            syncDate: { type: string, nullable: true }
+            startedAt: { type: string, format: date-time, nullable: true }
+            completedAt: { type: string, format: date-time, nullable: true }
+            lastError: { type: string, nullable: true }
             lastSuccessfulAt: { type: string, format: date-time, nullable: true }
             retryAt: { type: string, format: date-time, nullable: true }
             running: { type: boolean }
@@ -1726,7 +1736,7 @@ components:
               allOf:
                 - $ref: "#/components/schemas/BackgroundProviderAttempt"
               nullable: true
-          required: [lastSuccessfulAt, retryAt, running, lastAttempt]
+          required: [state, snapshotId, valuesAsOf, syncDate, startedAt, completedAt, lastError, lastSuccessfulAt, retryAt, running, lastAttempt]
       required: [leagues, market]
 
     LeagueSyncRun:
