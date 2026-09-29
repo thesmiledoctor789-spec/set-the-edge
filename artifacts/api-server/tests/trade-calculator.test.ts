@@ -233,7 +233,7 @@ test("incomplete league cohort warns but observed adequate replacement pool can 
   context.overview.teams.pop();
   const result = evaluate(context, ["a-rb3"], ["b-wr3"]);
   assert.ok(result.teamA.rosterFit !== null);
-  assert.match(result.warnings.join(" "), /observed pool only/);
+  assert.match(result.warnings.join(" "), /observed roster positions only/);
 });
 
 test("duplicate nonselected active roster rows cannot silently alter lineup or bench capacity", () => {
@@ -255,4 +255,65 @@ test("explanations identify actual FLEX displacement and strong versus critical 
   assert.match(result.teamA.explanations.join(" "), /RB usable depth.*strong depth/);
   assert.match(result.teamA.explanations.join(" "), /WR usable depth.*critically lacking usable depth/);
   assert.match(result.teamA.explanations.join(" "), /b-wr3.*enters a starting slot.*displacing/);
+});
+
+test("14-team shallow synchronized rosters use full compatible market for QB/TE replacement without double counting", () => {
+  const context = fixture();
+  const settings = context.overview.league.settings as {
+    teamCount: number; qbSlots: number; rbSlots: number; wrSlots: number;
+    teSlots: number; flexSlots: number; benchSpots: number;
+    values: { rosterPositions: string[] };
+  };
+  settings.teamCount = 14;
+  settings.wrSlots = 3;
+  settings.benchSpots = 5;
+  settings.values.rosterPositions = ["QB", "RB", "RB", "WR", "WR", "WR", "TE", "FLEX",
+    "BN", "BN", "BN", "BN", "BN"];
+  for (const roster of context.overview.rosters.slice(2)) {
+    const players = roster.players as Array<typeof context.overview.rosters[number]["players"][number]>;
+    for (let i = players.length - 1; i >= 0; i--)
+      if (!players[i]?.canonicalPlayerId?.endsWith("-0")) players.splice(i, 1);
+  }
+  // Observations alone contain fewer than the 21 QB / 21 TE required by
+  // 14 teams. Market values with canonical metadata cover the actual quote pool.
+  const marketPositions = new Map<string, string>();
+  for (const roster of context.overview.rosters)
+    for (const player of roster.players)
+      if (player.canonicalPlayerId && player.position)
+        marketPositions.set(player.canonicalPlayerId, player.position);
+  for (let t = context.overview.rosters.length; t < 14; t++) {
+    context.overview.teams.push({ id: `extra-${t}`, name: `extra-${t}` } as typeof context.overview.teams[number]);
+    context.overview.rosters.push({ teamId: `extra-${t}`, players: [], slots: [] } as typeof context.overview.rosters[number]);
+  }
+  for (const pos of ["QB", "RB", "WR", "TE"]) {
+    // Match the real snapshot's thin coverage: 22 QBs and 26 TEs.
+    const count = pos === "QB" ? 12 : pos === "TE" ? 16 : 75;
+    for (let n = 0; n < count; n++) {
+      const id = `market-${pos}-${n}`;
+      context.values.set(id, 30 - n * 0.1);
+      marketPositions.set(id, pos);
+    }
+  }
+  const input = { teamAId: "a", teamBId: "b", teamAGives: ["a-rb3"], teamBGives: ["b-wr3"] };
+  const observed = calculateTrade(context.overview, context.values, input);
+  assert.equal(observed.teamA.rosterFit, null);
+  assert.match(observed.warnings.join(" "), /QB selected-format market pool is unavailable/);
+  const result = calculateTrade(context.overview, context.values, input, undefined, marketPositions);
+  assert.ok(result.teamA.rosterFit !== null);
+  assert.ok(result.teamB.rosterFit !== null);
+  assert.ok(result.teamA.overall !== null);
+  assert.ok(result.teamA.explanations.some(reason => reason.includes("replacement value")));
+  assert.match(result.warnings.join(" "), /exact free-agent availability is not known/);
+  assert.ok(!result.warnings.some(w => w.includes("sufficient QB selected-format")));
+  assert.equal(result.teamA.gives[0]?.value, context.values.get("a-rb3"));
+  const qbOrdered = [...marketPositions].filter(([id, p]) => p === "QB" && context.values.has(id))
+    .map(([id]) => context.values.get(id)!).sort((left, right) => right - left);
+  const qbTrade = calculateTrade(context.overview, context.values,
+    { ...input, teamBGives: ["b-qb"] }, undefined, marketPositions);
+  assert.match(qbTrade.teamA.explanations.join(" "), new RegExp(`QB replacement value ${qbOrdered[20]}`));
+  context.values.delete("a-qb");
+  const missing = calculateTrade(context.overview, context.values, input, undefined, marketPositions);
+  assert.equal(missing.teamA.rosterFit, null);
+  assert.equal(missing.teamA.overall, null);
+  assert.match(missing.warnings.join(" "), /selected rosters lack usable identities or selected-format values/);
 });

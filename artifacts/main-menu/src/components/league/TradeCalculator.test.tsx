@@ -89,6 +89,48 @@ describe("TradeCalculator", () => {
     expect(beta.getByText("Raw net value").closest("p")?.textContent).toBe("Raw net value-10");
   });
 
+  it("searches each actual roster by name or position without changing selected assets", () => {
+    const view = render(<TradeCalculator overview={overview} />);
+    fireEvent.change(screen.getByLabelText("Select Team A"), { target: { value: "a" } });
+    fireEvent.change(screen.getByLabelText("Select Team B"), { target: { value: "b" } });
+    const a = screen.getByLabelText("Add Team A outgoing player") as HTMLSelectElement;
+    const b = screen.getByLabelText("Add Team B outgoing player") as HTMLSelectElement;
+    fireEvent.change(screen.getByLabelText("Search Team A players"), { target: { value: "aLpHa oNe" } });
+    expect(within(a).getByRole("option", { name: "Alpha One · WR · BENCH" })).toBeTruthy();
+    expect(within(a).queryByRole("option", { name: /Alpha Two/ })).toBeNull();
+    expect(within(b).getByRole("option", { name: /Beta Two/ })).toBeTruthy();
+    fireEvent.change(a, { target: { value: "a1" } });
+    expect(within(a).queryByRole("option", { name: /Alpha One/ })).toBeNull();
+    expect(screen.getByText(/Alpha One · WR · BENCH · Overview value/)).toBeTruthy();
+    fireEvent.change(screen.getByLabelText("Search Team A players"), { target: { value: "wR" } });
+    expect(within(a).getByRole("option", { name: /Alpha Two · WR · BENCH/ })).toBeTruthy();
+    expect(screen.getByText(/Alpha One · WR · BENCH · Overview value/)).toBeTruthy();
+    fireEvent.change(screen.getByLabelText("Select Team A"), { target: { value: "" } });
+    expect((screen.getByLabelText("Search Team A players") as HTMLInputElement).value).toBe("");
+    view.unmount();
+  });
+
+  it("treats exact position queries as positions, not matching substrings in names", () => {
+    const withKicker = {
+      ...overview,
+      rosters: overview.rosters.map(r => r.teamId === "a" ? {
+        ...r, players: [
+          ...r.players,
+          { ...player("a3", "Ka'imi Fairbairn"), position: "K" },
+          { ...player("a4", "Actual Running Back"), position: "RB", rosterStatus: "STARTER" },
+        ],
+      } : r),
+    } as LeagueOverview;
+    render(<TradeCalculator overview={withKicker} />);
+    fireEvent.change(screen.getByLabelText("Select Team A"), { target: { value: "a" } });
+    const options = () => within(screen.getByLabelText("Add Team A outgoing player"));
+    fireEvent.change(screen.getByLabelText("Search Team A players"), { target: { value: "rB" } });
+    expect(options().getByRole("option", { name: "Actual Running Back · RB · STARTER" })).toBeTruthy();
+    expect(options().queryByRole("option", { name: /Fairbairn/ })).toBeNull();
+    fireEvent.change(screen.getByLabelText("Search Team A players"), { target: { value: "fairbairn" } });
+    expect(options().getByRole("option", { name: "Ka'imi Fairbairn · K · BENCH" })).toBeTruthy();
+  });
+
   it("does not display partial totals when an asset lacks market value; a real zero remains zero", async () => {
     const missing = result("b1");
     missing.teamA.gives = [{ id: "a1", name: "Alpha One", position: "WR",

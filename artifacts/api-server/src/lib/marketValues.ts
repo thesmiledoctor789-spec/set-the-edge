@@ -568,12 +568,25 @@ export async function syncMarketValues(userId: string, leagueId: string, options
   } finally { if (!released) { if (locked) await releaseBulkLock(client); client.release(); } }
 }
 /** Read-only provider-neutral adapter used by the locked Power Rankings engine. */
-export async function getPersistedMarketValuesForPowerRankings(userId: string, leagueId: string, overview: Awaited<ReturnType<typeof getLeagueOverview>>): Promise<{ values: ReadonlyMap<string, number> | undefined; metadata: MarketValueMetadata }> {
+export async function getPersistedMarketValuesForPowerRankings(userId: string, leagueId: string, overview: Awaited<ReturnType<typeof getLeagueOverview>>): Promise<{ values: ReadonlyMap<string, number> | undefined; positions: ReadonlyMap<string, string>; metadata: MarketValueMetadata }> {
   const metadata = await getMarketValueMetadata(userId, leagueId, { overview });
-  if (!metadata.context || !metadata.snapshotId) return { values: undefined, metadata };
-  const result = await pool.query<PersistedMarketValueRow>(
-    "SELECT canonical_player_id, market_value, resolution_status, resolution_metadata, raw_metadata FROM market_value_snapshot_players WHERE snapshot_id = $1",
+  if (!metadata.context || !metadata.snapshotId) return { values: undefined, positions: new Map(), metadata };
+  const result = await pool.query<PersistedMarketValueRow & { canonical_position: string | null }>(
+    `SELECT v.canonical_player_id, v.market_value, v.resolution_status, v.resolution_metadata,
+            v.raw_metadata, p.position AS canonical_position
+       FROM market_value_snapshot_players v
+       LEFT JOIN canonical_players p ON p.id = v.canonical_player_id
+      WHERE v.snapshot_id = $1`,
     [metadata.snapshotId],
   );
-  return { values: adaptPersistedMarketValueRows(result.rows, metadata.context).values, metadata };
+  // Only identities accepted by the same calculation adapter may enter the
+  // replacement pool. Canonical metadata supplies positions beyond the league rosters.
+  const values = adaptPersistedMarketValueRows(result.rows, metadata.context).values;
+  const positions = new Map<string, string>();
+  for (const row of result.rows) {
+    const id = row.canonical_player_id;
+    if (id && values.has(id) && row.canonical_position)
+      positions.set(id, row.canonical_position.trim().toUpperCase());
+  }
+  return { values, positions, metadata };
 }

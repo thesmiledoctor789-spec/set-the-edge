@@ -107,7 +107,7 @@ export function Layout({ children }: { children: ReactNode }) {
 
       <main className="flex-1 w-full flex flex-col">{children}</main>
 
-      <FeedbackButton />
+      <FeedbackButton inlineOnMobile buttonClassName="block w-max ml-auto mr-4 mb-4 sm:bottom-4 sm:right-4 sm:m-0" />
       
       <footer className="border-t border-border/50 py-8 text-center text-sm text-muted-foreground">
         <div className="flex items-center justify-center gap-6">

@@ -35,6 +35,7 @@ export function calculateTrade(
   values: ReadonlyMap<string, number> | undefined,
   input: TradeInput,
   weights: TradeWeights = TRADE_WEIGHTS,
+  marketPositions?: ReadonlyMap<string, string>,
 ) {
   if (!Number.isFinite(weights.raw) || !Number.isFinite(weights.fit) ||
       weights.raw < 0.7 || weights.raw > 0.8 || round(weights.raw + weights.fit) !== 1) {
@@ -66,9 +67,9 @@ export function calculateTrade(
   const warnings: string[] = [];
   if (!values) warnings.push("A compatible persisted market-value snapshot is unavailable; no valuation can be calculated.");
   if (overview.teams.length !== overview.league.settings.teamCount)
-    warnings.push("The synchronized team population is incomplete; replacement estimates may not represent the full league.");
+    warnings.push("The synchronized team population is incomplete; team roster context may not represent the full league.");
   if (overview.rosters.length !== overview.teams.length)
-    warnings.push("Some league rosters are missing; replacement estimates may be incomplete.");
+    warnings.push("Some league rosters are missing; team roster context may be incomplete.");
   const settings = overview.league.settings;
   const all = overview.rosters.flatMap(r => r.players).filter(active);
   const cohortReady = overview.teams.length === settings.teamCount &&
@@ -76,7 +77,7 @@ export function calculateTrade(
     all.every(p => !!idOf(p) && (p.marketValueStatus === "NON_FACTOR" ||
       p.marketValueStatus === "EXCLUDED_POSITION" ||
       (p.marketValueStatus === "VALUE" && !!values?.has(idOf(p)))));
-  if (!cohortReady) warnings.push("League roster/value coverage is incomplete; replacement thresholds use the observed pool only and may not represent the full league.");
+  if (!cohortReady) warnings.push("League roster/value coverage is incomplete; selected-roster fit requires usable values, and roster observations do not establish free-agent availability.");
   const supported = new Set(["QB", "RB", "WR", "TE"]);
   const hasDuplicateActiveIds = (roster: Roster) => {
     const ids = roster.players.filter(active).map(idOf);
@@ -94,8 +95,13 @@ export function calculateTrade(
     warnings.push("One or more trade assets lack a selected-format market value; raw and overall impact are unavailable.");
   if ([...sentA, ...sentB].some(p => !supported.has(position(p))))
     warnings.push("Trade assets outside QB/RB/WR/TE are not valued in the current market snapshot.");
-  const pool = [...new Map(all.filter(p => p.canonicalPlayerId).map(p => [p.canonicalPlayerId!, p])).values()];
-  if (pool.length !== all.filter(p => p.canonicalPlayerId).length)
+  const observedPositions = new Map(all.filter(p => idOf(p)).map(p => [idOf(p), position(p)]));
+  // The persisted selected-format snapshot contains the entire valued market,
+  // not just the observed (often shallow) league rosters. Never add the same
+  // canonical player twice merely because they occur in both sources.
+  const poolPositions = marketPositions ?? observedPositions;
+  if (!marketPositions) warnings.push("Full canonical market position coverage is unavailable; replacement estimates use only observed roster positions.");
+  if (observedPositions.size !== all.filter(p => idOf(p)).length)
     warnings.push("The observed league pool contains duplicate active canonical players; replacement estimates deduplicate those identities.");
   const positions = ["QB", "RB", "WR", "TE"];
   const leagueSize = settings.teamCount;
@@ -143,14 +149,14 @@ export function calculateTrade(
   const replacement = new Map<string, number>();
   const requiredPositions = positions.filter(p => demand[p] > 0 ||
     [...sentA, ...sentB].some(player => position(player) === p));
-  if (settings.benchSpots > 0)
-    warnings.push("Replacement thresholds are estimated from synchronized roster market values and configured starter/bench demand; exact free-agent availability is not known.");
+  warnings.push(`Replacement thresholds are estimates from ${marketPositions ? "the full compatible selected-format market" : "observed roster positions only"} and configured starter/bench demand; exact free-agent availability is not known.`);
   for (const p of requiredPositions) {
-    const ordered = pool.filter(player => position(player) === p && idOf(player) && values?.has(idOf(player)))
-      .map(player => values!.get(idOf(player))!).sort((x, y) => y - x);
-    const index = Math.ceil(leagueSize * (demand[p] + Math.min(settings.benchSpots / 4, 0.5)));
+    const ordered = [...poolPositions].filter(([id, pos]) => pos === p && values?.has(id))
+      .map(([id]) => values!.get(id)!).filter(v => Number.isFinite(v) && v >= 0).sort((x, y) => y - x);
+    // Demand is a 1-based replacement rank; convert it to a zero-based array index.
+    const index = Math.max(0, Math.ceil(leagueSize * (demand[p] + Math.min(settings.benchSpots / 4, 0.5))) - 1);
     if (!Number.isInteger(leagueSize) || leagueSize < 2 || !ordered.length || ordered.length <= index)
-      warnings.push(`A full ${p} replacement pool is unavailable; no ${p} replacement estimate is used.`);
+      warnings.push(`A sufficient ${p} selected-format market pool is unavailable; no ${p} replacement estimate is used.`);
     else replacement.set(p, ordered[index]!);
   }
   const value = (p: Player) => p.marketValueStatus === "EXCLUDED_POSITION" ? null : values?.get(idOf(p)) ??
@@ -164,16 +170,16 @@ export function calculateTrade(
     // not from a different scoring/season ranking set.
     overallRank: value(player) === null ? null : [...values!.values()].filter(v => v > value(player)!).length + 1,
     positionRank: value(player) === null ? null : [...values!.entries()].filter(([id, v]) =>
-      v > value(player)! && pool.some(p => p.canonicalPlayerId === id && position(p) === position(player))).length + 1,
+       v > value(player)! && poolPositions.get(id) === position(player)).length + 1,
     tier: null as number | null,
   }));
   warnings.push("Custom League IQ ranking-set tiers are not linked to this league's selected-format market snapshot; trade tiers are unavailable rather than inferred.");
-  warnings.push("Overall quote rank compares valued IDs in this entire compatible market snapshot (not an official League IQ ranking-set rank); positional market ranks compare only players on synchronized league rosters.");
+  warnings.push("Overall quote rank compares valued IDs in this entire compatible market snapshot (not an official League IQ ranking-set rank); positional market ranks use available canonical market positions.");
   const rawA = values && [...sentA, ...sentB].every(p => value(p) !== null) ?
     sentB.reduce((sum, p) => sum + value(p)!, 0) - sentA.reduce((sum, p) => sum + value(p)!, 0) : null;
   const canFit = !!values && !selectedRosterDuplicates && !missing.length &&
     requiredPositions.every(p => replacement.has(p));
-  if (!canFit) warnings.push("Roster fit requires complete selected-roster values, exact legal starting slots and sufficient observed replacement coverage; no fit is fabricated.");
+  if (!canFit) warnings.push("Roster fit requires complete selected-roster values, exact legal starting slots and sufficient selected-format replacement coverage; no fit is fabricated.");
   const evaluate = (before: Roster, outgoing: Player[], incoming: Player[]) => {
     if (!canFit) return { fit: null, starterDelta: null, benchDelta: null, reasons: [] as string[] };
     const synthetic = new Map(values);
@@ -324,7 +330,7 @@ export function calculateTrade(
 export async function getTradeEvaluation(userId: string, leagueId: string, input: TradeInput) {
   const overview = await getLeagueOverview(userId, leagueId);
   const market = await getPersistedMarketValuesForPowerRankings(userId, leagueId, overview);
-  const result = calculateTrade(overview, market.values, input, configuredTradeWeights());
+  const result = calculateTrade(overview, market.values, input, configuredTradeWeights(), market.positions);
   return {
     ...result,
     source: { ...result.source, snapshotId: market.metadata.snapshotId,

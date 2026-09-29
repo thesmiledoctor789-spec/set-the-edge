@@ -41,3 +41,14 @@ roster needs, rather than a needs-only recommendation engine.
 component. Keep before/after utility and raw asset-value totals separate,
 label estimated replacement availability, and do not treat user ranking-set
 tiers as authoritative tiers for an unrelated league market snapshot.
+
+Trade replacement estimates must use the full compatible market population
+with verified positional metadata, not only the synchronized roster population.
+
+**Why:** A real 14-team league had enough quoted QB/TE players in the market,
+but its rostered subset did not reach the replacement threshold, withholding all
+fit results. A one-based replacement rank also must be converted to a zero-based
+array index to avoid rejecting exactly sufficient coverage.
+
+**How to apply:** Keep the same selected-format value source for raw and fit;
+distinguish estimated replacement value from confirmed free-agent availability.

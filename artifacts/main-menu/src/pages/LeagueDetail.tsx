@@ -326,7 +326,26 @@ export function LeagueDetail() {
     );
   }
 
-  if (isLoading || !isOverviewForActiveLeague) {
+  const status = error && typeof error === "object"
+    ? (error as { status?: unknown }).status
+    : undefined;
+  const isHiddenLeagueError = status === 401 || status === 403 || status === 404;
+
+  // A failed overview request can leave a stale result for another league in
+  // the query cache. Do not keep showing the loading skeleton after failure.
+  if (error && !isHiddenLeagueError && (!league || !isOverviewForActiveLeague)) {
+    return (
+      <div role="alert" className="container mx-auto max-w-3xl px-4 py-12">
+        <h2 className="text-xl font-bold">Could not load this league</h2>
+        <p className="mt-2 text-muted-foreground">The league request failed. Please try again.</p>
+        <button type="button" className="mt-4 rounded-md border px-4 py-2 font-semibold" onClick={() => void refetch()}>
+          Try again
+        </button>
+      </div>
+    );
+  }
+
+  if ((isLoading || !isOverviewForActiveLeague) && !(error && isHiddenLeagueError)) {
     return (
       <div className="container mx-auto py-8 max-w-6xl">
         <Skeleton className="h-12 w-64 mb-4" />
@@ -340,11 +359,6 @@ export function LeagueDetail() {
       </div>
     );
   }
-
-  const status = error && typeof error === "object"
-    ? (error as { status?: unknown }).status
-    : undefined;
-  const isHiddenLeagueError = status === 401 || status === 403 || status === 404;
 
   if (!league || (error && isHiddenLeagueError)) {
     return (

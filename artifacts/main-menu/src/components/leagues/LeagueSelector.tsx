@@ -13,13 +13,24 @@ interface LeagueSelectorProps {
 
 export function LeagueSelector({ value, onValueChange, className }: LeagueSelectorProps) {
   const { userId, isLoaded } = useAuth();
-  const { data, isLoading } = useListLeagues({
+  const { data, isLoading, error, refetch, isFetching } = useListLeagues({
     query: {
       enabled: isLoaded && !!userId,
       queryKey: userQueryKey(userId, getListLeaguesQueryKey()),
     },
   });
   const leagues = data?.leagues;
+
+  if (error) {
+    return (
+      <div role="alert" className={`flex items-center gap-2 rounded-md border border-destructive/40 px-3 py-2 text-sm ${className ?? ""}`}>
+        Could not load leagues.
+        <button type="button" className="underline" disabled={isFetching} onClick={() => void refetch()}>
+          {isFetching ? "Retrying…" : "Try again"}
+        </button>
+      </div>
+    );
+  }
 
   if (isLoading) {
     return (

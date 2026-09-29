@@ -15,6 +15,8 @@ import type {
 export function TradeCalculator({ overview }: { overview: LeagueOverview }) {
   const [teamAId, setTeamAId] = useState("");
   const [teamBId, setTeamBId] = useState("");
+  const [teamASearch, setTeamASearch] = useState("");
+  const [teamBSearch, setTeamBSearch] = useState("");
   const [teamAGives, setTeamAGives] = useState<string[]>([]);
   const [teamBGives, setTeamBGives] = useState<string[]>([]);
   const evaluation = useEvaluateLeagueTrade();
@@ -60,8 +62,8 @@ export function TradeCalculator({ overview }: { overview: LeagueOverview }) {
     else setTeamBGives(current => current.includes(id) ? current : [...current, id]);
   };
   const changeTeam = (side: "A" | "B", id: string) => {
-    if (side === "A") { setTeamAId(id); setTeamAGives([]); }
-    else { setTeamBId(id); setTeamBGives([]); }
+    if (side === "A") { setTeamAId(id); setTeamAGives([]); setTeamASearch(""); }
+    else { setTeamBId(id); setTeamBGives([]); setTeamBSearch(""); }
   };
   const teamName = (id: string) => teams.find(t => t.id === id)?.name ?? "Team";
   const format = (n: number | null) => n == null ? "Unavailable" : `${n > 0 ? "+" : ""}${n.toLocaleString()}`;
@@ -75,7 +77,7 @@ export function TradeCalculator({ overview }: { overview: LeagueOverview }) {
             {p.name} · {p.position} · {p.value == null ? "Value unavailable" : `$${p.value.toLocaleString()}`}
             {" · "}{p.tier == null ? "Tier unavailable" : `Tier ${p.tier}`}
             {" · "}{p.overallRank == null ? "Rank unavailable" : `Snapshot overall quote rank #${p.overallRank}`}
-            {p.positionRank == null ? "" : ` · League roster ${p.position} #${p.positionRank}`}
+            {p.positionRank == null ? "" : ` · Market ${p.position} #${p.positionRank}`}
           </p>)}
         </div>
       ))}
@@ -95,6 +97,7 @@ export function TradeCalculator({ overview }: { overview: LeagueOverview }) {
       <div>
         <h2 className="text-xl font-bold">Trade Calculator</h2>
         <p className="text-sm text-muted-foreground">Compare a proposed trade using current league market values and each team's actual starting slots.</p>
+        <p className="text-xs text-muted-foreground">STARTER and BENCH show each player's observed roster role, not the calculator's modeled optimal starters.</p>
       </div>
       <div className="grid gap-4 md:grid-cols-2">
         {(["A", "B"] as const).map(side => {
@@ -102,6 +105,17 @@ export function TradeCalculator({ overview }: { overview: LeagueOverview }) {
           const picked = side === "A" ? teamAGives : teamBGives;
           const setPicked = side === "A" ? setTeamAGives : setTeamBGives;
           const players = roster(selected);
+          const search = side === "A" ? teamASearch : teamBSearch;
+          const setSearch = side === "A" ? setTeamASearch : setTeamBSearch;
+          const query = search.trim().toLocaleLowerCase();
+          const positionQuery = ["qb", "rb", "wr", "te", "k", "def", "dst", "def/dst"].includes(query);
+          const matches = players.filter(p =>
+            !picked.includes(p.canonicalPlayerId!) &&
+            (positionQuery
+              ? (query === "def/dst"
+                ? ["def", "dst"].includes(p.position?.toLocaleLowerCase() ?? "")
+                : p.position?.toLocaleLowerCase() === query)
+              : `${p.displayName ?? p.canonicalPlayerId} ${p.position ?? ""}`.toLocaleLowerCase().includes(query)));
           return <div key={side} className="rounded-lg border bg-card p-4 space-y-3">
             <label htmlFor={`trade-team-${side}`} className="block text-sm font-semibold">Team {side}</label>
             <select id={`trade-team-${side}`} aria-label={`Select Team ${side}`} value={selected}
@@ -110,18 +124,23 @@ export function TradeCalculator({ overview }: { overview: LeagueOverview }) {
               {teams.filter(t => t.id !== (side === "A" ? teamBId : teamAId)).map(t =>
                 <option key={t.id} value={t.id}>{t.name}</option>)}
             </select>
+            <label htmlFor={`trade-search-${side}`} className="block text-xs font-semibold">Search Team {side} players</label>
+            <input id={`trade-search-${side}`} type="search" value={search} disabled={!selected}
+              onChange={e => setSearch(e.target.value)} placeholder="Search name or position"
+              className="w-full rounded-md border bg-background p-2 text-sm" />
             <label htmlFor={`trade-player-${side}`} className="block text-xs font-semibold">Team {side} sends</label>
             <select id={`trade-player-${side}`} aria-label={`Add Team ${side} outgoing player`} value=""
               disabled={!selected || picked.length >= 12} onChange={e => add(e.target.value, side)}
               className="w-full rounded-md border bg-background p-2 text-sm">
               <option value="">Add a player</option>
-              {players.filter(p => !picked.includes(p.canonicalPlayerId!)).map(p =>
-                <option key={p.id} value={p.canonicalPlayerId!}>{p.displayName ?? p.canonicalPlayerId} · {p.position ?? "?"}</option>)}
+              {matches.map(p =>
+                <option key={p.id} value={p.canonicalPlayerId!}>{p.displayName ?? p.canonicalPlayerId} · {p.position ?? "?"} · {p.rosterStatus}</option>)}
             </select>
+            {selected && search.trim() && matches.length === 0 && <p className="text-xs text-muted-foreground">No available roster players match.</p>}
             {picked.map(id => {
               const player = players.find(p => p.canonicalPlayerId === id);
               return <div key={id} className="flex justify-between gap-2 text-sm">
-                <span>{player?.displayName ?? id} · {player?.position ?? "?"} · Overview value: {player?.draftIquMarketValue == null ? "Unavailable" : `$${player.draftIquMarketValue.toLocaleString()}`} · Tier unavailable</span>
+                <span>{player?.displayName ?? id} · {player?.position ?? "?"} · {player?.rosterStatus ?? "Role unavailable"} · Overview value: {player?.draftIquMarketValue == null ? "Unavailable" : `$${player.draftIquMarketValue.toLocaleString()}`} · Tier unavailable</span>
                 <button type="button" aria-label={`Remove ${player?.displayName ?? id}`} className="text-primary underline"
                   onClick={() => setPicked(current => current.filter(p => p !== id))}>Remove</button>
               </div>;

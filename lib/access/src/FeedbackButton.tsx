@@ -26,6 +26,8 @@ interface Identity {
 interface FeedbackButtonProps {
   /** Tailwind position classes for the floating trigger (override to avoid app chrome). */
   buttonClassName?: string;
+  /** Place the trigger in document flow on mobile, keeping it fixed on larger screens. */
+  inlineOnMobile?: boolean;
   /** Set false in apps that don't mount a ClerkProvider — submissions are anonymous. */
   withAuth?: boolean;
 }
@@ -35,17 +37,18 @@ interface FeedbackButtonProps {
  * DraftIQu tool (and future tools) inherits the same feedback entry point.
  * Signed-in submissions are attributed; logged-out visitors submit anonymously.
  */
-export function FeedbackButton({ buttonClassName, withAuth = true }: FeedbackButtonProps = {}) {
-  if (withAuth) return <ClerkFeedbackButton buttonClassName={buttonClassName} />;
-  return <FeedbackCore buttonClassName={buttonClassName} identity={null} />;
+export function FeedbackButton({ buttonClassName, inlineOnMobile = false, withAuth = true }: FeedbackButtonProps = {}) {
+  if (withAuth) return <ClerkFeedbackButton buttonClassName={buttonClassName} inlineOnMobile={inlineOnMobile} />;
+  return <FeedbackCore buttonClassName={buttonClassName} inlineOnMobile={inlineOnMobile} identity={null} />;
 }
 
-function ClerkFeedbackButton({ buttonClassName }: { buttonClassName?: string }) {
+function ClerkFeedbackButton({ buttonClassName, inlineOnMobile }: { buttonClassName?: string; inlineOnMobile: boolean }) {
   const { getToken, isSignedIn } = useAuth();
   const { user } = useUser();
   return (
     <FeedbackCore
       buttonClassName={buttonClassName}
+      inlineOnMobile={inlineOnMobile}
       identity={{
         isSignedIn: !!isSignedIn,
         getToken,
@@ -59,9 +62,11 @@ function ClerkFeedbackButton({ buttonClassName }: { buttonClassName?: string }) 
 
 function FeedbackCore({
   buttonClassName = "bottom-4 right-4",
+  inlineOnMobile = false,
   identity,
 }: {
   buttonClassName?: string;
+  inlineOnMobile?: boolean;
   identity: Identity | null;
 }) {
   const [open, setOpen] = useState(false);
@@ -176,7 +181,7 @@ function FeedbackCore({
           reset();
           setOpen(true);
         }}
-        className={`fixed ${buttonClassName} z-[90] rounded-full border border-border/60 bg-background/95 px-4 py-2 text-sm font-semibold text-foreground shadow-lg backdrop-blur transition-colors hover:bg-secondary/60`}
+        className={`${inlineOnMobile ? "static sm:fixed" : "fixed"} ${buttonClassName} z-[90] rounded-full border border-border/60 bg-background/95 px-4 py-2 text-sm font-semibold text-foreground shadow-lg backdrop-blur transition-colors hover:bg-secondary/60`}
         aria-label="Send feedback"
       >
         Feedback

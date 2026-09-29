@@ -318,10 +318,21 @@ describe("League detail rendered states", () => {
     mocks.getLeagueOverview.mockReturnValue({
       data: undefined,
       isLoading: false,
-      error: { data: { error: "League not found" } },
+      error: { status: 404, data: { error: "League not found" } },
     });
     view.rerender(<LeagueDetail />);
     expect(screen.getByRole("heading", { name: "League not found" })).toBeTruthy();
+  });
+
+  it("shows an explicit retry after a failed overview request, not a perpetual skeleton", () => {
+    const refetch = vi.fn();
+    mocks.getLeagueOverview.mockReturnValue({
+      data: undefined, isLoading: true, error: new Error("Network error"), refetch,
+    });
+    render(<LeagueDetail />);
+    expect(screen.getByRole("alert").textContent).toContain("The league request failed");
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+    expect(refetch).toHaveBeenCalledOnce();
   });
 
   it("renders a successful Sleeper sync and invalidates account-scoped data", async () => {

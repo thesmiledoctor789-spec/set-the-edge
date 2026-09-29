@@ -21,6 +21,7 @@ vi.mock("@clerk/react", () => ({
 vi.mock("@workspace/api-client-react", () => ({
   getListLeaguesQueryKey: () => ["/api/leagues"],
   useListLeagues: (...args: unknown[]) => mocks.listLeagues(...args),
+  useEvaluateLeagueTrade: () => ({ mutateAsync: vi.fn() }),
 }));
 
 vi.mock("@workspace/access", () => ({
@@ -298,6 +299,17 @@ afterEach(() => {
 });
 
 describe("League selector", () => {
+  it("shows a retry instead of an empty selector after a failed list request", () => {
+    const refetch = vi.fn();
+    mocks.listLeagues.mockReturnValue({
+      data: undefined, isLoading: true, error: new Error("Network error"), refetch, isFetching: false,
+    });
+    render(<LeagueSelector />);
+    expect(screen.getByRole("alert").textContent).toContain("Could not load leagues");
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+    expect(refetch).toHaveBeenCalledOnce();
+  });
+
   it("loads account-scoped leagues and includes provider context in each option", () => {
     const onValueChange = vi.fn();
     render(

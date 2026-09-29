@@ -1,0 +1,201 @@
+## League IQ — Trade Calculator Browser Verification
+
+The core implementation and automated tests are complete. Before publishing/deploying, perform a focused **authenticated browser verification** of the new Trade Calculator using a real synced league.
+
+### 1. Real League Verification
+
+Open League IQ with an authenticated account and select a real synced league.
+
+Verify that the Trade Calculator can:
+
+* Load the league successfully
+* Load both teams
+* Display each team's current roster
+* Correctly identify starters vs. bench players
+* Respect the league's actual starting lineup configuration
+* Respect FLEX/Superflex settings where applicable
+* Correctly display player values
+* Allow players to be added to either side of the trade
+* Remove players from either side
+* Update calculations immediately after every change
+
+Do not use mocked roster data for this verification.
+
+### 2. Validate the Trade Calculation
+
+Create several realistic trades using players from the synced league.
+
+For each trade, verify:
+
+**Team A**
+
+* Players Sent
+* Players Received
+* Value Sent
+* Value Received
+* Net Raw Value
+* Roster Fit
+* Overall Impact
+
+**Team B**
+
+* Same metrics from the opposite perspective
+
+Confirm that:
+
+`Team A Value Sent = Team B Value Received`
+
+and
+
+`Team A Value Received = Team B Value Sent`
+
+Also confirm that the raw-value calculation is symmetrical.
+
+### 3. Validate Roster Fit
+
+Specifically test these scenarios against the real league:
+
+#### Scenario A — Position Need
+
+Give a team a player at a position where it is weak and verify that the roster-fit calculation recognizes the improvement.
+
+#### Scenario B — Positional Surplus
+
+Give a team a player at a position where it already has substantial depth and verify that the additional player does not receive the same roster benefit as a player filling a major need.
+
+#### Scenario C — Starter Upgrade
+
+Test a trade where an incoming player becomes an immediate starter.
+
+Verify that the roster-fit component reflects the improvement to the starting lineup.
+
+#### Scenario D — Bench Addition
+
+Test a trade where the incoming player is unlikely to enter the starting lineup.
+
+Verify that the calculator does not treat this as equivalent to acquiring an immediate starter.
+
+#### Scenario E — 2-for-1 Consolidation
+
+Test a two-player package for one higher-value player.
+
+Verify that the calculator recognizes both:
+
+* The value difference
+* The benefit/cost of consolidating multiple assets into one starting-caliber player
+
+### 4. Raw Value vs. Roster Fit
+
+Verify the existing **75% player value / 25% roster fit** weighting.
+
+Make sure roster fit cannot overpower a large player-value discrepancy.
+
+For example, construct a trade where one side gives up substantially more player value but has a positional need.
+
+The final result should still reflect the significant raw-value disadvantage.
+
+Conversely, test a relatively even-value trade where roster construction meaningfully changes the evaluation.
+
+### 5. Explanation Validation
+
+Check the generated trade explanation for several trades.
+
+The explanation must reference actual roster data.
+
+For example:
+
+> "Team A improves its WR depth and adds an immediate starter, while the outgoing RB is replaceable because Team A already has significant RB depth."
+
+Do not allow explanations to claim:
+
+* A player is a starter when they are not
+* A team is weak at a position when it is not
+* A player is replaceable without supporting roster context
+* A player improves the starting lineup when the lineup optimizer would not start them
+
+The explanation should be generated from the same calculations used by the trade evaluator.
+
+### 6. League Settings
+
+Verify that the calculator is reading the actual synced league settings rather than relying on defaults.
+
+Check:
+
+* League size
+* Scoring format
+* Starting QB slots
+* Starting RB slots
+* Starting WR slots
+* Starting TE slots
+* FLEX slots
+* Superflex, if applicable
+* Bench size
+
+If the league does not use a particular setting, make sure the calculator does not apply that adjustment.
+
+### 7. UI / Browser Testing
+
+Test the calculator at:
+
+* Desktop
+* Mobile
+
+Check:
+
+* Team selection
+* Player selection
+* Player search
+* Trade summary
+* Value displays
+* Roster-fit explanation
+* Responsive layout
+* Loading states
+* Empty states
+* Error states
+
+Make sure there are no console errors.
+
+### 8. Data Integrity
+
+Verify that player values shown in the Trade Calculator match the same League IQ player values used elsewhere in the application.
+
+There should not be a separate or duplicated player-value source unless explicitly required.
+
+Also verify that:
+
+* Player IDs are consistent
+* No duplicate players appear
+* Players cannot accidentally be added to both sides
+* Players removed from a trade return to the available roster
+* Team rosters remain unchanged after evaluating a trade
+* Evaluating a trade does not mutate league data
+
+### 9. Final Regression Check
+
+After browser verification, rerun the existing test suite.
+
+Confirm:
+
+* All 93+ existing tests still pass
+* Frontend typecheck passes
+* Backend typecheck passes
+* Production build passes
+
+If browser verification reveals an issue, fix it and rerun the relevant tests.
+
+### 10. Do Not Deploy Yet
+
+Do **not** publish or deploy after this verification.
+
+Report back with:
+
+1. Which real synced league was tested
+2. Which trades/scenarios were tested
+3. Whether the calculated values were correct
+4. Whether roster-fit behavior was correct
+5. Any UI issues
+6. Any console/backend errors
+7. Final test count
+8. Build/typecheck status
+
+If everything passes, leave the application unpublished and ready for final review.
