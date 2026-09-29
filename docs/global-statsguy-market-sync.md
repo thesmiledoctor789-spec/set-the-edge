@@ -75,3 +75,26 @@ On a normal authenticated visit/check after that boundary, verify one accepted
 global revision, both leagues and Rankings using its ID/values, retained-trade
 recalculation, and no second StatsGuy pull when changing leagues. Do not reset
 the successful-request clock or invent a bootstrap payload to accelerate this.
+
+### Required persisted-version evidence
+
+Matching visible numbers or successful page refetches alone do not pass this
+gate. After the eligible refresh:
+
+1. Read the persisted active global snapshot ID and its successful run. Confirm
+   that the referenced immutable snapshot and provider rows exist.
+2. Capture the actual consumer responses for League A, League B and current
+   Rankings. Each response's market snapshot ID must exactly equal that persisted
+   active ID. Also check the evaluated trade's market provenance against it.
+3. Corroborate that these consumers read/project the rows belonging to that ID,
+   rather than attaching the global ID to separately cached legacy values.
+   Record a common player's raw selected-format evidence alongside consumer
+   values, accounting explicitly for legitimate league-specific adjustments.
+4. Repeat the reads after navigation/reload. Confirm the persisted active ID
+   remains unchanged and no additional provider refresh or separate per-league
+   accepted snapshot was created.
+
+Record the database ID, each consumer's returned ID, successful run and selected
+raw-value evidence in the final verification report. Separate HTTP refetches
+are normal; separate market snapshots are not. Hold publishing if any consumer
+uses a different revision or its provenance cannot be established.

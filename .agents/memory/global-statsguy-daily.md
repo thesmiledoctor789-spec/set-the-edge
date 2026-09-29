@@ -25,3 +25,13 @@ would violate the requested daily policy.
 **How to apply:** Retain legacy fallback until the next eligible UTC window,
 separate isolated-fixture cross-league proof from real-provider browser evidence,
 and keep the user's publishing gate explicit until the latter is observed.
+
+Cross-league acceptance requires exact consumer snapshot IDs matching the
+persisted active revision, with raw-row provenance—not merely matching UI values.
+
+**Why:** The user explicitly confirmed that shared persisted-version evidence,
+rather than independent page refetches, is the architectural deployment gate.
+
+**How to apply:** Compare both leagues, current Rankings and trade provenance
+against the database pointer and immutable rows; account for contextual
+adjustments without requiring different league formats to have equal prices.
