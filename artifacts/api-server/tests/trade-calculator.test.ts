@@ -317,3 +317,61 @@ test("14-team shallow synchronized rosters use full compatible market for QB/TE 
   assert.equal(missing.teamA.overall, null);
   assert.match(missing.warnings.join(" "), /selected rosters lack usable identities or selected-format values/);
 });
+
+test("missing identity names the affected roster player without preventing available raw trade values", () => {
+  const context = fixture();
+  const unresolved = context.overview.rosters[0]!.players[0]!;
+  (unresolved as { canonicalPlayerId: string | null }).canonicalPlayerId = null;
+  const result = evaluate(context, ["a-rb3"], ["b-wr3"]);
+  assert.equal(result.teamA.raw, -7);
+  assert.equal(result.teamA.rosterFit, null);
+  assert.equal(result.teamA.overall, null);
+  assert.match(result.warnings.join(" "), /a-qb: identity unavailable — no canonical player association/);
+  assert.equal(result.weights.raw, 0.75);
+  assert.equal(result.weights.fit, 0.25);
+});
+
+test("known identity without a quote is a value gap, not an identity gap", () => {
+  const context = fixture();
+  context.values.delete("a-qb");
+  const result = evaluate(context, ["a-rb3"], ["b-wr3"]);
+  assert.equal(result.teamA.raw, -7);
+  assert.equal(result.teamA.rosterFit, null);
+  assert.match(result.warnings.join(" "), /a-qb: value unavailable — canonical identity a-qb is known/);
+  assert.doesNotMatch(result.warnings.join(" "), /a-qb: identity unavailable/);
+  assert.equal(result.teamA.gives[0]?.value, 85);
+});
+
+test("selected known identity with missing quote withholds raw, but retains available other side", () => {
+  const context = fixture();
+  context.values.delete("a-rb3");
+  const result = evaluate(context, ["a-rb3"], ["b-wr3"]);
+  assert.equal(result.teamA.raw, null);
+  assert.equal(result.teamA.valueReceived, 78);
+  assert.equal(result.teamA.valueSent, null);
+  assert.match(result.warnings.join(" "), /a-rb3: selected trade asset has no selected-format market quote/);
+});
+
+test("absent compatible market snapshot is distinct from an individual player's missing quote", () => {
+  const context = fixture();
+  const result = calculateTrade(context.overview, undefined,
+    { teamAId: "a", teamBId: "b", teamAGives: ["a-rb3"], teamBGives: ["b-wr3"] });
+  assert.equal(result.teamA.raw, null);
+  assert.equal(result.teamA.rosterFit, null);
+  assert.match(result.warnings.join(" "), /market snapshot unavailable.*No independent numerical League IQ value source/);
+  assert.match(result.warnings.join(" "), /a-rb3: market snapshot unavailable/);
+  assert.doesNotMatch(result.warnings.join(" "), /a-rb3: value unavailable/);
+});
+
+test("complete players retain quoted raw and contextual fit with full market positions", () => {
+  const context = fixture();
+  const positions = new Map(context.overview.rosters.flatMap(r => r.players)
+    .filter(p => p.canonicalPlayerId && p.position).map(p => [p.canonicalPlayerId!, p.position!] as const));
+  const result = calculateTrade(context.overview, context.values,
+    { teamAId: "a", teamBId: "b", teamAGives: ["a-rb3"], teamBGives: ["b-wr3"] },
+    undefined, positions);
+  assert.equal(result.teamA.raw, -7);
+  assert.notEqual(result.teamA.rosterFit, null);
+  assert.match(result.warnings.join(" "), /full compatible selected-format market/);
+  assert.equal(result.teamA.gives[0]?.tier, null);
+});

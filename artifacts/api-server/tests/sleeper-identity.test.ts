@@ -218,6 +218,58 @@ test("malformed and metadata-free Sleeper rows are refused", async (t) => {
   }
 });
 
+test("verified ESPN mapping reuses canonical across team changes; names alone never merge", async (t) => {
+  if (!hasDatabase) {
+    t.skip("DATABASE_URL is not configured");
+    return;
+  }
+  const db = await import("@workspace/db");
+  const { populateSleeperPlayerIdentities, sleeperCanonicalId } = await import("../src/lib/sleeperIdentity");
+  const suffix = randomUUID().replace(/-/g, "");
+  const known = `verified-${suffix}`;
+  const nameOnly = `name-only-${suffix}`;
+  const conflict = `conflicting-${suffix}`;
+  const legacy = `legacy-${suffix}`;
+  const espnId = `9${suffix.replace(/\D/g, "").slice(0, 15)}12345`;
+  try {
+    await db.pool.query(
+      `INSERT INTO canonical_players (id, display_name, position, nfl_team, identity_source)
+       VALUES ($1, 'D''Andre Test Jr.', 'RB', 'NYJ', 'manual')`,
+      [legacy],
+    );
+    await db.pool.query(
+      `INSERT INTO player_provider_ids (id, canonical_player_id, provider, provider_player_id)
+       VALUES ($1, $2, 'espn', $3)`,
+      [`espn-${suffix}`, legacy, espnId],
+    );
+    const populated = await populateSleeperPlayerIdentities(new Map([
+      [known, { player_id: known, full_name: "D’Andre Test", position: "RB", team: "SEA", espn_id: espnId }],
+      [nameOnly, { player_id: nameOnly, full_name: "D'Andre Test Jr.", position: "RB", team: "NYJ" }],
+    ]), { providerPlayerIds: [known, nameOnly] });
+    assert.equal(populated.reusedVerifiedCanonicals, 1);
+    assert.equal(populated.populatedCanonicalPlayers, 1);
+    const mappings = await db.pool.query<{ provider_player_id: string; canonical_player_id: string }>(
+      `SELECT provider_player_id, canonical_player_id FROM player_provider_ids
+       WHERE provider = 'sleeper' AND provider_player_id = ANY($1::text[])`,
+      [[known, nameOnly]],
+    );
+    assert.equal(mappings.rows.find((row) => row.provider_player_id === known)?.canonical_player_id, legacy);
+    assert.equal(mappings.rows.find((row) => row.provider_player_id === nameOnly)?.canonical_player_id,
+      sleeperCanonicalId(nameOnly));
+    const refused = await populateSleeperPlayerIdentities(new Map([
+      [conflict, { player_id: conflict, full_name: "Other Athlete", position: "RB", team: "NYJ", espn_id: espnId }],
+    ]), { providerPlayerIds: [conflict] });
+    assert.equal(refused.conflicts, 1);
+    assert.match(refused.reasons[0], /ESPN/);
+    assert.equal(refused.populatedProviderMappings, 0);
+  } finally {
+    await db.pool.query("DELETE FROM player_provider_ids WHERE provider = 'sleeper' AND provider_player_id = ANY($1::text[])",
+      [[known, nameOnly, conflict]]);
+    await db.pool.query("DELETE FROM canonical_players WHERE id = ANY($1::text[])",
+      [[legacy, sleeperCanonicalId(nameOnly), sleeperCanonicalId(conflict)]]);
+  }
+});
+
 test("reconciliation resolves exact IDs once and leaves canonical collisions ambiguous", async (t) => {
   if (!hasDatabase) {
     t.skip("DATABASE_URL is not configured");

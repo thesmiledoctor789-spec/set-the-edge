@@ -505,6 +505,7 @@ test("historical sync ignores trailing empty weeks while retaining observed cove
   const leagueId = `phase4-historical-league-${suffix}`;
   const providerId = providerLeagueId(suffix);
   const historicalPlayerId = `phase4-historical-player-${suffix}`;
+  const canonicalIds: string[] = [];
   const originalFetch = globalThis.fetch;
   const expectedPath = `/v1/league/${providerId}`;
 
@@ -518,6 +519,9 @@ test("historical sync ignores trailing empty weeks while retaining observed cove
       "2024",
       "Historical Phase 4 League",
     );
+    // This fixture tests matchup coverage, not identity catalog cache state.
+    // Give its synthetic player an established authoritative provider ID.
+    canonicalIds.push(...await seedCanonicalProviderIds(db, suffix, [historicalPlayerId]));
     globalThis.fetch = (async (input) => {
       const path = pathname(input);
       if (path === "/v1/state/nfl") {
@@ -621,7 +625,7 @@ test("historical sync ignores trailing empty weeks while retaining observed cove
     });
   } finally {
     globalThis.fetch = originalFetch;
-    await cleanupFixture(db, leagueId, [userId]);
+    await cleanupFixture(db, leagueId, [userId], canonicalIds);
   }
 });
 

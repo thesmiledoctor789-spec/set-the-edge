@@ -73,7 +73,7 @@ export function TradeCalculator({ overview }: { overview: LeagueOverview }) {
   }, [selectionKey, ready, teamAId, teamBId, teamAGives, teamBGives, overview.league.id, mutateAsync]);
   const teams = overview.teams.filter(team => overview.rosters.some(roster => roster.teamId === team.id));
   const roster = (id: string) => overview.rosters.find(r => r.teamId === id)?.players.filter(p =>
-    (p.rosterStatus === "STARTER" || p.rosterStatus === "BENCH") && p.canonicalPlayerId) ?? [];
+    p.rosterStatus === "STARTER" || p.rosterStatus === "BENCH") ?? [];
   const add = (id: string, side: "A" | "B") => {
     if (!id) return;
     if (side === "A") setTeamAGives(current => current.includes(id) ? current : [...current, id]);
@@ -127,8 +127,8 @@ export function TradeCalculator({ overview }: { overview: LeagueOverview }) {
           const setSearch = side === "A" ? setTeamASearch : setTeamBSearch;
           const query = search.trim().toLocaleLowerCase();
           const positionQuery = ["qb", "rb", "wr", "te", "k", "def", "dst", "def/dst"].includes(query);
-          const matches = players.filter(p =>
-            !picked.includes(p.canonicalPlayerId!) &&
+           const matches = players.filter(p =>
+             (!p.canonicalPlayerId || !picked.includes(p.canonicalPlayerId)) &&
             (positionQuery
               ? (query === "def/dst"
                 ? ["def", "dst"].includes(p.position?.toLocaleLowerCase() ?? "")
@@ -151,14 +151,17 @@ export function TradeCalculator({ overview }: { overview: LeagueOverview }) {
               disabled={!selected || picked.length >= 12} onChange={e => add(e.target.value, side)}
               className="w-full rounded-md border bg-background p-2 text-sm">
               <option value="">Add a player</option>
-              {matches.map(p =>
-                <option key={p.id} value={p.canonicalPlayerId!}>{p.displayName ?? p.canonicalPlayerId} · {p.position ?? "?"} · {p.rosterStatus}</option>)}
+               {matches.map(p =>
+                 <option key={p.id} value={p.canonicalPlayerId ?? `unavailable:${p.id}`} disabled={!p.canonicalPlayerId}>
+                   {p.displayName ?? p.providerPlayerId ?? "Unresolved player"} · {p.position ?? "?"} · {p.rosterStatus}
+                   {!p.canonicalPlayerId ? " · Identity unavailable (no canonical player association)" : ""}
+                 </option>)}
             </select>
             {selected && search.trim() && matches.length === 0 && <p className="text-xs text-muted-foreground">No available roster players match.</p>}
             {picked.map(id => {
               const player = players.find(p => p.canonicalPlayerId === id);
               return <div key={id} className="flex justify-between gap-2 text-sm">
-                <span>{player?.displayName ?? id} · {player?.position ?? "?"} · {player?.rosterStatus ?? "Role unavailable"} · Overview value: {player?.draftIquMarketValue == null ? "Unavailable" : `$${player.draftIquMarketValue.toLocaleString()}`} · Tier unavailable</span>
+                 <span>{player?.displayName ?? id} · {player?.position ?? "?"} · {player?.rosterStatus ?? "Role unavailable"} · Overview value (market-linked): {player?.draftIquMarketValue == null ? "Unavailable" : `$${player.draftIquMarketValue.toLocaleString()}`} · Tier unavailable{!player ? " · No longer on this roster" : !player.canonicalPlayerId ? " · Identity unavailable" : ""}</span>
                 <button type="button" aria-label={`Remove ${player?.displayName ?? id}`} className="text-primary underline"
                   onClick={() => setPicked(current => current.filter(p => p !== id))}>Remove</button>
               </div>;

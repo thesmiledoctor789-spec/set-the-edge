@@ -1,7 +1,34 @@
 import { strict as assert } from "node:assert";
 import { test } from "node:test";
 import { resolveMarketValueContext } from "../src/lib/marketValueContext";
-import { marketValueSnapshotIdentity } from "../src/lib/marketValues";
+import { marketValueSnapshotIdentity, projectMarketSnapshotIdentities, adaptPersistedMarketValueRows } from "../src/lib/marketValues";
+
+test("immutable unresolved snapshot quotes project through unique active Sleeper ID, never by name", async () => {
+  const original = [
+    { provider_player_id: "new-1", canonical_player_id: null, resolution_status: "UNRESOLVED", market_value: "663", resolution_metadata: {}, raw_metadata: { player: { position: "QB", name: "A" } } },
+    { provider_player_id: "new-2", canonical_player_id: null, resolution_status: "UNRESOLVED", market_value: null, resolution_metadata: {}, raw_metadata: { player: { position: "RB" } } },
+    { provider_player_id: "ambiguous", canonical_player_id: null, resolution_status: "AMBIGUOUS", market_value: "900", resolution_metadata: {}, raw_metadata: {} },
+    { provider_player_id: "unmapped", canonical_player_id: null, resolution_status: "UNRESOLVED", market_value: "10", resolution_metadata: {}, raw_metadata: {} },
+  ];
+  const client = { query: async (_sql: string, args: unknown[]) => {
+    assert.deepEqual(args[0], ["new-1", "new-2", "unmapped"]);
+    return { rows: [
+      { provider_player_id: "new-1", canonical_player_id: "canonical-1", position: "QB", active_sleeper_ids: "1" },
+      { provider_player_id: "new-2", canonical_player_id: "canonical-2", position: "RB", active_sleeper_ids: "1" },
+      { provider_player_id: "unmapped", canonical_player_id: "canonical-3", position: "QB", active_sleeper_ids: "2" },
+    ] };
+  } } as any;
+  const projected = await projectMarketSnapshotIdentities(client, original);
+  assert.equal(projected[0].canonical_player_id, "canonical-1");
+  assert.equal(projected[1].canonical_player_id, "canonical-2");
+  assert.equal(projected[2].canonical_player_id, null);
+  assert.equal(projected[3].canonical_player_id, null);
+  assert.equal(original[0].canonical_player_id, null, "historical provider evidence is never mutated");
+  const adapted = adaptPersistedMarketValueRows(projected);
+  assert.equal(adapted.values.get("canonical-1"), 663);
+  assert.equal(adapted.values.has("canonical-2"), false, "raw null remains absent, not a fabricated quote");
+  assert.equal(adapted.values.has("canonical-3"), false);
+});
 
 function overview(changes: Record<string, unknown> = {}) {
   return { league: { season: "2025", settings: {

@@ -65,7 +65,7 @@ export function calculateTrade(
     count + roster.players.filter(p => active(p) && p.canonicalPlayerId === id).length, 0) !== 1))
     fail("A selected asset is not uniquely owned across league rosters.");
   const warnings: string[] = [];
-  if (!values) warnings.push("A compatible persisted market-value snapshot is unavailable; no valuation can be calculated.");
+  if (!values) warnings.push("Compatible selected-format Stats Guy Fantasy market snapshot unavailable; market-linked values, raw impact and roster fit cannot be calculated. No independent numerical League IQ value source is available.");
   if (overview.teams.length !== overview.league.settings.teamCount)
     warnings.push("The synchronized team population is incomplete; team roster context may not represent the full league.");
   if (overview.rosters.length !== overview.teams.length)
@@ -90,9 +90,23 @@ export function calculateTrade(
     !p.canonicalPlayerId || (p.marketValueStatus !== "NON_FACTOR" &&
       p.marketValueStatus !== "EXCLUDED_POSITION" &&
       (p.marketValueStatus !== "VALUE" || !values?.has(idOf(p)))));
-  if (missing.length) warnings.push(`${missing.length} active players on the selected rosters lack usable identities or selected-format values; roster fit is unavailable.`);
-  if ([...sentA, ...sentB].some(p => !values?.has(idOf(p)) && p.marketValueStatus !== "NON_FACTOR"))
-    warnings.push("One or more trade assets lack a selected-format market value; raw and overall impact are unavailable.");
+  if (missing.length) {
+    warnings.push(`${missing.length} active players on the selected rosters lack usable identities or selected-format values; roster fit is unavailable.`);
+    for (const p of missing) {
+      const label = p.displayName ?? p.providerPlayerId ?? p.id;
+      if (!idOf(p)) warnings.push(`${label}: identity unavailable — no canonical player association; roster fit cannot use this player.`);
+      else if (!values) warnings.push(`${label}: market snapshot unavailable — no compatible selected-format quote can be checked.`);
+      else if (p.marketValueStatus === "EXCLUDED_POSITION") continue;
+      else if (p.marketValueStatus === "NON_FACTOR") continue;
+      else warnings.push(`${label}: value unavailable — canonical identity ${idOf(p)} is known, but no compatible selected-format market quote is available${p.marketValueStatus && p.marketValueStatus !== "VALUE" ? ` (status: ${p.marketValueStatus})` : ""}.`);
+    }
+  }
+  for (const p of [...sentA, ...sentB]) {
+    if (p.marketValueStatus === "EXCLUDED_POSITION") continue;
+    if (!values) continue;
+    if (p.marketValueStatus !== "NON_FACTOR" && !values.has(idOf(p)))
+      warnings.push(`${p.displayName ?? idOf(p)}: selected trade asset has no selected-format market quote; raw and overall impact are unavailable.`);
+  }
   if ([...sentA, ...sentB].some(p => !supported.has(position(p))))
     warnings.push("Trade assets outside QB/RB/WR/TE are not valued in the current market snapshot.");
   const observedPositions = new Map(all.filter(p => idOf(p)).map(p => [idOf(p), position(p)]));

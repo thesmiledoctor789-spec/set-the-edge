@@ -14,6 +14,7 @@ import { settingsMaterial } from "./leagueSyncMaterials";
 import { projectSleeperStandingPoints } from "./sleeperStandingPoints";
 import {
   fetchSleeperPlayerCatalogOptional,
+  populateSleeperPlayerIdentities,
   reconcileSleeperRosterIdentities,
   type SleeperPlayer,
 } from "./sleeperIdentity";
@@ -802,6 +803,24 @@ async function persistPayload(
       for (const providerId of matchupPlayerIds(raw)) allProviderIds.add(providerId);
     }
   }
+  // Accept roster identities in the same transaction as the new snapshot.
+  // A market refresh may have completed before these IDs first appeared;
+  // identity recovery must not depend on Stats Guy's provider cooldown.
+  await client.query("SELECT pg_advisory_xact_lock(hashtext('sleeper-player-identity-population'))");
+  const identity = await populateSleeperPlayerIdentities(catalog, {
+    providerPlayerIds: [...allProviderIds],
+    leagueId: league.id,
+    client,
+  });
+  counts.identityMappingsCreated = identity.populatedProviderMappings;
+  counts.identityCanonicalsCreated = identity.populatedCanonicalPlayers;
+  counts.identityCanonicalsReused = identity.reusedVerifiedCanonicals;
+  if (identity.conflicts || identity.skippedIdMismatch || identity.skippedMissingMetadata) {
+    warnings.push(
+      `Sleeper identity reconciliation blocked ${identity.conflicts} conflict(s), ${identity.skippedIdMismatch} mismatched ID(s), and ${identity.skippedMissingMetadata} row(s) without usable metadata.`,
+      ...identity.reasons,
+    );
+  }
   const playerResolutions = new Map<string, PlayerResolution>();
   for (const providerPlayerId of allProviderIds) {
     const player = catalog.get(providerPlayerId);
@@ -823,6 +842,20 @@ async function persistPayload(
         },
         { client, allowNameFallback: false },
       ),
+    );
+  }
+  const unresolvedRosterIds = [...rosterProviderIds].filter(
+    (id) => playerResolutions.get(id)?.status !== "RESOLVED",
+  );
+  if (unresolvedRosterIds.length) {
+    warnings.push(
+      `Sleeper roster identity unavailable for ${unresolvedRosterIds.length} player(s): ${
+        unresolvedRosterIds.map((id) => `${id} (${
+          !catalog.has(id) ? "missing from Sleeper catalog" :
+          playerResolutions.get(id)?.status === "AMBIGUOUS" ? "ambiguous active provider mappings" :
+          "no verified active Sleeper mapping"
+        })`).join(", ")
+      }.`,
     );
   }
 

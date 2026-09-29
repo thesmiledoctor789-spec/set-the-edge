@@ -152,3 +152,17 @@ mtime_ms = 1789709264045
 storage_uri = "gcs://replit-rams-assets-worf/rams/assets/repl:12126e63-ceb2-4e6e-a0c7-3f80b5d7e825/49d6c704-21e4-41bc-8885-f4b8d147da24/32345245-b24a-40c5-8d4d-30ca20d1734e"
 storage_version_token = "1789709298392150"
 content_type = "text/markdown"
+
+[[outputs]]
+id = "G2vAkzPPOiWSw34ZhWTMl"
+uri = "file://docs/iron-throne-player-coverage-2026-09-29.csv"
+type = "table"
+title = "Iron Throne — complete player coverage audit"
+description = "All 217 current roster players, provider IDs, values, exclusions, and exact missing-data reasons."
+logical_id = "ffbf1fa1-bd70-4705-aa72-12fab4c53e09"
+content_hash = "sha256:42e54fb850c68dcc9b84825d8d09ff9865a1da8cdd9ae05644f058cff826b2d5"
+size = 77133
+mtime_ms = 1790661154910
+storage_uri = "gcs://replit-rams-assets-worf/rams/assets/repl:12126e63-ceb2-4e6e-a0c7-3f80b5d7e825/ffbf1fa1-bd70-4705-aa72-12fab4c53e09/2a13aecd-a4d5-499c-b217-be6b7f55430b"
+storage_version_token = "1790661238771789"
+content_type = "text/csv"

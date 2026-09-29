@@ -2,6 +2,7 @@ import { createHash } from "node:crypto";
 import { pool } from "@workspace/db";
 import type { QueryResult, QueryResultRow } from "pg";
 import { sleeperJson } from "./leagueProviderNormalization";
+import { normalizeEspnName } from "./espnIdentity";
 
 /**
  * The bulk NFL player catalog is Sleeper's authoritative provider identity
@@ -155,6 +156,8 @@ export interface SleeperIdentityPopulationResult {
   skippedIdMismatch: number;
   conflicts: number;
   reconciledRosterRows: number;
+  reusedVerifiedCanonicals: number;
+  reasons: string[];
 }
 
 function emptyResult(): SleeperIdentityPopulationResult {
@@ -169,6 +172,8 @@ function emptyResult(): SleeperIdentityPopulationResult {
     skippedIdMismatch: 0,
     conflicts: 0,
     reconciledRosterRows: 0,
+    reusedVerifiedCanonicals: 0,
+    reasons: [],
   };
 }
 
@@ -214,6 +219,16 @@ async function populateInTransaction(
       continue;
     }
 
+    // An existing ESPN link is stronger evidence than a display name. Reuse
+    // its canonical only when the catalog's ESPN ID agrees with the canonical
+    // name/position and that canonical is not already claimed by another
+    // active Sleeper ID. Team is intentionally not an identity key: players
+    // move teams. Unlinked same-name legacy rows are never merged.
+    const rawEspn = player.espn_id;
+    const espnId = typeof rawEspn === "number" && Number.isSafeInteger(rawEspn) && rawEspn > 0
+      ? String(rawEspn)
+      : typeof rawEspn === "string" && /^[1-9]\d*$/.test(rawEspn) ? rawEspn : null;
+
     const existingMapping = await client.query<{
       id: string;
       canonical_player_id: string;
@@ -230,7 +245,41 @@ async function populateInTransaction(
       continue;
     }
 
-    const canonicalId = sleeperCanonicalId(providerPlayerId);
+    let canonicalId = sleeperCanonicalId(providerPlayerId);
+    let reusedVerified = false;
+    if (espnId) {
+      const linked = await client.query<{
+        canonical_player_id: string;
+        display_name: string;
+        position: string | null;
+        other_sleeper_ids: string;
+      }>(
+        `SELECT mapping.canonical_player_id, p.display_name, p.position,
+                (SELECT COUNT(*) FROM player_provider_ids s
+                  WHERE s.canonical_player_id = p.id AND s.provider = 'sleeper'
+                    AND s.is_active = TRUE AND s.provider_player_id <> $2) AS other_sleeper_ids
+           FROM player_provider_ids mapping
+           JOIN canonical_players p ON p.id = mapping.canonical_player_id
+          WHERE mapping.provider = 'espn' AND mapping.provider_player_id = $1
+            AND mapping.is_active = TRUE`,
+        [espnId, providerPlayerId],
+      );
+      if (linked.rowCount) {
+        const match = linked.rows[0];
+        if (
+          linked.rowCount !== 1 ||
+          normalizeEspnName(match.display_name) !== normalizeEspnName(normalized.displayName) ||
+          match.position?.toUpperCase() !== normalized.position?.toUpperCase() ||
+          Number(match.other_sleeper_ids) > 0
+        ) {
+          result.conflicts += 1;
+          result.reasons.push(`${providerPlayerId}: ESPN ${espnId} conflicts with an established canonical identity`);
+          continue;
+        }
+        canonicalId = match.canonical_player_id;
+        reusedVerified = true;
+      }
+    }
     const existingCanonical = await client.query<{
       id: string;
       display_name: string;
@@ -245,7 +294,7 @@ async function populateInTransaction(
       [canonicalId],
     );
     if (
-      existingCanonical.rowCount &&
+      existingCanonical.rowCount && !reusedVerified &&
       (existingCanonical.rows[0].display_name !== normalized.displayName ||
         existingCanonical.rows[0].first_name !== normalized.firstName ||
         existingCanonical.rows[0].last_name !== normalized.lastName ||
@@ -255,6 +304,16 @@ async function populateInTransaction(
       // A deterministic ID collision is not permission to overwrite an
       // established canonical identity.
       result.conflicts += 1;
+      continue;
+    }
+    const occupied = await client.query<{ provider_player_id: string }>(
+      `SELECT provider_player_id FROM player_provider_ids
+        WHERE canonical_player_id = $1 AND provider = 'sleeper' AND is_active = TRUE`,
+      [canonicalId],
+    );
+    if (occupied.rows.some((row) => row.provider_player_id !== providerPlayerId)) {
+      result.conflicts += 1;
+      result.reasons.push(`${providerPlayerId}: canonical ${canonicalId} already has an active Sleeper ID`);
       continue;
     }
 
@@ -336,6 +395,7 @@ async function populateInTransaction(
     );
     if ((insertedMapping.rowCount ?? 0) === 1) {
       result.populatedProviderMappings += 1;
+      if (reusedVerified) result.reusedVerifiedCanonicals += 1;
     } else {
       // A concurrent/established provider mapping wins. Never redirect it.
       result.conflicts += 1;

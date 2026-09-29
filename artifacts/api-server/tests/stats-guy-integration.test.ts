@@ -1,7 +1,9 @@
 import { strict as assert } from "node:assert";
+import { execFileSync } from "node:child_process";
 import { randomUUID } from "node:crypto";
 import { createServer, type Server } from "node:http";
 import { test } from "node:test";
+import pg from "pg";
 import {
   GetLeagueMarketValuesResponse,
   GetPowerRankingsResponse,
@@ -11,11 +13,6 @@ import type {
   MarketValueProviderResult,
 } from "../src/lib/marketValueProvider";
 import type { MarketValueContext } from "../src/lib/marketValueContext";
-import {
-  calculateMarketValueCoverage,
-  normalizeMarketValue,
-} from "../src/lib/marketValues";
-import { sleeperCanonicalId } from "../src/lib/sleeperIdentity";
 
 const hasDatabase = Boolean(process.env.DATABASE_URL);
 
@@ -169,6 +166,89 @@ async function requireSchema(db: Database, t: { skip: (reason?: string) => void 
   return true;
 }
 
+/**
+ * The bulk guard and its advisory lock are provider-wide. Never run the
+ * stateful test in the configured database: clone ONLY its public DDL into a
+ * newly created empty database (not a schema/search_path in the shared DB).
+ * PostgreSQL advisory locks are scoped to the database, too.
+ */
+async function isolatedMarketDatabase(t: { skip: (reason?: string) => void }) {
+  if (!process.env.DATABASE_URL) {
+    t.skip("DATABASE_URL is not configured");
+    return null;
+  }
+  const sourceUrl = process.env.DATABASE_URL;
+  const name = `statsguy_test_${randomUUID().replaceAll("-", "")}`;
+  assert.match(name, /^statsguy_test_[a-f0-9]{32}$/);
+  const target = new URL(sourceUrl);
+  target.pathname = `/${name}`;
+  const admin = new pg.Pool({ connectionString: sourceUrl, max: 1 });
+  let created = false;
+  let ready = false;
+  try {
+    // CREATE DATABASE is unavailable on some managed clusters; fail closed,
+    // without ever falling back to the shared database.
+    try {
+      await admin.query(`CREATE DATABASE "${name}" TEMPLATE template0`);
+      created = true;
+    } catch (error) {
+      if ((error as { code?: string }).code === "42501") {
+        t.skip("CREATE DATABASE privilege required for isolated Stats Guy integration");
+        return null;
+      }
+      throw error;
+    }
+    const ddl = execFileSync("pg_dump",
+      ["--schema-only", "--schema=public", "--no-owner", "--no-privileges", sourceUrl],
+      { encoding: "utf8", maxBuffer: 32 * 1024 * 1024 });
+    // pg_dump -n public can reference external relations or foreign servers.
+    // Refuse to execute such a dump rather than accidentally linking to shared data.
+    assert.doesNotMatch(ddl, /\b(?:CREATE FOREIGN TABLE|CREATE SERVER|CREATE USER MAPPING|CREATE SUBSCRIPTION)\b/i);
+    // template0 creates a default public schema; the dump creates its own.
+    const empty = new pg.Pool({ connectionString: target.href, max: 1 });
+    try {
+      await empty.query("DROP SCHEMA public CASCADE");
+    } finally {
+      await empty.end();
+    }
+    execFileSync("psql", ["-X", "-v", "ON_ERROR_STOP=1", target.href],
+      { input: ddl, encoding: "utf8", stdio: ["pipe", "pipe", "pipe"], maxBuffer: 32 * 1024 * 1024 });
+    const isolated = new pg.Pool({ connectionString: target.href, max: 2 });
+    try {
+      const state = await isolated.query<{ n: string }>(
+        `SELECT count(*)::text AS n FROM market_value_sync_runs`,
+      );
+      assert.equal(state.rows[0]?.n, "0", "clone must contain no real provider cooldown rows");
+    } finally {
+      await isolated.end();
+    }
+    process.env.DATABASE_URL = target.href;
+    ready = true;
+    return async () => {
+      try {
+        // db is imported only after switching DATABASE_URL; close its pool
+        // before dropping the owned database, even if assertions throw.
+        const db = await import("@workspace/db");
+        await db.pool.end();
+      } finally {
+        process.env.DATABASE_URL = sourceUrl;
+        await admin.query(`DROP DATABASE "${name}" WITH (FORCE)`);
+        await admin.end();
+      }
+    };
+  } catch (error) {
+    // No partial clone may ever be used as a fallback.
+    process.env.DATABASE_URL = sourceUrl;
+    throw error;
+  } finally {
+    if (!ready) {
+      if (created) await admin.query(`DROP DATABASE "${name}" WITH (FORCE)`);
+      await admin.end();
+    }
+    if (!created) assert.equal(process.env.DATABASE_URL, sourceUrl);
+  }
+}
+
 /** Makes another controlled explicit sync eligible without waiting a day.
  * Both the success and the failed-attempt backoff clocks use completion time. */
 async function ageBulkGuard(db: Database): Promise<void> {
@@ -196,51 +276,24 @@ async function counts(db: Database, contextKeys: string[]) {
   };
 }
 
-test("isolated market-value coverage preserves zero, interprets absent as zero, and excludes K/DEF", () => {
-  assert.equal(normalizeMarketValue(0), 0);
-  assert.equal(normalizeMarketValue(12_345), 12_345);
-  assert.equal(normalizeMarketValue(null), null);
-  assert.equal(normalizeMarketValue(undefined), null);
-  assert.equal(normalizeMarketValue("0"), null);
-
-  const coverage = calculateMarketValueCoverage(
-    [
-      { canonicalPlayerId: "zero-player", providerPlayerId: "zero-provider", rosterStatus: "STARTER", position: "RB", eligiblePositions: ["RB"] },
-      { canonicalPlayerId: "positive-player", providerPlayerId: "positive-provider", rosterStatus: "STARTER", position: "WR", eligiblePositions: ["WR"] },
-      { canonicalPlayerId: "missing-player", providerPlayerId: "missing-provider", rosterStatus: "STARTER", position: "TE", eligiblePositions: ["TE"] },
-      { canonicalPlayerId: "ambiguous-player", providerPlayerId: "ambiguous-provider", rosterStatus: "STARTER", position: "QB", eligiblePositions: ["QB"] },
-      { canonicalPlayerId: null, providerPlayerId: "unmapped-provider", rosterStatus: "STARTER", position: "RB", eligiblePositions: ["RB"] },
-      { canonicalPlayerId: null, providerPlayerId: "def-provider", rosterStatus: "STARTER", position: "DEF", eligiblePositions: ["DEF"] },
-    ],
-    new Map([
-      ["zero-player", 0],
-      ["positive-player", 12_345],
-    ]),
-    new Set(["ambiguous-player"]),
-  );
-
-  assert.equal(coverage.activeRosterPlayers, 5);
-  assert.equal(coverage.activeCanonicalPlayers, 4);
-  assert.equal(coverage.valuedActiveCanonicalPlayers, 3);
-  assert.equal(coverage.missingActiveCanonicalPlayers, 0);
-  assert.deepEqual(coverage.missingCanonicalPlayerIds, []);
-  assert.equal(coverage.unresolvedActivePlayers, 1, "excluded DEF is not an unresolved market-value player");
-  assert.deepEqual(coverage.unresolvedActiveProviderPlayerIds, ["unmapped-provider"]);
-  assert.equal(coverage.ambiguousActivePlayers, 1);
-  assert.deepEqual(coverage.ambiguousActiveProviderPlayerIds, ["ambiguous-provider"]);
-});
-
 test("Stats Guy bulk values persist safely, retain history, and power authorized read-only rankings", async (t) => {
-  const db = await import("@workspace/db");
-  if (!(await requireSchema(db, t))) return;
-  // This test deliberately ages its synthetic cooldown. Never run that scenario
-  // against a database containing real provider attempts or shared snapshots.
-  const existing = await db.pool.query(
-    "SELECT id FROM market_value_sync_runs WHERE provider = $1 LIMIT 1",
-    ["statsguy"],
-  );
-  if (existing.rows.length > 0) {
-    t.skip("Existing Stats Guy data/cooldown is protected; run this scenario in an isolated database.");
+  const closeIsolation = await isolatedMarketDatabase(t);
+  if (!closeIsolation) return;
+  let db: Database;
+  let sleeperCanonicalId: typeof import("../src/lib/sleeperIdentity")["sleeperCanonicalId"];
+  let schemaReady: boolean;
+  try {
+    db = await import("@workspace/db");
+    ({ sleeperCanonicalId } = await import("../src/lib/sleeperIdentity"));
+    // This worker's DB module is first loaded only after selecting the empty DB.
+    // No stateful query below can touch the shared database.
+    schemaReady = await requireSchema(db, t);
+  } catch (error) {
+    await closeIsolation();
+    throw error;
+  }
+  if (!schemaReady) {
+    await closeIsolation();
     return;
   }
 
@@ -258,7 +311,6 @@ test("Stats Guy bulk values persist safely, retain history, and power authorized
   const canonicalB = `${suffix}-canonical-b`;
   const canonicalAliasA = `${suffix}-canonical-alias-a`;
   const canonicalAliasB = `${suffix}-canonical-alias-b`;
-  const snapshotIds = new Set<string>();
   const contextKeys = new Set<string>();
   const originalFetch = globalThis.fetch;
   let server: Server | undefined;
@@ -419,7 +471,6 @@ test("Stats Guy bulk values persist safely, retain history, and power authorized
           return success(context, asOf, rows);
         },
       });
-      if (result.snapshotId) snapshotIds.add(result.snapshotId);
       if (result.context) contextKeys.add(result.context.contextKey);
       return result;
     };
@@ -434,6 +485,7 @@ test("Stats Guy bulk values persist safely, retain history, and power authorized
     assert.equal(first.providerValueAsOf, asOfA);
     assert.notEqual(first.retrievedAt, first.providerValueAsOf, "provider calculation time is not DraftIQu retrieval time");
     assert.equal(first.lastSuccessfulRetrieval, first.lastObservedAt);
+    const successfulClock = first.lastSuccessfulRetrieval;
     assert.equal(first.coverage.valuedActiveCanonicalPlayers, 2);
     assert.equal(first.coverage.missingActiveCanonicalPlayers, 0);
     assert.equal(first.latestAttempt?.status, "PARTIAL", "unmapped source IDs remain explicit");
@@ -476,6 +528,10 @@ test("Stats Guy bulk values persist safely, retain history, and power authorized
       );
     }
     assert.equal(injectedCalls, 1, "guarded cross-league refreshes do not fetch");
+    const guardedStatus = await marketBulkEligibility();
+    assert.equal(guardedStatus.lastSuccessfulAt, successfulClock);
+    assert.ok(guardedStatus.retryAt && Date.parse(guardedStatus.retryAt) > Date.now() + 23 * 60 * 60_000,
+      "a successful bulk request enforces a provider-wide 24-hour cooldown");
 
     // Same provider calculation timestamp is an observation retry, while the
     // timestamp itself (not value hash) preserves an immutable A-B-A history.
@@ -500,6 +556,10 @@ test("Stats Guy bulk values persist safely, retain history, and power authorized
     assert.equal(failed.snapshotId, firstSnapshot);
     assert.equal(failed.latestAttempt?.status, "FAILED");
     assert.equal(failed.latestFailure?.error, "Stats Guy returned HTTP 503.");
+    assert.equal(failed.providerValueAsOf, asOfA);
+    assert.equal(failed.lastSuccessfulRetrieval, restoredA.lastSuccessfulRetrieval,
+      "a failure must not reset the last successful retrieval clock");
+    assert.equal((await getMarketValueMetadata(ownerId, leagueA)).snapshotId, firstSnapshot);
     assert.deepEqual(await counts(db, [...contextKeys]), { snapshots: 2, players: 8 });
 
     await ageBulkGuard(db);
@@ -507,6 +567,7 @@ test("Stats Guy bulk values persist safely, retain history, and power authorized
       fetchPlayers: async () => failure(90_000, "Stats Guy rate limit."),
     });
     assert.equal(limited.latestFailure?.retryAfterSeconds, 90_000);
+    assert.equal(limited.lastSuccessfulRetrieval, restoredA.lastSuccessfulRetrieval);
     await assert.rejects(
       () => sync(leagueA, asOfA),
       (error: unknown) => Number((error as { details?: { retryAfterSeconds?: number } })?.details?.retryAfterSeconds) >= 89_990,
@@ -601,7 +662,7 @@ test("Stats Guy bulk values persist safely, retain history, and power authorized
           SET values = $2::jsonb
         WHERE league_id = $1`,
       [leagueRedraft, JSON.stringify({
-        type: 1, rosterPositions: ["QB", "BN"], total_rosters: 2,
+        type: 1, rosterPositions: ["QB", "QB", "BN"], total_rosters: 2,
         scoringSettings: { rec: 0.5 },
       })],
     );
@@ -716,9 +777,12 @@ test("Stats Guy bulk values persist safely, retain history, and power authorized
     // concurrent explicit refresh fails closed rather than issuing a second fetch.
     await ageBulkGuard(db);
     let begin!: () => void;
-    let release!: (value: StatsGuyFetchResult) => void;
+    let release!: (value: MarketValueProviderResult) => void;
     const started = new Promise<void>((resolve) => { begin = resolve; });
-    const held = new Promise<StatsGuyFetchResult>((resolve) => { release = resolve; });
+    const held = new Promise<MarketValueProviderResult>((resolve) => { release = resolve; });
+    const beforeConcurrent = await marketBulkEligibility();
+    const beforeConcurrentSnapshot = await getMarketValueMetadata(ownerId, leagueA);
+    let rejectedFetches = 0;
     const firstConcurrent = syncMarketValues(ownerId, leagueA, {
       fetchPlayers: async (context) => {
         begin();
@@ -727,9 +791,18 @@ test("Stats Guy bulk values persist safely, retain history, and power authorized
     });
     await started;
     await assert.rejects(
-      () => syncMarketValues(ownerId, leagueB, { fetchPlayers: async (context) => success(context, asOfD, allPlayers()) }),
+      () => syncMarketValues(ownerId, leagueB, { fetchPlayers: async (context) => {
+        rejectedFetches++;
+        return success(context, asOfD, allPlayers());
+      } }),
       (error: unknown) => Boolean(error && typeof error === "object" && (error as { status?: number }).status === 409),
     );
+    assert.equal(rejectedFetches, 0, "a concurrent pull must not reach the provider");
+    assert.equal((await marketBulkEligibility()).lastSuccessfulAt, beforeConcurrent.lastSuccessfulAt,
+      "a rejected concurrent pull must not reset the successful cooldown clock");
+    const afterRejectedPull = await getMarketValueMetadata(ownerId, leagueA);
+    assert.equal(afterRejectedPull.retrievedAt, beforeConcurrentSnapshot.retrievedAt);
+    assert.equal(afterRejectedPull.lastObservedAt, beforeConcurrentSnapshot.lastObservedAt);
     release(success((await getMarketValueMetadata(ownerId, leagueA)).context!, asOfE, allPlayers()));
     await firstConcurrent;
     // Production regression: no authoritative identity was ever populated for
@@ -771,7 +844,6 @@ test("Stats Guy bulk values persist safely, retain history, and power authorized
         player(bootstrapTradeId, "Bootstrap Transaction", 30),
       ]),
     });
-    snapshotIds.add(bootstrapped.snapshotId!);
     assert.equal(catalogCalls, 1);
     const identities = await db.pool.query("SELECT canonical_player_id FROM roster_snapshot_players WHERE id=$1", [`${leagueA}-bootstrap`]);
     assert.equal(identities.rows[0].canonical_player_id, sleeperCanonicalId(bootstrapRosterId));
@@ -806,24 +878,52 @@ test("Stats Guy bulk values persist safely, retain history, and power authorized
     assert.equal(retainedValue.rows[0].canonical_player_id, sleeperCanonicalId(bootstrapTradeId));
     assert.equal(Number(retainedValue.rows[0].market_value), 31);
   } finally {
-    globalThis.fetch = originalFetch;
-    if (server && serverStarted) await closeServer(server);
-    await db.pool.query("DELETE FROM leagues WHERE id = ANY($1::text[])", [[leagueA, leagueB, leagueRedraft]]);
-    const fixtureSnapshots = await db.pool.query<{ id: string }>(
-      `SELECT DISTINCT s.id
-         FROM market_value_snapshots s
-         JOIN market_value_snapshot_players p ON p.snapshot_id = s.id
-        WHERE p.canonical_player_id = ANY($1::text[])`,
-      [[canonicalA, canonicalB, canonicalAliasA, canonicalAliasB, sleeperCanonicalId(bootstrapRosterId), sleeperCanonicalId(bootstrapTradeId)]],
-    );
-    for (const row of fixtureSnapshots.rows) snapshotIds.add(row.id);
-    if (snapshotIds.size) {
-      await db.pool.query("DELETE FROM market_value_snapshots WHERE id = ANY($1::text[])", [[...snapshotIds]]);
+    try {
+      globalThis.fetch = originalFetch;
+      if (server && serverStarted) await closeServer(server);
+    } finally {
+      // The entire fixture is owned by the disposable database. Never issue
+      // fixture cleanup against the original shared database.
+      await closeIsolation();
     }
-    await db.pool.query(
-      "DELETE FROM canonical_players WHERE id = ANY($1::text[])",
-      [[canonicalA, canonicalB, canonicalAliasA, canonicalAliasB, sleeperCanonicalId(bootstrapRosterId), sleeperCanonicalId(bootstrapTradeId)]],
-    );
-    await db.pool.query("DELETE FROM users WHERE clerk_user_id = ANY($1::text[])", [[ownerId, nonmemberId]]);
   }
+});
+
+test("isolated market-value coverage preserves zero, interprets absent as zero, and excludes K/DEF", async (t) => {
+  if (!hasDatabase) {
+    t.skip("DATABASE_URL is not configured");
+    return;
+  }
+  const { calculateMarketValueCoverage, normalizeMarketValue } = await import("../src/lib/marketValues");
+  assert.equal(normalizeMarketValue(0), 0);
+  assert.equal(normalizeMarketValue(12_345), 12_345);
+  assert.equal(normalizeMarketValue(null), null);
+  assert.equal(normalizeMarketValue(undefined), null);
+  assert.equal(normalizeMarketValue("0"), null);
+
+  const coverage = calculateMarketValueCoverage(
+    [
+      { canonicalPlayerId: "zero-player", providerPlayerId: "zero-provider", rosterStatus: "STARTER", position: "RB", eligiblePositions: ["RB"] },
+      { canonicalPlayerId: "positive-player", providerPlayerId: "positive-provider", rosterStatus: "STARTER", position: "WR", eligiblePositions: ["WR"] },
+      { canonicalPlayerId: "missing-player", providerPlayerId: "missing-provider", rosterStatus: "STARTER", position: "TE", eligiblePositions: ["TE"] },
+      { canonicalPlayerId: "ambiguous-player", providerPlayerId: "ambiguous-provider", rosterStatus: "STARTER", position: "QB", eligiblePositions: ["QB"] },
+      { canonicalPlayerId: null, providerPlayerId: "unmapped-provider", rosterStatus: "STARTER", position: "RB", eligiblePositions: ["RB"] },
+      { canonicalPlayerId: null, providerPlayerId: "def-provider", rosterStatus: "STARTER", position: "DEF", eligiblePositions: ["DEF"] },
+    ],
+    new Map([
+      ["zero-player", 0],
+      ["positive-player", 12_345],
+    ]),
+    new Set(["ambiguous-player"]),
+  );
+
+  assert.equal(coverage.activeRosterPlayers, 5);
+  assert.equal(coverage.activeCanonicalPlayers, 4);
+  assert.equal(coverage.valuedActiveCanonicalPlayers, 3);
+  assert.equal(coverage.missingActiveCanonicalPlayers, 0);
+  assert.deepEqual(coverage.missingCanonicalPlayerIds, []);
+  assert.equal(coverage.unresolvedActivePlayers, 1, "excluded DEF is not an unresolved market-value player");
+  assert.deepEqual(coverage.unresolvedActiveProviderPlayerIds, ["unmapped-provider"]);
+  assert.equal(coverage.ambiguousActivePlayers, 1);
+  assert.deepEqual(coverage.ambiguousActiveProviderPlayerIds, ["ambiguous-provider"]);
 });

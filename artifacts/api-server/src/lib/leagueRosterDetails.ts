@@ -4,6 +4,7 @@ import { isMarketValueExcludedPosition } from "./marketValuePositions";
 import { resolveMarketValueContext } from "./marketValueContext";
 import {
   adaptPersistedMarketValueRows,
+  projectMarketSnapshotIdentities,
   type PersistedMarketValueAdaptation,
 } from "./marketValues";
 import type { LeagueTrade, LeagueTradeHistory } from "./leagueTrades";
@@ -195,7 +196,7 @@ export async function addLeagueRosterMarketValues(
           WHERE snapshot_id = $1`,
         [snapshot.id],
       );
-      playerRows = players.rows;
+      playerRows = await projectMarketSnapshotIdentities(client, players.rows);
     }
   }
 

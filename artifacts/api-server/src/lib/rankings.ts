@@ -1,4 +1,5 @@
 import { pool } from "@workspace/db";
+import { projectMarketSnapshotIdentities } from "./marketValues";
 import {
   buildRankingsBaseline, selectRankingSnapshot,
   type RankingsQuery, type RankingSnapshot, type RankingCanonicalPlayer,
@@ -27,5 +28,5 @@ export async function getRankingsBaseline(query: RankingsQuery, client: Pick<typ
   const identities = await client.query<RankingIdentity>(
       "SELECT provider_player_id, canonical_player_id FROM player_provider_ids WHERE provider = 'sleeper' AND is_active = true",
     );
-  return buildRankingsBaseline({ query, snapshot, canonicalPlayers: canonical.rows, rows: values.rows, identities: identities.rows });
+  return buildRankingsBaseline({ query, snapshot, canonicalPlayers: canonical.rows, rows: await projectMarketSnapshotIdentities(client, values.rows), identities: identities.rows });
 }

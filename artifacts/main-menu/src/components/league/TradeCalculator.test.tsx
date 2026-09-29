@@ -257,4 +257,54 @@ describe("TradeCalculator", () => {
     await act(async () => { await vi.advanceTimersByTimeAsync(300); });
     expect(api.mutateAsync).toHaveBeenCalledTimes(1);
   });
+
+  it("displays unresolved roster members as disabled options with a reason, without suppressing them", () => {
+    const unresolved = { ...player("unmapped", "Unmapped Rookie"), canonicalPlayerId: null,
+      providerPlayerId: "sleeper-123", draftIquMarketValue: null };
+    const partial = { ...overview, rosters: overview.rosters.map(r =>
+      r.teamId === "a" ? { ...r, players: [...r.players, unresolved] } : r) } as LeagueOverview;
+    render(<TradeCalculator overview={partial} />);
+    fireEvent.change(screen.getByLabelText("Select Team A"), { target: { value: "a" } });
+    const option = within(screen.getByLabelText("Add Team A outgoing player"))
+      .getByRole("option", { name: /Unmapped Rookie.*Identity unavailable.*no canonical player association/ }) as HTMLOptionElement;
+    expect(option.disabled).toBe(true);
+    expect(api.mutateAsync).not.toHaveBeenCalled();
+  });
+
+  it("preserves an invalid selection when a refresh removes its canonical identity", async () => {
+    api.mutateAsync.mockResolvedValue(result("BEFORE REFRESH"));
+    const view = render(<TradeCalculator overview={overview} />);
+    select("A", "a", "a1");
+    select("B", "b", "b1");
+    await act(async () => { await vi.advanceTimersByTimeAsync(300); });
+    const refreshed = { ...overview, rosters: overview.rosters.map(r =>
+      r.teamId === "a" ? { ...r, players: r.players.map(p =>
+        p.id === "a1" ? { ...p, canonicalPlayerId: null } : p) } : r) } as LeagueOverview;
+    view.rerender(<TradeCalculator overview={refreshed} />);
+    expect(screen.getByTestId("warning-trade-removed-assets")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Remove a1" })).toBeTruthy();
+    expect(within(screen.getByLabelText("Add Team A outgoing player"))
+      .getByRole("option", { name: /Alpha One.*Identity unavailable/ })).toBeTruthy();
+    expect(screen.queryByText(/BEFORE REFRESH · WR/)).toBeNull();
+    await act(async () => { await vi.advanceTimersByTimeAsync(300); });
+    expect(api.mutateAsync).toHaveBeenCalledTimes(1);
+  });
+
+  it("keeps a selected identity with missing value selectable and shows server's named gap", async () => {
+    const partial = { ...overview, rosters: overview.rosters.map(r =>
+      r.teamId === "a" ? { ...r, players: r.players.map(p =>
+        p.id === "a1" ? { ...p, draftIquMarketValue: null, marketValueStatus: "UNAVAILABLE" } : p) } : r) } as LeagueOverview;
+    const response = result("b1");
+    response.warnings = ["Alpha One: value unavailable — canonical identity a1 is known, but no selected-format market quote is available."];
+    response.teamA.raw = null;
+    response.teamA.overall = null;
+    api.mutateAsync.mockResolvedValue(response);
+    render(<TradeCalculator overview={partial} />);
+    select("A", "a", "a1");
+    select("B", "b", "b1");
+    await act(async () => { await vi.advanceTimersByTimeAsync(300); });
+    expect(api.mutateAsync).toHaveBeenCalledTimes(1);
+    expect(screen.getByText(/Alpha One · WR · BENCH · Overview value.*Unavailable/)).toBeTruthy();
+    expect(screen.getByText(/Alpha One: value unavailable — canonical identity a1/)).toBeTruthy();
+  });
 });

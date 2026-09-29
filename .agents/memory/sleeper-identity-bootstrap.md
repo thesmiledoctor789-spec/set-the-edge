@@ -16,14 +16,30 @@ roster and retained transaction IDs. Preserve established and disabled mappings;
 instead of matching names. Reconcile nullable identities separately from roster
 composition so unchanged snapshots do not remain unresolved after population.
 
-Use the authorized market refresh as the identity-repair boundary, rather than
-an incidental read, startup seed, or production SQL backfill.
+Use authorized Sleeper sync acceptance as well as market refresh as atomic
+identity-repair boundaries, rather than incidental reads, startup seeds, or
+production SQL backfills.
 
 **Why:** Production's published League schema initially contained retained
 rosters but none of development's separately populated canonical identities.
 An operator-only population script made development look healthy without giving
 customers a working recovery path. Transaction-only players also need names.
+Market refresh can finish before newly added roster players arrive, and its
+daily cooldown then prevents it from repairing those new identities promptly.
 
 **How to apply:** Validate first-use refresh against empty identity tables and
-retained league data. Keep identity reconciliation and market acceptance atomic;
-do not reimport transactions or replace immutable provider values/timestamps.
+retained league data. Keep incoming-roster identity reconciliation inside sync
+acceptance, independent of market refresh ordering. Keep market acceptance
+atomic; do not reimport transactions or replace immutable provider values/timestamps.
+
+Previously unresolved immutable market rows can gain a read-time association
+through a unique active current provider-ID mapping. Never resolve ambiguous
+evidence this way, or rewrite the historical row's identity status or quote.
+
+**Why:** Identity may become known after a valid market snapshot was accepted.
+Waiting for another daily pull needlessly withholds already available quotes;
+rewriting the old snapshot destroys its original identity-resolution evidence.
+
+**How to apply:** Use the same verified association in roster displays, ranking
+baseline, trade values, and replacement pools. Preserve raw nulls and existing
+non-factor semantics; new identity knowledge does not create a new numeric quote.

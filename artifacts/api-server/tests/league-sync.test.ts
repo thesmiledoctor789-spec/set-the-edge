@@ -29,6 +29,7 @@ test("Sleeper season sync persists repeatable history, safe resolutions, decimal
   const canonicalId = `phase4-canonical-${suffix}`;
   const ambiguousA = `phase4-ambiguous-a-${suffix}`;
   const ambiguousB = `phase4-ambiguous-b-${suffix}`;
+  const { sleeperCanonicalId } = await import("../src/lib/sleeperIdentity");
   let failedCore = false;
   let failedTrade = false;
   let emptyMatchups = false;
@@ -181,6 +182,8 @@ test("Sleeper season sync persists repeatable history, safe resolutions, decimal
 
     const first = await synchronizeLeague(userId, leagueId);
     assert.equal(first.run.status, "SUCCESS");
+    assert.equal(first.run.counts.identityMappingsCreated, 2,
+      "new roster IDs are mapped in the acceptance transaction, not on the next market refresh");
     assert.equal(first.run.season, "2025");
     assert.equal(first.run.week, 1);
     assert.equal(first.sync.isStale, false);
@@ -263,11 +266,13 @@ test("Sleeper season sync persists repeatable history, safe resolutions, decimal
     assert.deepEqual(
       unresolved.rows.map((row) => [row.provider_player_id, row.resolution_status]),
       [
-        ["p-ambiguous", "UNRESOLVED"],
+        ["p-ambiguous", "RESOLVED"],
         ["p-known", "RESOLVED"],
-        ["p-unresolved", "UNRESOLVED"],
+        ["p-unresolved", "RESOLVED"],
       ],
     );
+    assert.equal(unresolved.rows.find((row) => row.provider_player_id === "p-unresolved")?.canonical_player_id,
+      sleeperCanonicalId("p-unresolved"));
     const points = await db.pool.query(
       `SELECT points, custom_points FROM league_matchups
         WHERE league_id = $1 AND provider_team_id = '1'`,
@@ -400,9 +405,11 @@ test("Sleeper season sync persists repeatable history, safe resolutions, decimal
   } finally {
     globalThis.fetch = originalFetch;
     await db.pool.query("DELETE FROM leagues WHERE id = $1", [leagueId]);
+    await db.pool.query("DELETE FROM player_provider_ids WHERE provider = 'sleeper' AND provider_player_id = ANY($1::text[])",
+      [["p-ambiguous", "p-unresolved"]]);
     await db.pool.query(
       "DELETE FROM canonical_players WHERE id = ANY($1::text[])",
-      [[canonicalId, ambiguousA, ambiguousB]],
+      [[canonicalId, ambiguousA, ambiguousB, sleeperCanonicalId("p-ambiguous"), sleeperCanonicalId("p-unresolved")]],
     );
     await db.pool.query(
       "DELETE FROM users WHERE clerk_user_id = ANY($1::text[])",

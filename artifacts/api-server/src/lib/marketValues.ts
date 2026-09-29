@@ -101,10 +101,56 @@ interface SnapshotRow extends QueryResultRow {
 }
 export interface PersistedMarketValueRow {
   canonical_player_id: string | null;
+  provider_player_id?: string | null;
   market_value: string | number | null;
   resolution_status: string;
   resolution_metadata: unknown;
   raw_metadata?: unknown;
+}
+/**
+ * Read-only projection of a historical UNRESOLVED provider row after its
+ * Sleeper ID acquires a unique, active mapping. Never change historical raw
+ * evidence, and never project AMBIGUOUS rows or multiply one canonical across
+ * two active Sleeper IDs.
+ */
+export async function projectMarketSnapshotIdentities<T extends PersistedMarketValueRow>(
+  client: QueryClient,
+  rows: readonly T[],
+): Promise<T[]> {
+  const ids = [...new Set(rows.filter((row) =>
+    row.resolution_status === "UNRESOLVED" && !row.canonical_player_id && row.provider_player_id,
+  ).map((row) => row.provider_player_id!))];
+  if (!ids.length) return [...rows];
+  const mapping = await client.query<{
+    provider_player_id: string;
+    canonical_player_id: string;
+    position: string | null;
+    active_sleeper_ids: string;
+  }>(
+    `SELECT m.provider_player_id, m.canonical_player_id, p.position,
+            (SELECT count(*) FROM player_provider_ids other
+              WHERE other.provider = 'sleeper' AND other.is_active = TRUE
+                AND other.canonical_player_id = m.canonical_player_id) AS active_sleeper_ids
+       FROM player_provider_ids m
+       JOIN canonical_players p ON p.id = m.canonical_player_id AND p.is_active = TRUE
+      WHERE m.provider = 'sleeper' AND m.is_active = TRUE
+        AND m.provider_player_id = ANY($1::text[])`,
+    [ids],
+  );
+  const byId = new Map<string, { canonical: string; position: string | null }>();
+  const rejected = new Set<string>();
+  for (const row of mapping.rows) {
+    if (Number(row.active_sleeper_ids) !== 1 || byId.has(row.provider_player_id)) {
+      rejected.add(row.provider_player_id);
+    } else byId.set(row.provider_player_id, { canonical: row.canonical_player_id, position: row.position });
+  }
+  return rows.map((row) => {
+    const id = row.provider_player_id;
+    const match = id && !rejected.has(id) ? byId.get(id) : null;
+    return row.resolution_status === "UNRESOLVED" && !row.canonical_player_id && match
+      ? { ...row, canonical_player_id: match.canonical, canonical_position: match.position, resolution_status: "RESOLVED" }
+      : row;
+  });
 }
 export interface PersistedMarketValueAdaptation {
   values: ReadonlyMap<string, number>;
@@ -524,8 +570,8 @@ export async function getMarketValueMetadata(userId: string, leagueId: string, o
       invalidCanonicalIds: new Set(),
     };
     if (snapshot) {
-      const players = await client.query<PersistedMarketValueRow>("SELECT canonical_player_id, market_value, resolution_status, resolution_metadata, raw_metadata FROM market_value_snapshot_players WHERE snapshot_id = $1", [snapshot.id]);
-      adapted = adaptPersistedMarketValueRows(players.rows, context);
+      const players = await client.query<PersistedMarketValueRow>("SELECT canonical_player_id, provider_player_id, market_value, resolution_status, resolution_metadata, raw_metadata FROM market_value_snapshot_players WHERE snapshot_id = $1", [snapshot.id]);
+      adapted = adaptPersistedMarketValueRows(await projectMarketSnapshotIdentities(client, players.rows), context);
     }
     const attempts = await client.query<RunRow>(`SELECT id, status, started_at, completed_at, records_fetched, records_accepted, counts, warnings, error, retry_after_seconds FROM market_value_sync_runs WHERE league_id = $1 AND provider = $2 AND context_key = $3 ORDER BY started_at DESC, id DESC`, [leagueId, PROVIDER, context.contextKey]);
     const latestAttempt = attempts.rows[0] ? responseRun(attempts.rows[0]) : null;
@@ -638,7 +684,7 @@ export async function getPersistedMarketValuesForPowerRankings(userId: string, l
   const metadata = await getMarketValueMetadata(userId, leagueId, { overview });
   if (!metadata.context || !metadata.snapshotId) return { values: undefined, positions: new Map(), metadata };
   const result = await pool.query<PersistedMarketValueRow & { canonical_position: string | null }>(
-    `SELECT v.canonical_player_id, v.market_value, v.resolution_status, v.resolution_metadata,
+    `SELECT v.canonical_player_id, v.provider_player_id, v.market_value, v.resolution_status, v.resolution_metadata,
             v.raw_metadata, p.position AS canonical_position
        FROM market_value_snapshot_players v
        LEFT JOIN canonical_players p ON p.id = v.canonical_player_id
@@ -647,12 +693,16 @@ export async function getPersistedMarketValuesForPowerRankings(userId: string, l
   );
   // Only identities accepted by the same calculation adapter may enter the
   // replacement pool. Canonical metadata supplies positions beyond the league rosters.
-  const values = adaptPersistedMarketValueRows(result.rows, metadata.context).values;
+  const projected = await projectMarketSnapshotIdentities(pool, result.rows);
+  const values = adaptPersistedMarketValueRows(projected, metadata.context).values;
   const positions = new Map<string, string>();
-  for (const row of result.rows) {
+  for (const row of projected) {
     const id = row.canonical_player_id;
-    if (id && values.has(id) && row.canonical_position)
-      positions.set(id, row.canonical_position.trim().toUpperCase());
+    if (id && values.has(id)) {
+      // A newly projected row did not have a canonical at snapshot capture.
+      const position = row.canonical_position;
+      if (position) positions.set(id, position.trim().toUpperCase());
+    }
   }
   return { values, positions, metadata };
 }
