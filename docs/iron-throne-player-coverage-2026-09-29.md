@@ -1,5 +1,17 @@
 # The Iron Throne — post-fix real-league identity and value audit
 
+## Product clarification after this audit
+
+StatsGuy remains the approved authoritative market-value source. League IQ adds
+independent league and roster-context calculations on top of its market signal.
+The earlier recommendation below for a separate numerical valuation source is
+superseded: no replacement provider or independent market model is required.
+References to that source being absent are historical findings, not outstanding
+acceptance blockers. Continue using successful cached compatible values during
+cooldown or provider failure. Unavailable market-linked tiers must remain
+explicit rather than being inferred from unrelated data. No valuation code,
+provider configuration, or deployed application was changed by this clarification.
+
 **Result:** Development database `heliumdb`, 2026 Sleeper league `lg_1e09cb4f87260a71378d5caa6f484adc`, 14 teams. Authorized normal sync `sync_84e4d691163340778c34fec5ffd372a0` finished **SUCCESS at 2026-09-29 05:40:06.810 UTC** with **12 canonical identities and 12 active Sleeper mappings created**, zero unresolved/ambiguous among its 14 changed roster rows. One team received a newly captured snapshot; the other 13 latest team snapshots are retained from 04:09:23.881 UTC. Selecting **the latest snapshot for each of the 14 teams**, not only rows written by the final run, gives **217** players. The earlier 218-row, 206-mapped/12-unresolved and 194-ESPN-mapped audits are **historical pre-reconciliation states**, not current counts. De'Von Achane is no longer on TDs Are For Chumps. Nine verified ESPN mappings were subsequently attached to existing canonicals in development; this final report and CSV reflect them. This documentation refresh made no additional sync, market refresh, provider request, cooldown bypass, database write, production query, deployment or value fabrication.
 
 **Every one of the 217 current roster rows is in [the post-fix CSV](iron-throne-player-coverage-2026-09-29.csv).** The CSV distinguishes canonical League IQ identity, raw Sleeper metadata, canonical ESPN mapping, persisted raw market evidence, read-only identity projection, adapted calculation value, independent numerical League IQ value, linked tier, replacement eligibility and exact missing-field reasons. Empty independent-value and tier fields are intentional, not zeroes.

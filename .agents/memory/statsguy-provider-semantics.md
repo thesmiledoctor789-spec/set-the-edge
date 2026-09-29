@@ -3,6 +3,20 @@ name: Stats Guy provider semantics
 description: Live API sparsity and value-run timestamps must remain distinct from retrieval and metadata freshness.
 ---
 
+StatsGuy remains the authoritative market-value source. League IQ's independent
+intelligence is league/roster context, replacement, scarcity, lineup impact,
+bench utility, and trade fit—not a separate numerical market valuation.
+
+**Why:** The user explicitly clarified that the earlier request for
+"independence" did not authorize replacing StatsGuy or introducing another
+provider. Absence of a separate numerical League IQ source is not a blocker.
+
+**How to apply:** Use the latest successful compatible persisted StatsGuy values
+during cooldown and after refresh failures; preserve the daily successful-pull
+gate and immutable evidence. Never fabricate quotes or substitute another
+provider without explicit approval. Market-linked tiers must use compatible
+StatsGuy evidence, not unrelated custom ranks; otherwise show unavailable.
+
 Preserve omitted/null per-player format values as missing in raw provider data.
 With a compatible selected-format snapshot and valid player identity, interpret
 that absence as $0/non-factor only in DraftIQu market-value calculations.
