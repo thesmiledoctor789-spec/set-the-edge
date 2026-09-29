@@ -81,12 +81,17 @@ describe("TradeCalculator", () => {
     expect(screen.getByText("WR starting upgrade")).toBeTruthy();
     const alpha = within(screen.getByRole("heading", { level: 4, name: "Alpha" }).closest("section")!);
     const beta = within(screen.getByRole("heading", { level: 4, name: "Beta" }).closest("section")!);
-    expect(alpha.getByText("Value sent").closest("p")?.textContent).toBe("Value sent$60");
-    expect(alpha.getByText("Value received").closest("p")?.textContent).toBe("Value received$70");
-    expect(alpha.getByText("Raw net value").closest("p")?.textContent).toBe("Raw net value+10");
-    expect(beta.getByText("Value sent").closest("p")?.textContent).toBe("Value sent$70");
-    expect(beta.getByText("Value received").closest("p")?.textContent).toBe("Value received$60");
-    expect(beta.getByText("Raw net value").closest("p")?.textContent).toBe("Raw net value-10");
+    expect(alpha.getByText("Adapted value sent").closest("p")?.textContent).toBe("Adapted value sent$60");
+    expect(alpha.getByText("Adapted value received").closest("p")?.textContent).toBe("Adapted value received$70");
+    expect(alpha.getByText("Raw net (value units)").closest("p")?.textContent).toBe("Raw net (value units)+10");
+    expect(alpha.getByText("League IQ roster-fit adjustment (value units)").closest("p")?.textContent).toBe("League IQ roster-fit adjustment (value units)+2");
+    expect(alpha.getByText("Weighted impact (value units)").closest("p")?.textContent).toBe("Weighted impact (value units)+8");
+    expect(beta.getByText("Adapted value sent").closest("p")?.textContent).toBe("Adapted value sent$70");
+    expect(beta.getByText("Adapted value received").closest("p")?.textContent).toBe("Adapted value received$60");
+    expect(beta.getByText("Raw net (value units)").closest("p")?.textContent).toBe("Raw net (value units)-10");
+    expect(screen.getByText(/Stats Guy Fantasy as the sole market-value source/)).toBeTruthy();
+    expect(screen.getByText(/estimated replacement values.*not confirmed free-agent availability/)).toBeTruthy();
+    expect(screen.getByText(/Tiers are unavailable without tiers linked/)).toBeTruthy();
   });
 
   it("searches each actual roster by name or position without changing selected assets", () => {
@@ -101,10 +106,10 @@ describe("TradeCalculator", () => {
     expect(within(b).getByRole("option", { name: /Beta Two/ })).toBeTruthy();
     fireEvent.change(a, { target: { value: "a1" } });
     expect(within(a).queryByRole("option", { name: /Alpha One/ })).toBeNull();
-    expect(screen.getByText(/Alpha One · WR · BENCH · Overview value/)).toBeTruthy();
+    expect(screen.getByText(/Alpha One · WR · BENCH · League IQ adapted value/)).toBeTruthy();
     fireEvent.change(screen.getByLabelText("Search Team A players"), { target: { value: "wR" } });
     expect(within(a).getByRole("option", { name: /Alpha Two · WR · BENCH/ })).toBeTruthy();
-    expect(screen.getByText(/Alpha One · WR · BENCH · Overview value/)).toBeTruthy();
+    expect(screen.getByText(/Alpha One · WR · BENCH · League IQ adapted value/)).toBeTruthy();
     fireEvent.change(screen.getByLabelText("Select Team A"), { target: { value: "" } });
     expect((screen.getByLabelText("Search Team A players") as HTMLInputElement).value).toBe("");
     view.unmount();
@@ -145,9 +150,26 @@ describe("TradeCalculator", () => {
     select("B", "b", "b1");
     await act(async () => { await vi.advanceTimersByTimeAsync(300); });
     const alpha = within(screen.getByRole("heading", { level: 4, name: "Alpha" }).closest("section")!);
-    expect(alpha.getByText("Value sent").closest("p")?.textContent).toBe("Value sentUnavailable");
-    expect(alpha.getByText("Value received").closest("p")?.textContent).toBe("Value received$0");
-    expect(alpha.getByText("Raw net value").closest("p")?.textContent).toBe("Raw net valueUnavailable");
+    expect(alpha.getByText("Adapted value sent").closest("p")?.textContent).toBe("Adapted value sentUnavailable");
+    expect(alpha.getByText("Adapted value received").closest("p")?.textContent).toBe("Adapted value received$0");
+    expect(alpha.getByText("Raw net (value units)").closest("p")?.textContent).toBe("Raw net (value units)Unavailable");
+  });
+
+  it("identifies an adapted non-factor without inventing a Stats Guy zero and keeps stale cached results visible", async () => {
+    const withNonFactor = { ...overview, rosters: overview.rosters.map(r =>
+      r.teamId === "a" ? { ...r, players: r.players.map(p => p.id === "a1" ?
+        { ...p, providerMarketValue: null, draftIquMarketValue: 0, marketValueStatus: "NON_FACTOR" } : p) } : r) } as LeagueOverview;
+    const cached = result("b1");
+    cached.source.isStale = true;
+    api.mutateAsync.mockResolvedValue(cached);
+    render(<TradeCalculator overview={withNonFactor} />);
+    select("A", "a", "a1");
+    select("B", "b", "b1");
+    expect(screen.getByText(/Alpha One.*Non-factor · \$0 \(not a provider quote\)/)).toBeTruthy();
+    await act(async () => { await vi.advanceTimersByTimeAsync(300); });
+    expect(screen.getByText(/Snapshot is stale/)).toBeTruthy();
+    expect(screen.getByText(/b1 · WR · League IQ adapted value \$70/)).toBeTruthy();
+    expect(screen.getAllByText(/Tier unavailable/).length).toBeGreaterThan(0);
   });
 
   it("never renders a previous in-flight response after changing selections or removing assets", async () => {
@@ -235,7 +257,7 @@ describe("TradeCalculator", () => {
         players: r.players.map(p => p.id === "a1" ? { ...p, marketValueStatus: "STALE" } : p) } : r) } as LeagueOverview;
     view.rerender(<TradeCalculator overview={updated} />);
     expect((screen.getByLabelText("Select Team A") as HTMLSelectElement).value).toBe("a");
-    expect(screen.getByText(/Alpha One · WR · BENCH · Overview value/)).toBeTruthy();
+    expect(screen.getByText(/Alpha One · WR · BENCH · League IQ adapted value/)).toBeTruthy();
     expect(screen.queryByText(/OLD · WR/)).toBeNull();
     await act(async () => { await vi.advanceTimersByTimeAsync(300); });
     expect(api.mutateAsync).toHaveBeenCalledTimes(2);
@@ -304,7 +326,7 @@ describe("TradeCalculator", () => {
     select("B", "b", "b1");
     await act(async () => { await vi.advanceTimersByTimeAsync(300); });
     expect(api.mutateAsync).toHaveBeenCalledTimes(1);
-    expect(screen.getByText(/Alpha One · WR · BENCH · Overview value.*Unavailable/)).toBeTruthy();
+    expect(screen.getByText(/Alpha One · WR · BENCH · League IQ adapted value.*Unavailable/)).toBeTruthy();
     expect(screen.getByText(/Alpha One: value unavailable — canonical identity a1/)).toBeTruthy();
   });
 });

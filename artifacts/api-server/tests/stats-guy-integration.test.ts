@@ -877,6 +877,90 @@ test("Stats Guy bulk values persist safely, retain history, and power authorized
     );
     assert.equal(retainedValue.rows[0].canonical_player_id, sleeperCanonicalId(bootstrapTradeId));
     assert.equal(Number(retainedValue.rows[0].market_value), 31);
+
+    // A real owned trade must read the accepted snapshot even while the
+    // provider-wide successful-pull gate forbids another network request.
+    const tradeInput = {
+      teamAId: teamA, teamBId: teamB,
+      teamAGives: [canonicalA], teamBGives: [canonicalB],
+    };
+    const tradeEndpoint = `/api/leagues/${leagueA}/trade-evaluation`;
+    const evidence = async () => (await db.pool.query(
+      `SELECT s.id, s.context, s.retrieved_at, s.last_observed_at,
+              p.provider_player_id, p.canonical_player_id, p.market_value,
+              p.resolution_status, p.raw_metadata
+         FROM market_value_snapshots s
+         JOIN market_value_snapshot_players p ON p.snapshot_id = s.id
+        WHERE s.id = $1 ORDER BY p.provider_player_id`,
+      [bootstrapped.snapshotId],
+    )).rows;
+    const lastGoodEvidence = await evidence();
+    const providerCallsBeforeTrades = apiProviderCalls;
+    globalThis.fetch = (async (input, init) => {
+      const url = typeof input === "string" ? input : input instanceof URL ? input.href : input.url;
+      if (url.startsWith("https://api.statsguyfantasy.com/"))
+        throw new Error("Trade evaluation must not request Stats Guy");
+      return originalFetch(input, init);
+    }) as typeof fetch;
+    const guarded = await marketBulkEligibility();
+    assert.ok(guarded.retryAt && Date.parse(guarded.retryAt) > Date.now() + 23 * 60 * 60_000);
+    let forbiddenPulls = 0;
+    await assert.rejects(
+      () => syncMarketValues(ownerId, leagueA, { fetchPlayers: async (context) => {
+        forbiddenPulls++;
+        return success(context, asOfF, allPlayers());
+      } }),
+      (error: unknown) => (error as { status?: number })?.status === 429,
+    );
+    assert.equal(forbiddenPulls, 0);
+    const evaluateStoredTrade = async () => {
+      const response = await request(ownerId, "POST", tradeEndpoint, tradeInput);
+      assert.equal(response.status, 200, JSON.stringify(response.body));
+      return object(response.body);
+    };
+    const verifyTrade = (trade: JsonObject) => {
+      const sideA = object(trade.teamA);
+      const sideB = object(trade.teamB);
+      assert.equal(object(trade.source).snapshotId, bootstrapped.snapshotId);
+      assert.equal(object(trade.source).providerValueAsOf, bootstrapped.providerValueAsOf);
+      assert.equal(object(trade.source).provider, "Stats Guy Fantasy");
+      assert.deepEqual(trade.weights, { raw: 0.75, fit: 0.25 });
+      assert.equal(sideA.valueSent, 101);
+      assert.equal(sideA.valueReceived, 201);
+      assert.equal(sideA.raw, 100);
+      assert.equal(sideB.raw, -100);
+      for (const side of [sideA, sideB]) {
+        assert.equal(typeof side.rosterFit, "number", JSON.stringify(trade));
+        assert.equal(typeof side.overall, "number", JSON.stringify(trade));
+        assert.equal(typeof side.starterDelta, "number");
+        assert.ok(Array.isArray(side.explanations) && side.explanations.some(
+          (reason: unknown) => typeof reason === "string" && reason.includes("replacement value"),
+        ));
+      }
+      assert.ok(Array.isArray(trade.warnings) && trade.warnings.some(
+        (warning: unknown) => typeof warning === "string" && warning.includes("exact free-agent availability is not known"),
+      ));
+    };
+    const duringCooldown = await evaluateStoredTrade();
+    verifyTrade(duringCooldown);
+    assert.equal(apiProviderCalls, providerCallsBeforeTrades);
+    assert.deepEqual(await evidence(), lastGoodEvidence, "a trade read cannot modify provider evidence");
+
+    // After an actual failed refresh, neither a retry nor a trade evaluation
+    // may replace the last good quotes or the snapshot's original provenance.
+    await ageBulkGuard(db);
+    const failedAfterTrade = await syncMarketValues(ownerId, leagueA, {
+      fetchPlayers: async () => failure(undefined),
+    });
+    assert.equal(failedAfterTrade.latestAttempt?.status, "FAILED");
+    assert.equal(failedAfterTrade.snapshotId, bootstrapped.snapshotId);
+    assert.deepEqual(await evidence(), lastGoodEvidence);
+    const afterFailure = await evaluateStoredTrade();
+    verifyTrade(afterFailure);
+    assert.deepEqual(object(afterFailure.teamA), object(duringCooldown.teamA));
+    assert.deepEqual(object(afterFailure.teamB), object(duringCooldown.teamB));
+    assert.deepEqual(await evidence(), lastGoodEvidence);
+    assert.equal(apiProviderCalls, providerCallsBeforeTrades);
   } finally {
     try {
       globalThis.fetch = originalFetch;

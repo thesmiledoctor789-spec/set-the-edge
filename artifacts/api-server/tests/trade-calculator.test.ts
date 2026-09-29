@@ -342,6 +342,26 @@ test("known identity without a quote is a value gap, not an identity gap", () =>
   assert.equal(result.teamA.gives[0]?.value, 85);
 });
 
+test("persisted omitted formats are zero only for NON_FACTOR; invalid evidence never enters a trade", () => {
+  const context = fixture();
+  const omitted = context.overview.rosters[0]!.players.find(p => p.canonicalPlayerId === "a-rb3")!;
+  omitted.marketValueStatus = "NON_FACTOR";
+  context.values.delete("a-rb3");
+  const input = { teamAId: "a", teamBId: "b", teamAGives: ["a-rb3"], teamBGives: ["b-wr3"] };
+  const nonFactor = calculateTrade(context.overview, context.values, input);
+  assert.equal(nonFactor.teamA.gives[0]?.value, 0);
+  assert.equal(nonFactor.teamA.raw, 78);
+  assert.equal(typeof nonFactor.teamA.rosterFit, "number");
+
+  omitted.marketValueStatus = "INVALID";
+  context.values.set("a-rb3", Number.NaN);
+  const invalid = calculateTrade(context.overview, context.values, input);
+  assert.equal(invalid.teamA.gives[0]?.value, null);
+  assert.equal(invalid.teamA.raw, null);
+  assert.equal(invalid.teamA.rosterFit, null);
+  assert.equal(invalid.teamA.overall, null);
+});
+
 test("selected known identity with missing quote withholds raw, but retains available other side", () => {
   const context = fixture();
   context.values.delete("a-rb3");

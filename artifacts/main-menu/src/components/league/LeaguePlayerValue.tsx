@@ -18,5 +18,5 @@ export function LeaguePlayerValue({ player }: { player: ValueFields }) {
 }
 
 export function StatsGuyCredit() {
-  return <p className="text-xs text-muted-foreground">External market values from <a data-testid="link-stats-guy" href="https://statsguyfantasy.com" target="_blank" rel="noreferrer" className="text-primary underline underline-offset-2">Stats Guy Fantasy</a>, derived from trade data. Team totals are DraftIQu calculations.</p>;
+  return <p className="text-xs text-muted-foreground">Market-value source: <a data-testid="link-stats-guy" href="https://statsguyfantasy.com" target="_blank" rel="noreferrer" className="text-primary underline underline-offset-2">Stats Guy Fantasy</a>, derived from trade data. League IQ adapts these values for league settings and calculates team totals; it is not a separate market feed.</p>;
 }

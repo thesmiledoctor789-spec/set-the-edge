@@ -92,7 +92,7 @@ export function TradeCalculator({ overview }: { overview: LeagueOverview }) {
         <div key={key}>
           <h5 className="text-xs font-semibold uppercase text-muted-foreground">{name} {key === "gives" ? "gives" : "gets"}</h5>
           {team[key].map(p => <p key={p.id} className="text-sm py-1">
-            {p.name} · {p.position} · {p.value == null ? "Value unavailable" : `$${p.value.toLocaleString()}`}
+            {p.name} · {p.position} · {p.value == null ? "Adapted value unavailable" : `League IQ adapted value $${p.value.toLocaleString()}`}
             {" · "}{p.tier == null ? "Tier unavailable" : `Tier ${p.tier}`}
             {" · "}{p.overallRank == null ? "Rank unavailable" : `Snapshot overall quote rank #${p.overallRank}`}
             {p.positionRank == null ? "" : ` · Market ${p.position} #${p.positionRank}`}
@@ -100,11 +100,11 @@ export function TradeCalculator({ overview }: { overview: LeagueOverview }) {
         </div>
       ))}
       <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 text-sm border-t pt-3">
-        <p>Value sent<br /><strong>{team.valueSent == null ? "Unavailable" : `$${team.valueSent.toLocaleString()}`}</strong></p>
-        <p>Value received<br /><strong>{team.valueReceived == null ? "Unavailable" : `$${team.valueReceived.toLocaleString()}`}</strong></p>
-        <p>Raw net value<br /><strong>{format(team.raw)}</strong></p>
-        <p>Roster fit<br /><strong>{format(team.rosterFit)}</strong></p>
-        <p>Overall impact<br /><strong>{format(team.overall)}</strong></p>
+        <p>Adapted value sent<br /><strong>{team.valueSent == null ? "Unavailable" : `$${team.valueSent.toLocaleString()}`}</strong></p>
+        <p>Adapted value received<br /><strong>{team.valueReceived == null ? "Unavailable" : `$${team.valueReceived.toLocaleString()}`}</strong></p>
+        <p>Raw net (value units)<br /><strong>{format(team.raw)}</strong></p>
+        <p>League IQ roster-fit adjustment (value units)<br /><strong>{format(team.rosterFit)}</strong></p>
+        <p>Weighted impact (value units)<br /><strong>{format(team.overall)}</strong></p>
       </div>
       <p className="text-sm font-semibold">{team.impact}</p>
       {team.explanations.map((reason, index) => <p key={index} className="text-xs text-muted-foreground">{reason}</p>)}
@@ -114,8 +114,9 @@ export function TradeCalculator({ overview }: { overview: LeagueOverview }) {
     <section className="rounded-xl border border-border/60 bg-muted/10 p-4 sm:p-6 space-y-5" data-testid="trade-calculator">
       <div>
         <h2 className="text-xl font-bold">Trade Calculator</h2>
-        <p className="text-sm text-muted-foreground">Compare a proposed trade using current league market values and each team's actual starting slots.</p>
+        <p className="text-sm text-muted-foreground">Compare a proposed trade using Stats Guy Fantasy as the sole market-value source. League IQ adapts those values to league settings and adds roster context; it is not a second market feed.</p>
         <p className="text-xs text-muted-foreground">STARTER and BENCH show each player's observed roster role, not the calculator's modeled optimal starters.</p>
+        <p className="text-xs text-muted-foreground">Absent selected-format player quotes are non-factors ($0 only in League IQ calculations, not Stats Guy $0 quotes). Tiers are unavailable without tiers linked to this league's market snapshot.</p>
       </div>
       <div className="grid gap-4 md:grid-cols-2">
         {(["A", "B"] as const).map(side => {
@@ -161,7 +162,7 @@ export function TradeCalculator({ overview }: { overview: LeagueOverview }) {
             {picked.map(id => {
               const player = players.find(p => p.canonicalPlayerId === id);
               return <div key={id} className="flex justify-between gap-2 text-sm">
-                 <span>{player?.displayName ?? id} · {player?.position ?? "?"} · {player?.rosterStatus ?? "Role unavailable"} · Overview value (market-linked): {player?.draftIquMarketValue == null ? "Unavailable" : `$${player.draftIquMarketValue.toLocaleString()}`} · Tier unavailable{!player ? " · No longer on this roster" : !player.canonicalPlayerId ? " · Identity unavailable" : ""}</span>
+                 <span>{player?.displayName ?? id} · {player?.position ?? "?"} · {player?.rosterStatus ?? "Role unavailable"} · League IQ adapted value (Stats Guy-based): {player?.marketValueStatus === "NON_FACTOR" && player.draftIquMarketValue === 0 ? "Non-factor · $0 (not a provider quote)" : player?.draftIquMarketValue == null ? "Unavailable" : `$${player.draftIquMarketValue.toLocaleString()}`}{!player ? " · No longer on this roster" : !player.canonicalPlayerId ? " · Identity unavailable" : ""}</span>
                 <button type="button" aria-label={`Remove ${player?.displayName ?? id}`} className="text-primary underline"
                   onClick={() => setPicked(current => current.filter(p => p !== id))}>Remove</button>
               </div>;
@@ -201,6 +202,7 @@ export function TradeCalculator({ overview }: { overview: LeagueOverview }) {
           Raw {Math.round(visible.data.weights.raw * 100)}% · Roster fit {Math.round(visible.data.weights.fit * 100)}%.
           {visible.data.source.isStale ? " Snapshot is stale." : ""}
         </p>
+        <p className="text-xs text-muted-foreground">League IQ adapted values and both impact components use this same Stats Guy-based value scale. Roster fit adjusts for legal starting slots and estimated replacement values from the compatible market pool, not confirmed free-agent availability. These are value units, not projected fantasy points or a second provider quote.</p>
         <p className="text-xs text-muted-foreground">
           {visible.data.source.teamCount}-team · {visible.data.source.scoringFormat} ({visible.data.source.pprValue ?? "unknown"} PPR) ·
           {" "}{visible.data.source.benchSpots} bench spots · TE premium {visible.data.source.tePremium ?? "unavailable"}.
@@ -321,7 +323,7 @@ export function LeagueTradesTab({ overview }: { overview: LeagueOverview }) {
       </header>
 
       <div className="text-xs text-muted-foreground space-y-1">
-        <p>Current market values are shown, not historical trade-day values. Snapshot as of {tradeHistory.marketValueSnapshotFreshness?.providerValueAsOf ? new Date(tradeHistory.marketValueSnapshotFreshness.providerValueAsOf).toLocaleString() : "unknown"}.</p>
+        <p>Current Stats Guy-based adapted values are shown, not historical trade-day values. Snapshot as of {tradeHistory.marketValueSnapshotFreshness?.providerValueAsOf ? new Date(tradeHistory.marketValueSnapshotFreshness.providerValueAsOf).toLocaleString() : "unknown"}.</p>
         {syncInfo}
       </div>
 
@@ -495,7 +497,7 @@ function AssetRow({ asset }: { asset: LeagueTradeAsset }) {
           {asset.displayName || `Unresolved player · ${asset.providerPlayerId || "unknown"}`}
         </p>
         <div className="text-xs mt-1 flex flex-col sm:flex-row sm:items-center gap-1 sm:gap-2">
-          <span className="text-muted-foreground">Current market value:</span>
+          <span className="text-muted-foreground">Current League IQ adapted value (Stats Guy-based):</span>
           <LeaguePlayerValue player={playerForValue} />
         </div>
         {!asset.canonicalPlayerId && <p className="text-[10px] text-warning mt-1">Player identity unresolved</p>}

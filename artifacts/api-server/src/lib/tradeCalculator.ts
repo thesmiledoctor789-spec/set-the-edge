@@ -29,6 +29,8 @@ const active = (player: Player) => typeof player.rosterStatus === "string" &&
   ["STARTER", "BENCH"].includes(player.rosterStatus.toUpperCase());
 const position = (player: Player) => typeof player.position === "string" ? player.position.trim().toUpperCase() : "";
 const idOf = (player: Player) => typeof player.canonicalPlayerId === "string" ? player.canonicalPlayerId : "";
+const usableQuote = (quote: number | undefined): quote is number =>
+  typeof quote === "number" && Number.isFinite(quote) && quote >= 0;
 
 export function calculateTrade(
   overview: Overview,
@@ -72,11 +74,12 @@ export function calculateTrade(
     warnings.push("Some league rosters are missing; team roster context may be incomplete.");
   const settings = overview.league.settings;
   const all = overview.rosters.flatMap(r => r.players).filter(active);
+  const quoted = (id: string) => usableQuote(values?.get(id));
   const cohortReady = overview.teams.length === settings.teamCount &&
     overview.rosters.length === overview.teams.length &&
     all.every(p => !!idOf(p) && (p.marketValueStatus === "NON_FACTOR" ||
       p.marketValueStatus === "EXCLUDED_POSITION" ||
-      (p.marketValueStatus === "VALUE" && !!values?.has(idOf(p)))));
+      (p.marketValueStatus === "VALUE" && quoted(idOf(p)))));
   if (!cohortReady) warnings.push("League roster/value coverage is incomplete; selected-roster fit requires usable values, and roster observations do not establish free-agent availability.");
   const supported = new Set(["QB", "RB", "WR", "TE"]);
   const hasDuplicateActiveIds = (roster: Roster) => {
@@ -89,7 +92,7 @@ export function calculateTrade(
   const missing = [...a.players, ...b.players].filter(active).filter(p =>
     !p.canonicalPlayerId || (p.marketValueStatus !== "NON_FACTOR" &&
       p.marketValueStatus !== "EXCLUDED_POSITION" &&
-      (p.marketValueStatus !== "VALUE" || !values?.has(idOf(p)))));
+      (p.marketValueStatus !== "VALUE" || !quoted(idOf(p)))));
   if (missing.length) {
     warnings.push(`${missing.length} active players on the selected rosters lack usable identities or selected-format values; roster fit is unavailable.`);
     for (const p of missing) {
@@ -104,7 +107,7 @@ export function calculateTrade(
   for (const p of [...sentA, ...sentB]) {
     if (p.marketValueStatus === "EXCLUDED_POSITION") continue;
     if (!values) continue;
-    if (p.marketValueStatus !== "NON_FACTOR" && !values.has(idOf(p)))
+    if (p.marketValueStatus !== "NON_FACTOR" && !quoted(idOf(p)))
       warnings.push(`${p.displayName ?? idOf(p)}: selected trade asset has no selected-format market quote; raw and overall impact are unavailable.`);
   }
   if ([...sentA, ...sentB].some(p => !supported.has(position(p))))
@@ -173,8 +176,13 @@ export function calculateTrade(
       warnings.push(`A sufficient ${p} selected-format market pool is unavailable; no ${p} replacement estimate is used.`);
     else replacement.set(p, ordered[index]!);
   }
-  const value = (p: Player) => p.marketValueStatus === "EXCLUDED_POSITION" ? null : values?.get(idOf(p)) ??
-    (values && p.marketValueStatus === "NON_FACTOR" ? 0 : null);
+  const value = (p: Player): number | null => {
+    if (!values || p.marketValueStatus === "EXCLUDED_POSITION") return null;
+    if (p.marketValueStatus === "NON_FACTOR") return 0;
+    if (p.marketValueStatus !== "VALUE") return null;
+    const quote = values.get(idOf(p));
+    return usableQuote(quote) ? quote : null;
+  };
   const details = (players: Player[]) => players.map(player => ({
     id: player.canonicalPlayerId!,
     name: player.displayName ?? player.canonicalPlayerId ?? "Unresolved player",
@@ -182,9 +190,9 @@ export function calculateTrade(
     value: value(player),
     // League market ranks are computed from this exact compatible snapshot,
     // not from a different scoring/season ranking set.
-    overallRank: value(player) === null ? null : [...values!.values()].filter(v => v > value(player)!).length + 1,
+    overallRank: value(player) === null ? null : [...values!.values()].filter(v => usableQuote(v) && v > value(player)!).length + 1,
     positionRank: value(player) === null ? null : [...values!.entries()].filter(([id, v]) =>
-       v > value(player)! && poolPositions.get(id) === position(player)).length + 1,
+       usableQuote(v) && v > value(player)! && poolPositions.get(id) === position(player)).length + 1,
     tier: null as number | null,
   }));
   warnings.push("Custom League IQ ranking-set tiers are not linked to this league's selected-format market snapshot; trade tiers are unavailable rather than inferred.");
