@@ -17,11 +17,34 @@ Do not backfill existing sets or introduce a standalone History navigation view.
 UTC is the documented fallback until a trusted persisted account/set timezone
 exists; a developer's personal timezone is not app account data.
 
-**Why:** Changing day boundaries after publication can reinterpret existing daily
-snapshots and violate expectations about same-day replacement.
+**Why:** Changing day labels after publication can reinterpret existing snapshots.
+The user explicitly superseded the one-publication-per-UTC-day overwrite rule:
+every distinct explicit publication, including same-day publications, is immutable.
 
 **How to apply:** Require an explicit compatibility policy before adopting user
 timezones. Never quietly derive them from request headers or server-local time.
+
+Previously recorded daily snapshots must remain available alongside new
+publications. No fabricated history, replacement,
+or deletion is permitted. An identical retry of
+the latest same-day content is a no-op; changed content always creates a snapshot.
+Immutability is enforced by application write paths and declared foreign keys,
+not custom database triggers (managed publishing does not install those triggers).
+
+Restore is an owner-scoped revision-checked parent-lock transaction changing only
+the working draft. Historical rows/order/tiers/notes lead; current-only players and
+notes are retained at the unassigned tail, followed by new eligible market players.
+Legacy history never stored notes or unused tiers: retain current notes for those
+rows and reconstruct only recorded tiers. Never invent missing history.
+
+Latest accepted Stats Guy evidence may append verified positive-value canonical
+players to a draft. Never remove, reorder, retier or erase saved notes.
+
+**Why:** The user wants existing ranked players retained while newly valued
+players become rankable; provider eligibility is not permission to erase their work.
+
+**How to apply:** Refresh clean working views when market data changes, defer
+while edits are unsaved, and retain manual additions through market outages.
 
 Publication conflict recovery must check live autosave state, not state captured
 when the publish request began.

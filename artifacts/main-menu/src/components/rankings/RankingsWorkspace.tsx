@@ -1,7 +1,9 @@
-import { useState, useRef } from "react";
+import { useState, useRef, useEffect } from "react";
 import { Link } from "wouter";
 import { useQueryClient } from "@tanstack/react-query";
-import { useListRankingSets, getListRankingSetsQueryKey, getGetRankingSetQueryKey, RankingSetResponse } from "@workspace/api-client-react";
+import { useAuth } from "@clerk/react";
+import { useListRankingSets, getListRankingSetsQueryKey, getGetRankingSetQueryKey, useGetBackgroundLeagueSync, getGetBackgroundLeagueSyncQueryKey, RankingSetResponse, type BackgroundSyncResponse } from "@workspace/api-client-react";
+import { userQueryKey } from "@/lib/query-keys";
 import { ListOrdered, Plus, AlertCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -29,7 +31,52 @@ export function RankingsWorkspace() {
     setIsCreateOpen(true);
   };
 
-  const { data, isLoading, error, refetch } = useListRankingSets();
+  const { data, isLoading, error, refetch } = useListRankingSets({ query: { queryKey: getListRankingSetsQueryKey(), staleTime: 60_000 } });
+
+  // Freshness: when the shared market snapshot changes the server appends newly
+  // eligible players on read without reordering. Refresh on focus/interval, but
+  // only while the working order is clean so unsaved edits are never clobbered.
+  const activeIdRef = useRef<string | null>(null);
+  const refreshRef = useRef<() => boolean>(() => false);
+  refreshRef.current = () => {
+    if (status.current.dirty || status.current.pending) return false;
+    void queryClient.invalidateQueries({ queryKey: getListRankingSetsQueryKey() });
+    if (activeIdRef.current) void queryClient.invalidateQueries({ queryKey: getGetRankingSetQueryKey(activeIdRef.current) });
+    return true;
+  };
+
+  // Global market snapshot: the app shell (BackgroundLeagueSync) polls this
+  // shared, user-scoped status. When its snapshot changes the server appends
+  // newly eligible players on GET, so refetch saved sets once it is safe:
+  // immediately if clean, otherwise as soon as save/edits settle.
+  const { userId, isLoaded } = useAuth();
+  const { data: syncStatus } = useGetBackgroundLeagueSync({
+    query: { enabled: isLoaded && !!userId, queryKey: userQueryKey(userId, getGetBackgroundLeagueSyncQueryKey()) },
+  });
+  const market = syncStatus?.market as (BackgroundSyncResponse["market"] & { snapshotId?: string | null }) | undefined;
+  const marketVersion = market?.snapshotId ?? market?.lastSuccessfulAt ?? null;
+  const seenVersion = useRef<string | null>(null);
+  const pendingMarketRefresh = useRef(false);
+  useEffect(() => {
+    if (!marketVersion) return;
+    if (seenVersion.current === null) { seenVersion.current = marketVersion; return; }
+    if (seenVersion.current === marketVersion) return;
+    seenVersion.current = marketVersion;
+    pendingMarketRefresh.current = !refreshRef.current();
+  }, [marketVersion]);
+  const handleStatus = (value: OrderStatus) => {
+    status.current = value;
+    if (pendingMarketRefresh.current && !value.dirty && !value.pending) pendingMarketRefresh.current = !refreshRef.current();
+  };
+
+  useEffect(() => {
+    const refresh = () => { refreshRef.current(); };
+    const onVisible = () => { if (document.visibilityState === "visible") refresh(); };
+    window.addEventListener("focus", refresh);
+    document.addEventListener("visibilitychange", onVisible);
+    const timer = setInterval(refresh, 5 * 60_000);
+    return () => { window.removeEventListener("focus", refresh); document.removeEventListener("visibilitychange", onVisible); clearInterval(timer); };
+  }, [queryClient]);
 
   const handleCreateSuccess = (id: string, newSetResponse: RankingSetResponse) => {
     // Cache the full detail response so the board can render instantly without waiting for a refetch
@@ -59,6 +106,7 @@ export function RankingsWorkspace() {
   // preventing the UI from dropping the active selection if the list refetch fails.
   const activeSetId = selectedSetId || (sets.length > 0 ? sets[0].id : null);
   const activeSet = sets.find(s => s.id === activeSetId);
+  activeIdRef.current = activeSetId;
 
   const isAuthError = (error as any)?.status === 401 || (error as any)?.status === 403;
 
@@ -158,7 +206,7 @@ export function RankingsWorkspace() {
             </Alert>
           )}
           <PlayerHeadshotsQueryProvider>
-            <RankingsBoard setId={activeSetId} key={`${activeSetId}:${boardGeneration}`} onStatus={value => { status.current = value; }} publicationSlot={publicationSlot} />
+            <RankingsBoard setId={activeSetId} key={`${activeSetId}:${boardGeneration}`} onStatus={handleStatus} publicationSlot={publicationSlot} />
           </PlayerHeadshotsQueryProvider>
         </div>
       ) : null}

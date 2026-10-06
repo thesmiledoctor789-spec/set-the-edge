@@ -71,6 +71,15 @@ export default defineConfig({
               },
             },
           },
+          searchRankingPlayerCandidates: {
+            zod: {
+              generate: {
+                // Orval otherwise collides its path validator with the emitted
+                // query-parameter type SearchRankingPlayerCandidatesParams.
+                param: false,
+              },
+            },
+          },
         },
         useDates: true,
       },

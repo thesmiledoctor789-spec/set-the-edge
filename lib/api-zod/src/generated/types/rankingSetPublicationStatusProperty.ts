@@ -11,6 +11,5 @@ export type RankingSetPublicationStatusProperty =
 
 export const RankingSetPublicationStatusProperty = {
   created: "created",
-  replaced: "replaced",
   unchanged: "unchanged",
 } as const;

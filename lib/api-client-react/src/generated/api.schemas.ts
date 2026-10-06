@@ -217,7 +217,7 @@ export const RankingSetEntryValueStatus = {
 } as const;
 
 /**
- * Saved rank is independent from market evidence in the ranking set's original pinned Stats Guy baseline. marketRank is the exact rank of the attached baseline player when resolvable. UNAVAILABLE means the saved entry is no longer eligible/resolvable in that baseline projection.
+ * Saved rank is independent from the latest accepted Stats Guy market evidence. The set retains its original seed baseline ID. UNAVAILABLE means the saved entry is not eligible/resolvable in the current evidence; it is retained, never removed.
  */
 export interface RankingSetEntry {
   canonicalPlayerId: string;
@@ -233,7 +233,7 @@ export interface RankingSetEntry {
   /** @nullable */
   team: string | null;
   /**
-   * Exact rank from the ranking set's pinned Stats Guy baseline, or null when that player is unavailable. Optional for backwards-compatible fixtures.
+   * Exact rank from the latest accepted Stats Guy baseline, or null when unavailable. Optional for backwards-compatible fixtures.
    * @minimum 1
    * @nullable
    */
@@ -248,6 +248,7 @@ export interface RankingSetListResponse {
 }
 
 export interface RankingSetResponse {
+  warnings?: string[];
   set: RankingSetMetadata;
   entries: RankingSetEntry[];
 }
@@ -353,7 +354,6 @@ export type RankingSetPublicationStatusProperty =
 
 export const RankingSetPublicationStatusProperty = {
   created: "created",
-  replaced: "replaced",
   unchanged: "unchanged",
 } as const;
 
@@ -366,6 +366,60 @@ export interface RankingSetPublication {
   /** @minimum 1 */
   sourceRevision: number;
   status: RankingSetPublicationStatusProperty;
+}
+
+export interface RankingPublicationSummary {
+  snapshotId: string;
+  publicationDate: string;
+  publishedAt: string;
+  /** @minimum 1 */
+  sourceRevision: number;
+  /** @minimum 0 */
+  playerCount: number;
+}
+
+export interface RankingPublicationListResponse {
+  rankingSetId: string;
+  publications: RankingPublicationSummary[];
+}
+
+export interface RankingPublicationDetailResponse {
+  rankingSetId: string;
+  publication: RankingPublicationSummary;
+  tiers: RankingTier[];
+  entries: RankingSetEntry[];
+}
+
+export interface RankingPublicationRestoreInput {
+  /** @minimum 1 */
+  expectedRevision: number;
+}
+
+export interface RankingPlayerAdditionInput {
+  /** @minimum 1 */
+  expectedRevision: number;
+  /**
+   * @minLength 1
+   * @maxLength 200
+   */
+  canonicalPlayerId: string;
+}
+
+export interface RankingPlayerCandidate {
+  canonicalPlayerId: string;
+  sleeperId: string;
+  playerName: string;
+  position: string;
+  /** @nullable */
+  team: string | null;
+  /** @nullable */
+  espnId: string | null;
+}
+
+export interface RankingPlayerCandidatesResponse {
+  warnings?: string[];
+  candidates: RankingPlayerCandidate[];
+  ambiguous: boolean;
 }
 
 export interface RankingSetPublicationInput {
@@ -2028,6 +2082,25 @@ export type RemoveRankingSetParams = {
    */
   expectedRevision: ExpectedRankingSetRevisionParameter;
 };
+
+export type SearchRankingPlayerCandidatesParams = {
+  /**
+   * @minLength 2
+   * @maxLength 120
+   */
+  name: string;
+  position: SearchRankingPlayerCandidatesPosition;
+};
+
+export type SearchRankingPlayerCandidatesPosition =
+  (typeof SearchRankingPlayerCandidatesPosition)[keyof typeof SearchRankingPlayerCandidatesPosition];
+
+export const SearchRankingPlayerCandidatesPosition = {
+  QB: "QB",
+  RB: "RB",
+  WR: "WR",
+  TE: "TE",
+} as const;
 
 export type GetMyEntitlementsParams = {
   email?: string;

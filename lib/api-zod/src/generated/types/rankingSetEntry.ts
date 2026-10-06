@@ -8,7 +8,7 @@
 import type { RankingSetEntryValueStatus } from "./rankingSetEntryValueStatus";
 
 /**
- * Saved rank is independent from market evidence in the ranking set's original pinned Stats Guy baseline. marketRank is the exact rank of the attached baseline player when resolvable. UNAVAILABLE means the saved entry is no longer eligible/resolvable in that baseline projection.
+ * Saved rank is independent from the latest accepted Stats Guy market evidence. The set retains its original seed baseline ID. UNAVAILABLE means the saved entry is not eligible/resolvable in the current evidence; it is retained, never removed.
  */
 export interface RankingSetEntry {
   canonicalPlayerId: string;
@@ -24,7 +24,7 @@ export interface RankingSetEntry {
   /** @nullable */
   team: string | null;
   /**
-   * Exact rank from the ranking set's pinned Stats Guy baseline, or null when that player is unavailable. Optional for backwards-compatible fixtures.
+   * Exact rank from the latest accepted Stats Guy baseline, or null when unavailable. Optional for backwards-compatible fixtures.
    * @minimum 1
    * @nullable
    */

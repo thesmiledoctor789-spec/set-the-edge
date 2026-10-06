@@ -52,6 +52,8 @@ test("isolated real PostgreSQL ranking persistence, constraints, authorization a
     const migration = await readFile(new URL("../../../lib/db/migrations/20260923_ranking_sets.sql", import.meta.url), "utf8");
     await database.query(migration);
     await database.query(await readFile(new URL("../../../lib/db/migrations/20260924_ranking_set_tiers.sql", import.meta.url), "utf8"));
+    await database.query(await readFile(new URL("../../../lib/db/migrations/20260925_ranking_set_history.sql", import.meta.url), "utf8"));
+    await database.query(await readFile(new URL("../../../lib/db/migrations/20260926_ranking_publications.sql", import.meta.url), "utf8"));
     const digest = async () => (await database.query(`SELECT
       (SELECT jsonb_agg(to_jsonb(s) ORDER BY id) FROM market_value_snapshots s) AS snapshots,
       (SELECT jsonb_agg(to_jsonb(p) ORDER BY id) FROM market_value_snapshot_players p) AS players,
@@ -192,7 +194,7 @@ test("isolated real PostgreSQL ranking persistence, constraints, authorization a
       await assert.rejects(service.get("owner-a", copy.set.id), isStatus(404));
       assert.deepEqual(await digest(), before);
     });
-    await t.test("invalid permutations, eligibility changes and missing baselines fail without partial writes", async () => {
+    await t.test("invalid permutations fail, while changed provider eligibility never discards saved rows or blocks draft edits", async () => {
       for (const ids of [["a"], ["a", "a", "c", "d"], ["b", "a", "c", "k"], ["b", "a", "c", "def"], ["b", "a", "c", "invalid"]]) {
         await assert.rejects(service.order("owner-a", original.set.id, { expectedRevision: 1, canonicalPlayerIds: ids }), isStatus(400));
       }
@@ -206,20 +208,30 @@ test("isolated real PostgreSQL ranking persistence, constraints, authorization a
           [null, null, "UNAVAILABLE"],
         );
         if (change === "position=NULL") assert.equal(stale.entries.find(e => e.canonicalPlayerId === "a")?.position, null);
-        await assert.rejects(service.copy("owner-a", original.set.id, { expectedRevision: 1, name: "no" }), isStatus(409));
-        await assert.rejects(service.order("owner-a", original.set.id, { expectedRevision: 1, canonicalPlayerIds: ["b", "a", "c", "d"] }), isStatus(409));
-        await assert.rejects(service.update("owner-a", original.set.id, { expectedRevision: 1, name: "no" }), isStatus(409));
+        const copied = await service.copy("owner-a", original.set.id, { expectedRevision: 1, name: "Retained stale rows" });
+        assert.equal(copied.entries.length, 4);
+        await service.order("owner-a", copied.set.id, { expectedRevision: 1, canonicalPlayerIds: ["b", "a", "c", "d"] });
+        const renamed = await service.update("owner-a", copied.set.id, { expectedRevision: 2, name: "Saved despite unavailable market" });
+        assert.equal(renamed.entries.length, 4);
+        await service.delete("owner-a", copied.set.id, 3);
         assert.equal((await service.get("owner-a", original.set.id)).set.revision, 1);
         await database.query("UPDATE canonical_players SET is_active=true,position='RB' WHERE id='a'");
       }
       await database.query("UPDATE player_provider_ids SET is_active=false WHERE id='a'");
-      await assert.rejects(service.copy("owner-a", original.set.id, { expectedRevision: 1, name: "no" }), isStatus(409));
+      const unmappedCopy = await service.copy("owner-a", original.set.id, { expectedRevision: 1, name: "Retained unmapped" });
+      assert.equal(unmappedCopy.entries.length, 4);
+      await service.delete("owner-a", unmappedCopy.set.id, 1);
       await database.query("UPDATE player_provider_ids SET is_active=true WHERE id='a'");
       await database.query("UPDATE market_value_snapshot_players SET market_value=-1 WHERE id='a'");
-      await assert.rejects(service.copy("owner-a", original.set.id, { expectedRevision: 1, name: "invalid-value" }), isStatus(409));
+      const invalidValueCopy = await service.copy("owner-a", original.set.id, { expectedRevision: 1, name: "Retained invalid-value evidence" });
+      assert.equal(invalidValueCopy.entries.length, 4);
+      await service.delete("owner-a", invalidValueCopy.set.id, 1);
       await database.query("UPDATE market_value_snapshot_players SET market_value=40 WHERE id='a'");
       await database.query("UPDATE player_provider_ids SET canonical_player_id='b' WHERE id='a'");
-      await assert.rejects(service.order("owner-a", original.set.id, { expectedRevision: 1, canonicalPlayerIds: ["b", "a", "c", "d"] }), isStatus(409));
+      const ambiguousCopy = await service.copy("owner-a", original.set.id, { expectedRevision: 1, name: "Retained ambiguous" });
+      const ambiguousSaved = await service.order("owner-a", ambiguousCopy.set.id, { expectedRevision: 1, canonicalPlayerIds: ["b", "a", "c", "d"] });
+      assert.equal(ambiguousSaved.entries.length, 4);
+      await service.delete("owner-a", ambiguousCopy.set.id, 2);
       await database.query("UPDATE player_provider_ids SET canonical_player_id='a' WHERE id='a'");
       assert.deepEqual(await digest(), before);
     });
@@ -314,7 +326,7 @@ test("isolated real PostgreSQL ranking persistence, constraints, authorization a
       assert.equal(saved.entries[0].canonicalPlayerId, "b");
       assert.equal(saved.set.sourceAsOf, original.set.sourceAsOf);
       assert.deepEqual(saved.entries.map(entry => [entry.canonicalPlayerId, entry.marketValue]), [
-        ["b", 50], ["a", 40], ["c", null], ["d", null],
+        ["b", 1], ["a", 100], ["c", 1], ["d", 1],
       ]);
     });
     await t.test("real API auth, CRUD, errors, safe responses and owner identity", async () => {

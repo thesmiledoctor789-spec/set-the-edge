@@ -2,6 +2,8 @@ import { getAuth } from "@clerk/express";
 import { Router, type IRouter, type Request } from "express";
 import { getRankingsBaseline } from "../lib/rankings";
 import { parseRankingsQuery } from "../lib/rankingsBaseline";
+import { pool } from "@workspace/db";
+import { bootstrapRankingMarketIdentities } from "../lib/rankingPlayerCandidates";
 
 export function createRankingsRouter(dependencies: {
   getBaseline: typeof getRankingsBaseline;
@@ -31,7 +33,14 @@ export function createRankingsRouter(dependencies: {
 }
 
 export default createRankingsRouter({
-  getBaseline: getRankingsBaseline,
+  getBaseline: async query => {
+    // New market players must appear even when the first visitor opens Market
+    // Rankings rather than an existing personal set. Do this before baseline
+    // reads, never while a ranking-set transaction holds a pool connection.
+    const warnings = await bootstrapRankingMarketIdentities(pool);
+    const result = await getRankingsBaseline(query);
+    return { ...result, warnings: [...result.warnings, ...warnings] };
+  },
   getAuthenticatedUserId: req => {
     const auth = getAuth(req);
     return (auth?.sessionClaims?.userId as string | undefined) || auth?.userId;

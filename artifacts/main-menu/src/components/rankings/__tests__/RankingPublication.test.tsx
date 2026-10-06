@@ -24,6 +24,8 @@ let statusState: {
   error: unknown;
 };
 
+vi.mock("@clerk/react", () => ({ useAuth: () => ({ userId: "u1", isLoaded: true }) }));
+
 vi.mock("@tanstack/react-query", async () => {
   const actual = await vi.importActual("@tanstack/react-query");
   return {
@@ -158,7 +160,7 @@ describe("RankingPublication", () => {
     expect(predicate({ queryKey: ["/api/rankings/sets/set1/players/player-b/history"] })).toBe(true);
     expect(predicate({ queryKey: ["/api/rankings/sets/set2/players/player-a/history"] })).toBe(false);
     expect(predicate({ queryKey: ["/api/rankings/sets/set1/publication-status"] })).toBe(false);
-    expect(await screen.findByText(/snapshot was created/i)).toBeTruthy();
+    expect(await screen.findByText(/Snapshot published to Ranking History/i)).toBeTruthy();
   });
 
   it("preserves status and offers actionable retry after a stale mutation", async () => {
@@ -226,13 +228,13 @@ describe("RankingPublication", () => {
       expect(screen.getByRole("button", { name: /Up to date/i })).toHaveProperty("disabled", true);
     });
 
-    it("unpublished changes: indicator and active publish, same-day replacement copy", () => {
+    it("unpublished changes: indicator and active publish, same-day additional snapshot copy", () => {
       statusState.data!.status = "UNPUBLISHED_CHANGES";
       renderPub();
       expect(screen.getByText("Unpublished to history")).toBeTruthy();
       fireEvent.click(screen.getByRole("button", { name: /Publish Changes/i }));
       expect(screen.getByRole("dialog", { name: /Confirm publish/i })).toBeTruthy();
-      expect(screen.getByText(/replaces today's Ranking History snapshot/)).toBeTruthy();
+      expect(screen.getByText(/adds another Ranking History snapshot for today/)).toBeTruthy();
     });
 
     it("published other day stays publishable (fresh daily snapshot)", () => {
@@ -253,11 +255,11 @@ describe("RankingPublication", () => {
 
     it("success patches status from the server response immediately", async () => {
       statusState.data!.status = "UNPUBLISHED_CHANGES";
-      mockMutateAsync.mockResolvedValue({ status: "replaced", snapshotId: "s", publicationDate: "2023-09-01", publishedAt: "2023-09-01T15:00:00Z", sourceRevision: 2 });
+      mockMutateAsync.mockResolvedValue({ status: "created", snapshotId: "s", publicationDate: "2023-09-01", publishedAt: "2023-09-01T15:00:00Z", sourceRevision: 2 });
       mockRefetch.mockRejectedValue(new Error("network"));
       renderPub();
       openAndConfirm();
-      expect(await screen.findByText(/snapshot was updated/)).toBeTruthy();
+      expect(await screen.findByText(/Snapshot published to Ranking History/)).toBeTruthy();
       const [key, updater] = mockSetQueryData.mock.calls[0];
       expect(key).toEqual(["/api/rankings/sets/set1/publication-status"]);
       const patched = updater({ ...statusState.data, status: "UNPUBLISHED_CHANGES" });

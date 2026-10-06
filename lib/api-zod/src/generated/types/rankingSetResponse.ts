@@ -9,6 +9,7 @@ import type { RankingSetEntry } from "./rankingSetEntry";
 import type { RankingSetMetadata } from "./rankingSetMetadata";
 
 export interface RankingSetResponse {
+  warnings?: string[];
   set: RankingSetMetadata;
   entries: RankingSetEntry[];
 }

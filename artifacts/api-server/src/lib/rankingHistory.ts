@@ -25,6 +25,7 @@ export interface PublishedEntry {
   overallRank: number;
   positionalRank: number;
   tier: PublishedTier | null;
+  note?: string | null;
 }
 
 interface WorkingEntry {
@@ -32,6 +33,7 @@ interface WorkingEntry {
   rank: number;
   tierId: string | null;
   position: string | null;
+  note?: string | null;
 }
 
 interface WorkingTier {
@@ -65,12 +67,64 @@ export function buildPublishedEntries(
       overallRank: entry.rank,
       positionalRank,
       tier: entry.tierId === null ? null : tierSnapshots.get(entry.tierId) ?? null,
+      ...(entry.note !== undefined ? { note: entry.note } : {}),
     };
   });
 }
 
-export function publishedContentHash(entries: readonly PublishedEntry[]): string {
-  return createHash("sha256").update(JSON.stringify(entries)).digest("hex");
+export function publishedContentHash(entries: readonly PublishedEntry[], tiers?: readonly WorkingTier[] | null): string {
+  return createHash("sha256").update(JSON.stringify(tiers === undefined ? entries : { entries, tiers })).digest("hex");
+}
+const legacyContentHash = (entries: readonly PublishedEntry[]) =>
+  publishedContentHash(entries.map(({ note: _note, ...entry }) => entry));
+
+/** Preserve all legacy data. New writes never target the daily-overwrite tables. */
+export const publicationSnapshotsSql = `(SELECT id,ranking_set_id,publication_date,published_at,
+  source_revision,content_hash,NULL::jsonb AS tiers,true AS legacy FROM ranking_set_history
+  UNION ALL SELECT id,ranking_set_id,publication_date,published_at,
+  source_revision,content_hash,tiers,false AS legacy FROM ranking_publications)`;
+export const publicationEntriesSql = `(SELECT history_snapshot_id AS publication_id,canonical_player_id,
+  overall_rank,positional_rank,tier_id,tier_name,tier_color,tier_order,NULL::text AS note
+  FROM ranking_set_history_entries UNION ALL SELECT publication_id,canonical_player_id,
+  overall_rank,positional_rank,tier_id,tier_name,tier_color,tier_order,note FROM ranking_publication_entries)`;
+
+export interface PublicationRow {
+  snapshotId: string;
+  publicationDate: string;
+  publishedAt: Date;
+  sourceRevision: number;
+  playerCount: number;
+  tiers: WorkingTier[] | null;
+  legacy: boolean;
+}
+
+export const publicationSummary = (row: PublicationRow) => ({
+  snapshotId: row.snapshotId, publicationDate: row.publicationDate,
+  publishedAt: row.publishedAt.toISOString(), sourceRevision: row.sourceRevision,
+  playerCount: row.playerCount,
+});
+
+export async function readRankingPublication(client: PoolClient, setId: string, snapshotId: string) {
+  const row = (await client.query<PublicationRow>(`SELECT h.id AS "snapshotId",
+    h.publication_date::text AS "publicationDate",h.published_at AS "publishedAt",
+    h.source_revision AS "sourceRevision",h.tiers,h.legacy,
+    (SELECT count(*)::integer FROM ${publicationEntriesSql} e WHERE e.publication_id=h.id) AS "playerCount"
+    FROM ${publicationSnapshotsSql} h WHERE h.ranking_set_id=$1 AND h.id=$2`, [setId, snapshotId])).rows[0];
+  if (!row) throw new RankingSetError(404, "Publication not found.");
+  const entries = (await client.query<{
+    canonicalPlayerId: string; rank: number; tierId: string | null; note: string | null;
+    playerName: string; position: string | null; team: string | null;
+    tierName: string | null; tierOrder: number | null;
+  }>(`SELECT e.canonical_player_id AS "canonicalPlayerId",e.overall_rank AS rank,
+    e.tier_id AS "tierId",e.note,p.display_name AS "playerName",p.position,p.nfl_team AS team,
+    e.tier_name AS "tierName",e.tier_order AS "tierOrder"
+    FROM ${publicationEntriesSql} e JOIN canonical_players p ON p.id=e.canonical_player_id
+    WHERE e.publication_id=$1 ORDER BY e.overall_rank`, [snapshotId])).rows;
+  // Legacy tables never captured empty/unused tiers. Reconstruct only recorded tier evidence.
+  const legacyTiers = [...new Map(entries.filter(e => e.tierId !== null).map(e => [
+    e.tierId!, { id: e.tierId!, name: e.tierName!, order: e.tierOrder! },
+  ])).values()].sort((a, b) => a.order - b.order).map(({ id, name }) => ({ id, name }));
+  return { row, tiers: row.legacy ? legacyTiers : row.tiers, entries };
 }
 
 export interface RankingHistoryPoint {
@@ -172,7 +226,7 @@ export class RankingHistoryService {
     tiers: WorkingTier[] | null;
   }) {
     const working = (await client.query<WorkingEntry>(`SELECT
-      e.canonical_player_id AS "canonicalPlayerId",e.rank,e.tier_id AS "tierId",p.position
+      e.canonical_player_id AS "canonicalPlayerId",e.rank,e.tier_id AS "tierId",e.note,p.position
       FROM ranking_set_entries e
       JOIN canonical_players p ON p.id=e.canonical_player_id
       WHERE e.ranking_set_id=$1
@@ -194,10 +248,11 @@ export class RankingHistoryService {
         publishedAt: Date;
         sourceRevision: number;
         contentHash: string;
+        legacy: boolean;
       }>(`SELECT publication_date::text AS "publicationDate",published_at AS "publishedAt",
-        source_revision AS "sourceRevision",content_hash AS "contentHash"
-        FROM ranking_set_history WHERE ranking_set_id=$1
-        ORDER BY publication_date DESC,published_at DESC,id DESC LIMIT 1`, [setId])).rows[0];
+        source_revision AS "sourceRevision",content_hash AS "contentHash",legacy
+        FROM ${publicationSnapshotsSql} h WHERE ranking_set_id=$1
+        ORDER BY published_at DESC,source_revision DESC,id DESC LIMIT 1`, [setId])).rows[0];
 
       if (!latest) {
         return {
@@ -212,7 +267,8 @@ export class RankingHistoryService {
         };
       }
 
-      const changed = latest.contentHash !== publishedContentHash(current.entries);
+      const changed = latest.contentHash !== (latest.legacy
+        ? legacyContentHash(current.entries) : publishedContentHash(current.entries, rankingSet.tiers));
       const sameUtcDay = latest.publicationDate === utcPublicationDate(this.dependencies.now());
       const status = changed
         ? "UNPUBLISHED_CHANGES" as const
@@ -241,7 +297,7 @@ export class RankingHistoryService {
         throw new RankingSetError(409, "Ranking set revision conflict; reload before publishing.");
       }
       const entries = (await this.currentPublishedState(client, setId, rankingSet)).entries;
-      const contentHash = publishedContentHash(entries);
+      const contentHash = publishedContentHash(entries, rankingSet.tiers);
       const publishedAt = this.dependencies.now();
       const publicationDate = utcPublicationDate(publishedAt);
       const existing = (await client.query<{
@@ -249,11 +305,13 @@ export class RankingHistoryService {
         publishedAt: Date;
         sourceRevision: number;
         contentHash: string;
+        legacy: boolean;
       }>(`SELECT id,published_at AS "publishedAt",source_revision AS "sourceRevision",
-        content_hash AS "contentHash" FROM ranking_set_history
-        WHERE ranking_set_id=$1 AND publication_date=$2`, [setId, publicationDate])).rows[0];
+        content_hash AS "contentHash",legacy FROM ${publicationSnapshotsSql} h
+        WHERE ranking_set_id=$1 ORDER BY published_at DESC,source_revision DESC,id DESC LIMIT 1`, [setId])).rows[0];
 
-      if (existing?.contentHash === contentHash) {
+      if (existing && existing.contentHash === (existing.legacy ? legacyContentHash(entries) : contentHash)
+        && utcPublicationDate(existing.publishedAt) === publicationDate) {
         return {
           snapshotId: existing.id,
           publicationDate,
@@ -263,27 +321,20 @@ export class RankingHistoryService {
         };
       }
 
-      const snapshotId = existing?.id ?? this.dependencies.createId();
-      if (existing) {
-        await client.query(`UPDATE ranking_set_history SET
-          published_at=$3,source_revision=$4,content_hash=$5,updated_at=$3
-          WHERE ranking_set_id=$1 AND publication_date=$2`,
-        [setId, publicationDate, publishedAt, rankingSet.revision, contentHash]);
-        await client.query("DELETE FROM ranking_set_history_entries WHERE history_snapshot_id=$1", [snapshotId]);
-      } else {
-        await client.query(`INSERT INTO ranking_set_history
-          (id,ranking_set_id,publication_date,published_at,source_revision,content_hash,created_at,updated_at)
-          VALUES($1,$2,$3,$4,$5,$6,$4,$4)`,
-        [snapshotId, setId, publicationDate, publishedAt, rankingSet.revision, contentHash]);
-      }
+      const snapshotId = this.dependencies.createId();
+      await client.query(`INSERT INTO ranking_publications
+        (id,ranking_set_id,publication_date,published_at,source_revision,content_hash,tiers)
+        VALUES($1,$2,$3,$4,$5,$6,$7::jsonb)`,
+      [snapshotId, setId, publicationDate, publishedAt, rankingSet.revision, contentHash,
+        rankingSet.tiers === null ? null : JSON.stringify(rankingSet.tiers)]);
       if (entries.length) {
-        await client.query(`INSERT INTO ranking_set_history_entries
-          (history_snapshot_id,canonical_player_id,overall_rank,positional_rank,tier_id,tier_name,tier_color,tier_order)
+        await client.query(`INSERT INTO ranking_publication_entries
+          (publication_id,canonical_player_id,overall_rank,positional_rank,tier_id,tier_name,tier_color,tier_order,note)
           SELECT $1,x."canonicalPlayerId",x."overallRank",x."positionalRank",
-            x."tierId",x."tierName",x."tierColor",x."tierOrder"
+            x."tierId",x."tierName",x."tierColor",x."tierOrder",x.note
           FROM jsonb_to_recordset($2::jsonb) AS x(
             "canonicalPlayerId" text,"overallRank" integer,"positionalRank" integer,
-            "tierId" text,"tierName" text,"tierColor" text,"tierOrder" integer
+            "tierId" text,"tierName" text,"tierColor" text,"tierOrder" integer,note text
           )`, [snapshotId, JSON.stringify(entries.map(entry => ({
           canonicalPlayerId: entry.canonicalPlayerId,
           overallRank: entry.overallRank,
@@ -292,6 +343,7 @@ export class RankingHistoryService {
           tierName: entry.tier?.name ?? null,
           tierColor: entry.tier?.color ?? null,
           tierOrder: entry.tier?.order ?? null,
+          note: entry.note ?? null,
         })))]);
       }
       return {
@@ -299,7 +351,7 @@ export class RankingHistoryService {
         publicationDate,
         publishedAt: publishedAt.toISOString(),
         sourceRevision: rankingSet.revision,
-        status: existing ? "replaced" as const : "created" as const,
+        status: "created" as const,
       };
     });
   }
@@ -312,18 +364,45 @@ export class RankingHistoryService {
         h.published_at AS "publishedAt",h.source_revision AS "sourceRevision",
         e.overall_rank AS "overallRank",e.positional_rank AS "positionalRank",
         e.tier_id AS "tierId",e.tier_name AS "tierName",e.tier_color AS "tierColor"
-        FROM ranking_set_history h
-        LEFT JOIN ranking_set_history_entries e
-          ON e.history_snapshot_id=h.id AND e.canonical_player_id=$3
+        FROM ${publicationSnapshotsSql} h
+        LEFT JOIN ${publicationEntriesSql} e
+          ON e.publication_id=h.id AND e.canonical_player_id=$3
         WHERE h.ranking_set_id=$2
           AND EXISTS (SELECT 1 FROM ranking_sets r WHERE r.id=h.ranking_set_id AND r.owner_user_id=$1)
-        ORDER BY h.publication_date,h.published_at,h.id`,
+        ORDER BY h.published_at,h.source_revision,h.id`,
       [ownerUserId, setId, playerId])).rows;
       return {
         rankingSetId: setId,
         canonicalPlayerId: playerId,
         timezone: RANKING_HISTORY_TIMEZONE,
         history: projectPlayerHistory(rows),
+      };
+    });
+  }
+
+  async listPublications(ownerUserId: string, setId: string) {
+    return this.transaction(async client => {
+      await this.ownedSet(client, ownerUserId, setId, "share");
+      const rows = (await client.query<PublicationRow>(`SELECT h.id AS "snapshotId",
+        h.publication_date::text AS "publicationDate",h.published_at AS "publishedAt",
+        h.source_revision AS "sourceRevision",
+        (SELECT count(*)::integer FROM ${publicationEntriesSql} e WHERE e.publication_id=h.id) AS "playerCount"
+        FROM ${publicationSnapshotsSql} h WHERE h.ranking_set_id=$1
+        ORDER BY h.published_at DESC,h.source_revision DESC,h.id DESC`, [setId])).rows;
+      return { rankingSetId: setId, publications: rows.map(publicationSummary) };
+    });
+  }
+
+  async getPublication(ownerUserId: string, setId: string, snapshotId: string) {
+    return this.transaction(async client => {
+      await this.ownedSet(client, ownerUserId, setId, "share");
+      const publication = await readRankingPublication(client, setId, snapshotId);
+      return {
+        rankingSetId: setId, publication: publicationSummary(publication.row),
+        tiers: publication.tiers ?? [],
+        entries: publication.entries.map(({ tierName: _name, tierOrder: _order, ...entry }) => ({
+          ...entry, marketRank: null, marketValue: null, valueStatus: "UNAVAILABLE" as const,
+        })),
       };
     });
   }
@@ -349,3 +428,8 @@ export const getRankingPublicationStatus = (ownerUserId: string, setId: string) 
 
 export const getRankingPlayerHistory = (ownerUserId: string, setId: string, playerId: string) =>
   rankingHistoryService.getRankingPlayerHistory(ownerUserId, setId, playerId);
+
+export const listRankingSetPublications = (owner: string, setId: string) =>
+  rankingHistoryService.listPublications(owner, setId);
+export const getRankingSetPublication = (owner: string, setId: string, snapshotId: string) =>
+  rankingHistoryService.getPublication(owner, setId, snapshotId);

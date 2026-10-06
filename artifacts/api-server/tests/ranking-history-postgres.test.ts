@@ -3,266 +3,193 @@ import { randomUUID } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import { test } from "node:test";
 import pg from "pg";
-import { RankingSetError } from "../src/lib/rankingSets";
+import { RankingSetError, RankingSetsService } from "../src/lib/rankingSets";
 import { createRankingHistoryService } from "../src/lib/rankingHistory";
+import { buildRankingsBaseline } from "../src/lib/rankingsBaseline";
 
-const is404 = (error: unknown) => error instanceof RankingSetError && error.status === 404;
+const isStatus = (status: number) => (error: unknown) => error instanceof RankingSetError && error.status === status;
 
-test("isolated PostgreSQL published ranking history invariants", { skip: !process.env.DATABASE_URL }, async t => {
+test("isolated PostgreSQL immutable publications, append-only drafts and revision-safe restore", { skip: !process.env.DATABASE_URL }, async t => {
   const schema = `ranking_history_test_${randomUUID().replaceAll("-", "")}`;
   assert.match(schema, /^ranking_history_test_[a-f0-9]{32}$/);
   const admin = new pg.Pool({ connectionString: process.env.DATABASE_URL });
-  const database = new pg.Pool({
-    connectionString: process.env.DATABASE_URL,
-    options: `-c search_path=${schema}`,
-    max: 8,
+  const database = new pg.Pool({ connectionString: process.env.DATABASE_URL, options: `-c search_path=${schema}`, max: 8 });
+  let now = new Date("2026-09-24T09:00:00Z");
+  const history = createRankingHistoryService({ database, now: () => new Date(now) });
+  const query = { name: "My rankings", season: 2026, mode: "DRAFT" as const, scoringFormat: "PPR" as const, week: null };
+  const makeBaseline = (ids: string[]) => buildRankingsBaseline({
+    query,
+    snapshot: {
+      id: "market-1", provider: "statsguy", provider_version: "market-value-context-v2", season: 2026,
+      context: { version: "market-value-context-v2", season: 2026, format: "non_sf_redraft", isDynasty: false, providerValueAsOf: now.toISOString() },
+      retrieved_at: now, last_observed_at: now,
+    },
+    canonicalPlayers: ids.map(id => ({ id, display_name: id.toUpperCase(), position: "RB", nfl_team: "BUF", is_active: true })),
+    identities: ids.map(id => ({ canonical_player_id: id, provider_player_id: id })),
+    rows: ids.map(id => ({ canonical_player_id: id, provider_player_id: id, market_value: 50, resolution_status: "RESOLVED", resolution_metadata: {}, raw_metadata: {} })),
   });
-  let now = new Date("2026-09-24T09:00:00.000Z");
-  let nextId = 0;
-  const service = createRankingHistoryService({
-    database,
-    now: () => new Date(now),
-    createId: () => `history-${++nextId}`,
-  });
+  let baseline = makeBaseline(["a", "b"]);
+  const service = new RankingSetsService(database, { baseline: async () => baseline, bootstrap: async () => [] });
   try {
     await admin.query(`CREATE SCHEMA "${schema}"`);
     await database.query(`
       CREATE TABLE users(clerk_user_id text PRIMARY KEY);
-      CREATE TABLE canonical_players(
-        id text PRIMARY KEY,display_name text NOT NULL,position text,nfl_team text,is_active boolean NOT NULL
-      );
-      CREATE TABLE ranking_sets(
-        id text PRIMARY KEY,
-        owner_user_id text NOT NULL REFERENCES users(clerk_user_id) ON DELETE CASCADE,
-        revision integer NOT NULL DEFAULT 1,
-        tiers jsonb
-      );
-      CREATE TABLE ranking_set_entries(
-        ranking_set_id text NOT NULL REFERENCES ranking_sets(id) ON DELETE CASCADE,
-        canonical_player_id text NOT NULL REFERENCES canonical_players(id) ON DELETE RESTRICT,
-        rank integer NOT NULL,
-        tier_id text,
-        note text,
-        PRIMARY KEY(ranking_set_id,canonical_player_id),
-        UNIQUE(ranking_set_id,rank)
-      );
-      CREATE TABLE market_values_fixture(id text PRIMARY KEY,value numeric);
-      INSERT INTO users VALUES('owner-a'),('owner-b');
+      CREATE TABLE canonical_players(id text PRIMARY KEY,display_name text NOT NULL,position text,nfl_team text,is_active boolean NOT NULL);
+      CREATE TABLE player_provider_ids(id text PRIMARY KEY,provider text,provider_player_id text,canonical_player_id text REFERENCES canonical_players(id),is_active boolean);
+      CREATE TABLE market_value_snapshots(id text PRIMARY KEY,season integer,context jsonb);
+      INSERT INTO users VALUES('owner'),('other');
       INSERT INTO canonical_players VALUES
-        ('a','Alpha','RB','BUF',true),('b','Beta','WR','KC',true),
-        ('c','Gamma','RB','NYJ',true),('d','Delta','WR','SEA',true);
-      INSERT INTO ranking_sets VALUES
-        ('set-a','owner-a',1,'[{"id":"s","name":"S"},{"id":"b","name":"B"}]'),
-        ('set-a2','owner-a',1,'[{"id":"s","name":"S"}]'),
-        ('set-b','owner-b',1,'[{"id":"s","name":"S"}]');
-      INSERT INTO ranking_set_entries VALUES
-        ('set-a','a',1,'s',null),('set-a','b',2,null,null),('set-a','c',3,'b',null),
-        ('set-a2','a',1,'s',null),('set-a2','d',2,null,null),
-        ('set-b','a',1,'s',null),('set-b','b',2,null,null);
-      INSERT INTO market_values_fixture VALUES('a',50);
+        ('a','Alpha','RB','BUF',true),('b','Beta','RB','BUF',true),
+        ('c','New market player','RB','BUF',true),('d','Manual player','WR','KC',true),
+        ('ambiguous','Ambiguous player','WR','KC',true),('unresolved','No provider','WR','KC',true);
+      INSERT INTO player_provider_ids VALUES
+        ('a','sleeper','a','a',true),('b','sleeper','b','b',true),
+        ('c','sleeper','c','c',true),('d','sleeper','d','d',true),
+        ('amb1','sleeper','amb1','ambiguous',true),('amb2','sleeper','amb2','ambiguous',true);
+      INSERT INTO market_value_snapshots VALUES('market-1',2026,'{"providerValueAsOf":"2026-09-24T09:00:00Z"}');
     `);
-    const migration = await readFile(new URL("../../../lib/db/migrations/20260925_ranking_set_history.sql", import.meta.url), "utf8");
-    await database.query(migration);
-
-    const count = async (setId?: string) => Number((await database.query(
-      `SELECT count(*) AS count FROM ranking_set_history${setId ? " WHERE ranking_set_id=$1" : ""}`,
-      setId ? [setId] : [],
-    )).rows[0].count);
-
-    await t.test("publication status starts owner-scoped with no snapshot and allows publishing", async () => {
-      assert.deepEqual(await service.getRankingPublicationStatus("owner-a", "set-a"), {
-        rankingSetId: "set-a",
-        currentRevision: 1,
-        publicationDate: null,
-        publishedAt: null,
-        sourceRevision: null,
-        status: "NO_PUBLICATION",
-        canPublish: true,
-        timezone: "UTC",
-      });
-      await assert.rejects(
-        service.getRankingPublicationStatus("owner-b", "set-a"),
-        is404,
-      );
+    for (const file of ["20260923_ranking_sets.sql", "20260924_ranking_set_tiers.sql", "20260925_ranking_set_history.sql", "20260926_ranking_publications.sql"]) {
+      await database.query(await readFile(new URL(`../../../lib/db/migrations/${file}`, import.meta.url), "utf8"));
+    }
+    const created = await service.create("owner", query);
+    const id = created.set.id;
+    const count = async () => (await database.query("SELECT count(*)::int count FROM ranking_publications WHERE ranking_set_id=$1", [id])).rows[0].count;
+    let first = "";
+    await t.test("create/list/detail, no implicit history, explicit publication freezes notes and unused tiers", async () => {
+      assert.equal(created.set.revision, 1);
+      assert.deepEqual(created.entries.map(e => e.canonicalPlayerId), ["a", "b"]);
+      assert.equal((await service.list("owner")).sets.length, 1);
+      assert.deepEqual(await service.list("other"), { sets: [] });
+      assert.deepEqual((await history.listPublications("owner", id)).publications, []);
+      assert.equal((await history.getRankingPublicationStatus("owner", id)).status, "NO_PUBLICATION");
+      await database.query("UPDATE ranking_set_entries SET note='saved thought' WHERE ranking_set_id=$1 AND canonical_player_id='a'", [id]);
+      const publication = await history.publishRankingSet("owner", id, 1);
+      first = publication.snapshotId;
+      assert.equal(publication.status, "created");
+      assert.equal(await count(), 1);
+      const detail = await history.getPublication("owner", id, first);
+      assert.deepEqual(detail.tiers, created.set.tiers, "unused tiers are frozen too");
+      assert.equal(detail.entries[0].note, "saved thought");
+      assert.equal(detail.publication.playerCount, 2);
+      assert.equal((await history.getRankingPublicationStatus("owner", id)).status, "PUBLISHED_TODAY");
+      await assert.rejects(service.delete("owner", id, 1), isStatus(409));
     });
-
-    await t.test("working edits, tier edits and Stats Guy/market changes never create or mutate history", async () => {
-      assert.equal(await count(), 0, "existing sets receive no fabricated history");
-      await database.query("UPDATE ranking_set_entries SET rank=rank+10 WHERE ranking_set_id='set-a'");
-      await database.query(`UPDATE ranking_set_entries SET rank=CASE canonical_player_id
-        WHEN 'b' THEN 1 WHEN 'a' THEN 2 ELSE 3 END WHERE ranking_set_id='set-a'`);
-      await database.query("UPDATE ranking_set_entries SET rank=rank+10 WHERE ranking_set_id='set-a'");
-      await database.query(`UPDATE ranking_set_entries SET rank=CASE canonical_player_id
-        WHEN 'a' THEN 1 WHEN 'b' THEN 2 ELSE 3 END WHERE ranking_set_id='set-a'`);
-      await database.query("UPDATE ranking_set_entries SET tier_id='b' WHERE ranking_set_id='set-a' AND canonical_player_id='a'");
-      await database.query("UPDATE ranking_sets SET tiers='[{\"id\":\"s\",\"name\":\"S\"},{\"id\":\"b\",\"name\":\"B\"}]',revision=revision+1 WHERE id='set-a'");
-      await database.query("UPDATE market_values_fixture SET value=99 WHERE id='a'");
-      assert.equal(await count(), 0, "drag/order, tier save, autosave and market writes do not publish");
-      await database.query("UPDATE ranking_set_entries SET tier_id='s' WHERE ranking_set_id='set-a' AND canonical_player_id='a'");
-    });
-
-    let firstSnapshotId = "";
-    await t.test("explicit publish creates only canonical snapshot data and records final S after S-B-S", async () => {
-      const publication = await service.publishRankingSet("owner-a", "set-a");
-      firstSnapshotId = publication.snapshotId;
-      assert.deepEqual(publication, {
-        snapshotId: "history-1", publicationDate: "2026-09-24",
-        publishedAt: "2026-09-24T09:00:00.000Z", sourceRevision: 2, status: "created",
-      });
-      assert.deepEqual(await service.getRankingPublicationStatus("owner-a", "set-a"), {
-        rankingSetId: "set-a",
-        currentRevision: 2,
-        publicationDate: "2026-09-24",
-        publishedAt: "2026-09-24T09:00:00.000Z",
-        sourceRevision: 2,
-        status: "PUBLISHED_TODAY",
-        canPublish: false,
-        timezone: "UTC",
-      });
-      assert.equal(await count("set-a"), 1);
-      const columns = (await database.query(`SELECT column_name FROM information_schema.columns
-        WHERE table_schema=$1 AND table_name='ranking_set_history_entries' ORDER BY column_name`, [schema])).rows.map(row => row.column_name);
-      for (const forbidden of ["display_name", "position", "team", "nfl_team", "market_value", "note"]) {
-        assert.equal(columns.includes(forbidden), false);
-      }
-      const a = (await database.query(`SELECT overall_rank,positional_rank,tier_id,tier_name,tier_color
-        FROM ranking_set_history_entries WHERE history_snapshot_id=$1 AND canonical_player_id='a'`, [firstSnapshotId])).rows[0];
-      assert.deepEqual(a, { overall_rank: 1, positional_rank: 1, tier_id: "s", tier_name: "S", tier_color: "#ef4444" });
-    });
-
-    await t.test("identical same-day publish is a content no-op even after source revision changes", async () => {
-      await database.query("UPDATE ranking_sets SET revision=revision+1 WHERE id='set-a'");
-      await assert.rejects(
-        service.publishRankingSet("owner-a", "set-a", 2),
-        (error: unknown) => error instanceof RankingSetError && error.status === 409,
-      );
-      now = new Date("2026-09-24T10:00:00.000Z");
-      const publication = await service.publishRankingSet("owner-a", "set-a");
-      assert.equal(publication.status, "unchanged");
-      assert.equal(publication.snapshotId, firstSnapshotId);
-      assert.equal(publication.sourceRevision, 2);
-      assert.equal(publication.publishedAt, "2026-09-24T09:00:00.000Z");
-      assert.equal(await count("set-a"), 1);
-      assert.equal((await service.getRankingPublicationStatus("owner-a", "set-a")).status, "PUBLISHED_TODAY");
-    });
-
-    await t.test("changed same-day publish atomically replaces entries with stable snapshot id", async () => {
-      await database.query("UPDATE ranking_set_entries SET rank=rank+10 WHERE ranking_set_id='set-a'");
-      await database.query(`UPDATE ranking_set_entries SET rank=CASE canonical_player_id WHEN 'c' THEN 1 WHEN 'a' THEN 2 ELSE 3 END
-        WHERE ranking_set_id='set-a'`);
-      await database.query("UPDATE ranking_sets SET revision=revision+1 WHERE id='set-a'");
-      assert.deepEqual(
-        Object.assign({}, await service.getRankingPublicationStatus("owner-a", "set-a"), {
-          publishedAt: null,
-        }),
-        {
-          rankingSetId: "set-a",
-          currentRevision: 4,
-          publicationDate: "2026-09-24",
-          publishedAt: null,
-          sourceRevision: 2,
-          status: "UNPUBLISHED_CHANGES",
-          canPublish: true,
-          timezone: "UTC",
-        },
-      );
-      now = new Date("2026-09-24T17:00:00.000Z");
-      const replaced = await service.publishRankingSet("owner-a", "set-a");
-      assert.equal(replaced.status, "replaced");
-      assert.equal(replaced.snapshotId, firstSnapshotId);
-      assert.equal(await count("set-a"), 1);
-      assert.deepEqual((await database.query(`SELECT canonical_player_id,overall_rank,positional_rank
-        FROM ranking_set_history_entries WHERE history_snapshot_id=$1 ORDER BY overall_rank`, [firstSnapshotId])).rows, [
-        { canonical_player_id: "c", overall_rank: 1, positional_rank: 1 },
-        { canonical_player_id: "a", overall_rank: 2, positional_rank: 2 },
-        { canonical_player_id: "b", overall_rank: 3, positional_rank: 1 },
+    await t.test("same-day changed content creates a distinct immutable snapshot; retries deduplicate concurrently", async () => {
+      const before = await history.getPublication("owner", id, first);
+      await service.order("owner", id, { expectedRevision: 1, canonicalPlayerIds: ["b", "a"] });
+      now = new Date("2026-09-24T10:00:00Z");
+      const publications = await Promise.all([
+        history.publishRankingSet("owner", id, 2), history.publishRankingSet("owner", id, 2), history.publishRankingSet("owner", id, 2),
       ]);
+      assert.deepEqual(publications.map(p => p.status).sort(), ["created", "unchanged", "unchanged"]);
+      assert.equal(new Set(publications.map(p => p.snapshotId)).size, 1);
+      assert.notEqual(publications[0].snapshotId, first);
+      assert.equal(await count(), 2);
+      assert.deepEqual(await history.getPublication("owner", id, first), before);
+      await assert.rejects(service.delete("owner", id, 2), isStatus(409));
+      assert.deepEqual(await history.getPublication("owner", id, first), before,
+        "application deletion attempts cannot erase or mutate a publication");
+      const listed = await history.listPublications("owner", id);
+      assert.equal(listed.publications.length, 2);
+      const movement = await history.getRankingPlayerHistory("owner", id, "a");
+      assert.deepEqual(movement.history.map(p => [p.overallRank, p.overallMovement]), [[1, null], [2, -1]]);
     });
-
-    await t.test("failed replacement rolls back metadata and entries", async () => {
-      const before = (await database.query("SELECT to_jsonb(h) value FROM ranking_set_history h WHERE id=$1", [firstSnapshotId])).rows[0].value;
-      const entriesBefore = (await database.query("SELECT to_jsonb(e) value FROM ranking_set_history_entries e WHERE history_snapshot_id=$1 ORDER BY overall_rank", [firstSnapshotId])).rows;
-      await database.query(`CREATE FUNCTION reject_history_entry() RETURNS trigger LANGUAGE plpgsql AS $$
-        BEGIN RAISE EXCEPTION 'intentional history rollback'; END $$`);
-      await database.query("CREATE TRIGGER reject_history_entry BEFORE INSERT ON ranking_set_history_entries FOR EACH ROW EXECUTE FUNCTION reject_history_entry()");
-      try {
-        await database.query("UPDATE ranking_set_entries SET tier_id=NULL WHERE ranking_set_id='set-a' AND canonical_player_id='a'");
-        await assert.rejects(service.publishRankingSet("owner-a", "set-a"), /intentional history rollback/);
-      } finally {
-        await database.query("DROP TRIGGER reject_history_entry ON ranking_set_history_entries");
-        await database.query("DROP FUNCTION reject_history_entry()");
-      }
-      assert.deepEqual((await database.query("SELECT to_jsonb(h) value FROM ranking_set_history h WHERE id=$1", [firstSnapshotId])).rows[0].value, before);
-      assert.deepEqual((await database.query("SELECT to_jsonb(e) value FROM ranking_set_history_entries e WHERE history_snapshot_id=$1 ORDER BY overall_rank", [firstSnapshotId])).rows, entriesBefore);
-      await database.query("UPDATE ranking_set_entries SET tier_id='s' WHERE ranking_set_id='set-a' AND canonical_player_id='a'");
+    await t.test("manual add requires canonical confirmation, unique Sleeper identity and live revision", async () => {
+      await assert.rejects(service.addPlayer("owner", id, { expectedRevision: 2, name: "Manual player", position: "WR" }), isStatus(400));
+      await assert.rejects(service.addPlayer("owner", id, { expectedRevision: 2, canonicalPlayerId: "ambiguous" }), isStatus(409));
+      await assert.rejects(service.addPlayer("owner", id, { expectedRevision: 2, canonicalPlayerId: "unresolved" }), isStatus(409));
+      await assert.rejects(service.addPlayer("owner", id, { expectedRevision: 2, canonicalPlayerId: "missing" }), isStatus(404));
+      const added = await service.addPlayer("owner", id, { expectedRevision: 2, canonicalPlayerId: "d" });
+      assert.equal(added.set.revision, 3);
+      assert.deepEqual(added.entries.map(e => e.canonicalPlayerId), ["b", "a", "d"]);
+      await assert.rejects(service.addPlayer("owner", id, { expectedRevision: 3, canonicalPlayerId: "d" }), isStatus(409));
+      await database.query("UPDATE ranking_set_entries SET note='manual note' WHERE ranking_set_id=$1 AND canonical_player_id='d'", [id]);
     });
-
-    await t.test("next UTC day creates immutable prior day and player movement uses published snapshots", async () => {
-      const dayOneBefore = (await database.query("SELECT to_jsonb(h) value FROM ranking_set_history h WHERE id=$1", [firstSnapshotId])).rows[0].value;
-      await database.query("UPDATE ranking_set_entries SET rank=rank+10 WHERE ranking_set_id='set-a'");
-      await database.query(`UPDATE ranking_set_entries SET rank=CASE canonical_player_id WHEN 'a' THEN 1 WHEN 'b' THEN 2 ELSE 3 END
-        WHERE ranking_set_id='set-a'`);
-      await database.query("UPDATE ranking_sets SET revision=revision+1 WHERE id='set-a'");
-      now = new Date("2026-09-25T00:01:00.000Z");
-      const beforeNextDayPublish = await service.getRankingPublicationStatus("owner-a", "set-a");
-      assert.equal(beforeNextDayPublish.status, "UNPUBLISHED_CHANGES");
-      const next = await service.publishRankingSet("owner-a", "set-a");
-      assert.equal(next.status, "created");
-      assert.equal(await count("set-a"), 2);
-      assert.deepEqual((await database.query("SELECT to_jsonb(h) value FROM ranking_set_history h WHERE id=$1", [firstSnapshotId])).rows[0].value, dayOneBefore);
-      const history = await service.getRankingPlayerHistory("owner-a", "set-a", "a");
-      assert.equal(history.timezone, "UTC");
-      assert.deepEqual(history.history.map(point => [
-        point.publicationDate, point.overallRank, point.positionalRank, point.overallMovement, point.positionalMovement,
-      ]), [
-        ["2026-09-24", 2, 2, null, null],
-        ["2026-09-25", 1, 1, 1, 1],
+    await t.test("market append retains all order/notes/tiers; repeat reads are idempotent", async () => {
+      const before = await service.get("owner", id);
+      baseline = makeBaseline(["a", "b", "c"]);
+      const refreshed = await service.get("owner", id);
+      assert.equal(refreshed.set.revision, before.set.revision + 1);
+      assert.deepEqual(refreshed.entries.slice(0, 3).map(e => [e.canonicalPlayerId, e.rank, e.tierId, e.note]),
+        before.entries.map(e => [e.canonicalPlayerId, e.rank, e.tierId, e.note]));
+      assert.equal(refreshed.entries.at(-1)?.canonicalPlayerId, "c");
+      assert.equal(refreshed.entries.at(-1)?.tierId, null);
+      assert.deepEqual(refreshed.set.tiers, before.set.tiers);
+      assert.deepEqual(await service.get("owner", id), refreshed);
+      assert.equal(await count(), 2, "append is not publication");
+    });
+    await t.test("restore historical rows first, retain current-only notes at tail, never publish or delete", async () => {
+      const restored = await service.restore("owner", id, first, { expectedRevision: 4 });
+      assert.equal(restored.set.revision, 5);
+      assert.deepEqual(restored.entries.map(e => [e.canonicalPlayerId, e.rank, e.note]), [
+        ["a", 1, "saved thought"], ["b", 2, null], ["d", 3, "manual note"], ["c", 4, null],
       ]);
-      await database.query("UPDATE ranking_set_entries SET tier_id=NULL WHERE ranking_set_id='set-a'");
-      assert.deepEqual(await service.getRankingPlayerHistory("owner-a", "set-a", "a"), history);
-      await database.query(`UPDATE ranking_set_entries SET tier_id=CASE canonical_player_id
-        WHEN 'a' THEN 's' WHEN 'c' THEN 'b' ELSE NULL END WHERE ranking_set_id='set-a'`);
+      assert.deepEqual(restored.set.tiers, created.set.tiers);
+      assert.equal(await count(), 2);
+      await assert.rejects(service.restore("owner", id, first, { expectedRevision: 4 }), isStatus(409));
+      await assert.rejects(service.restore("owner", id, "missing", { expectedRevision: 5 }), isStatus(404));
+      await assert.rejects(service.restore("owner", id, first, { expectedRevision: 5, ownerUserId: "spoof" }), isStatus(400));
+      const results = await Promise.allSettled([
+        service.restore("owner", id, first, { expectedRevision: 5 }),
+        service.order("owner", id, { expectedRevision: 5, canonicalPlayerIds: ["c", "d", "b", "a"] }),
+      ]);
+      assert.equal(results.filter(r => r.status === "fulfilled").length, 1);
+      const rejected = results.find(r => r.status === "rejected");
+      assert.ok(rejected?.status === "rejected" && isStatus(409)(rejected.reason));
+      assert.equal((await service.get("owner", id)).set.revision, 6);
     });
-
-    await t.test("identical content from an older UTC day is publishable", async () => {
-      now = new Date("2026-09-26T00:01:00.000Z");
-      const status = await service.getRankingPublicationStatus("owner-a", "set-a");
-      assert.equal(status.status, "PUBLISHED_OTHER_DAY");
-      assert.equal(status.canPublish, true);
-      assert.equal(status.publicationDate, "2026-09-25");
-      const next = await service.publishRankingSet("owner-a", "set-a", status.currentRevision);
-      assert.equal(next.status, "created");
-      assert.equal(next.publicationDate, "2026-09-26");
+    await t.test("restore rolls back all working rows and revision on failure", async () => {
+      const before = await service.get("owner", id);
+      await database.query(`CREATE FUNCTION reject_restore() RETURNS trigger LANGUAGE plpgsql AS $$
+        BEGIN RAISE EXCEPTION 'intentional restore rollback'; END $$;
+        CREATE TRIGGER reject_restore BEFORE INSERT ON ranking_set_entries FOR EACH ROW EXECUTE FUNCTION reject_restore()`);
+      try { await assert.rejects(service.restore("owner", id, first, { expectedRevision: 6 }), /intentional restore rollback/); }
+      finally { await database.query("DROP TRIGGER reject_restore ON ranking_set_entries; DROP FUNCTION reject_restore()"); }
+      assert.deepEqual(await service.get("owner", id), before);
+      assert.equal(await count(), 2);
     });
-
-    await t.test("owners and sets are isolated and nonowners receive 404", async () => {
-      now = new Date("2026-09-25T12:00:00.000Z");
-      await service.publishRankingSet("owner-a", "set-a2");
-      await service.publishRankingSet("owner-b", "set-b");
-      assert.equal(await count("set-a2"), 1);
-      assert.equal(await count("set-b"), 1);
-      assert.equal((await service.getRankingPlayerHistory("owner-a", "set-a2", "a")).history.length, 1);
-      assert.equal((await service.getRankingPlayerHistory("owner-b", "set-b", "a")).history.length, 1);
+    await t.test("unavailable provider or loss of market eligibility never removes saved players or blocks saves", async () => {
+      const before = await service.get("owner", id);
+      baseline = buildRankingsBaseline({ query, snapshot: null, canonicalPlayers: [], rows: [] });
+      const unavailable = await service.get("owner", id);
+      assert.equal(unavailable.set.revision, before.set.revision);
+      assert.deepEqual(unavailable.entries.map(e => [e.canonicalPlayerId, e.rank, e.tierId, e.note]),
+        before.entries.map(e => [e.canonicalPlayerId, e.rank, e.tierId, e.note]));
+      assert.ok(unavailable.entries.every(e => e.valueStatus === "UNAVAILABLE"));
+      const saved = await service.order("owner", id, { expectedRevision: 6, canonicalPlayerIds: unavailable.entries.map(e => e.canonicalPlayerId) });
+      assert.equal(saved.set.revision, 7);
+      baseline = makeBaseline(["a"]);
+      assert.equal((await service.get("owner", id)).entries.length, 4);
+    });
+    await t.test("legacy publications remain readable/restorable without fabricating absent notes or unused tiers", async () => {
+      await database.query(`INSERT INTO ranking_set_history(id,ranking_set_id,publication_date,published_at,source_revision,content_hash)
+        VALUES('legacy',$1,'2026-09-23','2026-09-23T09:00:00Z',1,repeat('a',64));
+      `, [id]);
+      await database.query(`INSERT INTO ranking_set_history_entries(history_snapshot_id,canonical_player_id,overall_rank,positional_rank,tier_id,tier_name,tier_color,tier_order)
+        VALUES('legacy','b',1,1,'old-tier','Historical name','#ef4444',0)`);
+      assert.equal((await history.listPublications("owner", id)).publications.length, 3);
+      const legacy = await history.getPublication("owner", id, "legacy");
+      assert.deepEqual(legacy.tiers, [{ id: "old-tier", name: "Historical name" }]);
+      const beforeLegacy = await history.getPublication("owner", id, "legacy");
+      await assert.rejects(service.delete("owner", id, 7), isStatus(409));
+      assert.deepEqual(await history.getPublication("owner", id, "legacy"), beforeLegacy);
+      const restored = await service.restore("owner", id, "legacy", { expectedRevision: 7 });
+      assert.equal(restored.entries[0].canonicalPlayerId, "b");
+      assert.equal(restored.entries.length, 4);
+      assert.equal((await database.query("SELECT count(*)::int count FROM ranking_set_history")).rows[0].count, 1);
+    });
+    await t.test("all publication/read/restore/add operations are owner-scoped and missing snapshots are 404", async () => {
       for (const operation of [
-        () => service.publishRankingSet("owner-b", "set-a"),
-        () => service.getRankingPlayerHistory("owner-b", "set-a", "a"),
-        () => service.getRankingPlayerHistory("owner-a", "missing", "a"),
-      ]) await assert.rejects(operation, is404);
-    });
-
-    await t.test("concurrent publishes serialize on the set and cannot duplicate a day", async () => {
-      await database.query("UPDATE ranking_set_entries SET tier_id='s' WHERE ranking_set_id='set-a2' AND canonical_player_id='a'");
-      await database.query("UPDATE ranking_sets SET revision=revision+1 WHERE id='set-a2'");
-      now = new Date("2026-09-26T10:00:00.000Z");
-      const results = await Promise.all([
-        service.publishRankingSet("owner-a", "set-a2"),
-        service.publishRankingSet("owner-a", "set-a2"),
-        service.publishRankingSet("owner-a", "set-a2"),
-      ]);
-      assert.deepEqual(results.map(result => result.status).sort(), ["created", "unchanged", "unchanged"]);
-      assert.equal(new Set(results.map(result => result.snapshotId)).size, 1);
-      assert.equal((await database.query(`SELECT count(*)::int count FROM ranking_set_history
-        WHERE ranking_set_id='set-a2' AND publication_date='2026-09-26'`)).rows[0].count, 1);
+        () => history.publishRankingSet("other", id),
+        () => history.listPublications("other", id),
+        () => history.getPublication("other", id, first),
+        () => history.getRankingPlayerHistory("other", id, "a"),
+        () => service.restore("other", id, first, { expectedRevision: 8 }),
+        () => service.addPlayer("other", id, { expectedRevision: 8, canonicalPlayerId: "d" }),
+        () => service.candidates("other", id, { name: "Manual player", position: "WR" }),
+        () => history.getPublication("owner", id, "missing"),
+      ]) await assert.rejects(operation, isStatus(404));
+      await assert.rejects(history.publishRankingSet("owner", id, 1), isStatus(409));
     });
   } finally {
     await database.end();

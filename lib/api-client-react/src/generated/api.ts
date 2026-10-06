@@ -52,7 +52,12 @@ import type {
   PlayerHistoricalStatsResponse,
   PositionOptionsResponse,
   PowerRankingsResponse,
+  RankingPlayerAdditionInput,
+  RankingPlayerCandidatesResponse,
   RankingPlayerHistoryResponse,
+  RankingPublicationDetailResponse,
+  RankingPublicationListResponse,
+  RankingPublicationRestoreInput,
   RankingSetListResponse,
   RankingSetPublication,
   RankingSetPublicationInput,
@@ -62,6 +67,7 @@ import type {
   RankingsBaselineResponse,
   RemoveRankingSetParams,
   SaveRankingSetOrderRequest,
+  SearchRankingPlayerCandidatesParams,
   ServiceUnavailableResponse,
   TeamSelectionRequest,
   UnauthorizedResponse,
@@ -968,8 +974,506 @@ export const useSaveRankingSetOrder = <
   return useMutation(getSaveRankingSetOrderMutationOptions(options));
 };
 
+export const getListRankingSetPublicationsUrl = (id: string) => {
+  return `/api/rankings/sets/${id}/publications`;
+};
+
+export const listRankingSetPublications = async (
+  id: string,
+  options?: RequestInit,
+): Promise<RankingPublicationListResponse> => {
+  return customFetch<RankingPublicationListResponse>(
+    getListRankingSetPublicationsUrl(id),
+    {
+      ...options,
+      method: "GET",
+    },
+  );
+};
+
+export const getListRankingSetPublicationsQueryKey = (id: string) => {
+  return [`/api/rankings/sets/${id}/publications`] as const;
+};
+
+export const getListRankingSetPublicationsQueryOptions = <
+  TData = Awaited<ReturnType<typeof listRankingSetPublications>>,
+  TError = ErrorType<void>,
+>(
+  id: string,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof listRankingSetPublications>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey =
+    queryOptions?.queryKey ?? getListRankingSetPublicationsQueryKey(id);
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof listRankingSetPublications>>
+  > = ({ signal }) =>
+    listRankingSetPublications(id, { signal, ...requestOptions });
+
+  return {
+    queryKey,
+    queryFn,
+    enabled: !!id,
+    ...queryOptions,
+  } as UseQueryOptions<
+    Awaited<ReturnType<typeof listRankingSetPublications>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type ListRankingSetPublicationsQueryResult = NonNullable<
+  Awaited<ReturnType<typeof listRankingSetPublications>>
+>;
+export type ListRankingSetPublicationsQueryError = ErrorType<void>;
+
+export function useListRankingSetPublications<
+  TData = Awaited<ReturnType<typeof listRankingSetPublications>>,
+  TError = ErrorType<void>,
+>(
+  id: string,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof listRankingSetPublications>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getListRankingSetPublicationsQueryOptions(id, options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+export const getGetRankingSetPublicationUrl = (
+  id: string,
+  snapshotId: string,
+) => {
+  return `/api/rankings/sets/${id}/publications/${snapshotId}`;
+};
+
+export const getRankingSetPublication = async (
+  id: string,
+  snapshotId: string,
+  options?: RequestInit,
+): Promise<RankingPublicationDetailResponse> => {
+  return customFetch<RankingPublicationDetailResponse>(
+    getGetRankingSetPublicationUrl(id, snapshotId),
+    {
+      ...options,
+      method: "GET",
+    },
+  );
+};
+
+export const getGetRankingSetPublicationQueryKey = (
+  id: string,
+  snapshotId: string,
+) => {
+  return [`/api/rankings/sets/${id}/publications/${snapshotId}`] as const;
+};
+
+export const getGetRankingSetPublicationQueryOptions = <
+  TData = Awaited<ReturnType<typeof getRankingSetPublication>>,
+  TError = ErrorType<void>,
+>(
+  id: string,
+  snapshotId: string,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof getRankingSetPublication>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey =
+    queryOptions?.queryKey ??
+    getGetRankingSetPublicationQueryKey(id, snapshotId);
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof getRankingSetPublication>>
+  > = ({ signal }) =>
+    getRankingSetPublication(id, snapshotId, { signal, ...requestOptions });
+
+  return {
+    queryKey,
+    queryFn,
+    enabled: !!(id && snapshotId),
+    ...queryOptions,
+  } as UseQueryOptions<
+    Awaited<ReturnType<typeof getRankingSetPublication>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type GetRankingSetPublicationQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getRankingSetPublication>>
+>;
+export type GetRankingSetPublicationQueryError = ErrorType<void>;
+
+export function useGetRankingSetPublication<
+  TData = Awaited<ReturnType<typeof getRankingSetPublication>>,
+  TError = ErrorType<void>,
+>(
+  id: string,
+  snapshotId: string,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof getRankingSetPublication>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getGetRankingSetPublicationQueryOptions(
+    id,
+    snapshotId,
+    options,
+  );
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
 /**
- * Creates today's UTC publication or replaces it with the latest persisted working state. Identical same-day publications are unchanged.
+ * Atomically restores historical order, tiers and available saved notes into the working draft only. Current-only players are retained at the tail unassigned, followed by newly eligible market players. Legacy snapshots have no saved notes or unused tiers; current notes are retained for those legacy rows. Does not publish, overwrite or delete any publication.
+ */
+export const getRestoreRankingSetPublicationUrl = (
+  id: string,
+  snapshotId: string,
+) => {
+  return `/api/rankings/sets/${id}/publications/${snapshotId}/restore`;
+};
+
+export const restoreRankingSetPublication = async (
+  id: string,
+  snapshotId: string,
+  rankingPublicationRestoreInput: RankingPublicationRestoreInput,
+  options?: RequestInit,
+): Promise<RankingSetResponse> => {
+  return customFetch<RankingSetResponse>(
+    getRestoreRankingSetPublicationUrl(id, snapshotId),
+    {
+      ...options,
+      method: "POST",
+      headers: { "Content-Type": "application/json", ...options?.headers },
+      body: JSON.stringify(rankingPublicationRestoreInput),
+    },
+  );
+};
+
+export const getRestoreRankingSetPublicationMutationOptions = <
+  TError = ErrorType<void>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof restoreRankingSetPublication>>,
+    TError,
+    {
+      id: string;
+      snapshotId: string;
+      data: BodyType<RankingPublicationRestoreInput>;
+    },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof restoreRankingSetPublication>>,
+  TError,
+  {
+    id: string;
+    snapshotId: string;
+    data: BodyType<RankingPublicationRestoreInput>;
+  },
+  TContext
+> => {
+  const mutationKey = ["restoreRankingSetPublication"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof restoreRankingSetPublication>>,
+    {
+      id: string;
+      snapshotId: string;
+      data: BodyType<RankingPublicationRestoreInput>;
+    }
+  > = (props) => {
+    const { id, snapshotId, data } = props ?? {};
+
+    return restoreRankingSetPublication(id, snapshotId, data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type RestoreRankingSetPublicationMutationResult = NonNullable<
+  Awaited<ReturnType<typeof restoreRankingSetPublication>>
+>;
+export type RestoreRankingSetPublicationMutationBody =
+  BodyType<RankingPublicationRestoreInput>;
+export type RestoreRankingSetPublicationMutationError = ErrorType<void>;
+
+export const useRestoreRankingSetPublication = <
+  TError = ErrorType<void>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof restoreRankingSetPublication>>,
+    TError,
+    {
+      id: string;
+      snapshotId: string;
+      data: BodyType<RankingPublicationRestoreInput>;
+    },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof restoreRankingSetPublication>>,
+  TError,
+  {
+    id: string;
+    snapshotId: string;
+    data: BodyType<RankingPublicationRestoreInput>;
+  },
+  TContext
+> => {
+  return useMutation(getRestoreRankingSetPublicationMutationOptions(options));
+};
+
+/**
+ * Exact normalized full-name and position search of authoritative Sleeper identities. Returns all candidates for explicit canonical-ID confirmation; never merges by name. Unavailable providers return an explicit error.
+ */
+export const getSearchRankingPlayerCandidatesUrl = (
+  id: string,
+  params: SearchRankingPlayerCandidatesParams,
+) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? "null" : value.toString());
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0
+    ? `/api/rankings/sets/${id}/player-candidates?${stringifiedParams}`
+    : `/api/rankings/sets/${id}/player-candidates`;
+};
+
+export const searchRankingPlayerCandidates = async (
+  id: string,
+  params: SearchRankingPlayerCandidatesParams,
+  options?: RequestInit,
+): Promise<RankingPlayerCandidatesResponse> => {
+  return customFetch<RankingPlayerCandidatesResponse>(
+    getSearchRankingPlayerCandidatesUrl(id, params),
+    {
+      ...options,
+      method: "GET",
+    },
+  );
+};
+
+export const getSearchRankingPlayerCandidatesQueryKey = (
+  id: string,
+  params?: SearchRankingPlayerCandidatesParams,
+) => {
+  return [
+    `/api/rankings/sets/${id}/player-candidates`,
+    ...(params ? [params] : []),
+  ] as const;
+};
+
+export const getSearchRankingPlayerCandidatesQueryOptions = <
+  TData = Awaited<ReturnType<typeof searchRankingPlayerCandidates>>,
+  TError = ErrorType<void>,
+>(
+  id: string,
+  params: SearchRankingPlayerCandidatesParams,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof searchRankingPlayerCandidates>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey =
+    queryOptions?.queryKey ??
+    getSearchRankingPlayerCandidatesQueryKey(id, params);
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof searchRankingPlayerCandidates>>
+  > = ({ signal }) =>
+    searchRankingPlayerCandidates(id, params, { signal, ...requestOptions });
+
+  return {
+    queryKey,
+    queryFn,
+    enabled: !!id,
+    ...queryOptions,
+  } as UseQueryOptions<
+    Awaited<ReturnType<typeof searchRankingPlayerCandidates>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type SearchRankingPlayerCandidatesQueryResult = NonNullable<
+  Awaited<ReturnType<typeof searchRankingPlayerCandidates>>
+>;
+export type SearchRankingPlayerCandidatesQueryError = ErrorType<void>;
+
+export function useSearchRankingPlayerCandidates<
+  TData = Awaited<ReturnType<typeof searchRankingPlayerCandidates>>,
+  TError = ErrorType<void>,
+>(
+  id: string,
+  params: SearchRankingPlayerCandidatesParams,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof searchRankingPlayerCandidates>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getSearchRankingPlayerCandidatesQueryOptions(
+    id,
+    params,
+    options,
+  );
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+/**
+ * Appends an explicitly confirmed canonical player with exactly one active, unambiguous Sleeper identity. Existing entries, notes and tiers are untouched.
+ */
+export const getAddRankingSetPlayerUrl = (id: string) => {
+  return `/api/rankings/sets/${id}/players`;
+};
+
+export const addRankingSetPlayer = async (
+  id: string,
+  rankingPlayerAdditionInput: RankingPlayerAdditionInput,
+  options?: RequestInit,
+): Promise<RankingSetResponse> => {
+  return customFetch<RankingSetResponse>(getAddRankingSetPlayerUrl(id), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(rankingPlayerAdditionInput),
+  });
+};
+
+export const getAddRankingSetPlayerMutationOptions = <
+  TError = ErrorType<void>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof addRankingSetPlayer>>,
+    TError,
+    { id: string; data: BodyType<RankingPlayerAdditionInput> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof addRankingSetPlayer>>,
+  TError,
+  { id: string; data: BodyType<RankingPlayerAdditionInput> },
+  TContext
+> => {
+  const mutationKey = ["addRankingSetPlayer"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof addRankingSetPlayer>>,
+    { id: string; data: BodyType<RankingPlayerAdditionInput> }
+  > = (props) => {
+    const { id, data } = props ?? {};
+
+    return addRankingSetPlayer(id, data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type AddRankingSetPlayerMutationResult = NonNullable<
+  Awaited<ReturnType<typeof addRankingSetPlayer>>
+>;
+export type AddRankingSetPlayerMutationBody =
+  BodyType<RankingPlayerAdditionInput>;
+export type AddRankingSetPlayerMutationError = ErrorType<void>;
+
+export const useAddRankingSetPlayer = <
+  TError = ErrorType<void>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof addRankingSetPlayer>>,
+    TError,
+    { id: string; data: BodyType<RankingPlayerAdditionInput> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof addRankingSetPlayer>>,
+  TError,
+  { id: string; data: BodyType<RankingPlayerAdditionInput> },
+  TContext
+> => {
+  return useMutation(getAddRankingSetPlayerMutationOptions(options));
+};
+
+/**
+ * Creates an immutable explicit publication of the persisted working state. Every changed publication is retained, including multiple publications on the same UTC day. An identical retry of the latest same-day content is unchanged. Never replaces or deletes publications.
  * @summary Publish the current persisted working ranking
  */
 export const getPublishRankingSetUrl = (id: string) => {

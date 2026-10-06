@@ -3,6 +3,11 @@ import { pool } from "@workspace/db";
 import type { Pool, PoolClient } from "pg";
 import { getRankingsBaseline } from "./rankings";
 import { rankingRecord, rankingTimestamp, type RankingsQuery } from "./rankingsBaseline";
+import { publicationSnapshotsSql, readRankingPublication } from "./rankingHistory";
+import { resolveCanonicalPlayer } from "./playerIdentity";
+import { fetchSleeperPlayerCatalog } from "./sleeperIdentity";
+import { bootstrapRankingMarketIdentities, enrichRankingCandidateEspn, matchingSleeperCandidateIds, materializeRankingCandidates } from "./rankingPlayerCandidates";
+import { logger } from "./logger";
 
 export class RankingSetError extends Error {
   constructor(public status: 400 | 404 | 409, message: string) { super(message); }
@@ -88,7 +93,7 @@ const metadata = (row: SetRow) => ({
   source: "statsguy" as const, sourceAsOf: rankingTimestamp(rankingRecord(row.context).providerValueAsOf),
   createdAt: row.createdAt.toISOString(), updatedAt: row.updatedAt.toISOString(),
 });
-interface Entry {
+export interface Entry {
   canonicalPlayerId: string; rank: number; tierId: string | null; note: string | null;
   playerName: string; position: string | null; team: string | null;
 }
@@ -112,16 +117,44 @@ export function projectRankingSetEntries(entries: readonly Entry[], baseline: Ra
   });
 }
 
+/** Append-only reconciliation. Eligibility changes never remove or reorder saved rows. */
+export function missingEligibleRankingPlayers(entries: readonly Pick<Entry, "canonicalPlayerId">[], baseline: RankingsBaseline) {
+  const existing = new Set(entries.map(entry => entry.canonicalPlayerId));
+  return baseline.baseline ? baseline.players.filter(player =>
+    player.valueStatus === "PROVIDER_VALUE" && player.marketValue !== null && player.marketValue > 0
+    && !existing.has(player.canonicalPlayerId)) : [];
+}
+
+export function restoredRankingEntries(
+  historical: readonly Pick<Entry, "canonicalPlayerId" | "rank" | "tierId" | "note">[],
+  current: readonly Pick<Entry, "canonicalPlayerId" | "rank" | "tierId" | "note">[],
+  legacy: boolean,
+) {
+  const notes = new Map(current.map(entry => [entry.canonicalPlayerId, entry.note]));
+  const historicalIds = new Set(historical.map(entry => entry.canonicalPlayerId));
+  const restored = historical.map(entry => ({
+    ...entry, note: legacy ? notes.get(entry.canonicalPlayerId) ?? null : entry.note,
+  }));
+  let rank = Math.max(0, ...restored.map(entry => entry.rank));
+  // Preserve all current-only rows and notes, but never carry a nonhistorical
+  // tier assignment into the historical configuration.
+  return restored.concat(current.filter(entry => !historicalIds.has(entry.canonicalPlayerId))
+    .map(entry => ({ ...entry, rank: ++rank, tierId: null })));
+}
+
 /** Every write locks its owner-scoped parent, checks revision, and commits all-or-nothing.
  * An injected Pool allows persistence tests to use a private search_path, never public fixtures.
  */
 export class RankingSetsService {
-  constructor(private database: Pool = pool) {}
+  constructor(private database: Pool = pool, private dependencies = {
+    baseline: getRankingsBaseline,
+    bootstrap: bootstrapRankingMarketIdentities,
+  }) {}
 
   private async transaction<T>(run: (client: PoolClient) => Promise<T>, protectEligibility = false): Promise<T> {
     const client = await this.database.connect();
     try {
-      await client.query("BEGIN ISOLATION LEVEL REPEATABLE READ");
+      await client.query("BEGIN ISOLATION LEVEL READ COMMITTED");
       // LOCK is a utility command: acquire both table locks before any SELECT/DML
       // establishes our repeatable-read snapshot. SHARE conflicts with import
       // INSERT/UPDATE/DELETE RowExclusive locks, including phantom identity inserts.
@@ -150,10 +183,9 @@ export class RankingSetsService {
   private async detail(client: PoolClient, owner: string, id: string, knownRow?: SetRow, knownBaseline?: RankingsBaseline) {
     const row = knownRow ?? await this.owned(client, owner, id);
     const entries = await this.entries(client, owner, id);
-    const baseline = knownBaseline ?? await getRankingsBaseline(
+    const baseline = knownBaseline ?? await this.dependencies.baseline(
       { ...row, season: row.baselineSeason },
       client,
-      row.baselineSnapshotId,
     );
     return { set: metadata(row), entries: projectRankingSetEntries(entries, baseline) };
   }
@@ -161,12 +193,20 @@ export class RankingSetsService {
     if (row.revision !== expectedRevision(revision)) throw new RankingSetError(409, "Ranking set revision conflict; reload before saving.");
   }
   private async eligible(client: PoolClient, row: SetRow, entries: Entry[]) {
-    // Caller acquired eligibility table locks before its first snapshot-bearing query.
-    const baseline = await getRankingsBaseline({ ...row, season: row.baselineSeason }, client, row.baselineSnapshotId);
-    if (!baseline.baseline) throw new RankingSetError(409, "Original baseline is unavailable.");
-    const ids = new Set(baseline.players.map(player => player.canonicalPlayerId));
-    if (entries.some(entry => !ids.has(entry.canonicalPlayerId))) throw new RankingSetError(409, "Ranking set contains ineligible canonical players; no changes were saved.");
-    return baseline;
+    // Provider outages, manual players, inactive identities and changed market
+    // eligibility are not permission to reject or discard a saved working row.
+    // Original baseline metadata remains pinned; current market evidence is live.
+    return this.dependencies.baseline({ ...row, season: row.baselineSeason }, client);
+  }
+  private async appendEligible(client: PoolClient, row: SetRow, entries: readonly Pick<Entry, "canonicalPlayerId" | "rank">[], baseline: RankingsBaseline) {
+    const missing = missingEligibleRankingPlayers(entries, baseline);
+    if (!missing.length) return false;
+    let rank = Math.max(0, ...entries.map(entry => entry.rank));
+    await client.query(`INSERT INTO ranking_set_entries(ranking_set_id,canonical_player_id,rank,tier_id,note)
+      SELECT $1,x."canonicalPlayerId",x.rank,NULL,NULL FROM jsonb_to_recordset($2::jsonb)
+      AS x("canonicalPlayerId" text,rank integer)`,
+    [row.id, JSON.stringify(missing.map(player => ({ canonicalPlayerId: player.canonicalPlayerId, rank: ++rank })))]);
+    return true;
   }
   private async insert(client: PoolClient, owner: string, context: Context, snapshotId: string, entries: Pick<Entry, "canonicalPlayerId" | "rank" | "tierId" | "note">[], baseline: RankingsBaseline, tiers: RankingTier[] | null = null) {
     const id = randomUUID();
@@ -184,12 +224,26 @@ export class RankingSetsService {
     return { sets: result.rows.map(metadata) };
   }
   async get(owner: string, id: string) {
-    return this.transaction(client => this.detail(client, owner, id));
+    // Check ownership before any provider IO or identity side effect.
+    await this.database.query(`${selectSet} WHERE r.owner_user_id=$1 AND r.id=$2`, [owner, id]).then(result => {
+      if (!result.rows[0]) throw new RankingSetError(404, "Ranking set not found.");
+    });
+    const warnings = await this.dependencies.bootstrap(this.database);
+    return this.transaction(async client => {
+      const row = await this.owned(client, owner, id, true);
+      const entries = await this.entries(client, owner, id);
+      const baseline = await this.eligible(client, row, entries);
+      if (await this.appendEligible(client, row, entries, baseline)) {
+        await client.query("UPDATE ranking_sets SET revision=revision+1,updated_at=clock_timestamp() WHERE owner_user_id=$1 AND id=$2", [owner, id]);
+      }
+      const result = await this.detail(client, owner, id, undefined, baseline);
+      return warnings.length ? { ...result, warnings } : result;
+    }, true);
   }
   async create(owner: string, input: unknown) {
     const context = rankingSetContext(rankingSetBody(input, ["name", "season", "mode", "scoringFormat", "week"]));
     return this.transaction(async client => {
-      const baseline = await getRankingsBaseline(context, client);
+      const baseline = await this.dependencies.baseline(context, client);
       if (!baseline.baseline) throw new RankingSetError(409, "No compatible Stats Guy baseline is available.");
       const tiers = ["S", "A", "B", "C", "D"].map(name => ({ id: randomUUID(), name }));
       return this.insert(client, owner, context, baseline.baseline.snapshotId,
@@ -251,7 +305,74 @@ export class RankingSetsService {
   async delete(owner: string, id: string, revision: unknown) {
     return this.transaction(async client => {
       this.checkRevision(await this.owned(client, owner, id, true), revision);
+      const publications = await client.query(`SELECT 1 FROM ${publicationSnapshotsSql} h WHERE ranking_set_id=$1 LIMIT 1`, [id]);
+      if (publications.rows.length) throw new RankingSetError(409, "Published rankings cannot be deleted. Keep this set to retain its publications.");
       await client.query("DELETE FROM ranking_sets WHERE owner_user_id=$1 AND id=$2", [owner, id]);
     });
+  }
+
+  async restore(owner: string, id: string, snapshotId: string, input: unknown) {
+    const body = rankingSetBody(input, ["expectedRevision"]);
+    expectedRevision(body.expectedRevision);
+    return this.transaction(async client => {
+      const row = await this.owned(client, owner, id, true);
+      this.checkRevision(row, body.expectedRevision);
+      const publication = await readRankingPublication(client, id, snapshotId);
+      const current = await this.entries(client, owner, id);
+      const restored = restoredRankingEntries(publication.entries, current, publication.row.legacy);
+      const baseline = await this.eligible(client, row, current);
+      // Working-state replacement only, serialized with autosave and publication.
+      await client.query("DELETE FROM ranking_set_entries WHERE ranking_set_id=$1", [id]);
+      if (restored.length) await client.query(`INSERT INTO ranking_set_entries(ranking_set_id,canonical_player_id,rank,tier_id,note)
+        SELECT $1,x."canonicalPlayerId",x.rank,x."tierId",x.note FROM jsonb_to_recordset($2::jsonb)
+        AS x("canonicalPlayerId" text,rank integer,"tierId" text,note text)`, [id, JSON.stringify(restored)]);
+      await this.appendEligible(client, row, restored, baseline);
+      await client.query(`UPDATE ranking_sets SET tiers=$3::jsonb,revision=revision+1,updated_at=clock_timestamp()
+        WHERE owner_user_id=$1 AND id=$2`, [owner, id, publication.tiers === null ? null : JSON.stringify(publication.tiers)]);
+      return this.detail(client, owner, id, undefined, baseline);
+    }, true);
+  }
+
+  async candidates(owner: string, id: string, query: unknown) {
+    const body = rankingSetBody(query, ["name", "position"]);
+    if (typeof body.name !== "string" || body.name.trim().length < 2 || body.name.trim().length > 120) bad("name must contain 2–120 characters.");
+    if (typeof body.position !== "string" || !["QB", "RB", "WR", "TE"].includes(body.position)) bad("position must be QB, RB, WR or TE.");
+    await this.transaction(client => this.owned(client, owner, id));
+    const catalog = await fetchSleeperPlayerCatalog();
+    const ids = matchingSleeperCandidateIds(catalog, body.name as string, body.position as string);
+    const candidates = await materializeRankingCandidates(this.database, catalog, ids);
+    const warnings: string[] = [];
+    try { await enrichRankingCandidateEspn(this.database, catalog, candidates); }
+    catch (err) {
+      logger.warn({ err }, "Ranking candidate ESPN enrichment unavailable");
+      warnings.push("ESPN identity provider unavailable; candidates remain verified by Sleeper, but photos and historical statistics may be unavailable.");
+    }
+    return { candidates, ambiguous: candidates.length > 1, ...(warnings.length ? { warnings } : {}) };
+  }
+
+  async addPlayer(owner: string, id: string, input: unknown) {
+    const body = rankingSetBody(input, ["expectedRevision", "canonicalPlayerId"]);
+    if (typeof body.canonicalPlayerId !== "string" || !body.canonicalPlayerId.trim()
+      || body.canonicalPlayerId.length > 200 || body.canonicalPlayerId !== body.canonicalPlayerId.trim()) bad("A confirmed canonicalPlayerId is required.");
+    return this.transaction(async client => {
+      const row = await this.owned(client, owner, id, true);
+      this.checkRevision(row, body.expectedRevision);
+      const player = (await client.query<{ id: string }>(`SELECT id FROM canonical_players
+        WHERE id=$1 AND is_active=true AND position IN ('QB','RB','WR','TE')`, [body.canonicalPlayerId])).rows[0];
+      if (!player) throw new RankingSetError(404, "Eligible canonical player not found.");
+      const mappings = (await client.query<{ provider_player_id: string }>(`SELECT provider_player_id
+        FROM player_provider_ids WHERE provider='sleeper' AND is_active=true AND canonical_player_id=$1`, [player.id])).rows;
+      if (mappings.length !== 1) throw new RankingSetError(409, "Player identity is unresolved or ambiguous. Search and confirm a unique Sleeper candidate.");
+      const resolution = await resolveCanonicalPlayer({ provider: "sleeper", providerPlayerId: mappings[0].provider_player_id }, {
+        client, allowNameFallback: false,
+      });
+      if (resolution.status !== "RESOLVED" || resolution.canonicalPlayerId !== player.id) throw new RankingSetError(409, "Player identity is ambiguous; no player was added.");
+      const entries = await this.entries(client, owner, id);
+      if (entries.some(entry => entry.canonicalPlayerId === player.id)) throw new RankingSetError(409, "Player already belongs to this ranking set.");
+      await client.query(`INSERT INTO ranking_set_entries(ranking_set_id,canonical_player_id,rank,tier_id,note)
+        VALUES($1,$2,$3,NULL,NULL)`, [id, player.id, Math.max(0, ...entries.map(entry => entry.rank)) + 1]);
+      await client.query("UPDATE ranking_sets SET revision=revision+1,updated_at=clock_timestamp() WHERE owner_user_id=$1 AND id=$2", [owner, id]);
+      return this.detail(client, owner, id);
+    }, true);
   }
 }

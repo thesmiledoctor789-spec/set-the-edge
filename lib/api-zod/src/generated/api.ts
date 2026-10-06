@@ -222,6 +222,7 @@ export const getRankingSetResponseSetTiersItemIdMax = 120;
 export const getRankingSetResponseSetTiersItemNameMax = 60;
 
 export const GetRankingSetResponse = zod.object({
+  warnings: zod.array(zod.string()).optional(),
   set: zod.object({
     id: zod.string(),
     name: zod.string().min(1).max(getRankingSetResponseSetNameMax),
@@ -272,7 +273,7 @@ export const GetRankingSetResponse = zod.object({
           .min(1)
           .nullish()
           .describe(
-            "Exact rank from the ranking set's pinned Stats Guy baseline, or null when that player is unavailable. Optional for backwards-compatible fixtures.",
+            "Exact rank from the latest accepted Stats Guy baseline, or null when unavailable. Optional for backwards-compatible fixtures.",
           ),
         marketValue: zod.number().nullable(),
         valueStatus: zod.enum([
@@ -282,7 +283,7 @@ export const GetRankingSetResponse = zod.object({
         ]),
       })
       .describe(
-        "Saved rank is independent from market evidence in the ranking set's original pinned Stats Guy baseline. marketRank is the exact rank of the attached baseline player when resolvable. UNAVAILABLE means the saved entry is no longer eligible\/resolvable in that baseline projection.",
+        "Saved rank is independent from the latest accepted Stats Guy market evidence. The set retains its original seed baseline ID. UNAVAILABLE means the saved entry is not eligible\/resolvable in the current evidence; it is retained, never removed.",
       ),
   ),
 });
@@ -341,6 +342,7 @@ export const updateRankingSetResponseSetTiersItemIdMax = 120;
 export const updateRankingSetResponseSetTiersItemNameMax = 60;
 
 export const UpdateRankingSetResponse = zod.object({
+  warnings: zod.array(zod.string()).optional(),
   set: zod.object({
     id: zod.string(),
     name: zod.string().min(1).max(updateRankingSetResponseSetNameMax),
@@ -398,7 +400,7 @@ export const UpdateRankingSetResponse = zod.object({
           .min(1)
           .nullish()
           .describe(
-            "Exact rank from the ranking set's pinned Stats Guy baseline, or null when that player is unavailable. Optional for backwards-compatible fixtures.",
+            "Exact rank from the latest accepted Stats Guy baseline, or null when unavailable. Optional for backwards-compatible fixtures.",
           ),
         marketValue: zod.number().nullable(),
         valueStatus: zod.enum([
@@ -408,7 +410,7 @@ export const UpdateRankingSetResponse = zod.object({
         ]),
       })
       .describe(
-        "Saved rank is independent from market evidence in the ranking set's original pinned Stats Guy baseline. marketRank is the exact rank of the attached baseline player when resolvable. UNAVAILABLE means the saved entry is no longer eligible\/resolvable in that baseline projection.",
+        "Saved rank is independent from the latest accepted Stats Guy market evidence. The set retains its original seed baseline ID. UNAVAILABLE means the saved entry is not eligible\/resolvable in the current evidence; it is retained, never removed.",
       ),
   ),
 });
@@ -528,6 +530,7 @@ export const saveRankingSetOrderResponseSetTiersItemIdMax = 120;
 export const saveRankingSetOrderResponseSetTiersItemNameMax = 60;
 
 export const SaveRankingSetOrderResponse = zod.object({
+  warnings: zod.array(zod.string()).optional(),
   set: zod.object({
     id: zod.string(),
     name: zod.string().min(1).max(saveRankingSetOrderResponseSetNameMax),
@@ -585,7 +588,7 @@ export const SaveRankingSetOrderResponse = zod.object({
           .min(1)
           .nullish()
           .describe(
-            "Exact rank from the ranking set's pinned Stats Guy baseline, or null when that player is unavailable. Optional for backwards-compatible fixtures.",
+            "Exact rank from the latest accepted Stats Guy baseline, or null when unavailable. Optional for backwards-compatible fixtures.",
           ),
         marketValue: zod.number().nullable(),
         valueStatus: zod.enum([
@@ -595,13 +598,333 @@ export const SaveRankingSetOrderResponse = zod.object({
         ]),
       })
       .describe(
-        "Saved rank is independent from market evidence in the ranking set's original pinned Stats Guy baseline. marketRank is the exact rank of the attached baseline player when resolvable. UNAVAILABLE means the saved entry is no longer eligible\/resolvable in that baseline projection.",
+        "Saved rank is independent from the latest accepted Stats Guy market evidence. The set retains its original seed baseline ID. UNAVAILABLE means the saved entry is not eligible\/resolvable in the current evidence; it is retained, never removed.",
+      ),
+  ),
+});
+
+export const ListRankingSetPublicationsParams = zod.object({
+  id: zod.coerce.string(),
+});
+
+export const listRankingSetPublicationsResponsePublicationsItemPlayerCountMin = 0;
+
+export const ListRankingSetPublicationsResponse = zod.object({
+  rankingSetId: zod.string(),
+  publications: zod.array(
+    zod.object({
+      snapshotId: zod.string(),
+      publicationDate: zod.string(),
+      publishedAt: zod.string(),
+      sourceRevision: zod.number().min(1),
+      playerCount: zod
+        .number()
+        .min(listRankingSetPublicationsResponsePublicationsItemPlayerCountMin),
+    }),
+  ),
+});
+
+export const GetRankingSetPublicationParams = zod.object({
+  id: zod.coerce.string(),
+  snapshotId: zod.coerce.string(),
+});
+
+export const getRankingSetPublicationResponsePublicationPlayerCountMin = 0;
+
+export const getRankingSetPublicationResponseTiersItemIdMax = 120;
+
+export const getRankingSetPublicationResponseTiersItemNameMax = 60;
+
+export const GetRankingSetPublicationResponse = zod.object({
+  rankingSetId: zod.string(),
+  publication: zod.object({
+    snapshotId: zod.string(),
+    publicationDate: zod.string(),
+    publishedAt: zod.string(),
+    sourceRevision: zod.number().min(1),
+    playerCount: zod
+      .number()
+      .min(getRankingSetPublicationResponsePublicationPlayerCountMin),
+  }),
+  tiers: zod.array(
+    zod.object({
+      id: zod
+        .string()
+        .min(1)
+        .max(getRankingSetPublicationResponseTiersItemIdMax),
+      name: zod
+        .string()
+        .min(1)
+        .max(getRankingSetPublicationResponseTiersItemNameMax),
+    }),
+  ),
+  entries: zod.array(
+    zod
+      .object({
+        canonicalPlayerId: zod.string(),
+        rank: zod.number().min(1),
+        tierId: zod.string().nullable(),
+        note: zod.string().nullable(),
+        playerName: zod.string(),
+        position: zod.string().nullable(),
+        team: zod.string().nullable(),
+        marketRank: zod
+          .number()
+          .min(1)
+          .nullish()
+          .describe(
+            "Exact rank from the latest accepted Stats Guy baseline, or null when unavailable. Optional for backwards-compatible fixtures.",
+          ),
+        marketValue: zod.number().nullable(),
+        valueStatus: zod.enum([
+          "PROVIDER_VALUE",
+          "MISSING_AS_ZERO",
+          "UNAVAILABLE",
+        ]),
+      })
+      .describe(
+        "Saved rank is independent from the latest accepted Stats Guy market evidence. The set retains its original seed baseline ID. UNAVAILABLE means the saved entry is not eligible\/resolvable in the current evidence; it is retained, never removed.",
       ),
   ),
 });
 
 /**
- * Creates today's UTC publication or replaces it with the latest persisted working state. Identical same-day publications are unchanged.
+ * Atomically restores historical order, tiers and available saved notes into the working draft only. Current-only players are retained at the tail unassigned, followed by newly eligible market players. Legacy snapshots have no saved notes or unused tiers; current notes are retained for those legacy rows. Does not publish, overwrite or delete any publication.
+ */
+export const RestoreRankingSetPublicationParams = zod.object({
+  id: zod.coerce.string(),
+  snapshotId: zod.coerce.string(),
+});
+
+export const RestoreRankingSetPublicationBody = zod.object({
+  expectedRevision: zod.number().min(1),
+});
+
+export const restoreRankingSetPublicationResponseSetNameMax = 120;
+
+export const restoreRankingSetPublicationResponseSetSeasonMin = 2000;
+export const restoreRankingSetPublicationResponseSetSeasonMax = 2100;
+
+export const restoreRankingSetPublicationResponseSetModeDefault = `DRAFT`;
+export const restoreRankingSetPublicationResponseSetScoringFormatDefault = `PPR`;
+export const restoreRankingSetPublicationResponseSetWeekMax = 18;
+
+export const restoreRankingSetPublicationResponseSetTiersItemIdMax = 120;
+
+export const restoreRankingSetPublicationResponseSetTiersItemNameMax = 60;
+
+export const RestoreRankingSetPublicationResponse = zod.object({
+  warnings: zod.array(zod.string()).optional(),
+  set: zod.object({
+    id: zod.string(),
+    name: zod
+      .string()
+      .min(1)
+      .max(restoreRankingSetPublicationResponseSetNameMax),
+    season: zod
+      .number()
+      .min(restoreRankingSetPublicationResponseSetSeasonMin)
+      .max(restoreRankingSetPublicationResponseSetSeasonMax),
+    mode: zod
+      .enum(["DRAFT", "REST_OF_SEASON", "WEEKLY"])
+      .default(restoreRankingSetPublicationResponseSetModeDefault),
+    scoringFormat: zod
+      .enum(["PPR", "HALF_PPR", "STANDARD"])
+      .default(restoreRankingSetPublicationResponseSetScoringFormatDefault),
+    week: zod
+      .number()
+      .min(1)
+      .max(restoreRankingSetPublicationResponseSetWeekMax)
+      .nullable(),
+    revision: zod.number().min(1),
+    tiers: zod
+      .array(
+        zod.object({
+          id: zod
+            .string()
+            .min(1)
+            .max(restoreRankingSetPublicationResponseSetTiersItemIdMax),
+          name: zod
+            .string()
+            .min(1)
+            .max(restoreRankingSetPublicationResponseSetTiersItemNameMax),
+        }),
+      )
+      .nullable()
+      .describe(
+        "Ordered tier configuration. Null means never initialized; an empty array is initialized with no tiers. GET never initializes tiers.",
+      ),
+    baselineSnapshotId: zod.string(),
+    source: zod.enum(["statsguy"]),
+    sourceAsOf: zod.string().nullable(),
+    createdAt: zod.date(),
+    updatedAt: zod.date(),
+  }),
+  entries: zod.array(
+    zod
+      .object({
+        canonicalPlayerId: zod.string(),
+        rank: zod.number().min(1),
+        tierId: zod.string().nullable(),
+        note: zod.string().nullable(),
+        playerName: zod.string(),
+        position: zod.string().nullable(),
+        team: zod.string().nullable(),
+        marketRank: zod
+          .number()
+          .min(1)
+          .nullish()
+          .describe(
+            "Exact rank from the latest accepted Stats Guy baseline, or null when unavailable. Optional for backwards-compatible fixtures.",
+          ),
+        marketValue: zod.number().nullable(),
+        valueStatus: zod.enum([
+          "PROVIDER_VALUE",
+          "MISSING_AS_ZERO",
+          "UNAVAILABLE",
+        ]),
+      })
+      .describe(
+        "Saved rank is independent from the latest accepted Stats Guy market evidence. The set retains its original seed baseline ID. UNAVAILABLE means the saved entry is not eligible\/resolvable in the current evidence; it is retained, never removed.",
+      ),
+  ),
+});
+
+/**
+ * Exact normalized full-name and position search of authoritative Sleeper identities. Returns all candidates for explicit canonical-ID confirmation; never merges by name. Unavailable providers return an explicit error.
+ */
+export const searchRankingPlayerCandidatesQueryNameMin = 2;
+export const searchRankingPlayerCandidatesQueryNameMax = 120;
+
+export const SearchRankingPlayerCandidatesQueryParams = zod.object({
+  name: zod
+    .string()
+    .min(searchRankingPlayerCandidatesQueryNameMin)
+    .max(searchRankingPlayerCandidatesQueryNameMax),
+  position: zod.enum(["QB", "RB", "WR", "TE"]),
+});
+
+export const SearchRankingPlayerCandidatesResponse = zod.object({
+  warnings: zod.array(zod.string()).optional(),
+  candidates: zod.array(
+    zod.object({
+      canonicalPlayerId: zod.string(),
+      sleeperId: zod.string(),
+      playerName: zod.string(),
+      position: zod.string(),
+      team: zod.string().nullable(),
+      espnId: zod.string().nullable(),
+    }),
+  ),
+  ambiguous: zod.boolean(),
+});
+
+/**
+ * Appends an explicitly confirmed canonical player with exactly one active, unambiguous Sleeper identity. Existing entries, notes and tiers are untouched.
+ */
+export const AddRankingSetPlayerParams = zod.object({
+  id: zod.coerce.string(),
+});
+
+export const addRankingSetPlayerBodyCanonicalPlayerIdMax = 200;
+
+export const AddRankingSetPlayerBody = zod.object({
+  expectedRevision: zod.number().min(1),
+  canonicalPlayerId: zod
+    .string()
+    .min(1)
+    .max(addRankingSetPlayerBodyCanonicalPlayerIdMax),
+});
+
+export const addRankingSetPlayerResponseSetNameMax = 120;
+
+export const addRankingSetPlayerResponseSetSeasonMin = 2000;
+export const addRankingSetPlayerResponseSetSeasonMax = 2100;
+
+export const addRankingSetPlayerResponseSetModeDefault = `DRAFT`;
+export const addRankingSetPlayerResponseSetScoringFormatDefault = `PPR`;
+export const addRankingSetPlayerResponseSetWeekMax = 18;
+
+export const addRankingSetPlayerResponseSetTiersItemIdMax = 120;
+
+export const addRankingSetPlayerResponseSetTiersItemNameMax = 60;
+
+export const AddRankingSetPlayerResponse = zod.object({
+  warnings: zod.array(zod.string()).optional(),
+  set: zod.object({
+    id: zod.string(),
+    name: zod.string().min(1).max(addRankingSetPlayerResponseSetNameMax),
+    season: zod
+      .number()
+      .min(addRankingSetPlayerResponseSetSeasonMin)
+      .max(addRankingSetPlayerResponseSetSeasonMax),
+    mode: zod
+      .enum(["DRAFT", "REST_OF_SEASON", "WEEKLY"])
+      .default(addRankingSetPlayerResponseSetModeDefault),
+    scoringFormat: zod
+      .enum(["PPR", "HALF_PPR", "STANDARD"])
+      .default(addRankingSetPlayerResponseSetScoringFormatDefault),
+    week: zod
+      .number()
+      .min(1)
+      .max(addRankingSetPlayerResponseSetWeekMax)
+      .nullable(),
+    revision: zod.number().min(1),
+    tiers: zod
+      .array(
+        zod.object({
+          id: zod
+            .string()
+            .min(1)
+            .max(addRankingSetPlayerResponseSetTiersItemIdMax),
+          name: zod
+            .string()
+            .min(1)
+            .max(addRankingSetPlayerResponseSetTiersItemNameMax),
+        }),
+      )
+      .nullable()
+      .describe(
+        "Ordered tier configuration. Null means never initialized; an empty array is initialized with no tiers. GET never initializes tiers.",
+      ),
+    baselineSnapshotId: zod.string(),
+    source: zod.enum(["statsguy"]),
+    sourceAsOf: zod.string().nullable(),
+    createdAt: zod.date(),
+    updatedAt: zod.date(),
+  }),
+  entries: zod.array(
+    zod
+      .object({
+        canonicalPlayerId: zod.string(),
+        rank: zod.number().min(1),
+        tierId: zod.string().nullable(),
+        note: zod.string().nullable(),
+        playerName: zod.string(),
+        position: zod.string().nullable(),
+        team: zod.string().nullable(),
+        marketRank: zod
+          .number()
+          .min(1)
+          .nullish()
+          .describe(
+            "Exact rank from the latest accepted Stats Guy baseline, or null when unavailable. Optional for backwards-compatible fixtures.",
+          ),
+        marketValue: zod.number().nullable(),
+        valueStatus: zod.enum([
+          "PROVIDER_VALUE",
+          "MISSING_AS_ZERO",
+          "UNAVAILABLE",
+        ]),
+      })
+      .describe(
+        "Saved rank is independent from the latest accepted Stats Guy market evidence. The set retains its original seed baseline ID. UNAVAILABLE means the saved entry is not eligible\/resolvable in the current evidence; it is retained, never removed.",
+      ),
+  ),
+});
+
+/**
+ * Creates an immutable explicit publication of the persisted working state. Every changed publication is retained, including multiple publications on the same UTC day. An identical retry of the latest same-day content is unchanged. Never replaces or deletes publications.
  * @summary Publish the current persisted working ranking
  */
 
@@ -624,7 +947,7 @@ export const PublishRankingSetResponse = zod.object({
     .regex(publishRankingSetResponsePublicationDateRegExp),
   publishedAt: zod.string().describe("ISO 8601 UTC publication timestamp."),
   sourceRevision: zod.number().min(1),
-  status: zod.enum(["created", "replaced", "unchanged"]),
+  status: zod.enum(["created", "unchanged"]),
 });
 
 /**

@@ -124,4 +124,21 @@ describe("PlayerRow", () => {
     expect(onOpenPlayer).toHaveBeenCalledOnce();
     expect(container.querySelector("button button")).toBeNull();
   });
+
+  it("renders a compact list row that keeps all info and opens details", () => {
+    const onOpen = vi.fn();
+    render(<PlayerRow entry={mockEntry} tierName="S" posRank="RB1" compareMode={true} isMarketSort={false} onOpenPlayer={onOpen} />);
+    const row = screen.getByTestId("ranking-list-row");
+    expect(row.className).toContain("py-1");
+    expect(row.className).not.toContain("sm:p-4");
+    expect(row.textContent).toContain("Test Player");
+    expect(row.textContent).toContain("BUF");
+    expect(row.textContent).toContain("RB1");
+    expect(row.textContent).toContain("S");
+    expect(row.textContent).toContain("#3");
+    expect(row.textContent).toContain("+2");
+    fireEvent.click(screen.getByRole("button", { name: "View Test Player details" }));
+    expect(onOpen).toHaveBeenCalledTimes(1);
+    expect(screen.getByRole("button", { name: "Move Test Player up" })).toBeTruthy();
+  });
 });

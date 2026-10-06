@@ -21,6 +21,7 @@ vi.mock("@tanstack/react-query", () => ({
     setQueryData: mockQueryClientSetQueryData,
     cancelQueries: vi.fn(),
     removeQueries: vi.fn(),
+    invalidateQueries: vi.fn(),
   }),
 }));
 
@@ -42,6 +43,8 @@ vi.mock("@workspace/api-client-react", () => {
 
     getGetRankingSetQueryKey: (id: string) => ["/api/rankings/sets", id],
     getListRankingSetsQueryKey: () => ["/api/rankings/sets"],
+    useGetBackgroundLeagueSync: () => ({ data: undefined }),
+    getGetBackgroundLeagueSyncQueryKey: () => ["/api/leagues/background-sync"],
     RankingSetMode: { DRAFT: "DRAFT", REST_OF_SEASON: "REST_OF_SEASON", WEEKLY: "WEEKLY" },
     RankingSetScoringFormat: { PPR: "PPR", HALF_PPR: "HALF_PPR", STANDARD: "STANDARD" }
   };

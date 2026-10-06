@@ -108,21 +108,22 @@ export function PlayerRow({ entry, tierName, disabled, canMoveUp, canMoveDown, o
   return (
     <div {...dragEvents} draggable={!disabled && !isMarketSort} data-player-id={entry.canonicalPlayerId}
       style={{ touchAction: "pan-y", boxShadow: dropEdge === "top" ? "inset 0 3px 0 hsl(var(--primary))" : dropEdge === "bottom" ? "inset 0 -3px 0 hsl(var(--primary))" : undefined }}
-      className={`flex items-center gap-1 p-2 sm:p-4 transition-colors duration-150 motion-reduce:transition-none ${(disabled || isMarketSort) ? "cursor-wait" : "cursor-grab active:cursor-grabbing"} ${dragging ? "bg-primary/15 ring-1 ring-inset ring-primary" : "hover:bg-card/50"}`}>
-      <GripVertical className={`h-4 w-4 shrink-0 ${(disabled || isMarketSort) ? "text-muted-foreground/30" : "text-muted-foreground"}`} aria-hidden="true" />
-      <div className="w-7 sm:w-16 flex-shrink-0 text-center font-display text-lg font-bold text-muted-foreground">
+      data-testid="ranking-list-row"
+      className={`flex min-h-0 items-center gap-1 px-2 py-1 sm:px-3 sm:py-1 transition-colors duration-150 motion-reduce:transition-none ${(disabled || isMarketSort) ? "cursor-wait" : "cursor-grab active:cursor-grabbing"} ${dragging ? "bg-primary/15 ring-1 ring-inset ring-primary" : "hover:bg-card/50"}`}>
+      <GripVertical className={`h-3.5 w-3.5 shrink-0 ${(disabled || isMarketSort) ? "text-muted-foreground/30" : "text-muted-foreground"}`} aria-hidden="true" />
+      <div className="w-7 sm:w-12 flex-shrink-0 text-center font-display text-sm sm:text-base font-bold tabular-nums text-muted-foreground">
         {rankDisplay}
       </div>
 
-      <button type="button" onClick={onOpenPlayer} aria-label={`View ${safeName} details`} className="shrink-0 rounded-full hover:opacity-80 focus-visible:ring-2 focus-visible:ring-primary">
+      <button type="button" onClick={onOpenPlayer} aria-label={`View ${safeName} details`} className="shrink-0 rounded-full hover:opacity-80 focus-visible:ring-2 focus-visible:ring-primary [&>*]:!h-7 [&>*]:!w-7">
         <PlayerHeadshot canonicalPlayerId={entry.canonicalPlayerId} playerName={safeName} eager={eagerHeadshot} />
       </button>
 
-      <div className="ml-2 sm:ml-3 flex flex-1 flex-col min-w-0">
-        <button type="button" onClick={onOpenPlayer} className="truncate text-left text-base font-semibold leading-tight text-foreground hover:text-primary transition-colors focus-visible:outline-none focus-visible:underline sm:text-lg">
+      <div className="ml-2 flex flex-1 flex-col min-w-0 sm:flex-row sm:items-center sm:gap-3">
+        <button type="button" onClick={onOpenPlayer} className="truncate text-left text-sm font-semibold leading-tight text-foreground hover:text-primary transition-colors focus-visible:outline-none focus-visible:underline">
           {safeName}
         </button>
-        <div className="mt-1 flex flex-wrap items-center gap-2 text-xs">
+        <div className="mt-0.5 flex shrink-0 items-center gap-1.5 text-[11px] sm:mt-0">
           <span className={`inline-flex items-center rounded-sm border px-1.5 py-0.5 text-[10px] font-bold tracking-wider ${positionClass}`}>
             {entry.position || "UNK"}
           </span>
@@ -131,7 +132,7 @@ export function PlayerRow({ entry, tierName, disabled, canMoveUp, canMoveDown, o
           </span>
         </div>
         {compareMode && (
-           <div className="mt-1 flex sm:hidden items-center gap-2 text-[10px] font-medium">
+           <div className="flex sm:hidden items-center gap-2 text-[10px] font-medium leading-tight">
              <span className="text-muted-foreground">Market {marketRank !== null ? `#${marketRank}` : "—"}</span>
              <span className="text-muted-foreground">·</span>
              <span className={diffColor}>{diffDisplay}</span>
@@ -171,11 +172,11 @@ export function PlayerRow({ entry, tierName, disabled, canMoveUp, canMoveDown, o
           </div>
         )}
 
-        <div className="ml-1 flex shrink-0 flex-col sm:flex-row" onDragStart={event => event.preventDefault()}>
-          <Button type="button" variant="ghost" size="icon" className="h-9 w-9" aria-label={`Move ${safeName} up`} title="Move up"
-            disabled={disabled || !canMoveUp || isMarketSort} onClick={onMoveUp}><ArrowUp className="h-4 w-4" aria-hidden="true" /></Button>
-          <Button type="button" variant="ghost" size="icon" className="h-9 w-9" aria-label={`Move ${safeName} down`} title="Move down"
-            disabled={disabled || !canMoveDown || isMarketSort} onClick={onMoveDown}><ArrowDown className="h-4 w-4" aria-hidden="true" /></Button>
+        <div className="ml-1 flex shrink-0 flex-row" onDragStart={event => event.preventDefault()}>
+          <Button type="button" variant="ghost" size="icon" className="h-7 w-7" aria-label={`Move ${safeName} up`} title="Move up"
+            disabled={disabled || !canMoveUp || isMarketSort} onClick={onMoveUp}><ArrowUp className="h-3.5 w-3.5" aria-hidden="true" /></Button>
+          <Button type="button" variant="ghost" size="icon" className="h-7 w-7" aria-label={`Move ${safeName} down`} title="Move down"
+            disabled={disabled || !canMoveDown || isMarketSort} onClick={onMoveDown}><ArrowDown className="h-3.5 w-3.5" aria-hidden="true" /></Button>
         </div>
       </div>
     </div>

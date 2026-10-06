@@ -21,7 +21,10 @@ vi.mock("@workspace/api-client-react", () => ({
   getListRankingSetsQueryKey: () => ["rankings"],
   useGetRankingSet: (id: string) => useQuery({ queryKey: ["ranking", id], queryFn: () => api.get(id) }),
   useListRankingSets: () => ({ data: { sets: api.sets }, refetch: vi.fn() }),
+  useGetBackgroundLeagueSync: () => ({ data: undefined }),
+  getGetBackgroundLeagueSyncQueryKey: () => ["/api/leagues/background-sync"],
 }));
+vi.mock("@clerk/react", () => ({ useAuth: () => ({ userId: "u1", isLoaded: true }) }));
 vi.mock("@/components/rankings/CreateRankingDialog", () => ({
   CreateRankingDialog: ({ open }: any) => open ? <div>Create dialog</div> : null,
 }));

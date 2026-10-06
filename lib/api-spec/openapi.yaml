@@ -258,12 +258,109 @@ paths:
               schema: { $ref: "#/components/schemas/ErrorResponse" }
         "503":
           $ref: "#/components/responses/RankingSetServerError"
+  /rankings/sets/{id}/publications:
+    get:
+      operationId: listRankingSetPublications
+      tags: [Rankings]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        "200":
+          description: All immutable publications, including retained legacy snapshots, newest first.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/RankingPublicationListResponse" }
+        "401": { description: Unauthorized }
+        "404": { description: Ranking set not found }
+        "503": { description: Publications unavailable }
+  /rankings/sets/{id}/publications/{snapshotId}:
+    get:
+      operationId: getRankingSetPublication
+      tags: [Rankings]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+        - { name: snapshotId, in: path, required: true, schema: { type: string } }
+      responses:
+        "200":
+          description: Historical ordered rows and tiers. Market evidence is not part of a publication.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/RankingPublicationDetailResponse" }
+        "401": { description: Unauthorized }
+        "404": { description: Ranking set or publication not found }
+        "503": { description: Publication unavailable }
+  /rankings/sets/{id}/publications/{snapshotId}/restore:
+    post:
+      operationId: restoreRankingSetPublication
+      tags: [Rankings]
+      description: Atomically restores historical order, tiers and available saved notes into the working draft only. Current-only players are retained at the tail unassigned, followed by newly eligible market players. Legacy snapshots have no saved notes or unused tiers; current notes are retained for those legacy rows. Does not publish, overwrite or delete any publication.
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+        - { name: snapshotId, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/RankingPublicationRestoreInput" }
+      responses:
+        "200":
+          description: Restored working draft with incremented revision.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/RankingSetResponse" }
+        "400": { description: Invalid restore input }
+        "401": { description: Unauthorized }
+        "404": { description: Ranking set or publication not found }
+        "409": { description: Revision conflict }
+        "503": { description: Restore unavailable }
+  /rankings/sets/{id}/player-candidates:
+    get:
+      operationId: searchRankingPlayerCandidates
+      tags: [Rankings]
+      description: Exact normalized full-name and position search of authoritative Sleeper identities. Returns all candidates for explicit canonical-ID confirmation; never merges by name. Unavailable providers return an explicit error.
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+        - { name: name, in: query, required: true, schema: { type: string, minLength: 2, maxLength: 120 } }
+        - { name: position, in: query, required: true, schema: { type: string, enum: [QB, RB, WR, TE] } }
+      responses:
+        "200":
+          description: Confirmable canonical candidates.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/RankingPlayerCandidatesResponse" }
+        "400": { description: Invalid search }
+        "401": { description: Unauthorized }
+        "404": { description: Ranking set not found }
+        "503": { description: Identity provider unavailable }
+  /rankings/sets/{id}/players:
+    post:
+      operationId: addRankingSetPlayer
+      tags: [Rankings]
+      description: Appends an explicitly confirmed canonical player with exactly one active, unambiguous Sleeper identity. Existing entries, notes and tiers are untouched.
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/RankingPlayerAdditionInput" }
+      responses:
+        "200":
+          description: Updated working draft.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/RankingSetResponse" }
+        "400": { description: Invalid player confirmation }
+        "401": { description: Unauthorized }
+        "404": { description: Ranking set or canonical player not found }
+        "409": { description: "Duplicate player, ambiguous identity, or revision conflict" }
+        "503": { description: Player addition unavailable }
   /rankings/sets/{id}/publish:
     post:
       operationId: publishRankingSet
       tags: [rankings]
       summary: Publish the current persisted working ranking
-      description: Creates today's UTC publication or replaces it with the latest persisted working state. Identical same-day publications are unchanged.
+      description: Creates an immutable explicit publication of the persisted working state. Every changed publication is retained, including multiple publications on the same UTC day. An identical retry of the latest same-day content is unchanged. Never replaces or deletes publications.
       security:
         - clerkSession: []
       parameters:
@@ -1110,7 +1207,7 @@ components:
         updatedAt: { type: string, format: date-time }
     RankingSetEntry:
       type: object
-      description: Saved rank is independent from market evidence in the ranking set's original pinned Stats Guy baseline. marketRank is the exact rank of the attached baseline player when resolvable. UNAVAILABLE means the saved entry is no longer eligible/resolvable in that baseline projection.
+      description: Saved rank is independent from the latest accepted Stats Guy market evidence. The set retains its original seed baseline ID. UNAVAILABLE means the saved entry is not eligible/resolvable in the current evidence; it is retained, never removed.
       additionalProperties: false
       required: [canonicalPlayerId, rank, tierId, note, playerName, position, team, marketValue, valueStatus]
       properties:
@@ -1124,7 +1221,7 @@ components:
         marketRank:
           type: [integer, "null"]
           minimum: 1
-          description: Exact rank from the ranking set's pinned Stats Guy baseline, or null when that player is unavailable. Optional for backwards-compatible fixtures.
+          description: Exact rank from the latest accepted Stats Guy baseline, or null when unavailable. Optional for backwards-compatible fixtures.
         marketValue: { type: [number, "null"] }
         valueStatus: { type: string, enum: [PROVIDER_VALUE, MISSING_AS_ZERO, UNAVAILABLE] }
     RankingSetListResponse:
@@ -1140,6 +1237,9 @@ components:
       additionalProperties: false
       required: [set, entries]
       properties:
+        warnings:
+          type: array
+          items: { type: string }
         set: { $ref: "#/components/schemas/RankingSetMetadata" }
         entries:
           type: array
@@ -1236,7 +1336,70 @@ components:
           type: string
           description: ISO 8601 UTC publication timestamp.
         sourceRevision: { type: integer, minimum: 1 }
-        status: { type: string, enum: [created, replaced, unchanged] }
+        status: { type: string, enum: [created, unchanged] }
+    RankingPublicationSummary:
+      type: object
+      required: [snapshotId, publicationDate, publishedAt, sourceRevision, playerCount]
+      properties:
+        snapshotId: { type: string }
+        publicationDate: { type: string }
+        publishedAt: { type: string }
+        sourceRevision: { type: integer, minimum: 1 }
+        playerCount: { type: integer, minimum: 0 }
+    RankingPublicationListResponse:
+      type: object
+      required: [rankingSetId, publications]
+      properties:
+        rankingSetId: { type: string }
+        publications:
+          type: array
+          items: { $ref: "#/components/schemas/RankingPublicationSummary" }
+    RankingPublicationDetailResponse:
+      type: object
+      required: [rankingSetId, publication, tiers, entries]
+      properties:
+        rankingSetId: { type: string }
+        publication: { $ref: "#/components/schemas/RankingPublicationSummary" }
+        tiers:
+          type: array
+          items: { $ref: "#/components/schemas/RankingTier" }
+        entries:
+          type: array
+          items: { $ref: "#/components/schemas/RankingSetEntry" }
+    RankingPublicationRestoreInput:
+      type: object
+      additionalProperties: false
+      required: [expectedRevision]
+      properties:
+        expectedRevision: { type: integer, minimum: 1 }
+    RankingPlayerAdditionInput:
+      type: object
+      additionalProperties: false
+      required: [expectedRevision, canonicalPlayerId]
+      properties:
+        expectedRevision: { type: integer, minimum: 1 }
+        canonicalPlayerId: { type: string, minLength: 1, maxLength: 200 }
+    RankingPlayerCandidate:
+      type: object
+      required: [canonicalPlayerId, sleeperId, playerName, position, team, espnId]
+      properties:
+        canonicalPlayerId: { type: string }
+        sleeperId: { type: string }
+        playerName: { type: string }
+        position: { type: string }
+        team: { type: [string, "null"] }
+        espnId: { type: [string, "null"] }
+    RankingPlayerCandidatesResponse:
+      type: object
+      required: [candidates, ambiguous]
+      properties:
+        warnings:
+          type: array
+          items: { type: string }
+        candidates:
+          type: array
+          items: { $ref: "#/components/schemas/RankingPlayerCandidate" }
+        ambiguous: { type: boolean }
     RankingSetPublicationInput:
       type: object
       additionalProperties: false

@@ -101,7 +101,8 @@ export function sleeperProviderMappingId(providerPlayerId: string): string {
  * and intentionally bounded to one fetch per day, matching sync behavior.
  */
 export async function fetchSleeperPlayerCatalog(): Promise<Map<string, SleeperPlayer>> {
-  if (playersCache && Date.now() - playersCache.fetchedAt < PLAYERS_CACHE_TTL_MS) {
+  if (playersCache && Date.now() - playersCache.fetchedAt <
+      (playersCache.available ? PLAYERS_CACHE_TTL_MS : 5 * 60 * 1000)) {
     if (!playersCache.available) {
       throw new Error("Sleeper player catalog was unavailable");
     }
@@ -123,8 +124,9 @@ export async function fetchSleeperPlayerCatalog(): Promise<Map<string, SleeperPl
       playersCache = { fetchedAt: Date.now(), players, available: true };
       return players;
     } catch (error) {
-      // Preserve the prior sync behavior: an unavailable catalog is cached as
-      // unavailable for the same 24h TTL, avoiding repeated provider calls.
+      // A transient outage must not pin newly encountered roster identities to
+      // UNRESOLVED for a full day. Keep bounded failure backoff; successful
+      // catalog data still uses the normal daily TTL.
       playersCache = { fetchedAt: Date.now(), players: new Map(), available: false };
       throw error;
     } finally {

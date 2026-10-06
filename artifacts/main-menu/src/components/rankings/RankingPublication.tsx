@@ -8,7 +8,9 @@ import {
   type RankingSetPublicationStatus,
 } from "@workspace/api-client-react";
 import { useQueryClient } from "@tanstack/react-query";
-import { AlertCircle, CheckCircle2, UploadCloud, CircleDot, History, RotateCw, X } from "lucide-react";
+import { AlertCircle, CheckCircle2, UploadCloud, CircleDot, History, RotateCw, X, UserPlus } from "lucide-react";
+import { RankingHistoryPanel } from "./RankingHistoryPanel";
+import { AddPlayerDialog } from "./AddPlayerDialog";
 
 interface RankingPublicationProps {
   setId: string;
@@ -18,6 +20,9 @@ interface RankingPublicationProps {
   expectedRevision: number;
   /** Called after a 409/412 so the order owner can load the latest persisted revision. */
   onStaleRevision?: () => void;
+  /** Canonical IDs already in the working ranking (add-player marks them as ranked). */
+  existingPlayerIds?: ReadonlySet<string>;
+  onPlayerAdded?: (canonicalPlayerId: string) => void;
 }
 
 type Tone = "ok" | "pending" | "new" | "muted" | "error";
@@ -44,7 +49,9 @@ function formatTime(value: string | null | undefined) {
   return date.toLocaleString(undefined, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
 }
 
-export function RankingPublication({ setId, orderDirty, orderPending, orderConflict, expectedRevision, onStaleRevision }: RankingPublicationProps) {
+export function RankingPublication({ setId, orderDirty, orderPending, orderConflict, expectedRevision, onStaleRevision, existingPlayerIds, onPlayerAdded }: RankingPublicationProps) {
+  const [historyOpen, setHistoryOpen] = useState(false);
+  const [addOpen, setAddOpen] = useState(false);
   const queryClient = useQueryClient();
   const publishMutation = usePublishRankingSet();
   const [confirmation, setConfirmation] = useState<RankingSetPublication["status"] | null>(null);
@@ -178,7 +185,7 @@ export function RankingPublication({ setId, orderDirty, orderPending, orderConfl
   } else if (status === "UNPUBLISHED_CHANGES") {
     tone = "pending";
     chip = "Unpublished to history";
-    detail = "Saved changes are not in Ranking History yet. Publishing again today updates today's snapshot.";
+    detail = "Saved changes are not in Ranking History yet. Publishing adds a new snapshot; earlier ones, including today's, are kept.";
   } else if (status === "PUBLISHED_OTHER_DAY") {
     tone = "pending";
     chip = lastDay ? `Last published ${lastDay}` : "Earlier snapshot";
@@ -200,16 +207,14 @@ export function RankingPublication({ setId, orderDirty, orderPending, orderConfl
         : null;
 
   const confirmCopy = status === "PUBLISHED_TODAY" || status === "UNPUBLISHED_CHANGES"
-    ? "This replaces today's Ranking History snapshot. It does not add a new entry."
+    ? "This adds another Ranking History snapshot for today. Earlier snapshots are kept."
     : status === "NO_PUBLICATION"
       ? "This creates your first Ranking History snapshot."
       : "This creates today's Ranking History snapshot.";
 
   const confirmationDescription = confirmation === "created"
-    ? "Today's snapshot was created."
-    : confirmation === "replaced"
-      ? "Today's snapshot was updated with your latest rankings."
-      : confirmation === "unchanged"
+    ? "Snapshot published to Ranking History."
+    : confirmation === "unchanged"
         ? "No content changes. Today's snapshot already matches your saved rankings."
         : null;
 
@@ -250,7 +255,21 @@ export function RankingPublication({ setId, orderDirty, orderPending, orderConfl
           <UploadCloud className="mr-1.5 h-4 w-4" aria-hidden="true" />
           {buttonLabel}
         </Button>
+        <Button size="sm" variant="outline" className="h-8" onClick={() => setHistoryOpen(true)}>
+          <History className="mr-1.5 h-4 w-4" aria-hidden="true" />History
+        </Button>
+        <Button size="sm" variant="outline" className="h-8" onClick={() => setAddOpen(true)}>
+          <UserPlus className="mr-1.5 h-4 w-4" aria-hidden="true" />Add player
+        </Button>
       </div>
+
+      {historyOpen && <RankingHistoryPanel setId={setId} open={historyOpen} onOpenChange={setHistoryOpen}
+        expectedRevision={expectedRevision} editsBlocked={orderDirty || orderPending || orderConflict}
+        onStaleRevision={() => onStaleRef.current?.()} />}
+      {addOpen && <AddPlayerDialog setId={setId} open={addOpen} onOpenChange={setAddOpen}
+        expectedRevision={expectedRevision} existingIds={existingPlayerIds ?? new Set()}
+        editsBlocked={orderDirty || orderPending || orderConflict}
+        onStaleRevision={() => onStaleRef.current?.()} onAdded={onPlayerAdded} />}
 
       <p className="max-w-sm text-xs text-muted-foreground sm:text-right" aria-live="polite">
         {publishMutation.isError ? null : confirmationDescription ?? detail}

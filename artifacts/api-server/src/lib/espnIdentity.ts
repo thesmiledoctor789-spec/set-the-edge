@@ -621,6 +621,7 @@ async function populateWithRunner(
   catalog: EspnCatalog,
   sleeperCatalog: SleeperPlayerCatalog,
   apply: boolean,
+  canonicalPlayerIds?: readonly string[],
 ): Promise<EspnIdentityPopulationResult> {
   const plan = planEspnIdentityMappings(await loadCanonicals(runner), catalog, sleeperCatalog);
   let existingActive = 0;
@@ -630,6 +631,9 @@ async function populateWithRunner(
   let inserted = 0;
 
   for (const proposal of plan.proposals) {
+    // Plan against the full canonical universe to reject competing claims, but
+    // targeted manual additions may persist only their confirmed identities.
+    if (canonicalPlayerIds && !canonicalPlayerIds.includes(proposal.canonicalPlayerId)) continue;
     const canonicalMappings = await runner.query<{
       provider_player_id: string;
       is_active: boolean;
@@ -689,11 +693,11 @@ async function populateWithRunner(
 export async function populateEspnPlayerIdentities(
   catalog: EspnCatalog,
   sleeperCatalog: SleeperPlayerCatalog,
-  options: { apply?: boolean; client?: QueryRunner } = {},
+  options: { apply?: boolean; client?: QueryRunner; canonicalPlayerIds?: readonly string[] } = {},
 ): Promise<EspnIdentityPopulationResult> {
   const apply = options.apply === true;
-  if (options.client) return populateWithRunner(options.client, catalog, sleeperCatalog, apply);
-  if (!apply) return populateWithRunner(pool, catalog, sleeperCatalog, false);
+  if (options.client) return populateWithRunner(options.client, catalog, sleeperCatalog, apply, options.canonicalPlayerIds);
+  if (!apply) return populateWithRunner(pool, catalog, sleeperCatalog, false, options.canonicalPlayerIds);
 
   const client = await pool.connect();
   try {
@@ -701,7 +705,7 @@ export async function populateEspnPlayerIdentities(
     await client.query(
       "SELECT pg_advisory_xact_lock(hashtext('espn-player-identity-population'))",
     );
-    const result = await populateWithRunner(client, catalog, sleeperCatalog, true);
+    const result = await populateWithRunner(client, catalog, sleeperCatalog, true, options.canonicalPlayerIds);
     await client.query("COMMIT");
     return result;
   } catch (error) {

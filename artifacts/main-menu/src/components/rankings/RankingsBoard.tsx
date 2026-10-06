@@ -1,4 +1,4 @@
-import { useState, useMemo, useRef, useEffect } from "react";
+import { Fragment, useState, useMemo, useRef, useEffect } from "react";
 import { createPortal } from "react-dom";
 import { Link } from "wouter";
 import { useGetRankingSet, getGetRankingSetQueryKey } from "@workspace/api-client-react";
@@ -17,6 +17,22 @@ import { RankingPublication } from "./RankingPublication";
 import { useRankingOrder, type OrderStatus } from "./use-ranking-order";
 import { computePositionalRanks, sortEntries } from "./ranking-presentation";
 import { RankingsExportMenu } from "./export/RankingsExportMenu";
+
+/** Mirrors TierBoard's tier palette (index order of the current tier config). */
+export function getListTierColorClass(index: number, isUnassigned: boolean) {
+  if (isUnassigned) return "bg-muted/30 text-muted-foreground border-l-muted-foreground/40";
+  const colors = [
+    "bg-red-500/15 text-red-600 dark:text-red-400 border-l-red-500",
+    "bg-orange-500/15 text-orange-600 dark:text-orange-400 border-l-orange-500",
+    "bg-yellow-500/15 text-yellow-600 dark:text-yellow-400 border-l-yellow-500",
+    "bg-green-500/15 text-green-600 dark:text-green-400 border-l-green-500",
+    "bg-blue-500/15 text-blue-600 dark:text-blue-400 border-l-blue-500",
+    "bg-indigo-500/15 text-indigo-600 dark:text-indigo-400 border-l-indigo-500",
+    "bg-purple-500/15 text-purple-600 dark:text-purple-400 border-l-purple-500",
+    "bg-pink-500/15 text-pink-600 dark:text-pink-400 border-l-pink-500"
+  ];
+  return colors[index % colors.length];
+}
 
 interface RankingsBoardProps {
   setId: string;
@@ -171,6 +187,8 @@ export function RankingsBoard({ setId, onStatus, publicationSlot }: RankingsBoar
       orderPending={order.pending}
       orderConflict={order.conflict}
       expectedRevision={data.set.revision}
+      existingPlayerIds={new Set(order.entries.map(e => e.canonicalPlayerId))}
+      onPlayerAdded={handleOpenPlayer}
       onStaleRevision={() => {
         // Only a clean, idle order may adopt the latest persisted revision.
         // Read live draft state: this runs after an async publish, and edits made
@@ -307,14 +325,14 @@ export function RankingsBoard({ setId, onStatus, publicationSlot }: RankingsBoar
             </div>
           ) : (
             <div className="flex flex-col">
-              <div className="flex items-center gap-1 p-2 sm:p-4 border-b border-border/50 bg-muted/20 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+              <div className="flex items-center gap-1 px-2 py-1.5 sm:px-3 border-b border-border/50 bg-muted/20 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
                 <div className="w-4 shrink-0"></div>
-                <div className="w-7 sm:w-16 flex-shrink-0 text-center" title="Your Rank">
+                <div className="w-7 sm:w-12 flex-shrink-0 text-center" title="Your Rank">
                   <span className="sm:hidden">Rnk</span>
                   <span className="hidden sm:inline">{compareMode ? "Your Rank" : "Rank"}</span>
                 </div>
-                <div className="w-7 sm:w-14 flex-shrink-0"></div>
-                <div className="ml-2 sm:ml-3 flex-1">Player</div>
+                <div className="w-7 flex-shrink-0"></div>
+                <div className="ml-2 flex-1">Player</div>
                 <div className="ml-auto flex shrink-0 items-center gap-2 sm:gap-4">
                   <div className="w-10 sm:w-12 text-right">Pos</div>
                   <div className="w-8 sm:w-10 text-center">Tier</div>
@@ -324,14 +342,21 @@ export function RankingsBoard({ setId, onStatus, publicationSlot }: RankingsBoar
                        <div className="w-10 sm:w-16 text-right" title="Difference">Diff</div>
                      </div>
                   )}
-                  <div className="ml-1 w-9 sm:w-[72px]"></div>
+                  <div className="ml-1 w-14"></div>
                 </div>
               </div>
 
               <div className="divide-y divide-border/50">
                 {displayEntries.map((entry, index) => {
                   const id = entry.canonicalPlayerId;
-                  return <PlayerRow key={id} entry={entry} tierName={order.tiers?.find(t => t.id === entry.tierId)?.name}
+                  // Separators only when the list reflects canonical order; market sorts would interleave tiers.
+                  const tierList = order.tiers;
+                  const showSeparator = !!tierList && tierList.length > 0 && !isMarketSort &&
+                    (index === 0 || (displayEntries[index - 1].tierId ?? null) !== (entry.tierId ?? null));
+                  const tierIdx = tierList ? tierList.findIndex(t => t.id === entry.tierId) : -1;
+                  const tierLabel = tierIdx >= 0 ? tierList![tierIdx].name : "Unassigned";
+                  const tierTotal = showSeparator ? order.entries.filter(e => (e.tierId ?? null) === (entry.tierId ?? null)).length : 0;
+                  const row = <PlayerRow key={id} entry={entry} tierName={order.tiers?.find(t => t.id === entry.tierId)?.name}
                     posRank={posRanks[id] || "—"}
                     compareMode={compareMode}
                     isMarketSort={isMarketSort}
@@ -369,6 +394,17 @@ export function RankingsBoard({ setId, onStatus, publicationSlot }: RankingsBoar
                     onDragEnd={() => { setDragged(null); setDropTarget(null); }}
                     onOpenPlayer={() => handleOpenPlayer(id)}
                   />;
+                  if (!showSeparator) return row;
+                  return (
+                    <Fragment key={id}>
+                      <div role="separator" aria-label={`Tier ${tierLabel}`} data-testid="list-tier-separator"
+                        className={`flex items-center justify-between border-l-4 px-3 py-1 text-[11px] font-bold uppercase tracking-wider ${getListTierColorClass(tierIdx, tierIdx < 0)}`}>
+                        <span className="font-display">{tierIdx >= 0 ? `Tier ${tierLabel}` : tierLabel}</span>
+                        <span className="tabular-nums font-medium opacity-80">{tierTotal} {tierTotal === 1 ? "player" : "players"}</span>
+                      </div>
+                      {row}
+                    </Fragment>
+                  );
                 })}
               </div>
             </div>
