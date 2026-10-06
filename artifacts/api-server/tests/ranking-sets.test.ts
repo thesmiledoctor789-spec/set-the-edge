@@ -86,3 +86,16 @@ test("ranking-set market projection preserves raw null and is independent of sav
     ["valued", 3, 1, 37, "PROVIDER_VALUE"],
   ]);
 });
+
+test("market position rank uses the entire baseline, including players absent from the saved set", () => {
+  const baseline = { players: [
+    { canonicalPlayerId: "wr", rank: 2, position: "WR" },
+    { canonicalPlayerId: "rb2", rank: 5, position: "RB" },
+    { canonicalPlayerId: "rb1", rank: 1, position: "RB" },
+  ] } as unknown as Parameters<typeof projectRankingSetEntries>[1];
+  const result = projectRankingSetEntries([
+    { canonicalPlayerId: "rb2", rank: 1, tierId: "s", note: null, playerName: "RB", position: "RB", team: null },
+  ], baseline);
+  assert.equal(result[0].marketPositionRank, 2);
+  assert.equal(result[0].marketRank, 5);
+});

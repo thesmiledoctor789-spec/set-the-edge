@@ -1,5 +1,16 @@
 import type { RankingSetEntry } from "@workspace/api-client-react";
 
+export type ComparisonBasis = "overall" | "position";
+
+export function marketDifference(entry: RankingSetEntry, basis: ComparisonBasis = "overall", posRank?: string) {
+  // An unassigned tail is not an expressed trade preference.
+  if (!entry.tierId) return null;
+  const yours = basis === "position" ? Number(posRank?.replace(/^[A-Z]+/, "")) : entry.rank;
+  const market = basis === "position" ? entry.marketPositionRank : entry.marketRank;
+  return typeof market === "number" && Number.isFinite(market) && market > 0 &&
+    Number.isFinite(yours) && yours > 0 ? market - yours : null;
+}
+
 export function computePositionalRanks(entries: RankingSetEntry[]) {
   // Positional ranks are computed on the full (unfiltered) list, according to user's canonical order.
   const posCounts: Record<string, number> = {};
@@ -17,7 +28,9 @@ export function computePositionalRanks(entries: RankingSetEntry[]) {
 export function sortEntries(
   entries: RankingSetEntry[],
   sortMode: "my_rankings" | "market" | "difference",
-  compareMode: boolean
+  compareMode: boolean,
+  basis: ComparisonBasis = "overall",
+  posRanks: Record<string, string> = {}
 ) {
   if (!compareMode || sortMode === "my_rankings") {
     return entries;
@@ -38,12 +51,11 @@ export function sortEntries(
       const uRankA = typeof a.rank === "number" ? a.rank : 99999;
       const uRankB = typeof b.rank === "number" ? b.rank : 99999;
 
-      const diffA = mRankA !== null ? mRankA - uRankA : -99999;
-      const diffB = mRankB !== null ? mRankB - uRankB : -99999;
-
-      if (mRankA === null && mRankB === null) return 0;
-      if (mRankA === null) return 1;
-      if (mRankB === null) return -1;
+      const diffA = marketDifference(a, basis, posRanks[a.canonicalPlayerId]);
+      const diffB = marketDifference(b, basis, posRanks[b.canonicalPlayerId]);
+      if (diffA === null && diffB === null) return uRankA - uRankB;
+      if (diffA === null) return 1;
+      if (diffB === null) return -1;
 
       // Sort Difference descending (positive first) ties canonical
       if (diffB !== diffA) return diffB - diffA;

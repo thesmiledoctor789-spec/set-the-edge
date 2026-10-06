@@ -3,6 +3,7 @@ import type { DragEventHandler } from "react";
 import { ArrowUp, ArrowDown, GripVertical } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { getInitials, PlayerHeadshot } from "./PlayerHeadshot";
+import { marketDifference, type ComparisonBasis } from "./ranking-presentation";
 
 interface PlayerRowProps {
   entry: RankingSetEntry;
@@ -21,6 +22,7 @@ interface PlayerRowProps {
   eagerHeadshot?: boolean;
   posRank: string;
   compareMode: boolean;
+  comparisonBasis?: ComparisonBasis;
   isMarketSort: boolean;
   compact?: boolean;
   onOpenPlayer?: () => void;
@@ -45,7 +47,7 @@ export function getPositionColorClass(position: string | null) {
 
 export { getInitials };
 
-export function PlayerRow({ entry, tierName, disabled, canMoveUp, canMoveDown, onMoveUp, onMoveDown, dragging, dropEdge, eagerHeadshot, posRank, compareMode, isMarketSort, compact, onOpenPlayer, ...dragEvents }: PlayerRowProps) {
+export function PlayerRow({ entry, tierName, disabled, canMoveUp, canMoveDown, onMoveUp, onMoveDown, dragging, dropEdge, eagerHeadshot, posRank, compareMode, comparisonBasis = "overall", isMarketSort, compact, onOpenPlayer, ...dragEvents }: PlayerRowProps) {
   const positionClass = getPositionColorClass(entry.position);
   const safeName = entry.playerName?.trim() || "Unknown player";
 
@@ -55,9 +57,17 @@ export function PlayerRow({ entry, tierName, disabled, canMoveUp, canMoveDown, o
   const mRank = entry.marketRank;
   const marketRank = typeof mRank === "number" && Number.isFinite(mRank) && !Number.isNaN(mRank) ? mRank : null;
 
-  const diff = marketRank !== null && userRank !== null ? marketRank - userRank : null;
+  const diff = marketDifference(entry, comparisonBasis, posRank);
   const diffDisplay = diff === null ? "—" : diff === 0 ? "—" : diff > 0 ? `+${diff}` : `${diff}`;
   const diffColor = diff === null || diff === 0 ? "text-muted-foreground" : diff > 0 ? "text-emerald-500" : "text-destructive";
+  const marketLabel = comparisonBasis === "position"
+    ? (entry.position && entry.marketPositionRank ? `${entry.position}${entry.marketPositionRank}` : "—")
+    : (marketRank !== null ? `#${marketRank}` : "—");
+  const differenceTitle = !entry.tierId ? "Untiered — not scored as a trade target"
+    : comparisonBasis === "position" ? `You: ${posRank} · Market: ${marketLabel}` : "Difference";
+  const marketBadge = comparisonBasis === "position" && marketLabel !== "—"
+    ? <span className={`inline-flex rounded-sm border px-1.5 py-0.5 text-[10px] font-bold tracking-wider ${positionClass}`}>{marketLabel}</span>
+    : marketLabel;
 
   if (compact) {
     return (
@@ -89,9 +99,9 @@ export function PlayerRow({ entry, tierName, disabled, canMoveUp, canMoveDown, o
             </div>
             {compareMode && (
               <div className="flex items-center gap-1.5 text-[9px] font-medium">
-                <span className="text-muted-foreground">Mkt {marketRank !== null ? `#${marketRank}` : "—"}</span>
+                <span className="text-muted-foreground">Mkt {marketBadge}</span>
                 <span className="text-muted-foreground">·</span>
-                <span className={diffColor}>{diffDisplay}</span>
+                <span className={diffColor} title={differenceTitle}>{diffDisplay}</span>
               </div>
             )}
           </div>
@@ -133,9 +143,9 @@ export function PlayerRow({ entry, tierName, disabled, canMoveUp, canMoveDown, o
         </div>
         {compareMode && (
            <div className="flex sm:hidden items-center gap-2 text-[10px] font-medium leading-tight">
-             <span className="text-muted-foreground">Market {marketRank !== null ? `#${marketRank}` : "—"}</span>
+             <span className="text-muted-foreground">Market {marketBadge}</span>
              <span className="text-muted-foreground">·</span>
-             <span className={diffColor}>{diffDisplay}</span>
+             <span className={diffColor} title={differenceTitle}>{diffDisplay}</span>
            </div>
         )}
       </div>
@@ -161,11 +171,11 @@ export function PlayerRow({ entry, tierName, disabled, canMoveUp, canMoveDown, o
           <div className="hidden sm:flex items-center gap-4">
             <div className="flex w-10 sm:w-16 items-center justify-end">
               <span className="font-display text-sm font-bold text-muted-foreground" title="Market Rank">
-                {marketRank !== null ? `#${marketRank}` : "—"}
+                {marketBadge}
               </span>
             </div>
             <div className="flex w-10 sm:w-16 items-center justify-end">
-              <span className={`font-display text-sm font-bold ${diffColor}`} title="Difference">
+              <span className={`font-display text-sm font-bold ${diffColor}`} title={differenceTitle}>
                 {diffDisplay}
               </span>
             </div>

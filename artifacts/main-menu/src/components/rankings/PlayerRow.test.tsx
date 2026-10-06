@@ -5,6 +5,17 @@ import { PlayerRow, getPositionColorClass } from "./PlayerRow";
 afterEach(cleanup);
 
 describe("PlayerRow", () => {
+  it("shows market positional badge and signed positional difference", () => {
+    render(<PlayerRow entry={{ ...mockEntry, rank: 10, marketRank: 25, marketPositionRank: 6 }}
+      posRank="RB3" compareMode comparisonBasis="position" isMarketSort={false} />);
+    expect(screen.getAllByText("RB6").length).toBeGreaterThan(0);
+    expect(screen.getAllByTitle("You: RB3 · Market: RB6")[0].textContent).toBe("+3");
+  });
+  it("does not score untiered players as targets", () => {
+    render(<PlayerRow entry={{ ...mockEntry, tierId: null, marketRank: 200 }}
+      posRank="RB1" compareMode isMarketSort />);
+    expect(screen.getAllByTitle("Untiered — not scored as a trade target")[0].textContent).toBe("—");
+  });
   const mockEntry = {
     canonicalPlayerId: "1",
     playerName: "Test Player",

@@ -58,6 +58,20 @@ beforeEach(() => {
 });
 afterEach(() => { cleanup(); client?.clear(); vi.restoreAllMocks(); vi.clearAllMocks(); });
 
+it("switches market comparison to positional ranks without search renumbering", async () => {
+  const fixture = response();
+  fixture.entries.forEach((entry, i) => Object.assign(entry, { tierId: "s", marketRank: 10 + i, marketPositionRank: 6 }));
+  api.get.mockResolvedValue(fixture);
+  await setup();
+  fireEvent.click(screen.getByRole("switch", { name: /Compare to Market/ }));
+  fireEvent.change(screen.getByLabelText("Market comparison basis"), { target: { value: "position" } });
+  fireEvent.change(screen.getByLabelText("Search players"), { target: { value: "Player c" } });
+  expect(screen.getAllByTitle("You: RB2 · Market: RB6")[0].textContent).toBe("+4");
+  fireEvent.change(screen.getByLabelText("Sort rankings"), { target: { value: "difference" } });
+  expect(rows()).toEqual(["c"]);
+  expect(api.save).not.toHaveBeenCalled();
+});
+
 describe("filter-safe order helper", () => {
   it("moves top-bottom, bottom-top, middle, repeatedly without mutating source", () => {
     const full = ["a", "b", "c", "d"];

@@ -275,6 +275,13 @@ export const GetRankingSetResponse = zod.object({
           .describe(
             "Exact rank from the latest accepted Stats Guy baseline, or null when unavailable. Optional for backwards-compatible fixtures.",
           ),
+        marketPositionRank: zod
+          .number()
+          .min(1)
+          .nullish()
+          .describe(
+            "Rank within position across the full market baseline, independent of saved membership and UI filters.",
+          ),
         marketValue: zod.number().nullable(),
         valueStatus: zod.enum([
           "PROVIDER_VALUE",
@@ -401,6 +408,13 @@ export const UpdateRankingSetResponse = zod.object({
           .nullish()
           .describe(
             "Exact rank from the latest accepted Stats Guy baseline, or null when unavailable. Optional for backwards-compatible fixtures.",
+          ),
+        marketPositionRank: zod
+          .number()
+          .min(1)
+          .nullish()
+          .describe(
+            "Rank within position across the full market baseline, independent of saved membership and UI filters.",
           ),
         marketValue: zod.number().nullable(),
         valueStatus: zod.enum([
@@ -590,6 +604,13 @@ export const SaveRankingSetOrderResponse = zod.object({
           .describe(
             "Exact rank from the latest accepted Stats Guy baseline, or null when unavailable. Optional for backwards-compatible fixtures.",
           ),
+        marketPositionRank: zod
+          .number()
+          .min(1)
+          .nullish()
+          .describe(
+            "Rank within position across the full market baseline, independent of saved membership and UI filters.",
+          ),
         marketValue: zod.number().nullable(),
         valueStatus: zod.enum([
           "PROVIDER_VALUE",
@@ -674,6 +695,13 @@ export const GetRankingSetPublicationResponse = zod.object({
           .nullish()
           .describe(
             "Exact rank from the latest accepted Stats Guy baseline, or null when unavailable. Optional for backwards-compatible fixtures.",
+          ),
+        marketPositionRank: zod
+          .number()
+          .min(1)
+          .nullish()
+          .describe(
+            "Rank within position across the full market baseline, independent of saved membership and UI filters.",
           ),
         marketValue: zod.number().nullable(),
         valueStatus: zod.enum([
@@ -776,6 +804,13 @@ export const RestoreRankingSetPublicationResponse = zod.object({
           .nullish()
           .describe(
             "Exact rank from the latest accepted Stats Guy baseline, or null when unavailable. Optional for backwards-compatible fixtures.",
+          ),
+        marketPositionRank: zod
+          .number()
+          .min(1)
+          .nullish()
+          .describe(
+            "Rank within position across the full market baseline, independent of saved membership and UI filters.",
           ),
         marketValue: zod.number().nullable(),
         valueStatus: zod.enum([
@@ -909,6 +944,13 @@ export const AddRankingSetPlayerResponse = zod.object({
           .nullish()
           .describe(
             "Exact rank from the latest accepted Stats Guy baseline, or null when unavailable. Optional for backwards-compatible fixtures.",
+          ),
+        marketPositionRank: zod
+          .number()
+          .min(1)
+          .nullish()
+          .describe(
+            "Rank within position across the full market baseline, independent of saved membership and UI filters.",
           ),
         marketValue: zod.number().nullable(),
         valueStatus: zod.enum([

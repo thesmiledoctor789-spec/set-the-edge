@@ -3,12 +3,14 @@ import type { RankingSetEntry } from "@workspace/api-client-react";
 import { ArrowUp, ArrowDown, Plus, Pencil, Trash2, GripVertical } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { PlayerRow } from "./PlayerRow";
+import type { ComparisonBasis } from "./ranking-presentation";
 import type { useRankingOrder } from "./use-ranking-order";
 
 interface Props {
   order: ReturnType<typeof useRankingOrder>;
   displayEntries: RankingSetEntry[];
   compareMode: boolean;
+  comparisonBasis?: ComparisonBasis;
   posRanks: Record<string, string>;
   onOpenPlayer?: (id: string) => void;
 }
@@ -28,7 +30,7 @@ function getTierColorClass(index: number, isUnassigned: boolean) {
   return colors[index % colors.length];
 }
 
-export function TierBoard({ order, displayEntries, compareMode, posRanks, onOpenPlayer }: Props) {
+export function TierBoard({ order, displayEntries, compareMode, comparisonBasis, posRanks, onOpenPlayer }: Props) {
   type DraggedItem = { type: "player" | "tier", id: string };
   const dragRef = useRef<DraggedItem | null>(null);
   const [dragged, setDragged] = useState<DraggedItem | null>(null);
@@ -221,6 +223,7 @@ export function TierBoard({ order, displayEntries, compareMode, posRanks, onOpen
                         key={id}
                         entry={entry}
                         posRank={posRanks[id] || "—"}
+                        comparisonBasis={comparisonBasis}
                         compareMode={compareMode}
                         isMarketSort={false}
                         onOpenPlayer={() => onOpenPlayer?.(id)}

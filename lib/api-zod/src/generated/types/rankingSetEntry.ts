@@ -29,6 +29,12 @@ export interface RankingSetEntry {
    * @nullable
    */
   marketRank?: number | null;
+  /**
+   * Rank within position across the full market baseline, independent of saved membership and UI filters.
+   * @minimum 1
+   * @nullable
+   */
+  marketPositionRank?: number | null;
   /** @nullable */
   marketValue: number | null;
   valueStatus: RankingSetEntryValueStatus;

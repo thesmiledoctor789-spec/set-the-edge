@@ -15,7 +15,7 @@ import { TierBoard } from "./TierBoard";
 import { PlayerOverlay } from "./PlayerOverlay";
 import { RankingPublication } from "./RankingPublication";
 import { useRankingOrder, type OrderStatus } from "./use-ranking-order";
-import { computePositionalRanks, sortEntries } from "./ranking-presentation";
+import { computePositionalRanks, sortEntries, type ComparisonBasis } from "./ranking-presentation";
 import { RankingsExportMenu } from "./export/RankingsExportMenu";
 
 /** Mirrors TierBoard's tier palette (index order of the current tier config). */
@@ -55,6 +55,7 @@ export function RankingsBoard({ setId, onStatus, publicationSlot }: RankingsBoar
   const [view, setView] = useState<"list" | "tiers">("list");
   const [positionFilter, setPositionFilter] = useState<PositionFilter>("ALL");
   const [compareMode, setCompareMode] = useState(false);
+  const [comparisonBasis, setComparisonBasis] = useState<ComparisonBasis>("overall");
   const [sortMode, setSortMode] = useState<"my_rankings" | "market" | "difference">("my_rankings");
 
   const [openPlayerIds, setOpenPlayerIds] = useState<string[]>([]);
@@ -131,7 +132,7 @@ export function RankingsBoard({ setId, onStatus, publicationSlot }: RankingsBoar
   }, [order.entries, search, positionFilter]);
 
   const activeSortMode = view === "tiers" ? "my_rankings" : sortMode;
-  const displayEntries = useMemo(() => sortEntries(filteredEntries, activeSortMode, compareMode), [filteredEntries, activeSortMode, compareMode]);
+  const displayEntries = useMemo(() => sortEntries(filteredEntries, activeSortMode, compareMode, comparisonBasis, posRanks), [filteredEntries, activeSortMode, compareMode, comparisonBasis, posRanks]);
   const visibleIds = displayEntries.map(entry => entry.canonicalPlayerId);
   const isMarketSort = compareMode && activeSortMode !== "my_rankings";
 
@@ -263,7 +264,14 @@ export function RankingsBoard({ setId, onStatus, publicationSlot }: RankingsBoar
           />
 
           {compareMode && (
-            <div className="flex items-center gap-2 self-start sm:self-auto">
+            <div className="flex flex-wrap items-center gap-2 self-start sm:self-auto">
+              <label htmlFor="comparison-basis" className="text-xs font-medium text-muted-foreground">Compare:</label>
+              <select id="comparison-basis" aria-label="Market comparison basis" value={comparisonBasis}
+                onChange={e => setComparisonBasis(e.target.value as ComparisonBasis)}
+                className="h-8 rounded-md border border-input bg-background px-2 text-sm">
+                <option value="overall">Overall rank</option>
+                <option value="position">Position rank</option>
+              </select>
               <label htmlFor="market-sort" className="text-xs font-medium text-muted-foreground">Sort:</label>
               <select
                 id="market-sort"
@@ -275,7 +283,7 @@ export function RankingsBoard({ setId, onStatus, publicationSlot }: RankingsBoar
               >
                 <option value="my_rankings">My Rankings</option>
                 <option value="market">Market</option>
-                <option value="difference">Difference</option>
+                <option value="difference">Market Difference</option>
               </select>
               {view === "tiers" && (
                 <span className="text-[10px] text-muted-foreground ml-1">
@@ -288,6 +296,10 @@ export function RankingsBoard({ setId, onStatus, publicationSlot }: RankingsBoar
       </div>
 
       {publicationSlot ? createPortal(publication, publicationSlot) : publication}
+      {compareMode && <p className="text-xs text-muted-foreground">
+        {comparisonBasis === "position" ? "Differences compare your position rank with the full market position rank. " : ""}
+        Untiered players have no difference score and appear last when sorting by Market Difference.
+      </p>}
 
       <div className="space-y-2 text-sm">
         <p role="status" aria-live="polite">
@@ -312,7 +324,7 @@ export function RankingsBoard({ setId, onStatus, publicationSlot }: RankingsBoar
       )}
 
       {view === "tiers" ? (
-        <TierBoard order={order} displayEntries={displayEntries} compareMode={compareMode} posRanks={posRanks} onOpenPlayer={handleOpenPlayer} />
+        <TierBoard order={order} displayEntries={displayEntries} compareMode={compareMode} comparisonBasis={comparisonBasis} posRanks={posRanks} onOpenPlayer={handleOpenPlayer} />
       ) : (
         <div className="rounded-xl border border-border/50 bg-card/30 overflow-hidden">
           {displayEntries.length === 0 ? (
@@ -358,6 +370,7 @@ export function RankingsBoard({ setId, onStatus, publicationSlot }: RankingsBoar
                   const tierTotal = showSeparator ? order.entries.filter(e => (e.tierId ?? null) === (entry.tierId ?? null)).length : 0;
                   const row = <PlayerRow key={id} entry={entry} tierName={order.tiers?.find(t => t.id === entry.tierId)?.name}
                     posRank={posRanks[id] || "—"}
+                    comparisonBasis={comparisonBasis}
                     compareMode={compareMode}
                     isMarketSort={isMarketSort}
                     eagerHeadshot={index < 12}

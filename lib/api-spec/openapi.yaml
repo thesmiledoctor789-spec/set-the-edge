@@ -1222,6 +1222,10 @@ components:
           type: [integer, "null"]
           minimum: 1
           description: Exact rank from the latest accepted Stats Guy baseline, or null when unavailable. Optional for backwards-compatible fixtures.
+        marketPositionRank:
+          type: [integer, "null"]
+          minimum: 1
+          description: Rank within position across the full market baseline, independent of saved membership and UI filters.
         marketValue: { type: [number, "null"] }
         valueStatus: { type: string, enum: [PROVIDER_VALUE, MISSING_AS_ZERO, UNAVAILABLE] }
     RankingSetListResponse:

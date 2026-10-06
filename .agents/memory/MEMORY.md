@@ -43,6 +43,7 @@
 - [Premium discovery boundary](premium-discovery-boundary.md) — discovery does not authorize new paid gates, billing activation, or specific future-feature promises.
 - [Generated API contracts](generated-api-contracts.md) — keep partial-update enums default-free; fix Orval path/query export collisions at generation, not in generated files.
 - [Rankings tier boundaries](rankings-tier-boundaries.md) — list moves adopt destination tier slots so grouped tiers and the canonical list cannot diverge.
+- [Ranking trade comparison](ranking-trade-comparison.md) — untiered players are not trade targets; positional comparisons use full user and market populations.
 - [ESPN headshot identity safety](espn-headshot-identity.md) — no fuzzy headshot matching; distinguish saved ID coverage from browser image-load counts.
 - [Published ranking history](ranking-history-boundary.md) — explicit publication only, never autosave or market history; timezone changes need a compatibility policy.
 - [Browser test resource limits](browser-test-resource-limits.md) — run frontend tests with one worker outside browser passes; reconcile interrupted test mutations before cleanup.

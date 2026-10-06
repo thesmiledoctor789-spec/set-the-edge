@@ -100,17 +100,27 @@ export interface Entry {
 type RankingsBaseline = Awaited<ReturnType<typeof getRankingsBaseline>>;
 type ProjectedEntry = Entry & {
   marketRank: number | null;
+  marketPositionRank: number | null;
   marketValue: number | null;
   valueStatus: "PROVIDER_VALUE" | "MISSING_AS_ZERO" | "UNAVAILABLE";
 };
 
 export function projectRankingSetEntries(entries: readonly Entry[], baseline: RankingsBaseline): ProjectedEntry[] {
   const values = new Map(baseline.players.map(player => [player.canonicalPlayerId, player] as const));
+  const counts = new Map<string, number>();
+  const positionRanks = new Map<string, number>();
+  for (const player of [...baseline.players].sort((a, b) => a.rank - b.rank)) {
+    if (!player.position) continue;
+    const rank = (counts.get(player.position) ?? 0) + 1;
+    counts.set(player.position, rank);
+    positionRanks.set(player.canonicalPlayerId, rank);
+  }
   return entries.map(entry => {
     const value = values.get(entry.canonicalPlayerId);
     return {
       ...entry,
       marketRank: value?.rank ?? null,
+      marketPositionRank: positionRanks.get(entry.canonicalPlayerId) ?? null,
       marketValue: value?.marketValue ?? null,
       valueStatus: value?.valueStatus ?? "UNAVAILABLE",
     };
