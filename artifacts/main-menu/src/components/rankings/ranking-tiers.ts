@@ -163,10 +163,16 @@ export function reorderTierSeparator(base: TierOrder, tierId: string, direction:
   return assignBoundarySegments(base, tiers, boundary.positions, boundary.unassigned);
 }
 
-/** List positions own tier slots; crossing a boundary adopts its destination tier. */
+/** Crossing a tier boundary transfers only the moved player, never a displaced neighbor. */
 export function moveList(base: TierOrder, visible: string[], id: string, target: number): TierOrder {
+  // Validate the visible permutation even when the cross-tier path uses insertion.
   const ids = reorderVisible(base.ids, visible, id, target);
-  return { ...base, ids, assignments: Object.fromEntries(ids.map((player, i) => [player, base.assignments[base.ids[i]]])) };
+  const anchor = visible[target];
+  const destinationTier = base.assignments[anchor] ?? null;
+  if (base.tiers !== null && destinationTier !== (base.assignments[id] ?? null)) {
+    return moveTierPlayer(base, visible, id, destinationTier, anchor, target > visible.indexOf(id));
+  }
+  return { ...base, ids };
 }
 
 /** A null target is an explicit append. Same-tier moves replace visible slots only. */

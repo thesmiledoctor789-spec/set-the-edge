@@ -398,9 +398,15 @@ export function RankingsBoard({ setId, onStatus, publicationSlot }: RankingsBoar
                     onDrop={event => {
                       event.preventDefault();
                       if (dragged && dropTarget?.id === id && !order.pending && !order.conflict && !isMarketSort) {
-                        const source = visibleIds.indexOf(dragged);
-                        const insertion = index + (dropTarget.after ? 1 : 0);
-                        order.move(visibleIds, dragged, Math.max(0, Math.min(visibleIds.length - 1, insertion - (source < insertion ? 1 : 0))));
+                        if (order.tiers !== null) {
+                          // The hovered row determines the destination tier, including
+                          // boundary drops that change membership but not overall rank.
+                          order.moveTier(visibleIds, dragged, entry.tierId ?? null, id, dropTarget.after);
+                        } else {
+                          const source = visibleIds.indexOf(dragged);
+                          const insertion = index + (dropTarget.after ? 1 : 0);
+                          order.move(visibleIds, dragged, Math.max(0, Math.min(visibleIds.length - 1, insertion - (source < insertion ? 1 : 0))));
+                        }
                       }
                       setDragged(null); setDropTarget(null);
                     }}

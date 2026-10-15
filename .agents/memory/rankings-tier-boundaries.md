@@ -3,16 +3,16 @@ name: Rankings tier boundaries
 description: Why Rankings uses one canonical order with movable tier separators.
 ---
 
-Once tiers exist, List reorder uses the destination rank slot's tier rather than
-letting assignments produce interleaved tiers.
+List cross-tier moves transfer only the moved player into the destination tier.
+Never preserve fixed tier sizes by changing other players' memberships.
 
-**Why:** List and Tier views must expose one identical linear ranking. Keeping
-every player's old assignment during a cross-boundary list move would make tier
-grouping disagree with that ranking.
+**Why:** The user reported fixed-size tier slots as a bug: promoting one player
+must not force another out. This supersedes the previous slot-preservation policy.
 
-**How to apply:** Preserve slot boundaries for list operations. Within-tier
-filtered moves replace visible slots only; cross-tier moves preserve hidden
-players' relative order and membership.
+**How to apply:** Within-tier filtered moves replace visible slots only;
+cross-tier moves insert the player at the target and preserve every other
+player's relative order and membership. Drag targets determine membership even
+when dropping at a boundary leaves the overall player order unchanged.
 
 Separator operations must never move players: moving a boundary changes
 membership, and reordering tier labels swaps their identities at boundary slots.

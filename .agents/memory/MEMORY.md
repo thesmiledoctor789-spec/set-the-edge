@@ -42,7 +42,7 @@
 - [Dormant product visibility](dormant-product-visibility.md) — Vegas Value is retired from all UI; its shared data infrastructure and Record Predictor's Vegas Verdicts remain.
 - [Premium discovery boundary](premium-discovery-boundary.md) — discovery does not authorize new paid gates, billing activation, or specific future-feature promises.
 - [Generated API contracts](generated-api-contracts.md) — keep partial-update enums default-free; fix Orval path/query export collisions at generation, not in generated files.
-- [Rankings tier boundaries](rankings-tier-boundaries.md) — list moves adopt destination tier slots so grouped tiers and the canonical list cannot diverge.
+- [Rankings tier boundaries](rankings-tier-boundaries.md) — cross-tier list moves transfer only the moved player; never maintain fixed tier sizes by displacing neighbors.
 - [Ranking trade comparison](ranking-trade-comparison.md) — untiered players are not trade targets; positional comparisons use full user and market populations.
 - [ESPN headshot identity safety](espn-headshot-identity.md) — no fuzzy headshot matching; distinguish saved ID coverage from browser image-load counts.
 - [Published ranking history](ranking-history-boundary.md) — explicit publication only, never autosave or market history; timezone changes need a compatibility policy.

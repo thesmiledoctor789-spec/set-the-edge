@@ -92,10 +92,27 @@ describe("shared tier order policy", () => {
     expect(moved.ids).toEqual(["r", "w", "b", "t", "q"]);
     expect(moveTierPlayer(base(), base().ids, "q", null).ids).toEqual(moved.ids);
   });
-  it("List reorder owns positional tier slots even under filtering", () => {
+  it("List cross-tier moves change only the moved player's membership under filtering", () => {
     const moved = moveList(base(), ["r", "b"], "b", 0);
-    expect(moved.ids).toEqual(["q", "b", "w", "r", "t"]);
-    expect(moved.assignments).toEqual({ q: "s", b: "s", w: "s", r: "a", t: "a" });
+    expect(moved.ids).toEqual(["q", "b", "r", "w", "t"]);
+    expect(moved.assignments).toEqual({ q: "s", b: "s", w: "s", r: "s", t: "a" });
+    const down = moveList(base(), ["r", "b"], "r", 1);
+    expect(down.ids).toEqual(["q", "w", "b", "r", "t"]);
+    expect(down.assignments).toEqual({ q: "s", r: "a", w: "s", b: "a", t: "a" });
+  });
+  it("List same-tier moves keep hidden slots and all assignments", () => {
+    const state = base();
+    const moved = moveList(state, ["q", "w"], "w", 0);
+    expect(moved.ids).toEqual(["w", "r", "q", "b", "t"]);
+    expect(moved.assignments).toEqual(state.assignments);
+  });
+  it("List transfers to and from the unassigned tail without changing other assignments", () => {
+    const state = base();
+    state.assignments.t = null;
+    const intoTier = moveList(state, state.ids, "t", 3);
+    expect(intoTier.assignments).toEqual({ ...state.assignments, t: "a" });
+    const intoTail = moveList(state, state.ids, "b", 4);
+    expect(intoTail.assignments).toEqual({ ...state.assignments, b: null });
   });
   it("rejects invalid moves and malformed tier save echoes", () => {
     expect(() => moveTierPlayer(base(), ["r"], "r", "missing")).toThrow();
@@ -107,6 +124,35 @@ describe("shared tier order policy", () => {
 });
 
 describe("tier editor integrated with the one ranking draft", () => {
+  it("List arrow promotion grows the destination tier and survives reload without demoting anyone", async () => {
+    await setup();
+    fireEvent.click(screen.getByLabelText("Move Player b up")); await done();
+    expect(saved.entries.map((e: any) => [e.canonicalPlayerId, e.tierId])).toEqual([
+      ["q", "s"], ["r", "s"], ["b", "s"], ["w", "s"], ["t", "a"],
+    ]);
+    fireEvent.click(screen.getByText("Reload saved order")); await done();
+    tiers();
+    expect(within(screen.getByRole("region", { name: "Tier S" })).getByText("Player w")).toBeTruthy();
+    expect(within(screen.getByRole("region", { name: "Tier S" })).getByText("Player b")).toBeTruthy();
+  });
+  it.each([false, true])("List boundary drag transfers membership without changing order (demote=%s)", async (demote) => {
+    await setup();
+    const source = document.querySelector(`[data-player-id="${demote ? "w" : "b"}"]`)!;
+    const target = document.querySelector(`[data-player-id="${demote ? "b" : "w"}"]`)!;
+    vi.spyOn(target, "getBoundingClientRect").mockReturnValue({ top: 100, height: 40 } as DOMRect);
+    const transfer = { setData: vi.fn(), effectAllowed: "", dropEffect: "" };
+    fireEvent.dragStart(source, { dataTransfer: transfer });
+    const over = createEvent.dragOver(target, { dataTransfer: transfer });
+    Object.defineProperty(over, "clientY", { value: demote ? 105 : 135 });
+    fireEvent(target, over);
+    fireEvent.drop(target, { dataTransfer: transfer });
+    await waitFor(() => expect(api.save).toHaveBeenCalledOnce()); await done();
+    expect(ids()).toEqual(["q", "r", "w", "b", "t"]);
+    expect(saved.entries.map((e: any) => e.tierId)).toEqual(demote
+      ? ["s", "s", "a", "a", "a"] : ["s", "s", "s", "s", "a"]);
+    fireEvent.click(screen.getByText("Reload saved order")); await done();
+    expect(ids()).toEqual(["q", "r", "w", "b", "t"]);
+  });
   it("toggles without reloading, preserves search and default initializes only once", async () => {
     await setup(fixture(null));
     fireEvent.change(screen.getByRole("searchbox"), { target: { value: "Player r" } });
@@ -167,7 +213,8 @@ describe("tier editor integrated with the one ranking draft", () => {
     fireEvent.click(screen.getByLabelText("Move Player b up")); await done();
     tiers();
     expect(within(screen.getByRole("region", { name: "Tier S" })).getByText("Player b")).toBeTruthy();
-    expect(within(screen.getByRole("region", { name: "Tier A" })).getByText("Player t")).toBeTruthy();
+    expect(within(screen.getByRole("region", { name: "Tier S" })).getByText("Player t")).toBeTruthy();
+    expect(saved.entries.every((e: any) => e.tierId === "s")).toBe(true);
     expect(saved.entries.map((e: any) => e.rank)).toEqual([1, 2, 3, 4, 5]);
   });
   it("filtered RB cross-tier moves preserve QB WR TE membership and market values", async () => {
