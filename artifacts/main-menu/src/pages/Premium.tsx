@@ -8,23 +8,25 @@ import { hasNonTerminalSubscription, useBillingReturn } from "../hooks/useBillin
 
 const FREE_FEATURES = [
   "Unlimited leagues",
-  "Basic League Overview",
-  "Matchups",
-  "Rosters",
+  "League Overview, Matchups and Rosters",
   "Basic Power Rankings",
-  "Trades",
-  "Waivers",
+  "Trades and Waivers history",
   "DraftIQu Market Rankings (Stats Guy market)",
+  "Redraft and Best Ball draft assistants",
+  "Season Record Predictor",
 ];
 
-const PREMIUM_FEATURES = [
-  { name: "Advanced Power Rankings analytics", comingSoon: true },
-  { name: "Historical analytics", comingSoon: true },
-  { name: "Advanced trade analysis", comingSoon: true },
-  { name: "Advanced waiver analysis", comingSoon: true },
-  ...CUSTOM_RANKINGS_BENEFITS.map(name => ({ name, comingSoon: false })),
-  { name: "Exports and shareable graphics", comingSoon: true },
-  { name: "Multiple/expanded league analytics", comingSoon: true },
+/** Premium capabilities that are live today. */
+const PREMIUM_LIVE_FEATURES = [...CUSTOM_RANKINGS_BENEFITS];
+
+/** Planned Premium capabilities. Shown separately so nobody pays for them by mistake. */
+const PREMIUM_ROADMAP = [
+  "Advanced Power Rankings analytics",
+  "Historical analytics",
+  "Advanced trade analysis",
+  "Advanced waiver analysis",
+  "League exports and shareable graphics",
+  "Expanded league analytics",
 ];
 
 export function Premium() {
@@ -163,7 +165,7 @@ export function Premium() {
           Go deeper with DraftIQu.
         </h1>
         <p className="mt-4 text-lg text-muted-foreground max-w-2xl mx-auto">
-          League IQ is free today, with an optional paid plan for its upcoming advanced capabilities.
+          League IQ and the draft tools are free. Premium adds the custom rankings workspace today, with advanced League IQ analytics on the roadmap.
         </p>
       </div>
 
@@ -200,7 +202,7 @@ export function Premium() {
             {/* Free Tier */}
             <div className="rounded-3xl border border-border/50 bg-secondary/10 p-8 shadow-sm flex flex-col relative overflow-hidden group">
               <h3 className="font-display text-2xl font-bold">Free</h3>
-              <p className="mt-2 text-sm text-muted-foreground">Everything you need to prep.</p>
+              <p className="mt-2 text-sm text-muted-foreground">Everything you need to run your season.</p>
               <div className="mt-6 mb-8 flex items-baseline text-5xl font-extrabold">
                 $0
                 <span className="ml-1 text-xl font-medium text-muted-foreground">/forever</span>
@@ -240,7 +242,7 @@ export function Premium() {
                 DraftIQu Premium
               </div>
               <h3 className="font-display text-2xl font-bold">Premium</h3>
-              <p className="mt-2 text-sm text-muted-foreground">Advanced analytics and deeper insights.</p>
+              <p className="mt-2 text-sm text-muted-foreground">Your own rankings, built on the DraftIQu market.</p>
 
               <div className="mt-6 mb-8 flex flex-col">
                 <div className="flex items-baseline text-5xl font-extrabold">
@@ -259,24 +261,31 @@ export function Premium() {
 
               <ul className="space-y-4 mb-8 flex-1 relative z-10">
                 <li className="text-sm font-semibold text-foreground border-b border-border/50 pb-2">Everything in Free, plus:</li>
-                {PREMIUM_FEATURES.map((feature, i) => (
+                {PREMIUM_LIVE_FEATURES.map((feature, i) => (
                   <li key={i} className="flex items-start gap-3 text-sm text-foreground">
                     <Check className="h-5 w-5 shrink-0 text-primary" />
-                    <span className="flex-1">
-                      {feature.name}
-                      {feature.comingSoon && (
-                        <span className="ml-2 inline-flex items-center rounded-md bg-secondary px-2 py-0.5 text-xs font-medium text-muted-foreground">
-                          Coming Soon
-                        </span>
-                      )}
-                    </span>
+                    <span className="flex-1">{feature}</span>
                   </li>
                 ))}
               </ul>
 
+              <div className="relative z-10 mb-8 rounded-xl border border-border/50 bg-background/40 p-4" data-testid="premium-roadmap">
+                <p className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
+                  On the roadmap · not available yet
+                </p>
+                <ul className="mt-3 space-y-2">
+                  {PREMIUM_ROADMAP.map((feature) => (
+                    <li key={feature} className="flex items-start gap-2 text-sm text-muted-foreground">
+                      <span aria-hidden="true" className="mt-2 h-1 w-1 shrink-0 rounded-full bg-muted-foreground/60" />
+                      <span>{feature}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+
               <div className="relative z-10">
                 <div className="mb-4 rounded-lg border border-yellow-500/40 bg-yellow-500/10 p-3 text-sm text-foreground">
-                  <strong>Before you subscribe:</strong> All advanced League IQ capabilities listed above are Coming Soon and are not available yet. Paid billing starts immediately, and there is no free trial.
+                  <strong>Before you subscribe:</strong> Premium today is the custom rankings workspace listed above. The roadmap items are not available yet. Paid billing starts immediately, and there is no free trial.
                 </div>
                 {checkoutCanceled && (
                   <div className="mb-4 rounded-lg border border-border/60 bg-secondary/30 p-3 text-sm text-muted-foreground">

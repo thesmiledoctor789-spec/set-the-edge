@@ -96,8 +96,8 @@ function PremiumSetupPrompt() {
       data-testid="redraft-premium-entry"
     >
       <UpgradePrompt
-        title="Explore advanced draft intelligence"
-        description="Discover DraftIQu Premium for more from your draft preparation. Your current drafting workflow stays available."
+        title="Build your own rankings"
+        description="DraftIQu Premium adds a custom rankings workspace: your own ranking sets, tiers, history and exports. The draft tools stay free."
         href="/premium"
         ctaLabel="Explore Premium"
         className="border-amber-400/20 bg-card/80 shadow-sm [&_h3]:text-sm [&_p]:text-xs [&_a]:mt-3 [&_a]:py-1.5"

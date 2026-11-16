@@ -12,7 +12,7 @@ function classifySource(label: string | undefined): {
     return { kind: "underdog-curated", pretty: "Underdog Best Ball (shared snapshot)" };
   }
   if (l.includes("fantasycalc")) {
-    return { kind: "fantasycalc", pretty: "FantasyCalc consensus" };
+    return { kind: "fantasycalc", pretty: "FantasyCalc redraft consensus" };
   }
   return { kind: "other", pretty: label || "Unknown source" };
 }
@@ -42,7 +42,7 @@ export function AdpSourceBadge() {
     );
   }
 
-  const { pretty } = classifySource(data.source);
+  const { pretty, kind } = classifySource(data.source);
   const ageText = formatAge(data.updatedAt);
   const stale = data.stale;
 
@@ -82,10 +82,30 @@ export function AdpSourceBadge() {
               a curated Underdog snapshot we refresh server-side.
             </li>
             <li>
-              <span className="text-foreground font-medium">FantasyCalc consensus</span>: a
-              cross-platform consensus blend, useful as a sanity check.
+              <span className="text-foreground font-medium">FantasyCalc redraft consensus</span>: a
+              cross-platform redraft ranking from{" "}
+              <a
+                href="https://fantasycalc.com/"
+                target="_blank"
+                rel="noreferrer"
+                className="text-primary underline underline-offset-2"
+              >
+                FantasyCalc
+              </a>
+              . It is not Underdog best ball ADP.
             </li>
           </ul>
+          {kind === "fantasycalc" && (
+            <p
+              className="pt-1 border-t border-border/40 text-muted-foreground"
+              data-testid="text-adp-redraft-note"
+            >
+              Heads up: best ball rooms draft quarterbacks, tight ends and late-round
+              running backs differently from redraft leagues, so expect these ranks to
+              differ from your Underdog draft room. Advance-rate advice is unaffected;
+              it comes from historical Best Ball Mania results, not ADP.
+            </p>
+          )}
           {stale && (
             <p className="pt-1 border-t border-amber-500/30 text-amber-300/90">
               This snapshot is more than {data.staleThresholdDays} days old.{" "}

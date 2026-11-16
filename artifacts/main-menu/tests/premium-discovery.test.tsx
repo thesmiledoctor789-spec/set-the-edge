@@ -78,7 +78,8 @@ describe("Premium Discovery Page", () => {
     expect(screen.getByTestId("premium-intro")).toBeTruthy();
     expect(screen.getByTestId("button-upgrade-premium")).toBeTruthy();
     expect(screen.queryByTestId("button-create-free")).toBeNull();
-    expect(screen.getByText(/All advanced League IQ capabilities listed above are Coming Soon/)).toBeTruthy();
+    expect(screen.getByText(/Premium today is the custom rankings workspace/)).toBeTruthy();
+    expect(screen.getByTestId("premium-roadmap").textContent).toMatch(/not available yet/);
     expect(screen.getByText(/there is no free trial/i)).toBeTruthy();
     expect(screen.getByTestId("toggle-annual").getAttribute("aria-pressed")).toBe("true");
   });

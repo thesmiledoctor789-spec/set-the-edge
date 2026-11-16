@@ -22,37 +22,65 @@ pnpm workspace monorepo using TypeScript. Each package manages its own dependenc
 artifacts-monorepo/
 ├── artifacts/              # Deployable applications
 │   ├── api-server/         # Express API server (mounted globally at /api)
-│   ├── main-menu/          # DraftIQu launcher at / (tool grid)
+│   ├── main-menu/          # Site shell at /: home, League IQ, Rankings, pricing, account, admin
 │   ├── draft-assistant/    # Best Ball Draft Assistant at /best-ball/
-│   ├── redraft/            # Redraft Draft Assistant at /redraft/ (coming-soon shell)
-│   └── vegas-value/        # Vegas Value at /vegas-value/ (coming-soon shell)
+│   ├── redraft/            # Redraft Draft Assistant at /redraft/ (full app)
+│   ├── record-predictor/   # Season Record Predictor at /record-predictor/
+│   ├── vegas-value/        # RETIRED. /vegas-value/ serves a "Page unavailable" page; source kept dormant
+│   ├── mockup-sandbox/     # Replit component preview server (/__mockup), dev tooling only
+│   └── bbm-explorer/       # Old Streamlit experiment, not part of the product
 ├── lib/                    # Shared libraries
-│   ├── brand/              # Shared DraftIQu branding (BrandLogo, BrandWordmark, theme.css)
+│   ├── access/             # Entitlements, feature tiers, upgrade prompts, analytics, feedback button
+│   ├── brand/              # Shared branding: header, ProductNavigation, logo, theme.css
 │   ├── api-spec/           # OpenAPI spec + Orval codegen config
 │   ├── api-client-react/   # Generated React Query hooks
 │   ├── api-zod/            # Generated Zod schemas from OpenAPI
 │   └── db/                 # Drizzle ORM schema + DB connection
-├── scripts/                # Utility scripts (single workspace package)
-│   └── src/                # Individual .ts scripts, run via `pnpm --filter @workspace/scripts run <script>`
-├── pnpm-workspace.yaml     # pnpm workspace (artifacts/*, lib/*, lib/integrations/*, scripts)
-├── tsconfig.base.json      # Shared TS options (composite, bundler resolution, es2022)
-├── tsconfig.json           # Root TS project references
-└── package.json            # Root package with hoisted devDeps
+├── docs/                   # Design notes and release audits (start at docs/README.md)
+├── scripts/                # Utility and data-processing scripts
+├── pnpm-workspace.yaml
+├── tsconfig.base.json
+├── tsconfig.json
+└── package.json
 ```
 
 ## Multi-App Architecture (DraftIQu)
 
-DraftIQu is a suite of four front-end apps in this monorepo, all sharing one backend (`api-server`, mounted globally at `/api`) and one branding package (`@workspace/brand`):
+DraftIQu is a suite of front-end apps in this monorepo, all sharing one backend (`api-server`, mounted globally at `/api`), one branding package (`@workspace/brand`) and one access package (`@workspace/access`):
 
-- **Main Menu** (`artifacts/main-menu`) at `/` — launcher tool grid; links to each tool via absolute `<a href>` (e.g. `/best-ball/`).
-- **Best Ball** (`artifacts/draft-assistant`) at `/best-ball/` — the full draft assistant (see below).
-- **Redraft** (`artifacts/redraft`) at `/redraft/` — coming-soon shell.
-- **Vegas Value** (`artifacts/vegas-value`) at `/vegas-value/` — coming-soon shell.
+- **Main site** (`artifacts/main-menu`) at `/` — home page, **League IQ** (`/leagues`: league import/sync, overview, Power Rankings, matchups, rosters, trades incl. trade calculator, waivers), **Rankings** (`/rankings`: free market rankings + Premium custom ranking sets), `/pricing` + `/premium`, `/account`, `/faq`, and `/admin/*`.
+- **Best Ball** (`artifacts/draft-assistant`) at `/best-ball/` — the live best ball draft assistant (see below).
+- **Redraft** (`artifacts/redraft`) at `/redraft/` — full redraft draft assistant (league setup, live/mock drafts, draft archive, labs).
+- **Record Predictor** (`artifacts/record-predictor`) at `/record-predictor/` — pick every NFL game; opens on the current week.
+- **Vegas Value** (`artifacts/vegas-value`) — retired. Do not link to it or advertise it.
 
 Routing rules:
 - All API calls are **root-relative `/api/...`** (the API is mounted globally, not under each app's base path). In `draft-assistant`, `BASE`/`BASE_ADMIN` constants are `""` for this reason; `import.meta.env.BASE_URL` (= `/best-ball/`) is used only for Clerk in-app routing (sign-in/up pages).
 - Cross-app navigation uses plain absolute `<a href>` links, NOT wouter.
 - Shared theme: each app's `src/index.css` declares `@layer theme, base, clerk, components, utilities;` then imports `tailwindcss`, `tw-animate-css`, the typography plugin, and `@workspace/brand/theme.css`. Fonts (Inter + Outfit) are loaded via `<link>` in each `index.html`.
+
+Navigation conventions:
+- `ProductNavigation` (from `@workspace/brand`) is the global nav. On desktop it lives in the **top header row** of every app; each tool's own tabs go in the header's second row as a tab strip. On narrow screens the tool tabs sit beside the logo and the global nav takes the second row.
+- Pass `activeProduct="home"` only on the home page and `"none"` on pages that belong to no product (pricing, FAQ, account) so nothing is wrongly highlighted.
+
+Season-aware home page:
+- `artifacts/main-menu/src/lib/season-phase.ts` decides DRAFT_SEASON / IN_SEASON / OFFSEASON. Draft tools lead the home page only during draft season; their badge and blurb change with the phase. Do not hard-code "Pre-Season" copy.
+
+Signed-out previews:
+- `/rankings` shows the top 25 of the market board to signed-out visitors via `GET /api/rankings/preview` (public, cached, names/positions/teams only — no values or ids). Disable with `PUBLIC_RANKINGS_PREVIEW=off`.
+- `/leagues` shows `LeagueIQSample`, an illustrative sample league with invented data, labelled as a sample.
+
+Premium positioning (keep consistent everywhere):
+- What Premium includes **today** is the custom rankings workspace (`CUSTOM_RANKINGS_BENEFITS`). Advanced League IQ analytics are roadmap items and must be shown separately as "not available yet", never as checked features.
+- League IQ basics and all draft tools are free.
+
+Third-party data and attribution:
+- **Stats Guy Fantasy** market values require visible attribution wherever values or rankings derived from them are shown (`StatsGuyCredit`). Do not remove or hide it.
+- **FantasyCalc** is the source for the Best Ball ADP refresh (`scripts/update-adp.mjs`). It is redraft consensus, not Underdog best ball ADP; the ADP badge says so and links to FantasyCalc. FantasyCalc's terms require attribution and written permission for commercial use.
+
+API hardening:
+- CORS is restricted (`src/middlewares/corsPolicy.ts`) to draftiqu.com, this app's `REPLIT_DOMAINS` / `REPLIT_DEV_DOMAIN`, anything in `CORS_ALLOWED_ORIGINS`, and localhost outside production. Never go back to `origin: true` with credentials.
+- Rate limits (`src/middlewares/rateLimit.ts`): 600 req/min per caller across `/api`, 30 writes/min on `/api/leagues` (import/sync hit third-party providers), 10 writes/min on `/api/billing`. Keyed by Clerk user id when signed in, otherwise IP.
 
 ## Application: Best Ball Draft Assistant (`/best-ball/`)
 
@@ -183,7 +211,7 @@ Imported into each app's `src/index.css` after `@import "tailwindcss"`. Composit
 
 ### `lib/db` (`@workspace/db`)
 
-Database layer using Drizzle ORM with PostgreSQL. Currently no schema tables (draft state is computed, not persisted).
+Database layer using Drizzle ORM with PostgreSQL. Schema lives in `lib/db/src/schema/`: app/user tables, saved drafts and draft profiles, league foundation (leagues, teams, rosters, matchups, standings, sync runs), league trades, player identity, market value snapshots, ranking sets with publications and history, season win odds, player prop lines and weekly odds.
 
 ### `lib/api-spec` (`@workspace/api-spec`)
 

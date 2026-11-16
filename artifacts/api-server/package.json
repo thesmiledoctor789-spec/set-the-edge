@@ -13,6 +13,7 @@
     "test:adp": "node --test tests/adp-parser.test.mjs tests/adp-updater-failure.test.mjs",
     "test:draft-profile": "node --test tests/draft-profile.test.mjs",
     "test:weekly-odds": "node --test tests/weekly-odds.test.mjs",
+    "test:http": "node --import tsx --test tests/http-hardening.test.ts",
     "test:league": "node --import tsx --test tests/league-*.test.ts",
     "test:entitlements": "node --import tsx --test tests/entitlement-*.test.ts",
     "test:telemetry-privacy": "node --import tsx --test tests/analytics-envelope.test.mjs tests/telemetry-privacy.test.ts tests/clerk-forwarding-privacy.test.mjs",
