@@ -1,6 +1,6 @@
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useEffect, useRef } from 'react';
 import { usePicks } from '@/hooks/use-picks';
-import { gamesForWeek, getTeam, computeRecords, computeDivisionStandings, computeSeeding } from '@/lib/season';
+import { currentWeek, gamesForWeek, getTeam, computeRecords, computeDivisionStandings, computeSeeding } from '@/lib/season';
 import { Button } from '@/components/ui/button';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { cn } from '@/lib/utils';
@@ -12,8 +12,15 @@ import type { ConferenceSeeding, TeamRecord, DivisionStanding } from '@/lib/seas
 import type { FinalResult } from '@/lib/results';
 
 export function RegularSeason() {
-  const [week, setWeek] = useState(1);
+  // Open on the week in progress rather than Week 1.
+  const [week, setWeek] = useState(() => currentWeek());
   const { picks, setPick, finalResults, resultsLoading, resultsError } = usePicks();
+
+  // Keep the selected week's tab visible in the scrollable week strip.
+  const activeWeekRef = useRef<HTMLButtonElement | null>(null);
+  useEffect(() => {
+    activeWeekRef.current?.scrollIntoView?.({ block: 'nearest', inline: 'center' });
+  }, [week]);
 
   const games = useMemo(() => gamesForWeek(week), [week]);
 
@@ -49,6 +56,8 @@ export function RegularSeason() {
               return (
                 <button 
                   key={w} 
+                  ref={week === w ? activeWeekRef : undefined}
+                  aria-current={week === w ? 'true' : undefined}
                   onClick={() => setWeek(w)}
                   className={cn(
                     "px-3 py-1.5 text-sm font-semibold rounded-md transition-colors whitespace-nowrap flex items-center gap-1.5", 

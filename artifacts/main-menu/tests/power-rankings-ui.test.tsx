@@ -1112,11 +1112,12 @@ describe("Power Rankings refresh behavior", () => {
 
   it("does not overwrite calculation metadata with the refresh response before GET updates it", async () => {
     const initial = makePowerRankingsResponse();
+    // Mid-month, midday UTC so the rendered local date is in 2026 in every time zone.
     const refreshedMetadata = makeMarketValuesMetadata({
-      providerValueAsOf: "2026-01-01T00:01:00.000Z",
-      lastSuccessfulRetrieval: "2026-01-01T01:01:00.000Z",
-      retrievedAt: "2026-01-01T01:01:00.000Z",
-      lastObservedAt: "2026-01-01T01:01:00.000Z",
+      providerValueAsOf: "2026-01-15T12:01:00.000Z",
+      lastSuccessfulRetrieval: "2026-01-15T13:01:00.000Z",
+      retrievedAt: "2026-01-15T13:01:00.000Z",
+      lastObservedAt: "2026-01-15T13:01:00.000Z",
       snapshotId: "market-snapshot-new",
     });
     const updated = makePowerRankingsResponse({ marketValues: refreshedMetadata });

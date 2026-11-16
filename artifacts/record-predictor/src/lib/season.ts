@@ -34,6 +34,27 @@ export function gamesForWeek(week: number): ScheduledGame[] {
 }
 
 export const TOTAL_WEEKS = 18;
+
+/** A game is treated as over this long after kickoff. */
+const GAME_DURATION_MS = 4 * 60 * 60 * 1000;
+
+/**
+ * The week to open on: the first week that still has a game left to play.
+ * Before the season this is Week 1; after the final game it is the last week.
+ */
+export function currentWeek(now: number = Date.now(), schedule: ScheduledGame[] = SCHEDULE): number {
+  let lastWeek = 1;
+  let current: number | null = null;
+  for (const game of schedule) {
+    if (game.week > lastWeek) lastWeek = game.week;
+    const kickoff = Date.parse(game.date);
+    if (Number.isNaN(kickoff)) continue;
+    if (kickoff + GAME_DURATION_MS > now && (current === null || game.week < current)) {
+      current = game.week;
+    }
+  }
+  return current ?? lastWeek;
+}
 export const TOTAL_GAMES = SCHEDULE.length;
 
 function sameDivision(a: string, b: string): boolean {

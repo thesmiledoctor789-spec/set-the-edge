@@ -5,11 +5,97 @@ import { parseRankingsQuery } from "../lib/rankingsBaseline";
 import { pool } from "@workspace/db";
 import { bootstrapRankingMarketIdentities } from "../lib/rankingPlayerCandidates";
 
+/** Number of players shown to signed-out visitors. */
+export const PUBLIC_PREVIEW_LIMIT = 25;
+const PUBLIC_PREVIEW_TTL_MS = 10 * 60 * 1000;
+
+export interface PublicRankingsPreview {
+  status: string;
+  sourceAsOf: string | null;
+  limit: number;
+  totalPlayers: number;
+  players: { rank: number; playerName: string; position: string; team: string | null }[];
+}
+
+/**
+ * Shape the full baseline into the public preview: the first few players in
+ * market order, names/positions/teams only. Market values and internal ids
+ * are deliberately left out of the anonymous response.
+ */
+export function toPublicRankingsPreview(
+  baseline: Awaited<ReturnType<typeof getRankingsBaseline>>,
+  limit = PUBLIC_PREVIEW_LIMIT,
+): PublicRankingsPreview {
+  const players = Array.isArray((baseline as any)?.players) ? (baseline as any).players : [];
+  return {
+    status: String((baseline as any)?.status ?? "NOT_READY"),
+    sourceAsOf: (baseline as any)?.baseline?.sourceAsOf ?? null,
+    limit,
+    totalPlayers: players.length,
+    players: players.slice(0, limit).map((player: any) => ({
+      rank: player.rank,
+      playerName: player.playerName,
+      position: player.position,
+      team: player.team ?? null,
+    })),
+  };
+}
+
+/** Set PUBLIC_RANKINGS_PREVIEW=off to disable the signed-out preview. */
+export function publicPreviewEnabled(env: NodeJS.ProcessEnv = process.env): boolean {
+  const value = (env.PUBLIC_RANKINGS_PREVIEW ?? "").trim().toLowerCase();
+  return value !== "off" && value !== "false" && value !== "0";
+}
+
+/** Share one read across anonymous visitors instead of querying per request. */
+export function cachedPublicPreview(
+  load: () => Promise<PublicRankingsPreview>,
+  ttlMs = PUBLIC_PREVIEW_TTL_MS,
+  now: () => number = Date.now,
+): () => Promise<PublicRankingsPreview> {
+  let cached: { value: PublicRankingsPreview; expires: number } | null = null;
+  let pending: Promise<PublicRankingsPreview> | null = null;
+  return async () => {
+    if (cached && cached.expires > now()) return cached.value;
+    if (!pending) {
+      pending = load()
+        .then(value => {
+          // Do not pin a not-ready board for the full TTL.
+          cached = { value, expires: now() + (value.players.length ? ttlMs : 30_000) };
+          return value;
+        })
+        .finally(() => { pending = null; });
+    }
+    return pending;
+  };
+}
+
 export function createRankingsRouter(dependencies: {
   getBaseline: typeof getRankingsBaseline;
   getAuthenticatedUserId: (req: Request) => string | null | undefined;
+  /** Optional signed-out preview source. Omitted → the route is not mounted. */
+  getPreview?: () => Promise<PublicRankingsPreview>;
+  previewEnabled?: () => boolean;
 }): IRouter {
   const router = Router();
+  const getPreview = dependencies.getPreview;
+  if (getPreview) {
+    // Public, read-only and heavily cached: the top of the market board so
+    // signed-out visitors can see what Rankings is before creating an account.
+    router.get("/preview", async (req, res): Promise<void> => {
+      if (dependencies.previewEnabled && !dependencies.previewEnabled()) {
+        res.status(404).json({ error: "Not found" });
+        return;
+      }
+      try {
+        res.setHeader("Cache-Control", "public, max-age=300");
+        res.json(await getPreview());
+      } catch (err) {
+        req.log?.error({ err }, "Rankings preview unavailable");
+        res.status(503).json({ error: "Rankings preview unavailable" });
+      }
+    });
+  }
   router.get("/baseline", async (req, res): Promise<void> => {
     if (!dependencies.getAuthenticatedUserId(req)) {
       res.status(401).json({ error: "Unauthorized" });
@@ -45,4 +131,10 @@ export default createRankingsRouter({
     const auth = getAuth(req);
     return (auth?.sessionClaims?.userId as string | undefined) || auth?.userId;
   },
+  getPreview: cachedPublicPreview(async () =>
+    toPublicRankingsPreview(
+      await getRankingsBaseline(parseRankingsQuery({ mode: "DRAFT", scoringFormat: "PPR" })),
+    ),
+  ),
+  previewEnabled: () => publicPreviewEnabled(),
 });

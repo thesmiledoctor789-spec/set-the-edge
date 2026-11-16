@@ -2,7 +2,12 @@ import React, { useState, useRef, useEffect, useId } from "react";
 import type { HTMLAttributes } from "react";
 
 export interface ProductNavigationProps extends HTMLAttributes<HTMLElement> {
-  activeProduct?: 'league-iq' | 'rankings' | 'draft-tools' | 'analysis';
+  /**
+   * Which top-level product is current. Omit (or pass 'home') on the home
+   * page; pass 'none' on pages that belong to no product (pricing, FAQ,
+   * account) so nothing is highlighted.
+   */
+  activeProduct?: 'home' | 'league-iq' | 'rankings' | 'draft-tools' | 'analysis' | 'none';
 }
 
 /**
@@ -17,6 +22,7 @@ export function ProductNavigation({ activeProduct, className, ...props }: Produc
   // Unique per instance so responsive copies of the nav never share a menu id.
   const menuId = `brand-product-nav-menu-${useId()}`;
 
+  const homeActive = activeProduct === undefined || activeProduct === 'home';
   const wrapperClass = ["brand-product-nav", className].filter(Boolean).join(" ");
 
   // Handle click outside to close
@@ -47,8 +53,8 @@ export function ProductNavigation({ activeProduct, className, ...props }: Produc
     <nav className={wrapperClass} aria-label="Product suite" onKeyDown={handleKeyDown} {...props}>
       <a 
         href="/" 
-        className={`brand-product-nav__link ${!activeProduct ? "brand-product-nav__link--active" : ""}`}
-        aria-current={!activeProduct ? "page" : undefined}
+        className={`brand-product-nav__link ${homeActive ? "brand-product-nav__link--active" : ""}`}
+        aria-current={homeActive ? "page" : undefined}
       >
         Home
       </a>

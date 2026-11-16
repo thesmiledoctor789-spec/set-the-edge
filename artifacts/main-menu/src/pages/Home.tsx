@@ -2,6 +2,7 @@ import { motion } from "framer-motion";
 import { Link } from "wouter";
 import { useAuth } from "@clerk/react";
 import { ArrowRight, Trophy, Target, ClipboardList, Zap, Shield, LineChart, Sparkles } from "lucide-react";
+import { draftToolsCopy, seasonPhase } from "@/lib/season-phase";
 import { UpgradePrompt, ShareDraftIQu, PremiumBadge, useEntitlements } from "@workspace/access";
 
 function Hero() {
@@ -80,7 +81,7 @@ function LeagueIQSection() {
         </Link>
         {[
           { name: "Power Rankings", desc: "See where your roster stands with basic league rankings, available free.", icon: Trophy },
-          { name: "Matchups", desc: "Weekly matchup breakdowns with predictive analytics.", icon: Target },
+          { name: "Matchups", desc: "Every weekly matchup with scores, full lineups and player values.", icon: Target },
           { name: "Trades", desc: "Review free trade history with current player values on both sides.", icon: ArrowRight },
           { name: "Waivers", desc: "Follow free waiver and free-agent history across the league week by week.", icon: Zap },
           { name: "Rosters", desc: "Deep dive into every team's strengths and weaknesses.", icon: Shield },
@@ -118,6 +119,7 @@ function LeagueIQSection() {
 }
 
 function DraftToolsSection() {
+  const copy = draftToolsCopy(seasonPhase());
   return (
     <motion.section
       initial={{ opacity: 0, y: 12 }}
@@ -130,7 +132,7 @@ function DraftToolsSection() {
       <div className="mb-10 text-center">
         <h2 className="font-display text-3xl font-bold text-foreground mb-4">Draft Tools</h2>
         <p className="text-muted-foreground text-base max-w-2xl mx-auto">
-          Win the draft before the season even begins with our specialized drafting assistants.
+          {copy.blurb}
         </p>
       </div>
 
@@ -141,7 +143,7 @@ function DraftToolsSection() {
               <ClipboardList className="h-6 w-6" />
             </div>
             <span className="inline-flex items-center gap-1.5 rounded-full border border-border/60 bg-background px-2.5 py-0.5 text-xs font-medium text-muted-foreground">
-              Pre-Season
+              {copy.tag}
             </span>
           </div>
           <h3 className="font-display text-2xl font-bold text-foreground mb-3">Redraft Assistant</h3>
@@ -159,7 +161,7 @@ function DraftToolsSection() {
               <Target className="h-6 w-6" />
             </div>
             <span className="inline-flex items-center gap-1.5 rounded-full border border-border/60 bg-background px-2.5 py-0.5 text-xs font-medium text-muted-foreground">
-              Pre-Season
+              {copy.tag}
             </span>
           </div>
           <h3 className="font-display text-2xl font-bold text-foreground mb-3">Best Ball Assistant</h3>
@@ -231,19 +233,19 @@ function PremiumSection() {
           <div className="rounded-xl border border-amber-400/30 bg-card p-5">
             <PremiumBadge />
             <h3 className="mt-3 text-base font-bold">Take DraftIQu Further</h3>
-            <p className="mt-1 text-sm text-muted-foreground">Your account includes Premium access. Advanced League IQ capabilities are coming soon.</p>
+            <p className="mt-1 text-sm text-muted-foreground">Your account includes Premium access, including the custom rankings workspace. Advanced League IQ analytics are on the roadmap.</p>
             <Link href="/account" className="mt-4 inline-flex font-semibold text-primary">View your account</Link>
           </div>
         ) : unresolved ? (
           <div className="rounded-xl border border-amber-400/30 bg-card p-5">
             <PremiumBadge />
             <h3 className="mt-3 text-base font-bold">Take DraftIQu Further</h3>
-            <p className="mt-1 text-sm text-muted-foreground">Basic League IQ remains free. Advanced Premium league capabilities are coming soon.</p>
+            <p className="mt-1 text-sm text-muted-foreground">League IQ and the draft tools stay free. Premium adds the custom rankings workspace today.</p>
           </div>
         ) : <UpgradePrompt
           variant="card"
           title="Take DraftIQu Further"
-          description="Basic League IQ remains free. Advanced rankings, history, trade and waiver analysis, and expanded league analytics are planned for Premium and coming soon."
+          description="League IQ and the draft tools stay free. Premium adds the custom rankings workspace today: multiple ranking sets, tiers, ranking history and exports. Advanced League IQ analytics are on the roadmap."
           href="/premium"
           ctaLabel="Explore Premium"
         />}
@@ -253,11 +255,23 @@ function PremiumSection() {
 }
 
 export function Home() {
+  const draftSeason = seasonPhase() === "DRAFT_SEASON";
   return (
     <div className="w-full px-4 sm:px-6">
       <Hero />
-      <LeagueIQSection />
-      <DraftToolsSection />
+      {/* Lead with the draft assistants while drafts are happening; the rest
+          of the year League IQ comes first. */}
+      {draftSeason ? (
+        <>
+          <DraftToolsSection />
+          <LeagueIQSection />
+        </>
+      ) : (
+        <>
+          <LeagueIQSection />
+          <DraftToolsSection />
+        </>
+      )}
       <AnalysisSection />
       <PremiumSection />
 

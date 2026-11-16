@@ -302,10 +302,12 @@ describe("Rankings List View", () => {
     mockGetRankingSet.mockReturnValue({
       data: {
         set: { id: "set1", mode: "DRAFT", scoringFormat: "PPR", season: 2026 },
+        // Entries are tiered: untiered players intentionally have no
+        // difference score and keep canonical order under that sort.
         entries: [
-          { canonicalPlayerId: "p1", rank: 1, playerName: "Player A", marketValue: 45, marketRank: 5 },
-          { canonicalPlayerId: "p2", rank: 2, playerName: "Player B", marketValue: 40, marketRank: 1 },
-          { canonicalPlayerId: "p3", rank: 3, playerName: "Player C", marketValue: 30, marketRank: 3 }
+          { canonicalPlayerId: "p1", rank: 1, playerName: "Player A", marketValue: 45, marketRank: 5, tierId: "t1" },
+          { canonicalPlayerId: "p2", rank: 2, playerName: "Player B", marketValue: 40, marketRank: 1, tierId: "t1" },
+          { canonicalPlayerId: "p3", rank: 3, playerName: "Player C", marketValue: 30, marketRank: 3, tierId: "t1" }
         ]
       }, isLoading: false
     });

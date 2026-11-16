@@ -30,31 +30,43 @@ export function Layout({ children }: { children: React.ReactNode }) {
   const picked = countPicked(picks);
   const progress = Math.round((picked / TOTAL_GAMES) * 100);
 
+  const toolTabs = (
+    <>
+      <NavTab href="/" current={location === "/"}>Regular Season</NavTab>
+      <NavTab href="/playoffs" current={location === "/playoffs"}>Playoffs</NavTab>
+      <NavTab href="/vegas" current={location === "/vegas"}>Vegas Verdicts</NavTab>
+      <NavTab href="/tiers" current={location === "/tiers"}>Tiers</NavTab>
+    </>
+  );
+
   return (
     <div className="min-h-[100dvh] flex flex-col bg-background text-foreground">
       <BrandHeader
         variant="tool"
         innerClassName="container mx-auto px-4"
         secondaryContent={
-          <ProductNavigation
-            activeProduct="analysis"
-            className="flex-wrap"
-          />
+          <>
+            {/* Wide screens: predictor tabs as a strip under the global navigation. */}
+            <nav className="brand-nav hidden lg:flex" aria-label="Record Predictor navigation">
+              {toolTabs}
+            </nav>
+            {/* Narrow screens: product navigation on the second row. */}
+            <ProductNavigation activeProduct="analysis" className="flex-wrap lg:hidden" />
+          </>
         }
       >
         <a href="/" className="brand-identity shrink-0 hover:opacity-80 transition-opacity" title="Back to all tools">
           <BrandIdentity variant="tool" wordmark="responsive" />
         </a>
 
-        <nav className="brand-nav flex-1">
-          <NavTab href="/" current={location === "/"}>Regular Season</NavTab>
-          <NavTab href="/playoffs" current={location === "/playoffs"}>Playoffs</NavTab>
-          <NavTab href="/vegas" current={location === "/vegas"}>Vegas Verdicts</NavTab>
-          <NavTab href="/tiers" current={location === "/tiers"}>Tiers</NavTab>
+        {/* overflow-visible: the Draft Tools submenu is absolutely positioned. */}
+        <nav className="brand-nav min-w-0 flex-1 lg:overflow-visible" aria-label="Global navigation">
+          <ProductNavigation activeProduct="analysis" className="hidden lg:flex" />
+          <div className="flex items-center lg:hidden">{toolTabs}</div>
         </nav>
 
         <div className="flex shrink-0 items-center gap-4">
-          <div className="hidden flex-col items-end md:flex">
+          <div className="hidden flex-col items-end xl:flex">
             <span className="text-xs font-mono font-medium text-muted-foreground">{picked} / {TOTAL_GAMES}</span>
             <Progress value={progress} className="mt-1 h-1.5 w-24 bg-secondary [&>div]:bg-primary" />
           </div>

@@ -596,7 +596,7 @@ function FreePlanCard() {
               <p className="text-sm font-semibold text-foreground">DraftIQu Premium</p>
             </div>
             <p className="mt-1 text-xs text-muted-foreground/80">
-              Unlock more advanced draft intelligence and analysis.
+              Build your own ranking sets with tiers, history and exports.
             </p>
           </div>
           <a

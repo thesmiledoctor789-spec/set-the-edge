@@ -11,6 +11,12 @@ import {
   getClerkProxyHost,
 } from "./middlewares/clerkProxyMiddleware";
 import { WebhookHandlers } from "./webhookHandlers";
+import { corsOptions } from "./middlewares/corsPolicy";
+import {
+  billingWriteLimiter,
+  generalApiLimiter,
+  providerWriteLimiter,
+} from "./middlewares/rateLimit";
 
 const app: Express = express();
 
@@ -61,7 +67,7 @@ app.post(
   },
 );
 
-app.use(cors({ credentials: true, origin: true }));
+app.use(cors(corsOptions()));
 // SavedLeague snapshots contain draft state and are intentionally accepted
 // only on the league foundation surface. Keep the global parser conservative.
 app.use("/api/leagues", express.json({ limit: "5mb" }));
@@ -77,6 +83,9 @@ app.use(
   })),
 );
 
+app.use("/api", generalApiLimiter);
+app.use("/api/leagues", providerWriteLimiter);
+app.use("/api/billing", billingWriteLimiter);
 app.use("/api", router);
 
 export default app;

@@ -429,6 +429,7 @@
     font-weight: 600;
     color: hsl(var(--muted-foreground));
     text-decoration: none;
+    white-space: nowrap;
     transition: color 150ms, background-color 150ms;
     cursor: pointer;
   }

@@ -194,7 +194,7 @@ function PremiumSetupPrompt() {
     <section aria-label="DraftIQu Premium" data-testid="best-ball-premium-entry">
       <UpgradePrompt
         title="Take your draft preparation further"
-        description="Explore DraftIQu Premium and its focus on advanced draft intelligence. Your current draft tools remain available."
+        description="DraftIQu Premium adds a custom rankings workspace: your own ranking sets, tiers, history and exports. The draft tools stay free."
         href="/premium"
         ctaLabel="Explore Premium"
         className="border-amber-400/20 bg-card/80 shadow-sm [&_h3]:text-sm [&_p]:text-xs [&_a]:mt-3 [&_a]:py-1.5"
