@@ -152,4 +152,47 @@ describe("PlayerRow", () => {
     expect(onOpen).toHaveBeenCalledTimes(1);
     expect(screen.getByRole("button", { name: "Move Test Player up" })).toBeTruthy();
   });
+
+  describe("click to move", () => {
+    const entry = { canonicalPlayerId: "1", playerName: "Test Player", position: "RB", team: "BUF", rank: 1, marketRank: 3, tierId: "a" } as any;
+    const row = (props: Partial<Parameters<typeof PlayerRow>[0]>) =>
+      render(<PlayerRow entry={entry} posRank="RB1" compareMode={false} isMarketSort={false} {...props} />);
+
+    it("picks a player up from the row or its handle, but not from the name or arrows", () => {
+      const onPick = vi.fn();
+      const onOpenPlayer = vi.fn();
+      const onMoveUp = vi.fn();
+      row({ onPick, onOpenPlayer, onMoveUp, canMoveUp: true });
+      fireEvent.click(screen.getByRole("button", { name: "Pick up Test Player to move" }));
+      fireEvent.click(screen.getByText("BUF"));
+      expect(onPick).toHaveBeenCalledTimes(2);
+      fireEvent.click(screen.getByRole("button", { name: "Test Player" }));
+      fireEvent.click(screen.getByRole("button", { name: "Move Test Player up" }));
+      expect(onPick).toHaveBeenCalledTimes(2);
+      expect(onOpenPlayer).toHaveBeenCalledTimes(1);
+      expect(onMoveUp).toHaveBeenCalledTimes(1);
+    });
+
+    it("places the picked player wherever a target row is clicked, even on its buttons", () => {
+      const onPick = vi.fn();
+      const onOpenPlayer = vi.fn();
+      row({ onPick, onOpenPlayer, moveState: "target", movingName: "Other Guy" });
+      fireEvent.click(screen.getByRole("button", { name: "Test Player" }));
+      expect(onPick).toHaveBeenCalledTimes(1);
+      expect(onOpenPlayer).not.toHaveBeenCalled();
+      expect(screen.getByRole("button", { name: "Place Other Guy at Test Player's spot" })).toBeTruthy();
+    });
+
+    it("marks the picked row and stays off while reordering is locked", () => {
+      const onPick = vi.fn();
+      const view = row({ onPick, moveState: "picked" });
+      expect(screen.getByTestId("ranking-list-row").getAttribute("data-move-state")).toBe("picked");
+      expect(screen.getByRole("button", { name: "Cancel moving Test Player" }).getAttribute("aria-pressed")).toBe("true");
+      view.unmount();
+      row({ onPick, disabled: true });
+      fireEvent.click(screen.getByText("BUF"));
+      expect(onPick).not.toHaveBeenCalled();
+      expect(screen.queryByRole("button", { name: /Pick up/ })).toBeNull();
+    });
+  });
 });

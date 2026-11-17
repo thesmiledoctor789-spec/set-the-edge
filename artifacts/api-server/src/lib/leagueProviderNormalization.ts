@@ -109,15 +109,19 @@ export interface SleeperCoreData {
 export async function fetchSleeperCore(
   providerLeagueId: string,
 ): Promise<SleeperCoreData> {
-  const league = await sleeperJson<SleeperLeague>(
-    `/league/${encodeURIComponent(providerLeagueId)}`,
-  );
-  const users = await sleeperJson<SleeperUser[]>(
-    `/league/${encodeURIComponent(providerLeagueId)}/users`,
-  );
-  const rosters = await sleeperJson<SleeperRoster[]>(
-    `/league/${encodeURIComponent(providerLeagueId)}/rosters`,
-  );
+  // The three core reads are independent, so request them together instead
+  // of waiting on each round trip in turn.
+  const [league, users, rosters] = await Promise.all([
+    sleeperJson<SleeperLeague>(
+      `/league/${encodeURIComponent(providerLeagueId)}`,
+    ),
+    sleeperJson<SleeperUser[]>(
+      `/league/${encodeURIComponent(providerLeagueId)}/users`,
+    ),
+    sleeperJson<SleeperRoster[]>(
+      `/league/${encodeURIComponent(providerLeagueId)}/rosters`,
+    ),
+  ]);
   if (!Array.isArray(users) || !Array.isArray(rosters)) {
     throw new LeagueDomainError(
       "Sleeper returned invalid league users or rosters",

@@ -106,6 +106,8 @@ export function RankingsBoard({ setId, onStatus, publicationSlot }: RankingsBoar
 
   const [dragged, setDragged] = useState<string | null>(null);
   const [dropTarget, setDropTarget] = useState<{ id: string; after: boolean } | null>(null);
+  // Click-to-move: click a player to pick them up, then click where they go.
+  const [picked, setPicked] = useState<string | null>(null);
 
   const posRanks = useMemo(() => computePositionalRanks(order.entries), [order.entries]);
 
@@ -135,6 +137,39 @@ export function RankingsBoard({ setId, onStatus, publicationSlot }: RankingsBoar
   const displayEntries = useMemo(() => sortEntries(filteredEntries, activeSortMode, compareMode, comparisonBasis, posRanks), [filteredEntries, activeSortMode, compareMode, comparisonBasis, posRanks]);
   const visibleIds = displayEntries.map(entry => entry.canonicalPlayerId);
   const isMarketSort = compareMode && activeSortMode !== "my_rankings";
+  const moveLocked = order.pending || order.conflict || isMarketSort;
+  const pickedVisible = picked !== null && visibleIds.includes(picked);
+  const pickedName = picked ? order.entries.find(entry => entry.canonicalPlayerId === picked)?.playerName?.trim() || "this player" : null;
+
+  // Drop the pick-up if it can no longer be placed (set changed, filtered out,
+  // sorting locked) and let Escape cancel it.
+  useEffect(() => {
+    if (picked !== null && (!pickedVisible || moveLocked || view !== "list")) setPicked(null);
+  }, [picked, pickedVisible, moveLocked, view]);
+  useEffect(() => { setPicked(null); }, [setId]);
+  useEffect(() => {
+    if (picked === null) return;
+    const cancel = (event: KeyboardEvent) => { if (event.key === "Escape") setPicked(null); };
+    window.addEventListener("keydown", cancel);
+    return () => window.removeEventListener("keydown", cancel);
+  }, [picked]);
+
+  /** First click picks a player up; the next click on another row puts them there. */
+  const pickOrPlace = (id: string, index: number, tierId: string | null) => {
+    if (moveLocked) return;
+    if (picked === null) { setPicked(id); return; }
+    if (picked === id) { setPicked(null); return; }
+    const source = visibleIds.indexOf(picked);
+    if (source >= 0) {
+      if (order.tiers !== null) {
+        // Land on the clicked row's side of the list and join its tier.
+        order.moveTier(visibleIds, picked, tierId, id, source < index);
+      } else {
+        order.move(visibleIds, picked, index);
+      }
+    }
+    setPicked(null);
+  };
 
   if (error && !data) {
     const status = (error as any)?.status;
@@ -323,6 +358,14 @@ export function RankingsBoard({ setId, onStatus, publicationSlot }: RankingsBoar
         </Alert>
       )}
 
+      {view === "list" && picked !== null && pickedVisible && (
+        <div role="status" data-testid="ranking-move-banner"
+          className="sticky top-2 z-20 flex items-center justify-between gap-3 rounded-lg border border-primary/50 bg-primary/15 px-3 py-2 text-sm text-foreground shadow-sm backdrop-blur">
+          <span>Moving <strong>{pickedName}</strong> — click the player whose spot they should take.</span>
+          <Button type="button" size="sm" variant="ghost" className="h-7 shrink-0" onClick={() => setPicked(null)}>Cancel</Button>
+        </div>
+      )}
+
       {view === "tiers" ? (
         <TierBoard order={order} displayEntries={displayEntries} compareMode={compareMode} comparisonBasis={comparisonBasis} posRanks={posRanks} onOpenPlayer={handleOpenPlayer} />
       ) : (
@@ -378,9 +421,13 @@ export function RankingsBoard({ setId, onStatus, publicationSlot }: RankingsBoar
                     onMoveUp={() => order.move(visibleIds, id, index - 1)}
                     onMoveDown={() => order.move(visibleIds, id, index + 1)}
                     dragging={dragged === id}
+                    moveState={picked === null ? "idle" : picked === id ? "picked" : "target"}
+                    movingName={pickedName ?? undefined}
+                    onPick={() => pickOrPlace(id, index, entry.tierId ?? null)}
                     dropEdge={dropTarget?.id === id ? (dropTarget.after ? "bottom" : "top") : undefined}
                     onDragStart={event => {
                       if (order.pending || order.conflict || isMarketSort) { event.preventDefault(); return; }
+                      setPicked(null);
                       event.dataTransfer.effectAllowed = "move";
                       event.dataTransfer.setData("text/plain", id);
                       setDragged(id);

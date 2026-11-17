@@ -106,6 +106,31 @@ describe("filter-safe order helper", () => {
 });
 
 describe("rankings autosave UI", () => {
+  it("click a player, then click another to drop them in that spot (up, down, cancel)", async () => {
+    await setup();
+    // Move down: a takes d's spot.
+    fireEvent.click(screen.getByRole("button", { name: "Pick up Player a to move" }));
+    expect(screen.getByTestId("ranking-move-banner").textContent).toContain("Moving Player a");
+    fireEvent.click(screen.getByRole("button", { name: "Place Player a at Player d's spot" }));
+    await waitFor(() => expect(rows()).toEqual(["b", "c", "d", "a"]));
+    expect(screen.queryByTestId("ranking-move-banner")).toBeNull();
+    await waitFor(() => expect(api.save).toHaveBeenLastCalledWith({ id: "one", data: { expectedRevision: 1, canonicalPlayerIds: ["b", "c", "d", "a"] } }));
+    await waitFor(() => expect(screen.getByRole("status").textContent).toBe("Saved order"));
+    // Move up: a takes b's spot. Clicking the name of a target row places instead of opening details.
+    fireEvent.click(screen.getByRole("button", { name: "Pick up Player a to move" }));
+    fireEvent.click(screen.getByRole("button", { name: "Player b" }));
+    await waitFor(() => expect(rows()).toEqual(["a", "b", "c", "d"]));
+    await waitFor(() => expect(screen.getByRole("status").textContent).toBe("Saved order"));
+    // Clicking the same player again, or pressing Escape, cancels.
+    const calls = api.save.mock.calls.length;
+    fireEvent.click(screen.getByRole("button", { name: "Pick up Player c to move" }));
+    fireEvent.click(screen.getByRole("button", { name: "Cancel moving Player c" }));
+    fireEvent.click(screen.getByRole("button", { name: "Pick up Player c to move" }));
+    fireEvent.keyDown(window, { key: "Escape" });
+    expect(screen.queryByTestId("ranking-move-banner")).toBeNull();
+    expect(rows()).toEqual(["a", "b", "c", "d"]);
+    expect(api.save.mock.calls.length).toBe(calls);
+  });
   it("moves down/up, sends full permutation with advancing revision and preserves market values", async () => {
     await setup();
     const down = screen.getByRole("button", { name: "Move Player a down" });

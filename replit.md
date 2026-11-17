@@ -54,6 +54,12 @@ DraftIQu is a suite of front-end apps in this monorepo, all sharing one backend 
 - **Record Predictor** (`artifacts/record-predictor`) at `/record-predictor/` — pick every NFL game; opens on the current week.
 - **Vegas Value** (`artifacts/vegas-value`) — retired. Do not link to it or advertise it.
 
+League IQ conventions:
+- Tabs: Overview, Power Rankings, Luck, Matchups, Rosters, Trades, Waivers. Copy is plain language: no sync internals, provider names, or methodology text in the UI.
+- **Power Rankings** are driven only by Record (40%), Starter Strength (30%) and Points For (30%) (`POWER_RANKING_DRIVERS` in `powerRankingsEngine.ts`, calculation version 2.0). Schedule strength, points against and bench value are still computed but carry no weight and never block a rank.
+- **Luck** (`components/league/luck/`) is computed in the browser from the overview's final matchups: all-play record, deserved wins, luck = wins − deserved wins. `luck-graphic.ts` draws the shareable PNG on a canvas in three themes.
+- Rankings list view supports click-to-move (click a row, then click the destination row) alongside drag and drop and the arrow buttons.
+
 Routing rules:
 - All API calls are **root-relative `/api/...`** (the API is mounted globally, not under each app's base path). In `draft-assistant`, `BASE`/`BASE_ADMIN` constants are `""` for this reason; `import.meta.env.BASE_URL` (= `/best-ball/`) is used only for Clerk in-app routing (sign-in/up pages).
 - Cross-app navigation uses plain absolute `<a href>` links, NOT wouter.
@@ -75,7 +81,7 @@ Premium positioning (keep consistent everywhere):
 - League IQ basics and all draft tools are free.
 
 Third-party data and attribution:
-- **Stats Guy Fantasy** market values require visible attribution wherever values or rankings derived from them are shown (`StatsGuyCredit`). Do not remove or hide it.
+- **Stats Guy Fantasy** market values require visible attribution wherever values or rankings derived from them are shown. League IQ carries one quiet credit line at the bottom of every league page (`ValuesCredit` in `components/league/LeagueUi.tsx`); other League IQ copy does not mention the provider. Do not remove or hide that line.
 - **FantasyCalc** is the source for the Best Ball ADP refresh (`scripts/update-adp.mjs`). It is redraft consensus, not Underdog best ball ADP; the ADP badge says so and links to FantasyCalc. FantasyCalc's terms require attribution and written permission for commercial use.
 
 API hardening:
