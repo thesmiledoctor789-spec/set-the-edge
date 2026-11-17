@@ -1661,7 +1661,7 @@ export type PowerRankingConfigurationVersion =
   (typeof PowerRankingConfigurationVersion)[keyof typeof PowerRankingConfigurationVersion];
 
 export const PowerRankingConfigurationVersion = {
-  "11": "1.1",
+  "20": "2.0",
 } as const;
 
 export type PowerRankingConfigurationNormalizationMethod =
@@ -1690,14 +1690,14 @@ export type PowerRankingsResponseVersion =
   (typeof PowerRankingsResponseVersion)[keyof typeof PowerRankingsResponseVersion];
 
 export const PowerRankingsResponseVersion = {
-  "11": "1.1",
+  "20": "2.0",
 } as const;
 
 export type PowerRankingsResponseCalculationVersion =
   (typeof PowerRankingsResponseCalculationVersion)[keyof typeof PowerRankingsResponseCalculationVersion];
 
 export const PowerRankingsResponseCalculationVersion = {
-  "11": "1.1",
+  "20": "2.0",
 } as const;
 
 export type MarketValueMetadataProvider =

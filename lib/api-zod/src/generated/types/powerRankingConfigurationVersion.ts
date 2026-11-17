@@ -10,5 +10,5 @@ export type PowerRankingConfigurationVersion =
   (typeof PowerRankingConfigurationVersion)[keyof typeof PowerRankingConfigurationVersion];
 
 export const PowerRankingConfigurationVersion = {
-  "11": "1.1",
+  "20": "2.0",
 } as const;

@@ -26,6 +26,10 @@ interface PlayerRowProps {
   isMarketSort: boolean;
   compact?: boolean;
   onOpenPlayer?: () => void;
+  /** Click-to-move (list view): "picked" is the player being moved, "target" is any other row while one is picked. */
+  moveState?: "idle" | "picked" | "target";
+  movingName?: string;
+  onPick?: () => void;
 }
 
 export function getPositionColorClass(position: string | null) {
@@ -47,7 +51,7 @@ export function getPositionColorClass(position: string | null) {
 
 export { getInitials };
 
-export function PlayerRow({ entry, tierName, disabled, canMoveUp, canMoveDown, onMoveUp, onMoveDown, dragging, dropEdge, eagerHeadshot, posRank, compareMode, comparisonBasis = "overall", isMarketSort, compact, onOpenPlayer, ...dragEvents }: PlayerRowProps) {
+export function PlayerRow({ entry, tierName, disabled, canMoveUp, canMoveDown, onMoveUp, onMoveDown, dragging, dropEdge, eagerHeadshot, posRank, compareMode, comparisonBasis = "overall", isMarketSort, compact, onOpenPlayer, moveState = "idle", movingName, onPick, ...dragEvents }: PlayerRowProps) {
   const positionClass = getPositionColorClass(entry.position);
   const safeName = entry.playerName?.trim() || "Unknown player";
 
@@ -68,6 +72,10 @@ export function PlayerRow({ entry, tierName, disabled, canMoveUp, canMoveDown, o
   const marketBadge = comparisonBasis === "position" && marketLabel !== "—"
     ? <span className={`inline-flex rounded-sm border px-1.5 py-0.5 text-[10px] font-bold tracking-wider ${positionClass}`}>{marketLabel}</span>
     : marketLabel;
+
+  const canPick = !!onPick && !disabled && !isMarketSort;
+  const isPicked = moveState === "picked";
+  const isTarget = moveState === "target" && canPick;
 
   if (compact) {
     return (
@@ -119,8 +127,22 @@ export function PlayerRow({ entry, tierName, disabled, canMoveUp, canMoveDown, o
     <div {...dragEvents} draggable={!disabled && !isMarketSort} data-player-id={entry.canonicalPlayerId}
       style={{ touchAction: "pan-y", boxShadow: dropEdge === "top" ? "inset 0 3px 0 hsl(var(--primary))" : dropEdge === "bottom" ? "inset 0 -3px 0 hsl(var(--primary))" : undefined }}
       data-testid="ranking-list-row"
-      className={`flex min-h-0 items-center gap-1 px-2 py-1 sm:px-3 sm:py-1 transition-colors duration-150 motion-reduce:transition-none ${(disabled || isMarketSort) ? "cursor-wait" : "cursor-grab active:cursor-grabbing"} ${dragging ? "bg-primary/15 ring-1 ring-inset ring-primary" : "hover:bg-card/50"}`}>
-      <GripVertical className={`h-3.5 w-3.5 shrink-0 ${(disabled || isMarketSort) ? "text-muted-foreground/30" : "text-muted-foreground"}`} aria-hidden="true" />
+      data-move-state={moveState}
+      // While a player is picked up, a click anywhere on another row places
+      // them there, so the row's own buttons stand down for that one click.
+      onClickCapture={isTarget ? event => { event.preventDefault(); event.stopPropagation(); onPick?.(); } : undefined}
+      onClick={canPick && !isTarget ? event => { if (!(event.target as HTMLElement).closest("button")) onPick?.(); } : undefined}
+      className={`flex min-h-0 items-center gap-1 px-2 py-1 sm:px-3 sm:py-1 transition-colors duration-150 motion-reduce:transition-none ${(disabled || isMarketSort) ? "cursor-wait" : isTarget ? "cursor-pointer" : "cursor-grab active:cursor-grabbing"} ${dragging || isPicked ? "bg-primary/15 ring-1 ring-inset ring-primary" : isTarget ? "hover:bg-primary/10" : "hover:bg-card/50"}`}>
+      {canPick ? (
+        <button type="button" aria-pressed={isPicked} onClick={onPick}
+          aria-label={isTarget ? `Place ${movingName ?? "player"} at ${safeName}'s spot` : isPicked ? `Cancel moving ${safeName}` : `Pick up ${safeName} to move`}
+          title={isTarget ? "Place here" : isPicked ? "Cancel move" : "Click to move, or drag"}
+          className="-m-1 shrink-0 rounded p-1 text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+          <GripVertical className={`h-3.5 w-3.5 ${isPicked ? "text-primary" : ""}`} aria-hidden="true" />
+        </button>
+      ) : (
+        <GripVertical className={`h-3.5 w-3.5 shrink-0 ${(disabled || isMarketSort) ? "text-muted-foreground/30" : "text-muted-foreground"}`} aria-hidden="true" />
+      )}
       <div className="w-7 sm:w-12 flex-shrink-0 text-center font-display text-sm sm:text-base font-bold tabular-nums text-muted-foreground">
         {rankDisplay}
       </div>

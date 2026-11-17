@@ -20,10 +20,8 @@ export function LeagueRostersTab({ overview }: LeagueRostersTabProps) {
     return (
       <div className="bg-muted/30 border border-dashed rounded-xl p-12 text-center">
         <Users className="h-10 w-10 text-muted-foreground mx-auto mb-4 opacity-50" />
-        <h3 className="text-lg font-medium mb-1">No Rosters Available</h3>
-        <p className="text-muted-foreground text-sm">
-          Roster data has not been synchronized or isn't available for this league yet.
-        </p>
+        <h3 className="text-lg font-medium mb-1">No rosters yet</h3>
+        <p className="text-muted-foreground text-sm">Sync the league and they'll show up here.</p>
       </div>
     );
   }
@@ -33,41 +31,30 @@ export function LeagueRostersTab({ overview }: LeagueRostersTabProps) {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b pb-4">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <h2 className="text-xl font-bold">League Rosters</h2>
-          <p className="text-sm text-muted-foreground">
-            Current lineups and market values
-          </p>
+          <h2 className="font-display text-2xl font-bold tracking-tight text-foreground">Rosters</h2>
+          <p className="mt-1 text-sm text-muted-foreground">Lineups, player values and this week's points.</p>
         </div>
         <div className="w-full sm:w-64">
-          <Select
-            value={selectedTeamId}
-            onValueChange={teamId => setBrowsedTeam({ context: selectionContext, teamId })}
-          >
-            <SelectTrigger aria-label="Browse team roster" data-testid="select-roster-team">
-              <SelectValue placeholder="Select Team" />
+          <Select value={selectedTeamId} onValueChange={teamId => setBrowsedTeam({ context: selectionContext, teamId })}>
+            <SelectTrigger aria-label="Browse team roster" data-testid="select-roster-team" className="rounded-full">
+              <SelectValue placeholder="Select team" />
             </SelectTrigger>
             <SelectContent>
               {teams.map(t => (
                 <SelectItem key={t.id} value={t.id}>
-                  {t.name} {t.id === league.access.selectedTeamId ? "(Your Team)" : ""}
+                  {t.name}{t.id === league.access?.selectedTeamId ? " (You)" : ""}
                 </SelectItem>
               ))}
             </SelectContent>
           </Select>
         </div>
       </div>
-
-      <div className="text-xs text-muted-foreground space-y-1">
-        <p>League last synced: {league.sync?.lastSuccessfulSyncAt ? new Date(league.sync.lastSuccessfulSyncAt).toLocaleString() : "Never"}. Browsing does not change your saved team.</p>
-        {league.sync?.isStale && <p role="status" className="text-warning">Stale league data — showing the latest retained roster.</p>}
-        {league.sync?.lastAttempt?.status === "FAILED" && <p role="alert" className="text-destructive">Latest sync failed: {league.sync.lastAttempt.error || "No newer roster was accepted."}</p>}
-      </div>
       {selectedRoster ? (
         <TeamRoster roster={selectedRoster} team={selectedTeam} />
       ) : (
-        <div className="p-8 text-center text-muted-foreground">No roster data for the selected team.</div>
+        <div className="rounded-2xl border border-dashed border-border/70 p-8 text-center text-muted-foreground">No roster for this team yet.</div>
       )}
     </div>
   );

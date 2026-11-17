@@ -1,12 +1,18 @@
-import React from "react";
+import React, { useEffect } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import { Link } from "wouter";
 import { useAuth } from "@clerk/react";
-import { getListLeaguesQueryKey, useListLeagues } from "@workspace/api-client-react";
+import { getGetLeagueOverviewQueryKey, getLeagueOverview, getListLeaguesQueryKey, useListLeagues } from "@workspace/api-client-react";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Plus, RefreshCw, Users, ShieldAlert } from "lucide-react";
 import { userQueryKey } from "@/lib/query-keys";
 import { LeagueLibraryCard } from "@/components/leagues/LeagueLibraryCard";
+
+/** The list still works where no query client is mounted; it just skips the warm-up. */
+function useOptionalQueryClient() {
+  try { return useQueryClient(); } catch { return null; }
+}
 
 export function Leagues() {
   const { userId, isLoaded } = useAuth();
@@ -19,6 +25,18 @@ export function Leagues() {
     },
   });
   const leagues = data?.leagues;
+  const queryClient = useOptionalQueryClient();
+  // Warm up the first few leagues so opening one is instant.
+  useEffect(() => {
+    if (!userId || !leagues) return;
+    for (const league of leagues.slice(0, 4)) {
+      void queryClient?.prefetchQuery?.({
+        queryKey: userQueryKey(userId, getGetLeagueOverviewQueryKey(league.id)),
+        queryFn: ({ signal }) => getLeagueOverview(league.id, { signal }),
+        staleTime: 60_000,
+      });
+    }
+  }, [queryClient, userId, leagues]);
   // The existing route boundary owns sign-in; never render cached private data
   // during an account transition, even if a disabled query retains a result.
   if (!isLoaded || !userId) return null;

@@ -16,16 +16,26 @@ import {
 export type PowerRankingsOverview = Awaited<ReturnType<typeof getLeagueOverview>>;
 export type MarketValues = ReadonlyMap<string, number>;
 
-export const POWER_RANKINGS_VERSION = "1.1" as const;
+export const POWER_RANKINGS_VERSION = "2.0" as const;
 
+// Power Rankings are driven by three things only: record, starter strength,
+// and points for. Schedule strength, points against, and bench value are still
+// calculated for display but carry no weight and never block a ranking.
 export const POWER_RANKING_WEIGHTS = {
-  startingRosterValue: 0.15,
-  record: 0.3,
-  pointsFor: 0.2,
-  strengthOfSchedule: 0.2,
-  pointsAgainst: 0.1,
-  benchValue: 0.05,
+  startingRosterValue: 0.3,
+  record: 0.4,
+  pointsFor: 0.3,
+  strengthOfSchedule: 0,
+  pointsAgainst: 0,
+  benchValue: 0,
 } as const;
+
+/** The only components that drive (and can block) the Power Score. */
+export const POWER_RANKING_DRIVERS = [
+  "record",
+  "startingRosterValue",
+  "pointsFor",
+] as const;
 
 // Named exports make the fixed methodology easy to audit and prevent callers
 // from having to duplicate a literal weight when asserting a calculation.
@@ -727,7 +737,7 @@ export function calculatePowerRankings(
     "pointsAgainst",
     "benchValue",
   ] as const;
-  const cohortCompleteness: CohortCompleteness = componentNames.every((name) =>
+  const cohortCompleteness: CohortCompleteness = POWER_RANKING_DRIVERS.every((name) =>
     componentsByName[name].every(
       (component) => component.derivedMetadata.cohortCompleteness === "COMPLETE",
     ),
@@ -744,7 +754,7 @@ export function calculatePowerRankings(
       pointsAgainst: componentsByName.pointsAgainst[index]!,
       benchValue: componentsByName.benchValue[index]!,
     };
-    const missingComponents = componentNames.filter(
+    const missingComponents = POWER_RANKING_DRIVERS.filter(
       (name) =>
         components[name].raw === null ||
         components[name].normalized === null ||
@@ -753,13 +763,13 @@ export function calculatePowerRankings(
         components[name].status === "UNAVAILABLE",
     );
     const allComponentsReady = missingComponents.length === 0;
-    const rowReasons = componentNames.flatMap((name) => components[name].reasons);
+    const rowReasons = POWER_RANKING_DRIVERS.flatMap((name) => components[name].reasons);
     const explicitlyMissingMarketValues = marketValues === undefined;
     const teamStatus: PowerRankingReadiness =
       allComponentsReady && cohort.complete
         ? "READY"
         : explicitlyMissingMarketValues ||
-            missingComponents.length === componentNames.length
+            missingComponents.length === POWER_RANKING_DRIVERS.length
           ? "NOT_READY"
           : "PARTIAL";
     if (allComponentsReady && !cohort.complete) {
@@ -828,14 +838,10 @@ export function calculatePowerRankings(
   let rankingsReady = allTeamsReady;
   if (allTeamsReady) {
     for (const team of teamRows) {
-      const weighted = [
-        [team.components.startingRosterValue.normalized, POWER_RANKING_WEIGHTS.startingRosterValue],
-        [team.components.record.normalized, POWER_RANKING_WEIGHTS.record],
-        [team.components.pointsFor.normalized, POWER_RANKING_WEIGHTS.pointsFor],
-        [team.components.strengthOfSchedule.normalized, POWER_RANKING_WEIGHTS.strengthOfSchedule],
-        [team.components.pointsAgainst.normalized, POWER_RANKING_WEIGHTS.pointsAgainst],
-        [team.components.benchValue.normalized, POWER_RANKING_WEIGHTS.benchValue],
-      ] as const;
+      const weighted = POWER_RANKING_DRIVERS.map(
+        (name) =>
+          [team.components[name].normalized, POWER_RANKING_WEIGHTS[name]] as const,
+      );
       const score = weighted.reduce(
         (sum, [value, weight]) => sum + value! * weight,
         0,
@@ -853,13 +859,13 @@ export function calculatePowerRankings(
       const ordered = [...teamRows].sort((left, right) => {
       const score = (right.powerScore ?? -Infinity) - (left.powerScore ?? -Infinity);
       if (score !== 0) return score;
+      const record =
+        (right.recordScore ?? -Infinity) - (left.recordScore ?? -Infinity);
+      if (record !== 0) return record;
       const start =
         (right.startingRosterValueScore ?? -Infinity) -
         (left.startingRosterValueScore ?? -Infinity);
       if (start !== 0) return start;
-      const record =
-        (right.recordScore ?? -Infinity) - (left.recordScore ?? -Infinity);
-      if (record !== 0) return record;
       const pf =
         (right.pointsForScore ?? -Infinity) -
         (left.pointsForScore ?? -Infinity);
@@ -874,8 +880,7 @@ export function calculatePowerRankings(
 
   const allMarketMissing = teamRows.every(
     (team) =>
-      team.components.startingRosterValue.raw === null &&
-      team.components.benchValue.raw === null,
+      team.components.startingRosterValue.raw === null,
   );
   const status: PowerRankingReadiness = rankingsReady
     ? "READY"
@@ -922,8 +927,8 @@ export function calculatePowerRankings(
       },
       tieBreakers: [
         "powerScore descending",
-        "startingRosterValueScore descending",
         "recordScore descending",
+        "startingRosterValueScore descending",
         "pointsForScore descending",
         "teamId lexical ascending",
       ],

@@ -208,25 +208,23 @@ export function BackgroundLeagueSync() {
   const failed = (active && failedSleeper) || failedMarket;
   const empty = data?.leagues.some(l => !l.sleeper.lastSuccessfulAt);
   const warning = requestError || (status.isError ? getApiErrorMessage(status.error, "Could not check sync status.") : null);
-  const updatedAt = market?.lastSuccessfulAt && Number.isFinite(Date.parse(market.lastSuccessfulAt))
-    ? new Date(market.lastSuccessfulAt).toLocaleString() : null;
+  // Stay out of the way: say nothing while everything is fine, and only speak
+  // up when something is updating or needs a retry.
+  const message = active && runningSleeper ? "Updating your leagues…"
+    : active && failedSleeper ? "Couldn't refresh your leagues. Showing the last saved version."
+    : active && empty ? "Updating your leagues…"
+    : runningMarket ? "Updating player values…"
+    : failedMarket || warning ? "Couldn't refresh player values. Showing the last saved version."
+    : null;
+  if (!message) return null;
   return (
-    <div className="mx-auto w-full max-w-6xl px-4 pt-2 text-xs text-muted-foreground" data-testid="status-league-background-sync" role="status">
-      {runningMarket ? "Updating StatsGuy market data…" :
-        failedMarket ? `StatsGuy market data could not be refreshed. ${updatedAt ? "Using the last successful snapshot." : "No successful snapshot is available yet."}` :
-        warning ? "StatsGuy market sync needs attention; saved data remains available." :
-        !data ? "Checking StatsGuy market data…" :
-        market?.syncDate === new Date().toISOString().slice(0, 10) ? "StatsGuy market data is current for today (UTC)." :
-        "StatsGuy market data is awaiting today's UTC refresh."}
-      {updatedAt && <span data-testid="text-statsguy-last-updated" className="ml-2">Last updated: {updatedAt}</span>}
-      {active && runningSleeper && <span className="ml-2">Updating league data…</span>}
-      {active && !runningSleeper && failedSleeper && <span className="ml-2">League refresh failed; showing last saved data.</span>}
-      {active && empty && !runningSleeper && <span className="ml-2">Preparing league data…</span>}
-      {(warning || failed) && <>
-        {warning && <span className="ml-2 text-destructive" role="alert">{warning}</span>}
-        <button type="button" data-testid="button-retry-background-sync" className="ml-2 underline text-foreground"
-          disabled={admission.isPending} onClick={retry}>Retry sync</button>
-      </>}
+    <div className="mx-auto flex w-full max-w-6xl items-center gap-2 px-4 pt-3 text-xs text-muted-foreground" data-testid="status-league-background-sync" role="status">
+      {(runningSleeper || runningMarket) && !failed && !warning && <span aria-hidden="true" className="h-1.5 w-1.5 animate-pulse rounded-full bg-primary" />}
+      {warning ? <span role="alert">{message}</span> : <span>{message}</span>}
+      {(warning || failed) && (
+        <button type="button" data-testid="button-retry-background-sync" className="font-medium text-foreground underline underline-offset-2"
+          disabled={admission.isPending} onClick={retry}>Retry</button>
+      )}
     </div>
   );
 }

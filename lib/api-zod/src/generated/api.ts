@@ -2227,8 +2227,8 @@ export const GetPowerRankingsParams = zod.object({
 });
 
 export const GetPowerRankingsResponse = zod.object({
-  version: zod.enum(["1.1"]),
-  calculationVersion: zod.enum(["1.1"]),
+  version: zod.enum(["2.0"]),
+  calculationVersion: zod.enum(["2.0"]),
   status: zod.enum(["READY", "PARTIAL", "NOT_READY"]),
   reasons: zod.array(zod.string()),
   freshness: zod.object({
@@ -2250,7 +2250,7 @@ export const GetPowerRankingsResponse = zod.object({
       .nullable(),
   }),
   configuration: zod.object({
-    version: zod.enum(["1.1"]),
+    version: zod.enum(["2.0"]),
     weights: zod.object({
       startingRosterValue: zod.number(),
       record: zod.number(),

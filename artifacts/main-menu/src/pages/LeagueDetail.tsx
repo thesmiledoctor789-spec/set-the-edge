@@ -26,14 +26,14 @@ import {
   getListLeagueTeamsQueryKey,
   getListLeaguesQueryKey,
   getGetLeagueSettingsQueryKey,
+  getPowerRankings,
 } from "@workspace/api-client-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { AlertCircle, RefreshCw, Trophy, Settings, Users, Activity, BarChart, FileText, CheckCircle2, Loader2 } from "lucide-react";
+import { AlertCircle, RefreshCw, Loader2 } from "lucide-react";
 import { formatDistanceToNow } from "date-fns";
 import { userQueryKey } from "@/lib/query-keys";
 import { getApiErrorMessage } from "@/lib/api-errors";
@@ -43,7 +43,19 @@ import { LeagueRostersTab } from "@/components/league/LeagueRostersTab";
 import { LeaguePowerRankingsTab } from "@/components/league/LeaguePowerRankingsTab";
 import { LeagueTradesTab } from "@/components/league/LeagueTradesTab";
 import { LeagueWaiversTab } from "@/components/league/LeagueWaiversTab";
+import { LeagueLuckTab } from "@/components/league/LeagueLuckTab";
+import { ValuesCredit } from "@/components/league/LeagueUi";
 import { LeagueSelector } from "@/components/leagues/LeagueSelector";
+
+const LEAGUE_TABS: Array<{ value: string; label: string }> = [
+  { value: "overview", label: "Overview" },
+  { value: "power-rankings", label: "Power Rankings" },
+  { value: "luck", label: "Luck" },
+  { value: "matchups", label: "Matchups" },
+  { value: "rosters", label: "Rosters" },
+  { value: "trades", label: "Trades" },
+  { value: "waivers", label: "Waivers" },
+];
 
 const NO_TEAM_SELECTION = "__none__";
 const KNOWN_LEAGUE_TABS = new Set([
@@ -51,6 +63,7 @@ const KNOWN_LEAGUE_TABS = new Set([
   "matchups",
   "rosters",
   "power-rankings",
+  "luck",
   "trades",
   "waivers",
 ]);
@@ -89,10 +102,25 @@ export function LeagueDetail() {
     query: {
       enabled: isLoaded && !!userId && !!id,
       queryKey: userQueryKey(userId, getGetLeagueOverviewQueryKey(id)),
+      // The league only changes on sync, and a sync refreshes this itself, so
+      // coming back to the page shows what we already have right away.
+      staleTime: 60_000,
     },
   });
 
   const league = overview?.league;
+
+  // Load Power Rankings in the background as soon as the league is in, so the
+  // tab opens without a spinner.
+  const loadedLeagueId = overview?.league.id;
+  useEffect(() => {
+    if (!userId || !loadedLeagueId || loadedLeagueId !== id) return;
+    void queryClient.prefetchQuery?.({
+      queryKey: userQueryKey(userId, getGetPowerRankingsQueryKey(loadedLeagueId)),
+      queryFn: ({ signal }) => getPowerRankings(loadedLeagueId, { signal }),
+      staleTime: 60_000,
+    });
+  }, [queryClient, userId, loadedLeagueId, id]);
 
   // We can just use the teams from overview for the dialog
   const teamsData = overview ? { teams: overview.teams } : undefined;
@@ -165,35 +193,20 @@ export function LeagueDetail() {
     userId: string;
   }) => {
     if (!requestIdentity.userId || !isCurrentRequest(requestIdentity)) return;
-    await queryClient.invalidateQueries({
-      queryKey: userQueryKey(requestIdentity.userId, getListLeaguesQueryKey()),
-      exact: true,
-    });
-    if (!isCurrentRequest(requestIdentity)) return;
-    await queryClient.invalidateQueries({
-      queryKey: userQueryKey(requestIdentity.userId, getGetLeagueOverviewQueryKey(requestIdentity.leagueId)),
-      exact: true,
-    });
-    if (!isCurrentRequest(requestIdentity)) return;
-    await queryClient.invalidateQueries({
-      queryKey: userQueryKey(requestIdentity.userId, getGetLeagueQueryKey(requestIdentity.leagueId)),
-      exact: true,
-    });
-    if (!isCurrentRequest(requestIdentity)) return;
-    await queryClient.invalidateQueries({
-      queryKey: userQueryKey(requestIdentity.userId, getGetPowerRankingsQueryKey(requestIdentity.leagueId)),
-      exact: true,
-    });
-    if (!isCurrentRequest(requestIdentity)) return;
-    await queryClient.invalidateQueries({
-      queryKey: userQueryKey(requestIdentity.userId, getListLeagueTeamsQueryKey(requestIdentity.leagueId)),
-      exact: true,
-    });
-    if (!isCurrentRequest(requestIdentity)) return;
-    await queryClient.invalidateQueries({
-      queryKey: userQueryKey(requestIdentity.userId, getGetLeagueSettingsQueryKey(requestIdentity.leagueId)),
-      exact: true,
-    });
+    // Refresh everything the sync touched at once rather than one at a time.
+    const { userId: owner, leagueId } = requestIdentity;
+    await Promise.all(
+      [
+        getListLeaguesQueryKey(),
+        getGetLeagueOverviewQueryKey(leagueId),
+        getGetLeagueQueryKey(leagueId),
+        getGetPowerRankingsQueryKey(leagueId),
+        getListLeagueTeamsQueryKey(leagueId),
+        getGetLeagueSettingsQueryKey(leagueId),
+      ].map((queryKey) =>
+        queryClient.invalidateQueries({ queryKey: userQueryKey(owner, queryKey), exact: true }),
+      ),
+    );
   };
 
   const handleSync = async () => {
@@ -376,183 +389,82 @@ export function LeagueDetail() {
   const displayedSync = syncResponse?.sync ?? league.sync;
   const lastAttempt = displayedSync?.lastAttempt ?? syncResponse?.run ?? null;
   const lastSuccessfulSyncAt = displayedSync?.lastSuccessfulSyncAt ?? null;
-  const syncStatus = syncLeague.isPending
-    ? "RUNNING"
-    : lastAttempt?.status ?? "NOT_SYNCHRONIZED";
-  const isPartial = lastAttempt?.status === "PARTIAL";
-  const isFailed = lastAttempt?.status === "FAILED";
-  const hasRefetchError = Boolean(error);
-  const isStale = displayedSync?.isStale || isPartial || isFailed || hasRefetchError;
+  const isFailed = !syncLeague.isPending && lastAttempt?.status === "FAILED";
+  const isPartial = !syncLeague.isPending && lastAttempt?.status === "PARTIAL";
+  const isStale = !isFailed && !isPartial && !syncLeague.isPending && Boolean(displayedSync?.isStale);
+  const updated = syncLeague.isPending
+    ? "Syncing…"
+    : lastSuccessfulSyncAt
+      ? `Updated ${formatDistanceToNow(new Date(lastSuccessfulSyncAt), { addSuffix: true })}`
+      : isSleeperLeague ? "Not synced yet" : null;
 
   return (
-    <div className="container mx-auto py-8 max-w-6xl">
-      <div className="mb-6 flex justify-end">
-        <LeagueSelector
-          value={id}
-          onValueChange={(leagueId) => setLocation(`/leagues/${leagueId}`)}
-          className="w-full max-w-xs"
-        />
-      </div>
-      <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-8">
-        <div>
-          <div className="flex items-center gap-3 mb-2">
-            <Badge variant="outline" className="capitalize">{league.provider}</Badge>
-            <Badge variant="secondary">{league.season}</Badge>
-            <Badge variant={league.status === "SYNCED" ? "default" : "secondary"}>
-              {league.status}
-            </Badge>
-          </div>
-          <h1 className="text-3xl md:text-4xl font-display font-bold text-foreground">
+    <div className="container mx-auto max-w-6xl px-4 py-8">
+      <header className="mb-6 flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
+        <div className="min-w-0">
+          <h1 className="truncate font-display text-3xl font-bold tracking-tight text-foreground md:text-4xl">
             {league.name}
           </h1>
-          <p className="mt-2 text-sm text-muted-foreground">
-            {league.teamCount} teams · {league.settings.scoringFormat}
+          <p className="mt-1.5 text-sm text-muted-foreground" data-testid="league-meta">
+            {[`${league.teamCount} teams`, league.settings.scoringFormat, league.season, updated].filter(Boolean).join(" · ")}
           </p>
-          {hasRefetchError && (
-            <p
-              role="alert"
-              className="mt-3 rounded-md border border-warning/50 bg-warning/10 px-3 py-2 text-sm text-warning-foreground"
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <LeagueSelector
+            value={id}
+            onValueChange={(leagueId) => setLocation(`/leagues/${leagueId}`)}
+            className="w-full sm:w-56"
+          />
+          {isSleeperLeague && (
+            <Button
+              className="gap-2 rounded-full"
+              onClick={handleSync}
+              disabled={syncLeague.isPending}
+              aria-busy={syncLeague.isPending}
             >
-              The latest league refresh failed. Showing cached details; data may be stale.
-              {" "}{getApiErrorMessage(error, "Please try again shortly.")}
-            </p>
-          )}
-          {isSleeperLeague ? (
-            <div className="mt-3 space-y-2 text-sm">
-              <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-muted-foreground">
-                <span className="inline-flex items-center gap-2">
-                  <RefreshCw className="h-3.5 w-3.5" />
-                  <span>
-                    Last successful sync:{" "}
-                    {lastSuccessfulSyncAt
-                      ? formatDistanceToNow(new Date(lastSuccessfulSyncAt), { addSuffix: true })
-                      : "Never"}
-                  </span>
-                </span>
-                <span className="inline-flex items-center gap-2">
-                  <span className="text-foreground">Sync status:</span>
-                  <Badge
-                    variant={
-                      isFailed || isStale
-                        ? "destructive"
-                        : syncStatus === "SUCCESS"
-                          ? "default"
-                          : "secondary"
-                    }
-                    className="text-xs"
-                  >
-                    {syncStatus}
-                  </Badge>
-                </span>
-                {lastAttempt && (
-                  <span>
-                    Latest attempt: {lastAttempt.status}
-                  </span>
-                )}
-              </div>
-              {isFailed && (
-                <p className="rounded-md border border-destructive/40 bg-destructive/10 px-3 py-2 text-destructive">
-                  Latest sync failed. Existing league data is still available, but it is not current.
-                  {lastAttempt?.error ? ` ${lastAttempt.error}` : ""}
-                </p>
+              {syncLeague.isPending ? (
+                <Loader2 className="h-4 w-4 animate-spin" />
+              ) : (
+                <RefreshCw className="h-4 w-4" />
               )}
-              {isPartial && (
-                <p className="rounded-md border border-warning/50 bg-warning/10 px-3 py-2 text-warning">
-                  Latest sync was partial. Displayed data may be incomplete and is not guaranteed fresh.
-                  {Object.keys(lastAttempt?.counts ?? {}).length > 0 && (
-                    <span className="block text-xs mt-1">
-                      Resolution/processing counts:{" "}
-                      {Object.entries(lastAttempt?.counts ?? {})
-                        .map(([key, value]) => `${key} ${value}`)
-                        .join(", ")}
-                    </span>
-                  )}
-                </p>
-              )}
-              {!isFailed && !isPartial && displayedSync?.isStale && (
-                <p className="rounded-md border border-warning/50 bg-warning/10 px-3 py-2 text-warning">
-                  Data is stale{displayedSync.staleReason ? `: ${displayedSync.staleReason}` : "."}
-                </p>
-              )}
-              {syncStatus === "SUCCESS" && !isStale && (
-                <p className="text-xs text-muted-foreground">Data is current.</p>
-              )}
-              {syncError && (
-                <p
-                  role="alert"
-                  className="rounded-md border border-destructive/40 bg-destructive/10 px-3 py-2 text-destructive"
-                >
-                  {syncError}
-                </p>
-              )}
-            </div>
-          ) : (
-            <div className="flex items-center gap-2 mt-3 text-sm text-muted-foreground">
-              <RefreshCw className="h-3.5 w-3.5" />
-              <span>Not synchronized</span>
-            </div>
+              {syncLeague.isPending ? "Syncing…" : "Sync Now"}
+            </Button>
           )}
         </div>
-        {isSleeperLeague && (
-          <Button
-            variant="outline"
-            className="gap-2"
-            onClick={handleSync}
-            disabled={syncLeague.isPending}
-            aria-busy={syncLeague.isPending}
-          >
-            {syncLeague.isPending ? (
-              <Loader2 className="h-4 w-4 animate-spin" />
-            ) : (
-              <RefreshCw className="h-4 w-4" />
-            )}
-            {syncLeague.isPending ? "Syncing…" : "Sync Now"}
-          </Button>
-        )}
-      </div>
+      </header>
+
+      {(syncError || isFailed || error) && (
+        <p role="alert" className="mb-6 rounded-xl border border-destructive/40 bg-destructive/10 px-4 py-3 text-sm text-destructive">
+          {syncError
+            ?? (error
+              ? `Couldn't refresh this league. Showing the last saved version. ${getApiErrorMessage(error, "")}`.trim()
+              : `The last sync failed, so this may be out of date. ${lastAttempt?.error ?? ""}`.trim())}
+        </p>
+      )}
+
+      {(isPartial || isStale) && !syncError && !error && (
+        <p role="status" className="mb-6 rounded-xl border border-warning/40 bg-warning/10 px-4 py-3 text-sm text-warning">
+          {isPartial
+            ? "The last sync only partly finished, so a few things may be missing. Try Sync Now."
+            : "This league may be out of date. Hit Sync Now to refresh it."}
+        </p>
+      )}
 
       <Tabs
         value={activeTab}
         onValueChange={handleTabChange}
         className="w-full"
       >
-        <TabsList className="mb-8 w-full justify-start overflow-x-auto border-b rounded-none p-0 h-auto bg-transparent">
-          <TabsTrigger
-            value="overview"
-            className="data-[state=active]:bg-transparent data-[state=active]:border-primary border-b-2 border-transparent rounded-none px-4 py-3"
-          >
-            Overview
-          </TabsTrigger>
-          <TabsTrigger
-            value="matchups"
-            className="data-[state=active]:bg-transparent data-[state=active]:border-primary border-b-2 border-transparent rounded-none px-4 py-3"
-          >
-            Matchups
-          </TabsTrigger>
-          <TabsTrigger
-            value="rosters"
-            className="data-[state=active]:bg-transparent data-[state=active]:border-primary border-b-2 border-transparent rounded-none px-4 py-3"
-          >
-            Rosters
-          </TabsTrigger>
-          <TabsTrigger
-            value="power-rankings"
-            className="data-[state=active]:bg-transparent data-[state=active]:border-primary border-b-2 border-transparent rounded-none px-4 py-3"
-          >
-            Power Rankings
-          </TabsTrigger>
-          <TabsTrigger 
-            value="trades" 
-            className="data-[state=active]:bg-transparent data-[state=active]:border-primary border-b-2 border-transparent rounded-none px-4 py-3"
-          >
-            Trades
-          </TabsTrigger>
-          <TabsTrigger 
-            value="waivers" 
-            className="data-[state=active]:bg-transparent data-[state=active]:border-primary border-b-2 border-transparent rounded-none px-4 py-3"
-          >
-            Waivers
-          </TabsTrigger>
+        <TabsList className="mb-8 flex h-auto w-full justify-start gap-1 overflow-x-auto rounded-full bg-muted/40 p-1">
+          {LEAGUE_TABS.map((tab) => (
+            <TabsTrigger
+              key={tab.value}
+              value={tab.value}
+              className="shrink-0 rounded-full px-4 py-2 text-sm font-medium text-muted-foreground transition-colors data-[state=active]:bg-primary data-[state=active]:text-primary-foreground data-[state=active]:shadow-sm"
+            >
+              {tab.label}
+            </TabsTrigger>
+          ))}
         </TabsList>
 
         <TabsContent value="overview" className="mt-0 outline-none">
@@ -563,22 +475,20 @@ export function LeagueDetail() {
               setIsTeamDialogOpen(true);
             }}
             onViewRoster={() => handleTabChange("rosters")}
+            onViewLuck={() => handleTabChange("luck")}
           />
         </TabsContent>
-
+        <TabsContent value="power-rankings" className="mt-0 outline-none">
+          <LeaguePowerRankingsTab overview={overview} />
+        </TabsContent>
+        <TabsContent value="luck" className="mt-0 outline-none">
+          <LeagueLuckTab overview={overview} />
+        </TabsContent>
         <TabsContent value="matchups" className="mt-0 outline-none">
           <LeagueMatchupsTab overview={overview} />
         </TabsContent>
-
         <TabsContent value="rosters" className="mt-0 outline-none">
-          <Button variant="outline" size="sm" className="mb-4" onClick={() => handleTabChange("power-rankings")}>
-            Refresh Stats Guy market values in Power Rankings
-          </Button>
           <LeagueRostersTab overview={overview} />
-        </TabsContent>
-
-        <TabsContent value="power-rankings" className="mt-0 outline-none">
-          <LeaguePowerRankingsTab overview={overview} />
         </TabsContent>
         <TabsContent value="trades" className="mt-0 outline-none">
           <LeagueTradesTab key={league.id} overview={overview} />
@@ -587,6 +497,9 @@ export function LeagueDetail() {
           <LeagueWaiversTab key={league.id} overview={overview} />
         </TabsContent>
       </Tabs>
+      <div className="mt-10">
+        <ValuesCredit />
+      </div>
       <Dialog
         open={isTeamDialogOpen}
         onOpenChange={(open) => {
@@ -598,8 +511,7 @@ export function LeagueDetail() {
           <DialogHeader>
             <DialogTitle>Select Your Team</DialogTitle>
             <DialogDescription>
-              Choose a team preference to highlight your rosters and matchups.
-              This selection does not verify ownership.
+              We'll highlight your team across the league.
             </DialogDescription>
           </DialogHeader>
           <div className="max-h-[300px] overflow-y-auto pr-2 py-4">
@@ -625,7 +537,6 @@ export function LeagueDetail() {
             ) : teamsData?.teams.length === 0 ? (
               <div className="text-center text-muted-foreground">
                 <p>No teams found.</p>
-                <p className="mt-2 text-xs">You can still save “Choose later” as your preference.</p>
               </div>
             ) : (
               <RadioGroup value={draftSelectedTeamId} onValueChange={setDraftSelectedTeamId} className="gap-2">
@@ -640,9 +551,6 @@ export function LeagueDetail() {
                     className="flex flex-col rounded-md border-2 border-muted bg-transparent p-3 hover:bg-accent hover:text-accent-foreground peer-data-[state=checked]:border-primary peer-data-[state=checked]:bg-primary/5 cursor-pointer"
                   >
                     <span className="font-semibold text-base">Choose later</span>
-                    <span className="text-xs text-muted-foreground">
-                      Save this as a preference without selecting a team.
-                    </span>
                   </Label>
                 </div>
                 {teamsData?.teams.map((t: LeagueTeam) => (
@@ -653,7 +561,7 @@ export function LeagueDetail() {
                       className="flex flex-col rounded-md border-2 border-muted bg-transparent p-3 hover:bg-accent hover:text-accent-foreground peer-data-[state=checked]:border-primary peer-data-[state=checked]:bg-primary/5 cursor-pointer"
                     >
                       <span className="font-semibold text-base">{t.name}</span>
-                      <span className="text-xs text-muted-foreground">Managed by {t.managerName || "Unknown"}</span>
+                      {t.managerName && <span className="text-xs text-muted-foreground">{t.managerName}</span>}
                     </Label>
                   </div>
                 ))}
@@ -677,7 +585,7 @@ export function LeagueDetail() {
           <DialogFooter>
             <Button variant="ghost" onClick={() => setIsTeamDialogOpen(false)} disabled={selectTeam.isPending}>Cancel</Button>
             <Button onClick={handleSelectTeam} disabled={!draftSelectedTeamId || selectTeam.isPending}>
-              {selectTeam.isPending ? "Saving..." : "Save Selection"}
+              {selectTeam.isPending ? "Saving…" : "Save Selection"}
             </Button>
           </DialogFooter>
         </DialogContent>

@@ -283,6 +283,13 @@ async function optionalSleeperJson<T>(path: string): Promise<OptionalFetch<T>> {
   }
 }
 
+/**
+ * Weekly Sleeper reads are small and independent. Ten at a time covers a full
+ * season in two rounds (it used to take five) while staying far below
+ * Sleeper's rate limit.
+ */
+const SLEEPER_WEEK_BATCH = 10;
+
 async function fetchPlayersCatalog(
   warnings: string[],
 ): Promise<Map<string, SleeperPlayer>> {
@@ -299,8 +306,8 @@ async function fetchTransactionHistory(providerLeagueId: string): Promise<{
   // Sleeper documents transaction coverage by week (including week 0). Keep
   // this bounded just like matchup coverage and never synthesize a result
   // from roster differences.
-  for (let offset = 0; offset < weeks.length; offset += 4) {
-    const batch = weeks.slice(offset, offset + 4);
+  for (let offset = 0; offset < weeks.length; offset += SLEEPER_WEEK_BATCH) {
+    const batch = weeks.slice(offset, offset + SLEEPER_WEEK_BATCH);
     const responses = await Promise.all(
       batch.map(async (week) => ({
         week,
@@ -445,17 +452,21 @@ async function fetchSyncPayload(league: SyncLeague): Promise<SyncPayload> {
     core,
   );
   const warnings: string[] = [];
-  const catalog = await fetchPlayersCatalog(warnings);
-  const { entries: transactionEntries, tradeEntries } =
-    await fetchTransactionHistory(league.providerLeagueId);
-  const { weeks, currentSeason } = await historicalWeeks(league.season, core.league, warnings);
+  // The player catalog, transaction history, and season state do not depend
+  // on one another, so load them at the same time.
+  const [catalog, { entries: transactionEntries, tradeEntries }, { weeks, currentSeason }] =
+    await Promise.all([
+      fetchPlayersCatalog(warnings),
+      fetchTransactionHistory(league.providerLeagueId),
+      historicalWeeks(league.season, core.league, warnings),
+    ]);
   const matchupWeeks: Array<{ week: number; rows: unknown[] }> = [];
   const responses: MatchupWeekResponse[] = [];
   // Historical seasons can require all regular-season weeks. Fetch in small
   // bounded batches so one unavailable endpoint cannot make the sync take
   // 18 sequential request timeouts or overwhelm Sleeper.
-  for (let offset = 0; offset < weeks.length; offset += 4) {
-    const batch = weeks.slice(offset, offset + 4);
+  for (let offset = 0; offset < weeks.length; offset += SLEEPER_WEEK_BATCH) {
+    const batch = weeks.slice(offset, offset + SLEEPER_WEEK_BATCH);
     const batchResponses = await Promise.all(
       batch.map(async (week) => ({
         week,

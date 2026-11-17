@@ -159,9 +159,9 @@ test("calculates exact weighted scores without intermediate rounding", () => {
   );
   assert.equal(result.status, "READY");
   assert.equal(result.rankings[0]?.teamId, "team-a");
-  assert.equal(result.rankings[0]?.powerScore, 80);
+  assert.equal(result.rankings[0]?.powerScore, 100);
   assert.equal(result.rankings[0]?.rank, 1);
-  assert.equal(result.rankings[1]?.powerScore, 20);
+  assert.equal(result.rankings[1]?.powerScore, 0);
   assert.equal(result.rankings[0]?.components.pointsAgainst.normalized, 100);
   assert.equal(result.rankings[1]?.components.pointsAgainst.normalized, 0);
 });
@@ -184,18 +184,18 @@ test("derives a valid historical UNKNOWN matchup after the DraftIQu cutoff", () 
   assert.equal(result.status, "READY");
   assert.equal(result.rankings.every((team) => team.strengthOfSchedule !== null), true);
   assert.equal(result.rankings.every((team) => team.powerScore !== null), true);
-  assert.equal(result.configuration.version, "1.1");
+  assert.equal(result.configuration.version, "2.0");
   assert.deepEqual(result.configuration.weights, {
-    startingRosterValue: 0.15,
-    record: 0.3,
-    pointsFor: 0.2,
-    strengthOfSchedule: 0.2,
-    pointsAgainst: 0.1,
-    benchValue: 0.05,
+    startingRosterValue: 0.3,
+    record: 0.4,
+    pointsFor: 0.3,
+    strengthOfSchedule: 0,
+    pointsAgainst: 0,
+    benchValue: 0,
   });
 });
 
-test("keeps a current-week UNKNOWN matchup out before its cutoff", () => {
+test("keeps a current-week UNKNOWN matchup out of SOS without blocking ranks", () => {
   const fixture = overview();
   fixture.league.season = "2026";
   fixture.matchups[0]!.season = 2026;
@@ -211,9 +211,9 @@ test("keeps a current-week UNKNOWN matchup out before its cutoff", () => {
     ]),
     { now: new Date("2026-09-21T23:00:00.000Z") },
   );
-  assert.equal(result.status, "PARTIAL");
+  assert.equal(result.status, "READY");
   assert.equal(result.rankings.every((team) => team.strengthOfSchedule === null), true);
-  assert.equal(result.rankings.every((team) => team.powerScore === null), true);
+  assert.equal(result.rankings.every((team) => team.powerScore !== null), true);
 });
 
 test("does not apply NFL regular-season cutoffs to explicit postseason or other sports", () => {
@@ -232,7 +232,7 @@ test("does not apply NFL regular-season cutoffs to explicit postseason or other 
       { now: new Date("2026-09-16T00:00:00Z") },
     );
     assert.equal(result.rankings.every((team) => team.strengthOfSchedule === null), true);
-    assert.equal(result.rankings.every((team) => team.powerScore === null), true);
+    assert.equal(result.rankings.every((team) => team.powerScore !== null), true);
   }
 });
 
@@ -252,7 +252,7 @@ test("invalidates SOS rather than shrinking the sample for malformed finalized m
     ]),
     { now: new Date("2026-09-16T00:00:00.000Z") },
   );
-  assert.equal(result.status, "PARTIAL");
+  assert.equal(result.status, "READY");
   assert.equal(result.rankings.every((team) => team.strengthOfSchedule === null), true);
   assert.equal(
     result.rankings.some((team) =>
@@ -354,8 +354,8 @@ test("does not let excluded K/DEF values mask UNKNOWN SOS", () => {
     ]),
   );
 
-  assert.equal(result.status, "PARTIAL");
-  assert.equal(result.rankings.every((row) => row.powerScore === null), true);
+  assert.equal(result.status, "READY");
+  assert.equal(result.rankings.every((row) => row.powerScore !== null), true);
   assert.equal(result.rankings.every((row) => row.optimizer?.status === "READY"), true);
   for (const row of result.rankings) {
     assert.deepEqual(
@@ -379,16 +379,16 @@ test("absent selected-format players permit full market normalization without re
     fixture,
     new Map([["b-start", 50], ["b-bench", 0]]),
   );
-  assert.equal(result.status, "PARTIAL");
-  assert.equal(result.version, "1.1");
-  assert.equal(result.calculationVersion, "1.1");
+  assert.equal(result.status, "READY");
+  assert.equal(result.version, "2.0");
+  assert.equal(result.calculationVersion, "2.0");
   assert.deepEqual(result.configuration.weights, {
-    startingRosterValue: 0.15,
-    record: 0.3,
-    pointsFor: 0.2,
-    strengthOfSchedule: 0.2,
-    pointsAgainst: 0.1,
-    benchValue: 0.05,
+    startingRosterValue: 0.3,
+    record: 0.4,
+    pointsFor: 0.3,
+    strengthOfSchedule: 0,
+    pointsAgainst: 0,
+    benchValue: 0,
   });
   for (const team of result.rankings) {
     assert.equal(team.optimizer?.status, "READY");
@@ -399,9 +399,9 @@ test("absent selected-format players permit full market normalization without re
     assert.equal(team.components.benchValue.normalized, 50);
     assert.equal(team.strengthOfSchedule, null);
     assert.equal(team.components.strengthOfSchedule.normalized, null);
-    assert.equal(team.powerScore, null);
-    assert.equal(team.rank, null);
-    assert.deepEqual(team.missingComponents, ["strengthOfSchedule"]);
+    assert.notEqual(team.powerScore, null);
+    assert.notEqual(team.rank, null);
+    assert.deepEqual(team.missingComponents, []);
   }
   const a = result.rankings.find((team) => team.teamId === "team-a")!;
   const b = result.rankings.find((team) => team.teamId === "team-b")!;
@@ -457,7 +457,7 @@ test("invalidates SOS when any completed opponent Points For is missing", () => 
   );
 });
 
-test("labels an incomplete normalization cohort and blocks all normal ranks", () => {
+test("labels an incomplete non-driver cohort without blocking ranks", () => {
   const fixture = overview();
   fixture.standings.rows[1]!.pointsAgainst = null;
   const result = calculatePowerRankings(
@@ -469,9 +469,9 @@ test("labels an incomplete normalization cohort and blocks all normal ranks", ()
       ["b-bench", 20],
     ]),
   );
-  assert.equal(result.status, "PARTIAL");
-  assert.equal(result.cohortCompleteness, "INCOMPLETE");
-  assert.equal(result.rankings.every((row) => row.rank === null), true);
+  assert.equal(result.status, "READY");
+  assert.equal(result.cohortCompleteness, "COMPLETE");
+  assert.equal(result.rankings.every((row) => row.rank !== null), true);
   assert.equal(
     result.rankings[0]?.components.pointsAgainst.derivedMetadata
       .cohortCompleteness,
@@ -502,7 +502,7 @@ test("marks failed latest synchronization stale without refreshing a provider", 
   assert.equal(result.freshness.latestFailedAttempt?.id, "failed-run");
 });
 
-test("downgrades a team to PARTIAL when Points Against is missing", () => {
+test("still ranks a team when Points Against is missing", () => {
   const fixture = overview();
   fixture.standings.rows[0]!.pointsAgainst = null;
   const result = calculatePowerRankings(
@@ -515,11 +515,11 @@ test("downgrades a team to PARTIAL when Points Against is missing", () => {
     ]),
   );
   const teamA = result.rankings.find((row) => row.teamId === "team-a")!;
-  assert.equal(result.status, "PARTIAL");
-  assert.equal(teamA.status, "PARTIAL");
-  assert.equal(teamA.powerScore, null);
-  assert.equal(teamA.rank, null);
-  assert.ok(teamA.missingComponents.includes("pointsAgainst"));
+  assert.equal(result.status, "READY");
+  assert.equal(teamA.status, "READY");
+  assert.notEqual(teamA.powerScore, null);
+  assert.notEqual(teamA.rank, null);
+  assert.deepEqual(teamA.missingComponents, []);
 });
 
 test("invalidates SOS after a later completed game has missing opponent Points For", () => {

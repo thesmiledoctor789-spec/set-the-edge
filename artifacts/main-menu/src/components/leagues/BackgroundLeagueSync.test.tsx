@@ -83,7 +83,7 @@ describe("persistent League IQ background synchronization", () => {
     state.response = response("RUNNING", "RUNNING");
     const rendered = view();
     await act(async () => { await Promise.resolve(); });
-    expect(screen.getByTestId("status-league-background-sync").textContent).toContain("Updating league data");
+    expect(screen.getByTestId("status-league-background-sync").textContent).toContain("Updating your leagues");
     expect(invalidate).not.toHaveBeenCalledWith(expect.objectContaining({
       queryKey: userQueryKey("account-a", ["/api/leagues/league-a/overview"]),
     }));
@@ -98,7 +98,7 @@ describe("persistent League IQ background synchronization", () => {
     invalidate.mockClear();
     state.response = response("FAILED", "FAILED");
     rendered.rerender(<QueryClientProvider client={client}><StrictMode><BackgroundLeagueSync /></StrictMode></QueryClientProvider>);
-    expect(screen.getByText(/StatsGuy market data could not be refreshed/)).toBeTruthy();
+    expect(screen.getByText(/Couldn't refresh/)).toBeTruthy();
     expect(invalidate.mock.calls.some((call: unknown[]) => !!(call[0] as QueryFilters).predicate)).toBe(false);
     fireEvent.click(screen.getByTestId("button-retry-background-sync"));
     expect(state.mutate).toHaveBeenCalledTimes(2);
@@ -129,13 +129,12 @@ describe("persistent League IQ background synchronization", () => {
     state.response = { ...response(null, "RUNNING"), leagues: [] };
     const rendered = view();
     await act(async () => { await Promise.resolve(); });
-    expect(screen.getByTestId("status-league-background-sync").textContent).toContain("Updating StatsGuy market data");
+    expect(screen.getByTestId("status-league-background-sync").textContent).toContain("Updating player values");
     const failed = response(null, "FAILED", "market-v1");
     state.response = { ...failed, leagues: [], market: { ...failed.market,
       lastAttempt: { ...failed.market.lastAttempt!, startedAt: "2026-01-02T00:00:00Z" } } };
     rendered.rerender(<QueryClientProvider client={client}><StrictMode><BackgroundLeagueSync /></StrictMode></QueryClientProvider>);
-    expect(screen.getByTestId("status-league-background-sync").textContent).toContain("last successful snapshot");
-    expect(screen.getByTestId("text-statsguy-last-updated")).toBeTruthy();
+    expect(screen.getByTestId("status-league-background-sync").textContent).toContain("last saved version");
     fireEvent.click(screen.getByTestId("button-retry-background-sync"));
     expect(state.mutate).toHaveBeenCalledTimes(2);
   });
@@ -167,7 +166,7 @@ describe("persistent League IQ background synchronization", () => {
     state.mutate.mockRejectedValue(new Error("Admission unavailable"));
     view();
     await act(async () => { await Promise.resolve(); });
-    expect(screen.getByRole("alert").textContent).toContain("Admission unavailable");
+    expect(screen.getByRole("alert").textContent).toContain("Couldn't refresh player values");
     expect(screen.getByTestId("button-retry-background-sync")).toBeTruthy();
     expect(invalidate).not.toHaveBeenCalled();
   });

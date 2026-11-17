@@ -397,15 +397,15 @@ test("power rankings is an authorized persisted read with no provider dependency
     assert.equal(owner.status, 200, JSON.stringify(owner.body));
     const body = objectBody(owner);
     const parsed = validateGeneratedResponse(body);
-    assert.equal(parsed.version, "1.1");
-    assert.equal(parsed.calculationVersion, "1.1");
+    assert.equal(parsed.version, "2.0");
+    assert.equal(parsed.calculationVersion, "2.0");
     assert.deepEqual(parsed.configuration.weights, {
-      startingRosterValue: 0.15,
-      record: 0.3,
-      pointsFor: 0.2,
-      strengthOfSchedule: 0.2,
-      pointsAgainst: 0.1,
-      benchValue: 0.05,
+      startingRosterValue: 0.3,
+      record: 0.4,
+      pointsFor: 0.3,
+      strengthOfSchedule: 0,
+      pointsAgainst: 0,
+      benchValue: 0,
     });
     assert.equal(parsed.status, "NOT_READY");
     assert.equal(parsed.rankings.every((row) => row.powerScore === null && row.rank === null), true);

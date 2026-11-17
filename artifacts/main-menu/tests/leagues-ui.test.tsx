@@ -339,8 +339,7 @@ describe("League detail rendered states", () => {
     mocks.getLeagueOverview.mockReturnValue({ data: sleeperLeagueOverview, isLoading: false, error: null });
     render(<LeagueDetail />);
 
-    expect(screen.getByText("Sync status:")).toBeTruthy();
-    expect(screen.getByText("SUCCESS")).toBeTruthy();
+    expect(screen.getByTestId("league-meta").textContent).toMatch(/teams/);
     fireEvent.click(screen.getByRole("button", { name: "Sync Now" }));
 
     await waitFor(() => expect(mocks.syncLeague).toHaveBeenCalledWith({ leagueId: "league-1" }));
@@ -400,9 +399,8 @@ describe("League detail rendered states", () => {
 
     expect(screen.getByRole("heading", { name: "The Historical League" })).toBeTruthy();
     expect(screen.getByText("League Settings")).toBeTruthy();
-    expect(screen.getByText(/Latest sync was partial\. Displayed data may be incomplete and is not guaranteed fresh\./)).toBeTruthy();
-    expect(screen.getByText(/Latest sync was partial\./).classList.contains("text-warning")).toBe(true);
-    expect(screen.getByText(/Resolution\/processing counts: unresolvedPlayers 2, ambiguousPlayers 1/)).toBeTruthy();
+    expect(screen.getByText(/The last sync only partly finished/)).toBeTruthy();
+    expect(screen.getByText(/The last sync only partly finished/).classList.contains("text-warning")).toBe(true);
   });
 
   it("keeps stale-data warning text readable on the dark translucent warning background", () => {
@@ -418,7 +416,7 @@ describe("League detail rendered states", () => {
       error: null,
     });
     render(<LeagueDetail />);
-    const warning = screen.getByText("Data is stale: Saved data is old");
+    const warning = screen.getByText("This league may be out of date. Hit Sync Now to refresh it.");
     expect(warning.classList.contains("text-warning")).toBe(true);
     expect(warning.classList.contains("text-warning-foreground")).toBe(false);
   });
@@ -448,10 +446,9 @@ describe("League detail rendered states", () => {
 
     expect(screen.getByRole("heading", { name: "The Historical League" })).toBeTruthy();
     expect(screen.getByText("League Settings")).toBeTruthy();
-    expect(screen.getByText(/Latest sync failed/)).toBeTruthy();
-    expect(screen.getByText(/not current/)).toBeTruthy();
+    expect(screen.getByText(/The last sync failed/)).toBeTruthy();
     expect(screen.getByText(/Sleeper is temporarily unavailable/)).toBeTruthy();
-    expect(screen.getByText(/Last successful sync:/)).toBeTruthy();
+    expect(screen.getByTestId("league-meta").textContent).toMatch(/Updated/);
   });
 
   it("keeps cached league content visible when a transient detail refresh fails", () => {
@@ -467,7 +464,7 @@ describe("League detail rendered states", () => {
 
     expect(screen.getByRole("heading", { name: "The Historical League" })).toBeTruthy();
     expect(screen.getByText("League Settings")).toBeTruthy();
-    expect(screen.getByRole("alert").textContent).toMatch(/cached details; data may be stale/i);
+    expect(screen.getByRole("alert").textContent).toMatch(/last saved version/i);
     expect(screen.getByRole("alert").textContent).toMatch(/temporarily unavailable/i);
     expect(screen.queryByText("Data is current.")).toBeNull();
   });
@@ -509,7 +506,7 @@ describe("League detail rendered states", () => {
     mocks.getLeagueOverview.mockReturnValue({ data: refreshedLeagueOverview, isLoading: false, error: null });
     view.rerender(<LeagueDetail />);
 
-    expect(screen.getByText(/Latest sync failed/)).toBeTruthy();
+    expect(screen.getByText(/The last sync failed/)).toBeTruthy();
     expect(screen.getByText(/A different session's refresh failed/)).toBeTruthy();
     expect(screen.queryByText("Data is current.")).toBeNull();
   });
@@ -665,7 +662,6 @@ describe("League detail rendered states", () => {
   it("does not show Sleeper sync controls for local leagues", () => {
     render(<LeagueDetail />);
 
-    expect(screen.getByText("Not synchronized")).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Sync Now" })).toBeNull();
   });
 

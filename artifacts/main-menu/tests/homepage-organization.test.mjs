@@ -25,6 +25,10 @@ const waivers = readFileSync(
   resolve(root, "src/components/league/LeagueWaiversTab.tsx"),
   "utf8",
 );
+const leagueUi = readFileSync(
+  resolve(root, "src/components/league/LeagueUi.tsx"),
+  "utf8",
+);
 
 test("homepage presents sections and cards in the requested order", () => {
   const labels = [
@@ -69,14 +73,16 @@ test("homepage distinguishes free League IQ from planned Premium capabilities", 
 
 test("League IQ cards label unavailable analysis and preserve free basics", () => {
   assert.match(powerRankings, /Advanced Power Rankings — Coming Soon/);
-  assert.match(powerRankings, /basic rankings experience above remains free/);
+  assert.match(powerRankings, /These rankings stay free/);
   assert.match(trades, /Advanced Trade Analysis — Coming Soon/);
-  assert.match(trades, /trade history and current player values shown above remain free/);
+  assert.match(trades, /Everything on this page stays free/);
   assert.match(waivers, /Advanced Waiver Analysis — Coming Soon/);
-  assert.match(waivers, /waiver and free-agent history shown above remains free/);
+  assert.match(waivers, /Everything on this page stays free/);
 
+  // The shared teaser hides itself from members who already have Premium.
+  assert.match(leagueUi, /isPremium \|\| isFounder/);
   for (const source of [powerRankings, trades, waivers]) {
-    assert.match(source, /isPremium \|\| isFounder/);
+    assert.match(source, /<PremiumAside /);
     assert.doesNotMatch(source, /Beta|Vegas/);
   }
 });
