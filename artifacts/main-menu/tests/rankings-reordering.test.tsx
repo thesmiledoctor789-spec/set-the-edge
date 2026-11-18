@@ -229,20 +229,33 @@ describe("rankings autosave UI", () => {
     await waitFor(() => expect(rows()).toEqual(["d", "c", "b", "a"]));
     expect(screen.getByRole("status").textContent).toBe("Saved order");
   });
-  it("synchronously blocks rapid clicks while pending", async () => {
+  it("ignores stale same-tick clicks but keeps editing open while a save is pending", async () => {
     let resolve!: (value: any) => void;
-    api.save.mockReturnValue(new Promise(done => { resolve = done; }));
+    api.save.mockReturnValueOnce(new Promise(done => { resolve = done; }));
     await setup();
     const button = screen.getByRole("button", { name: "Move Player a down" });
+    // Clicks dispatched before React re-renders carry a stale order: only the first applies.
     act(() => { button.click(); button.click(); button.click(); });
     expect(api.save).toHaveBeenCalledTimes(1);
-    expect(button.hasAttribute("disabled")).toBe(true);
+    expect(rows()).toEqual(["b", "a", "c", "d"]);
+    expect(screen.queryByRole("alert")).toBeNull();
+    // The board is not locked while the save runs.
+    const again = screen.getByRole("button", { name: "Move Player a down" });
+    expect(again.hasAttribute("disabled")).toBe(false);
+    expect(screen.getByRole("status").textContent).toBe("Saving…");
+    fireEvent.click(again);
+    expect(rows()).toEqual(["b", "c", "a", "d"]);
+    expect(api.save).toHaveBeenCalledTimes(1);
     const confirm = vi.spyOn(window, "confirm").mockReturnValue(false);
     fireEvent.change(screen.getByLabelText("Ranking set"), { target: { value: "two" } });
     expect(confirm).toHaveBeenCalledOnce();
-    expect(rows()).toEqual(["b", "a", "c", "d"]);
+    expect(rows()).toEqual(["b", "c", "a", "d"]);
+    // The queued move is sent once the first save returns, on the new revision.
     await act(async () => resolve(response(["b", "a", "c", "d"], 2)));
-    expect(screen.getByRole("status").textContent).toBe("Saved order");
+    await waitFor(() => expect(api.save).toHaveBeenCalledTimes(2));
+    expect(api.save.mock.calls[1][0].data).toMatchObject({ expectedRevision: 2, canonicalPlayerIds: ["b", "c", "a", "d"] });
+    await waitFor(() => expect(screen.getByRole("status").textContent).toBe("Saved order"));
+    expect(rows()).toEqual(["b", "c", "a", "d"]);
   });
   it("failed explicit reload retains the unsaved order", async () => {
     api.save.mockRejectedValue(new Error("Offline"));

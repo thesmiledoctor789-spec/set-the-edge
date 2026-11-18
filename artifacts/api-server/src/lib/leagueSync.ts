@@ -9,7 +9,7 @@ import {
   type SleeperRoster,
 } from "./leagueProviderNormalization";
 import { LeagueDomainError } from "./leagueErrors";
-import { resolveCanonicalPlayer } from "./playerIdentity";
+import { resolveCanonicalPlayer, resolveSleeperPlayersByProviderId } from "./playerIdentity";
 import { settingsMaterial } from "./leagueSyncMaterials";
 import { projectSleeperStandingPoints } from "./sleeperStandingPoints";
 import {
@@ -284,11 +284,10 @@ async function optionalSleeperJson<T>(path: string): Promise<OptionalFetch<T>> {
 }
 
 /**
- * Weekly Sleeper reads are small and independent. Ten at a time covers a full
- * season in two rounds (it used to take five) while staying far below
- * Sleeper's rate limit.
+ * Weekly Sleeper reads are small and independent. All 19 transaction weeks go
+ * out in a single round, still far below Sleeper's rate limit.
  */
-const SLEEPER_WEEK_BATCH = 10;
+const SLEEPER_WEEK_BATCH = 19;
 
 async function fetchPlayersCatalog(
   warnings: string[],
@@ -452,56 +451,62 @@ async function fetchSyncPayload(league: SyncLeague): Promise<SyncPayload> {
     core,
   );
   const warnings: string[] = [];
-  // The player catalog, transaction history, and season state do not depend
-  // on one another, so load them at the same time.
-  const [catalog, { entries: transactionEntries, tradeEntries }, { weeks, currentSeason }] =
-    await Promise.all([
-      fetchPlayersCatalog(warnings),
-      fetchTransactionHistory(league.providerLeagueId),
-      historicalWeeks(league.season, core.league, warnings),
-    ]);
-  const matchupWeeks: Array<{ week: number; rows: unknown[] }> = [];
-  const responses: MatchupWeekResponse[] = [];
-  // Historical seasons can require all regular-season weeks. Fetch in small
-  // bounded batches so one unavailable endpoint cannot make the sync take
-  // 18 sequential request timeouts or overwhelm Sleeper.
-  for (let offset = 0; offset < weeks.length; offset += SLEEPER_WEEK_BATCH) {
-    const batch = weeks.slice(offset, offset + SLEEPER_WEEK_BATCH);
-    const batchResponses = await Promise.all(
-      batch.map(async (week) => ({
+  // The player catalog, transaction history, and matchups do not depend on
+  // one another, so load them all at the same time. Matchups only need the
+  // season state, so they start as soon as that small call returns instead of
+  // waiting behind the 19 weeks of transactions.
+  const fetchMatchupWeeks = async (weeks: number[]) => {
+    // Every week is requested at once: a full season is at most 18 small
+    // reads, well under Sleeper's rate limit.
+    return Promise.all(
+      weeks.map(async (week) => ({
         week,
         response: await optionalSleeperJson<unknown[]>(
           `/league/${encodeURIComponent(league.providerLeagueId)}/matchups/${week}`,
         ),
       })),
     );
-    for (const { week, response } of batchResponses) {
-      if (response.error || !Array.isArray(response.value)) {
-        responses.push({ week, rows: null, error: response.error ?? "invalid response" });
-        continue;
-      }
-      if (response.value.length === 0) {
-        responses.push({ week, rows: [], error: null });
-        continue;
-      }
-      if (
-        !response.value.some(
-          (row) =>
-            isObject(row) &&
-            asProviderId(row.matchup_id) !== null &&
-            asProviderId(row.roster_id) !== null,
-        )
-      ) {
-        responses.push({
-          week,
-          rows: null,
-          error: "no usable matchup participants",
-        });
-        continue;
-      }
-      responses.push({ week, rows: response.value, error: null });
-      matchupWeeks.push({ week, rows: response.value });
+  };
+  const [
+    catalog,
+    { entries: transactionEntries, tradeEntries },
+    { currentSeason, matchupResponses },
+  ] = await Promise.all([
+    fetchPlayersCatalog(warnings),
+    fetchTransactionHistory(league.providerLeagueId),
+    historicalWeeks(league.season, core.league, warnings).then(async (season) => ({
+      currentSeason: season.currentSeason,
+      matchupResponses: await fetchMatchupWeeks(season.weeks),
+    })),
+  ]);
+  const matchupWeeks: Array<{ week: number; rows: unknown[] }> = [];
+  const responses: MatchupWeekResponse[] = [];
+  for (const { week, response } of matchupResponses) {
+    if (response.error || !Array.isArray(response.value)) {
+      responses.push({ week, rows: null, error: response.error ?? "invalid response" });
+      continue;
     }
+    if (response.value.length === 0) {
+      responses.push({ week, rows: [], error: null });
+      continue;
+    }
+    if (
+      !response.value.some(
+        (row) =>
+          isObject(row) &&
+          asProviderId(row.matchup_id) !== null &&
+          asProviderId(row.roster_id) !== null,
+      )
+    ) {
+      responses.push({
+        week,
+        rows: null,
+        error: "no usable matchup participants",
+      });
+      continue;
+    }
+    responses.push({ week, rows: response.value, error: null });
+    matchupWeeks.push({ week, rows: response.value });
   }
   const populatedWeeks = responses
     .filter((response) => response.rows !== null && response.rows.length > 0)
@@ -832,29 +837,11 @@ async function persistPayload(
       ...identity.reasons,
     );
   }
-  const playerResolutions = new Map<string, PlayerResolution>();
-  for (const providerPlayerId of allProviderIds) {
-    const player = catalog.get(providerPlayerId);
-    const displayName = player
-      ? asString(player.full_name) ??
-        ([asString(player.first_name), asString(player.last_name)]
-          .filter(Boolean)
-          .join(" ") || undefined)
-      : undefined;
-    playerResolutions.set(
-      providerPlayerId,
-      await resolveCanonicalPlayer(
-        {
-          provider: "sleeper",
-          providerPlayerId,
-          displayName,
-          position: asString(player?.position),
-          nflTeam: asString(player?.team),
-        },
-        { client, allowNameFallback: false },
-      ),
-    );
-  }
+  // One bulk lookup instead of two queries per player: a season of matchups
+  // touches hundreds of players, and per-player round trips were the bulk of
+  // the sync time.
+  const playerResolutions: Map<string, PlayerResolution> =
+    await resolveSleeperPlayersByProviderId([...allProviderIds], { client });
   const unresolvedRosterIds = [...rosterProviderIds].filter(
     (id) => playerResolutions.get(id)?.status !== "RESOLVED",
   );
@@ -1025,41 +1012,50 @@ async function persistPayload(
     );
     // Snapshot deduplication must not skip fresh standings for this team.
     const playersToInsert = (existingPlayers.rowCount ?? 0) > 0 ? [] : providerPlayers;
+    const playerRows: Array<Record<string, unknown>> = [];
     for (const providerPlayerId of playersToInsert) {
       const player = catalog.get(providerPlayerId);
       const resolution = playerResolutions.get(providerPlayerId);
       if (!resolution) continue;
       const status = playerStatus(providerPlayerId, roster, starterIds, reserveIds, taxiIds);
-      const rawMetadata = {
-        providerPlayer: player ?? null,
-        providerRosterId: providerTeamId,
-      };
+      playerRows.push({
+        id: `rsp_${fingerprint(`${persistedSnapshotId}\u0000${providerPlayerId}`).slice(0, 32)}`,
+        canonical_player_id: resolution.canonicalPlayerId,
+        roster_status: status,
+        lineup_status: starterIds.has(providerPlayerId)
+          ? starterNameByPlayer.get(providerPlayerId) ?? "STARTER"
+          : status,
+        provider_player_id: providerPlayerId,
+        resolution_status: resolution.status,
+        resolution_metadata: resolutionMetadata(resolution),
+        raw_metadata: {
+          providerPlayer: player ?? null,
+          providerRosterId: providerTeamId,
+        },
+      });
+      counts.rosterPlayers += 1;
+      counts[resolution.status.toLowerCase()] += 1;
+    }
+    if (playerRows.length) {
+      // One insert per roster instead of one per player.
       await client.query(
         `INSERT INTO roster_snapshot_players
           (id, snapshot_id, league_id, team_id, canonical_player_id,
            roster_status, lineup_status, provider_player_id,
            resolution_status, resolution_metadata, raw_metadata)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
+         SELECT x.id, $1, $2, $3, x.canonical_player_id,
+                x.roster_status, x.lineup_status, x.provider_player_id,
+                x.resolution_status, x.resolution_metadata, x.raw_metadata
+           FROM jsonb_to_recordset($4::jsonb) AS x(
+             id text, canonical_player_id text, roster_status text,
+             lineup_status text, provider_player_id text,
+             resolution_status text, resolution_metadata jsonb,
+             raw_metadata jsonb
+           )
          ON CONFLICT (snapshot_id, provider_player_id)
          DO NOTHING`,
-        [
-          `rsp_${fingerprint(`${persistedSnapshotId}\u0000${providerPlayerId}`).slice(0, 32)}`,
-          persistedSnapshotId,
-          league.id,
-          teamId,
-          resolution.canonicalPlayerId,
-          status,
-          starterIds.has(providerPlayerId)
-            ? starterNameByPlayer.get(providerPlayerId) ?? "STARTER"
-            : status,
-          providerPlayerId,
-          resolution.status,
-          resolutionMetadata(resolution),
-          rawMetadata,
-        ],
+        [persistedSnapshotId, league.id, teamId, JSON.stringify(playerRows)],
       );
-      counts.rosterPlayers += 1;
-      counts[resolution.status.toLowerCase()] += 1;
     }
     counts.rosters += 1;
 
@@ -1121,6 +1117,7 @@ async function persistPayload(
   // rescanning the entire league once per roster.
   await reconcileSleeperRosterIdentities(client, league.id);
 
+  const matchupRows = new Map<string, Record<string, unknown>>();
   for (const matchupWeek of payload.matchupWeeks) {
     for (const raw of matchupWeek.rows) {
       if (!isObject(raw)) continue;
@@ -1165,37 +1162,48 @@ async function persistPayload(
         customPoints,
         source: raw,
       });
-      await client.query(
-        `INSERT INTO league_matchups
-          (id, league_id, season, week, matchup_id, team_id,
-           provider_team_id, points, custom_points, completion_state,
-           content_fingerprint, raw_metadata)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)
-         ON CONFLICT (league_id, season, week, matchup_id, provider_team_id)
-         DO UPDATE SET team_id = EXCLUDED.team_id,
-                       points = EXCLUDED.points,
-                       custom_points = EXCLUDED.custom_points,
-                       completion_state = EXCLUDED.completion_state,
-                       content_fingerprint = EXCLUDED.content_fingerprint,
-                       raw_metadata = EXCLUDED.raw_metadata,
-                       updated_at = NOW()`,
-        [
-          participantIdFor(league.id, league.season, matchupWeek.week, matchupId, providerTeamId),
-          league.id,
-          league.season,
-          matchupWeek.week,
-          matchupId,
-          teamId,
-          providerTeamId,
-          effectivePoints,
-          customPoints,
-          completionState(raw),
-          contentFingerprint,
-          rawMetadata,
-        ],
-      );
+      // Last write wins for a repeated participant, exactly as the old
+      // one-row-at-a-time upserts behaved.
+      matchupRows.set(`${matchupWeek.week}\u0000${matchupId}\u0000${providerTeamId}`, {
+        id: participantIdFor(league.id, league.season, matchupWeek.week, matchupId, providerTeamId),
+        week: matchupWeek.week,
+        matchup_id: matchupId,
+        team_id: teamId,
+        provider_team_id: providerTeamId,
+        points: effectivePoints,
+        custom_points: customPoints,
+        completion_state: completionState(raw),
+        content_fingerprint: contentFingerprint,
+        raw_metadata: rawMetadata,
+      });
       counts.matchupParticipants += 1;
     }
+  }
+  if (matchupRows.size) {
+    // One upsert for the whole season instead of one per team per week.
+    await client.query(
+      `INSERT INTO league_matchups
+        (id, league_id, season, week, matchup_id, team_id,
+         provider_team_id, points, custom_points, completion_state,
+         content_fingerprint, raw_metadata)
+       SELECT x.id, $1, $2, x.week, x.matchup_id, x.team_id,
+              x.provider_team_id, x.points, x.custom_points, x.completion_state,
+              x.content_fingerprint, x.raw_metadata
+         FROM jsonb_to_recordset($3::jsonb) AS x(
+           id text, week integer, matchup_id text, team_id text,
+           provider_team_id text, points numeric, custom_points numeric,
+           completion_state text, content_fingerprint text, raw_metadata jsonb
+         )
+       ON CONFLICT (league_id, season, week, matchup_id, provider_team_id)
+       DO UPDATE SET team_id = EXCLUDED.team_id,
+                     points = EXCLUDED.points,
+                     custom_points = EXCLUDED.custom_points,
+                     completion_state = EXCLUDED.completion_state,
+                     content_fingerprint = EXCLUDED.content_fingerprint,
+                     raw_metadata = EXCLUDED.raw_metadata,
+                     updated_at = NOW()`,
+      [league.id, league.season, JSON.stringify([...matchupRows.values()])],
+    );
   }
   await client.query(
     `INSERT INTO league_trade_snapshots (id, league_id, trades, captured_at)

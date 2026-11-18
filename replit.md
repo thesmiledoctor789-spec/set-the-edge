@@ -51,7 +51,7 @@ DraftIQu is a suite of front-end apps in this monorepo, all sharing one backend 
 - **Main site** (`artifacts/main-menu`) at `/` — home page, **League IQ** (`/leagues`: league import/sync, overview, Power Rankings, matchups, rosters, trades incl. trade calculator, waivers), **Rankings** (`/rankings`: free market rankings + Premium custom ranking sets), `/pricing` + `/premium`, `/account`, `/faq`, and `/admin/*`.
 - **Best Ball** (`artifacts/draft-assistant`) at `/best-ball/` — the live best ball draft assistant (see below).
 - **Redraft** (`artifacts/redraft`) at `/redraft/` — full redraft draft assistant (league setup, live/mock drafts, draft archive, labs).
-- **Record Predictor** (`artifacts/record-predictor`) at `/record-predictor/` — pick every NFL game; opens on the current week.
+- **Record Predictor** (`artifacts/record-predictor`) at `/record-predictor/` — pick every NFL game; opens on the current week. Share export is a PNG drawn directly on a canvas (`src/lib/prediction-graphic.ts`), not a page screenshot.
 - **Vegas Value** (`artifacts/vegas-value`) — retired. Do not link to it or advertise it.
 
 League IQ conventions:
