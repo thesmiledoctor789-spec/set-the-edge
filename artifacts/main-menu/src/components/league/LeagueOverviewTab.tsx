@@ -43,7 +43,19 @@ export function LeagueOverviewTab({ overview, onChangeTeam, onViewRoster, onView
   const { league, standings, teams, matchups, observedWeek } = overview;
   const selectedTeamId = selectedTeamIdOf(overview);
   const selectedTeam = (selectedTeamId ? teams.find(team => team.id === selectedTeamId) : null) || league.access?.selectedTeam;
+  // Some leagues come back without a rank on each row, so fall back to
+  // ordering by wins, then points for.
+  const hasRanks = standings.rows.length > 0 && standings.rows.every(row => row.rank != null);
+  const rows = hasRanks
+    ? [...standings.rows].sort((a, b) => a.rank! - b.rank!)
+    : [...standings.rows].sort((a, b) =>
+        (b.wins ?? 0) + (b.ties ?? 0) / 2 - ((a.wins ?? 0) + (a.ties ?? 0) / 2) || (b.pointsFor ?? 0) - (a.pointsFor ?? 0));
+  const place = (teamId: string | null | undefined) => {
+    const index = rows.findIndex(row => row.teamId === teamId);
+    return index < 0 ? null : (hasRanks ? rows[index]!.rank! : index + 1);
+  };
   const standing = selectedTeamId ? standings.rows.find(row => row.teamId === selectedTeamId) : null;
+  const myPlace = place(selectedTeamId);
   const luck = useMemo(() => calculateLuck(overview), [overview]);
   const myLuck = selectedTeamId ? luck.teams.find(team => team.teamId === selectedTeamId) : null;
 
@@ -70,7 +82,7 @@ export function LeagueOverviewTab({ overview, onChangeTeam, onViewRoster, onView
                 </div>
               </div>
               <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
-                <Stat label="Rank" value={standing?.rank ? `#${standing.rank}` : "—"} />
+                <Stat label="Rank" value={myPlace ? `#${myPlace}` : "—"} />
                 <Stat label="Record" value={formatRecord(standing)} />
                 <Stat label="Points for" value={standing?.pointsFor != null ? standing.pointsFor.toFixed(0) : "—"} />
                 <button type="button" onClick={onViewLuck} disabled={!onViewLuck} className="text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded-xl">
@@ -107,30 +119,30 @@ export function LeagueOverviewTab({ overview, onChangeTeam, onViewRoster, onView
 
       <Panel className="min-w-0 overflow-hidden">
         <h3 className="px-5 pt-5 font-display text-lg font-bold text-foreground">Standings</h3>
-        {standings.rows.length > 0 ? (
+        {rows.length > 0 ? (
           <div className="overflow-x-auto">
             <table className="mt-3 w-full text-sm">
               <thead>
                 <tr className="border-b border-border/60 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
                   <th className="px-5 py-2 text-left">Team</th>
-                  <th className="px-2 py-2 text-right">W-L</th>
+                  <th className="whitespace-nowrap px-2 py-2 text-right">W-L</th>
                   <th className="px-5 py-2 text-right" title="Points for">PF</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-border/40">
-                {standings.rows.map(row => {
+                {rows.map(row => {
                   const you = row.teamId === selectedTeamId;
                   return (
                     <tr key={row.id} className={you ? "bg-primary/[0.06]" : ""}>
                       <td className="px-5 py-2.5">
                         <span className="flex items-center gap-2">
-                          <span className="w-5 shrink-0 tabular-nums text-muted-foreground">{row.rank ?? "–"}</span>
-                          <span className="max-w-[9rem] truncate font-medium text-foreground">{row.teamName}</span>
+                          <span className="w-5 shrink-0 tabular-nums text-muted-foreground">{place(row.teamId) ?? "–"}</span>
+                          <span className="min-w-0 max-w-[8rem] truncate font-medium text-foreground xl:max-w-[10rem]">{row.teamName}</span>
                           {you && <YouBadge />}
                         </span>
                       </td>
-                      <td className="px-2 py-2.5 text-right tabular-nums text-foreground">{formatRecord(row)}</td>
-                      <td className="px-5 py-2.5 text-right tabular-nums text-muted-foreground">{row.pointsFor != null ? row.pointsFor.toFixed(0) : "–"}</td>
+                      <td className="whitespace-nowrap px-2 py-2.5 text-right tabular-nums text-foreground">{formatRecord(row)}</td>
+                      <td className="whitespace-nowrap px-5 py-2.5 text-right tabular-nums text-muted-foreground">{row.pointsFor != null ? row.pointsFor.toFixed(0) : "–"}</td>
                     </tr>
                   );
                 })}

@@ -24,6 +24,8 @@ import { calculateLuck, formatAllPlay, formatLuck } from "@/components/league/lu
 import { luckGraphicFileName, luckGraphicHeight } from "@/components/league/luck/luck-graphic";
 import { LeagueLuckTab } from "@/components/league/LeagueLuckTab";
 import { LeagueMatchupsTab } from "@/components/league/LeagueMatchupsTab";
+import { LeagueOverviewTab } from "@/components/league/LeagueOverviewTab";
+import { readFileSync } from "node:fs";
 import { LeaguePowerRankingsTab } from "@/components/league/LeaguePowerRankingsTab";
 import { LeagueTradesTab } from "@/components/league/LeagueTradesTab";
 import { LeagueWaiversTab } from "@/components/league/LeagueWaiversTab";
@@ -202,5 +204,39 @@ describe("Trades and waivers", () => {
     expect(row.textContent).toContain("$12 bid");
     expect(screen.getByText("1 move this season")).toBeTruthy();
     expect(document.body.textContent).not.toMatch(/stats ?guy|snapshot|transaction id/i);
+  });
+});
+
+describe("Overview", () => {
+  it("ranks teams and marks wins even when the league has no ranks and only a reviewed final state", () => {
+    const overview = league([[100, 90, 120, 110], [80, 85, 130, 70], [0, 0, 0, 0]]);
+    for (const matchup of overview.matchups) {
+      const played = matchup.week < 3;
+      (matchup as any).completionState = "UNKNOWN";
+      (matchup as any).effectiveFinalization = { completionState: played ? "COMPLETE" : "UNKNOWN", structurallyValid: true, sameSeason: true };
+    }
+    (overview as any).standings = { rows: [
+      { id: "sA", teamId: "A", teamName: "Team A", rank: null, wins: 1, losses: 1, ties: 0, pointsFor: 180 },
+      { id: "sB", teamId: "B", teamName: "Team B", rank: null, wins: 1, losses: 1, ties: 0, pointsFor: 175 },
+      { id: "sC", teamId: "C", teamName: "Team C", rank: null, wins: 2, losses: 0, ties: 0, pointsFor: 250 },
+      { id: "sD", teamId: "D", teamName: "Team D", rank: null, wins: 0, losses: 2, ties: 0, pointsFor: 180 },
+    ] };
+    render(<LeagueOverviewTab overview={overview} onChangeTeam={() => {}} />);
+
+    expect(screen.getByText("#2")).toBeTruthy();
+    const rows = within(screen.getByRole("table")).getAllByRole("row").slice(1).map(row => row.textContent);
+    expect(rows).toEqual(["1Team C2-0250", "2Team AYou1-1180", "3Team B1-1175", "4Team D0-2180"]);
+    const games = screen.getByText("Your games").parentElement!;
+    expect(within(games).getAllByRole("listitem").map(item => item.textContent)).toEqual([
+      expect.stringContaining("Upcoming"), expect.stringMatching(/^Wk 2L/), expect.stringMatching(/^Wk 1W/),
+    ]);
+  });
+
+  it("has a route for every league tab", () => {
+    const app = readFileSync("src/App.tsx", "utf8");
+    const page = readFileSync("src/pages/LeagueDetail.tsx", "utf8");
+    const tabs = [...page.matchAll(/\{ value: "([a-z-]+)", label:/g)].map(match => match[1]!).filter(tab => tab !== "overview");
+    expect(tabs).toContain("luck");
+    for (const tab of tabs) expect(app).toContain(`path="/leagues/:id/${tab}"`);
   });
 });

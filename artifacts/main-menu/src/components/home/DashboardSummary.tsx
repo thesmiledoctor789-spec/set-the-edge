@@ -275,7 +275,7 @@ export function DashboardSummary({
       <CardFooter className="flex min-w-0 flex-wrap items-center gap-2 px-0">
         <span className="mr-1 text-xs font-semibold uppercase tracking-wider text-muted-foreground">Quick access</span>
         {[
-          ["Overview", ""], ["Power Rankings", "/power-rankings"], ["Matchups", "/matchups"],
+          ["Overview", ""], ["Power Rankings", "/power-rankings"], ["Luck", "/luck"], ["Matchups", "/matchups"],
           ["Rosters", "/rosters"], ["Trades", "/trades"], ["Waivers", "/waivers"],
         ].map(([label, path]) => <Button key={label} variant="outline" size="sm" className="h-8 max-w-full text-xs" asChild><Link href={`/leagues/${league.id}${path}`}>{label}<ChevronRight className="ml-1 h-3 w-3" /></Link></Button>)}
       </CardFooter>

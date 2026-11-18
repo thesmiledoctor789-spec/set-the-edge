@@ -98,6 +98,7 @@ function App() {
             <Route path="/leagues"><LeagueAuthBoundary preview={<LeagueIQSample />}><Leagues /></LeagueAuthBoundary></Route>
             <Route path="/leagues/add"><LeagueAuthBoundary><AddLeague /></LeagueAuthBoundary></Route>
             <Route path="/leagues/:id/power-rankings" component={AuthenticatedLeagueDetail} />
+            <Route path="/leagues/:id/luck" component={AuthenticatedLeagueDetail} />
             <Route path="/leagues/:id/matchups" component={AuthenticatedLeagueDetail} />
             <Route path="/leagues/:id/rosters" component={AuthenticatedLeagueDetail} />
             <Route path="/leagues/:id/trades" component={AuthenticatedLeagueDetail} />

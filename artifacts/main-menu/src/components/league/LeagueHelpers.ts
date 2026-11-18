@@ -1,7 +1,13 @@
 import { LeagueOverviewMatchup, LeagueStandingRow } from "@workspace/api-client-react";
 
 export function getMatchupOutcome(matchup: LeagueOverviewMatchup, participantTeamId: string) {
-  if (matchup.completionState !== "COMPLETE") return null;
+  // Same test the Matchups and Luck tabs use: trust the reviewed final state
+  // when there is one, since the raw state can lag behind after a sync.
+  const effective = matchup.effectiveFinalization;
+  const final = effective
+    ? effective.completionState === "COMPLETE" && effective.structurallyValid !== false && effective.sameSeason !== false
+    : matchup.completionState === "COMPLETE";
+  if (!final) return null;
   if (matchup.participants.length !== 2) return null;
 
   const p1 = matchup.participants.find(p => p.teamId === participantTeamId);
