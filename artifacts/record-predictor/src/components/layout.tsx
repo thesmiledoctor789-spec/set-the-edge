@@ -20,7 +20,7 @@ import {
 import { usePicks } from "@/hooks/use-picks";
 import { countPicked, simulateRemainingSeason, TOTAL_GAMES } from "@/lib/season";
 import { Progress } from "@/components/ui/progress";
-import { ExportPdfButton } from "@/components/export-pdf";
+import { ExportImageButton } from "@/components/export-png";
 import { cn } from "@/lib/utils";
 import { Dices, RotateCcw } from "lucide-react";
 
@@ -81,7 +81,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
               <Dices className="w-3.5 h-3.5" />
               Simulate
             </Button>
-            <ExportPdfButton />
+            <ExportImageButton />
             <AlertDialog>
               <AlertDialogTrigger asChild>
                 <Button variant="outline" size="sm" className="flex border-border hover:bg-destructive/10 hover:text-destructive hover:border-destructive/30 px-2.5 sm:px-3" title="Reset all picks">

@@ -144,4 +144,83 @@ export async function resolveCanonicalPlayer(
   };
 }
 
+/**
+ * Bulk form of `resolveCanonicalPlayer(..., { allowNameFallback: false })`
+ * for Sleeper IDs. Produces the same result per ID in two round trips total
+ * instead of two per player, which is what made league sync slow.
+ */
+export async function resolveSleeperPlayersByProviderId(
+  providerPlayerIds: readonly string[],
+  options: { client?: QueryRunner } = {},
+): Promise<Map<string, PlayerResolution>> {
+  const runner = options.client ?? pool;
+  const ids = [...new Set(providerPlayerIds)];
+  const resolutions = new Map<string, PlayerResolution>();
+  if (!ids.length) return resolutions;
+
+  const mappings = await runner.query<{
+    provider_player_id: string;
+    canonical_player_id: string;
+  }>(
+    `SELECT provider_player_id, canonical_player_id
+       FROM player_provider_ids
+      WHERE provider = 'sleeper' AND provider_player_id = ANY($1::text[])
+        AND is_active = TRUE`,
+    [ids],
+  );
+  const canonicalsByProviderId = new Map<string, string[]>();
+  for (const row of mappings.rows) {
+    const list = canonicalsByProviderId.get(row.provider_player_id) ?? [];
+    list.push(row.canonical_player_id);
+    canonicalsByProviderId.set(row.provider_player_id, list);
+  }
+  const singleCanonicals = new Set<string>();
+  for (const list of canonicalsByProviderId.values()) {
+    if (list.length === 1) singleCanonicals.add(list[0]);
+  }
+
+  // Count active Sleeper mappings that point back at each canonical. More
+  // than one means two Sleeper IDs claim the same player: ambiguous.
+  const reverse = new Map<string, { displayName: string; count: number }>();
+  if (singleCanonicals.size) {
+    const reverseRows = await runner.query<{
+      id: string;
+      display_name: string;
+      mapping_count: string;
+    }>(
+      `SELECT p.id, p.display_name, COUNT(*) AS mapping_count
+         FROM player_provider_ids mapping
+         JOIN canonical_players p ON p.id = mapping.canonical_player_id
+        WHERE mapping.provider = 'sleeper'
+          AND mapping.canonical_player_id = ANY($1::text[])
+          AND mapping.is_active = TRUE
+        GROUP BY p.id, p.display_name`,
+      [[...singleCanonicals]],
+    );
+    for (const row of reverseRows.rows) {
+      reverse.set(row.id, { displayName: row.display_name, count: Number(row.mapping_count) });
+    }
+  }
+
+  for (const id of ids) {
+    const list = canonicalsByProviderId.get(id);
+    if (!list || list.length !== 1) {
+      resolutions.set(id, { status: "UNRESOLVED", canonicalPlayerId: null, candidates: [] });
+      continue;
+    }
+    const canonicalPlayerId = list[0];
+    const back = reverse.get(canonicalPlayerId);
+    if (back && back.count > 1) {
+      resolutions.set(id, {
+        status: "AMBIGUOUS",
+        canonicalPlayerId: null,
+        candidates: [{ canonicalPlayerId, displayName: back.displayName }],
+      });
+      continue;
+    }
+    resolutions.set(id, { status: "RESOLVED", canonicalPlayerId, matchedBy: "provider_id" });
+  }
+  return resolutions;
+}
+
 export { normalizeAlias };

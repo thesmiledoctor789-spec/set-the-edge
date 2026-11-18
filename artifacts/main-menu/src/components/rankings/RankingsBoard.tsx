@@ -137,7 +137,7 @@ export function RankingsBoard({ setId, onStatus, publicationSlot }: RankingsBoar
   const displayEntries = useMemo(() => sortEntries(filteredEntries, activeSortMode, compareMode, comparisonBasis, posRanks), [filteredEntries, activeSortMode, compareMode, comparisonBasis, posRanks]);
   const visibleIds = displayEntries.map(entry => entry.canonicalPlayerId);
   const isMarketSort = compareMode && activeSortMode !== "my_rankings";
-  const moveLocked = order.pending || order.conflict || isMarketSort;
+  const moveLocked = order.locked || order.conflict || isMarketSort;
   const pickedVisible = picked !== null && visibleIds.includes(picked);
   const pickedName = picked ? order.entries.find(entry => entry.canonicalPlayerId === picked)?.playerName?.trim() || "this player" : null;
 
@@ -338,7 +338,7 @@ export function RankingsBoard({ setId, onStatus, publicationSlot }: RankingsBoar
 
       <div className="space-y-2 text-sm">
         <p role="status" aria-live="polite">
-          {order.pending ? "Saving / loading order… Editing is temporarily disabled." : order.dirty ? "Unsaved changes" : "Saved order"}
+          {order.locked ? "Loading saved order…" : order.pending ? "Saving…" : order.dirty ? "Unsaved changes" : "Saved order"}
         </p>
         <p className="text-xs text-muted-foreground">Drag a row or card on desktop, or use Move up / Move down. On touch screens, scroll normally and use the arrow buttons.</p>
         {order.error && <div role="alert" className="text-destructive">{order.error}</div>}
@@ -417,7 +417,7 @@ export function RankingsBoard({ setId, onStatus, publicationSlot }: RankingsBoar
                     compareMode={compareMode}
                     isMarketSort={isMarketSort}
                     eagerHeadshot={index < 12}
-                    disabled={order.pending || order.conflict || isMarketSort} canMoveUp={index > 0} canMoveDown={index < visibleIds.length - 1}
+                    disabled={order.locked || order.conflict || isMarketSort} canMoveUp={index > 0} canMoveDown={index < visibleIds.length - 1}
                     onMoveUp={() => order.move(visibleIds, id, index - 1)}
                     onMoveDown={() => order.move(visibleIds, id, index + 1)}
                     dragging={dragged === id}
@@ -426,14 +426,14 @@ export function RankingsBoard({ setId, onStatus, publicationSlot }: RankingsBoar
                     onPick={() => pickOrPlace(id, index, entry.tierId ?? null)}
                     dropEdge={dropTarget?.id === id ? (dropTarget.after ? "bottom" : "top") : undefined}
                     onDragStart={event => {
-                      if (order.pending || order.conflict || isMarketSort) { event.preventDefault(); return; }
+                      if (order.locked || order.conflict || isMarketSort) { event.preventDefault(); return; }
                       setPicked(null);
                       event.dataTransfer.effectAllowed = "move";
                       event.dataTransfer.setData("text/plain", id);
                       setDragged(id);
                     }}
                     onDragOver={event => {
-                      if (!dragged || order.pending || order.conflict || isMarketSort) return;
+                      if (!dragged || order.locked || order.conflict || isMarketSort) return;
                       event.preventDefault();
                       event.dataTransfer.dropEffect = "move";
                       const bounds = event.currentTarget.getBoundingClientRect();
@@ -444,7 +444,7 @@ export function RankingsBoard({ setId, onStatus, publicationSlot }: RankingsBoar
                     }}
                     onDrop={event => {
                       event.preventDefault();
-                      if (dragged && dropTarget?.id === id && !order.pending && !order.conflict && !isMarketSort) {
+                      if (dragged && dropTarget?.id === id && !order.locked && !order.conflict && !isMarketSort) {
                         if (order.tiers !== null) {
                           // The hovered row determines the destination tier, including
                           // boundary drops that change membership but not overall rank.

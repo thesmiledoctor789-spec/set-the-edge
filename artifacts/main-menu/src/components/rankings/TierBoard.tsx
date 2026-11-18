@@ -75,7 +75,7 @@ export function TierBoard({ order, displayEntries, compareMode, comparisonBasis,
     return event.clientY > bounds.top + bounds.height / 2;
   };
 
-  const disabled = order.pending || order.conflict;
+  const disabled = order.locked || order.conflict;
   const groups = [...(order.tiers || []), { id: null, name: "Unassigned" }];
   const visibleIds = displayEntries.map(e => e.canonicalPlayerId);
   const canGenerate = !disabled && order.entries.length > 0 && (order.tiers?.length || 0) > 0;

@@ -7,6 +7,8 @@ import { readTierOrder, initializeTiers, generateTierAssignments, moveList, move
 
 export interface OrderStatus { dirty: boolean; pending: boolean }
 interface Draft extends OrderStatus, TierOrder {
+  /** True only while the saved order is being reloaded; saves never lock editing. */
+  locked?: boolean;
   ids: string[];
   revision: number;
   error: string | null;
@@ -42,39 +44,74 @@ export function useRankingOrder(setId: string, data: RankingSetResponse | undefi
     setState({ setId, generation, draft: next });
     onStatus?.(next ?? { dirty: false, pending: false });
   };
+  // Saves run in the background so the board never freezes between moves.
+  // While one save is in flight, later edits stay local and are sent as one
+  // follow-up save against the revision the server just returned.
+  const inFlight = useRef<number | null>(null);
+  const queued = useRef<number | null>(null);
+  const errorMessage = (error: unknown) => {
+    const status = (error as { status?: number })?.status;
+    return status === 409
+      ? "This ranking changed elsewhere. Your local order is unsaved. Reload the saved order to use the latest revision; reloading discards your local changes."
+      : status === 401 || status === 403
+        ? "Your session expired or access was denied. Sign in again, then retry. Your local order is unsaved."
+        : status === 404
+          ? "This ranking set was deleted or is no longer available. Your local order is unsaved."
+          : getApiErrorMessage(error, "Unable to save the ranking. Please retry.");
+  };
   const save = async (next: Draft) => {
-    update({ ...next, pending: true, error: null });
+    update({ ...next, pending: true, locked: false, error: null });
+    if (inFlight.current === generation) {
+      queued.current = generation;
+      return;
+    }
+    inFlight.current = generation;
+    const stillOwner = () => mounted.current && owner.current.setId === setId && owner.current.generation === generation;
     try {
-      const response = await mutation.mutateAsync({
-        id: setId, data: { expectedRevision: next.revision, canonicalPlayerIds: next.ids,
-          ...(next.tiers !== null ? { tiers: next.tiers, tierAssignments: next.ids.map(canonicalPlayerId => ({ canonicalPlayerId, tierId: next.assignments[canonicalPlayerId] })) } : {}) },
-      });
-      validateOrderResponse(response, setId, next.ids, next.revision);
-      validateTierResponse(response, next);
-      if (owner.current.generation === generation && universeConflict.current) {
-        throw new Error("The player list changed while saving. Reload saved order to verify the server order.");
+      while (stillOwner() && current.current) {
+        queued.current = null;
+        const snapshot = current.current;
+        try {
+          const response = await mutation.mutateAsync({
+            id: setId, data: { expectedRevision: snapshot.revision, canonicalPlayerIds: snapshot.ids,
+              ...(snapshot.tiers !== null ? { tiers: snapshot.tiers, tierAssignments: snapshot.ids.map(canonicalPlayerId => ({ canonicalPlayerId, tierId: snapshot.assignments[canonicalPlayerId] })) } : {}) },
+          });
+          validateOrderResponse(response, setId, snapshot.ids, snapshot.revision);
+          validateTierResponse(response, snapshot);
+          if (owner.current.generation === generation && universeConflict.current) {
+            throw new Error("The player list changed while saving. Reload saved order to verify the server order.");
+          }
+          if (!stillOwner()) return;
+          client.setQueryData(getGetRankingSetQueryKey(setId), response);
+          if (queued.current === generation && current.current && current.current !== snapshot) {
+            // More moves happened while saving: send them on top of the new revision.
+            update({ ...current.current, revision: response.set.revision, pending: true });
+            continue;
+          }
+          update(null);
+          return;
+        } catch (error) {
+          update({ ...(current.current ?? snapshot), pending: false, locked: false, dirty: true, error: errorMessage(error) });
+          return;
+        }
       }
-      client.setQueryData(getGetRankingSetQueryKey(setId), response);
-      update(null);
-    } catch (error) {
-      const status = (error as { status?: number })?.status;
-      const message = status === 409
-        ? "This ranking changed elsewhere. Your local order is unsaved. Reload the saved order to use the latest revision; reloading discards your local changes."
-        : status === 401 || status === 403
-          ? "Your session expired or access was denied. Sign in again, then retry. Your local order is unsaved."
-          : status === 404
-            ? "This ranking set was deleted or is no longer available. Your local order is unsaved."
-            : getApiErrorMessage(error, "Unable to save the ranking. Please retry.");
-      update({ ...next, pending: false, dirty: true, error: message });
+    } finally {
+      if (inFlight.current === generation) inFlight.current = null;
+      if (queued.current === generation) queued.current = null;
     }
   };
   const move = (visible: string[], id: string, target: number) => {
-    if (current.current?.pending || universeConflict.current || !data) return;
+    if (current.current?.locked || universeConflict.current || !data) return;
     const base = current.current ?? {
       ...readTierOrder(data), revision: data.set.revision,
       dirty: false, pending: false, error: null,
       metadata: new Map(data.entries.map(entry => [entry.canonicalPlayerId, entry])),
     };
+    // A click handled before React re-rendered still carries the previous
+    // visible order. Skip it rather than reporting an invalid reorder.
+    const shown = new Set(visible);
+    const visibleNow = base.ids.filter(item => shown.has(item));
+    if (visibleNow.length === visible.length && visibleNow.some((item, index) => item !== visible[index])) return;
     try {
       const next = moveList(base, visible, id, target);
       const { ids } = next;
@@ -85,7 +122,7 @@ export function useRankingOrder(setId: string, data: RankingSetResponse | undefi
     }
   };
   const editTiers = (operation: (base: TierOrder) => TierOrder) => {
-    if (current.current?.pending || universeConflict.current || !data) return;
+    if (current.current?.locked || universeConflict.current || !data) return;
     const base: Draft = current.current ?? { ...readTierOrder(data), revision: data.set.revision,
       dirty: false, pending: false, error: null, metadata: new Map(data.entries.map(e => [e.canonicalPlayerId, e])) };
     try {
@@ -120,7 +157,7 @@ export function useRankingOrder(setId: string, data: RankingSetResponse | undefi
     update({ ...(previous ?? {
       ...readTierOrder(data), revision: data.set.revision, dirty: false, error: null,
       metadata: new Map(data.entries.map(entry => [entry.canonicalPlayerId, entry])),
-    }), pending: true });
+    }), pending: true, locked: true });
     try {
       const response = await refetch();
       if (response.error) throw response.error;
@@ -128,7 +165,7 @@ export function useRankingOrder(setId: string, data: RankingSetResponse | undefi
       client.setQueryData(getGetRankingSetQueryKey(setId), response.data);
       update(null);
     } catch (error) {
-      update({ ...current.current!, ...previous, pending: false, error: getApiErrorMessage(error, "Unable to reload saved order.") });
+      update({ ...current.current!, ...previous, pending: false, locked: false, error: getApiErrorMessage(error, "Unable to reload saved order.") });
     }
   };
   if (draft?.dirty && data) {
@@ -153,7 +190,9 @@ export function useRankingOrder(setId: string, data: RankingSetResponse | undefi
       editTiers(base => moveTierBoundary(base, tierId, beforePlayerId)),
     shiftBoundary: (tierId: string, direction: -1 | 1) =>
       editTiers(base => shiftTierBoundary(base, tierId, direction)),
-    entries, dirty: draft?.dirty ?? false, pending: draft?.pending ?? false, conflict: universeConflict.current,
+    entries, dirty: draft?.dirty ?? false, pending: draft?.pending ?? false,
+    /** Editing is only blocked while the saved order reloads, never during a save. */
+    locked: draft?.locked ?? false, conflict: universeConflict.current,
     error: universeConflict.current
       ? "The players in this ranking changed elsewhere. Your complete local order has been retained. Reload saved order to use the current player list; reloading discards your local changes."
       : draft?.error,

@@ -257,13 +257,13 @@ describe("tier editor integrated with the one ranking draft", () => {
     expect(screen.getByRole("region", { name: "Tier Elite" })).toBeTruthy();
     expect(screen.getByRole("status").textContent).toBe("Unsaved changes");
   });
-  it("guards rapid management operations synchronously while saving", async () => {
+  it("keeps one save in flight and leaves the board editable while saving", async () => {
     await setup(); tiers();
     api.save.mockReturnValue(new Promise(() => {}));
     const add = screen.getByRole("button", { name: "Add Tier" });
     act(() => { add.click(); add.click(); add.click(); });
     expect(api.save).toHaveBeenCalledOnce();
-    expect(document.querySelector('[data-player-id="q"]')?.getAttribute("draggable")).toBe("false");
+    expect(document.querySelector('[data-player-id="q"]')?.getAttribute("draggable")).toBe("true");
   });
   it("native card drop shows an edge, saves only on drop, and appends on the end zone", async () => {
     await setup(); tiers();

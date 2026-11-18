@@ -192,6 +192,28 @@ async function populateInTransaction(
   );
   result.considered = entries.length;
 
+  // Nearly every player on a synced league is already mapped. Look all of
+  // them up in one round trip instead of one query per player; each loop
+  // iteration only ever inserts a mapping for its own ID, so this snapshot
+  // stays accurate for the rest of the loop.
+  const existingMappings = new Map<string, { is_active: boolean }>();
+  if (entries.length) {
+    const mappingRows = await client.query<{
+      provider_player_id: string;
+      is_active: boolean;
+    }>(
+      `SELECT provider_player_id, is_active
+         FROM player_provider_ids
+        WHERE provider = 'sleeper' AND provider_player_id = ANY($1::text[])`,
+      [entries.map(([providerPlayerId]) => providerPlayerId)],
+    );
+    for (const row of mappingRows.rows) {
+      if (!existingMappings.has(row.provider_player_id)) {
+        existingMappings.set(row.provider_player_id, row);
+      }
+    }
+  }
+
   for (const [providerPlayerId, player] of entries) {
     const embeddedPlayerId =
       isObject(player) && player.player_id !== undefined && player.player_id !== null
@@ -231,18 +253,9 @@ async function populateInTransaction(
       ? String(rawEspn)
       : typeof rawEspn === "string" && /^[1-9]\d*$/.test(rawEspn) ? rawEspn : null;
 
-    const existingMapping = await client.query<{
-      id: string;
-      canonical_player_id: string;
-      is_active: boolean;
-    }>(
-      `SELECT id, canonical_player_id, is_active
-         FROM player_provider_ids
-        WHERE provider = 'sleeper' AND provider_player_id = $1`,
-      [providerPlayerId],
-    );
-    if (existingMapping.rowCount) {
-      if (existingMapping.rows[0].is_active) result.alreadyMapped += 1;
+    const existingMapping = existingMappings.get(providerPlayerId);
+    if (existingMapping) {
+      if (existingMapping.is_active) result.alreadyMapped += 1;
       else result.disabledMappings += 1;
       continue;
     }
