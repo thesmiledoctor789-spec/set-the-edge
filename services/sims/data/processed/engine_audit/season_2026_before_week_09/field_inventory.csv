@@ -1,0 +1,136 @@
+field,source,source_column,seasons_covered,audit_season,as_of_week,filled_rows,eligible_rows,fill_rate,denominator,gap
+avg_time_to_throw,ngs_passing,avg_time_to_throw,"2018,2019,2020,2021,2022,2023,2024,2025,2026",2026,9,244,244,1.0,"available source player-week rows, excluding week 0; not league-wide player coverage",
+avg_intended_air_yards,ngs_passing,avg_intended_air_yards,"2018,2019,2020,2021,2022,2023,2024,2025,2026",2026,9,244,244,1.0,"available source player-week rows, excluding week 0; not league-wide player coverage",
+completion_percentage,ngs_passing,completion_percentage,"2018,2019,2020,2021,2022,2023,2024,2025,2026",2026,9,244,244,1.0,"available source player-week rows, excluding week 0; not league-wide player coverage",
+attempts,ngs_passing,attempts,"2018,2019,2020,2021,2022,2023,2024,2025,2026",2026,9,244,244,1.0,"available source player-week rows, excluding week 0; not league-wide player coverage",
+avg_separation,ngs_receiving,avg_separation,"2018,2019,2020,2021,2022,2023,2024,2025,2026",2026,9,566,566,1.0,"available source player-week rows, excluding week 0; not league-wide player coverage",
+avg_cushion,ngs_receiving,avg_cushion,"2018,2019,2020,2021,2022,2023,2024,2025,2026",2026,9,566,566,1.0,"available source player-week rows, excluding week 0; not league-wide player coverage",
+targets,ngs_receiving,targets,"2018,2019,2020,2021,2022,2023,2024,2025,2026",2026,9,566,566,1.0,"available source player-week rows, excluding week 0; not league-wide player coverage",
+avg_yac,ngs_receiving,avg_yac,"2018,2019,2020,2021,2022,2023,2024,2025,2026",2026,9,565,566,0.9982332155477032,"available source player-week rows, excluding week 0; not league-wide player coverage",
+efficiency,ngs_rushing,efficiency,"2018,2019,2020,2021,2022,2023,2024,2025,2026",2026,9,241,241,1.0,"available source player-week rows, excluding week 0; not league-wide player coverage",
+percent_attempts_gte_eight_defenders,ngs_rushing,percent_attempts_gte_eight_defenders,"2018,2019,2020,2021,2022,2023,2024,2025,2026",2026,9,241,241,1.0,"available source player-week rows, excluding week 0; not league-wide player coverage",
+rush_attempts,ngs_rushing,rush_attempts,"2018,2019,2020,2021,2022,2023,2024,2025,2026",2026,9,241,241,1.0,"available source player-week rows, excluding week 0; not league-wide player coverage",
+rush_yards_over_expected,ngs_rushing,rush_yards_over_expected,"2018,2019,2020,2021,2022,2023,2024,2025,2026",2026,9,241,241,1.0,"available source player-week rows, excluding week 0; not league-wide player coverage",
+times_pressured,pfr_pass,times_pressured,"2018,2019,2020,2021,2022,2023,2024,2025,2026",2026,9,245,245,1.0,"available source player-week rows, excluding week 0; not league-wide player coverage",
+times_hurried,pfr_pass,times_hurried,"2018,2019,2020,2021,2022,2023,2024,2025,2026",2026,9,245,245,1.0,"available source player-week rows, excluding week 0; not league-wide player coverage",
+times_blitzed,pfr_pass,times_blitzed,"2018,2019,2020,2021,2022,2023,2024,2025,2026",2026,9,245,245,1.0,"available source player-week rows, excluding week 0; not league-wide player coverage",
+passing_drops,pfr_pass,passing_drops,"2018,2019,2020,2021,2022,2023,2024,2025,2026",2026,9,245,245,1.0,"available source player-week rows, excluding week 0; not league-wide player coverage",
+passing_bad_throws,pfr_pass,passing_bad_throws,"2018,2019,2020,2021,2022,2023,2024,2025,2026",2026,9,245,245,1.0,"available source player-week rows, excluding week 0; not league-wide player coverage",
+receiving_drop,pfr_rec,receiving_drop,"2018,2019,2020,2021,2022,2023,2024,2025,2026",2026,9,1741,1741,1.0,"available source player-week rows, excluding week 0; not league-wide player coverage",
+def_times_blitzed,pfr_def,def_times_blitzed,"2018,2019,2020,2021,2022,2023,2024,2025,2026",2026,9,3088,3088,1.0,"available source player-week rows, excluding week 0; not league-wide player coverage",
+def_times_hurried,pfr_def,def_times_hurried,"2018,2019,2020,2021,2022,2023,2024,2025,2026",2026,9,3088,3088,1.0,"available source player-week rows, excluding week 0; not league-wide player coverage",
+def_times_hitqb,pfr_def,def_times_hitqb,"2018,2019,2020,2021,2022,2023,2024,2025,2026",2026,9,3088,3088,1.0,"available source player-week rows, excluding week 0; not league-wide player coverage",
+is_play_action,ftn_charting,is_play_action,"2022,2023,2024,2025,2026",2026,9,8962,8962,1.0,eligible PBP plays before requested week; joined on game + play,
+is_motion,ftn_charting,is_motion,"2022,2023,2024,2025,2026",2026,9,14851,14851,1.0,eligible PBP plays before requested week; joined on game + play,
+is_shift,ftn_charting,is_shift,,2026,9,0,14851,0.0,eligible PBP plays before requested week; joined on game + play,Separate shift flag absent; motion is not relabelled as shift
+is_screen_pass,ftn_charting,is_screen_pass,"2022,2023,2024,2025,2026",2026,9,8962,8962,1.0,eligible PBP plays before requested week; joined on game + play,
+is_rpo,ftn_charting,is_rpo,"2022,2023,2024,2025,2026",2026,9,14851,14851,1.0,eligible PBP plays before requested week; joined on game + play,
+n_blitzers,ftn_charting,n_blitzers,"2022,2023,2024,2025,2026",2026,9,8962,8962,1.0,eligible PBP plays before requested week; joined on game + play,
+n_pass_rushers,ftn_charting,n_pass_rushers,"2022,2023,2024,2025,2026",2026,9,8962,8962,1.0,eligible PBP plays before requested week; joined on game + play,
+n_defense_box,ftn_charting,n_defense_box,"2022,2023,2024,2025,2026",2026,9,6324,6324,1.0,eligible PBP plays before requested week; joined on game + play,
+is_qb_out_of_pocket,ftn_charting,is_qb_out_of_pocket,"2022,2023,2024,2025,2026",2026,9,8962,8962,1.0,eligible PBP plays before requested week; joined on game + play,
+is_throw_away,ftn_charting,is_throw_away,"2022,2023,2024,2025,2026",2026,9,8962,8962,1.0,eligible PBP plays before requested week; joined on game + play,
+read_thrown,ftn_charting,read_thrown,"2022,2023,2024,2025,2026",2026,9,8962,8962,1.0,eligible PBP plays before requested week; joined on game + play,
+is_catchable_ball,ftn_charting,is_catchable_ball,"2022,2023,2024,2025,2026",2026,9,7634,7634,1.0,eligible PBP plays before requested week; joined on game + play,
+is_contested_ball,ftn_charting,is_contested_ball,"2022,2023,2024,2025,2026",2026,9,7634,7634,1.0,eligible PBP plays before requested week; joined on game + play,
+is_drop,ftn_charting,is_drop,"2022,2023,2024,2025,2026",2026,9,7634,7634,1.0,eligible PBP plays before requested week; joined on game + play,
+defense_man_zone_type,participation,defense_man_zone_type,"2018,2019,2020,2021,2022,2023,2024,2025",2026,9,0,8962,0.0,eligible PBP plays before requested week; joined on game + play,2025 coverage data; no direct 2026 play-level participation release; private aggregates reported separately
+defense_coverage_type,participation,defense_coverage_type,"2018,2019,2020,2021,2022,2023,2024,2025",2026,9,0,8962,0.0,eligible PBP plays before requested week; joined on game + play,2025 coverage data; no direct 2026 play-level participation release; private aggregates reported separately
+offense_personnel,participation,offense_personnel,"2016,2017,2018,2019,2020,2021,2022,2023,2024,2025",2026,9,0,14851,0.0,eligible PBP plays before requested week; joined on game + play,2025 coverage data; no direct 2026 play-level participation release; private aggregates reported separately
+defense_personnel,participation,defense_personnel,"2016,2017,2018,2019,2020,2021,2022,2023,2024,2025",2026,9,0,14851,0.0,eligible PBP plays before requested week; joined on game + play,2025 coverage data; no direct 2026 play-level participation release; private aggregates reported separately
+route,participation,route,"2016,2017,2018,2019,2020,2021,2022,2023,2024,2025",2026,9,0,7634,0.0,eligible PBP plays before requested week; joined on game + play,"2025 coverage data; no direct 2026 play-level participation release; private aggregates reported separately; target route only, not a complete player-route participation denominator"
+time_to_throw,participation,time_to_throw,"2016,2017,2018,2019,2020,2021,2022,2023,2024,2025",2026,9,0,8962,0.0,eligible PBP plays before requested week; joined on game + play,2025 coverage data; no direct 2026 play-level participation release; private aggregates reported separately
+was_pressure,participation,was_pressure,"2016,2017,2018,2019,2020,2021,2022,2023,2024,2025",2026,9,0,8962,0.0,eligible PBP plays before requested week; joined on game + play,2025 coverage data; no direct 2026 play-level participation release; private aggregates reported separately
+offense_players,participation,offense_players,"2016,2017,2018,2019,2020,2021,2022,2023,2024,2025",2026,9,0,14851,0.0,eligible PBP plays before requested week; joined on game + play,2025 coverage data; no direct 2026 play-level participation release; private aggregates reported separately
+defense_players,participation,defense_players,"2016,2017,2018,2019,2020,2021,2022,2023,2024,2025",2026,9,0,14851,0.0,eligible PBP plays before requested week; joined on game + play,2025 coverage data; no direct 2026 play-level participation release; private aggregates reported separately
+run_location,pbp,run_location,"2016,2017,2018,2019,2020,2021,2022,2023,2024,2025,2026",2026,9,6285,6324,0.9938330170777988,eligible PBP plays before requested week; joined on game + play,
+run_gap,pbp,run_gap,"2016,2017,2018,2019,2020,2021,2022,2023,2024,2025,2026",2026,9,4432,6324,0.7008222643896268,eligible PBP plays before requested week; joined on game + play,
+pass_location,pbp,pass_location,"2016,2017,2018,2019,2020,2021,2022,2023,2024,2025,2026",2026,9,7970,14851,0.5366641976971248,eligible PBP plays before requested week; joined on game + play,
+air_yards,pbp,air_yards,"2016,2017,2018,2019,2020,2021,2022,2023,2024,2025,2026",2026,9,7970,14851,0.5366641976971248,eligible PBP plays before requested week; joined on game + play,
+yards_after_catch,pbp,yards_after_catch,"2016,2017,2018,2019,2020,2021,2022,2023,2024,2025,2026",2026,9,5141,14851,0.34617197495118174,eligible PBP plays before requested week; joined on game + play,
+down,pbp,down,"2016,2017,2018,2019,2020,2021,2022,2023,2024,2025,2026",2026,9,14851,14851,1.0,eligible PBP plays before requested week; joined on game + play,
+ydstogo,pbp,ydstogo,"2016,2017,2018,2019,2020,2021,2022,2023,2024,2025,2026",2026,9,14851,14851,1.0,eligible PBP plays before requested week; joined on game + play,
+yardline_100,pbp,yardline_100,"2016,2017,2018,2019,2020,2021,2022,2023,2024,2025,2026",2026,9,14851,14851,1.0,eligible PBP plays before requested week; joined on game + play,
+play_type,pbp,play_type,"2016,2017,2018,2019,2020,2021,2022,2023,2024,2025,2026",2026,9,14851,14851,1.0,eligible PBP plays before requested week; joined on game + play,
+kick_distance,pbp,kick_distance,"2016,2017,2018,2019,2020,2021,2022,2023,2024,2025,2026",2026,9,3221,3223,0.9993794601303134,eligible PBP plays before requested week; joined on game + play,
+timeout,pbp,timeout,"2016,2017,2018,2019,2020,2021,2022,2023,2024,2025,2026",2026,9,14851,14851,1.0,eligible PBP plays before requested week; joined on game + play,
+timeout_team,pbp,timeout_team,"2016,2017,2018,2019,2020,2021,2022,2023,2024,2025,2026",2026,9,27,14851,0.0018180593899400715,eligible PBP plays before requested week; joined on game + play,
+posteam_timeouts_remaining,pbp,posteam_timeouts_remaining,"2016,2017,2018,2019,2020,2021,2022,2023,2024,2025,2026",2026,9,14851,14851,1.0,eligible PBP plays before requested week; joined on game + play,
+defteam_timeouts_remaining,pbp,defteam_timeouts_remaining,"2016,2017,2018,2019,2020,2021,2022,2023,2024,2025,2026",2026,9,14851,14851,1.0,eligible PBP plays before requested week; joined on game + play,
+game_seconds_remaining,pbp,game_seconds_remaining,"2016,2017,2018,2019,2020,2021,2022,2023,2024,2025,2026",2026,9,14851,14851,1.0,eligible PBP plays before requested week; joined on game + play,
+time_of_day,pbp,time_of_day,"2016,2017,2018,2019,2020,2021,2022,2023,2024,2025,2026",2026,9,14851,14851,1.0,eligible PBP plays before requested week; joined on game + play,
+play_clock,pbp,play_clock,"2016,2017,2018,2019,2020,2021,2022,2023,2024,2025,2026",2026,9,14851,14851,1.0,eligible PBP plays before requested week; joined on game + play,
+drive_time_of_possession,pbp,drive_time_of_possession,"2016,2017,2018,2019,2020,2021,2022,2023,2024,2025,2026",2026,9,14851,14851,1.0,eligible PBP plays before requested week; joined on game + play,
+no_huddle,pbp,no_huddle,"2016,2017,2018,2019,2020,2021,2022,2023,2024,2025,2026",2026,9,14851,14851,1.0,eligible PBP plays before requested week; joined on game + play,
+xpass,pbp,xpass,"2016,2017,2018,2019,2020,2021,2022,2023,2024,2025,2026",2026,9,14851,14851,1.0,eligible PBP plays before requested week; joined on game + play,
+pass_oe,pbp,pass_oe,"2016,2017,2018,2019,2020,2021,2022,2023,2024,2025,2026",2026,9,14851,14851,1.0,eligible PBP plays before requested week; joined on game + play,
+epa,pbp,epa,"2016,2017,2018,2019,2020,2021,2022,2023,2024,2025,2026",2026,9,14851,14851,1.0,eligible PBP plays before requested week; joined on game + play,
+games,computed_team_offense,games,2026,2026,9,32,32,1.0,"team_offense table rows, not plays",See methodology for definition and source denominator
+score_games,computed_team_offense,score_games,2026,2026,9,32,32,1.0,"team_offense table rows, not plays",See methodology for definition and source denominator
+points_per_game,computed_team_offense,points_per_game,2026,2026,9,32,32,1.0,"team_offense table rows, not plays",See methodology for definition and source denominator
+plays,computed_team_offense,plays,2026,2026,9,32,32,1.0,"team_offense table rows, not plays",See methodology for definition and source denominator
+plays_per_game,computed_team_offense,plays_per_game,2026,2026,9,32,32,1.0,"team_offense table rows, not plays",See methodology for definition and source denominator
+possession_minutes,computed_team_offense,possession_minutes,2026,2026,9,32,32,1.0,"team_offense table rows, not plays",See methodology for definition and source denominator
+plays_per_possession_minute,computed_team_offense,plays_per_possession_minute,2026,2026,9,32,32,1.0,"team_offense table rows, not plays",See methodology for definition and source denominator
+dropback_rate,computed_team_offense,dropback_rate,2026,2026,9,32,32,1.0,"team_offense table rows, not plays",See methodology for definition and source denominator
+neutral_plays,computed_team_offense,neutral_plays,2026,2026,9,32,32,1.0,"team_offense table rows, not plays",See methodology for definition and source denominator
+neutral_pass_rate_over_expected,computed_team_offense,neutral_pass_rate_over_expected,2026,2026,9,32,32,1.0,"team_offense table rows, not plays",See methodology for definition and source denominator
+shift_rate,computed_team_offense,shift_rate,2026,2026,9,0,32,0.0,"team_offense table rows, not plays",Separate shift flag absent; do not substitute motion
+motion_rate,computed_team_offense,motion_rate,2026,2026,9,32,32,1.0,"team_offense table rows, not plays",See methodology for definition and source denominator
+play_action_rate,computed_team_offense,play_action_rate,2026,2026,9,32,32,1.0,"team_offense table rows, not plays",See methodology for definition and source denominator
+no_huddle_rate,computed_team_offense,no_huddle_rate,2026,2026,9,32,32,1.0,"team_offense table rows, not plays",See methodology for definition and source denominator
+early_down_pass_rate,computed_team_offense,early_down_pass_rate,2026,2026,9,32,32,1.0,"team_offense table rows, not plays",See methodology for definition and source denominator
+fourth_down_opportunities,computed_team_offense,fourth_down_opportunities,2026,2026,9,32,32,1.0,"team_offense table rows, not plays",See methodology for definition and source denominator
+fourth_down_go_rate,computed_team_offense,fourth_down_go_rate,2026,2026,9,32,32,1.0,"team_offense table rows, not plays",See methodology for definition and source denominator
+fourth_down_expected_go_rate,computed_team_offense,fourth_down_expected_go_rate,2026,2026,9,32,32,1.0,"team_offense table rows, not plays",See methodology for definition and source denominator
+motion_charted_plays,computed_team_offense,motion_charted_plays,2026,2026,9,32,32,1.0,"team_offense table rows, not plays",See methodology for definition and source denominator
+play_action_charted_dropbacks,computed_team_offense,play_action_charted_dropbacks,2026,2026,9,32,32,1.0,"team_offense table rows, not plays",See methodology for definition and source denominator
+time_between_plays_game_clock_mean,computed_team_offense,time_between_plays_game_clock_mean,2026,2026,9,32,32,1.0,"team_offense table rows, not plays",See methodology for definition and source denominator
+fourth_down_go_rate_minus_expected,computed_team_offense,fourth_down_go_rate_minus_expected,2026,2026,9,32,32,1.0,"team_offense table rows, not plays",See methodology for definition and source denominator
+games,computed_quarterbacks,games,2026,2026,9,57,57,1.0,"quarterbacks table rows, not plays",See methodology for definition and source denominator
+snap_share,computed_quarterbacks,snap_share,2026,2026,9,57,57,1.0,"quarterbacks table rows, not plays",See methodology for definition and source denominator
+attempts,computed_quarterbacks,attempts,2026,2026,9,57,57,1.0,"quarterbacks table rows, not plays",See methodology for definition and source denominator
+dropbacks,computed_quarterbacks,dropbacks,2026,2026,9,57,57,1.0,"quarterbacks table rows, not plays",See methodology for definition and source denominator
+attempts_per_game,computed_quarterbacks,attempts_per_game,2026,2026,9,57,57,1.0,"quarterbacks table rows, not plays",See methodology for definition and source denominator
+dropbacks_per_game,computed_quarterbacks,dropbacks_per_game,2026,2026,9,57,57,1.0,"quarterbacks table rows, not plays",See methodology for definition and source denominator
+adot,computed_quarterbacks,adot,2026,2026,9,57,57,1.0,"quarterbacks table rows, not plays",See methodology for definition and source denominator
+completion_rate,computed_quarterbacks,completion_rate,2026,2026,9,57,57,1.0,"quarterbacks table rows, not plays",See methodology for definition and source denominator
+yards_per_attempt,computed_quarterbacks,yards_per_attempt,2026,2026,9,57,57,1.0,"quarterbacks table rows, not plays",See methodology for definition and source denominator
+designed_rush_rate,computed_quarterbacks,designed_rush_rate,2026,2026,9,57,57,1.0,"quarterbacks table rows, not plays",See methodology for definition and source denominator
+designed_rush_attempts,computed_quarterbacks,designed_rush_attempts,2026,2026,9,57,57,1.0,"quarterbacks table rows, not plays",See methodology for definition and source denominator
+designed_rush_rate_denominator,computed_quarterbacks,designed_rush_rate_denominator,2026,2026,9,57,57,1.0,"quarterbacks table rows, not plays",See methodology for definition and source denominator
+scramble_rate,computed_quarterbacks,scramble_rate,2026,2026,9,57,57,1.0,"quarterbacks table rows, not plays",See methodology for definition and source denominator
+sack_rate,computed_quarterbacks,sack_rate,2026,2026,9,57,57,1.0,"quarterbacks table rows, not plays",See methodology for definition and source denominator
+inside_five_rush_share,computed_quarterbacks,inside_five_rush_share,2026,2026,9,57,57,1.0,"quarterbacks table rows, not plays",See methodology for definition and source denominator
+time_to_throw,computed_quarterbacks,time_to_throw,2026,2026,9,47,57,0.8245614035087719,"quarterbacks table rows, not plays",See methodology for definition and source denominator
+ngs_attempts,computed_quarterbacks,ngs_attempts,2026,2026,9,57,57,1.0,"quarterbacks table rows, not plays",See methodology for definition and source denominator
+pressure_rate,computed_quarterbacks,pressure_rate,2026,2026,9,53,57,0.9298245614035088,"quarterbacks table rows, not plays",See methodology for definition and source denominator
+ypa_under_pressure,computed_quarterbacks,ypa_under_pressure,2026,2026,9,0,57,0.0,"quarterbacks table rows, not plays",No 2026 per-play pressure labels to partition passing yards
+ypa_clean,computed_quarterbacks,ypa_clean,2026,2026,9,0,57,0.0,"quarterbacks table rows, not plays",No 2026 per-play pressure labels to partition passing yards
+pfr_pressure_dropbacks,computed_quarterbacks,pfr_pressure_dropbacks,2026,2026,9,57,57,1.0,"quarterbacks table rows, not plays",See methodology for definition and source denominator
+games,computed_team_defense,games,2026,2026,9,32,32,1.0,"team_defense table rows, not plays",See methodology for definition and source denominator
+plays,computed_team_defense,plays,2026,2026,9,32,32,1.0,"team_defense table rows, not plays",See methodology for definition and source denominator
+pressure_rate,computed_team_defense,pressure_rate,2026,2026,9,32,32,1.0,"team_defense table rows, not plays",See methodology for definition and source denominator
+blitz_rate,computed_team_defense,blitz_rate,2026,2026,9,32,32,1.0,"team_defense table rows, not plays",See methodology for definition and source denominator
+pass_rushers_per_dropback,computed_team_defense,pass_rushers_per_dropback,2026,2026,9,32,32,1.0,"team_defense table rows, not plays",See methodology for definition and source denominator
+blitz_rate_charting,computed_team_defense,blitz_rate_charting,2026,2026,9,32,32,1.0,"team_defense table rows, not plays",See methodology for definition and source denominator
+box_count_mean,computed_team_defense,box_count_mean,2026,2026,9,32,32,1.0,"team_defense table rows, not plays",See methodology for definition and source denominator
+eight_plus_box_rate,computed_team_defense,eight_plus_box_rate,2026,2026,9,32,32,1.0,"team_defense table rows, not plays",See methodology for definition and source denominator
+epa_per_dropback_allowed,computed_team_defense,epa_per_dropback_allowed,2026,2026,9,32,32,1.0,"team_defense table rows, not plays",See methodology for definition and source denominator
+epa_per_designed_rush_allowed,computed_team_defense,epa_per_designed_rush_allowed,2026,2026,9,32,32,1.0,"team_defense table rows, not plays",See methodology for definition and source denominator
+explosive_play_rate_allowed,computed_team_defense,explosive_play_rate_allowed,2026,2026,9,32,32,1.0,"team_defense table rows, not plays",See methodology for definition and source denominator
+rushers_charted_dropbacks,computed_team_defense,rushers_charted_dropbacks,2026,2026,9,32,32,1.0,"team_defense table rows, not plays",See methodology for definition and source denominator
+box_charted_runs,computed_team_defense,box_charted_runs,2026,2026,9,32,32,1.0,"team_defense table rows, not plays",See methodology for definition and source denominator
+yards_per_carry_left,computed_team_defense,yards_per_carry_left,2026,2026,9,32,32,1.0,"team_defense table rows, not plays",See methodology for definition and source denominator
+carries_left,computed_team_defense,carries_left,2026,2026,9,32,32,1.0,"team_defense table rows, not plays",See methodology for definition and source denominator
+yards_per_carry_middle,computed_team_defense,yards_per_carry_middle,2026,2026,9,32,32,1.0,"team_defense table rows, not plays",See methodology for definition and source denominator
+carries_middle,computed_team_defense,carries_middle,2026,2026,9,32,32,1.0,"team_defense table rows, not plays",See methodology for definition and source denominator
+yards_per_carry_right,computed_team_defense,yards_per_carry_right,2026,2026,9,32,32,1.0,"team_defense table rows, not plays",See methodology for definition and source denominator
+carries_right,computed_team_defense,carries_right,2026,2026,9,32,32,1.0,"team_defense table rows, not plays",See methodology for definition and source denominator
+pfr_pressure_dropbacks,computed_team_defense,pfr_pressure_dropbacks,2026,2026,9,32,32,1.0,"team_defense table rows, not plays",See methodology for definition and source denominator
+man_rate,private_uploaded_coverage,man_rate,2026,2026,9,32,32,1.0,"uploaded team aggregate rows, not plays",Private upload; charted sample sizes unavailable; PBP dropback proxies approved
+zone_rate,private_uploaded_coverage,zone_rate,2026,2026,9,32,32,1.0,"uploaded team aggregate rows, not plays",Private upload; charted sample sizes unavailable; PBP dropback proxies approved
+middle_closed_rate,private_uploaded_coverage,middle_closed_rate,2026,2026,9,32,32,1.0,"uploaded team aggregate rows, not plays",Private upload; charted sample sizes unavailable; PBP dropback proxies approved
+middle_open_rate,private_uploaded_coverage,middle_open_rate,2026,2026,9,32,32,1.0,"uploaded team aggregate rows, not plays",Private upload; charted sample sizes unavailable; PBP dropback proxies approved
+man_zone_other_rate,private_uploaded_coverage,derived remainder,2026,2026,9,32,32,1.0,"uploaded team aggregate rows, not plays",Private upload; charted sample sizes unavailable; PBP dropback proxies approved
+shell_other_rate,private_uploaded_coverage,derived remainder,2026,2026,9,32,32,1.0,"uploaded team aggregate rows, not plays",Private upload; charted sample sizes unavailable; PBP dropback proxies approved

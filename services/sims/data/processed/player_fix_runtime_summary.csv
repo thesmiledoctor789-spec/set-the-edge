@@ -1,0 +1,6 @@
+component,seconds,notes,minutes
+Dispersion tuning (2022–2023),796.1788438209987,"2000 draws, six candidates, joint confirmation",13.269647397016646
+Holdout evaluation (2024–2026),491.3081616440031,"650 games, 10000 draws, zero team failures",8.188469360733386
+Home centering/tie diagnosis,75.80309537799985,922 identical before/after games,1.2633849229666643
+Mean evaluated week,10.955001551000032,43 weeks after shared preprocessing,0.18258335918333388
+Mean full 16-game evaluated week,11.495764161565445,After shared preprocessing,0.19159606935942408

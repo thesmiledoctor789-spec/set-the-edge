@@ -1,0 +1,7 @@
+prediction_season,target,feature,effect,standard_error,training_max_season,observations,units,inference
+2026,points,own_OL,-1.2648263970220617,0.26846748610268983,2025,4766,target units per +1 missing-unit index,"game-clustered ridge sandwich; descriptive, not causal"
+2026,points,opp_CB,1.5621883603522748,0.3664651281054208,2025,4766,target units per +1 missing-unit index,"game-clustered ridge sandwich; descriptive, not causal"
+2026,sacks,own_OL,0.21175128555202177,0.05343137747979138,2025,4766,target units per +1 missing-unit index,"game-clustered ridge sandwich; descriptive, not causal"
+2026,sacks,opp_EDGE,-0.15442229198582477,0.08193544184864611,2025,4766,target units per +1 missing-unit index,"game-clustered ridge sandwich; descriptive, not causal"
+2026,passing_yards,own_OL,-3.4929397534670645,2.0709190856786965,2025,4766,target units per +1 missing-unit index,"game-clustered ridge sandwich; descriptive, not causal"
+2026,passing_yards,opp_CB,9.548407441935119,2.69129445923678,2025,4766,target units per +1 missing-unit index,"game-clustered ridge sandwich; descriptive, not causal"

@@ -1,0 +1,36 @@
+{
+  "season": 2026,
+  "as_of_week": 8,
+  "included_weeks": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7
+  ],
+  "generated_at": "2026-11-03T19:37:24.955823+00:00",
+  "pbp_rows": 18738,
+  "games": 107,
+  "coverage_data_label": "2025 coverage data",
+  "current_coverage_available": false,
+  "player_coverage_data_label": "Based on 2022-2025 coverage data",
+  "completed_schedule_games": 107,
+  "missing_pbp_games": [],
+  "fourth_down_benchmark_seasons": [
+    2022,
+    2023,
+    2024,
+    2025
+  ],
+  "timing_limit": "Game-week cutoff, not archived release timestamps; later source corrections may be present.",
+  "missing": [
+    "Separate shift flag",
+    "Complete player-route denominators",
+    "2026 pressure/clean passing yardage splits",
+    "Direct 2026 play-level participation",
+    "Actual charted sample sizes for the uploaded 2026 aggregate coverage"
+  ],
+  "policy": "Audit only; no FantasyLife, no fitted model, simulation, grading or public-site changes"
+}

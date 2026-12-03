@@ -1,0 +1,8 @@
+{
+  "runtime_seconds": 75.80309537799985,
+  "games": 922,
+  "maximum_probability_change": 0.0,
+  "residual_bank_already_centered": true,
+  "tie_convention": "half a win in both simulated and actual win rates",
+  "note": "Before is the existing centered simulator; after explicitly recenters it. No coefficients are retuned."
+}

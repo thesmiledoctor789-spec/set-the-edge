@@ -1,0 +1,37 @@
+{
+  "week9": {
+    "team_games": 30,
+    "raw_sd": 3.468421487306465,
+    "reference_sd": 3.516050129801318,
+    "correlation": 0.8136706123073497,
+    "slope_raw_on_reference": 0.8026485775605522,
+    "within_three": 0.8666666666666667,
+    "point_bias": -0.27357666666666675,
+    "passing_yard_bias": -4.001686666666663,
+    "rushing_yard_bias": -3.065773333333337
+  },
+  "acceptance_passed": false,
+  "eligible_team_games": 26,
+  "converged_team_games": 7,
+  "downstream_validation": "not run: acceptance gate failed",
+  "2025": {
+    "team_games": 544,
+    "raw_sd": 3.446765601527767,
+    "reference_sd": 3.619648772931928,
+    "correlation": 0.8149914370293254,
+    "slope_raw_on_reference": 0.7760654767664085,
+    "within_three": 0.8235294117647058,
+    "point_bias": -0.3437423548387305,
+    "passing_yard_bias": -6.971542488887347,
+    "rushing_yard_bias": -2.2886352830648464
+  },
+  "checks": {
+    "week9_within_three": true,
+    "historical_correlation": true,
+    "historical_slope": false,
+    "historical_point_bias": true,
+    "historical_passing_bias": false,
+    "historical_rushing_bias": true,
+    "eligible_converged": false
+  }
+}

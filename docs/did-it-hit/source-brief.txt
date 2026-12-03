@@ -1,0 +1,113 @@
+Build a web app called "Receipts" (placeholder name; keep branding in one config so I can rename it): a public, verifiable record of sports betting creators' picks for the NFL, NBA, MLB, NHL and WNBA. It logs the actual market line at the moment each pick was posted, settles picks automatically, and shows honest profit/loss, ROI, and closing line value. It's both a "receipt" creators can point to and a tool for me to expose inflated records. Polished public side for content; password-protected admin side for entering picks and analyzing unit sizing.
+
+BUILD IN PHASES. Finish and verify each before moving on, and show me a working preview after each:
+  Phase 1: database, admin pick entry (manual odds/results), public creator pages
+  Phase 2: automatic verified-line lookup + closing line via The Odds API
+  Phase 3: automatic settlement (game markets first, then player props per league) + scheduled jobs
+  Phase 4: Staking Lab + analytics charts + share cards
+  Phase 5 (later, design for it now): creator accounts that submit their own picks
+
+=== SCOPE ===
+- Leagues (only these five; keep them in one config table so more can be added later):
+  - NFL: americanfootball_nfl
+  - NBA: basketball_nba
+  - MLB: baseball_mlb
+  - NHL: icehockey_nhl
+  - WNBA: basketball_wnba
+- Date floor: the oldest allowed bet is January 1, 2026 (posted_at and event date). Reject earlier entries in the UI and API with a clear message. All historical lookups, imports and seed data respect this floor.
+- Season labels: NFL 2026; NBA/NHL "2025-26" and "2026-27" (store a season field per league so records can be filtered by season); MLB 2026; WNBA 2026. Include regular season and postseason, with a filter for each.
+
+=== STACK / SECRETS ===
+- Postgres (Replit built-in), one app. Secrets: ODDS_API_KEY (The Odds API, paid plan with historical access), ADMIN_PASSWORD.
+- Store all times in UTC; display in America/Chicago by default with a timezone setting.
+- All Odds API calls server-side only.
+
+=== BET TYPES ===
+- Game markets: moneyline (h2h), spread/run line/puck line (spreads), total (totals), team totals, and period markets where the API offers them (quarters/halves for NFL/NBA/WNBA, first 5 innings for MLB, periods for NHL).
+- Player props: over/under markets (e.g. player_pass_yds, player_points, player_rebounds, batter_hits, pitcher_strikeouts, player_shots_on_goal) and yes/no markets (e.g. player_anytime_td, batter_home_runs, player_goal_scorer_anytime).
+- Futures/outrights (division, conference, championship, MVP-style awards).
+- Parlays/SGPs: a bet made of legs; wins only if all legs win; a void or pushed leg drops out and the odds recalc.
+- Every bet has a selection (team / player / over-under side / yes) plus a line/point where relevant.
+- Only show markets The Odds API actually offered for that league and game at that time.
+
+=== DATA MODEL ===
+creators: id, name, slug, platform handles/links, avatar, bio, active, verified_submitter (bool, for phase 5)
+bets: id, creator_id, league, sport_key, season, season_type (regular/postseason), event_id, event_name, commence_time, bet_type, market_key, selection, player_name (nullable), line_point (nullable), side (over/under/yes/home/away), is_parlay, parent_bet_id (for legs), posted_at, source_url, source_screenshot, claimed_odds (nullable), claimed_units (nullable), verified_odds, verified_book, verified_snapshot_time, verified_point, closing_odds, closing_point, clv_pct, line_status (pending_lookup | found | not_found | manual), result (pending | win | loss | push | void), settled_at, settlement_source, notes, locked (bool), created_at
+bet_audit_log: bet_id, field, old_value, new_value, changed_by, changed_at, reason (shown publicly on each bet as "edit history")
+odds_cache: endpoint, params hash, snapshot_returned, raw_json, fetched_at (never re-spend credits for something cached)
+settlement_runs: run log per league
+settings: preferred_books (ordered; default draftkings, fanduel, betmgm, williamhill_us, espnbet), credits_used/remaining, display defaults
+
+=== ADMIN: BET ENTRY ===
+- Login with ADMIN_PASSWORD.
+- Bet builder (primary method): creator -> posted date/time -> league (5 options) -> game (from the Odds API events snapshot at that time, games starting after posted_at) -> market (from what the API offered then) -> selection/player -> line. Optional: claimed odds, claimed units, source link, screenshot upload.
+- "Add another bet from same post" button for entering a whole slate quickly.
+- Bulk paste: textarea for lines like "Mahomes o274.5 pass yds -115", "KC -3.5", "Judge HR +280", "Over 221.5 BOS/NYK", "McDavid anytime goal +130", "Wilson o24.5 pts". User picks the league and posted time for the batch. Parse lines, show a preview table matched against the odds feed, highlight unmatched/uncertain rows for me to fix with dropdowns, then confirm.
+- Parlay builder: add legs (cross-league allowed), save as one bet.
+- Edit/delete/void/override any bet; every change goes to the audit log. Bets lock at commence_time; edits after lock need a reason, shown publicly.
+
+=== VERIFIED LINE LOOKUP (The Odds API v4) ===
+- Historical: GET /v4/historical/sports/{sport}/events?date=<posted_at>, then GET /v4/historical/sports/{sport}/events/{eventId}/odds?date=<posted_at>&regions=us&markets=<market_key>&oddsFormat=american. The response is the snapshot at or just before the requested time; store that timestamp.
+- If posted_at is in the future or within the last few minutes, use the live endpoint /v4/sports/{sport}/events/{eventId}/odds.
+- Outcome matching: h2h by team; spreads/totals by name + point; player props by description (player) + name (Over/Under/Yes) + point. Ignore "No" outcomes unless the bet is explicitly a No.
+- If the exact point isn't offered, check alternate markets (alternate_spreads, alternate_totals, player_*_alternate). If that fails, record the nearest point and flag "line differs from claim".
+- Price = first preferred book offering it. Best line across books is only a toggle in the Staking Lab.
+- If the market didn't exist yet at posted_at, step forward in 1-hour increments up to 12h and flag "line taken X hours after post".
+- Flag "claimed odds better than market" when claimed beats verified by > 15 cents or > 3% implied probability. Show it on the bet and count it on the creator's profile.
+- Closing line: after commence_time, fetch the snapshot just before commence_time and store closing_odds/closing_point. CLV% = (implied prob at close - implied prob at verified odds) / implied prob at verified odds, adjusted for point differences.
+- Group lookups by (event, snapshot, market) so one call serves many bets. Read x-requests-remaining / x-requests-used headers and show them on the admin dashboard. Estimate credits before bulk actions and warn above 200.
+- Name matching: normalize (lowercase, strip accents/periods/apostrophes/hyphens, suffixes Jr/Sr/II/III/IV), exact match, then fuzzy (>= 0.85) with a flag. Note that MLB, NBA and WNBA have many accented and similar names; always show fuzzy matches for confirmation.
+
+=== SETTLEMENT ===
+Build settlement as one adapter per league behind a common interface, with a manual grading queue as the fallback.
+- Game markets (all 5 leagues): The Odds API scores endpoint GET /v4/sports/{sport}/scores?daysFrom=3 for moneyline, spread, total and team total (handle pushes). For period markets, use the league stats sources below for period/inning scores. Run often enough on game days that nothing falls outside the 3-day window.
+- Player props:
+  - NFL: nflverse weekly player stats and snap counts (nflverse/nflverse-data GitHub releases). Anytime TD = rushing + receiving + special teams + fumble recovery TDs (no passing TDs). No snaps and game final = void.
+  - NBA: stats.nba.com box scores (e.g. via the nba_api package, league ID 00), with ESPN box scores as a backup source.
+  - WNBA: same source as NBA with the WNBA league ID (10), with ESPN box scores as a backup source.
+  - MLB: MLB Stats API (statsapi.mlb.com) box scores. Follow book rules: pitcher props void if the listed starter doesn't start; batter props void if the player doesn't get a plate appearance.
+  - NHL: NHL API (api-web.nhle.com) boxscores. Player props void if the player doesn't dress; decide and document whether overtime counts (it normally does for props, and shootout goals don't count as goals).
+- DNP/inactive = void. Games postponed or suspended past the book's window = void. Parlays settle when all legs are settled.
+- Scheduled settlement job every 2 hours (more often during NFL Sundays and NBA/MLB evenings is fine), plus "Settle now" per league. Log each run (graded count, failures) on an admin page.
+- Manual grading queue: pending bets past game time, one-click Win/Loss/Push/Void with a required note.
+
+=== P/L MATH ===
+- Win profit: stake*odds/100 for plus odds, stake*100/|odds| for minus. Loss = -stake. Push/void = 0. Parlay odds = product of leg decimal odds.
+- Official public record = flat 1 unit on verified odds. Also show the "as claimed" record (claimed units and odds) side by side.
+- Implied probability: 100/(odds+100) for plus, |odds|/(|odds|+100) for minus.
+
+=== PUBLIC SITE ===
+- Home: creator leaderboard with record (W-L-P), hit rate, units, ROI, avg odds, average CLV, % beating close, sample size, claim discrepancy count. Filters: league (all/NFL/NBA/MLB/NHL/WNBA), bet type, season, timeframe. Minimum-bets toggle.
+- Creator page:
+  - Stat header and cumulative units chart (flat verified vs as-claimed)
+  - Breakdowns by league, bet type and odds bucket (hit rate vs implied probability, ROI)
+  - CLV distribution
+  - Weekly/monthly table
+  - Full bet history with status badges, source links and per-bet edit history
+- Bet detail page (the shareable "receipt"): posted time, source, claimed vs verified vs closing, result, audit log.
+- "Today" page: all creators' open bets by league, highlighting overlap where several creators are on the same side.
+- Share cards: 1080x1350 image-ready cards for a creator's record, a week, or a single bet receipt.
+- Methodology page explaining line verification, grading rules per league, flat units on verified odds, and the January 1, 2026 start date.
+
+=== ADMIN: STAKING LAB ===
+- Filters: creators, leagues, bet types, seasons, date range, odds range, verified vs claimed odds, preferred book vs best line.
+- Plans run side by side:
+  - Flat 1u
+  - To-win 1u
+  - Creator's claimed units
+  - Tiered (editable odds-range -> stake table, with presets for "bigger on favorites" and "bigger on longshots")
+  - Skip outside odds range
+  - Fractional Kelly from historical hit rate per odds bucket (with a small-sample warning)
+- Output per plan: bets, staked, profit, ROI, winning weeks, max drawdown, longest losing streak, plus an overlaid cumulative P/L chart.
+- Save named plans; export any view to CSV.
+
+=== PHASE 5 (design for now, build later) ===
+Creator logins where creators submit their own bets; the server timestamps submission and verifies the line instantly; bets are immutable after submission except void-with-reason. Profile badge "self-submitted & verified".
+
+=== DESIGN ===
+- Modern, credible analytics look; dark mode default + light toggle. Bold typography for big numbers, tabular numerals, green/red reserved for P/L. Small league badges for NFL/NBA/MLB/NHL/WNBA, using text labels or my own generic icons only, not official league logos.
+- Fully responsive (heavy phone use on game days). Clear loading states and specific error messages.
+
+=== ROBUSTNESS ===
+- Cache all API responses; re-runs never re-spend credits. Retries with backoff, visible error log.
+- Seed data dated in 2026 (2 fake creators, bets across all 5 leagues and several bet types, including a parlay) to test the UI without spending credits, with a toggle to clear it.

@@ -1,0 +1,27 @@
+{
+  "half_life_weeks": 10.0,
+  "ratings_alpha": 1000.0,
+  "game_model_alpha": 100.0,
+  "validation_seasons": [
+    2019,
+    2020,
+    2021,
+    2022
+  ],
+  "holdout_seasons": [
+    2023,
+    2024,
+    2025,
+    2026
+  ],
+  "backtest_seconds": 8.050933442000314,
+  "evaluated_games": 1736,
+  "uncompleted_historical_games": [],
+  "missing_spread_lines": 0,
+  "missing_total_lines": 0,
+  "qb_half_life_seasons": 1.5,
+  "qb_ridge_alpha": 100.0,
+  "qb_pool_threshold": 150.0,
+  "model_version": "phase8-roster-availability",
+  "qb_change_threshold": 0.05
+}

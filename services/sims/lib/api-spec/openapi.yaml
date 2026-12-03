@@ -1,0 +1,357 @@
+openapi: 3.1.0
+info:
+  # Do not change the title, if the title changes, the import paths will be broken
+  title: Api
+  version: 0.1.0
+  description: API specification
+servers:
+  - url: /api
+    description: Base API path
+tags:
+  - name: health
+    description: Health operations
+paths:
+  /admin/prop-slates:
+    get:
+      operationId: getAdminPropSlates
+      parameters:
+        - {name: season, in: query, required: true, schema: {type: integer}}
+        - {name: week, in: query, required: true, schema: {type: integer}}
+      responses:
+        "200":
+          description: Slate allocation and frozen selections
+          content:
+            application/json:
+              schema: {type: object, additionalProperties: true}
+  /admin/prop-slates/{identifier}:
+    post:
+      operationId: publishAdminPropSlate
+      parameters:
+        - {name: identifier, in: path, required: true, schema: {type: string}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: "#/components/schemas/OfficialSlateInput"}
+      responses:
+        "200":
+          description: Immutable official slate selection
+          content:
+            application/json:
+              schema: {type: object, additionalProperties: true}
+  /admin/session:
+    get:
+      operationId: getAdminSession
+      responses:
+        "200":
+          description: Session and CSRF token; no model data before login
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/AdminSession"}
+    delete:
+      operationId: logoutAdmin
+      responses:
+        "200":
+          description: Session invalidated
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/AdminSession"}
+  /admin/login:
+    post:
+      operationId: loginAdmin
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: "#/components/schemas/AdminLogin"}
+      responses:
+        "200":
+          description: Twelve-hour HTTP-only session
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/AdminSession"}
+  /admin/state:
+    get:
+      operationId: getAdminState
+      parameters:
+        - {name: season, in: query, schema: {type: integer}}
+        - {name: week, in: query, schema: {type: integer}}
+      responses:
+        "200":
+          description: Bundle identity, games, stages, jobs, quota and lock authority
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/AdminState"}
+  /admin/games/{gameId}:
+    get:
+      operationId: getAdminGame
+      parameters:
+        - {name: gameId, in: path, required: true, schema: {type: string}}
+      responses:
+        "200":
+          description: Inputs, full unit roster, matching saved result, baseline, leans, lines, shadow and kit
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/AdminGame"}
+  /admin/record:
+    get:
+      operationId: getAdminRecord
+      responses:
+        "200":
+          description: Graded official record, tiers, weeks, versions, edge buckets and CLV
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/AdminDocument"}
+  /admin/shadow:
+    get:
+      operationId: getAdminShadow
+      responses:
+        "200":
+          description: Private prospective engine, official and blend comparison
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/AdminDocument"}
+  /admin/diagnostics:
+    get:
+      operationId: getAdminDiagnostics
+      responses:
+        "200":
+          description: Read-only database safety and runtime checks
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/AdminDocument"}
+  /admin/market:
+    get:
+      operationId: getAdminMarket
+      responses:
+        "200":
+          description: Market schedule, quota, props estimate and weekly refresh controls
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/AdminDocument"}
+  /admin/commands:
+    post:
+      operationId: commandAdmin
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: "#/components/schemas/AdminCommand"}
+      responses:
+        "200":
+          description: Quick action result or durable job identifier; never blocks on inference
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/AdminDocument"}
+  /admin/assets/{jobId}/{assetIndex}:
+    get:
+      operationId: getAdminAsset
+      parameters:
+        - {name: jobId, in: path, required: true, schema: {type: integer}}
+        - {name: assetIndex, in: path, required: true, schema: {type: integer}}
+      responses:
+        "200":
+          description: Authenticated private job asset
+          content:
+            application/octet-stream:
+              schema: {type: string, format: binary}
+  /public/ledger:
+    get:
+      operationId: getPublicLedger
+      summary: Reviewed public snapshots only
+      responses:
+        "200":
+          description: Published games and record evidence; never live drafts
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PublicLedger"
+  /public/replay/{gameId}/{digest}/{name}:
+    get:
+      operationId: getPublishedReplayAsset
+      summary: A reviewed public highlight or preview image only
+      parameters:
+        - {name: gameId, in: path, required: true, schema: {type: string}}
+        - {name: digest, in: path, required: true, schema: {type: string, pattern: "^[0-9a-f]{64}$"}}
+        - {name: name, in: path, required: true, schema: {type: string}}
+      responses:
+        "200":
+          description: Published replay media
+          content:
+            application/octet-stream:
+              schema: {type: string, format: binary}
+        "206":
+          description: A byte range of published replay media
+          content:
+            application/octet-stream:
+              schema: {type: string, format: binary}
+        "404":
+          description: Asset is not present in a reviewed public snapshot
+  /healthz:
+    get:
+      operationId: healthCheck
+      tags: [health]
+      summary: Health check
+      description: Returns server health status
+      responses:
+        "200":
+          description: Healthy
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HealthStatus"
+components:
+  schemas:
+    OfficialSlateInput:
+      type: object
+      required: [season, week, confirmed]
+      properties:
+        season: {type: integer}
+        week: {type: integer}
+        confirmed: {type: boolean}
+    AdminDocument:
+      type: object
+      additionalProperties: true
+    AdminSession:
+      type: object
+      required: [authenticated]
+      properties:
+        authenticated: {type: boolean}
+        csrf: {type: string}
+        expires_at: {type: number}
+    AdminLogin:
+      type: object
+      required: [password]
+      properties:
+        password: {type: string, minLength: 1, maxLength: 256}
+    AdminState:
+      type: object
+      required: [bundle, games, jobs, lock_owner]
+      properties:
+        bundle: {$ref: "#/components/schemas/AdminDocument"}
+        games: {type: array, items: {$ref: "#/components/schemas/AdminDocument"}}
+        jobs: {type: array, items: {$ref: "#/components/schemas/AdminDocument"}}
+        stale_overrides: {type: array, items: {$ref: "#/components/schemas/AdminDocument"}}
+        credits: {$ref: "#/components/schemas/AdminDocument"}
+        worker: {$ref: "#/components/schemas/AdminDocument"}
+        market_schedule: {$ref: "#/components/schemas/AdminDocument"}
+        lock_owner: {type: string, enum: [legacy, web]}
+        seasons: {type: array, items: {type: integer}}
+        weeks: {type: array, items: {type: integer}}
+        selected_season: {type: integer}
+        selected_week: {type: integer}
+    AdminGame:
+      type: object
+      required: [game, inputs, roster, stages, jobs]
+      properties:
+        game: {$ref: "#/components/schemas/AdminDocument"}
+        inputs: {$ref: "#/components/schemas/AdminDocument"}
+        roster: {type: array, items: {$ref: "#/components/schemas/AdminDocument"}}
+        publication_timeline: {$ref: "#/components/schemas/AdminDocument"}
+        stages: {$ref: "#/components/schemas/AdminDocument"}
+        jobs: {type: array, items: {$ref: "#/components/schemas/AdminDocument"}}
+        result: {anyOf: [{$ref: "#/components/schemas/AdminDocument"}, {type: "null"}]}
+        baseline: {anyOf: [{$ref: "#/components/schemas/AdminDocument"}, {type: "null"}]}
+        leans: {type: array, items: {$ref: "#/components/schemas/AdminDocument"}}
+        line_history: {type: array, items: {$ref: "#/components/schemas/AdminDocument"}}
+        props: {type: array, items: {$ref: "#/components/schemas/AdminDocument"}}
+        shadow: {type: array, items: {$ref: "#/components/schemas/AdminDocument"}}
+        changes: {$ref: "#/components/schemas/AdminDocument"}
+        kit: {anyOf: [{$ref: "#/components/schemas/AdminDocument"}, {type: "null"}]}
+        availability: {$ref: "#/components/schemas/AdminDocument"}
+        carry_split: {type: array, items: {$ref: "#/components/schemas/AdminDocument"}}
+        prop_credits_per_game: {type: integer, minimum: 0}
+    AdminCommand:
+      type: object
+      required: [action]
+      properties:
+        action:
+          type: string
+          enum: [save_inputs, save_schedule, simulate, simulate_week, market, props, scores, reload_bundle, weekly, injuries, stage, retry, dismiss, review_lock, lock, manual_prop, shadow_prop, kit, posted, publish, maintenance, cutover_check, approve_cutover, preview_publish_all, publish_all_ready]
+        preview_id: {type: string}
+        confirmation: {type: string}
+        maintenance: {$ref: "#/components/schemas/AdminDocument"}
+        game_id: {type: string}
+        season: {type: integer}
+        week: {type: integer}
+        job_id: {type: integer}
+        stage: {type: string, enum: [initial, final, news, game_day]}
+        confirmed: {type: boolean}
+        inputs: {$ref: "#/components/schemas/AdminDocument"}
+        review: {$ref: "#/components/schemas/AdminDocument"}
+        prop: {$ref: "#/components/schemas/AdminDocument"}
+        schedule: {$ref: "#/components/schemas/AdminDocument"}
+    PublicLedger:
+      type: object
+      required: [games]
+      properties:
+        games:
+          type: array
+          items:
+            $ref: "#/components/schemas/PublicGame"
+    PublicGame:
+      type: object
+      required: [game_id, season, week, away_team, home_team, simulated_at, published_at, tier, summary]
+      properties:
+        game_id: {type: string}
+        season: {type: integer}
+        week: {type: integer}
+        away_team: {type: string}
+        home_team: {type: string}
+        kickoff: {type: [string, "null"]}
+        simulated_at: {type: string}
+        published_at: {type: string}
+        locked_at: {type: [string, "null"]}
+        tier: {type: string}
+        public_week_at: {type: string}
+        freeze_at: {type: string}
+        official: {type: object, additionalProperties: true}
+        status: {type: object, additionalProperties: true}
+        official_props:
+          type: array
+          items: {type: object, additionalProperties: true}
+        official_prop_record:
+          type: array
+          items: {type: object, additionalProperties: true}
+        summary:
+          type: object
+          additionalProperties: true
+        replay:
+          type: object
+          additionalProperties: true
+        team_stats:
+          type: array
+          items: {type: object, additionalProperties: true}
+        players:
+          type: array
+          items: {type: object, additionalProperties: true}
+        leans:
+          type: array
+          items: {type: object, additionalProperties: true}
+        props:
+          type: array
+          items: {type: object, additionalProperties: true}
+        prop_record:
+          type: array
+          items: {type: object, additionalProperties: true}
+        line_history:
+          type: array
+          items: {type: object, additionalProperties: true}
+        first_line: {type: object, additionalProperties: true}
+        published_line: {type: object, additionalProperties: true}
+        grade: {type: object, additionalProperties: true}
+        lean_grades:
+          type: array
+          items: {type: object, additionalProperties: true}
+        locked_pick: {type: object, additionalProperties: true}
+        conditions: {type: object, additionalProperties: true}
+        distributions: {type: object, additionalProperties: true}
+        provenance: {type: object, additionalProperties: true}
+    HealthStatus:
+      type: object
+      properties:
+        status:
+          type: string
+      required:
+        - status
+

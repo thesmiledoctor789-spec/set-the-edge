@@ -1,0 +1,22 @@
+kind = "web"
+previewPath = "/admin/"
+title = "Sunday Ledger Admin"
+description = "Private React admin and Python API; the sole official lock writer. Legacy admin URLs redirect to /admin."
+version = "1.0.0"
+id = "artifacts/sunday-ledger-admin"
+router = "path"
+
+[[services]]
+name = "web"
+paths = ["/admin/", "/admin-legacy/", "/api/admin/"]
+localPort = 26203
+
+[services.development]
+run = 'cd ../.. && python -m src.admin_server'
+
+[services.env]
+PORT = "26203"
+BASE_PATH = "/admin/"
+
+[services.production]
+run = ["python", "-m", "src.simlab_server"]

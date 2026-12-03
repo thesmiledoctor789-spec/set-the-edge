@@ -1,0 +1,1120 @@
+openapi: 3.1.0
+info:
+  title: Api
+  version: 1.0.0
+  description: Receipts Phase 1 — manual sports pick records
+servers:
+  - url: /api/dih
+paths:
+  /creator/workspace:
+    get:
+      operationId: getCreatorWorkspace
+      parameters:
+        - {name: creator_id, in: query, schema: {type: integer}}
+      responses:
+        "200":
+          description: Own profile and picks, or admin-selected profile
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/CreatorWorkspace"}
+  /creator/schedule:
+    get:
+      operationId: getCreatorSchedule
+      parameters:
+        - {name: week, in: query, schema: {type: integer}}
+      responses:
+        "200":
+          description: NFL schedule and form options
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/EntrySchedule"}
+  /creator/roster:
+    get:
+      operationId: getCreatorRoster
+      parameters:
+        - {name: game_id, in: query, required: true, schema: {type: string}}
+      responses:
+        "200":
+          description: Current rosters for selected game
+          content:
+            application/json:
+              schema: {type: array, items: {$ref: "#/components/schemas/RosterPlayer"}}
+  /creator/picks:
+    post:
+      operationId: postCreatorPick
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: "#/components/schemas/LivePickInput"}
+      responses:
+        "201":
+          description: Immutable pick saved
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/Bet"}
+  /creator/profile:
+    patch:
+      operationId: updateOwnProfile
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: "#/components/schemas/OwnProfileInput"}
+      responses:
+        "200":
+          description: Saved profile
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/Creator"}
+  /admin/creators/{id}/access:
+    parameters:
+      - {name: id, in: path, required: true, schema: {type: integer}}
+    get:
+      operationId: getCreatorAccess
+      responses:
+        "200":
+          description: Private allowlist
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/CreatorAccess"}
+    put:
+      operationId: saveCreatorAccess
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: "#/components/schemas/CreatorAccess"}
+      responses:
+        "200":
+          description: Saved allowlist
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/CreatorAccess"}
+  /creator/avatar-upload:
+    post:
+      operationId: requestAvatarUpload
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: "#/components/schemas/AvatarUploadInput"}
+      responses:
+        "200":
+          description: Upload directly to App Storage then finalize profile
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/AvatarUpload"}
+  /auth/user:
+    get:
+      operationId: getCurrentAuthUser
+      responses:
+        "200":
+          description: Auth state
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/AuthUserEnvelope"}
+  /login:
+    get:
+      operationId: beginBrowserLogin
+      responses: {"302": {description: Login redirect}}
+  /callback:
+    get:
+      operationId: handleBrowserLoginCallback
+      responses: {"302": {description: Login callback}}
+  /logout:
+    get:
+      operationId: logoutBrowserSession
+      responses: {"302": {description: Logout redirect}}
+  /admin/jobs:
+    get:
+      operationId: getJobs
+      responses:
+        "200":
+          description: Durable scheduler state and review queues
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/JobsState" }
+  /admin/jobs/{id}/approve:
+    post:
+      operationId: approveJob
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/JobApproval" }
+      responses:
+        "200":
+          description: Approved cumulative budget
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/JobSummary" }
+  /admin/jobs/settle:
+    post:
+      operationId: settleNow
+      responses:
+        "200":
+          description: Settlement queued without changing hand grades
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/JobSummary" }
+  /admin/jobs/regrade:
+    post:
+      operationId: regradeSettled
+      responses:
+        "200":
+          description: Explicit admin request to re-grade settled NFL picks
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/JobSummary" }
+  /admin/jobs/movement:
+    put:
+      operationId: updateMovement
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/MovementInput" }
+      responses:
+        "200":
+          description: Movement tracking preference saved
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/JobsState" }
+  /admin/settlement/{id}/review:
+    post:
+      operationId: reviewSettlement
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/SettlementDecision" }
+      responses:
+        "200":
+          description: Audited settlement decision
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SettlementReview" }
+  /admin/verification/limits:
+    put:
+      operationId: updateVerificationLimits
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/VerificationLimitsInput" }
+      responses:
+        "200":
+          description: Saved hard caps; no paid requests
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/VerificationLimitsInput" }
+  /admin/verification:
+    get:
+      operationId: getVerification
+      responses:
+        "200":
+          description: Latest matching report and verification progress
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/VerificationReport" }
+  /admin/verification/dry-run:
+    post:
+      operationId: dryRunVerification
+      responses:
+        "200":
+          description: Free roster and schedule matching, no paid calls
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/VerificationReport" }
+  /admin/verification/correct:
+    post:
+      operationId: correctVerification
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [bet_id, player, team, reason]
+              properties:
+                bet_id: { type: integer, minimum: 1 }
+                player: { type: string, minLength: 1 }
+                team: { type: string, minLength: 1 }
+                reason: { type: string, minLength: 1 }
+      responses:
+        "200":
+          description: Saved correction and refreshed estimate
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/VerificationReport" }
+  /admin/verification/run:
+    post:
+      operationId: runVerification
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [run_id, action, approved_credits, confirmation]
+              properties:
+                run_id: { type: integer, minimum: 1 }
+                action: { type: string, enum: [test, all, closing] }
+                bet_id: { type: integer, minimum: 1 }
+                approved_credits: { type: integer, minimum: 0 }
+                resume: { type: boolean }
+                confirmation: { type: string, enum: ["APPROVE PAID LOOKUP"] }
+      responses:
+        "200":
+          description: Background action started; poll getVerification
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/VerificationReport" }
+  /admin/verification/cache/{betId}:
+    get:
+      operationId: getVerificationCache
+      parameters:
+        - { name: betId, in: path, required: true, schema: { type: integer, minimum: 1 } }
+      responses:
+        "200":
+          description: Raw cached snapshots and all book prices, credentials omitted
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+  /admin/imports/preview:
+    post:
+      operationId: previewCsvImport
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/CsvImportInput" }
+      responses:
+        "200":
+          description: Validated preview without writes
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ImportPreview" }
+  /admin/imports:
+    get:
+      operationId: listImportBatches
+      responses:
+        "200":
+          description: Import audit history
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/ImportBatch" }
+    post:
+      operationId: commitCsvImport
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/CsvImportInput" }
+      responses:
+        "201":
+          description: Import committed atomically
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ImportBatch" }
+  /healthz:
+    get:
+      operationId: healthCheck
+      responses:
+        "200":
+          description: Healthy
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/HealthStatus" }
+  /config:
+    get:
+      operationId: getConfig
+      responses:
+        "200":
+          description: Branding and league season configuration
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AppConfig" }
+  /leaderboard:
+    get:
+      operationId: getLeaderboard
+      parameters:
+        - { name: league, in: query, schema: { type: string } }
+        - { name: season, in: query, schema: { type: string } }
+        - { name: season_type, in: query, schema: { type: string } }
+        - { name: bet_type, in: query, schema: { type: string } }
+        - { name: timeframe, in: query, schema: { type: string, enum: [all, 7d, 30d, 90d] } }
+        - { name: min_bets, in: query, schema: { type: integer, minimum: 0 } }
+      responses:
+        "200":
+          description: Computed creator records
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/CreatorRecord" }
+  /creators:
+    get:
+      operationId: listCreators
+      responses:
+        "200":
+          description: All creators
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/Creator" }
+  /creators/{slug}:
+    get:
+      operationId: getCreator
+      parameters:
+        - {name: history, in: query, schema: {type: string, enum: [all, live, imported]}}
+        - { name: slug, in: path, required: true, schema: { type: string } }
+        - { name: league, in: query, schema: { type: string } }
+        - { name: season, in: query, schema: { type: string } }
+        - { name: season_type, in: query, schema: { type: string } }
+        - { name: bet_type, in: query, schema: { type: string } }
+        - { name: timeframe, in: query, schema: { type: string } }
+      responses:
+        "200":
+          description: Creator record and full filtered history
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/CreatorDetail" }
+  /bets:
+    get:
+      operationId: listBets
+      parameters:
+        - { name: league, in: query, schema: { type: string } }
+        - { name: season, in: query, schema: { type: string } }
+        - { name: season_type, in: query, schema: { type: string } }
+        - { name: bet_type, in: query, schema: { type: string } }
+        - { name: creator_id, in: query, schema: { type: integer } }
+        - { name: week, in: query, schema: { type: integer, minimum: 1, maximum: 60 } }
+        - { name: result, in: query, schema: { type: string } }
+        - { name: timeframe, in: query, schema: { type: string } }
+      responses:
+        "200":
+          description: Pick history, excluding parlay child rows
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/Bet" }
+  /share/creators/{slug}:
+    get:
+      operationId: shareCreator
+      parameters:
+        - { name: slug, in: path, required: true, schema: { type: string } }
+      responses:
+        "200":
+          description: Crawler-readable creator preview that redirects visitors to the creator page
+          content:
+            text/html:
+              schema: { type: string }
+  /share/weeks/{league}/{season}/{seasonType}/{week}:
+    get:
+      operationId: shareWeek
+      parameters:
+        - { name: league, in: path, required: true, schema: { type: string } }
+        - { name: season, in: path, required: true, schema: { type: string } }
+        - { name: seasonType, in: path, required: true, schema: { type: string } }
+        - { name: week, in: path, required: true, schema: { type: integer } }
+      responses:
+        "200":
+          description: Crawler-readable week preview that redirects visitors to the week page
+          content:
+            text/html:
+              schema: { type: string }
+  /share/bets/{id}:
+    get:
+      operationId: shareBet
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer } }
+      responses:
+        "200":
+          description: Crawler-readable pick preview that redirects visitors to the pick page
+          content:
+            text/html:
+              schema: { type: string }
+  /bets/{id}:
+    get:
+      operationId: getBet
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer } }
+      responses:
+        "200":
+          description: Receipt including legs and public edit history
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/BetDetail" }
+  /admin/session:
+    get:
+      operationId: getAdminSession
+      responses:
+        "200":
+          description: Session status
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SessionStatus" }
+    post:
+      operationId: loginAdmin
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/LoginInput" }
+      responses:
+        "200":
+          description: Signed in
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SessionStatus" }
+    delete:
+      operationId: logoutAdmin
+      responses:
+        "200":
+          description: Signed out
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ActionStatus" }
+  /admin/creators:
+    post:
+      operationId: createCreator
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/CreatorInput" }
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Creator" }
+  /admin/creators/{id}:
+    patch:
+      operationId: updateCreator
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/CreatorInput" }
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Creator" }
+    delete:
+      operationId: deleteCreator
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer } }
+      responses:
+        "200":
+          description: Removed if empty, otherwise deactivated to preserve receipts
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ActionStatus" }
+  /admin/bets:
+    get:
+      operationId: listAdminBets
+      responses:
+        "200":
+          description: All admin-visible picks including unreleased records
+          content:
+            application/json:
+              schema: {type: array, items: {$ref: "#/components/schemas/Bet"}}
+    post:
+      operationId: createBet
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/BetInput" }
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/BetDetail" }
+  /admin/bets/{id}:
+    patch:
+      operationId: updateBet
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/BetUpdate" }
+      responses:
+        "200":
+          description: Updated, with public audit
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/BetDetail" }
+    delete:
+      operationId: deleteBet
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ReasonInput" }
+      responses:
+        "200":
+          description: Soft deleted; receipt and audit retained
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ActionStatus" }
+  /admin/demo:
+    delete:
+      operationId: clearDemo
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/DemoConfirmation" }
+      responses:
+        "200":
+          description: Only demonstration records removed
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ActionStatus" }
+components:
+  schemas:
+    JobApproval:
+      type: object
+      required: [approved_credits]
+      properties:
+        approved_credits: { type: integer, minimum: 0 }
+    MovementInput:
+      type: object
+      required: [enabled]
+      properties:
+        enabled: { type: boolean }
+    SettlementDecision:
+      type: object
+      required: [result, reason]
+      properties:
+        result: { type: string, enum: [win, loss, void, push, pending] }
+        reason: { type: string, minLength: 1 }
+    JobSummary:
+      type: object
+      required: [id, kind, status, last_run, next_run, processed, credits_used, cap, failures, error, estimate]
+      properties:
+        id: { type: integer }
+        kind: { type: string }
+        status: { type: string }
+        last_run: { type: ["string", "null"] }
+        next_run: { type: ["string", "null"] }
+        processed: { type: integer }
+        credits_used: { type: integer }
+        cap: { type: integer }
+        failures: { type: integer }
+        error: { type: ["string", "null"] }
+        estimate: { type: integer }
+        summary: { type: ["string", "null"] }
+    SettlementReview:
+      type: object
+      required: [bet_id, player, game, reference_result, current_result, automatic_result, status, evidence]
+      properties:
+        bet_id: { type: integer }
+        player: { type: string }
+        game: { type: ["string", "null"] }
+        reference_result: { type: ["string", "null"] }
+        current_result: { type: string }
+        automatic_result: { type: string }
+        status: { type: string }
+        evidence: { type: object, additionalProperties: true }
+    JobsState:
+      type: object
+      required: [jobs, reviews, alerts, movement_enabled, movement_weekly_estimate, movement_hourly_estimate, movement_estimate_note]
+      properties:
+        jobs: { type: array, items: { $ref: "#/components/schemas/JobSummary" } }
+        reviews: { type: array, items: { $ref: "#/components/schemas/SettlementReview" } }
+        alerts: { type: array, items: { type: string } }
+        movement_enabled: { type: boolean }
+        movement_weekly_estimate: { type: integer }
+        movement_hourly_estimate: { type: integer }
+        movement_estimate_note: { type: string }
+    VerificationLimitsInput:
+      type: object
+      required: [opening, closing]
+      properties:
+        opening: { type: integer, minimum: 0 }
+        closing: { type: integer, minimum: 0 }
+    VerificationReport:
+      type: object
+      additionalProperties: true
+    HealthStatus:
+      type: object
+      required: [status]
+      properties:
+        status: { type: string }
+    ActionStatus:
+      type: object
+      required: [message]
+      properties:
+        message: { type: string }
+    SessionStatus:
+      type: object
+      required: [authenticated, configured]
+      properties:
+        authenticated: { type: boolean }
+        configured: { type: boolean }
+    LoginInput:
+      type: object
+      required: [password]
+      properties:
+        password: { type: string, minLength: 1, maxLength: 512 }
+    ReasonInput:
+      type: object
+      required: [reason]
+      properties:
+        reason: { type: string, minLength: 1, maxLength: 2000 }
+    DemoConfirmation:
+      type: object
+      required: [confirmation]
+      properties:
+        confirmation: { type: string, enum: ["CLEAR DEMO"] }
+    League:
+      type: object
+      required: [code, sport_key, earliest_season, earliest_season_start_date, season_start_month, season_end_month]
+      properties:
+        code: { type: string }
+        sport_key: { type: string }
+        earliest_season: { type: string }
+        earliest_season_start_date: { type: string }
+        season_start_month: { type: integer }
+        season_end_month: { type: integer }
+    AppConfig:
+      type: object
+      required: [name, tagline, timezone, leagues, demo_count, phase]
+      properties:
+        name: { type: string }
+        tagline: { type: string }
+        timezone: { type: string }
+        phase: { type: integer }
+        demo_count: { type: integer }
+        leagues:
+          type: array
+          items: { $ref: "#/components/schemas/League" }
+    CreatorInput:
+      type: object
+      required: [name, slug]
+      properties:
+        name: { type: string, minLength: 1, maxLength: 100 }
+        slug: { type: string, pattern: "^[a-z0-9]+(?:-[a-z0-9]+)*$", maxLength: 100 }
+        handle: { type: string, maxLength: 100 }
+        platform_url: { type: string, maxLength: 2048 }
+        bio: { type: string, maxLength: 2000 }
+        active: { type: boolean }
+        youtube_url: {type: string, maxLength: 2048}
+        patreon_url: {type: string, maxLength: 2048}
+        x_url: {type: string, maxLength: 2048}
+        backfill_floor: {type: integer, enum: [2024, 2026]}
+    Creator:
+      allOf:
+        - { $ref: "#/components/schemas/CreatorInput" }
+        - type: object
+          required: [id, is_demo, verified_submitter, created_at]
+          properties:
+            id: { type: integer }
+            is_demo: { type: boolean }
+            verified_submitter: { type: boolean }
+            created_at: { type: string }
+            avatar: {type: ["string", "null"]}
+    AuthUser:
+      type: object
+      required: [id, email, firstName, lastName, profileImageUrl]
+      properties:
+        id: {type: string}
+        email: {type: ["string", "null"]}
+        firstName: {type: ["string", "null"]}
+        lastName: {type: ["string", "null"]}
+        profileImageUrl: {type: ["string", "null"]}
+    AuthUserEnvelope:
+      type: object
+      required: [user]
+      properties:
+        user:
+          oneOf:
+            - {$ref: "#/components/schemas/AuthUser"}
+            - {type: "null"}
+    CreatorAccess:
+      type: object
+      required: [emails, enabled]
+      properties:
+        emails: {type: array, maxItems: 10, items: {type: string, format: email}}
+        enabled: {type: boolean}
+    CreatorWorkspace:
+      type: object
+      required: [admin, creator, picks]
+      properties:
+        admin: {type: boolean}
+        creator:
+          oneOf:
+            - {$ref: "#/components/schemas/Creator"}
+            - {type: "null"}
+        picks: {type: array, items: {$ref: "#/components/schemas/Bet"}}
+    OwnProfileInput:
+      type: object
+      required: [name]
+      properties:
+        creator_id: {type: integer}
+        name: {type: string, minLength: 1, maxLength: 100}
+        avatar_path: {type: string}
+    AvatarUploadInput:
+      type: object
+      required: [size, content_type]
+      properties:
+        creator_id: {type: integer}
+        size: {type: integer, minimum: 1, maximum: 5242880}
+        content_type: {type: string, enum: [image/jpeg, image/png, image/webp]}
+    AvatarUpload:
+      type: object
+      required: [upload_url, object_path]
+      properties:
+        upload_url: {type: string}
+        object_path: {type: string}
+    EntryGame:
+      type: object
+      required: [id, week, season, type, home, away, kickoff, started]
+      properties:
+        id: {type: string}
+        week: {type: integer}
+        season: {type: string}
+        type: {type: string}
+        home: {type: string}
+        away: {type: string}
+        kickoff: {type: string}
+        started: {type: boolean}
+    EntryOption:
+      type: object
+      required: [key, label]
+      properties:
+        key: {type: string}
+        label: {type: string}
+    EntrySchedule:
+      type: object
+      required: [season, current_week, games, markets, books]
+      properties:
+        season: {type: string}
+        current_week: {type: integer}
+        games: {type: array, items: {$ref: "#/components/schemas/EntryGame"}}
+        markets: {type: array, items: {$ref: "#/components/schemas/EntryOption"}}
+        books: {type: array, items: {$ref: "#/components/schemas/EntryOption"}}
+    RosterPlayer:
+      type: object
+      required: [name, team, position]
+      properties:
+        name: {type: string}
+        team: {type: string}
+        position: {type: string}
+    LivePickInput:
+      type: object
+      required: [game_id, market_key, side, book, odds_taken, units, release_at]
+      properties:
+        creator_id: {type: integer}
+        game_id: {type: string}
+        market_key: {type: string}
+        player_name: {type: string}
+        side: {type: string}
+        line_point: {type: number}
+        book: {type: string}
+        odds_taken: {type: integer}
+        units: {type: number, minimum: 0.1, maximum: 10}
+        release_at: {type: string, format: date-time}
+    CsvImportInput:
+      type: object
+      required: [file_name, csv_text]
+      properties:
+        file_name: { type: string, minLength: 1, maxLength: 255 }
+        csv_text: { type: string, minLength: 1, maxLength: 200000 }
+        skip_rows:
+          type: array
+          items: { type: integer, minimum: 1 }
+    CsvRow:
+      type: object
+      required: [creator, league, season, season_type, week, posted_at, player, bet_type, market_key, side, reference_result]
+      properties:
+        game: {type: string}
+        line: {type: string}
+        units: {type: string}
+        book: {type: string}
+        odds_taken: {type: string}
+        creator: { type: string }
+        league: { type: string }
+        season: { type: string }
+        season_type: { type: string }
+        week: { type: string }
+        posted_at: { type: string }
+        player: { type: string }
+        bet_type: { type: string }
+        market_key: { type: string }
+        side: { type: string }
+        reference_result: { type: string }
+    ImportPreviewRow:
+      type: object
+      required: [row_number, values, status, errors, posted_at_utc]
+      properties:
+        row_number: { type: integer }
+        values: { $ref: "#/components/schemas/CsvRow" }
+        status: { type: string, enum: [ready, invalid, duplicate, skipped] }
+        errors: { type: array, items: { type: string } }
+        posted_at_utc: { type: ["string", "null"] }
+    ImportWeek:
+      type: object
+      required: [week, total, ready, invalid, duplicates, skipped]
+      properties:
+        week: { type: string }
+        total: { type: integer }
+        ready: { type: integer }
+        invalid: { type: integer }
+        duplicates: { type: integer }
+        skipped: { type: integer }
+    ImportPreview:
+      type: object
+      required: [rows, weeks, total, ready, invalid, duplicates, skipped]
+      properties:
+        rows: { type: array, items: { $ref: "#/components/schemas/ImportPreviewRow" } }
+        weeks: { type: array, items: { $ref: "#/components/schemas/ImportWeek" } }
+        total: { type: integer }
+        ready: { type: integer }
+        invalid: { type: integer }
+        duplicates: { type: integer }
+        skipped: { type: integer }
+    ImportBatch:
+      type: object
+      required: [id, file_name, rows_total, rows_imported, rows_skipped, imported_by, imported_at]
+      properties:
+        id: { type: integer }
+        file_name: { type: string }
+        rows_total: { type: integer }
+        rows_imported: { type: integer }
+        rows_skipped: { type: integer }
+        imported_by: { type: string }
+        imported_at: { type: string }
+    Metrics:
+      type: object
+      required: [wins, losses, pushes, voids, pending, bets, settled, profit, staked, roi, hit_rate, avg_odds, awaiting_lines, priced_bets, priced_settled]
+      properties:
+        sized_profit: {type: number}
+        sized_roi: {type: number}
+        sized_staked: {type: number}
+        wins: { type: integer }
+        losses: { type: integer }
+        pushes: { type: integer }
+        voids: { type: integer }
+        pending: { type: integer }
+        bets: { type: integer }
+        settled: { type: integer }
+        profit: { type: number }
+        staked: { type: number }
+        roi: { type: number }
+        hit_rate: { type: number }
+        avg_odds: { type: number }
+        awaiting_lines: { type: integer }
+        priced_bets: { type: integer }
+        priced_settled: { type: integer }
+    CreatorRecord:
+      type: object
+      required: [creator, metrics, trend]
+      properties:
+        creator: { $ref: "#/components/schemas/Creator" }
+        metrics: { $ref: "#/components/schemas/Metrics" }
+        trend:
+          type: array
+          items: { $ref: "#/components/schemas/TrendPoint" }
+    TrendPoint:
+      type: object
+      required: [date, official]
+      properties:
+        date: { type: string }
+        official: { type: number }
+    Breakdown:
+      type: object
+      required: [label, metrics]
+      properties:
+        label: { type: string }
+        metrics: { $ref: "#/components/schemas/Metrics" }
+    CreatorDetail:
+      type: object
+      required: [creator, metrics, trend, bets, by_league, by_type, monthly]
+      properties:
+        creator: { $ref: "#/components/schemas/Creator" }
+        metrics: { $ref: "#/components/schemas/Metrics" }
+        trend:
+          type: array
+          items: { $ref: "#/components/schemas/TrendPoint" }
+        bets:
+          type: array
+          items: { $ref: "#/components/schemas/Bet" }
+        by_league:
+          type: array
+          items: { $ref: "#/components/schemas/Breakdown" }
+        by_type:
+          type: array
+          items: { $ref: "#/components/schemas/Breakdown" }
+        monthly:
+          type: array
+          items: { $ref: "#/components/schemas/Breakdown" }
+    LegInput:
+      type: object
+      required: [league, season, season_type, event_name, commence_time, bet_type, market_key, selection]
+      properties:
+        league: { type: string, enum: [NFL, NBA, MLB, NHL, WNBA] }
+        season: { type: string }
+        season_type: { type: string, enum: [regular, postseason] }
+        event_name: { type: string, minLength: 1, maxLength: 300 }
+        commence_time: { type: string }
+        bet_type: { type: string, enum: [moneyline, spread, total, team_total, player_prop, period, future, parlay] }
+        market_key: { type: string, minLength: 1, maxLength: 100 }
+        selection: { type: string, minLength: 1, maxLength: 300 }
+        player_name: { type: ["string", "null"] }
+        line_point: { type: ["number", "null"] }
+        side: { type: ["string", "null"] }
+        verified_odds: { type: ["number", "null"] }
+        result: { type: string, enum: [pending, win, loss, push, void] }
+    BetInput:
+      allOf:
+        - { $ref: "#/components/schemas/LegInput" }
+        - type: object
+          required: [creator_id, posted_at]
+          properties:
+            creator_id: { type: integer }
+            posted_at: { type: string }
+            source_url: { type: ["string", "null"], maxLength: 2048 }
+            source_screenshot: { type: ["string", "null"], maxLength: 2048 }
+            notes: { type: string, maxLength: 4000 }
+            reason: { type: string, maxLength: 2000 }
+            legs:
+              type: array
+              maxItems: 20
+              items: { $ref: "#/components/schemas/LegInput" }
+    BetUpdate:
+      type: object
+      properties:
+        units: {type: number, minimum: 0.1, maximum: 10}
+        league: { type: string, enum: [NFL, NBA, MLB, NHL, WNBA] }
+        season: { type: string }
+        season_type: { type: string, enum: [regular, postseason] }
+        creator_id: { type: integer }
+        event_name: { type: string, minLength: 1, maxLength: 300 }
+        commence_time: { type: string }
+        posted_at: { type: string }
+        bet_type: { type: string, enum: [moneyline, spread, total, team_total, player_prop, period, future, parlay] }
+        market_key: { type: string, minLength: 1, maxLength: 100 }
+        selection: { type: string, minLength: 1, maxLength: 300 }
+        verified_odds: { type: number }
+        line_point: { type: ["number", "null"] }
+        player_name: { type: ["string", "null"] }
+        side: { type: ["string", "null"] }
+        source_url: { type: ["string", "null"], maxLength: 2048 }
+        source_screenshot: { type: ["string", "null"], maxLength: 2048 }
+        result: { type: string, enum: [pending, win, loss, push, void] }
+        notes: { type: string, maxLength: 4000 }
+        reason: { type: string, maxLength: 2000 }
+    Bet:
+      allOf:
+        - type: object
+          required: [creator_id, posted_at, league, season, season_type, event_name, commence_time, bet_type, market_key, selection, verified_odds, result]
+          properties:
+            release_at: {type: ["string", "null"]}
+            entry_origin: {type: string}
+            units: {type: number}
+            odds_taken: {type: ["number", "null"]}
+            taken_book: {type: ["string", "null"]}
+            price_verification: {type: ["string", "null"]}
+            creator_id: { type: integer }
+            posted_at: { type: string }
+            league: { type: string, enum: [NFL, NBA, MLB, NHL, WNBA] }
+            season: { type: string }
+            season_type: { type: string, enum: [regular, postseason] }
+            event_name: { type: ["string", "null"] }
+            commence_time: { type: ["string", "null"] }
+            bet_type: { type: string, enum: [moneyline, spread, total, team_total, player_prop, period, future, parlay] }
+            market_key: { type: string }
+            selection: { type: string }
+            verified_odds: { type: ["number", "null"] }
+            line_point: { type: ["number", "null"] }
+            player_name: { type: ["string", "null"] }
+            side: { type: ["string", "null"] }
+            source_url: { type: ["string", "null"] }
+            source_screenshot: { type: ["string", "null"] }
+            result: { type: string, enum: [pending, win, loss, push, void] }
+            notes: { type: string }
+            week: { type: ["integer", "null"] }
+            reference_result: { type: ["string", "null"] }
+            import_batch_id: { type: ["integer", "null"] }
+            record_excluded: { type: boolean }
+            matching_flags: { type: array, items: { type: string } }
+            matched_team: { type: ["string", "null"] }
+            matched_opponent: { type: ["string", "null"] }
+            verified_book: { type: ["string", "null"] }
+            verified_snapshot_time: { type: ["string", "null"] }
+            closing_odds: { type: ["number", "null"] }
+            clv_pct: { type: ["number", "null"] }
+        - type: object
+          required: [id, creator_name, creator_slug, is_demo, is_parlay, line_status, locked, created_at, profit, deleted_at, settled_at, settlement_source]
+          properties:
+            id: { type: integer }
+            creator_name: { type: string }
+            creator_slug: { type: string }
+            is_demo: { type: boolean }
+            is_parlay: { type: boolean }
+            line_status: { type: string, enum: [manual, pending_lookup, found, not_found] }
+            locked: { type: boolean }
+            parent_bet_id: { type: ["integer", "null"] }
+            deleted_at: { type: ["string", "null"] }
+            settled_at: { type: ["string", "null"] }
+            settlement_source: { type: ["string", "null"] }
+            automation_status: { type: string }
+            automatic_result: { type: ["string", "null"] }
+            settlement_review_status: { type: ["string", "null"] }
+            current_odds: { type: ["number", "null"] }
+            current_book: { type: ["string", "null"] }
+            current_snapshot_time: { type: ["string", "null"] }
+            movement_pct: { type: ["number", "null"] }
+            created_at: { type: string }
+            profit: { type: ["number", "null"] }
+            closing_odds: { type: ["number", "null"] }
+            closing_point: { type: ["number", "null"] }
+            clv_pct: { type: ["number", "null"] }
+    AuditEntry:
+      type: object
+      required: [id, bet_id, field, old_value, new_value, changed_by, changed_at, reason]
+      properties:
+        id: { type: integer }
+        bet_id: { type: integer }
+        field: { type: string }
+        old_value: { type: ["string", "null"] }
+        new_value: { type: ["string", "null"] }
+        changed_by: { type: string }
+        changed_at: { type: string }
+        reason: { type: string }
+    BetDetail:
+      type: object
+      required: [bet, legs, audit]
+      properties:
+        bet: { $ref: "#/components/schemas/Bet" }
+        legs:
+          type: array
+          items: { $ref: "#/components/schemas/Bet" }
+        audit:
+          type: array
+          items: { $ref: "#/components/schemas/AuditEntry" }

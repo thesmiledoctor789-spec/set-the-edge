@@ -1,0 +1,4775 @@
+<!doctype html><html lang="en"><meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <title>Private PBP acceptance recheck</title>
+    <style>body{font:15px/1.5 system-ui;margin:32px;color:#172431}
+    h1,h2{color:#133c47}table{border-collapse:collapse;max-width:100%;font-size:13px}
+    th,td{text-align:left;padding:7px;border-bottom:1px solid #d9e2e6}
+    th{background:#eaf1f3}p{max-width:1050px}h2{margin-top:32px}</style>
+    <body><h1>Private PBP acceptance recheck</h1>
+    <p><strong>Acceptance: FAIL.</strong>
+    not run: acceptance gate failed.</p>
+    <h2>Raw results</h2><table class="dataframe">
+  <thead>
+    <tr style="text-align: right;">
+      <th>Metric</th>
+      <th>2025 baseline</th>
+      <th>2025 current</th>
+      <th>Week 9 current</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>raw_sd</td>
+      <td>2.4178</td>
+      <td>2.5559</td>
+      <td>2.5967</td>
+    </tr>
+    <tr>
+      <td>reference_sd</td>
+      <td>3.6196</td>
+      <td>3.6196</td>
+      <td>3.5161</td>
+    </tr>
+    <tr>
+      <td>correlation</td>
+      <td>0.8530</td>
+      <td>0.8378</td>
+      <td>0.7939</td>
+    </tr>
+    <tr>
+      <td>slope_raw_on_reference</td>
+      <td>0.5698</td>
+      <td>0.5916</td>
+      <td>0.5863</td>
+    </tr>
+    <tr>
+      <td>point_bias</td>
+      <td>1.6370</td>
+      <td>-0.3072</td>
+      <td>0.0040</td>
+    </tr>
+    <tr>
+      <td>passing_yard_bias</td>
+      <td>19.2516</td>
+      <td>-6.6314</td>
+      <td>-1.9672</td>
+    </tr>
+    <tr>
+      <td>rushing_yard_bias</td>
+      <td>3.6069</td>
+      <td>-1.9787</td>
+      <td>-2.2556</td>
+    </tr>
+    <tr>
+      <td>within_three</td>
+      <td>0.7316</td>
+      <td>0.8676</td>
+      <td>0.8333</td>
+    </tr>
+  </tbody>
+</table><table class="dataframe">
+  <thead>
+    <tr style="text-align: right;">
+      <th>Check</th>
+      <th>Passed</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>week9_within_three</td>
+      <td>True</td>
+    </tr>
+    <tr>
+      <td>historical_correlation</td>
+      <td>True</td>
+    </tr>
+    <tr>
+      <td>historical_slope</td>
+      <td>False</td>
+    </tr>
+    <tr>
+      <td>historical_point_bias</td>
+      <td>True</td>
+    </tr>
+    <tr>
+      <td>historical_passing_bias</td>
+      <td>False</td>
+    </tr>
+    <tr>
+      <td>historical_rushing_bias</td>
+      <td>True</td>
+    </tr>
+    <tr>
+      <td>eligible_converged</td>
+      <td>False</td>
+    </tr>
+  </tbody>
+</table>
+    <p>2025: 544 team-games, 1,000 draws per game. Week 9: 30 team-games,
+    5,000 draws per game. Within-three values are fractions. Bias = raw minus reference.
+    Raw means are measured before anchoring.</p>
+    <h2>Swap test</h2><table class="dataframe">
+  <thead>
+    <tr style="text-align: right;">
+      <th>side</th>
+      <th>original</th>
+      <th>swapped</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>home</td>
+      <td>28.0672</td>
+      <td>23.2724</td>
+    </tr>
+    <tr>
+      <td>away</td>
+      <td>23.5888</td>
+      <td>28.3242</td>
+    </tr>
+  </tbody>
+</table>
+    <h2>Estimation and boundaries</h2>
+    <p>Penalties use chronological opportunity-weighted observed-play losses.
+    Week 9 tuning uses 2023–2025; 2025 forecasts tune on 2023–2024.
+    Reference-model points were not fitting targets. Original fitted models,
+    official picks, grading and public pages are unchanged.</p>
+    <p>Neutral pace is measured, not assumed. QB completion, scramble and time
+    to throw; PFR pressure/blitz; Phase 8 OL/EDGE/IDL absences; coverage;
+    fourth-down choices; and kicker curves are wired into the private engine.
+    Conversion residuals change sampled gain probabilities, not final scores.</p>
+    <p>QB coverage YPA controls the team matchup factor. Receiver coverage YPT
+    controls relative receiver weights without double-counting the team factor.
+    Coverage player splits use pre-cutoff 2022–2025 participation. Historical
+    runs never consume the private 2026 coverage upload.</p>
+    <h2>Source limitations</h2>
+    <p>The refreshed 2026 PFR feed still contains only one Week 8 game; most
+    teams' pressure/blitz samples end earlier. Missing training joins are excluded,
+    not assigned zero absences. Historical availability uses the approved
+    zero-snap proxy, not archived injury reports. Fourth-down expectations
+    condition on distance and field position, not a complete clock/score policy.
+    Man/zone/other are wired; shell mix is not a separate scheme effect.</p>
+    <h2>Selected outcome penalties</h2>
+    <table class="dataframe">
+  <thead>
+    <tr style="text-align: right;">
+      <th>Outcome</th>
+      <th>Penalty</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>pass_gain</td>
+      <td>1000.0000</td>
+    </tr>
+    <tr>
+      <td>rush_gain</td>
+      <td>10000.0000</td>
+    </tr>
+    <tr>
+      <td>sack_rate</td>
+      <td>10000.0000</td>
+    </tr>
+    <tr>
+      <td>int_rate</td>
+      <td>100000.0000</td>
+    </tr>
+    <tr>
+      <td>pace</td>
+      <td>1000.0000</td>
+    </tr>
+    <tr>
+      <td>completion_rate</td>
+      <td>1000.0000</td>
+    </tr>
+    <tr>
+      <td>scramble_rate</td>
+      <td>1.0000</td>
+    </tr>
+    <tr>
+      <td>pressure_rate</td>
+      <td>10000.0000</td>
+    </tr>
+  </tbody>
+</table>
+    <h2>LV @ SF and HOU @ LAC wiring</h2>
+    <p>“Near league mean” still means used. N and prior strengths describe the
+    corresponding source estimates; cold-start player splits use overall priors.
+    Field-goal bins are five-yard distance intervals.</p><table class="dataframe">
+  <thead>
+    <tr style="text-align: right;">
+      <th>team</th>
+      <th>input</th>
+      <th>value</th>
+      <th>source</th>
+      <th>status</th>
+      <th>league_average</th>
+      <th>game_id</th>
+      <th>share</th>
+      <th>sample_size</th>
+      <th>prior_strength</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>LAC</td>
+      <td>own_off_pass</td>
+      <td>-0.0512</td>
+      <td>pre-week ratings</td>
+      <td>used</td>
+      <td>-0.0001</td>
+      <td>2026_09_HOU_LAC</td>
+      <td>—</td>
+      <td>—</td>
+      <td>—</td>
+    </tr>
+    <tr>
+      <td>LAC</td>
+      <td>opp_def_pass</td>
+      <td>0.0005</td>
+      <td>pre-week ratings</td>
+      <td>used</td>
+      <td>-0.0000</td>
+      <td>2026_09_HOU_LAC</td>
+      <td>—</td>
+      <td>—</td>
+      <td>—</td>
+    </tr>
+    <tr>
+      <td>LAC</td>
+      <td>own_off_rush</td>
+      <td>-0.0256</td>
+      <td>pre-week ratings</td>
+      <td>used</td>
+      <td>-0.0000</td>
+      <td>2026_09_HOU_LAC</td>
+      <td>—</td>
+      <td>—</td>
+      <td>—</td>
+    </tr>
+    <tr>
+      <td>LAC</td>
+      <td>opp_def_rush</td>
+      <td>0.0015</td>
+      <td>pre-week ratings</td>
+      <td>used</td>
+      <td>-0.0000</td>
+      <td>2026_09_HOU_LAC</td>
+      <td>—</td>
+      <td>—</td>
+      <td>—</td>
+    </tr>
+    <tr>
+      <td>LAC</td>
+      <td>own_qb_delta</td>
+      <td>0.0030</td>
+      <td>pre-week ratings</td>
+      <td>used</td>
+      <td>-0.0047</td>
+      <td>2026_09_HOU_LAC</td>
+      <td>—</td>
+      <td>—</td>
+      <td>—</td>
+    </tr>
+    <tr>
+      <td>LAC</td>
+      <td>own_qb_rating</td>
+      <td>-0.0153</td>
+      <td>pre-week ratings</td>
+      <td>used</td>
+      <td>0.0056</td>
+      <td>2026_09_HOU_LAC</td>
+      <td>—</td>
+      <td>—</td>
+      <td>—</td>
+    </tr>
+    <tr>
+      <td>LAC</td>
+      <td>own_success_rate</td>
+      <td>0.3507</td>
+      <td>pre-week ratings</td>
+      <td>used</td>
+      <td>0.4410</td>
+      <td>2026_09_HOU_LAC</td>
+      <td>—</td>
+      <td>—</td>
+      <td>—</td>
+    </tr>
+    <tr>
+      <td>LAC</td>
+      <td>opp_success_rate</td>
+      <td>0.4330</td>
+      <td>pre-week ratings</td>
+      <td>used</td>
+      <td>0.4411</td>
+      <td>2026_09_HOU_LAC</td>
+      <td>—</td>
+      <td>—</td>
+      <td>—</td>
+    </tr>
+    <tr>
+      <td>LAC</td>
+      <td>own_neutral_pass_rate</td>
+      <td>0.4050</td>
+      <td>pre-week ratings</td>
+      <td>used</td>
+      <td>0.4995</td>
+      <td>2026_09_HOU_LAC</td>
+      <td>—</td>
+      <td>—</td>
+      <td>—</td>
+    </tr>
+    <tr>
+      <td>LAC</td>
+      <td>own_plays_per_game</td>
+      <td>53.8754</td>
+      <td>pre-week ratings</td>
+      <td>used</td>
+      <td>55.3017</td>
+      <td>2026_09_HOU_LAC</td>
+      <td>—</td>
+      <td>—</td>
+      <td>—</td>
+    </tr>
+    <tr>
+      <td>LAC</td>
+      <td>pass_gain</td>
+      <td>6.3344</td>
+      <td>outcome regression</td>
+      <td>used</td>
+      <td>7.1495</td>
+      <td>2026_09_HOU_LAC</td>
+      <td>—</td>
+      <td>—</td>
+      <td>—</td>
+    </tr>
+    <tr>
+      <td>LAC</td>
+      <td>rush_gain</td>
+      <td>3.9741</td>
+      <td>outcome regression</td>
+      <td>used</td>
+      <td>4.2645</td>
+      <td>2026_09_HOU_LAC</td>
+      <td>—</td>
+      <td>—</td>
+      <td>—</td>
+    </tr>
+    <tr>
+      <td>LAC</td>
+      <td>sack_rate</td>
+      <td>0.0928</td>
+      <td>outcome regression</td>
+      <td>used</td>
+      <td>0.0635</td>
+      <td>2026_09_HOU_LAC</td>
+      <td>—</td>
+      <td>—</td>
+      <td>—</td>
+    </tr>
+    <tr>
+      <td>LAC</td>
+      <td>int_rate</td>
+      <td>0.0202</td>
+      <td>outcome regression</td>
+      <td>Used; near league mean</td>
+      <td>0.0199</td>
+      <td>2026_09_HOU_LAC</td>
+      <td>—</td>
+      <td>—</td>
+      <td>—</td>
+    </tr>
+    <tr>
+      <td>LAC</td>
+      <td>pace</td>
+      <td>60.8227</td>
+      <td>outcome regression</td>
+      <td>used</td>
+      <td>63.1530</td>
+      <td>2026_09_HOU_LAC</td>
+      <td>—</td>
+      <td>—</td>
+      <td>—</td>
+    </tr>
+    <tr>
+      <td>LAC</td>
+      <td>completion_rate</td>
+      <td>0.5185</td>
+      <td>outcome regression</td>
+      <td>used</td>
+      <td>0.5747</td>
+      <td>2026_09_HOU_LAC</td>
+      <td>—</td>
+      <td>—</td>
+      <td>—</td>
+    </tr>
+    <tr>
+      <td>LAC</td>
+      <td>scramble_rate</td>
+      <td>0.0745</td>
+      <td>outcome regression</td>
+      <td>used</td>
+      <td>0.0477</td>
+      <td>2026_09_HOU_LAC</td>
+      <td>—</td>
+      <td>—</td>
+      <td>—</td>
+    </tr>
+    <tr>
+      <td>LAC</td>
+      <td>pressure_rate</td>
+      <td>0.2586</td>
+      <td>outcome regression</td>
+      <td>used</td>
+      <td>0.2174</td>
+      <td>2026_09_HOU_LAC</td>
+      <td>—</td>
+      <td>—</td>
+      <td>—</td>
+    </tr>
+    <tr>
+      <td>LAC</td>
+      <td>receiver:00-0033885:target</td>
+      <td>6.9933</td>
+      <td>pre-week PBP</td>
+      <td>used</td>
+      <td>7.3536</td>
+      <td>2026_09_HOU_LAC</td>
+      <td>0.0828</td>
+      <td>28.4219</td>
+      <td>30.0000</td>
+    </tr>
+    <tr>
+      <td>LAC</td>
+      <td>receiver:00-0035125:target</td>
+      <td>7.2975</td>
+      <td>pre-week PBP</td>
+      <td>used</td>
+      <td>7.3536</td>
+      <td>2026_09_HOU_LAC</td>
+      <td>0.0228</td>
+      <td>7.8398</td>
+      <td>30.0000</td>
+    </tr>
+    <tr>
+      <td>LAC</td>
+      <td>receiver:00-0038046:target</td>
+      <td>7.0762</td>
+      <td>pre-week PBP</td>
+      <td>used</td>
+      <td>7.3536</td>
+      <td>2026_09_HOU_LAC</td>
+      <td>0.0629</td>
+      <td>21.6016</td>
+      <td>30.0000</td>
+    </tr>
+    <tr>
+      <td>LAC</td>
+      <td>receiver:00-0038454:target</td>
+      <td>6.0072</td>
+      <td>pre-week PBP</td>
+      <td>used</td>
+      <td>7.3536</td>
+      <td>2026_09_HOU_LAC</td>
+      <td>0.0618</td>
+      <td>21.2344</td>
+      <td>30.0000</td>
+    </tr>
+    <tr>
+      <td>LAC</td>
+      <td>receiver:00-0038544:target</td>
+      <td>7.9100</td>
+      <td>pre-week PBP</td>
+      <td>used</td>
+      <td>7.3536</td>
+      <td>2026_09_HOU_LAC</td>
+      <td>0.1565</td>
+      <td>53.7344</td>
+      <td>30.0000</td>
+    </tr>
+    <tr>
+      <td>LAC</td>
+      <td>receiver:00-0038573:target</td>
+      <td>6.7471</td>
+      <td>pre-week PBP</td>
+      <td>used</td>
+      <td>7.3536</td>
+      <td>2026_09_HOU_LAC</td>
+      <td>0.0148</td>
+      <td>5.0781</td>
+      <td>30.0000</td>
+    </tr>
+    <tr>
+      <td>LAC</td>
+      <td>receiver:00-0038614:target</td>
+      <td>7.1857</td>
+      <td>pre-week PBP</td>
+      <td>used</td>
+      <td>7.3536</td>
+      <td>2026_09_HOU_LAC</td>
+      <td>0.0038</td>
+      <td>1.3125</td>
+      <td>30.0000</td>
+    </tr>
+    <tr>
+      <td>LAC</td>
+      <td>receiver:00-0039391:target</td>
+      <td>6.1323</td>
+      <td>pre-week PBP</td>
+      <td>used</td>
+      <td>7.3536</td>
+      <td>2026_09_HOU_LAC</td>
+      <td>0.0584</td>
+      <td>20.0625</td>
+      <td>30.0000</td>
+    </tr>
+    <tr>
+      <td>LAC</td>
+      <td>receiver:00-0039489:target</td>
+      <td>7.3422</td>
+      <td>pre-week PBP</td>
+      <td>Used; near league mean</td>
+      <td>7.3536</td>
+      <td>2026_09_HOU_LAC</td>
+      <td>0.0029</td>
+      <td>1.0000</td>
+      <td>30.0000</td>
+    </tr>
+    <tr>
+      <td>LAC</td>
+      <td>receiver:00-0039915:target</td>
+      <td>8.8906</td>
+      <td>pre-week PBP</td>
+      <td>used</td>
+      <td>7.3536</td>
+      <td>2026_09_HOU_LAC</td>
+      <td>0.1677</td>
+      <td>57.5625</td>
+      <td>30.0000</td>
+    </tr>
+    <tr>
+      <td>LAC</td>
+      <td>receiver:00-0040039:target</td>
+      <td>7.2865</td>
+      <td>pre-week PBP</td>
+      <td>used</td>
+      <td>7.3536</td>
+      <td>2026_09_HOU_LAC</td>
+      <td>0.0007</td>
+      <td>0.2500</td>
+      <td>30.0000</td>
+    </tr>
+    <tr>
+      <td>LAC</td>
+      <td>receiver:00-0040184:target</td>
+      <td>6.3028</td>
+      <td>pre-week PBP</td>
+      <td>used</td>
+      <td>7.3536</td>
+      <td>2026_09_HOU_LAC</td>
+      <td>0.0349</td>
+      <td>12.0000</td>
+      <td>30.0000</td>
+    </tr>
+    <tr>
+      <td>LAC</td>
+      <td>receiver:00-0040189:target</td>
+      <td>7.4432</td>
+      <td>pre-week PBP</td>
+      <td>used</td>
+      <td>7.3536</td>
+      <td>2026_09_HOU_LAC</td>
+      <td>0.1260</td>
+      <td>43.2500</td>
+      <td>30.0000</td>
+    </tr>
+    <tr>
+      <td>LAC</td>
+      <td>receiver:00-0040311:target</td>
+      <td>8.0549</td>
+      <td>pre-week PBP</td>
+      <td>used</td>
+      <td>7.3536</td>
+      <td>2026_09_HOU_LAC</td>
+      <td>0.0189</td>
+      <td>6.5000</td>
+      <td>30.0000</td>
+    </tr>
+    <tr>
+      <td>LAC</td>
+      <td>receiver:00-0040666:target</td>
+      <td>6.3816</td>
+      <td>pre-week PBP</td>
+      <td>used</td>
+      <td>7.3536</td>
+      <td>2026_09_HOU_LAC</td>
+      <td>0.0633</td>
+      <td>21.7500</td>
+      <td>30.0000</td>
+    </tr>
+    <tr>
+      <td>LAC</td>
+      <td>receiver:00-0040727:target</td>
+      <td>8.1277</td>
+      <td>pre-week PBP</td>
+      <td>used</td>
+      <td>7.3536</td>
+      <td>2026_09_HOU_LAC</td>
+      <td>0.1129</td>
+      <td>38.7500</td>
+      <td>30.0000</td>
+    </tr>
+    <tr>
+      <td>LAC</td>
+      <td>receiver:00-0041550:target</td>
+      <td>7.0790</td>
+      <td>pre-week PBP</td>
+      <td>used</td>
+      <td>7.3536</td>
+      <td>2026_09_HOU_LAC</td>
+      <td>0.0087</td>
+      <td>3.0000</td>
+      <td>30.0000</td>
+    </tr>
+    <tr>
+      <td>LAC</td>
+      <td>rusher:00-0036355:left</td>
+      <td>4.2844</td>
+      <td>pre-week PBP</td>
+      <td>Used; near league mean</td>
+      <td>4.2682</td>
+      <td>2026_09_HOU_LAC</td>
+      <td>0.0096</td>
+      <td>2.6406</td>
+      <td>100.0000</td>
+    </tr>
+    <tr>
+      <td>LAC</td>
+      <td>rusher:00-0036355:middle</td>
+      <td>4.0537</td>
+      <td>pre-week PBP</td>
+      <td>used</td>
+      <td>4.2682</td>
+      <td>2026_09_HOU_LAC</td>
+      <td>0.0273</td>
+      <td>7.5000</td>
+      <td>100.0000</td>
+    </tr>
+    <tr>
+      <td>LAC</td>
+      <td>rusher:00-0036355:right</td>
+      <td>4.4816</td>
+      <td>pre-week PBP</td>
+      <td>used</td>
+      <td>4.2682</td>
+      <td>2026_09_HOU_LAC</td>
+      <td>0.0191</td>
+      <td>5.2500</td>
+      <td>100.0000</td>
+    </tr>
+    <tr>
+      <td>LAC</td>
+      <td>rusher:00-0036355:unknown</td>
+      <td>4.1305</td>
+      <td>pre-week PBP</td>
+      <td>used</td>
+      <td>4.2682</td>
+      <td>2026_09_HOU_LAC</td>
+      <td>0.0117</td>
+      <td>3.2148</td>
+      <td>100.0000</td>
+    </tr>
+    <tr>
+      <td>LAC</td>
+      <td>rusher:00-0037012:left</td>
+      <td>4.2457</td>
+      <td>pre-week PBP</td>
+      <td>Used; near league mean</td>
+      <td>4.2682</td>
+      <td>2026_09_HOU_LAC</td>
+      <td>0.0025</td>
+      <td>0.6953</td>
+      <td>100.0000</td>
+    </tr>
+    <tr>
+      <td>LAC</td>
+      <td>rusher:00-0037012:middle</td>
+      <td>4.2399</td>
+      <td>pre-week PBP</td>
+      <td>Used; near league mean</td>
+      <td>4.2682</td>
+      <td>2026_09_HOU_LAC</td>
+      <td>0.0041</td>
+      <td>1.1328</td>
+      <td>100.0000</td>
+    </tr>
+    <tr>
+      <td>LAC</td>
+      <td>rusher:00-0037012:right</td>
+      <td>4.2603</td>
+      <td>pre-week PBP</td>
+      <td>Used; near league mean</td>
+      <td>4.2682</td>
+      <td>2026_09_HOU_LAC</td>
+      <td>0.0028</td>
+      <td>0.7773</td>
+      <td>100.0000</td>
+    </tr>
+    <tr>
+      <td>LAC</td>
+      <td>rusher:00-0037012:unknown</td>
+      <td>4.2680</td>
+      <td>pre-week PBP</td>
+      <td>Used; near league mean</td>
+      <td>4.2682</td>
+      <td>2026_09_HOU_LAC</td>
+      <td>0.0000</td>
+      <td>0.0039</td>
+      <td>100.0000</td>
+    </tr>
+    <tr>
+      <td>LAC</td>
+      <td>rusher:00-0038454:left</td>
+      <td>4.4626</td>
+      <td>pre-week PBP</td>
+      <td>used</td>
+      <td>4.2682</td>
+      <td>2026_09_HOU_LAC</td>
+      <td>0.0914</td>
+      <td>25.0781</td>
+      <td>100.0000</td>
+    </tr>
+    <tr>
+      <td>LAC</td>
+      <td>rusher:00-0038454:middle</td>
+      <td>4.1669</td>
+      <td>pre-week PBP</td>
+      <td>used</td>
+      <td>4.2682</td>
+      <td>2026_09_HOU_LAC</td>
+      <td>0.0199</td>
+      <td>5.4531</td>
+      <td>100.0000</td>
+    </tr>
+    <tr>
+      <td>LAC</td>
+      <td>rusher:00-0038454:right</td>
+      <td>4.1731</td>
+      <td>pre-week PBP</td>
+      <td>used</td>
+      <td>4.2682</td>
+      <td>2026_09_HOU_LAC</td>
+      <td>0.0907</td>
+      <td>24.8906</td>
+      <td>100.0000</td>
+    </tr>
+    <tr>
+      <td>LAC</td>
+      <td>rusher:00-0038544:left</td>
+      <td>4.2101</td>
+      <td>pre-week PBP</td>
+      <td>used</td>
+      <td>4.2682</td>
+      <td>2026_09_HOU_LAC</td>
+      <td>0.0095</td>
+      <td>2.5938</td>
+      <td>100.0000</td>
+    </tr>
+    <tr>
+      <td>LAC</td>
+      <td>rusher:00-0038544:right</td>
+      <td>4.2637</td>
+      <td>pre-week PBP</td>
+      <td>Used; near league mean</td>
+      <td>4.2682</td>
+      <td>2026_09_HOU_LAC</td>
+      <td>0.0005</td>
+      <td>0.1406</td>
+      <td>100.0000</td>
+    </tr>
+    <tr>
+      <td>LAC</td>
+      <td>rusher:00-0038573:left</td>
+      <td>4.2467</td>
+      <td>pre-week PBP</td>
+      <td>Used; near league mean</td>
+      <td>4.2682</td>
+      <td>2026_09_HOU_LAC</td>
+      <td>0.0075</td>
+      <td>2.0625</td>
+      <td>100.0000</td>
+    </tr>
+    <tr>
+      <td>LAC</td>
+      <td>rusher:00-0038573:right</td>
+      <td>4.2774</td>
+      <td>pre-week PBP</td>
+      <td>Used; near league mean</td>
+      <td>4.2682</td>
+      <td>2026_09_HOU_LAC</td>
+      <td>0.0015</td>
+      <td>0.4062</td>
+      <td>100.0000</td>
+    </tr>
+    <tr>
+      <td>LAC</td>
+      <td>rusher:00-0039391:left</td>
+      <td>4.3990</td>
+      <td>pre-week PBP</td>
+      <td>used</td>
+      <td>4.2682</td>
+      <td>2026_09_HOU_LAC</td>
+      <td>0.1123</td>
+      <td>30.8125</td>
+      <td>100.0000</td>
+    </tr>
+    <tr>
+      <td>LAC</td>
+      <td>rusher:00-0039391:middle</td>
+      <td>4.1603</td>
+      <td>pre-week PBP</td>
+      <td>used</td>
+      <td>4.2682</td>
+      <td>2026_09_HOU_LAC</td>
+      <td>0.0861</td>
+      <td>23.6250</td>
+      <td>100.0000</td>
+    </tr>
+    <tr>
+      <td>LAC</td>
+      <td>rusher:00-0039391:right</td>
+      <td>4.2511</td>
+      <td>pre-week PBP</td>
+      <td>Used; near league mean</td>
+      <td>4.2682</td>
+      <td>2026_09_HOU_LAC</td>
+      <td>0.0583</td>
+      <td>16.0000</td>
+      <td>100.0000</td>
+    </tr>
+    <tr>
+      <td>LAC</td>
+      <td>rusher:00-0040039:middle</td>
+      <td>4.2668</td>
+      <td>pre-week PBP</td>
+      <td>Used; near league mean</td>
+      <td>4.2682</td>
+      <td>2026_09_HOU_LAC</td>
+      <td>0.0018</td>
+      <td>0.5000</td>
+      <td>100.0000</td>
+    </tr>
+    <tr>
+      <td>LAC</td>
+      <td>rusher:00-0040189:left</td>
+      <td>4.2457</td>
+      <td>pre-week PBP</td>
+      <td>Used; near league mean</td>
+      <td>4.2682</td>
+      <td>2026_09_HOU_LAC</td>
+      <td>0.0036</td>
+      <td>1.0000</td>
+      <td>100.0000</td>
+    </tr>
+    <tr>
+      <td>LAC</td>
+      <td>rusher:00-0040666:left</td>
+      <td>4.0641</td>
+      <td>pre-week PBP</td>
+      <td>used</td>
+      <td>4.2682</td>
+      <td>2026_09_HOU_LAC</td>
+      <td>0.1367</td>
+      <td>37.5000</td>
+      <td>100.0000</td>
+    </tr>
+    <tr>
+      <td>LAC</td>
+      <td>rusher:00-0040666:middle</td>
+      <td>3.9404</td>
+      <td>pre-week PBP</td>
+      <td>used</td>
+      <td>4.2682</td>
+      <td>2026_09_HOU_LAC</td>
+      <td>0.1668</td>
+      <td>45.7500</td>
+      <td>100.0000</td>
+    </tr>
+    <tr>
+      <td>LAC</td>
+      <td>rusher:00-0040666:right</td>
+      <td>4.3332</td>
+      <td>pre-week PBP</td>
+      <td>used</td>
+      <td>4.2682</td>
+      <td>2026_09_HOU_LAC</td>
+      <td>0.1340</td>
+      <td>36.7500</td>
+      <td>100.0000</td>
+    </tr>
+    <tr>
+      <td>LAC</td>
+      <td>rusher:00-0040727:left</td>
+      <td>4.2718</td>
+      <td>pre-week PBP</td>
+      <td>Used; near league mean</td>
+      <td>4.2682</td>
+      <td>2026_09_HOU_LAC</td>
+      <td>0.0018</td>
+      <td>0.5000</td>
+      <td>100.0000</td>
+    </tr>
+    <tr>
+      <td>LAC</td>
+      <td>pass_offset</td>
+      <td>-0.0612</td>
+      <td>pre-week PBP</td>
+      <td>used</td>
+      <td>—</td>
+      <td>2026_09_HOU_LAC</td>
+      <td>—</td>
+      <td>—</td>
+      <td>—</td>
+    </tr>
+    <tr>
+      <td>LAC</td>
+      <td>fumble_rate</td>
+      <td>0.0116</td>
+      <td>pre-week PBP</td>
+      <td>used</td>
+      <td>—</td>
+      <td>2026_09_HOU_LAC</td>
+      <td>—</td>
+      <td>—</td>
+      <td>—</td>
+    </tr>
+    <tr>
+      <td>LAC</td>
+      <td>efficiency_sigma</td>
+      <td>0.1301</td>
+      <td>pre-week PBP</td>
+      <td>used</td>
+      <td>—</td>
+      <td>2026_09_HOU_LAC</td>
+      <td>—</td>
+      <td>—</td>
+      <td>—</td>
+    </tr>
+    <tr>
+      <td>LAC</td>
+      <td>qb_completion</td>
+      <td>0.6429</td>
+      <td>dated PBP / NGS / PFR</td>
+      <td>used</td>
+      <td>0.6449</td>
+      <td>2026_09_HOU_LAC</td>
+      <td>—</td>
+      <td>380.1743</td>
+      <td>300.0000</td>
+    </tr>
+    <tr>
+      <td>LAC</td>
+      <td>qb_scramble</td>
+      <td>0.0785</td>
+      <td>dated PBP / NGS / PFR</td>
+      <td>used</td>
+      <td>0.0462</td>
+      <td>2026_09_HOU_LAC</td>
+      <td>—</td>
+      <td>456.6755</td>
+      <td>30.0000</td>
+    </tr>
+    <tr>
+      <td>LAC</td>
+      <td>qb_ttt</td>
+      <td>2.8377</td>
+      <td>dated PBP / NGS / PFR</td>
+      <td>used</td>
+      <td>2.7842</td>
+      <td>2026_09_HOU_LAC</td>
+      <td>—</td>
+      <td>382.1570</td>
+      <td>100.0000</td>
+    </tr>
+    <tr>
+      <td>LAC</td>
+      <td>off_pressure</td>
+      <td>0.2486</td>
+      <td>dated PBP / NGS / PFR</td>
+      <td>used</td>
+      <td>0.2206</td>
+      <td>2026_09_HOU_LAC</td>
+      <td>—</td>
+      <td>442.0744</td>
+      <td>300.0000</td>
+    </tr>
+    <tr>
+      <td>LAC</td>
+      <td>def_pressure</td>
+      <td>0.2222</td>
+      <td>dated PBP / NGS / PFR</td>
+      <td>used</td>
+      <td>0.2206</td>
+      <td>2026_09_HOU_LAC</td>
+      <td>—</td>
+      <td>482.8806</td>
+      <td>300.0000</td>
+    </tr>
+    <tr>
+      <td>LAC</td>
+      <td>def_blitz</td>
+      <td>0.2178</td>
+      <td>dated PBP / NGS / PFR</td>
+      <td>used</td>
+      <td>0.2570</td>
+      <td>2026_09_HOU_LAC</td>
+      <td>—</td>
+      <td>482.8806</td>
+      <td>100.0000</td>
+    </tr>
+    <tr>
+      <td>LAC</td>
+      <td>missing_OL</td>
+      <td>1.4481</td>
+      <td>Phase 8 missing-unit index</td>
+      <td>used</td>
+      <td>0.6922</td>
+      <td>2026_09_HOU_LAC</td>
+      <td>—</td>
+      <td>—</td>
+      <td>—</td>
+    </tr>
+    <tr>
+      <td>LAC</td>
+      <td>missing_EDGE</td>
+      <td>0.1510</td>
+      <td>Phase 8 missing-unit index</td>
+      <td>used</td>
+      <td>0.3147</td>
+      <td>2026_09_HOU_LAC</td>
+      <td>—</td>
+      <td>—</td>
+      <td>—</td>
+    </tr>
+    <tr>
+      <td>LAC</td>
+      <td>missing_IDL</td>
+      <td>0.0987</td>
+      <td>Phase 8 missing-unit index</td>
+      <td>used</td>
+      <td>0.1732</td>
+      <td>2026_09_HOU_LAC</td>
+      <td>—</td>
+      <td>—</td>
+      <td>—</td>
+    </tr>
+    <tr>
+      <td>LAC</td>
+      <td>fourth-down go over expected</td>
+      <td>0.0298</td>
+      <td>—</td>
+      <td>used</td>
+      <td>0.0219</td>
+      <td>2026_09_HOU_LAC</td>
+      <td>—</td>
+      <td>94.4202</td>
+      <td>100.0000</td>
+    </tr>
+    <tr>
+      <td>LAC</td>
+      <td>kicker 00-0037224 FG bin 15–19</td>
+      <td>1.0000</td>
+      <td>—</td>
+      <td>used</td>
+      <td>1.0000</td>
+      <td>2026_09_HOU_LAC</td>
+      <td>—</td>
+      <td>0.0625</td>
+      <td>30.0000</td>
+    </tr>
+    <tr>
+      <td>LAC</td>
+      <td>kicker 00-0037224 FG bin 20–24</td>
+      <td>0.9788</td>
+      <td>—</td>
+      <td>used</td>
+      <td>0.9766</td>
+      <td>2026_09_HOU_LAC</td>
+      <td>—</td>
+      <td>3.0625</td>
+      <td>30.0000</td>
+    </tr>
+    <tr>
+      <td>LAC</td>
+      <td>kicker 00-0037224 FG bin 25–29</td>
+      <td>0.9801</td>
+      <td>—</td>
+      <td>used</td>
+      <td>0.9791</td>
+      <td>2026_09_HOU_LAC</td>
+      <td>—</td>
+      <td>1.3867</td>
+      <td>30.0000</td>
+    </tr>
+    <tr>
+      <td>LAC</td>
+      <td>kicker 00-0037224 FG bin 30–34</td>
+      <td>0.9697</td>
+      <td>—</td>
+      <td>used</td>
+      <td>0.9714</td>
+      <td>2026_09_HOU_LAC</td>
+      <td>—</td>
+      <td>6.5625</td>
+      <td>30.0000</td>
+    </tr>
+    <tr>
+      <td>LAC</td>
+      <td>kicker 00-0037224 FG bin 35–39</td>
+      <td>0.9417</td>
+      <td>—</td>
+      <td>used</td>
+      <td>0.9341</td>
+      <td>2026_09_HOU_LAC</td>
+      <td>—</td>
+      <td>3.9023</td>
+      <td>30.0000</td>
+    </tr>
+    <tr>
+      <td>LAC</td>
+      <td>kicker 00-0037224 FG bin 40–44</td>
+      <td>0.8606</td>
+      <td>—</td>
+      <td>used</td>
+      <td>0.8397</td>
+      <td>2026_09_HOU_LAC</td>
+      <td>—</td>
+      <td>4.9531</td>
+      <td>30.0000</td>
+    </tr>
+    <tr>
+      <td>LAC</td>
+      <td>kicker 00-0037224 FG bin 45–49</td>
+      <td>0.7614</td>
+      <td>—</td>
+      <td>used</td>
+      <td>0.7695</td>
+      <td>2026_09_HOU_LAC</td>
+      <td>—</td>
+      <td>4.2148</td>
+      <td>30.0000</td>
+    </tr>
+    <tr>
+      <td>LAC</td>
+      <td>kicker 00-0037224 FG bin 50–54</td>
+      <td>0.7047</td>
+      <td>—</td>
+      <td>used</td>
+      <td>0.6970</td>
+      <td>2026_09_HOU_LAC</td>
+      <td>—</td>
+      <td>1.1133</td>
+      <td>30.0000</td>
+    </tr>
+    <tr>
+      <td>LAC</td>
+      <td>kicker 00-0037224 FG bin 55–59</td>
+      <td>0.6609</td>
+      <td>—</td>
+      <td>used</td>
+      <td>0.6796</td>
+      <td>2026_09_HOU_LAC</td>
+      <td>—</td>
+      <td>2.2188</td>
+      <td>30.0000</td>
+    </tr>
+    <tr>
+      <td>LAC</td>
+      <td>kicker 00-0037224 FG bin 60–64</td>
+      <td>0.5532</td>
+      <td>—</td>
+      <td>used</td>
+      <td>0.5532</td>
+      <td>2026_09_HOU_LAC</td>
+      <td>—</td>
+      <td>0.0000</td>
+      <td>30.0000</td>
+    </tr>
+    <tr>
+      <td>LAC</td>
+      <td>kicker 00-0037224 FG bin 65–69</td>
+      <td>0.2950</td>
+      <td>—</td>
+      <td>used</td>
+      <td>0.2950</td>
+      <td>2026_09_HOU_LAC</td>
+      <td>—</td>
+      <td>0.0000</td>
+      <td>30.0000</td>
+    </tr>
+    <tr>
+      <td>LAC</td>
+      <td>kicker 00-0037224 FG bin 70–74</td>
+      <td>0.0000</td>
+      <td>—</td>
+      <td>used</td>
+      <td>0.0000</td>
+      <td>2026_09_HOU_LAC</td>
+      <td>—</td>
+      <td>0.0000</td>
+      <td>30.0000</td>
+    </tr>
+    <tr>
+      <td>LAC</td>
+      <td>opponent man coverage</td>
+      <td>0.2794</td>
+      <td>—</td>
+      <td>used</td>
+      <td>0.3474</td>
+      <td>2026_09_HOU_LAC</td>
+      <td>—</td>
+      <td>—</td>
+      <td>200.0000</td>
+    </tr>
+    <tr>
+      <td>LAC</td>
+      <td>opponent other coverage</td>
+      <td>0.0338</td>
+      <td>—</td>
+      <td>used</td>
+      <td>0.0013</td>
+      <td>2026_09_HOU_LAC</td>
+      <td>—</td>
+      <td>—</td>
+      <td>200.0000</td>
+    </tr>
+    <tr>
+      <td>LAC</td>
+      <td>opponent zone coverage</td>
+      <td>0.6868</td>
+      <td>—</td>
+      <td>used</td>
+      <td>0.6513</td>
+      <td>2026_09_HOU_LAC</td>
+      <td>—</td>
+      <td>—</td>
+      <td>200.0000</td>
+    </tr>
+    <tr>
+      <td>LAC</td>
+      <td>coverage YPT multiplier</td>
+      <td>1.0022</td>
+      <td>—</td>
+      <td>used</td>
+      <td>1.0000</td>
+      <td>2026_09_HOU_LAC</td>
+      <td>—</td>
+      <td>—</td>
+      <td>—</td>
+    </tr>
+    <tr>
+      <td>HOU</td>
+      <td>own_off_pass</td>
+      <td>0.0162</td>
+      <td>pre-week ratings</td>
+      <td>used</td>
+      <td>-0.0001</td>
+      <td>2026_09_HOU_LAC</td>
+      <td>—</td>
+      <td>—</td>
+      <td>—</td>
+    </tr>
+    <tr>
+      <td>HOU</td>
+      <td>opp_def_pass</td>
+      <td>-0.0132</td>
+      <td>pre-week ratings</td>
+      <td>used</td>
+      <td>-0.0000</td>
+      <td>2026_09_HOU_LAC</td>
+      <td>—</td>
+      <td>—</td>
+      <td>—</td>
+    </tr>
+    <tr>
+      <td>HOU</td>
+      <td>own_off_rush</td>
+      <td>-0.0106</td>
+      <td>pre-week ratings</td>
+      <td>used</td>
+      <td>-0.0000</td>
+      <td>2026_09_HOU_LAC</td>
+      <td>—</td>
+      <td>—</td>
+      <td>—</td>
+    </tr>
+    <tr>
+      <td>HOU</td>
+      <td>opp_def_rush</td>
+      <td>-0.0003</td>
+      <td>pre-week ratings</td>
+      <td>used</td>
+      <td>-0.0000</td>
+      <td>2026_09_HOU_LAC</td>
+      <td>—</td>
+      <td>—</td>
+      <td>—</td>
+    </tr>
+    <tr>
+      <td>HOU</td>
+      <td>own_qb_delta</td>
+      <td>0.0092</td>
+      <td>pre-week ratings</td>
+      <td>used</td>
+      <td>-0.0047</td>
+      <td>2026_09_HOU_LAC</td>
+      <td>—</td>
+      <td>—</td>
+      <td>—</td>
+    </tr>
+    <tr>
+      <td>HOU</td>
+      <td>own_qb_rating</td>
+      <td>0.0538</td>
+      <td>pre-week ratings</td>
+      <td>used</td>
+      <td>0.0056</td>
+      <td>2026_09_HOU_LAC</td>
+      <td>—</td>
+      <td>—</td>
+      <td>—</td>
+    </tr>
+    <tr>
+      <td>HOU</td>
+      <td>own_success_rate</td>
+      <td>0.4330</td>
+      <td>pre-week ratings</td>
+      <td>used</td>
+      <td>0.4410</td>
+      <td>2026_09_HOU_LAC</td>
+      <td>—</td>
+      <td>—</td>
+      <td>—</td>
+    </tr>
+    <tr>
+      <td>HOU</td>
+      <td>opp_success_rate</td>
+      <td>0.3507</td>
+      <td>pre-week ratings</td>
+      <td>used</td>
+      <td>0.4411</td>
+      <td>2026_09_HOU_LAC</td>
+      <td>—</td>
+      <td>—</td>
+      <td>—</td>
+    </tr>
+    <tr>
+      <td>HOU</td>
+      <td>own_neutral_pass_rate</td>
+      <td>0.5254</td>
+      <td>pre-week ratings</td>
+      <td>used</td>
+      <td>0.4995</td>
+      <td>2026_09_HOU_LAC</td>
+      <td>—</td>
+      <td>—</td>
+      <td>—</td>
+    </tr>
+    <tr>
+      <td>HOU</td>
+      <td>own_plays_per_game</td>
+      <td>56.8764</td>
+      <td>pre-week ratings</td>
+      <td>used</td>
+      <td>55.3017</td>
+      <td>2026_09_HOU_LAC</td>
+      <td>—</td>
+      <td>—</td>
+      <td>—</td>
+    </tr>
+    <tr>
+      <td>HOU</td>
+      <td>pass_gain</td>
+      <td>7.1521</td>
+      <td>outcome regression</td>
+      <td>Used; near league mean</td>
+      <td>7.1495</td>
+      <td>2026_09_HOU_LAC</td>
+      <td>—</td>
+      <td>—</td>
+      <td>—</td>
+    </tr>
+    <tr>
+      <td>HOU</td>
+      <td>rush_gain</td>
+      <td>4.1604</td>
+      <td>outcome regression</td>
+      <td>used</td>
+      <td>4.2645</td>
+      <td>2026_09_HOU_LAC</td>
+      <td>—</td>
+      <td>—</td>
+      <td>—</td>
+    </tr>
+    <tr>
+      <td>HOU</td>
+      <td>sack_rate</td>
+      <td>0.0618</td>
+      <td>outcome regression</td>
+      <td>Used; near league mean</td>
+      <td>0.0635</td>
+      <td>2026_09_HOU_LAC</td>
+      <td>—</td>
+      <td>—</td>
+      <td>—</td>
+    </tr>
+    <tr>
+      <td>HOU</td>
+      <td>int_rate</td>
+      <td>0.0204</td>
+      <td>outcome regression</td>
+      <td>Used; near league mean</td>
+      <td>0.0199</td>
+      <td>2026_09_HOU_LAC</td>
+      <td>—</td>
+      <td>—</td>
+      <td>—</td>
+    </tr>
+    <tr>
+      <td>HOU</td>
+      <td>pace</td>
+      <td>62.7057</td>
+      <td>outcome regression</td>
+      <td>used</td>
+      <td>63.1530</td>
+      <td>2026_09_HOU_LAC</td>
+      <td>—</td>
+      <td>—</td>
+      <td>—</td>
+    </tr>
+    <tr>
+      <td>HOU</td>
+      <td>completion_rate</td>
+      <td>0.5786</td>
+      <td>outcome regression</td>
+      <td>Used; near league mean</td>
+      <td>0.5747</td>
+      <td>2026_09_HOU_LAC</td>
+      <td>—</td>
+      <td>—</td>
+      <td>—</td>
+    </tr>
+    <tr>
+      <td>HOU</td>
+      <td>scramble_rate</td>
+      <td>0.0401</td>
+      <td>outcome regression</td>
+      <td>Used; near league mean</td>
+      <td>0.0477</td>
+      <td>2026_09_HOU_LAC</td>
+      <td>—</td>
+      <td>—</td>
+      <td>—</td>
+    </tr>
+    <tr>
+      <td>HOU</td>
+      <td>pressure_rate</td>
+      <td>0.2115</td>
+      <td>outcome regression</td>
+      <td>Used; near league mean</td>
+      <td>0.2174</td>
+      <td>2026_09_HOU_LAC</td>
+      <td>—</td>
+      <td>—</td>
+      <td>—</td>
+    </tr>
+    <tr>
+      <td>HOU</td>
+      <td>receiver:00-0033854:target</td>
+      <td>7.1643</td>
+      <td>pre-week PBP</td>
+      <td>used</td>
+      <td>7.3536</td>
+      <td>2026_09_HOU_LAC</td>
+      <td>0.0120</td>
+      <td>5.2109</td>
+      <td>30.0000</td>
+    </tr>
+    <tr>
+      <td>HOU</td>
+      <td>receiver:00-0034383:target</td>
+      <td>7.5114</td>
+      <td>pre-week PBP</td>
+      <td>used</td>
+      <td>7.3536</td>
+      <td>2026_09_HOU_LAC</td>
+      <td>0.1773</td>
+      <td>76.8008</td>
+      <td>30.0000</td>
+    </tr>
+    <tr>
+      <td>HOU</td>
+      <td>receiver:00-0034981:target</td>
+      <td>6.7875</td>
+      <td>pre-week PBP</td>
+      <td>used</td>
+      <td>7.3536</td>
+      <td>2026_09_HOU_LAC</td>
+      <td>0.0457</td>
+      <td>19.7891</td>
+      <td>30.0000</td>
+    </tr>
+    <tr>
+      <td>HOU</td>
+      <td>receiver:00-0035685:target</td>
+      <td>7.2296</td>
+      <td>pre-week PBP</td>
+      <td>used</td>
+      <td>7.3536</td>
+      <td>2026_09_HOU_LAC</td>
+      <td>0.0396</td>
+      <td>17.1562</td>
+      <td>30.0000</td>
+    </tr>
+    <tr>
+      <td>HOU</td>
+      <td>receiver:00-0036554:target</td>
+      <td>8.8649</td>
+      <td>pre-week PBP</td>
+      <td>used</td>
+      <td>7.3536</td>
+      <td>2026_09_HOU_LAC</td>
+      <td>0.1694</td>
+      <td>73.3984</td>
+      <td>30.0000</td>
+    </tr>
+    <tr>
+      <td>HOU</td>
+      <td>receiver:00-0036556:target</td>
+      <td>7.2625</td>
+      <td>pre-week PBP</td>
+      <td>used</td>
+      <td>7.3536</td>
+      <td>2026_09_HOU_LAC</td>
+      <td>0.0061</td>
+      <td>2.6250</td>
+      <td>30.0000</td>
+    </tr>
+    <tr>
+      <td>HOU</td>
+      <td>receiver:00-0038608:target</td>
+      <td>8.6241</td>
+      <td>pre-week PBP</td>
+      <td>used</td>
+      <td>7.3536</td>
+      <td>2026_09_HOU_LAC</td>
+      <td>0.0898</td>
+      <td>38.9219</td>
+      <td>30.0000</td>
+    </tr>
+    <tr>
+      <td>HOU</td>
+      <td>receiver:00-0038618:target</td>
+      <td>6.8965</td>
+      <td>pre-week PBP</td>
+      <td>used</td>
+      <td>7.3536</td>
+      <td>2026_09_HOU_LAC</td>
+      <td>0.1297</td>
+      <td>56.1719</td>
+      <td>30.0000</td>
+    </tr>
+    <tr>
+      <td>HOU</td>
+      <td>receiver:00-0038977:target</td>
+      <td>8.4994</td>
+      <td>pre-week PBP</td>
+      <td>used</td>
+      <td>7.3536</td>
+      <td>2026_09_HOU_LAC</td>
+      <td>0.0167</td>
+      <td>7.2500</td>
+      <td>30.0000</td>
+    </tr>
+    <tr>
+      <td>HOU</td>
+      <td>receiver:00-0039359:target</td>
+      <td>6.7560</td>
+      <td>pre-week PBP</td>
+      <td>used</td>
+      <td>7.3536</td>
+      <td>2026_09_HOU_LAC</td>
+      <td>0.0216</td>
+      <td>9.3750</td>
+      <td>30.0000</td>
+    </tr>
+    <tr>
+      <td>HOU</td>
+      <td>receiver:00-0039405:target</td>
+      <td>7.2027</td>
+      <td>pre-week PBP</td>
+      <td>used</td>
+      <td>7.3536</td>
+      <td>2026_09_HOU_LAC</td>
+      <td>0.0063</td>
+      <td>2.7500</td>
+      <td>30.0000</td>
+    </tr>
+    <tr>
+      <td>HOU</td>
+      <td>receiver:00-0039849:target</td>
+      <td>7.2645</td>
+      <td>pre-week PBP</td>
+      <td>used</td>
+      <td>7.3536</td>
+      <td>2026_09_HOU_LAC</td>
+      <td>0.1079</td>
+      <td>46.7500</td>
+      <td>30.0000</td>
+    </tr>
+    <tr>
+      <td>HOU</td>
+      <td>receiver:00-0040130:target</td>
+      <td>7.4822</td>
+      <td>pre-week PBP</td>
+      <td>used</td>
+      <td>7.3536</td>
+      <td>2026_09_HOU_LAC</td>
+      <td>0.0398</td>
+      <td>17.2500</td>
+      <td>30.0000</td>
+    </tr>
+    <tr>
+      <td>HOU</td>
+      <td>receiver:00-0040138:target</td>
+      <td>10.1575</td>
+      <td>pre-week PBP</td>
+      <td>used</td>
+      <td>7.3536</td>
+      <td>2026_09_HOU_LAC</td>
+      <td>0.0733</td>
+      <td>31.7500</td>
+      <td>30.0000</td>
+    </tr>
+    <tr>
+      <td>HOU</td>
+      <td>receiver:00-0040583:target</td>
+      <td>6.5138</td>
+      <td>pre-week PBP</td>
+      <td>used</td>
+      <td>7.3536</td>
+      <td>2026_09_HOU_LAC</td>
+      <td>0.0600</td>
+      <td>26.0000</td>
+      <td>30.0000</td>
+    </tr>
+    <tr>
+      <td>HOU</td>
+      <td>receiver:00-0041467:target</td>
+      <td>7.1164</td>
+      <td>pre-week PBP</td>
+      <td>used</td>
+      <td>7.3536</td>
+      <td>2026_09_HOU_LAC</td>
+      <td>0.0023</td>
+      <td>1.0000</td>
+      <td>30.0000</td>
+    </tr>
+    <tr>
+      <td>HOU</td>
+      <td>receiver:00-0041472:target</td>
+      <td>7.6325</td>
+      <td>pre-week PBP</td>
+      <td>used</td>
+      <td>7.3536</td>
+      <td>2026_09_HOU_LAC</td>
+      <td>0.0023</td>
+      <td>1.0000</td>
+      <td>30.0000</td>
+    </tr>
+    <tr>
+      <td>HOU</td>
+      <td>rusher:00-0033854:left</td>
+      <td>4.2560</td>
+      <td>pre-week PBP</td>
+      <td>Used; near league mean</td>
+      <td>4.2682</td>
+      <td>2026_09_HOU_LAC</td>
+      <td>0.0042</td>
+      <td>1.2188</td>
+      <td>100.0000</td>
+    </tr>
+    <tr>
+      <td>HOU</td>
+      <td>rusher:00-0033854:middle</td>
+      <td>4.2551</td>
+      <td>pre-week PBP</td>
+      <td>Used; near league mean</td>
+      <td>4.2682</td>
+      <td>2026_09_HOU_LAC</td>
+      <td>0.0061</td>
+      <td>1.7578</td>
+      <td>100.0000</td>
+    </tr>
+    <tr>
+      <td>HOU</td>
+      <td>rusher:00-0033854:right</td>
+      <td>4.2088</td>
+      <td>pre-week PBP</td>
+      <td>used</td>
+      <td>4.2682</td>
+      <td>2026_09_HOU_LAC</td>
+      <td>0.0065</td>
+      <td>1.8750</td>
+      <td>100.0000</td>
+    </tr>
+    <tr>
+      <td>HOU</td>
+      <td>rusher:00-0033854:unknown</td>
+      <td>4.2680</td>
+      <td>pre-week PBP</td>
+      <td>Used; near league mean</td>
+      <td>4.2682</td>
+      <td>2026_09_HOU_LAC</td>
+      <td>0.0000</td>
+      <td>0.0039</td>
+      <td>100.0000</td>
+    </tr>
+    <tr>
+      <td>HOU</td>
+      <td>rusher:00-0035685:left</td>
+      <td>4.1319</td>
+      <td>pre-week PBP</td>
+      <td>used</td>
+      <td>4.2682</td>
+      <td>2026_09_HOU_LAC</td>
+      <td>0.1156</td>
+      <td>33.4648</td>
+      <td>100.0000</td>
+    </tr>
+    <tr>
+      <td>HOU</td>
+      <td>rusher:00-0035685:middle</td>
+      <td>4.1206</td>
+      <td>pre-week PBP</td>
+      <td>used</td>
+      <td>4.2682</td>
+      <td>2026_09_HOU_LAC</td>
+      <td>0.0858</td>
+      <td>24.8359</td>
+      <td>100.0000</td>
+    </tr>
+    <tr>
+      <td>HOU</td>
+      <td>rusher:00-0035685:right</td>
+      <td>4.0279</td>
+      <td>pre-week PBP</td>
+      <td>used</td>
+      <td>4.2682</td>
+      <td>2026_09_HOU_LAC</td>
+      <td>0.1682</td>
+      <td>48.7188</td>
+      <td>100.0000</td>
+    </tr>
+    <tr>
+      <td>HOU</td>
+      <td>rusher:00-0035685:unknown</td>
+      <td>4.2493</td>
+      <td>pre-week PBP</td>
+      <td>Used; near league mean</td>
+      <td>4.2682</td>
+      <td>2026_09_HOU_LAC</td>
+      <td>0.0019</td>
+      <td>0.5625</td>
+      <td>100.0000</td>
+    </tr>
+    <tr>
+      <td>HOU</td>
+      <td>rusher:00-0036554:left</td>
+      <td>4.2917</td>
+      <td>pre-week PBP</td>
+      <td>Used; near league mean</td>
+      <td>4.2682</td>
+      <td>2026_09_HOU_LAC</td>
+      <td>0.0052</td>
+      <td>1.5156</td>
+      <td>100.0000</td>
+    </tr>
+    <tr>
+      <td>HOU</td>
+      <td>rusher:00-0036554:right</td>
+      <td>4.2952</td>
+      <td>pre-week PBP</td>
+      <td>Used; near league mean</td>
+      <td>4.2682</td>
+      <td>2026_09_HOU_LAC</td>
+      <td>0.0035</td>
+      <td>1.0000</td>
+      <td>100.0000</td>
+    </tr>
+    <tr>
+      <td>HOU</td>
+      <td>rusher:00-0036898:left</td>
+      <td>4.2679</td>
+      <td>pre-week PBP</td>
+      <td>Used; near league mean</td>
+      <td>4.2682</td>
+      <td>2026_09_HOU_LAC</td>
+      <td>0.0000</td>
+      <td>0.0078</td>
+      <td>100.0000</td>
+    </tr>
+    <tr>
+      <td>HOU</td>
+      <td>rusher:00-0036898:middle</td>
+      <td>4.2671</td>
+      <td>pre-week PBP</td>
+      <td>Used; near league mean</td>
+      <td>4.2682</td>
+      <td>2026_09_HOU_LAC</td>
+      <td>0.0003</td>
+      <td>0.0781</td>
+      <td>100.0000</td>
+    </tr>
+    <tr>
+      <td>HOU</td>
+      <td>rusher:00-0036898:right</td>
+      <td>4.2587</td>
+      <td>pre-week PBP</td>
+      <td>Used; near league mean</td>
+      <td>4.2682</td>
+      <td>2026_09_HOU_LAC</td>
+      <td>0.0018</td>
+      <td>0.5156</td>
+      <td>100.0000</td>
+    </tr>
+    <tr>
+      <td>HOU</td>
+      <td>rusher:00-0036898:unknown</td>
+      <td>4.2468</td>
+      <td>pre-week PBP</td>
+      <td>Used; near league mean</td>
+      <td>4.2682</td>
+      <td>2026_09_HOU_LAC</td>
+      <td>0.0017</td>
+      <td>0.5039</td>
+      <td>100.0000</td>
+    </tr>
+    <tr>
+      <td>HOU</td>
+      <td>rusher:00-0038618:left</td>
+      <td>4.3250</td>
+      <td>pre-week PBP</td>
+      <td>used</td>
+      <td>4.2682</td>
+      <td>2026_09_HOU_LAC</td>
+      <td>0.0080</td>
+      <td>2.3125</td>
+      <td>100.0000</td>
+    </tr>
+    <tr>
+      <td>HOU</td>
+      <td>rusher:00-0038618:right</td>
+      <td>4.2378</td>
+      <td>pre-week PBP</td>
+      <td>Used; near league mean</td>
+      <td>4.2682</td>
+      <td>2026_09_HOU_LAC</td>
+      <td>0.0044</td>
+      <td>1.2656</td>
+      <td>100.0000</td>
+    </tr>
+    <tr>
+      <td>HOU</td>
+      <td>rusher:00-0038977:left</td>
+      <td>4.2363</td>
+      <td>pre-week PBP</td>
+      <td>Used; near league mean</td>
+      <td>4.2682</td>
+      <td>2026_09_HOU_LAC</td>
+      <td>0.0050</td>
+      <td>1.4375</td>
+      <td>100.0000</td>
+    </tr>
+    <tr>
+      <td>HOU</td>
+      <td>rusher:00-0038977:right</td>
+      <td>4.2812</td>
+      <td>pre-week PBP</td>
+      <td>Used; near league mean</td>
+      <td>4.2682</td>
+      <td>2026_09_HOU_LAC</td>
+      <td>0.0010</td>
+      <td>0.2969</td>
+      <td>100.0000</td>
+    </tr>
+    <tr>
+      <td>HOU</td>
+      <td>rusher:00-0039163:left</td>
+      <td>4.1971</td>
+      <td>pre-week PBP</td>
+      <td>used</td>
+      <td>4.2682</td>
+      <td>2026_09_HOU_LAC</td>
+      <td>0.0080</td>
+      <td>2.3125</td>
+      <td>100.0000</td>
+    </tr>
+    <tr>
+      <td>HOU</td>
+      <td>rusher:00-0039163:middle</td>
+      <td>4.1864</td>
+      <td>pre-week PBP</td>
+      <td>used</td>
+      <td>4.2682</td>
+      <td>2026_09_HOU_LAC</td>
+      <td>0.0132</td>
+      <td>3.8281</td>
+      <td>100.0000</td>
+    </tr>
+    <tr>
+      <td>HOU</td>
+      <td>rusher:00-0039163:right</td>
+      <td>4.1483</td>
+      <td>pre-week PBP</td>
+      <td>used</td>
+      <td>4.2682</td>
+      <td>2026_09_HOU_LAC</td>
+      <td>0.0165</td>
+      <td>4.7656</td>
+      <td>100.0000</td>
+    </tr>
+    <tr>
+      <td>HOU</td>
+      <td>rusher:00-0039163:unknown</td>
+      <td>4.2305</td>
+      <td>pre-week PBP</td>
+      <td>Used; near league mean</td>
+      <td>4.2682</td>
+      <td>2026_09_HOU_LAC</td>
+      <td>0.0026</td>
+      <td>0.7500</td>
+      <td>100.0000</td>
+    </tr>
+    <tr>
+      <td>HOU</td>
+      <td>rusher:00-0039359:left</td>
+      <td>4.2575</td>
+      <td>pre-week PBP</td>
+      <td>Used; near league mean</td>
+      <td>4.2682</td>
+      <td>2026_09_HOU_LAC</td>
+      <td>0.0009</td>
+      <td>0.2500</td>
+      <td>100.0000</td>
+    </tr>
+    <tr>
+      <td>HOU</td>
+      <td>rusher:00-0039359:middle</td>
+      <td>4.2021</td>
+      <td>pre-week PBP</td>
+      <td>used</td>
+      <td>4.2682</td>
+      <td>2026_09_HOU_LAC</td>
+      <td>0.0060</td>
+      <td>1.7500</td>
+      <td>100.0000</td>
+    </tr>
+    <tr>
+      <td>HOU</td>
+      <td>rusher:00-0039359:right</td>
+      <td>4.2335</td>
+      <td>pre-week PBP</td>
+      <td>Used; near league mean</td>
+      <td>4.2682</td>
+      <td>2026_09_HOU_LAC</td>
+      <td>0.0069</td>
+      <td>2.0000</td>
+      <td>100.0000</td>
+    </tr>
+    <tr>
+      <td>HOU</td>
+      <td>rusher:00-0039405:left</td>
+      <td>4.4098</td>
+      <td>pre-week PBP</td>
+      <td>used</td>
+      <td>4.2682</td>
+      <td>2026_09_HOU_LAC</td>
+      <td>0.0302</td>
+      <td>8.7500</td>
+      <td>100.0000</td>
+    </tr>
+    <tr>
+      <td>HOU</td>
+      <td>rusher:00-0039405:middle</td>
+      <td>4.2112</td>
+      <td>pre-week PBP</td>
+      <td>used</td>
+      <td>4.2682</td>
+      <td>2026_09_HOU_LAC</td>
+      <td>0.0155</td>
+      <td>4.5000</td>
+      <td>100.0000</td>
+    </tr>
+    <tr>
+      <td>HOU</td>
+      <td>rusher:00-0039405:right</td>
+      <td>4.3678</td>
+      <td>pre-week PBP</td>
+      <td>used</td>
+      <td>4.2682</td>
+      <td>2026_09_HOU_LAC</td>
+      <td>0.0121</td>
+      <td>3.5000</td>
+      <td>100.0000</td>
+    </tr>
+    <tr>
+      <td>HOU</td>
+      <td>rusher:00-0039603:left</td>
+      <td>4.3119</td>
+      <td>pre-week PBP</td>
+      <td>Used; near league mean</td>
+      <td>4.2682</td>
+      <td>2026_09_HOU_LAC</td>
+      <td>0.0028</td>
+      <td>0.8125</td>
+      <td>100.0000</td>
+    </tr>
+    <tr>
+      <td>HOU</td>
+      <td>rusher:00-0039603:middle</td>
+      <td>4.2409</td>
+      <td>pre-week PBP</td>
+      <td>Used; near league mean</td>
+      <td>4.2682</td>
+      <td>2026_09_HOU_LAC</td>
+      <td>0.0069</td>
+      <td>2.0000</td>
+      <td>100.0000</td>
+    </tr>
+    <tr>
+      <td>HOU</td>
+      <td>rusher:00-0039603:right</td>
+      <td>4.2642</td>
+      <td>pre-week PBP</td>
+      <td>Used; near league mean</td>
+      <td>4.2682</td>
+      <td>2026_09_HOU_LAC</td>
+      <td>0.0052</td>
+      <td>1.5000</td>
+      <td>100.0000</td>
+    </tr>
+    <tr>
+      <td>HOU</td>
+      <td>rusher:00-0040138:left</td>
+      <td>4.2045</td>
+      <td>pre-week PBP</td>
+      <td>used</td>
+      <td>4.2682</td>
+      <td>2026_09_HOU_LAC</td>
+      <td>0.0104</td>
+      <td>3.0000</td>
+      <td>100.0000</td>
+    </tr>
+    <tr>
+      <td>HOU</td>
+      <td>rusher:00-0040138:right</td>
+      <td>4.3860</td>
+      <td>pre-week PBP</td>
+      <td>used</td>
+      <td>4.2682</td>
+      <td>2026_09_HOU_LAC</td>
+      <td>0.0086</td>
+      <td>2.5000</td>
+      <td>100.0000</td>
+    </tr>
+    <tr>
+      <td>HOU</td>
+      <td>rusher:00-0040583:left</td>
+      <td>3.9553</td>
+      <td>pre-week PBP</td>
+      <td>used</td>
+      <td>4.2682</td>
+      <td>2026_09_HOU_LAC</td>
+      <td>0.1511</td>
+      <td>43.7500</td>
+      <td>100.0000</td>
+    </tr>
+    <tr>
+      <td>HOU</td>
+      <td>rusher:00-0040583:middle</td>
+      <td>4.1359</td>
+      <td>pre-week PBP</td>
+      <td>used</td>
+      <td>4.2682</td>
+      <td>2026_09_HOU_LAC</td>
+      <td>0.1010</td>
+      <td>29.2500</td>
+      <td>100.0000</td>
+    </tr>
+    <tr>
+      <td>HOU</td>
+      <td>rusher:00-0040583:right</td>
+      <td>4.0789</td>
+      <td>pre-week PBP</td>
+      <td>used</td>
+      <td>4.2682</td>
+      <td>2026_09_HOU_LAC</td>
+      <td>0.1830</td>
+      <td>53.0000</td>
+      <td>100.0000</td>
+    </tr>
+    <tr>
+      <td>HOU</td>
+      <td>pass_offset</td>
+      <td>-0.0129</td>
+      <td>pre-week PBP</td>
+      <td>used</td>
+      <td>—</td>
+      <td>2026_09_HOU_LAC</td>
+      <td>—</td>
+      <td>—</td>
+      <td>—</td>
+    </tr>
+    <tr>
+      <td>HOU</td>
+      <td>fumble_rate</td>
+      <td>0.0058</td>
+      <td>pre-week PBP</td>
+      <td>used</td>
+      <td>—</td>
+      <td>2026_09_HOU_LAC</td>
+      <td>—</td>
+      <td>—</td>
+      <td>—</td>
+    </tr>
+    <tr>
+      <td>HOU</td>
+      <td>efficiency_sigma</td>
+      <td>0.2475</td>
+      <td>pre-week PBP</td>
+      <td>used</td>
+      <td>—</td>
+      <td>2026_09_HOU_LAC</td>
+      <td>—</td>
+      <td>—</td>
+      <td>—</td>
+    </tr>
+    <tr>
+      <td>HOU</td>
+      <td>qb_completion</td>
+      <td>0.6482</td>
+      <td>dated PBP / NGS / PFR</td>
+      <td>used</td>
+      <td>0.6449</td>
+      <td>2026_09_HOU_LAC</td>
+      <td>—</td>
+      <td>390.6875</td>
+      <td>300.0000</td>
+    </tr>
+    <tr>
+      <td>HOU</td>
+      <td>qb_scramble</td>
+      <td>0.0396</td>
+      <td>dated PBP / NGS / PFR</td>
+      <td>used</td>
+      <td>0.0462</td>
+      <td>2026_09_HOU_LAC</td>
+      <td>—</td>
+      <td>432.2031</td>
+      <td>30.0000</td>
+    </tr>
+    <tr>
+      <td>HOU</td>
+      <td>qb_ttt</td>
+      <td>2.8603</td>
+      <td>dated PBP / NGS / PFR</td>
+      <td>used</td>
+      <td>2.7842</td>
+      <td>2026_09_HOU_LAC</td>
+      <td>—</td>
+      <td>390.9219</td>
+      <td>100.0000</td>
+    </tr>
+    <tr>
+      <td>HOU</td>
+      <td>off_pressure</td>
+      <td>0.2095</td>
+      <td>dated PBP / NGS / PFR</td>
+      <td>used</td>
+      <td>0.2206</td>
+      <td>2026_09_HOU_LAC</td>
+      <td>—</td>
+      <td>485.9991</td>
+      <td>300.0000</td>
+    </tr>
+    <tr>
+      <td>HOU</td>
+      <td>def_pressure</td>
+      <td>0.2191</td>
+      <td>dated PBP / NGS / PFR</td>
+      <td>used</td>
+      <td>0.2206</td>
+      <td>2026_09_HOU_LAC</td>
+      <td>—</td>
+      <td>390.2471</td>
+      <td>300.0000</td>
+    </tr>
+    <tr>
+      <td>HOU</td>
+      <td>def_blitz</td>
+      <td>0.2386</td>
+      <td>dated PBP / NGS / PFR</td>
+      <td>used</td>
+      <td>0.2570</td>
+      <td>2026_09_HOU_LAC</td>
+      <td>—</td>
+      <td>390.2471</td>
+      <td>100.0000</td>
+    </tr>
+    <tr>
+      <td>HOU</td>
+      <td>missing_OL</td>
+      <td>0.1616</td>
+      <td>Phase 8 missing-unit index</td>
+      <td>used</td>
+      <td>0.6922</td>
+      <td>2026_09_HOU_LAC</td>
+      <td>—</td>
+      <td>—</td>
+      <td>—</td>
+    </tr>
+    <tr>
+      <td>HOU</td>
+      <td>missing_EDGE</td>
+      <td>0.0000</td>
+      <td>Phase 8 missing-unit index</td>
+      <td>used</td>
+      <td>0.3147</td>
+      <td>2026_09_HOU_LAC</td>
+      <td>—</td>
+      <td>—</td>
+      <td>—</td>
+    </tr>
+    <tr>
+      <td>HOU</td>
+      <td>missing_IDL</td>
+      <td>0.0000</td>
+      <td>Phase 8 missing-unit index</td>
+      <td>used</td>
+      <td>0.1732</td>
+      <td>2026_09_HOU_LAC</td>
+      <td>—</td>
+      <td>—</td>
+      <td>—</td>
+    </tr>
+    <tr>
+      <td>HOU</td>
+      <td>fourth-down go over expected</td>
+      <td>-0.0274</td>
+      <td>—</td>
+      <td>used</td>
+      <td>0.0219</td>
+      <td>2026_09_HOU_LAC</td>
+      <td>—</td>
+      <td>98.7513</td>
+      <td>100.0000</td>
+    </tr>
+    <tr>
+      <td>HOU</td>
+      <td>kicker 00-0032726 FG bin 15–19</td>
+      <td>1.0000</td>
+      <td>—</td>
+      <td>used</td>
+      <td>1.0000</td>
+      <td>2026_09_HOU_LAC</td>
+      <td>—</td>
+      <td>0.0000</td>
+      <td>30.0000</td>
+    </tr>
+    <tr>
+      <td>HOU</td>
+      <td>kicker 00-0032726 FG bin 20–24</td>
+      <td>0.9782</td>
+      <td>—</td>
+      <td>used</td>
+      <td>0.9766</td>
+      <td>2026_09_HOU_LAC</td>
+      <td>—</td>
+      <td>2.1874</td>
+      <td>30.0000</td>
+    </tr>
+    <tr>
+      <td>HOU</td>
+      <td>kicker 00-0032726 FG bin 25–29</td>
+      <td>0.9777</td>
+      <td>—</td>
+      <td>used</td>
+      <td>0.9791</td>
+      <td>2026_09_HOU_LAC</td>
+      <td>—</td>
+      <td>3.6275</td>
+      <td>30.0000</td>
+    </tr>
+    <tr>
+      <td>HOU</td>
+      <td>kicker 00-0032726 FG bin 30–34</td>
+      <td>0.9731</td>
+      <td>—</td>
+      <td>used</td>
+      <td>0.9714</td>
+      <td>2026_09_HOU_LAC</td>
+      <td>—</td>
+      <td>1.9036</td>
+      <td>30.0000</td>
+    </tr>
+    <tr>
+      <td>HOU</td>
+      <td>kicker 00-0032726 FG bin 35–39</td>
+      <td>0.9430</td>
+      <td>—</td>
+      <td>used</td>
+      <td>0.9341</td>
+      <td>2026_09_HOU_LAC</td>
+      <td>—</td>
+      <td>4.7292</td>
+      <td>30.0000</td>
+    </tr>
+    <tr>
+      <td>HOU</td>
+      <td>kicker 00-0032726 FG bin 40–44</td>
+      <td>0.8521</td>
+      <td>—</td>
+      <td>used</td>
+      <td>0.8397</td>
+      <td>2026_09_HOU_LAC</td>
+      <td>—</td>
+      <td>2.9369</td>
+      <td>30.0000</td>
+    </tr>
+    <tr>
+      <td>HOU</td>
+      <td>kicker 00-0032726 FG bin 45–49</td>
+      <td>0.7991</td>
+      <td>—</td>
+      <td>used</td>
+      <td>0.7695</td>
+      <td>2026_09_HOU_LAC</td>
+      <td>—</td>
+      <td>4.4524</td>
+      <td>30.0000</td>
+    </tr>
+    <tr>
+      <td>HOU</td>
+      <td>kicker 00-0032726 FG bin 50–54</td>
+      <td>0.7194</td>
+      <td>—</td>
+      <td>used</td>
+      <td>0.6970</td>
+      <td>2026_09_HOU_LAC</td>
+      <td>—</td>
+      <td>6.2391</td>
+      <td>30.0000</td>
+    </tr>
+    <tr>
+      <td>HOU</td>
+      <td>kicker 00-0032726 FG bin 55–59</td>
+      <td>0.6943</td>
+      <td>—</td>
+      <td>used</td>
+      <td>0.6796</td>
+      <td>2026_09_HOU_LAC</td>
+      <td>—</td>
+      <td>5.1349</td>
+      <td>30.0000</td>
+    </tr>
+    <tr>
+      <td>HOU</td>
+      <td>kicker 00-0032726 FG bin 60–64</td>
+      <td>0.5532</td>
+      <td>—</td>
+      <td>used</td>
+      <td>0.5532</td>
+      <td>2026_09_HOU_LAC</td>
+      <td>—</td>
+      <td>0.0010</td>
+      <td>30.0000</td>
+    </tr>
+    <tr>
+      <td>HOU</td>
+      <td>kicker 00-0032726 FG bin 65–69</td>
+      <td>0.2950</td>
+      <td>—</td>
+      <td>used</td>
+      <td>0.2950</td>
+      <td>2026_09_HOU_LAC</td>
+      <td>—</td>
+      <td>0.0000</td>
+      <td>30.0000</td>
+    </tr>
+    <tr>
+      <td>HOU</td>
+      <td>kicker 00-0032726 FG bin 70–74</td>
+      <td>0.0000</td>
+      <td>—</td>
+      <td>used</td>
+      <td>0.0000</td>
+      <td>2026_09_HOU_LAC</td>
+      <td>—</td>
+      <td>0.0000</td>
+      <td>30.0000</td>
+    </tr>
+    <tr>
+      <td>HOU</td>
+      <td>opponent man coverage</td>
+      <td>0.2539</td>
+      <td>—</td>
+      <td>used</td>
+      <td>0.3474</td>
+      <td>2026_09_HOU_LAC</td>
+      <td>—</td>
+      <td>—</td>
+      <td>200.0000</td>
+    </tr>
+    <tr>
+      <td>HOU</td>
+      <td>opponent other coverage</td>
+      <td>0.1319</td>
+      <td>—</td>
+      <td>used</td>
+      <td>0.0013</td>
+      <td>2026_09_HOU_LAC</td>
+      <td>—</td>
+      <td>—</td>
+      <td>200.0000</td>
+    </tr>
+    <tr>
+      <td>HOU</td>
+      <td>opponent zone coverage</td>
+      <td>0.6142</td>
+      <td>—</td>
+      <td>used</td>
+      <td>0.6513</td>
+      <td>2026_09_HOU_LAC</td>
+      <td>—</td>
+      <td>—</td>
+      <td>200.0000</td>
+    </tr>
+    <tr>
+      <td>HOU</td>
+      <td>coverage YPT multiplier</td>
+      <td>1.0025</td>
+      <td>—</td>
+      <td>used</td>
+      <td>1.0000</td>
+      <td>2026_09_HOU_LAC</td>
+      <td>—</td>
+      <td>—</td>
+      <td>—</td>
+    </tr>
+    <tr>
+      <td>SF</td>
+      <td>own_off_pass</td>
+      <td>0.0326</td>
+      <td>pre-week ratings</td>
+      <td>used</td>
+      <td>-0.0001</td>
+      <td>2026_09_LV_SF</td>
+      <td>—</td>
+      <td>—</td>
+      <td>—</td>
+    </tr>
+    <tr>
+      <td>SF</td>
+      <td>opp_def_pass</td>
+      <td>0.0371</td>
+      <td>pre-week ratings</td>
+      <td>used</td>
+      <td>-0.0000</td>
+      <td>2026_09_LV_SF</td>
+      <td>—</td>
+      <td>—</td>
+      <td>—</td>
+    </tr>
+    <tr>
+      <td>SF</td>
+      <td>own_off_rush</td>
+      <td>0.0174</td>
+      <td>pre-week ratings</td>
+      <td>used</td>
+      <td>-0.0000</td>
+      <td>2026_09_LV_SF</td>
+      <td>—</td>
+      <td>—</td>
+      <td>—</td>
+    </tr>
+    <tr>
+      <td>SF</td>
+      <td>opp_def_rush</td>
+      <td>0.0047</td>
+      <td>pre-week ratings</td>
+      <td>used</td>
+      <td>-0.0000</td>
+      <td>2026_09_LV_SF</td>
+      <td>—</td>
+      <td>—</td>
+      <td>—</td>
+    </tr>
+    <tr>
+      <td>SF</td>
+      <td>own_qb_delta</td>
+      <td>0.0094</td>
+      <td>pre-week ratings</td>
+      <td>used</td>
+      <td>-0.0047</td>
+      <td>2026_09_LV_SF</td>
+      <td>—</td>
+      <td>—</td>
+      <td>—</td>
+    </tr>
+    <tr>
+      <td>SF</td>
+      <td>own_qb_rating</td>
+      <td>0.0657</td>
+      <td>pre-week ratings</td>
+      <td>used</td>
+      <td>0.0056</td>
+      <td>2026_09_LV_SF</td>
+      <td>—</td>
+      <td>—</td>
+      <td>—</td>
+    </tr>
+    <tr>
+      <td>SF</td>
+      <td>own_success_rate</td>
+      <td>0.5304</td>
+      <td>pre-week ratings</td>
+      <td>used</td>
+      <td>0.4410</td>
+      <td>2026_09_LV_SF</td>
+      <td>—</td>
+      <td>—</td>
+      <td>—</td>
+    </tr>
+    <tr>
+      <td>SF</td>
+      <td>opp_success_rate</td>
+      <td>0.4172</td>
+      <td>pre-week ratings</td>
+      <td>used</td>
+      <td>0.4411</td>
+      <td>2026_09_LV_SF</td>
+      <td>—</td>
+      <td>—</td>
+      <td>—</td>
+    </tr>
+    <tr>
+      <td>SF</td>
+      <td>own_neutral_pass_rate</td>
+      <td>0.5144</td>
+      <td>pre-week ratings</td>
+      <td>used</td>
+      <td>0.4995</td>
+      <td>2026_09_LV_SF</td>
+      <td>—</td>
+      <td>—</td>
+      <td>—</td>
+    </tr>
+    <tr>
+      <td>SF</td>
+      <td>own_plays_per_game</td>
+      <td>53.3286</td>
+      <td>pre-week ratings</td>
+      <td>used</td>
+      <td>55.3017</td>
+      <td>2026_09_LV_SF</td>
+      <td>—</td>
+      <td>—</td>
+      <td>—</td>
+    </tr>
+    <tr>
+      <td>SF</td>
+      <td>pass_gain</td>
+      <td>8.3808</td>
+      <td>outcome regression</td>
+      <td>used</td>
+      <td>7.1495</td>
+      <td>2026_09_LV_SF</td>
+      <td>—</td>
+      <td>—</td>
+      <td>—</td>
+    </tr>
+    <tr>
+      <td>SF</td>
+      <td>rush_gain</td>
+      <td>4.7860</td>
+      <td>outcome regression</td>
+      <td>used</td>
+      <td>4.2645</td>
+      <td>2026_09_LV_SF</td>
+      <td>—</td>
+      <td>—</td>
+      <td>—</td>
+    </tr>
+    <tr>
+      <td>SF</td>
+      <td>sack_rate</td>
+      <td>0.0474</td>
+      <td>outcome regression</td>
+      <td>used</td>
+      <td>0.0635</td>
+      <td>2026_09_LV_SF</td>
+      <td>—</td>
+      <td>—</td>
+      <td>—</td>
+    </tr>
+    <tr>
+      <td>SF</td>
+      <td>int_rate</td>
+      <td>0.0167</td>
+      <td>outcome regression</td>
+      <td>Used; near league mean</td>
+      <td>0.0199</td>
+      <td>2026_09_LV_SF</td>
+      <td>—</td>
+      <td>—</td>
+      <td>—</td>
+    </tr>
+    <tr>
+      <td>SF</td>
+      <td>pace</td>
+      <td>63.3528</td>
+      <td>outcome regression</td>
+      <td>used</td>
+      <td>63.1530</td>
+      <td>2026_09_LV_SF</td>
+      <td>—</td>
+      <td>—</td>
+      <td>—</td>
+    </tr>
+    <tr>
+      <td>SF</td>
+      <td>completion_rate</td>
+      <td>0.6146</td>
+      <td>outcome regression</td>
+      <td>used</td>
+      <td>0.5747</td>
+      <td>2026_09_LV_SF</td>
+      <td>—</td>
+      <td>—</td>
+      <td>—</td>
+    </tr>
+    <tr>
+      <td>SF</td>
+      <td>scramble_rate</td>
+      <td>0.0587</td>
+      <td>outcome regression</td>
+      <td>used</td>
+      <td>0.0477</td>
+      <td>2026_09_LV_SF</td>
+      <td>—</td>
+      <td>—</td>
+      <td>—</td>
+    </tr>
+    <tr>
+      <td>SF</td>
+      <td>pressure_rate</td>
+      <td>0.2028</td>
+      <td>outcome regression</td>
+      <td>used</td>
+      <td>0.2174</td>
+      <td>2026_09_LV_SF</td>
+      <td>—</td>
+      <td>—</td>
+      <td>—</td>
+    </tr>
+    <tr>
+      <td>SF</td>
+      <td>receiver:00-0029892:target</td>
+      <td>7.2655</td>
+      <td>pre-week PBP</td>
+      <td>used</td>
+      <td>7.3536</td>
+      <td>2026_09_LV_SF</td>
+      <td>0.0510</td>
+      <td>20.2930</td>
+      <td>30.0000</td>
+    </tr>
+    <tr>
+      <td>SF</td>
+      <td>receiver:00-0031236:target</td>
+      <td>6.7874</td>
+      <td>pre-week PBP</td>
+      <td>used</td>
+      <td>7.3536</td>
+      <td>2026_09_LV_SF</td>
+      <td>0.0553</td>
+      <td>22.0195</td>
+      <td>30.0000</td>
+    </tr>
+    <tr>
+      <td>SF</td>
+      <td>receiver:00-0031408:target</td>
+      <td>9.4832</td>
+      <td>pre-week PBP</td>
+      <td>used</td>
+      <td>7.3536</td>
+      <td>2026_09_LV_SF</td>
+      <td>0.1633</td>
+      <td>65.0156</td>
+      <td>30.0000</td>
+    </tr>
+    <tr>
+      <td>SF</td>
+      <td>receiver:00-0032775:target</td>
+      <td>8.2693</td>
+      <td>pre-week PBP</td>
+      <td>used</td>
+      <td>7.3536</td>
+      <td>2026_09_LV_SF</td>
+      <td>0.0503</td>
+      <td>20.0273</td>
+      <td>30.0000</td>
+    </tr>
+    <tr>
+      <td>SF</td>
+      <td>receiver:00-0033280:target</td>
+      <td>6.6998</td>
+      <td>pre-week PBP</td>
+      <td>used</td>
+      <td>7.3536</td>
+      <td>2026_09_LV_SF</td>
+      <td>0.1938</td>
+      <td>77.1562</td>
+      <td>30.0000</td>
+    </tr>
+    <tr>
+      <td>SF</td>
+      <td>receiver:00-0033288:target</td>
+      <td>8.8738</td>
+      <td>pre-week PBP</td>
+      <td>used</td>
+      <td>7.3536</td>
+      <td>2026_09_LV_SF</td>
+      <td>0.1780</td>
+      <td>70.8672</td>
+      <td>30.0000</td>
+    </tr>
+    <tr>
+      <td>SF</td>
+      <td>receiver:00-0034854:target</td>
+      <td>7.4487</td>
+      <td>pre-week PBP</td>
+      <td>used</td>
+      <td>7.3536</td>
+      <td>2026_09_LV_SF</td>
+      <td>0.0118</td>
+      <td>4.6914</td>
+      <td>30.0000</td>
+    </tr>
+    <tr>
+      <td>SF</td>
+      <td>receiver:00-0034867:target</td>
+      <td>7.2874</td>
+      <td>pre-week PBP</td>
+      <td>used</td>
+      <td>7.3536</td>
+      <td>2026_09_LV_SF</td>
+      <td>0.0006</td>
+      <td>0.2500</td>
+      <td>30.0000</td>
+    </tr>
+    <tr>
+      <td>SF</td>
+      <td>receiver:00-0035719:target</td>
+      <td>7.1592</td>
+      <td>pre-week PBP</td>
+      <td>used</td>
+      <td>7.3536</td>
+      <td>2026_09_LV_SF</td>
+      <td>0.1302</td>
+      <td>51.8203</td>
+      <td>30.0000</td>
+    </tr>
+    <tr>
+      <td>SF</td>
+      <td>receiver:00-0036887:target</td>
+      <td>7.0666</td>
+      <td>pre-week PBP</td>
+      <td>used</td>
+      <td>7.3536</td>
+      <td>2026_09_LV_SF</td>
+      <td>0.0246</td>
+      <td>9.8125</td>
+      <td>30.0000</td>
+    </tr>
+    <tr>
+      <td>SF</td>
+      <td>receiver:00-0037112:target</td>
+      <td>7.0696</td>
+      <td>pre-week PBP</td>
+      <td>used</td>
+      <td>7.3536</td>
+      <td>2026_09_LV_SF</td>
+      <td>0.0289</td>
+      <td>11.5039</td>
+      <td>30.0000</td>
+    </tr>
+    <tr>
+      <td>SF</td>
+      <td>receiver:00-0038643:target</td>
+      <td>7.2571</td>
+      <td>pre-week PBP</td>
+      <td>used</td>
+      <td>7.3536</td>
+      <td>2026_09_LV_SF</td>
+      <td>0.0009</td>
+      <td>0.3750</td>
+      <td>30.0000</td>
+    </tr>
+    <tr>
+      <td>SF</td>
+      <td>receiver:00-0039363:target</td>
+      <td>7.4273</td>
+      <td>pre-week PBP</td>
+      <td>used</td>
+      <td>7.3536</td>
+      <td>2026_09_LV_SF</td>
+      <td>0.0025</td>
+      <td>1.0000</td>
+      <td>30.0000</td>
+    </tr>
+    <tr>
+      <td>SF</td>
+      <td>receiver:00-0039365:target</td>
+      <td>6.7551</td>
+      <td>pre-week PBP</td>
+      <td>used</td>
+      <td>7.3536</td>
+      <td>2026_09_LV_SF</td>
+      <td>0.0261</td>
+      <td>10.3750</td>
+      <td>30.0000</td>
+    </tr>
+    <tr>
+      <td>SF</td>
+      <td>receiver:00-0039916:target</td>
+      <td>8.3095</td>
+      <td>pre-week PBP</td>
+      <td>used</td>
+      <td>7.3536</td>
+      <td>2026_09_LV_SF</td>
+      <td>0.0407</td>
+      <td>16.1875</td>
+      <td>30.0000</td>
+    </tr>
+    <tr>
+      <td>SF</td>
+      <td>receiver:00-0040172:target</td>
+      <td>9.1884</td>
+      <td>pre-week PBP</td>
+      <td>used</td>
+      <td>7.3536</td>
+      <td>2026_09_LV_SF</td>
+      <td>0.0245</td>
+      <td>9.7500</td>
+      <td>30.0000</td>
+    </tr>
+    <tr>
+      <td>SF</td>
+      <td>receiver:00-0040177:target</td>
+      <td>7.4712</td>
+      <td>pre-week PBP</td>
+      <td>used</td>
+      <td>7.3536</td>
+      <td>2026_09_LV_SF</td>
+      <td>0.0025</td>
+      <td>1.0000</td>
+      <td>30.0000</td>
+    </tr>
+    <tr>
+      <td>SF</td>
+      <td>receiver:00-0041052:target</td>
+      <td>6.2391</td>
+      <td>pre-week PBP</td>
+      <td>used</td>
+      <td>7.3536</td>
+      <td>2026_09_LV_SF</td>
+      <td>0.0151</td>
+      <td>6.0000</td>
+      <td>30.0000</td>
+    </tr>
+    <tr>
+      <td>SF</td>
+      <td>rusher:00-0029892:left</td>
+      <td>4.2552</td>
+      <td>pre-week PBP</td>
+      <td>Used; near league mean</td>
+      <td>4.2682</td>
+      <td>2026_09_LV_SF</td>
+      <td>0.0009</td>
+      <td>0.2539</td>
+      <td>100.0000</td>
+    </tr>
+    <tr>
+      <td>SF</td>
+      <td>rusher:00-0029892:middle</td>
+      <td>4.2517</td>
+      <td>pre-week PBP</td>
+      <td>Used; near league mean</td>
+      <td>4.2682</td>
+      <td>2026_09_LV_SF</td>
+      <td>0.0022</td>
+      <td>0.6016</td>
+      <td>100.0000</td>
+    </tr>
+    <tr>
+      <td>SF</td>
+      <td>rusher:00-0029892:right</td>
+      <td>4.2693</td>
+      <td>pre-week PBP</td>
+      <td>Used; near league mean</td>
+      <td>4.2682</td>
+      <td>2026_09_LV_SF</td>
+      <td>0.0002</td>
+      <td>0.0625</td>
+      <td>100.0000</td>
+    </tr>
+    <tr>
+      <td>SF</td>
+      <td>rusher:00-0032775:left</td>
+      <td>4.2725</td>
+      <td>pre-week PBP</td>
+      <td>Used; near league mean</td>
+      <td>4.2682</td>
+      <td>2026_09_LV_SF</td>
+      <td>0.0009</td>
+      <td>0.2500</td>
+      <td>100.0000</td>
+    </tr>
+    <tr>
+      <td>SF</td>
+      <td>rusher:00-0032775:right</td>
+      <td>4.2711</td>
+      <td>pre-week PBP</td>
+      <td>Used; near league mean</td>
+      <td>4.2682</td>
+      <td>2026_09_LV_SF</td>
+      <td>0.0001</td>
+      <td>0.0156</td>
+      <td>100.0000</td>
+    </tr>
+    <tr>
+      <td>SF</td>
+      <td>rusher:00-0033280:left</td>
+      <td>4.3028</td>
+      <td>pre-week PBP</td>
+      <td>Used; near league mean</td>
+      <td>4.2682</td>
+      <td>2026_09_LV_SF</td>
+      <td>0.2158</td>
+      <td>60.0898</td>
+      <td>100.0000</td>
+    </tr>
+    <tr>
+      <td>SF</td>
+      <td>rusher:00-0033280:middle</td>
+      <td>4.3998</td>
+      <td>pre-week PBP</td>
+      <td>used</td>
+      <td>4.2682</td>
+      <td>2026_09_LV_SF</td>
+      <td>0.1865</td>
+      <td>51.9375</td>
+      <td>100.0000</td>
+    </tr>
+    <tr>
+      <td>SF</td>
+      <td>rusher:00-0033280:right</td>
+      <td>4.1283</td>
+      <td>pre-week PBP</td>
+      <td>used</td>
+      <td>4.2682</td>
+      <td>2026_09_LV_SF</td>
+      <td>0.2084</td>
+      <td>58.0508</td>
+      <td>100.0000</td>
+    </tr>
+    <tr>
+      <td>SF</td>
+      <td>rusher:00-0033280:unknown</td>
+      <td>4.2678</td>
+      <td>pre-week PBP</td>
+      <td>Used; near league mean</td>
+      <td>4.2682</td>
+      <td>2026_09_LV_SF</td>
+      <td>0.0000</td>
+      <td>0.0078</td>
+      <td>100.0000</td>
+    </tr>
+    <tr>
+      <td>SF</td>
+      <td>rusher:00-0033288:left</td>
+      <td>4.2501</td>
+      <td>pre-week PBP</td>
+      <td>Used; near league mean</td>
+      <td>4.2682</td>
+      <td>2026_09_LV_SF</td>
+      <td>0.0009</td>
+      <td>0.2500</td>
+      <td>100.0000</td>
+    </tr>
+    <tr>
+      <td>SF</td>
+      <td>rusher:00-0033288:right</td>
+      <td>4.2678</td>
+      <td>pre-week PBP</td>
+      <td>Used; near league mean</td>
+      <td>4.2682</td>
+      <td>2026_09_LV_SF</td>
+      <td>0.0001</td>
+      <td>0.0156</td>
+      <td>100.0000</td>
+    </tr>
+    <tr>
+      <td>SF</td>
+      <td>rusher:00-0035719:left</td>
+      <td>4.4239</td>
+      <td>pre-week PBP</td>
+      <td>used</td>
+      <td>4.2682</td>
+      <td>2026_09_LV_SF</td>
+      <td>0.0279</td>
+      <td>7.7578</td>
+      <td>100.0000</td>
+    </tr>
+    <tr>
+      <td>SF</td>
+      <td>rusher:00-0035719:middle</td>
+      <td>4.4180</td>
+      <td>pre-week PBP</td>
+      <td>used</td>
+      <td>4.2682</td>
+      <td>2026_09_LV_SF</td>
+      <td>0.0139</td>
+      <td>3.8711</td>
+      <td>100.0000</td>
+    </tr>
+    <tr>
+      <td>SF</td>
+      <td>rusher:00-0035719:right</td>
+      <td>4.3291</td>
+      <td>pre-week PBP</td>
+      <td>used</td>
+      <td>4.2682</td>
+      <td>2026_09_LV_SF</td>
+      <td>0.0179</td>
+      <td>4.9883</td>
+      <td>100.0000</td>
+    </tr>
+    <tr>
+      <td>SF</td>
+      <td>rusher:00-0036972:left</td>
+      <td>4.2561</td>
+      <td>pre-week PBP</td>
+      <td>Used; near league mean</td>
+      <td>4.2682</td>
+      <td>2026_09_LV_SF</td>
+      <td>0.0011</td>
+      <td>0.3164</td>
+      <td>100.0000</td>
+    </tr>
+    <tr>
+      <td>SF</td>
+      <td>rusher:00-0036972:middle</td>
+      <td>4.1990</td>
+      <td>pre-week PBP</td>
+      <td>used</td>
+      <td>4.2682</td>
+      <td>2026_09_LV_SF</td>
+      <td>0.0111</td>
+      <td>3.0859</td>
+      <td>100.0000</td>
+    </tr>
+    <tr>
+      <td>SF</td>
+      <td>rusher:00-0036972:right</td>
+      <td>4.2562</td>
+      <td>pre-week PBP</td>
+      <td>Used; near league mean</td>
+      <td>4.2682</td>
+      <td>2026_09_LV_SF</td>
+      <td>0.0019</td>
+      <td>0.5234</td>
+      <td>100.0000</td>
+    </tr>
+    <tr>
+      <td>SF</td>
+      <td>rusher:00-0036972:unknown</td>
+      <td>4.2381</td>
+      <td>pre-week PBP</td>
+      <td>Used; near league mean</td>
+      <td>4.2682</td>
+      <td>2026_09_LV_SF</td>
+      <td>0.0015</td>
+      <td>0.4141</td>
+      <td>100.0000</td>
+    </tr>
+    <tr>
+      <td>SF</td>
+      <td>rusher:00-0037834:left</td>
+      <td>4.2592</td>
+      <td>pre-week PBP</td>
+      <td>Used; near league mean</td>
+      <td>4.2682</td>
+      <td>2026_09_LV_SF</td>
+      <td>0.0020</td>
+      <td>0.5625</td>
+      <td>100.0000</td>
+    </tr>
+    <tr>
+      <td>SF</td>
+      <td>rusher:00-0037834:middle</td>
+      <td>3.9650</td>
+      <td>pre-week PBP</td>
+      <td>used</td>
+      <td>4.2682</td>
+      <td>2026_09_LV_SF</td>
+      <td>0.0494</td>
+      <td>13.7617</td>
+      <td>100.0000</td>
+    </tr>
+    <tr>
+      <td>SF</td>
+      <td>rusher:00-0037834:right</td>
+      <td>4.2265</td>
+      <td>pre-week PBP</td>
+      <td>Used; near league mean</td>
+      <td>4.2682</td>
+      <td>2026_09_LV_SF</td>
+      <td>0.0055</td>
+      <td>1.5234</td>
+      <td>100.0000</td>
+    </tr>
+    <tr>
+      <td>SF</td>
+      <td>rusher:00-0037834:unknown</td>
+      <td>4.2615</td>
+      <td>pre-week PBP</td>
+      <td>Used; near league mean</td>
+      <td>4.2682</td>
+      <td>2026_09_LV_SF</td>
+      <td>0.0006</td>
+      <td>0.1562</td>
+      <td>100.0000</td>
+    </tr>
+    <tr>
+      <td>SF</td>
+      <td>rusher:00-0039363:left</td>
+      <td>4.2539</td>
+      <td>pre-week PBP</td>
+      <td>Used; near league mean</td>
+      <td>4.2682</td>
+      <td>2026_09_LV_SF</td>
+      <td>0.0079</td>
+      <td>2.1875</td>
+      <td>100.0000</td>
+    </tr>
+    <tr>
+      <td>SF</td>
+      <td>rusher:00-0039363:middle</td>
+      <td>4.2682</td>
+      <td>pre-week PBP</td>
+      <td>Used; near league mean</td>
+      <td>4.2682</td>
+      <td>2026_09_LV_SF</td>
+      <td>0.0049</td>
+      <td>1.3750</td>
+      <td>100.0000</td>
+    </tr>
+    <tr>
+      <td>SF</td>
+      <td>rusher:00-0039363:right</td>
+      <td>4.3203</td>
+      <td>pre-week PBP</td>
+      <td>used</td>
+      <td>4.2682</td>
+      <td>2026_09_LV_SF</td>
+      <td>0.0061</td>
+      <td>1.6875</td>
+      <td>100.0000</td>
+    </tr>
+    <tr>
+      <td>SF</td>
+      <td>rusher:00-0039365:left</td>
+      <td>4.3249</td>
+      <td>pre-week PBP</td>
+      <td>used</td>
+      <td>4.2682</td>
+      <td>2026_09_LV_SF</td>
+      <td>0.0036</td>
+      <td>1.0000</td>
+      <td>100.0000</td>
+    </tr>
+    <tr>
+      <td>SF</td>
+      <td>rusher:00-0039365:right</td>
+      <td>4.2474</td>
+      <td>pre-week PBP</td>
+      <td>Used; near league mean</td>
+      <td>4.2682</td>
+      <td>2026_09_LV_SF</td>
+      <td>0.0038</td>
+      <td>1.0625</td>
+      <td>100.0000</td>
+    </tr>
+    <tr>
+      <td>SF</td>
+      <td>rusher:00-0039916:left</td>
+      <td>4.2676</td>
+      <td>pre-week PBP</td>
+      <td>Used; near league mean</td>
+      <td>4.2682</td>
+      <td>2026_09_LV_SF</td>
+      <td>0.0016</td>
+      <td>0.4375</td>
+      <td>100.0000</td>
+    </tr>
+    <tr>
+      <td>SF</td>
+      <td>rusher:00-0039916:right</td>
+      <td>4.2625</td>
+      <td>pre-week PBP</td>
+      <td>Used; near league mean</td>
+      <td>4.2682</td>
+      <td>2026_09_LV_SF</td>
+      <td>0.0009</td>
+      <td>0.2500</td>
+      <td>100.0000</td>
+    </tr>
+    <tr>
+      <td>SF</td>
+      <td>rusher:00-0040177:left</td>
+      <td>4.2629</td>
+      <td>pre-week PBP</td>
+      <td>Used; near league mean</td>
+      <td>4.2682</td>
+      <td>2026_09_LV_SF</td>
+      <td>0.0072</td>
+      <td>2.0000</td>
+      <td>100.0000</td>
+    </tr>
+    <tr>
+      <td>SF</td>
+      <td>rusher:00-0040177:middle</td>
+      <td>4.2923</td>
+      <td>pre-week PBP</td>
+      <td>Used; near league mean</td>
+      <td>4.2682</td>
+      <td>2026_09_LV_SF</td>
+      <td>0.0072</td>
+      <td>2.0000</td>
+      <td>100.0000</td>
+    </tr>
+    <tr>
+      <td>SF</td>
+      <td>rusher:00-0040177:right</td>
+      <td>4.2457</td>
+      <td>pre-week PBP</td>
+      <td>Used; near league mean</td>
+      <td>4.2682</td>
+      <td>2026_09_LV_SF</td>
+      <td>0.0036</td>
+      <td>1.0000</td>
+      <td>100.0000</td>
+    </tr>
+    <tr>
+      <td>SF</td>
+      <td>rusher:00-0041052:left</td>
+      <td>4.2440</td>
+      <td>pre-week PBP</td>
+      <td>Used; near league mean</td>
+      <td>4.2682</td>
+      <td>2026_09_LV_SF</td>
+      <td>0.0503</td>
+      <td>14.0000</td>
+      <td>100.0000</td>
+    </tr>
+    <tr>
+      <td>SF</td>
+      <td>rusher:00-0041052:middle</td>
+      <td>4.2065</td>
+      <td>pre-week PBP</td>
+      <td>used</td>
+      <td>4.2682</td>
+      <td>2026_09_LV_SF</td>
+      <td>0.0898</td>
+      <td>25.0000</td>
+      <td>100.0000</td>
+    </tr>
+    <tr>
+      <td>SF</td>
+      <td>rusher:00-0041052:right</td>
+      <td>4.2696</td>
+      <td>pre-week PBP</td>
+      <td>Used; near league mean</td>
+      <td>4.2682</td>
+      <td>2026_09_LV_SF</td>
+      <td>0.0646</td>
+      <td>18.0000</td>
+      <td>100.0000</td>
+    </tr>
+    <tr>
+      <td>SF</td>
+      <td>pass_offset</td>
+      <td>0.0106</td>
+      <td>pre-week PBP</td>
+      <td>used</td>
+      <td>—</td>
+      <td>2026_09_LV_SF</td>
+      <td>—</td>
+      <td>—</td>
+      <td>—</td>
+    </tr>
+    <tr>
+      <td>SF</td>
+      <td>fumble_rate</td>
+      <td>0.0090</td>
+      <td>pre-week PBP</td>
+      <td>used</td>
+      <td>—</td>
+      <td>2026_09_LV_SF</td>
+      <td>—</td>
+      <td>—</td>
+      <td>—</td>
+    </tr>
+    <tr>
+      <td>SF</td>
+      <td>efficiency_sigma</td>
+      <td>0.2115</td>
+      <td>pre-week PBP</td>
+      <td>used</td>
+      <td>—</td>
+      <td>2026_09_LV_SF</td>
+      <td>—</td>
+      <td>—</td>
+      <td>—</td>
+    </tr>
+    <tr>
+      <td>SF</td>
+      <td>qb_completion</td>
+      <td>0.6684</td>
+      <td>dated PBP / NGS / PFR</td>
+      <td>used</td>
+      <td>0.6449</td>
+      <td>2026_09_LV_SF</td>
+      <td>—</td>
+      <td>317.4922</td>
+      <td>300.0000</td>
+    </tr>
+    <tr>
+      <td>SF</td>
+      <td>qb_scramble</td>
+      <td>0.0626</td>
+      <td>dated PBP / NGS / PFR</td>
+      <td>used</td>
+      <td>0.0462</td>
+      <td>2026_09_LV_SF</td>
+      <td>—</td>
+      <td>352.1992</td>
+      <td>30.0000</td>
+    </tr>
+    <tr>
+      <td>SF</td>
+      <td>qb_ttt</td>
+      <td>2.9691</td>
+      <td>dated PBP / NGS / PFR</td>
+      <td>used</td>
+      <td>2.7842</td>
+      <td>2026_09_LV_SF</td>
+      <td>—</td>
+      <td>318.0039</td>
+      <td>100.0000</td>
+    </tr>
+    <tr>
+      <td>SF</td>
+      <td>off_pressure</td>
+      <td>0.1964</td>
+      <td>dated PBP / NGS / PFR</td>
+      <td>used</td>
+      <td>0.2206</td>
+      <td>2026_09_LV_SF</td>
+      <td>—</td>
+      <td>438.8683</td>
+      <td>300.0000</td>
+    </tr>
+    <tr>
+      <td>SF</td>
+      <td>def_pressure</td>
+      <td>0.2298</td>
+      <td>dated PBP / NGS / PFR</td>
+      <td>used</td>
+      <td>0.2206</td>
+      <td>2026_09_LV_SF</td>
+      <td>—</td>
+      <td>452.0447</td>
+      <td>300.0000</td>
+    </tr>
+    <tr>
+      <td>SF</td>
+      <td>def_blitz</td>
+      <td>0.2254</td>
+      <td>dated PBP / NGS / PFR</td>
+      <td>used</td>
+      <td>0.2570</td>
+      <td>2026_09_LV_SF</td>
+      <td>—</td>
+      <td>452.0447</td>
+      <td>100.0000</td>
+    </tr>
+    <tr>
+      <td>SF</td>
+      <td>missing_OL</td>
+      <td>0.0414</td>
+      <td>Phase 8 missing-unit index</td>
+      <td>used</td>
+      <td>0.6922</td>
+      <td>2026_09_LV_SF</td>
+      <td>—</td>
+      <td>—</td>
+      <td>—</td>
+    </tr>
+    <tr>
+      <td>SF</td>
+      <td>missing_EDGE</td>
+      <td>0.0004</td>
+      <td>Phase 8 missing-unit index</td>
+      <td>used</td>
+      <td>0.3147</td>
+      <td>2026_09_LV_SF</td>
+      <td>—</td>
+      <td>—</td>
+      <td>—</td>
+    </tr>
+    <tr>
+      <td>SF</td>
+      <td>missing_IDL</td>
+      <td>0.0000</td>
+      <td>Phase 8 missing-unit index</td>
+      <td>used</td>
+      <td>0.1732</td>
+      <td>2026_09_LV_SF</td>
+      <td>—</td>
+      <td>—</td>
+      <td>—</td>
+    </tr>
+    <tr>
+      <td>SF</td>
+      <td>fourth-down go over expected</td>
+      <td>0.0071</td>
+      <td>—</td>
+      <td>used</td>
+      <td>0.0219</td>
+      <td>2026_09_LV_SF</td>
+      <td>—</td>
+      <td>68.6973</td>
+      <td>100.0000</td>
+    </tr>
+    <tr>
+      <td>SF</td>
+      <td>kicker 00-0034173 FG bin 15–19</td>
+      <td>1.0000</td>
+      <td>—</td>
+      <td>used</td>
+      <td>1.0000</td>
+      <td>2026_09_LV_SF</td>
+      <td>—</td>
+      <td>0.0001</td>
+      <td>30.0000</td>
+    </tr>
+    <tr>
+      <td>SF</td>
+      <td>kicker 00-0034173 FG bin 20–24</td>
+      <td>0.9785</td>
+      <td>—</td>
+      <td>used</td>
+      <td>0.9766</td>
+      <td>2026_09_LV_SF</td>
+      <td>—</td>
+      <td>2.6730</td>
+      <td>30.0000</td>
+    </tr>
+    <tr>
+      <td>SF</td>
+      <td>kicker 00-0034173 FG bin 25–29</td>
+      <td>0.9799</td>
+      <td>—</td>
+      <td>used</td>
+      <td>0.9791</td>
+      <td>2026_09_LV_SF</td>
+      <td>—</td>
+      <td>1.1185</td>
+      <td>30.0000</td>
+    </tr>
+    <tr>
+      <td>SF</td>
+      <td>kicker 00-0034173 FG bin 30–34</td>
+      <td>0.9728</td>
+      <td>—</td>
+      <td>used</td>
+      <td>0.9714</td>
+      <td>2026_09_LV_SF</td>
+      <td>—</td>
+      <td>1.7699</td>
+      <td>30.0000</td>
+    </tr>
+    <tr>
+      <td>SF</td>
+      <td>kicker 00-0034173 FG bin 35–39</td>
+      <td>0.9357</td>
+      <td>—</td>
+      <td>used</td>
+      <td>0.9341</td>
+      <td>2026_09_LV_SF</td>
+      <td>—</td>
+      <td>1.7209</td>
+      <td>30.0000</td>
+    </tr>
+    <tr>
+      <td>SF</td>
+      <td>kicker 00-0034173 FG bin 40–44</td>
+      <td>0.8512</td>
+      <td>—</td>
+      <td>used</td>
+      <td>0.8397</td>
+      <td>2026_09_LV_SF</td>
+      <td>—</td>
+      <td>2.5480</td>
+      <td>30.0000</td>
+    </tr>
+    <tr>
+      <td>SF</td>
+      <td>kicker 00-0034173 FG bin 45–49</td>
+      <td>0.7776</td>
+      <td>—</td>
+      <td>used</td>
+      <td>0.7695</td>
+      <td>2026_09_LV_SF</td>
+      <td>—</td>
+      <td>1.6506</td>
+      <td>30.0000</td>
+    </tr>
+    <tr>
+      <td>SF</td>
+      <td>kicker 00-0034173 FG bin 50–54</td>
+      <td>0.6446</td>
+      <td>—</td>
+      <td>used</td>
+      <td>0.6970</td>
+      <td>2026_09_LV_SF</td>
+      <td>—</td>
+      <td>4.1964</td>
+      <td>30.0000</td>
+    </tr>
+    <tr>
+      <td>SF</td>
+      <td>kicker 00-0034173 FG bin 55–59</td>
+      <td>0.7037</td>
+      <td>—</td>
+      <td>used</td>
+      <td>0.6796</td>
+      <td>2026_09_LV_SF</td>
+      <td>—</td>
+      <td>2.5469</td>
+      <td>30.0000</td>
+    </tr>
+    <tr>
+      <td>SF</td>
+      <td>kicker 00-0034173 FG bin 60–64</td>
+      <td>0.5486</td>
+      <td>—</td>
+      <td>used</td>
+      <td>0.5532</td>
+      <td>2026_09_LV_SF</td>
+      <td>—</td>
+      <td>0.2500</td>
+      <td>30.0000</td>
+    </tr>
+    <tr>
+      <td>SF</td>
+      <td>kicker 00-0034173 FG bin 65–69</td>
+      <td>0.2950</td>
+      <td>—</td>
+      <td>used</td>
+      <td>0.2950</td>
+      <td>2026_09_LV_SF</td>
+      <td>—</td>
+      <td>0.0000</td>
+      <td>30.0000</td>
+    </tr>
+    <tr>
+      <td>SF</td>
+      <td>kicker 00-0034173 FG bin 70–74</td>
+      <td>0.0000</td>
+      <td>—</td>
+      <td>used</td>
+      <td>0.0000</td>
+      <td>2026_09_LV_SF</td>
+      <td>—</td>
+      <td>0.0000</td>
+      <td>30.0000</td>
+    </tr>
+    <tr>
+      <td>SF</td>
+      <td>opponent man coverage</td>
+      <td>0.3265</td>
+      <td>—</td>
+      <td>used</td>
+      <td>0.3474</td>
+      <td>2026_09_LV_SF</td>
+      <td>—</td>
+      <td>—</td>
+      <td>200.0000</td>
+    </tr>
+    <tr>
+      <td>SF</td>
+      <td>opponent other coverage</td>
+      <td>0.0816</td>
+      <td>—</td>
+      <td>used</td>
+      <td>0.0013</td>
+      <td>2026_09_LV_SF</td>
+      <td>—</td>
+      <td>—</td>
+      <td>200.0000</td>
+    </tr>
+    <tr>
+      <td>SF</td>
+      <td>opponent zone coverage</td>
+      <td>0.5919</td>
+      <td>—</td>
+      <td>used</td>
+      <td>0.6513</td>
+      <td>2026_09_LV_SF</td>
+      <td>—</td>
+      <td>—</td>
+      <td>200.0000</td>
+    </tr>
+    <tr>
+      <td>SF</td>
+      <td>coverage YPT multiplier</td>
+      <td>1.0009</td>
+      <td>—</td>
+      <td>used</td>
+      <td>1.0000</td>
+      <td>2026_09_LV_SF</td>
+      <td>—</td>
+      <td>—</td>
+      <td>—</td>
+    </tr>
+    <tr>
+      <td>LV</td>
+      <td>own_off_pass</td>
+      <td>0.0143</td>
+      <td>pre-week ratings</td>
+      <td>used</td>
+      <td>-0.0001</td>
+      <td>2026_09_LV_SF</td>
+      <td>—</td>
+      <td>—</td>
+      <td>—</td>
+    </tr>
+    <tr>
+      <td>LV</td>
+      <td>opp_def_pass</td>
+      <td>0.0080</td>
+      <td>pre-week ratings</td>
+      <td>used</td>
+      <td>-0.0000</td>
+      <td>2026_09_LV_SF</td>
+      <td>—</td>
+      <td>—</td>
+      <td>—</td>
+    </tr>
+    <tr>
+      <td>LV</td>
+      <td>own_off_rush</td>
+      <td>-0.0259</td>
+      <td>pre-week ratings</td>
+      <td>used</td>
+      <td>-0.0000</td>
+      <td>2026_09_LV_SF</td>
+      <td>—</td>
+      <td>—</td>
+      <td>—</td>
+    </tr>
+    <tr>
+      <td>LV</td>
+      <td>opp_def_rush</td>
+      <td>-0.0105</td>
+      <td>pre-week ratings</td>
+      <td>used</td>
+      <td>-0.0000</td>
+      <td>2026_09_LV_SF</td>
+      <td>—</td>
+      <td>—</td>
+      <td>—</td>
+    </tr>
+    <tr>
+      <td>LV</td>
+      <td>own_qb_delta</td>
+      <td>0.0214</td>
+      <td>pre-week ratings</td>
+      <td>used</td>
+      <td>-0.0047</td>
+      <td>2026_09_LV_SF</td>
+      <td>—</td>
+      <td>—</td>
+      <td>—</td>
+    </tr>
+    <tr>
+      <td>LV</td>
+      <td>own_qb_rating</td>
+      <td>0.1057</td>
+      <td>pre-week ratings</td>
+      <td>used</td>
+      <td>0.0056</td>
+      <td>2026_09_LV_SF</td>
+      <td>—</td>
+      <td>—</td>
+      <td>—</td>
+    </tr>
+    <tr>
+      <td>LV</td>
+      <td>own_success_rate</td>
+      <td>0.4172</td>
+      <td>pre-week ratings</td>
+      <td>used</td>
+      <td>0.4410</td>
+      <td>2026_09_LV_SF</td>
+      <td>—</td>
+      <td>—</td>
+      <td>—</td>
+    </tr>
+    <tr>
+      <td>LV</td>
+      <td>opp_success_rate</td>
+      <td>0.5304</td>
+      <td>pre-week ratings</td>
+      <td>used</td>
+      <td>0.4411</td>
+      <td>2026_09_LV_SF</td>
+      <td>—</td>
+      <td>—</td>
+      <td>—</td>
+    </tr>
+    <tr>
+      <td>LV</td>
+      <td>own_neutral_pass_rate</td>
+      <td>0.4740</td>
+      <td>pre-week ratings</td>
+      <td>used</td>
+      <td>0.4995</td>
+      <td>2026_09_LV_SF</td>
+      <td>—</td>
+      <td>—</td>
+      <td>—</td>
+    </tr>
+    <tr>
+      <td>LV</td>
+      <td>own_plays_per_game</td>
+      <td>54.3683</td>
+      <td>pre-week ratings</td>
+      <td>used</td>
+      <td>55.3017</td>
+      <td>2026_09_LV_SF</td>
+      <td>—</td>
+      <td>—</td>
+      <td>—</td>
+    </tr>
+    <tr>
+      <td>LV</td>
+      <td>pass_gain</td>
+      <td>7.1900</td>
+      <td>outcome regression</td>
+      <td>used</td>
+      <td>7.1495</td>
+      <td>2026_09_LV_SF</td>
+      <td>—</td>
+      <td>—</td>
+      <td>—</td>
+    </tr>
+    <tr>
+      <td>LV</td>
+      <td>rush_gain</td>
+      <td>3.9067</td>
+      <td>outcome regression</td>
+      <td>used</td>
+      <td>4.2645</td>
+      <td>2026_09_LV_SF</td>
+      <td>—</td>
+      <td>—</td>
+      <td>—</td>
+    </tr>
+    <tr>
+      <td>LV</td>
+      <td>sack_rate</td>
+      <td>0.0540</td>
+      <td>outcome regression</td>
+      <td>Used; near league mean</td>
+      <td>0.0635</td>
+      <td>2026_09_LV_SF</td>
+      <td>—</td>
+      <td>—</td>
+      <td>—</td>
+    </tr>
+    <tr>
+      <td>LV</td>
+      <td>int_rate</td>
+      <td>0.0205</td>
+      <td>outcome regression</td>
+      <td>Used; near league mean</td>
+      <td>0.0199</td>
+      <td>2026_09_LV_SF</td>
+      <td>—</td>
+      <td>—</td>
+      <td>—</td>
+    </tr>
+    <tr>
+      <td>LV</td>
+      <td>pace</td>
+      <td>62.4815</td>
+      <td>outcome regression</td>
+      <td>used</td>
+      <td>63.1530</td>
+      <td>2026_09_LV_SF</td>
+      <td>—</td>
+      <td>—</td>
+      <td>—</td>
+    </tr>
+    <tr>
+      <td>LV</td>
+      <td>completion_rate</td>
+      <td>0.5946</td>
+      <td>outcome regression</td>
+      <td>used</td>
+      <td>0.5747</td>
+      <td>2026_09_LV_SF</td>
+      <td>—</td>
+      <td>—</td>
+      <td>—</td>
+    </tr>
+    <tr>
+      <td>LV</td>
+      <td>scramble_rate</td>
+      <td>0.0244</td>
+      <td>outcome regression</td>
+      <td>used</td>
+      <td>0.0477</td>
+      <td>2026_09_LV_SF</td>
+      <td>—</td>
+      <td>—</td>
+      <td>—</td>
+    </tr>
+    <tr>
+      <td>LV</td>
+      <td>pressure_rate</td>
+      <td>0.2256</td>
+      <td>outcome regression</td>
+      <td>Used; near league mean</td>
+      <td>0.2174</td>
+      <td>2026_09_LV_SF</td>
+      <td>—</td>
+      <td>—</td>
+      <td>—</td>
+    </tr>
+    <tr>
+      <td>LV</td>
+      <td>receiver:00-0034365:target</td>
+      <td>8.0108</td>
+      <td>pre-week PBP</td>
+      <td>used</td>
+      <td>7.3536</td>
+      <td>2026_09_LV_SF</td>
+      <td>0.0212</td>
+      <td>8.8828</td>
+      <td>30.0000</td>
+    </tr>
+    <tr>
+      <td>LV</td>
+      <td>receiver:00-0035891:target</td>
+      <td>7.0738</td>
+      <td>pre-week PBP</td>
+      <td>used</td>
+      <td>7.3536</td>
+      <td>2026_09_LV_SF</td>
+      <td>0.0505</td>
+      <td>21.1914</td>
+      <td>30.0000</td>
+    </tr>
+    <tr>
+      <td>LV</td>
+      <td>receiver:00-0036423:target</td>
+      <td>7.2754</td>
+      <td>pre-week PBP</td>
+      <td>used</td>
+      <td>7.3536</td>
+      <td>2026_09_LV_SF</td>
+      <td>0.0038</td>
+      <td>1.5859</td>
+      <td>30.0000</td>
+    </tr>
+    <tr>
+      <td>LV</td>
+      <td>receiver:00-0037093:target</td>
+      <td>7.9459</td>
+      <td>pre-week PBP</td>
+      <td>used</td>
+      <td>7.3536</td>
+      <td>2026_09_LV_SF</td>
+      <td>0.0091</td>
+      <td>3.8203</td>
+      <td>30.0000</td>
+    </tr>
+    <tr>
+      <td>LV</td>
+      <td>receiver:00-0037291:target</td>
+      <td>6.6299</td>
+      <td>pre-week PBP</td>
+      <td>used</td>
+      <td>7.3536</td>
+      <td>2026_09_LV_SF</td>
+      <td>0.0983</td>
+      <td>41.2695</td>
+      <td>30.0000</td>
+    </tr>
+    <tr>
+      <td>LV</td>
+      <td>receiver:00-0037304:target</td>
+      <td>7.4153</td>
+      <td>pre-week PBP</td>
+      <td>used</td>
+      <td>7.3536</td>
+      <td>2026_09_LV_SF</td>
+      <td>0.0099</td>
+      <td>4.1602</td>
+      <td>30.0000</td>
+    </tr>
+    <tr>
+      <td>LV</td>
+      <td>receiver:00-0037487:target</td>
+      <td>7.3334</td>
+      <td>pre-week PBP</td>
+      <td>Used; near league mean</td>
+      <td>7.3536</td>
+      <td>2026_09_LV_SF</td>
+      <td>0.0058</td>
+      <td>2.4297</td>
+      <td>30.0000</td>
+    </tr>
+    <tr>
+      <td>LV</td>
+      <td>receiver:00-0038563:target</td>
+      <td>8.4895</td>
+      <td>pre-week PBP</td>
+      <td>used</td>
+      <td>7.3536</td>
+      <td>2026_09_LV_SF</td>
+      <td>0.1825</td>
+      <td>76.5938</td>
+      <td>30.0000</td>
+    </tr>
+    <tr>
+      <td>LV</td>
+      <td>receiver:00-0039066:target</td>
+      <td>7.5536</td>
+      <td>pre-week PBP</td>
+      <td>used</td>
+      <td>7.3536</td>
+      <td>2026_09_LV_SF</td>
+      <td>0.1385</td>
+      <td>58.1406</td>
+      <td>30.0000</td>
+    </tr>
+    <tr>
+      <td>LV</td>
+      <td>receiver:00-0039244:target</td>
+      <td>7.3123</td>
+      <td>pre-week PBP</td>
+      <td>Used; near league mean</td>
+      <td>7.3536</td>
+      <td>2026_09_LV_SF</td>
+      <td>0.0003</td>
+      <td>0.1250</td>
+      <td>30.0000</td>
+    </tr>
+    <tr>
+      <td>LV</td>
+      <td>receiver:00-0039338:target</td>
+      <td>8.2076</td>
+      <td>pre-week PBP</td>
+      <td>used</td>
+      <td>7.3536</td>
+      <td>2026_09_LV_SF</td>
+      <td>0.2223</td>
+      <td>93.3125</td>
+      <td>30.0000</td>
+    </tr>
+    <tr>
+      <td>LV</td>
+      <td>receiver:00-0039407:target</td>
+      <td>6.8554</td>
+      <td>pre-week PBP</td>
+      <td>used</td>
+      <td>7.3536</td>
+      <td>2026_09_LV_SF</td>
+      <td>0.0119</td>
+      <td>5.0000</td>
+      <td>30.0000</td>
+    </tr>
+    <tr>
+      <td>LV</td>
+      <td>receiver:00-0040122:target</td>
+      <td>6.9441</td>
+      <td>pre-week PBP</td>
+      <td>used</td>
+      <td>7.3536</td>
+      <td>2026_09_LV_SF</td>
+      <td>0.1602</td>
+      <td>67.2500</td>
+      <td>30.0000</td>
+    </tr>
+    <tr>
+      <td>LV</td>
+      <td>receiver:00-0040488:target</td>
+      <td>7.3138</td>
+      <td>pre-week PBP</td>
+      <td>Used; near league mean</td>
+      <td>7.3536</td>
+      <td>2026_09_LV_SF</td>
+      <td>0.0006</td>
+      <td>0.2500</td>
+      <td>30.0000</td>
+    </tr>
+    <tr>
+      <td>LV</td>
+      <td>receiver:00-0040581:target</td>
+      <td>6.7630</td>
+      <td>pre-week PBP</td>
+      <td>used</td>
+      <td>7.3536</td>
+      <td>2026_09_LV_SF</td>
+      <td>0.0179</td>
+      <td>7.5000</td>
+      <td>30.0000</td>
+    </tr>
+    <tr>
+      <td>LV</td>
+      <td>receiver:00-0040729:target</td>
+      <td>7.4934</td>
+      <td>pre-week PBP</td>
+      <td>used</td>
+      <td>7.3536</td>
+      <td>2026_09_LV_SF</td>
+      <td>0.0316</td>
+      <td>13.2500</td>
+      <td>30.0000</td>
+    </tr>
+    <tr>
+      <td>LV</td>
+      <td>receiver:00-0040878:target</td>
+      <td>6.4335</td>
+      <td>pre-week PBP</td>
+      <td>used</td>
+      <td>7.3536</td>
+      <td>2026_09_LV_SF</td>
+      <td>0.0143</td>
+      <td>6.0000</td>
+      <td>30.0000</td>
+    </tr>
+    <tr>
+      <td>LV</td>
+      <td>receiver:00-0040894:target</td>
+      <td>5.9643</td>
+      <td>pre-week PBP</td>
+      <td>used</td>
+      <td>7.3536</td>
+      <td>2026_09_LV_SF</td>
+      <td>0.0214</td>
+      <td>9.0000</td>
+      <td>30.0000</td>
+    </tr>
+    <tr>
+      <td>LV</td>
+      <td>rusher:00-0029604:left</td>
+      <td>4.2674</td>
+      <td>pre-week PBP</td>
+      <td>Used; near league mean</td>
+      <td>4.2682</td>
+      <td>2026_09_LV_SF</td>
+      <td>0.0002</td>
+      <td>0.0625</td>
+      <td>100.0000</td>
+    </tr>
+    <tr>
+      <td>LV</td>
+      <td>rusher:00-0029604:middle</td>
+      <td>4.0682</td>
+      <td>pre-week PBP</td>
+      <td>used</td>
+      <td>4.2682</td>
+      <td>2026_09_LV_SF</td>
+      <td>0.0240</td>
+      <td>6.5117</td>
+      <td>100.0000</td>
+    </tr>
+    <tr>
+      <td>LV</td>
+      <td>rusher:00-0029604:unknown</td>
+      <td>4.2400</td>
+      <td>pre-week PBP</td>
+      <td>Used; near league mean</td>
+      <td>4.2682</td>
+      <td>2026_09_LV_SF</td>
+      <td>0.0025</td>
+      <td>0.6641</td>
+      <td>100.0000</td>
+    </tr>
+    <tr>
+      <td>LV</td>
+      <td>rusher:00-0037304:left</td>
+      <td>4.1608</td>
+      <td>pre-week PBP</td>
+      <td>used</td>
+      <td>4.2682</td>
+      <td>2026_09_LV_SF</td>
+      <td>0.0056</td>
+      <td>1.5234</td>
+      <td>100.0000</td>
+    </tr>
+    <tr>
+      <td>LV</td>
+      <td>rusher:00-0037304:middle</td>
+      <td>4.0687</td>
+      <td>pre-week PBP</td>
+      <td>used</td>
+      <td>4.2682</td>
+      <td>2026_09_LV_SF</td>
+      <td>0.0240</td>
+      <td>6.5000</td>
+      <td>100.0000</td>
+    </tr>
+    <tr>
+      <td>LV</td>
+      <td>rusher:00-0037304:right</td>
+      <td>4.3034</td>
+      <td>pre-week PBP</td>
+      <td>Used; near league mean</td>
+      <td>4.2682</td>
+      <td>2026_09_LV_SF</td>
+      <td>0.0028</td>
+      <td>0.7500</td>
+      <td>100.0000</td>
+    </tr>
+    <tr>
+      <td>LV</td>
+      <td>rusher:00-0038563:left</td>
+      <td>4.2960</td>
+      <td>pre-week PBP</td>
+      <td>Used; near league mean</td>
+      <td>4.2682</td>
+      <td>2026_09_LV_SF</td>
+      <td>0.0087</td>
+      <td>2.3594</td>
+      <td>100.0000</td>
+    </tr>
+    <tr>
+      <td>LV</td>
+      <td>rusher:00-0038563:middle</td>
+      <td>4.2326</td>
+      <td>pre-week PBP</td>
+      <td>Used; near league mean</td>
+      <td>4.2682</td>
+      <td>2026_09_LV_SF</td>
+      <td>0.0009</td>
+      <td>0.2500</td>
+      <td>100.0000</td>
+    </tr>
+    <tr>
+      <td>LV</td>
+      <td>rusher:00-0038563:right</td>
+      <td>4.1523</td>
+      <td>pre-week PBP</td>
+      <td>used</td>
+      <td>4.2682</td>
+      <td>2026_09_LV_SF</td>
+      <td>0.0106</td>
+      <td>2.8594</td>
+      <td>100.0000</td>
+    </tr>
+    <tr>
+      <td>LV</td>
+      <td>rusher:00-0038579:middle</td>
+      <td>4.2551</td>
+      <td>pre-week PBP</td>
+      <td>Used; near league mean</td>
+      <td>4.2682</td>
+      <td>2026_09_LV_SF</td>
+      <td>0.0020</td>
+      <td>0.5312</td>
+      <td>100.0000</td>
+    </tr>
+    <tr>
+      <td>LV</td>
+      <td>rusher:00-0038579:right</td>
+      <td>4.2639</td>
+      <td>pre-week PBP</td>
+      <td>Used; near league mean</td>
+      <td>4.2682</td>
+      <td>2026_09_LV_SF</td>
+      <td>0.0007</td>
+      <td>0.1875</td>
+      <td>100.0000</td>
+    </tr>
+    <tr>
+      <td>LV</td>
+      <td>rusher:00-0038579:unknown</td>
+      <td>4.2622</td>
+      <td>pre-week PBP</td>
+      <td>Used; near league mean</td>
+      <td>4.2682</td>
+      <td>2026_09_LV_SF</td>
+      <td>0.0005</td>
+      <td>0.1406</td>
+      <td>100.0000</td>
+    </tr>
+    <tr>
+      <td>LV</td>
+      <td>rusher:00-0039244:left</td>
+      <td>4.2647</td>
+      <td>pre-week PBP</td>
+      <td>Used; near league mean</td>
+      <td>4.2682</td>
+      <td>2026_09_LV_SF</td>
+      <td>0.0005</td>
+      <td>0.1250</td>
+      <td>100.0000</td>
+    </tr>
+    <tr>
+      <td>LV</td>
+      <td>rusher:00-0039244:middle</td>
+      <td>4.2660</td>
+      <td>pre-week PBP</td>
+      <td>Used; near league mean</td>
+      <td>4.2682</td>
+      <td>2026_09_LV_SF</td>
+      <td>0.0005</td>
+      <td>0.1250</td>
+      <td>100.0000</td>
+    </tr>
+    <tr>
+      <td>LV</td>
+      <td>rusher:00-0039244:right</td>
+      <td>4.2680</td>
+      <td>pre-week PBP</td>
+      <td>Used; near league mean</td>
+      <td>4.2682</td>
+      <td>2026_09_LV_SF</td>
+      <td>0.0002</td>
+      <td>0.0625</td>
+      <td>100.0000</td>
+    </tr>
+    <tr>
+      <td>LV</td>
+      <td>rusher:00-0039338:left</td>
+      <td>4.2670</td>
+      <td>pre-week PBP</td>
+      <td>Used; near league mean</td>
+      <td>4.2682</td>
+      <td>2026_09_LV_SF</td>
+      <td>0.0016</td>
+      <td>0.4375</td>
+      <td>100.0000</td>
+    </tr>
+    <tr>
+      <td>LV</td>
+      <td>rusher:00-0039338:right</td>
+      <td>4.2479</td>
+      <td>pre-week PBP</td>
+      <td>Used; near league mean</td>
+      <td>4.2682</td>
+      <td>2026_09_LV_SF</td>
+      <td>0.0014</td>
+      <td>0.3750</td>
+      <td>100.0000</td>
+    </tr>
+    <tr>
+      <td>LV</td>
+      <td>rusher:00-0039407:left</td>
+      <td>4.2036</td>
+      <td>pre-week PBP</td>
+      <td>used</td>
+      <td>4.2682</td>
+      <td>2026_09_LV_SF</td>
+      <td>0.0129</td>
+      <td>3.5000</td>
+      <td>100.0000</td>
+    </tr>
+    <tr>
+      <td>LV</td>
+      <td>rusher:00-0039407:right</td>
+      <td>4.1604</td>
+      <td>pre-week PBP</td>
+      <td>used</td>
+      <td>4.2682</td>
+      <td>2026_09_LV_SF</td>
+      <td>0.0122</td>
+      <td>3.3125</td>
+      <td>100.0000</td>
+    </tr>
+    <tr>
+      <td>LV</td>
+      <td>rusher:00-0040122:left</td>
+      <td>3.9938</td>
+      <td>pre-week PBP</td>
+      <td>used</td>
+      <td>4.2682</td>
+      <td>2026_09_LV_SF</td>
+      <td>0.1863</td>
+      <td>50.5000</td>
+      <td>100.0000</td>
+    </tr>
+    <tr>
+      <td>LV</td>
+      <td>rusher:00-0040122:middle</td>
+      <td>3.9276</td>
+      <td>pre-week PBP</td>
+      <td>used</td>
+      <td>4.2682</td>
+      <td>2026_09_LV_SF</td>
+      <td>0.2389</td>
+      <td>64.7500</td>
+      <td>100.0000</td>
+    </tr>
+    <tr>
+      <td>LV</td>
+      <td>rusher:00-0040122:right</td>
+      <td>3.8497</td>
+      <td>pre-week PBP</td>
+      <td>used</td>
+      <td>4.2682</td>
+      <td>2026_09_LV_SF</td>
+      <td>0.2186</td>
+      <td>59.2500</td>
+      <td>100.0000</td>
+    </tr>
+    <tr>
+      <td>LV</td>
+      <td>rusher:00-0040122:unknown</td>
+      <td>4.2575</td>
+      <td>pre-week PBP</td>
+      <td>Used; near league mean</td>
+      <td>4.2682</td>
+      <td>2026_09_LV_SF</td>
+      <td>0.0009</td>
+      <td>0.2500</td>
+      <td>100.0000</td>
+    </tr>
+    <tr>
+      <td>LV</td>
+      <td>rusher:00-0040878:left</td>
+      <td>4.5514</td>
+      <td>pre-week PBP</td>
+      <td>used</td>
+      <td>4.2682</td>
+      <td>2026_09_LV_SF</td>
+      <td>0.0849</td>
+      <td>23.0000</td>
+      <td>100.0000</td>
+    </tr>
+    <tr>
+      <td>LV</td>
+      <td>rusher:00-0040878:middle</td>
+      <td>4.0066</td>
+      <td>pre-week PBP</td>
+      <td>used</td>
+      <td>4.2682</td>
+      <td>2026_09_LV_SF</td>
+      <td>0.0886</td>
+      <td>24.0000</td>
+      <td>100.0000</td>
+    </tr>
+    <tr>
+      <td>LV</td>
+      <td>rusher:00-0040878:right</td>
+      <td>4.2527</td>
+      <td>pre-week PBP</td>
+      <td>Used; near league mean</td>
+      <td>4.2682</td>
+      <td>2026_09_LV_SF</td>
+      <td>0.0664</td>
+      <td>18.0000</td>
+      <td>100.0000</td>
+    </tr>
+    <tr>
+      <td>LV</td>
+      <td>rusher:00-0040894:left</td>
+      <td>4.1467</td>
+      <td>pre-week PBP</td>
+      <td>used</td>
+      <td>4.2682</td>
+      <td>2026_09_LV_SF</td>
+      <td>0.0037</td>
+      <td>1.0000</td>
+      <td>100.0000</td>
+    </tr>
+    <tr>
+      <td>LV</td>
+      <td>pass_offset</td>
+      <td>-0.0162</td>
+      <td>pre-week PBP</td>
+      <td>used</td>
+      <td>—</td>
+      <td>2026_09_LV_SF</td>
+      <td>—</td>
+      <td>—</td>
+      <td>—</td>
+    </tr>
+    <tr>
+      <td>LV</td>
+      <td>fumble_rate</td>
+      <td>0.0039</td>
+      <td>pre-week PBP</td>
+      <td>used</td>
+      <td>—</td>
+      <td>2026_09_LV_SF</td>
+      <td>—</td>
+      <td>—</td>
+      <td>—</td>
+    </tr>
+    <tr>
+      <td>LV</td>
+      <td>efficiency_sigma</td>
+      <td>0.0826</td>
+      <td>pre-week PBP</td>
+      <td>used</td>
+      <td>—</td>
+      <td>2026_09_LV_SF</td>
+      <td>—</td>
+      <td>—</td>
+      <td>—</td>
+    </tr>
+    <tr>
+      <td>LV</td>
+      <td>qb_completion</td>
+      <td>0.6385</td>
+      <td>dated PBP / NGS / PFR</td>
+      <td>used</td>
+      <td>0.6449</td>
+      <td>2026_09_LV_SF</td>
+      <td>—</td>
+      <td>388.1782</td>
+      <td>300.0000</td>
+    </tr>
+    <tr>
+      <td>LV</td>
+      <td>qb_scramble</td>
+      <td>0.0163</td>
+      <td>dated PBP / NGS / PFR</td>
+      <td>used</td>
+      <td>0.0462</td>
+      <td>2026_09_LV_SF</td>
+      <td>—</td>
+      <td>410.4635</td>
+      <td>30.0000</td>
+    </tr>
+    <tr>
+      <td>LV</td>
+      <td>qb_ttt</td>
+      <td>2.8479</td>
+      <td>dated PBP / NGS / PFR</td>
+      <td>used</td>
+      <td>2.7842</td>
+      <td>2026_09_LV_SF</td>
+      <td>—</td>
+      <td>381.3897</td>
+      <td>100.0000</td>
+    </tr>
+    <tr>
+      <td>LV</td>
+      <td>off_pressure</td>
+      <td>0.2252</td>
+      <td>dated PBP / NGS / PFR</td>
+      <td>used</td>
+      <td>0.2206</td>
+      <td>2026_09_LV_SF</td>
+      <td>—</td>
+      <td>490.7585</td>
+      <td>300.0000</td>
+    </tr>
+    <tr>
+      <td>LV</td>
+      <td>def_pressure</td>
+      <td>0.2127</td>
+      <td>dated PBP / NGS / PFR</td>
+      <td>used</td>
+      <td>0.2206</td>
+      <td>2026_09_LV_SF</td>
+      <td>—</td>
+      <td>476.3874</td>
+      <td>300.0000</td>
+    </tr>
+    <tr>
+      <td>LV</td>
+      <td>def_blitz</td>
+      <td>0.2290</td>
+      <td>dated PBP / NGS / PFR</td>
+      <td>used</td>
+      <td>0.2570</td>
+      <td>2026_09_LV_SF</td>
+      <td>—</td>
+      <td>476.3874</td>
+      <td>100.0000</td>
+    </tr>
+    <tr>
+      <td>LV</td>
+      <td>missing_OL</td>
+      <td>0.0000</td>
+      <td>Phase 8 missing-unit index</td>
+      <td>used</td>
+      <td>0.6922</td>
+      <td>2026_09_LV_SF</td>
+      <td>—</td>
+      <td>—</td>
+      <td>—</td>
+    </tr>
+    <tr>
+      <td>LV</td>
+      <td>missing_EDGE</td>
+      <td>0.1698</td>
+      <td>Phase 8 missing-unit index</td>
+      <td>used</td>
+      <td>0.3147</td>
+      <td>2026_09_LV_SF</td>
+      <td>—</td>
+      <td>—</td>
+      <td>—</td>
+    </tr>
+    <tr>
+      <td>LV</td>
+      <td>missing_IDL</td>
+      <td>0.1738</td>
+      <td>Phase 8 missing-unit index</td>
+      <td>used</td>
+      <td>0.1732</td>
+      <td>2026_09_LV_SF</td>
+      <td>—</td>
+      <td>—</td>
+      <td>—</td>
+    </tr>
+    <tr>
+      <td>LV</td>
+      <td>fourth-down go over expected</td>
+      <td>0.0378</td>
+      <td>—</td>
+      <td>used</td>
+      <td>0.0219</td>
+      <td>2026_09_LV_SF</td>
+      <td>—</td>
+      <td>100.1608</td>
+      <td>100.0000</td>
+    </tr>
+    <tr>
+      <td>LV</td>
+      <td>kicker 00-0035269 FG bin 15–19</td>
+      <td>1.0000</td>
+      <td>—</td>
+      <td>used</td>
+      <td>1.0000</td>
+      <td>2026_09_LV_SF</td>
+      <td>—</td>
+      <td>0.0000</td>
+      <td>30.0000</td>
+    </tr>
+    <tr>
+      <td>LV</td>
+      <td>kicker 00-0035269 FG bin 20–24</td>
+      <td>0.9775</td>
+      <td>—</td>
+      <td>used</td>
+      <td>0.9766</td>
+      <td>2026_09_LV_SF</td>
+      <td>—</td>
+      <td>1.2581</td>
+      <td>30.0000</td>
+    </tr>
+    <tr>
+      <td>LV</td>
+      <td>kicker 00-0035269 FG bin 25–29</td>
+      <td>0.9819</td>
+      <td>—</td>
+      <td>used</td>
+      <td>0.9791</td>
+      <td>2026_09_LV_SF</td>
+      <td>—</td>
+      <td>4.4869</td>
+      <td>30.0000</td>
+    </tr>
+    <tr>
+      <td>LV</td>
+      <td>kicker 00-0035269 FG bin 30–34</td>
+      <td>0.9746</td>
+      <td>—</td>
+      <td>used</td>
+      <td>0.9714</td>
+      <td>2026_09_LV_SF</td>
+      <td>—</td>
+      <td>3.8993</td>
+      <td>30.0000</td>
+    </tr>
+    <tr>
+      <td>LV</td>
+      <td>kicker 00-0035269 FG bin 35–39</td>
+      <td>0.9342</td>
+      <td>—</td>
+      <td>used</td>
+      <td>0.9341</td>
+      <td>2026_09_LV_SF</td>
+      <td>—</td>
+      <td>4.0547</td>
+      <td>30.0000</td>
+    </tr>
+    <tr>
+      <td>LV</td>
+      <td>kicker 00-0035269 FG bin 40–44</td>
+      <td>0.8548</td>
+      <td>—</td>
+      <td>used</td>
+      <td>0.8397</td>
+      <td>2026_09_LV_SF</td>
+      <td>—</td>
+      <td>3.2166</td>
+      <td>30.0000</td>
+    </tr>
+    <tr>
+      <td>LV</td>
+      <td>kicker 00-0035269 FG bin 45–49</td>
+      <td>0.7790</td>
+      <td>—</td>
+      <td>used</td>
+      <td>0.7695</td>
+      <td>2026_09_LV_SF</td>
+      <td>—</td>
+      <td>5.8876</td>
+      <td>30.0000</td>
+    </tr>
+    <tr>
+      <td>LV</td>
+      <td>kicker 00-0035269 FG bin 50–54</td>
+      <td>0.6723</td>
+      <td>—</td>
+      <td>used</td>
+      <td>0.6970</td>
+      <td>2026_09_LV_SF</td>
+      <td>—</td>
+      <td>4.0455</td>
+      <td>30.0000</td>
+    </tr>
+    <tr>
+      <td>LV</td>
+      <td>kicker 00-0035269 FG bin 55–59</td>
+      <td>0.6800</td>
+      <td>—</td>
+      <td>used</td>
+      <td>0.6796</td>
+      <td>2026_09_LV_SF</td>
+      <td>—</td>
+      <td>1.9913</td>
+      <td>30.0000</td>
+    </tr>
+    <tr>
+      <td>LV</td>
+      <td>kicker 00-0035269 FG bin 60–64</td>
+      <td>0.5528</td>
+      <td>—</td>
+      <td>used</td>
+      <td>0.5532</td>
+      <td>2026_09_LV_SF</td>
+      <td>—</td>
+      <td>0.0195</td>
+      <td>30.0000</td>
+    </tr>
+    <tr>
+      <td>LV</td>
+      <td>kicker 00-0035269 FG bin 65–69</td>
+      <td>0.2950</td>
+      <td>—</td>
+      <td>used</td>
+      <td>0.2950</td>
+      <td>2026_09_LV_SF</td>
+      <td>—</td>
+      <td>0.0000</td>
+      <td>30.0000</td>
+    </tr>
+    <tr>
+      <td>LV</td>
+      <td>kicker 00-0035269 FG bin 70–74</td>
+      <td>0.0000</td>
+      <td>—</td>
+      <td>used</td>
+      <td>0.0000</td>
+      <td>2026_09_LV_SF</td>
+      <td>—</td>
+      <td>0.0000</td>
+      <td>30.0000</td>
+    </tr>
+    <tr>
+      <td>LV</td>
+      <td>opponent man coverage</td>
+      <td>0.2368</td>
+      <td>—</td>
+      <td>used</td>
+      <td>0.3474</td>
+      <td>2026_09_LV_SF</td>
+      <td>—</td>
+      <td>—</td>
+      <td>200.0000</td>
+    </tr>
+    <tr>
+      <td>LV</td>
+      <td>opponent other coverage</td>
+      <td>0.0599</td>
+      <td>—</td>
+      <td>used</td>
+      <td>0.0013</td>
+      <td>2026_09_LV_SF</td>
+      <td>—</td>
+      <td>—</td>
+      <td>200.0000</td>
+    </tr>
+    <tr>
+      <td>LV</td>
+      <td>opponent zone coverage</td>
+      <td>0.7033</td>
+      <td>—</td>
+      <td>used</td>
+      <td>0.6513</td>
+      <td>2026_09_LV_SF</td>
+      <td>—</td>
+      <td>—</td>
+      <td>200.0000</td>
+    </tr>
+    <tr>
+      <td>LV</td>
+      <td>coverage YPT multiplier</td>
+      <td>0.9974</td>
+      <td>—</td>
+      <td>used</td>
+      <td>1.0000</td>
+      <td>2026_09_LV_SF</td>
+      <td>—</td>
+      <td>—</td>
+      <td>—</td>
+    </tr>
+  </tbody>
+</table></body></html>

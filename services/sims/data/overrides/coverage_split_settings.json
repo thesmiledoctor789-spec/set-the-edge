@@ -1,0 +1,5 @@
+{
+  "min_receiver_targets": 25,
+  "min_qb_attempts": 50,
+  "receiver_positions": ["WR", "TE", "RB", "FB"]
+}

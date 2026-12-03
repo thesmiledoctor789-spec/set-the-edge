@@ -1,0 +1,73 @@
+# See https://docs.github.com/en/get-started/getting-started-with-git/ignoring-files for more about ignoring files.
+
+# compiled output
+dist
+tmp
+out-tsc
+*.tsbuildinfo
+.expo
+.expo-shared
+.next
+.turbo
+.svelte-kit
+.nuxt
+.output
+.vercel
+
+# dependencies
+node_modules
+
+# IDEs and editors
+/.idea
+.project
+.classpath
+.c9/
+*.launch
+.settings/
+*.sublime-workspace
+
+# IDE - VSCode
+.vscode/*
+!.vscode/settings.json
+!.vscode/tasks.json
+!.vscode/launch.json
+!.vscode/extensions.json
+
+# misc
+/.sass-cache
+/connect.lock
+/coverage
+/libpeerconnection.log
+npm-debug.log
+yarn-error.log
+testem.log
+/typings
+
+# System Files
+.DS_Store
+Thumbs.db
+
+.cursor/rules/nx-rules.mdc
+.github/instructions/nx.instructions.md
+
+# Replit
+.cache/
+.local/
+
+# Original Python runtime, caches and generated outputs
+__pycache__/
+*.py[oc]
+build/
+wheels/
+*.egg-info
+.venv/
+.pythonlibs/
+.pytest_cache/
+/data/raw/*
+!/data/raw/.gitkeep
+/generated-artifacts/
+/data/processed/pbp_beta/kernels_2025_*.json
+/data/processed/pbp_beta/kernels_2026_before_week_0[1-8].json
+/data/processed/simulations_week_*.parquet
+/data/processed/player_team_totals_week_*.parquet
+/.migration-backup/.scaffold-applied

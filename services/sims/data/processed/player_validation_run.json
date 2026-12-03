@@ -1,0 +1,28 @@
+{
+  "total_seconds": 491.3081616440031,
+  "draws": 10000,
+  "missing_player_forecasts": 2,
+  "team_failures": 0,
+  "meaningful_player_games": 11952,
+  "forecast_coverage": 0.9998326639892905,
+  "maximum_team_conservation_error": 0,
+  "historical_injuries": "strictly prior-week reports; no publication timestamps",
+  "baseline_cold_start": "zero when no prior games/season-to-date appearances",
+  "pre_game_player_games": 9458,
+  "actual_snap_player_games": 10516,
+  "qb_full_game_probability": 0.8887980376124285,
+  "concentrations": {
+    "WR1": 20.0,
+    "WR2": 40.0,
+    "WR3": 80.0,
+    "WR4+": 80.0,
+    "TE1": 80.0,
+    "TE2": 80.0,
+    "RB1": 5.0,
+    "RB2": 5.0,
+    "RB3+": 2.0,
+    "RBcommittee": 5.0,
+    "QB": 2.0
+  },
+  "active_player_snap_match_rate": 0.9993259666251353
+}

@@ -1,0 +1,32 @@
+kind = "api"
+previewPath = "/api/dih"
+title = "Did It Hit? API"
+version = "1.0.0"
+id = "artifacts/did-it-hit-api"
+
+[[services]]
+localPort = 8090
+name = "Did It Hit? API"
+paths = ["/api/dih"]
+
+[services.development]
+run = "pnpm --filter @workspace/did-it-hit-api run dev"
+
+[services.production]
+
+[services.production.build]
+args = ["pnpm", "--filter", "@workspace/did-it-hit-api", "run", "build"]
+
+[services.production.build.env]
+NODE_ENV = "production"
+
+[services.production.run]
+# we don't run through pnpm to make startup faster in production
+args = ["node", "--enable-source-maps", "artifacts/did-it-hit-api/dist/index.mjs"]
+
+[services.production.run.env]
+PORT = "8090"
+NODE_ENV = "production"
+
+[services.production.health.startup]
+path = "/api/dih/healthz"

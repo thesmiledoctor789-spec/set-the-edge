@@ -1,0 +1,362 @@
+{
+  "WR:lead:1": {
+    "target_share": {
+      "multiplier": 0.8957702713139225,
+      "concentration_scale": 0.9948537488618117,
+      "n": 5,
+      "pooled": false
+    },
+    "carry_share": {
+      "multiplier": 0.8858933899111215,
+      "concentration_scale": 0.9166666666666667,
+      "n": 2,
+      "pooled": true
+    },
+    "snap_share": {
+      "multiplier": 0.8567617943298522,
+      "concentration_scale": 0.9532710629487715,
+      "n": 17,
+      "pooled": true
+    }
+  },
+  "WR:lead:2": {
+    "target_share": {
+      "multiplier": 1.0340763268561322,
+      "concentration_scale": 0.9820948197009582,
+      "n": 5,
+      "pooled": false
+    },
+    "carry_share": {
+      "multiplier": 0.9107423108141969,
+      "concentration_scale": 0.942857142857143,
+      "n": 2,
+      "pooled": true
+    },
+    "snap_share": {
+      "multiplier": 1.0330954583594807,
+      "concentration_scale": 0.9945048086555269,
+      "n": 5,
+      "pooled": false
+    }
+  },
+  "WR:lead:3": {
+    "target_share": {
+      "multiplier": 0.9679355435769506,
+      "concentration_scale": 0.9804989748545919,
+      "n": 5,
+      "pooled": false
+    },
+    "carry_share": {
+      "multiplier": 0.9624543756913181,
+      "concentration_scale": 0.9705882352941176,
+      "n": 2,
+      "pooled": true
+    },
+    "snap_share": {
+      "multiplier": 0.9957302766750057,
+      "concentration_scale": 0.9697771132650082,
+      "n": 24,
+      "pooled": true
+    }
+  },
+  "WR:depth:1": {
+    "target_share": {
+      "multiplier": 0.7782327182793102,
+      "concentration_scale": 0.6923076923076923,
+      "n": 16,
+      "pooled": false
+    },
+    "carry_share": {
+      "multiplier": 0.8858933899111215,
+      "concentration_scale": 0.9166666666666667,
+      "n": 2,
+      "pooled": true
+    },
+    "snap_share": {
+      "multiplier": 0.8838931418784377,
+      "concentration_scale": 0.9230998609006162,
+      "n": 13,
+      "pooled": false
+    }
+  },
+  "WR:depth:2": {
+    "target_share": {
+      "multiplier": 1.0448240676323222,
+      "concentration_scale": 0.88696142351451,
+      "n": 16,
+      "pooled": false
+    },
+    "carry_share": {
+      "multiplier": 0.9107423108141969,
+      "concentration_scale": 0.942857142857143,
+      "n": 2,
+      "pooled": true
+    },
+    "snap_share": {
+      "multiplier": 0.9713146617839787,
+      "concentration_scale": 0.9333355387696243,
+      "n": 19,
+      "pooled": false
+    }
+  },
+  "WR:depth:3": {
+    "target_share": {
+      "multiplier": 1.0002536238942525,
+      "concentration_scale": 0.9573937457315966,
+      "n": 16,
+      "pooled": false
+    },
+    "carry_share": {
+      "multiplier": 0.9624543756913181,
+      "concentration_scale": 0.9705882352941176,
+      "n": 2,
+      "pooled": true
+    },
+    "snap_share": {
+      "multiplier": 0.990175831485717,
+      "concentration_scale": 0.9837390234518145,
+      "n": 20,
+      "pooled": false
+    }
+  },
+  "TE:lead:1": {
+    "target_share": {
+      "multiplier": 0.9583245286271479,
+      "concentration_scale": 0.8571428571428571,
+      "n": 4,
+      "pooled": true
+    },
+    "carry_share": {
+      "multiplier": 1.0,
+      "concentration_scale": 1.0,
+      "n": 0,
+      "pooled": true
+    },
+    "snap_share": {
+      "multiplier": 1.0014423221283495,
+      "concentration_scale": 0.9705319601997308,
+      "n": 3,
+      "pooled": true
+    }
+  },
+  "TE:lead:2": {
+    "target_share": {
+      "multiplier": 1.0155435489536122,
+      "concentration_scale": 0.9987758313434406,
+      "n": 4,
+      "pooled": true
+    },
+    "carry_share": {
+      "multiplier": 1.0,
+      "concentration_scale": 1.0,
+      "n": 0,
+      "pooled": true
+    },
+    "snap_share": {
+      "multiplier": 1.008304402615394,
+      "concentration_scale": 0.9965416687590246,
+      "n": 4,
+      "pooled": true
+    }
+  },
+  "TE:lead:3": {
+    "target_share": {
+      "multiplier": 1.004753873461707,
+      "concentration_scale": 0.9707161873721857,
+      "n": 4,
+      "pooled": true
+    },
+    "carry_share": {
+      "multiplier": 1.0,
+      "concentration_scale": 1.0,
+      "n": 0,
+      "pooled": true
+    },
+    "snap_share": {
+      "multiplier": 0.9961513119693449,
+      "concentration_scale": 0.9991641370402476,
+      "n": 4,
+      "pooled": true
+    }
+  },
+  "TE:depth:1": {
+    "target_share": {
+      "multiplier": 0.9583245286271479,
+      "concentration_scale": 0.8571428571428571,
+      "n": 4,
+      "pooled": true
+    },
+    "carry_share": {
+      "multiplier": 1.0,
+      "concentration_scale": 1.0,
+      "n": 0,
+      "pooled": true
+    },
+    "snap_share": {
+      "multiplier": 1.0014423221283495,
+      "concentration_scale": 0.9705319601997308,
+      "n": 3,
+      "pooled": true
+    }
+  },
+  "TE:depth:2": {
+    "target_share": {
+      "multiplier": 1.0155435489536122,
+      "concentration_scale": 0.9987758313434406,
+      "n": 4,
+      "pooled": true
+    },
+    "carry_share": {
+      "multiplier": 1.0,
+      "concentration_scale": 1.0,
+      "n": 0,
+      "pooled": true
+    },
+    "snap_share": {
+      "multiplier": 1.008304402615394,
+      "concentration_scale": 0.9965416687590246,
+      "n": 4,
+      "pooled": true
+    }
+  },
+  "TE:depth:3": {
+    "target_share": {
+      "multiplier": 1.004753873461707,
+      "concentration_scale": 0.9707161873721857,
+      "n": 4,
+      "pooled": true
+    },
+    "carry_share": {
+      "multiplier": 1.0,
+      "concentration_scale": 1.0,
+      "n": 0,
+      "pooled": true
+    },
+    "snap_share": {
+      "multiplier": 0.9961513119693449,
+      "concentration_scale": 0.9991641370402476,
+      "n": 4,
+      "pooled": true
+    }
+  },
+  "RB:lead:1": {
+    "target_share": {
+      "multiplier": 0.7097647463659477,
+      "concentration_scale": 0.8333333333333334,
+      "n": 5,
+      "pooled": false
+    },
+    "carry_share": {
+      "multiplier": 0.8749507430839589,
+      "concentration_scale": 0.8125,
+      "n": 6,
+      "pooled": false
+    },
+    "snap_share": {
+      "multiplier": 0.8930946061230165,
+      "concentration_scale": 0.986211364151206,
+      "n": 5,
+      "pooled": false
+    }
+  },
+  "RB:lead:2": {
+    "target_share": {
+      "multiplier": 1.0492425218133328,
+      "concentration_scale": 0.9595391196442944,
+      "n": 5,
+      "pooled": false
+    },
+    "carry_share": {
+      "multiplier": 1.008256808265957,
+      "concentration_scale": 0.9047684571184106,
+      "n": 6,
+      "pooled": false
+    },
+    "snap_share": {
+      "multiplier": 0.956657749327822,
+      "concentration_scale": 0.9558076175837343,
+      "n": 6,
+      "pooled": false
+    }
+  },
+  "RB:lead:3": {
+    "target_share": {
+      "multiplier": 1.0465855280471248,
+      "concentration_scale": 0.9736081877428668,
+      "n": 5,
+      "pooled": false
+    },
+    "carry_share": {
+      "multiplier": 0.9816219844385496,
+      "concentration_scale": 0.9829809277336885,
+      "n": 6,
+      "pooled": false
+    },
+    "snap_share": {
+      "multiplier": 0.9840874741796172,
+      "concentration_scale": 0.9899680006376892,
+      "n": 6,
+      "pooled": false
+    }
+  },
+  "RB:depth:1": {
+    "target_share": {
+      "multiplier": 0.5492802716530588,
+      "concentration_scale": 0.8333333333333334,
+      "n": 5,
+      "pooled": false
+    },
+    "carry_share": {
+      "multiplier": 0.5,
+      "concentration_scale": 0.7941176470588235,
+      "n": 7,
+      "pooled": false
+    },
+    "snap_share": {
+      "multiplier": 1.0180970144899044,
+      "concentration_scale": 0.9061706224426244,
+      "n": 6,
+      "pooled": false
+    }
+  },
+  "RB:depth:2": {
+    "target_share": {
+      "multiplier": 1.134455151188201,
+      "concentration_scale": 0.8823529411764706,
+      "n": 5,
+      "pooled": false
+    },
+    "carry_share": {
+      "multiplier": 0.614916668367275,
+      "concentration_scale": 0.8526315789473685,
+      "n": 7,
+      "pooled": false
+    },
+    "snap_share": {
+      "multiplier": 0.8899659679717656,
+      "concentration_scale": 0.8181818181818181,
+      "n": 10,
+      "pooled": false
+    }
+  },
+  "RB:depth:3": {
+    "target_share": {
+      "multiplier": 1.0178713596549913,
+      "concentration_scale": 0.9988606300776388,
+      "n": 5,
+      "pooled": false
+    },
+    "carry_share": {
+      "multiplier": 1.0118339829022163,
+      "concentration_scale": 0.9204545454545455,
+      "n": 7,
+      "pooled": false
+    },
+    "snap_share": {
+      "multiplier": 1.0199211828612382,
+      "concentration_scale": 0.9489663675253449,
+      "n": 8,
+      "pooled": false
+    }
+  }
+}

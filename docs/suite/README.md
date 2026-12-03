@@ -1,0 +1,76 @@
+# Set the Edge suite: one-repo layout
+
+Working name: **Set the Edge** (settheedge.net). This repo started as DraftIQu
+and now also holds Did It Hit? and Sims (formerly Sunday Ledger). Phase 2 of the
+migration plan put the three codebases side by side without changing how any of
+them behaves. Shared data, one login, one look and one database come later.
+
+The three original repos remain the source of git history and stay deployed
+until cutover. Nothing in this branch changes a live site.
+
+## Where things live
+
+| Tool | Front end | Back end | Libraries |
+| --- | --- | --- | --- |
+| DraftIQu (draft tools, League IQ, Rankings) | `artifacts/main-menu`, `draft-assistant`, `redraft`, `record-predictor` | `artifacts/api-server` at `/api` | `lib/db`, `lib/api-*`, `lib/brand`, `lib/access` |
+| Did It Hit? | `artifacts/did-it-hit` at `/did-it-hit/` | `artifacts/did-it-hit-api` at `/api/dih`, port 8090 | `lib/dih-db`, `lib/dih-api-*`, `lib/replit-auth-web` |
+| Sims | `services/sims/artifacts/sunday-ledger-public` | Python in `services/sims/src`, public reader in `services/sims/artifacts/api-server` | `services/sims/lib/*` |
+
+`services/sims` is Sunday Ledger's repo moved in whole. Its internal layout is
+unchanged so every relative path in the Python pipeline still resolves; only the
+Node package names were prefixed (`@workspace/sims-*`). Read
+`services/sims/SIMS-RULES.md` before touching it: the model code is not ported,
+locks stay manual and immutable, and no schema push ever runs against its
+database.
+
+## Databases stay separate until cutover
+
+Each tool keeps its own database for now. Two of them hold records that are
+immutable by design, so nothing may attach to the wrong one by accident.
+
+| Variable | Used by | Notes |
+| --- | --- | --- |
+| `DATABASE_URL` | DraftIQu only | Unchanged |
+| `DIH_DATABASE_URL` | Did It Hit? API and `lib/dih-db` | Required. No fallback to `DATABASE_URL` |
+| `SIMS_DATABASE_URL` | Sims, through `services/sims/run-in-suite.sh` | The launcher maps it to the `DATABASE_URL` the Python code reads and refuses to start without it |
+
+Run Sims commands through the launcher:
+
+```bash
+services/sims/run-in-suite.sh python -m src.admin_server
+services/sims/run-in-suite.sh python -m pytest tests
+```
+
+## What changed in the imported code
+
+Did It Hit?
+- Package names prefixed; API mounted at `/api/dih` instead of `/api` (routes,
+  generated client, cookie path, sign-in callback, share links).
+- Site served under `/did-it-hit/`; manifest and icon links follow the base path.
+- Reads `DIH_DATABASE_URL`.
+
+Sims
+- Package names prefixed. No Python changes.
+- Push scripts removed from the unused scaffold package `services/sims/lib/db`.
+- Replit service definitions parked as `.replit-artifact.pending`, because they
+  claim `/`, `/api` and `/admin/`, which belong to DraftIQu in this repo.
+- The original Replit config is kept as `services/sims/replit-config.original.toml`.
+
+## Not done yet
+
+- Sims is not registered as a Replit service in this repo. It needs a path
+  prefix for its site, admin and admin API, Python 3.13 and its Nix packages in
+  the root `.replit`, and its object storage bucket.
+- Did It Hit? creator sign-in uses Replit login; its callback is now
+  `/api/dih/callback`. It moves to the suite login in phase 4.
+- Did It Hit? share pages still build links from `https://didithit.net`.
+- No shared odds puller, shared tables, shared navigation or shared theme yet.
+
+## Checks run on this branch
+
+- `pnpm install`, then `pnpm run typecheck`: all 13 app packages pass.
+- Did It Hit? API tests against a scratch database: 51 of 51 pass.
+- Did It Hit? site and API production builds succeed.
+- Sims public site and public reader build; reader tests 6 of 6 pass.
+- Sims Python tests: 777 pass, 13 fail, 19 skipped, identical to the same run
+  in the original Sunday Ledger repo in the same environment.

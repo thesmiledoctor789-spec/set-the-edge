@@ -1,0 +1,20 @@
+{
+  "timestamp": "2026-09-13T08:20:00Z",
+  "data": {
+    "id": "fixture-buf-kc",
+    "home_team": "Kansas City Chiefs",
+    "away_team": "Buffalo Bills",
+    "commence_time": "2026-09-13T17:00:00Z",
+    "bookmakers": [
+      {"key":"fanduel","title":"FanDuel","markets":[{"key":"player_anytime_td","outcomes":[
+        {"name":"Yes","description":"D'Andre Swift","price":145},
+        {"name":"No","description":"D'Andre Swift","price":-180},
+        {"name":"Yes","description":"CeeDee Lamb","price":110}
+      ]}]},
+      {"key":"draftkings","title":"DraftKings","markets":[{"key":"player_anytime_td","outcomes":[
+        {"name":"Yes","description":"D’Andre Swift","price":150},
+        {"name":"Yes","description":"CeeDee Lamb","price":115}
+      ]}]}
+    ]
+  }
+}

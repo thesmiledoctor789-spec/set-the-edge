@@ -1,0 +1,14 @@
+import assert from 'node:assert/strict';
+import {readFile} from 'node:fs/promises';
+import {transformWithEsbuild} from 'vite';
+const path=new URL('../src/lib/public-week.ts',import.meta.url);
+const {code}=await transformWithEsbuild(await readFile(path,'utf8'),path.pathname,{loader:'ts'});
+const {releaseMs,activePeriod}=await import('data:text/javascript;base64,'+Buffer.from(code).toString('base64'));
+assert.equal(new Date(releaseMs('2026-10-30T00:15:00Z')).toISOString(),'2026-10-27T13:00:00.000Z');
+assert.equal(new Date(releaseMs('2026-11-10T01:15:00Z')).toISOString(),'2026-11-03T14:00:00.000Z');
+const games=[{season:2026,week:9,kickoff:'2026-11-06T01:15:00Z'},{season:2026,week:10,kickoff:'2026-11-13T01:15:00Z'}];
+assert.deepEqual(activePeriod(games,Date.parse('2026-11-10T13:59:59Z')),[2026,9]);
+assert.deepEqual(activePeriod(games,Date.parse('2026-11-10T14:00:00Z')),[2026,10]);
+assert.deepEqual(activePeriod(games.slice(0,1),Date.parse('2026-11-10T14:00:00Z')),[2026,10]);
+assert.equal(activePeriod([],Date.now()),null);
+console.info('Public week rollover: 6 assertions passed (CT, DST, Monday, delayed release).');

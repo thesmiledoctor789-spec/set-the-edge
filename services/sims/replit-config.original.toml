@@ -1,0 +1,82 @@
+modules = ["nodejs-24", "python-base-3.13", "postgresql-16"]
+
+[nix]
+channel = "stable-25_05"
+packages = ["arrow-cpp", "chromium", "ffmpeg", "freetype", "gcc", "glibcLocales", "lcms2", "libiconv", "libimagequant", "libjpeg", "libtiff", "libwebp", "libxcrypt", "openjpeg", "pkg-config", "postgresql", "tcl", "tk", "xsimd", "zlib"]
+
+[deployment]
+deploymentTarget = "gce"
+run = ["python", "-m", "src.simlab_server"]
+ignorePorts = false
+
+[workflows]
+runButton = "Project"
+
+[[workflows.workflow]]
+name = "Project"
+mode = "parallel"
+author = "agent"
+
+[[workflows.workflow.tasks]]
+task = "workflow.run"
+args = "NFL control panel"
+
+[[workflows.workflow]]
+name = "NFL control panel"
+author = "agent"
+
+[[workflows.workflow.tasks]]
+task = "workflow.run"
+args = "artifacts/sunday-ledger-admin: web"
+
+[workflows.workflow.metadata]
+outputType = "webview"
+
+[agent]
+stack = "PNPM_WORKSPACE"
+expertMode = true
+
+[postMerge]
+path = "scripts/post-merge.sh"
+timeoutMs = 180000
+
+[userenv]
+
+[userenv.shared]
+SIMLAB_DATABASE = "true"
+SIMLAB_ENABLED = "true"
+PHASE11B_ENABLED = "false"
+PBP_REPLAY_TRACE_DETAILS = "true"
+
+[userenv.production]
+MARKET_SCHEDULER_ENABLED = "true"
+PUBLIC_ORIGIN = "https://sundayledger.net"
+WORKFLOW_ENABLED = "true"
+
+[objectStorage]
+defaultBucketID = "replit-objstore-33ffa31a-8716-4ed5-8e5b-af9936179932"
+
+[[ports]]
+localPort = 8080
+externalPort = 8080
+
+[[ports]]
+localPort = 8081
+externalPort = 8081
+
+[[ports]]
+localPort = 8082
+externalPort = 3003
+
+[[ports]]
+localPort = 23229
+externalPort = 3001
+
+[[ports]]
+localPort = 24567
+externalPort = 3000
+
+[[ports]]
+localPort = 26203
+externalPort = 80
+

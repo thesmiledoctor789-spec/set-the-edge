@@ -3,6 +3,10 @@ packages:
   - lib/*
   - lib/integrations/*
   - scripts
+  - services/sims
+  - services/sims/artifacts/*
+  - services/sims/lib/*
+  - services/sims/scripts
 
 autoInstallPeers: false
 

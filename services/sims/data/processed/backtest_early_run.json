@@ -1,0 +1,14 @@
+{
+  "seconds": 43.06721225899855,
+  "historical_quote_rows": 60426,
+  "saved_snapshots": 228,
+  "available_predictions": 2994,
+  "evaluated_early_games_per_mode": {
+    "actual_starter": 1422,
+    "pre_week": 1422
+  },
+  "evaluation_is_partial": false,
+  "weather_policy": "No kickoff temperature/wind or realized retractable-roof status in either mode.",
+  "actual_starter_mode": "Hindsight/oracle comparison; not an implementable Tuesday starter forecast.",
+  "inference": "Unadjusted game-level tests, not causal or independent evidence across tests."
+}

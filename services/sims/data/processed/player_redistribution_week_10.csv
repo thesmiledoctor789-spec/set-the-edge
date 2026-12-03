@@ -1,0 +1,1406 @@
+player_out,recipient,share,amount,game_id,team
+Garrett Wilson,Sterling Shepard,target_share,0.0,2026_10_BUF_NYJ,NYJ
+Garrett Wilson,Tim Patrick,target_share,0.0,2026_10_BUF_NYJ,NYJ
+Garrett Wilson,Isaiah Williams,target_share,0.0016464121419590032,2026_10_BUF_NYJ,NYJ
+Garrett Wilson,Adonai Mitchell,target_share,0.03486768573918157,2026_10_BUF_NYJ,NYJ
+Garrett Wilson,Omar Cooper Jr.,target_share,0.037474693378112746,2026_10_BUF_NYJ,NYJ
+Garrett Wilson,Geno Smith,target_share,0.0,2026_10_BUF_NYJ,NYJ
+Garrett Wilson,Andrew Beck,target_share,0.0,2026_10_BUF_NYJ,NYJ
+Garrett Wilson,Kene Nwangwu,target_share,0.0,2026_10_BUF_NYJ,NYJ
+Garrett Wilson,Jelani Woods,target_share,0.0004451818054065622,2026_10_BUF_NYJ,NYJ
+Garrett Wilson,Jeremy Ruckert,target_share,7.47218159221843e-08,2026_10_BUF_NYJ,NYJ
+Garrett Wilson,Breece Hall,target_share,0.002236868447728363,2026_10_BUF_NYJ,NYJ
+Garrett Wilson,Will Levis,target_share,0.0,2026_10_BUF_NYJ,NYJ
+Garrett Wilson,Braelon Allen,target_share,0.0043702791193650425,2026_10_BUF_NYJ,NYJ
+Garrett Wilson,Isaiah Davis,target_share,0.000596080176909738,2026_10_BUF_NYJ,NYJ
+Garrett Wilson,Mason Taylor,target_share,0.006478736742097213,2026_10_BUF_NYJ,NYJ
+Garrett Wilson,Kenyon Sadiq,target_share,0.004369976801490491,2026_10_BUF_NYJ,NYJ
+Garrett Wilson,Cade Klubnik,target_share,0.0,2026_10_BUF_NYJ,NYJ
+Garrett Wilson,Sterling Shepard,red_zone_target_share,0.0,2026_10_BUF_NYJ,NYJ
+Garrett Wilson,Tim Patrick,red_zone_target_share,0.0,2026_10_BUF_NYJ,NYJ
+Garrett Wilson,Isaiah Williams,red_zone_target_share,0.01989091448732587,2026_10_BUF_NYJ,NYJ
+Garrett Wilson,Adonai Mitchell,red_zone_target_share,0.09855183480554008,2026_10_BUF_NYJ,NYJ
+Garrett Wilson,Omar Cooper Jr.,red_zone_target_share,0.03482384528703433,2026_10_BUF_NYJ,NYJ
+Garrett Wilson,Geno Smith,red_zone_target_share,0.0,2026_10_BUF_NYJ,NYJ
+Garrett Wilson,Andrew Beck,red_zone_target_share,0.0,2026_10_BUF_NYJ,NYJ
+Garrett Wilson,Kene Nwangwu,red_zone_target_share,0.0,2026_10_BUF_NYJ,NYJ
+Garrett Wilson,Jelani Woods,red_zone_target_share,0.0035877321934905675,2026_10_BUF_NYJ,NYJ
+Garrett Wilson,Jeremy Ruckert,red_zone_target_share,0.0,2026_10_BUF_NYJ,NYJ
+Garrett Wilson,Breece Hall,red_zone_target_share,0.0006443700167447578,2026_10_BUF_NYJ,NYJ
+Garrett Wilson,Will Levis,red_zone_target_share,0.0,2026_10_BUF_NYJ,NYJ
+Garrett Wilson,Braelon Allen,red_zone_target_share,0.004718448294827052,2026_10_BUF_NYJ,NYJ
+Garrett Wilson,Isaiah Davis,red_zone_target_share,0.0036312226968184804,2026_10_BUF_NYJ,NYJ
+Garrett Wilson,Mason Taylor,red_zone_target_share,0.01958355933349244,2026_10_BUF_NYJ,NYJ
+Garrett Wilson,Kenyon Sadiq,red_zone_target_share,0.00615131610960178,2026_10_BUF_NYJ,NYJ
+Garrett Wilson,Cade Klubnik,red_zone_target_share,0.0,2026_10_BUF_NYJ,NYJ
+Josh Palmer,Trent Sherfield,target_share,0.0,2026_10_BUF_NYJ,BUF
+Josh Palmer,DJ Moore,target_share,0.002492834073286773,2026_10_BUF_NYJ,BUF
+Josh Palmer,Greg Dortch,target_share,0.0,2026_10_BUF_NYJ,BUF
+Josh Palmer,Khalil Shakir,target_share,0.0029406830305468788,2026_10_BUF_NYJ,BUF
+Josh Palmer,Keon Coleman,target_share,0.0027688250749905823,2026_10_BUF_NYJ,BUF
+Josh Palmer,Skyler Bell,target_share,0.0,2026_10_BUF_NYJ,BUF
+Josh Palmer,Kyle Allen,target_share,0.0,2026_10_BUF_NYJ,BUF
+Josh Palmer,Josh Allen,target_share,0.0,2026_10_BUF_NYJ,BUF
+Josh Palmer,Ty Johnson,target_share,0.0003363097246937178,2026_10_BUF_NYJ,BUF
+Josh Palmer,Dawson Knox,target_share,0.00047529877466323615,2026_10_BUF_NYJ,BUF
+Josh Palmer,Shane Buechele,target_share,0.0,2026_10_BUF_NYJ,BUF
+Josh Palmer,James Cook,target_share,0.0002931724346824682,2026_10_BUF_NYJ,BUF
+Josh Palmer,Dalton Kincaid,target_share,0.0006318240539789565,2026_10_BUF_NYJ,BUF
+Josh Palmer,Ray Davis,target_share,0.00011046674196048437,2026_10_BUF_NYJ,BUF
+Josh Palmer,Jackson Hawes,target_share,0.00014389854878178298,2026_10_BUF_NYJ,BUF
+Josh Palmer,Keleki Latu,target_share,5.9615265945412676e-05,2026_10_BUF_NYJ,BUF
+Josh Palmer,Trent Sherfield,red_zone_target_share,0.0,2026_10_BUF_NYJ,BUF
+Josh Palmer,DJ Moore,red_zone_target_share,0.00036525192852428364,2026_10_BUF_NYJ,BUF
+Josh Palmer,Greg Dortch,red_zone_target_share,0.0,2026_10_BUF_NYJ,BUF
+Josh Palmer,Khalil Shakir,red_zone_target_share,0.00043894250850281207,2026_10_BUF_NYJ,BUF
+Josh Palmer,Keon Coleman,red_zone_target_share,0.0004666944159784491,2026_10_BUF_NYJ,BUF
+Josh Palmer,Skyler Bell,red_zone_target_share,7.667383762946976e-05,2026_10_BUF_NYJ,BUF
+Josh Palmer,Kyle Allen,red_zone_target_share,0.0,2026_10_BUF_NYJ,BUF
+Josh Palmer,Josh Allen,red_zone_target_share,0.0,2026_10_BUF_NYJ,BUF
+Josh Palmer,Ty Johnson,red_zone_target_share,1.0386272898236085e-05,2026_10_BUF_NYJ,BUF
+Josh Palmer,Dawson Knox,red_zone_target_share,0.00010647982022092777,2026_10_BUF_NYJ,BUF
+Josh Palmer,Shane Buechele,red_zone_target_share,0.0,2026_10_BUF_NYJ,BUF
+Josh Palmer,James Cook,red_zone_target_share,9.05406144774882e-06,2026_10_BUF_NYJ,BUF
+Josh Palmer,Dalton Kincaid,red_zone_target_share,0.00020311549537543964,2026_10_BUF_NYJ,BUF
+Josh Palmer,Ray Davis,red_zone_target_share,3.4115508530879246e-06,2026_10_BUF_NYJ,BUF
+Josh Palmer,Jackson Hawes,red_zone_target_share,4.443471863313402e-06,2026_10_BUF_NYJ,BUF
+Josh Palmer,Keleki Latu,red_zone_target_share,0.0,2026_10_BUF_NYJ,BUF
+Jalen Cropper,Kevin Austin Jr.,target_share,6.572691772923554e-06,2026_10_CAR_NO,NO
+Jalen Cropper,Chris Olave,target_share,0.0009005681492318128,2026_10_CAR_NO,NO
+Jalen Cropper,Cedric Tillman,target_share,6.572691772923554e-06,2026_10_CAR_NO,NO
+Jalen Cropper,Devaughn Vele,target_share,0.0004655695127469003,2026_10_CAR_NO,NO
+Jalen Cropper,Ja'Lynn Polk,target_share,6.572691772923554e-06,2026_10_CAR_NO,NO
+Jalen Cropper,Jordyn Tyson,target_share,0.00018590680099348118,2026_10_CAR_NO,NO
+Jalen Cropper,Bryce Lance,target_share,0.00020293901261479182,2026_10_CAR_NO,NO
+Jalen Cropper,Barion Brown,target_share,0.00012099541342310656,2026_10_CAR_NO,NO
+Jalen Cropper,Alvin Kamara,target_share,0.0002216112788226512,2026_10_CAR_NO,NO
+Jalen Cropper,Noah Fant,target_share,7.549756049391392e-05,2026_10_CAR_NO,NO
+Jalen Cropper,Juwan Johnson,target_share,0.0001294027921393596,2026_10_CAR_NO,NO
+Jalen Cropper,Zach Wilson,target_share,0.0,2026_10_CAR_NO,NO
+Jalen Cropper,Stone Smartt,target_share,0.0,2026_10_CAR_NO,NO
+Jalen Cropper,Zamir White,target_share,0.0,2026_10_CAR_NO,NO
+Jalen Cropper,Audric Estimé,target_share,1.8652208678451953e-05,2026_10_CAR_NO,NO
+Jalen Cropper,Spencer Rattler,target_share,0.0,2026_10_CAR_NO,NO
+Jalen Cropper,Tyler Shough,target_share,0.0,2026_10_CAR_NO,NO
+Jalen Cropper,Oscar Delp,target_share,2.8760400947839128e-05,2026_10_CAR_NO,NO
+CJ Donaldson,Alvin Kamara,target_share,0.001340563871651975,2026_10_CAR_NO,NO
+CJ Donaldson,Zamir White,target_share,0.0,2026_10_CAR_NO,NO
+CJ Donaldson,Audric Estimé,target_share,0.00011283034515971745,2026_10_CAR_NO,NO
+CJ Donaldson,Noah Fant,target_share,2.158994884059081e-05,2026_10_CAR_NO,NO
+CJ Donaldson,Juwan Johnson,target_share,3.7005164721098465e-05,2026_10_CAR_NO,NO
+CJ Donaldson,Zach Wilson,target_share,0.0,2026_10_CAR_NO,NO
+CJ Donaldson,Kevin Austin Jr.,target_share,1.0281141193551707e-06,2026_10_CAR_NO,NO
+CJ Donaldson,Chris Olave,target_share,0.0001408687432264823,2026_10_CAR_NO,NO
+CJ Donaldson,Stone Smartt,target_share,0.0,2026_10_CAR_NO,NO
+CJ Donaldson,Cedric Tillman,target_share,1.0281141193551707e-06,2026_10_CAR_NO,NO
+CJ Donaldson,Spencer Rattler,target_share,0.0,2026_10_CAR_NO,NO
+CJ Donaldson,Devaughn Vele,target_share,7.282535164181089e-05,2026_10_CAR_NO,NO
+CJ Donaldson,Ja'Lynn Polk,target_share,1.0281141193551707e-06,2026_10_CAR_NO,NO
+CJ Donaldson,Tyler Shough,target_share,0.0,2026_10_CAR_NO,NO
+CJ Donaldson,Jordyn Tyson,target_share,2.9079928526837504e-05,2026_10_CAR_NO,NO
+CJ Donaldson,Oscar Delp,target_share,8.224578132544846e-06,2026_10_CAR_NO,NO
+CJ Donaldson,Bryce Lance,target_share,3.1744142498326655e-05,2026_10_CAR_NO,NO
+CJ Donaldson,Barion Brown,target_share,1.892635425716605e-05,2026_10_CAR_NO,NO
+CJ Donaldson,Alvin Kamara,carry_share,0.028389426742543227,2026_10_CAR_NO,NO
+CJ Donaldson,Zamir White,carry_share,0.001917776785944111,2026_10_CAR_NO,NO
+CJ Donaldson,Audric Estimé,carry_share,0.03573427623896926,2026_10_CAR_NO,NO
+CJ Donaldson,Jarquez Hunter,carry_share,0.0,2026_10_CAR_NO,NO
+CJ Donaldson,Noah Fant,carry_share,0.0,2026_10_CAR_NO,NO
+CJ Donaldson,Zach Wilson,carry_share,0.0,2026_10_CAR_NO,NO
+CJ Donaldson,Spencer Rattler,carry_share,0.0,2026_10_CAR_NO,NO
+CJ Donaldson,Tyler Shough,carry_share,0.01651036994186415,2026_10_CAR_NO,NO
+CJ Donaldson,Alvin Kamara,red_zone_carry_share,0.009800844852582374,2026_10_CAR_NO,NO
+CJ Donaldson,Zamir White,red_zone_carry_share,0.0001540631897145177,2026_10_CAR_NO,NO
+CJ Donaldson,Audric Estimé,red_zone_carry_share,0.027320764891302154,2026_10_CAR_NO,NO
+CJ Donaldson,Jarquez Hunter,red_zone_carry_share,0.0,2026_10_CAR_NO,NO
+CJ Donaldson,Noah Fant,red_zone_carry_share,0.0,2026_10_CAR_NO,NO
+CJ Donaldson,Zach Wilson,red_zone_carry_share,0.0,2026_10_CAR_NO,NO
+CJ Donaldson,Spencer Rattler,red_zone_carry_share,0.0,2026_10_CAR_NO,NO
+CJ Donaldson,Tyler Shough,red_zone_carry_share,0.00931891823339976,2026_10_CAR_NO,NO
+CJ Donaldson,Alvin Kamara,goal_line_carry_share,0.00849503925667458,2026_10_CAR_NO,NO
+CJ Donaldson,Zamir White,goal_line_carry_share,0.0005738611501344801,2026_10_CAR_NO,NO
+CJ Donaldson,Audric Estimé,goal_line_carry_share,0.0558162470183856,2026_10_CAR_NO,NO
+CJ Donaldson,Jarquez Hunter,goal_line_carry_share,0.0,2026_10_CAR_NO,NO
+CJ Donaldson,Noah Fant,goal_line_carry_share,0.0,2026_10_CAR_NO,NO
+CJ Donaldson,Zach Wilson,goal_line_carry_share,0.0,2026_10_CAR_NO,NO
+CJ Donaldson,Spencer Rattler,goal_line_carry_share,0.0,2026_10_CAR_NO,NO
+CJ Donaldson,Tyler Shough,goal_line_carry_share,0.016221286856298665,2026_10_CAR_NO,NO
+Jalen Coker,David Moore,carry_share,0.0047255586459672965,2026_10_CAR_NO,CAR
+Jalen Coker,Ihmir Smith-Marsette,carry_share,0.0047255586459672965,2026_10_CAR_NO,CAR
+Jalen Coker,John Metchie III,carry_share,0.0047255586459672965,2026_10_CAR_NO,CAR
+Jalen Coker,Darren Waller,carry_share,0.0,2026_10_CAR_NO,CAR
+Jalen Coker,Will Grier,carry_share,0.0,2026_10_CAR_NO,CAR
+Jalen Coker,AJ Dillon,carry_share,0.0,2026_10_CAR_NO,CAR
+Jalen Coker,Chuba Hubbard,carry_share,0.002892870574486528,2026_10_CAR_NO,CAR
+Jalen Coker,Feleipe Franks,carry_share,0.0,2026_10_CAR_NO,CAR
+Jalen Coker,Tommy Tremble,carry_share,0.0,2026_10_CAR_NO,CAR
+Jalen Coker,Kenny Pickett,carry_share,0.0,2026_10_CAR_NO,CAR
+Jalen Coker,Bryce Young,carry_share,0.00016477631789052434,2026_10_CAR_NO,CAR
+Jalen Coker,Ahmani Marshall,carry_share,0.0,2026_10_CAR_NO,CAR
+Jalen Coker,Anthony Tyus III,carry_share,9.652373226236869e-05,2026_10_CAR_NO,CAR
+Jalen Coker,Trevor Etienne,carry_share,0.0003899983598360513,2026_10_CAR_NO,CAR
+Jalen Coker,Haynes King,carry_share,0.0,2026_10_CAR_NO,CAR
+Mitchell Evans,Darren Waller,carry_share,0.0016707372817290978,2026_10_CAR_NO,CAR
+Mitchell Evans,Feleipe Franks,carry_share,0.0016707372817290978,2026_10_CAR_NO,CAR
+Mitchell Evans,Tommy Tremble,carry_share,0.0016707372817290978,2026_10_CAR_NO,CAR
+Mitchell Evans,David Moore,carry_share,0.0,2026_10_CAR_NO,CAR
+Mitchell Evans,Will Grier,carry_share,0.0,2026_10_CAR_NO,CAR
+Mitchell Evans,AJ Dillon,carry_share,0.0,2026_10_CAR_NO,CAR
+Mitchell Evans,Chuba Hubbard,carry_share,0.0010227842001572238,2026_10_CAR_NO,CAR
+Mitchell Evans,Ihmir Smith-Marsette,carry_share,0.0,2026_10_CAR_NO,CAR
+Mitchell Evans,John Metchie III,carry_share,0.0,2026_10_CAR_NO,CAR
+Mitchell Evans,Kenny Pickett,carry_share,0.0,2026_10_CAR_NO,CAR
+Mitchell Evans,Bryce Young,carry_share,5.825722587967e-05,2026_10_CAR_NO,CAR
+Mitchell Evans,Ahmani Marshall,carry_share,0.0,2026_10_CAR_NO,CAR
+Mitchell Evans,Anthony Tyus III,carry_share,3.4126292814077826e-05,2026_10_CAR_NO,CAR
+Mitchell Evans,Trevor Etienne,carry_share,0.00013788524244585162,2026_10_CAR_NO,CAR
+Mitchell Evans,Haynes King,carry_share,0.0,2026_10_CAR_NO,CAR
+Carsen Ryan,John FitzPatrick,target_share,2.8915962993311265e-13,2026_10_HOU_CLE,CLE
+Carsen Ryan,Blake Whiteheart,target_share,2.536437329657152e-08,2026_10_HOU_CLE,CLE
+Carsen Ryan,Harold Fannin Jr.,target_share,2.002573106103475e-07,2026_10_HOU_CLE,CLE
+Carsen Ryan,Michael Burton,target_share,3.002851663486847e-10,2026_10_HOU_CLE,CLE
+Carsen Ryan,Deshaun Watson,target_share,0.0,2026_10_HOU_CLE,CLE
+Carsen Ryan,Jerry Jeudy,target_share,7.180651183986073e-09,2026_10_HOU_CLE,CLE
+Carsen Ryan,Tylan Wallace,target_share,1.4778498878093707e-09,2026_10_HOU_CLE,CLE
+Carsen Ryan,Hassan Haskins,target_share,0.0,2026_10_HOU_CLE,CLE
+Carsen Ryan,Jaleel McLaughlin,target_share,1.3319455370194898e-10,2026_10_HOU_CLE,CLE
+Carsen Ryan,Malachi Corley,target_share,8.245575866886714e-10,2026_10_HOU_CLE,CLE
+Carsen Ryan,Dylan Sampson,target_share,1.1634172677938606e-08,2026_10_HOU_CLE,CLE
+Carsen Ryan,Jimmy Horn Jr.,target_share,0.0,2026_10_HOU_CLE,CLE
+Carsen Ryan,Shedeur Sanders,target_share,0.0,2026_10_HOU_CLE,CLE
+Carsen Ryan,Dillon Gabriel,target_share,0.0,2026_10_HOU_CLE,CLE
+Carsen Ryan,Isaiah Bond,target_share,0.0,2026_10_HOU_CLE,CLE
+Carsen Ryan,Quinshon Judkins,target_share,2.576943026206079e-09,2026_10_HOU_CLE,CLE
+Carsen Ryan,Denzel Boston,target_share,1.8171194112557378e-08,2026_10_HOU_CLE,CLE
+Carsen Ryan,Taylen Green,target_share,0.0,2026_10_HOU_CLE,CLE
+Carsen Ryan,KC Concepcion,target_share,1.4106645071400418e-08,2026_10_HOU_CLE,CLE
+Jaylin Noel,Nico Collins,target_share,0.005698870327570739,2026_10_HOU_CLE,HOU
+Jaylin Noel,Kayshon Boutte,target_share,0.0037961862355089825,2026_10_HOU_CLE,HOU
+Jaylin Noel,Xavier Hutchinson,target_share,0.005704257979563216,2026_10_HOU_CLE,HOU
+Jaylin Noel,Tank Dell,target_share,0.004425955159438942,2026_10_HOU_CLE,HOU
+Jaylin Noel,Bryce Oliver,target_share,0.0,2026_10_HOU_CLE,HOU
+Jaylin Noel,Marvin Harrison Jr.,target_share,0.003385162656132742,2026_10_HOU_CLE,HOU
+Jaylin Noel,Lewis Bond,target_share,0.0,2026_10_HOU_CLE,HOU
+Jaylin Noel,Dare Ogunbowale,target_share,0.00024155739127550046,2026_10_HOU_CLE,HOU
+Jaylin Noel,Dalton Schultz,target_share,0.0027228316615785218,2026_10_HOU_CLE,HOU
+Jaylin Noel,Foster Moreau,target_share,0.0003901557625046442,2026_10_HOU_CLE,HOU
+Jaylin Noel,Brevin Jordan,target_share,0.00011392618157666986,2026_10_HOU_CLE,HOU
+Jaylin Noel,Davis Mills,target_share,0.0,2026_10_HOU_CLE,HOU
+Jaylin Noel,Emari Demercado,target_share,0.0004081025780160057,2026_10_HOU_CLE,HOU
+Jaylin Noel,C.J. Stroud,target_share,0.0,2026_10_HOU_CLE,HOU
+Jaylin Noel,Cade Stover,target_share,0.00012198309477539313,2026_10_HOU_CLE,HOU
+Jaylin Noel,Jawhar Jordan,target_share,0.0,2026_10_HOU_CLE,HOU
+Jaylin Noel,Woody Marks,target_share,0.0017540510548128198,2026_10_HOU_CLE,HOU
+Jaylin Noel,Marlin Klein,target_share,3.6501409944857496e-10,2026_10_HOU_CLE,HOU
+David Montgomery,Dare Ogunbowale,carry_share,0.0,2026_10_HOU_CLE,HOU
+David Montgomery,Emari Demercado,carry_share,0.002121336703334426,2026_10_HOU_CLE,HOU
+David Montgomery,Jawhar Jordan,carry_share,0.0012510656201155535,2026_10_HOU_CLE,HOU
+David Montgomery,Woody Marks,carry_share,0.01844835112693758,2026_10_HOU_CLE,HOU
+David Montgomery,Joshua Pitsenberger,carry_share,0.0,2026_10_HOU_CLE,HOU
+David Montgomery,Noah Whittington,carry_share,0.0,2026_10_HOU_CLE,HOU
+David Montgomery,Nico Collins,carry_share,0.0002631806674324946,2026_10_HOU_CLE,HOU
+David Montgomery,Davis Mills,carry_share,0.0,2026_10_HOU_CLE,HOU
+David Montgomery,Xavier Hutchinson,carry_share,0.000744387338474874,2026_10_HOU_CLE,HOU
+David Montgomery,Tank Dell,carry_share,0.000372193669237437,2026_10_HOU_CLE,HOU
+David Montgomery,C.J. Stroud,carry_share,0.003176871683349658,2026_10_HOU_CLE,HOU
+David Montgomery,Cade Stover,carry_share,0.0008985550041024261,2026_10_HOU_CLE,HOU
+Jaylin Noel,Nico Collins,carry_share,0.0008324336819038263,2026_10_HOU_CLE,HOU
+Jaylin Noel,Xavier Hutchinson,carry_share,0.002354478005449124,2026_10_HOU_CLE,HOU
+Jaylin Noel,Tank Dell,carry_share,0.001177239002724562,2026_10_HOU_CLE,HOU
+Jaylin Noel,Dare Ogunbowale,carry_share,0.0,2026_10_HOU_CLE,HOU
+Jaylin Noel,Davis Mills,carry_share,0.0,2026_10_HOU_CLE,HOU
+Jaylin Noel,Emari Demercado,carry_share,9.239500400026487e-05,2026_10_HOU_CLE,HOU
+Jaylin Noel,C.J. Stroud,carry_share,0.00010962596045798548,2026_10_HOU_CLE,HOU
+Jaylin Noel,Cade Stover,carry_share,3.100690401357194e-05,2026_10_HOU_CLE,HOU
+Jaylin Noel,Jawhar Jordan,carry_share,5.449027153184906e-05,2026_10_HOU_CLE,HOU
+Jaylin Noel,Woody Marks,carry_share,0.0008035195325157068,2026_10_HOU_CLE,HOU
+Jaylin Noel,Joshua Pitsenberger,carry_share,0.0,2026_10_HOU_CLE,HOU
+Jaylin Noel,Noah Whittington,carry_share,0.0,2026_10_HOU_CLE,HOU
+Jaylin Noel,Nico Collins,red_zone_target_share,0.02539643415226377,2026_10_HOU_CLE,HOU
+Jaylin Noel,Kayshon Boutte,red_zone_target_share,0.018772822084286416,2026_10_HOU_CLE,HOU
+Jaylin Noel,Xavier Hutchinson,red_zone_target_share,0.027690422186444578,2026_10_HOU_CLE,HOU
+Jaylin Noel,Tank Dell,red_zone_target_share,0.013603862673379468,2026_10_HOU_CLE,HOU
+Jaylin Noel,Bryce Oliver,red_zone_target_share,0.0,2026_10_HOU_CLE,HOU
+Jaylin Noel,Marvin Harrison Jr.,red_zone_target_share,0.013529869720060513,2026_10_HOU_CLE,HOU
+Jaylin Noel,Lewis Bond,red_zone_target_share,0.0,2026_10_HOU_CLE,HOU
+Jaylin Noel,Dare Ogunbowale,red_zone_target_share,0.00011779613817727794,2026_10_HOU_CLE,HOU
+Jaylin Noel,Dalton Schultz,red_zone_target_share,0.00806158789321489,2026_10_HOU_CLE,HOU
+Jaylin Noel,Foster Moreau,red_zone_target_share,0.005165159503942371,2026_10_HOU_CLE,HOU
+Jaylin Noel,Brevin Jordan,red_zone_target_share,5.555624342067013e-05,2026_10_HOU_CLE,HOU
+Jaylin Noel,Davis Mills,red_zone_target_share,0.0,2026_10_HOU_CLE,HOU
+Jaylin Noel,Emari Demercado,red_zone_target_share,0.0001818232978124233,2026_10_HOU_CLE,HOU
+Jaylin Noel,C.J. Stroud,red_zone_target_share,0.0,2026_10_HOU_CLE,HOU
+Jaylin Noel,Cade Stover,red_zone_target_share,0.003577270131644935,2026_10_HOU_CLE,HOU
+Jaylin Noel,Jawhar Jordan,red_zone_target_share,0.0,2026_10_HOU_CLE,HOU
+Jaylin Noel,Woody Marks,red_zone_target_share,0.007589159495896116,2026_10_HOU_CLE,HOU
+Jaylin Noel,Marlin Klein,red_zone_target_share,0.0,2026_10_HOU_CLE,HOU
+David Montgomery,Dare Ogunbowale,red_zone_carry_share,0.0,2026_10_HOU_CLE,HOU
+David Montgomery,Emari Demercado,red_zone_carry_share,0.0016808774839426556,2026_10_HOU_CLE,HOU
+David Montgomery,Jawhar Jordan,red_zone_carry_share,0.002287531515863186,2026_10_HOU_CLE,HOU
+David Montgomery,Woody Marks,red_zone_carry_share,0.019195644814668303,2026_10_HOU_CLE,HOU
+David Montgomery,Joshua Pitsenberger,red_zone_carry_share,0.0,2026_10_HOU_CLE,HOU
+David Montgomery,Noah Whittington,red_zone_carry_share,0.0,2026_10_HOU_CLE,HOU
+David Montgomery,Nico Collins,red_zone_carry_share,0.0011582009531459307,2026_10_HOU_CLE,HOU
+David Montgomery,Davis Mills,red_zone_carry_share,0.0,2026_10_HOU_CLE,HOU
+David Montgomery,Xavier Hutchinson,red_zone_carry_share,0.0032758869917848426,2026_10_HOU_CLE,HOU
+David Montgomery,Tank Dell,red_zone_carry_share,4.698389743797124e-05,2026_10_HOU_CLE,HOU
+David Montgomery,C.J. Stroud,red_zone_carry_share,0.0011965124488418945,2026_10_HOU_CLE,HOU
+David Montgomery,Cade Stover,red_zone_carry_share,0.00011342916240789666,2026_10_HOU_CLE,HOU
+Jaylin Noel,Nico Collins,red_zone_carry_share,0.00015406131560646003,2026_10_HOU_CLE,HOU
+Jaylin Noel,Xavier Hutchinson,red_zone_carry_share,0.00043575120393539516,2026_10_HOU_CLE,HOU
+Jaylin Noel,Tank Dell,red_zone_carry_share,6.249693571699915e-06,2026_10_HOU_CLE,HOU
+Jaylin Noel,Dare Ogunbowale,red_zone_carry_share,0.0,2026_10_HOU_CLE,HOU
+Jaylin Noel,Davis Mills,red_zone_carry_share,0.0,2026_10_HOU_CLE,HOU
+Jaylin Noel,Emari Demercado,red_zone_carry_share,1.027071557122095e-05,2026_10_HOU_CLE,HOU
+Jaylin Noel,C.J. Stroud,red_zone_carry_share,6.828232636729907e-06,2026_10_HOU_CLE,HOU
+Jaylin Noel,Cade Stover,red_zone_carry_share,6.473152113546302e-07,2026_10_HOU_CLE,HOU
+Jaylin Noel,Jawhar Jordan,red_zone_carry_share,1.3977571705301173e-05,2026_10_HOU_CLE,HOU
+Jaylin Noel,Woody Marks,red_zone_carry_share,0.00011729171815378213,2026_10_HOU_CLE,HOU
+Jaylin Noel,Joshua Pitsenberger,red_zone_carry_share,0.0,2026_10_HOU_CLE,HOU
+Jaylin Noel,Noah Whittington,red_zone_carry_share,0.0,2026_10_HOU_CLE,HOU
+David Montgomery,Dare Ogunbowale,goal_line_carry_share,0.0,2026_10_HOU_CLE,HOU
+David Montgomery,Emari Demercado,goal_line_carry_share,0.00039947349036195044,2026_10_HOU_CLE,HOU
+David Montgomery,Jawhar Jordan,goal_line_carry_share,0.0003735967993266668,2026_10_HOU_CLE,HOU
+David Montgomery,Woody Marks,goal_line_carry_share,0.009981783964212565,2026_10_HOU_CLE,HOU
+David Montgomery,Joshua Pitsenberger,goal_line_carry_share,0.0,2026_10_HOU_CLE,HOU
+David Montgomery,Noah Whittington,goal_line_carry_share,0.0,2026_10_HOU_CLE,HOU
+David Montgomery,Nico Collins,goal_line_carry_share,0.0,2026_10_HOU_CLE,HOU
+David Montgomery,Davis Mills,goal_line_carry_share,0.0,2026_10_HOU_CLE,HOU
+David Montgomery,Xavier Hutchinson,goal_line_carry_share,0.0015722303376298026,2026_10_HOU_CLE,HOU
+David Montgomery,Tank Dell,goal_line_carry_share,0.0,2026_10_HOU_CLE,HOU
+David Montgomery,C.J. Stroud,goal_line_carry_share,0.001116483225845493,2026_10_HOU_CLE,HOU
+David Montgomery,Cade Stover,goal_line_carry_share,0.0,2026_10_HOU_CLE,HOU
+Travis Hunter,Jakobi Meyers,red_zone_target_share,0.019110913284289793,2026_10_JAX_TEN,JAX
+Travis Hunter,Tim Jones,red_zone_target_share,0.0,2026_10_JAX_TEN,JAX
+Travis Hunter,Austin Trammell,red_zone_target_share,0.0,2026_10_JAX_TEN,JAX
+Travis Hunter,Parker Washington,red_zone_target_share,0.023203448783791897,2026_10_JAX_TEN,JAX
+Travis Hunter,Brian Thomas Jr.,red_zone_target_share,0.008399383931947923,2026_10_JAX_TEN,JAX
+Travis Hunter,Josh Cameron,red_zone_target_share,0.004540827534063401,2026_10_JAX_TEN,JAX
+Travis Hunter,Ameer Abdullah,red_zone_target_share,0.0,2026_10_JAX_TEN,JAX
+Travis Hunter,Nick Mullens,red_zone_target_share,0.0,2026_10_JAX_TEN,JAX
+Travis Hunter,Quintin Morris,red_zone_target_share,0.0,2026_10_JAX_TEN,JAX
+Travis Hunter,Trevor Lawrence,red_zone_target_share,0.0,2026_10_JAX_TEN,JAX
+Travis Hunter,Chris Rodriguez Jr.,red_zone_target_share,0.00027778033293952224,2026_10_JAX_TEN,JAX
+Travis Hunter,Brenton Strange,red_zone_target_share,0.00250245128863142,2026_10_JAX_TEN,JAX
+Travis Hunter,Brenden Bates,red_zone_target_share,0.0,2026_10_JAX_TEN,JAX
+Travis Hunter,Quinn Ewers,red_zone_target_share,0.0,2026_10_JAX_TEN,JAX
+Travis Hunter,LeQuint Allen Jr.,red_zone_target_share,0.00015962319148067744,2026_10_JAX_TEN,JAX
+Travis Hunter,Bhayshul Tuten,red_zone_target_share,0.004380006815241265,2026_10_JAX_TEN,JAX
+Travis Hunter,Tanner Koziol,red_zone_target_share,0.0,2026_10_JAX_TEN,JAX
+Travis Hunter,Joey Aguilar,red_zone_target_share,0.0,2026_10_JAX_TEN,JAX
+Travis Hunter,Nate Boerkircher,red_zone_target_share,0.006493781755230369,2026_10_JAX_TEN,JAX
+Zachariah Branch,Olamide Zaccheaus,target_share,0.0007560427212814169,2026_10_KC_ATL,ATL
+Zachariah Branch,Chris Blair,target_share,0.00018724218828938927,2026_10_KC_ATL,ATL
+Zachariah Branch,Drake London,target_share,0.002376194770161363,2026_10_KC_ATL,ATL
+Zachariah Branch,Jahan Dotson,target_share,0.0011931094525599942,2026_10_KC_ATL,ATL
+Zachariah Branch,Dylan Drummond,target_share,0.0,2026_10_KC_ATL,ATL
+Zachariah Branch,Beaux Collins,target_share,0.0,2026_10_KC_ATL,ATL
+Zachariah Branch,Andy Dalton,target_share,0.0,2026_10_KC_ATL,ATL
+Zachariah Branch,Austin Hooper,target_share,3.7403720641078354e-05,2026_10_KC_ATL,ATL
+Zachariah Branch,Tua Tagovailoa,target_share,0.0,2026_10_KC_ATL,ATL
+Zachariah Branch,Charlie Woerner,target_share,8.464669959752805e-05,2026_10_KC_ATL,ATL
+Zachariah Branch,Khalil Herbert,target_share,9.453453730177667e-05,2026_10_KC_ATL,ATL
+Zachariah Branch,Kyle Pitts,target_share,0.00048587302349309105,2026_10_KC_ATL,ATL
+Zachariah Branch,Nick Muse,target_share,1.9864806074566133e-05,2026_10_KC_ATL,ATL
+Zachariah Branch,E.J. Jenkins,target_share,7.449298029808167e-08,2026_10_KC_ATL,ATL
+Zachariah Branch,Bijan Robinson,target_share,0.00040575000298470246,2026_10_KC_ATL,ATL
+Zachariah Branch,Michael Penix Jr.,target_share,0.0,2026_10_KC_ATL,ATL
+Zachariah Branch,Jack Strand,target_share,0.0,2026_10_KC_ATL,ATL
+Charlie Woerner,Andy Dalton,carry_share,0.0,2026_10_KC_ATL,ATL
+Charlie Woerner,Olamide Zaccheaus,carry_share,0.0,2026_10_KC_ATL,ATL
+Charlie Woerner,Tua Tagovailoa,carry_share,0.0,2026_10_KC_ATL,ATL
+Charlie Woerner,Khalil Herbert,carry_share,0.0019354230161909554,2026_10_KC_ATL,ATL
+Charlie Woerner,Drake London,carry_share,0.0,2026_10_KC_ATL,ATL
+Charlie Woerner,Jahan Dotson,carry_share,0.0,2026_10_KC_ATL,ATL
+Charlie Woerner,Bijan Robinson,carry_share,0.01828508695690164,2026_10_KC_ATL,ATL
+Charlie Woerner,Michael Penix Jr.,carry_share,0.0037635145328361506,2026_10_KC_ATL,ATL
+Charlie Woerner,Jam Miller,carry_share,0.0,2026_10_KC_ATL,ATL
+Charlie Woerner,Jack Strand,carry_share,0.0,2026_10_KC_ATL,ATL
+Brian Robinson,Khalil Herbert,carry_share,0.0008657441910370011,2026_10_KC_ATL,ATL
+Brian Robinson,Bijan Robinson,carry_share,0.008179197872049161,2026_10_KC_ATL,ATL
+Brian Robinson,Jam Miller,carry_share,0.0,2026_10_KC_ATL,ATL
+Brian Robinson,Andy Dalton,carry_share,0.0,2026_10_KC_ATL,ATL
+Brian Robinson,Olamide Zaccheaus,carry_share,0.0,2026_10_KC_ATL,ATL
+Brian Robinson,Tua Tagovailoa,carry_share,0.0,2026_10_KC_ATL,ATL
+Brian Robinson,Drake London,carry_share,0.0,2026_10_KC_ATL,ATL
+Brian Robinson,Jahan Dotson,carry_share,0.0,2026_10_KC_ATL,ATL
+Brian Robinson,Michael Penix Jr.,carry_share,0.002261235515771541,2026_10_KC_ATL,ATL
+Brian Robinson,Jack Strand,carry_share,0.0,2026_10_KC_ATL,ATL
+Zachariah Branch,Olamide Zaccheaus,carry_share,0.0021319132894158884,2026_10_KC_ATL,ATL
+Zachariah Branch,Drake London,carry_share,0.0021319132894158884,2026_10_KC_ATL,ATL
+Zachariah Branch,Jahan Dotson,carry_share,0.0021319132894158884,2026_10_KC_ATL,ATL
+Zachariah Branch,Andy Dalton,carry_share,0.0,2026_10_KC_ATL,ATL
+Zachariah Branch,Tua Tagovailoa,carry_share,0.0,2026_10_KC_ATL,ATL
+Zachariah Branch,Khalil Herbert,carry_share,0.00012902820107939703,2026_10_KC_ATL,ATL
+Zachariah Branch,Bijan Robinson,carry_share,0.0012190057971267763,2026_10_KC_ATL,ATL
+Zachariah Branch,Michael Penix Jr.,carry_share,0.0002509009688557434,2026_10_KC_ATL,ATL
+Zachariah Branch,Jam Miller,carry_share,0.0,2026_10_KC_ATL,ATL
+Zachariah Branch,Jack Strand,carry_share,0.0,2026_10_KC_ATL,ATL
+Brian Robinson,Khalil Herbert,red_zone_target_share,0.0058411965012215,2026_10_KC_ATL,ATL
+Brian Robinson,Bijan Robinson,red_zone_target_share,0.013361520813739172,2026_10_KC_ATL,ATL
+Brian Robinson,Andy Dalton,red_zone_target_share,0.0,2026_10_KC_ATL,ATL
+Brian Robinson,Austin Hooper,red_zone_target_share,1.133987588642847e-05,2026_10_KC_ATL,ATL
+Brian Robinson,Olamide Zaccheaus,red_zone_target_share,0.0007495619793376931,2026_10_KC_ATL,ATL
+Brian Robinson,Tua Tagovailoa,red_zone_target_share,0.0,2026_10_KC_ATL,ATL
+Brian Robinson,Charlie Woerner,red_zone_target_share,0.00042621645466692654,2026_10_KC_ATL,ATL
+Brian Robinson,Chris Blair,red_zone_target_share,0.0,2026_10_KC_ATL,ATL
+Brian Robinson,Kyle Pitts,red_zone_target_share,0.0014563986124786574,2026_10_KC_ATL,ATL
+Brian Robinson,Drake London,red_zone_target_share,0.00088451546568594,2026_10_KC_ATL,ATL
+Brian Robinson,Nick Muse,red_zone_target_share,0.00020627445430938742,2026_10_KC_ATL,ATL
+Brian Robinson,Jahan Dotson,red_zone_target_share,0.0010663724863751343,2026_10_KC_ATL,ATL
+Brian Robinson,E.J. Jenkins,red_zone_target_share,0.0,2026_10_KC_ATL,ATL
+Brian Robinson,Dylan Drummond,red_zone_target_share,0.0,2026_10_KC_ATL,ATL
+Brian Robinson,Michael Penix Jr.,red_zone_target_share,0.0,2026_10_KC_ATL,ATL
+Brian Robinson,Beaux Collins,red_zone_target_share,0.0,2026_10_KC_ATL,ATL
+Brian Robinson,Jack Strand,red_zone_target_share,0.0,2026_10_KC_ATL,ATL
+Zachariah Branch,Olamide Zaccheaus,red_zone_target_share,0.0076938600007685175,2026_10_KC_ATL,ATL
+Zachariah Branch,Chris Blair,red_zone_target_share,0.0,2026_10_KC_ATL,ATL
+Zachariah Branch,Drake London,red_zone_target_share,0.009079086652067562,2026_10_KC_ATL,ATL
+Zachariah Branch,Jahan Dotson,red_zone_target_share,0.010945753446687842,2026_10_KC_ATL,ATL
+Zachariah Branch,Dylan Drummond,red_zone_target_share,0.0,2026_10_KC_ATL,ATL
+Zachariah Branch,Beaux Collins,red_zone_target_share,0.0,2026_10_KC_ATL,ATL
+Zachariah Branch,Andy Dalton,red_zone_target_share,0.0,2026_10_KC_ATL,ATL
+Zachariah Branch,Austin Hooper,red_zone_target_share,2.7543579706777763e-05,2026_10_KC_ATL,ATL
+Zachariah Branch,Tua Tagovailoa,red_zone_target_share,0.0,2026_10_KC_ATL,ATL
+Zachariah Branch,Charlie Woerner,red_zone_target_share,0.0010352429787621005,2026_10_KC_ATL,ATL
+Zachariah Branch,Khalil Herbert,red_zone_target_share,0.0005561732890411583,2026_10_KC_ATL,ATL
+Zachariah Branch,Kyle Pitts,red_zone_target_share,0.0035374665180996625,2026_10_KC_ATL,ATL
+Zachariah Branch,Nick Muse,red_zone_target_share,0.000501022844574723,2026_10_KC_ATL,ATL
+Zachariah Branch,E.J. Jenkins,red_zone_target_share,0.0,2026_10_KC_ATL,ATL
+Zachariah Branch,Bijan Robinson,red_zone_target_share,0.0012722258146965581,2026_10_KC_ATL,ATL
+Zachariah Branch,Michael Penix Jr.,red_zone_target_share,0.0,2026_10_KC_ATL,ATL
+Zachariah Branch,Jack Strand,red_zone_target_share,0.0,2026_10_KC_ATL,ATL
+Charlie Woerner,Andy Dalton,red_zone_carry_share,0.0,2026_10_KC_ATL,ATL
+Charlie Woerner,Olamide Zaccheaus,red_zone_carry_share,0.0,2026_10_KC_ATL,ATL
+Charlie Woerner,Tua Tagovailoa,red_zone_carry_share,0.0,2026_10_KC_ATL,ATL
+Charlie Woerner,Khalil Herbert,red_zone_carry_share,0.00522466309081587,2026_10_KC_ATL,ATL
+Charlie Woerner,Drake London,red_zone_carry_share,0.0,2026_10_KC_ATL,ATL
+Charlie Woerner,Jahan Dotson,red_zone_carry_share,0.0,2026_10_KC_ATL,ATL
+Charlie Woerner,Bijan Robinson,red_zone_carry_share,0.06753327721247937,2026_10_KC_ATL,ATL
+Charlie Woerner,Michael Penix Jr.,red_zone_carry_share,0.013203666981587252,2026_10_KC_ATL,ATL
+Charlie Woerner,Jam Miller,red_zone_carry_share,0.0,2026_10_KC_ATL,ATL
+Charlie Woerner,Jack Strand,red_zone_carry_share,0.0,2026_10_KC_ATL,ATL
+Brian Robinson,Khalil Herbert,red_zone_carry_share,0.001772570887059921,2026_10_KC_ATL,ATL
+Brian Robinson,Bijan Robinson,red_zone_carry_share,0.022912007724481792,2026_10_KC_ATL,ATL
+Brian Robinson,Jam Miller,red_zone_carry_share,0.0,2026_10_KC_ATL,ATL
+Brian Robinson,Andy Dalton,red_zone_carry_share,0.0,2026_10_KC_ATL,ATL
+Brian Robinson,Olamide Zaccheaus,red_zone_carry_share,0.0,2026_10_KC_ATL,ATL
+Brian Robinson,Tua Tagovailoa,red_zone_carry_share,0.0,2026_10_KC_ATL,ATL
+Brian Robinson,Drake London,red_zone_carry_share,0.0,2026_10_KC_ATL,ATL
+Brian Robinson,Jahan Dotson,red_zone_carry_share,0.0,2026_10_KC_ATL,ATL
+Brian Robinson,Michael Penix Jr.,red_zone_carry_share,0.006171144652885427,2026_10_KC_ATL,ATL
+Brian Robinson,Jack Strand,red_zone_carry_share,0.0,2026_10_KC_ATL,ATL
+Charlie Woerner,Andy Dalton,goal_line_carry_share,0.0,2026_10_KC_ATL,ATL
+Charlie Woerner,Olamide Zaccheaus,goal_line_carry_share,0.0,2026_10_KC_ATL,ATL
+Charlie Woerner,Tua Tagovailoa,goal_line_carry_share,0.0,2026_10_KC_ATL,ATL
+Charlie Woerner,Khalil Herbert,goal_line_carry_share,0.013940854784595226,2026_10_KC_ATL,ATL
+Charlie Woerner,Drake London,goal_line_carry_share,0.0,2026_10_KC_ATL,ATL
+Charlie Woerner,Jahan Dotson,goal_line_carry_share,0.0,2026_10_KC_ATL,ATL
+Charlie Woerner,Bijan Robinson,goal_line_carry_share,0.22199403041397148,2026_10_KC_ATL,ATL
+Charlie Woerner,Michael Penix Jr.,goal_line_carry_share,0.02710860062274158,2026_10_KC_ATL,ATL
+Charlie Woerner,Jam Miller,goal_line_carry_share,0.0,2026_10_KC_ATL,ATL
+Charlie Woerner,Jack Strand,goal_line_carry_share,0.0,2026_10_KC_ATL,ATL
+Brian Robinson,Khalil Herbert,goal_line_carry_share,0.00026829497426363844,2026_10_KC_ATL,ATL
+Brian Robinson,Bijan Robinson,goal_line_carry_share,0.004272326453210893,2026_10_KC_ATL,ATL
+Brian Robinson,Jam Miller,goal_line_carry_share,0.0,2026_10_KC_ATL,ATL
+Brian Robinson,Andy Dalton,goal_line_carry_share,0.0,2026_10_KC_ATL,ATL
+Brian Robinson,Olamide Zaccheaus,goal_line_carry_share,0.0,2026_10_KC_ATL,ATL
+Brian Robinson,Tua Tagovailoa,goal_line_carry_share,0.0,2026_10_KC_ATL,ATL
+Brian Robinson,Drake London,goal_line_carry_share,0.0,2026_10_KC_ATL,ATL
+Brian Robinson,Jahan Dotson,goal_line_carry_share,0.0,2026_10_KC_ATL,ATL
+Brian Robinson,Michael Penix Jr.,goal_line_carry_share,0.001135155356868633,2026_10_KC_ATL,ATL
+Brian Robinson,Jack Strand,goal_line_carry_share,0.0,2026_10_KC_ATL,ATL
+Charlie Kolar,Jake Browning,carry_share,0.0,2026_10_LAC_BAL,LAC
+Charlie Kolar,Justin Herbert,carry_share,0.001714787410933389,2026_10_LAC_BAL,LAC
+Charlie Kolar,Keaton Mitchell,carry_share,0.002628015099470146,2026_10_LAC_BAL,LAC
+Charlie Kolar,Quentin Johnston,carry_share,0.00020293948634150154,2026_10_LAC_BAL,LAC
+Charlie Kolar,Derius Davis,carry_share,0.00010146974317075077,2026_10_LAC_BAL,LAC
+Charlie Kolar,Scott Matlock,carry_share,0.0,2026_10_LAC_BAL,LAC
+Charlie Kolar,Kimani Vidal,carry_share,0.003852863250136852,2026_10_LAC_BAL,LAC
+Charlie Kolar,Amar Johnson,carry_share,0.0,2026_10_LAC_BAL,LAC
+Charlie Kolar,DJ Uiagalelei,carry_share,0.0,2026_10_LAC_BAL,LAC
+Charlie Kolar,Omarion Hampton,carry_share,0.005644499716036223,2026_10_LAC_BAL,LAC
+Kendrick Bourne,Zay Jones,target_share,0.0,2026_10_LA_ARI,ARI
+Kendrick Bourne,James Proche,target_share,0.0,2026_10_LA_ARI,ARI
+Kendrick Bourne,Devin Duvernay,target_share,0.0027911602119507686,2026_10_LA_ARI,ARI
+Kendrick Bourne,Simi Fehoko,target_share,0.0013773914156457153,2026_10_LA_ARI,ARI
+Kendrick Bourne,Michael Wilson,target_share,0.019420853683195124,2026_10_LA_ARI,ARI
+Kendrick Bourne,Shedrick Jackson,target_share,0.0,2026_10_LA_ARI,ARI
+Kendrick Bourne,Reggie Virgil,target_share,0.004617479305238855,2026_10_LA_ARI,ARI
+Kendrick Bourne,Gardner Minshew,target_share,0.0,2026_10_LA_ARI,ARI
+Kendrick Bourne,Kenny Yeboah,target_share,2.1039122801625004e-07,2026_10_LA_ARI,ARI
+Kendrick Bourne,Jermar Jefferson,target_share,0.0,2026_10_LA_ARI,ARI
+Kendrick Bourne,Tyler Allgeier,target_share,0.0015529935677881118,2026_10_LA_ARI,ARI
+Kendrick Bourne,Jerome Ford,target_share,0.0,2026_10_LA_ARI,ARI
+Kendrick Bourne,Teagan Quitoriano,target_share,0.0001720630165591946,2026_10_LA_ARI,ARI
+Kendrick Bourne,Trey McBride,target_share,0.004043176270806393,2026_10_LA_ARI,ARI
+Kendrick Bourne,Evan Hull,target_share,2.0214654244791575e-05,2026_10_LA_ARI,ARI
+Kendrick Bourne,Elijah Higgins,target_share,0.001263063253381108,2026_10_LA_ARI,ARI
+Kendrick Bourne,Carson Beck,target_share,0.0,2026_10_LA_ARI,ARI
+Bam Knight,Jermar Jefferson,target_share,0.0,2026_10_LA_ARI,ARI
+Bam Knight,Tyler Allgeier,target_share,0.01533558258880153,2026_10_LA_ARI,ARI
+Bam Knight,Jerome Ford,target_share,0.0,2026_10_LA_ARI,ARI
+Bam Knight,Evan Hull,target_share,0.0001996167312634775,2026_10_LA_ARI,ARI
+Bam Knight,Zay Jones,target_share,0.0,2026_10_LA_ARI,ARI
+Bam Knight,Gardner Minshew,target_share,0.0,2026_10_LA_ARI,ARI
+Bam Knight,James Proche,target_share,0.0,2026_10_LA_ARI,ARI
+Bam Knight,Devin Duvernay,target_share,0.00020273878250283133,2026_10_LA_ARI,ARI
+Bam Knight,Kenny Yeboah,target_share,7.046808217721087e-08,2026_10_LA_ARI,ARI
+Bam Knight,Simi Fehoko,target_share,0.000100048237088724,2026_10_LA_ARI,ARI
+Bam Knight,Teagan Quitoriano,target_share,5.7630495838047116e-05,2026_10_LA_ARI,ARI
+Bam Knight,Trey McBride,target_share,0.0013542146238441455,2026_10_LA_ARI,ARI
+Bam Knight,Michael Wilson,target_share,0.0014106536106520192,2026_10_LA_ARI,ARI
+Bam Knight,Shedrick Jackson,target_share,0.0,2026_10_LA_ARI,ARI
+Bam Knight,Elijah Higgins,target_share,0.0004230482704697207,2026_10_LA_ARI,ARI
+Bam Knight,Reggie Virgil,target_share,0.0003353953415385877,2026_10_LA_ARI,ARI
+Bam Knight,Carson Beck,target_share,0.0,2026_10_LA_ARI,ARI
+Shawn Bowman,Kenny Yeboah,target_share,4.6398422562842026e-10,2026_10_LA_ARI,ARI
+Shawn Bowman,Teagan Quitoriano,target_share,3.794574814276086e-07,2026_10_LA_ARI,ARI
+Shawn Bowman,Trey McBride,target_share,8.91657902650016e-06,2026_10_LA_ARI,ARI
+Shawn Bowman,Elijah Higgins,target_share,2.7854841243404038e-06,2026_10_LA_ARI,ARI
+Shawn Bowman,Zay Jones,target_share,0.0,2026_10_LA_ARI,ARI
+Shawn Bowman,Gardner Minshew,target_share,0.0,2026_10_LA_ARI,ARI
+Shawn Bowman,James Proche,target_share,0.0,2026_10_LA_ARI,ARI
+Shawn Bowman,Devin Duvernay,target_share,2.3774374920558705e-07,2026_10_LA_ARI,ARI
+Shawn Bowman,Simi Fehoko,target_share,1.1732260938555518e-07,2026_10_LA_ARI,ARI
+Shawn Bowman,Jermar Jefferson,target_share,0.0,2026_10_LA_ARI,ARI
+Shawn Bowman,Tyler Allgeier,target_share,6.099675813410573e-07,2026_10_LA_ARI,ARI
+Shawn Bowman,Jerome Ford,target_share,0.0,2026_10_LA_ARI,ARI
+Shawn Bowman,Evan Hull,target_share,7.939687589886772e-09,2026_10_LA_ARI,ARI
+Shawn Bowman,Michael Wilson,target_share,1.6542176789590113e-06,2026_10_LA_ARI,ARI
+Shawn Bowman,Shedrick Jackson,target_share,0.0,2026_10_LA_ARI,ARI
+Shawn Bowman,Reggie Virgil,target_share,3.9330484764235296e-07,2026_10_LA_ARI,ARI
+Shawn Bowman,Carson Beck,target_share,0.0,2026_10_LA_ARI,ARI
+Rivaldo Fairweather,Kenny Yeboah,target_share,4.6398422562842026e-10,2026_10_LA_ARI,ARI
+Rivaldo Fairweather,Teagan Quitoriano,target_share,3.794574814276086e-07,2026_10_LA_ARI,ARI
+Rivaldo Fairweather,Trey McBride,target_share,8.91657902650016e-06,2026_10_LA_ARI,ARI
+Rivaldo Fairweather,Elijah Higgins,target_share,2.7854841243404038e-06,2026_10_LA_ARI,ARI
+Rivaldo Fairweather,Zay Jones,target_share,0.0,2026_10_LA_ARI,ARI
+Rivaldo Fairweather,Gardner Minshew,target_share,0.0,2026_10_LA_ARI,ARI
+Rivaldo Fairweather,James Proche,target_share,0.0,2026_10_LA_ARI,ARI
+Rivaldo Fairweather,Devin Duvernay,target_share,2.3774374920558705e-07,2026_10_LA_ARI,ARI
+Rivaldo Fairweather,Simi Fehoko,target_share,1.1732260938555518e-07,2026_10_LA_ARI,ARI
+Rivaldo Fairweather,Jermar Jefferson,target_share,0.0,2026_10_LA_ARI,ARI
+Rivaldo Fairweather,Tyler Allgeier,target_share,6.099675813410573e-07,2026_10_LA_ARI,ARI
+Rivaldo Fairweather,Jerome Ford,target_share,0.0,2026_10_LA_ARI,ARI
+Rivaldo Fairweather,Evan Hull,target_share,7.939687589886772e-09,2026_10_LA_ARI,ARI
+Rivaldo Fairweather,Michael Wilson,target_share,1.6542176789590113e-06,2026_10_LA_ARI,ARI
+Rivaldo Fairweather,Shedrick Jackson,target_share,0.0,2026_10_LA_ARI,ARI
+Rivaldo Fairweather,Reggie Virgil,target_share,3.9330484764235296e-07,2026_10_LA_ARI,ARI
+Rivaldo Fairweather,Carson Beck,target_share,0.0,2026_10_LA_ARI,ARI
+Bam Knight,Jermar Jefferson,carry_share,0.0,2026_10_LA_ARI,ARI
+Bam Knight,Tyler Allgeier,carry_share,0.15850637959218672,2026_10_LA_ARI,ARI
+Bam Knight,Jerome Ford,carry_share,0.0,2026_10_LA_ARI,ARI
+Bam Knight,Evan Hull,carry_share,0.0,2026_10_LA_ARI,ARI
+Bam Knight,Zay Jones,carry_share,0.0,2026_10_LA_ARI,ARI
+Bam Knight,Gardner Minshew,carry_share,0.014637987379529229,2026_10_LA_ARI,ARI
+Bam Knight,Devin Duvernay,carry_share,0.0,2026_10_LA_ARI,ARI
+Bam Knight,Michael Wilson,carry_share,0.024988607518517447,2026_10_LA_ARI,ARI
+Bam Knight,Carson Beck,carry_share,0.0,2026_10_LA_ARI,ARI
+Jeremiyah Love,Jermar Jefferson,carry_share,0.0,2026_10_LA_ARI,ARI
+Jeremiyah Love,Tyler Allgeier,carry_share,0.09233532258415045,2026_10_LA_ARI,ARI
+Jeremiyah Love,Jerome Ford,carry_share,0.0,2026_10_LA_ARI,ARI
+Jeremiyah Love,Evan Hull,carry_share,0.0,2026_10_LA_ARI,ARI
+Jeremiyah Love,Zay Jones,carry_share,0.0,2026_10_LA_ARI,ARI
+Jeremiyah Love,Gardner Minshew,carry_share,0.00852712231614291,2026_10_LA_ARI,ARI
+Jeremiyah Love,Devin Duvernay,carry_share,0.0,2026_10_LA_ARI,ARI
+Jeremiyah Love,Michael Wilson,carry_share,0.014556708329894703,2026_10_LA_ARI,ARI
+Jeremiyah Love,Carson Beck,carry_share,0.0,2026_10_LA_ARI,ARI
+Kendrick Bourne,Zay Jones,red_zone_target_share,0.0,2026_10_LA_ARI,ARI
+Kendrick Bourne,James Proche,red_zone_target_share,0.0,2026_10_LA_ARI,ARI
+Kendrick Bourne,Devin Duvernay,red_zone_target_share,0.00030681360800343034,2026_10_LA_ARI,ARI
+Kendrick Bourne,Simi Fehoko,red_zone_target_share,0.00015340680400171517,2026_10_LA_ARI,ARI
+Kendrick Bourne,Michael Wilson,red_zone_target_share,0.03385078260208324,2026_10_LA_ARI,ARI
+Kendrick Bourne,Shedrick Jackson,red_zone_target_share,0.0,2026_10_LA_ARI,ARI
+Kendrick Bourne,Reggie Virgil,red_zone_target_share,0.00462081548621733,2026_10_LA_ARI,ARI
+Kendrick Bourne,Gardner Minshew,red_zone_target_share,0.0,2026_10_LA_ARI,ARI
+Kendrick Bourne,Kenny Yeboah,red_zone_target_share,0.0,2026_10_LA_ARI,ARI
+Kendrick Bourne,Jermar Jefferson,red_zone_target_share,0.0,2026_10_LA_ARI,ARI
+Kendrick Bourne,Tyler Allgeier,red_zone_target_share,0.003759854388473673,2026_10_LA_ARI,ARI
+Kendrick Bourne,Jerome Ford,red_zone_target_share,0.0,2026_10_LA_ARI,ARI
+Kendrick Bourne,Teagan Quitoriano,red_zone_target_share,1.976884605217343e-05,2026_10_LA_ARI,ARI
+Kendrick Bourne,Trey McBride,red_zone_target_share,0.0053328179951010685,2026_10_LA_ARI,ARI
+Kendrick Bourne,Evan Hull,red_zone_target_share,0.0,2026_10_LA_ARI,ARI
+Kendrick Bourne,Elijah Higgins,red_zone_target_share,0.0006205133954495134,2026_10_LA_ARI,ARI
+Kendrick Bourne,Carson Beck,red_zone_target_share,0.0,2026_10_LA_ARI,ARI
+Bam Knight,Jermar Jefferson,red_zone_target_share,0.0,2026_10_LA_ARI,ARI
+Bam Knight,Tyler Allgeier,red_zone_target_share,0.04309368457235702,2026_10_LA_ARI,ARI
+Bam Knight,Jerome Ford,red_zone_target_share,0.0,2026_10_LA_ARI,ARI
+Bam Knight,Evan Hull,red_zone_target_share,0.0,2026_10_LA_ARI,ARI
+Bam Knight,Zay Jones,red_zone_target_share,0.0,2026_10_LA_ARI,ARI
+Bam Knight,Gardner Minshew,red_zone_target_share,0.0,2026_10_LA_ARI,ARI
+Bam Knight,James Proche,red_zone_target_share,0.0,2026_10_LA_ARI,ARI
+Bam Knight,Devin Duvernay,red_zone_target_share,5.0921205704001666e-05,2026_10_LA_ARI,ARI
+Bam Knight,Kenny Yeboah,red_zone_target_share,0.0,2026_10_LA_ARI,ARI
+Bam Knight,Simi Fehoko,red_zone_target_share,2.5460602852000833e-05,2026_10_LA_ARI,ARI
+Bam Knight,Teagan Quitoriano,red_zone_target_share,1.4271158079183997e-05,2026_10_LA_ARI,ARI
+Bam Knight,Trey McBride,red_zone_target_share,0.003849768894691615,2026_10_LA_ARI,ARI
+Bam Knight,Michael Wilson,red_zone_target_share,0.005618142804483591,2026_10_LA_ARI,ARI
+Bam Knight,Shedrick Jackson,red_zone_target_share,0.0,2026_10_LA_ARI,ARI
+Bam Knight,Elijah Higgins,red_zone_target_share,0.00044794950263359604,2026_10_LA_ARI,ARI
+Bam Knight,Reggie Virgil,red_zone_target_share,0.0007669069746452654,2026_10_LA_ARI,ARI
+Bam Knight,Carson Beck,red_zone_target_share,0.0,2026_10_LA_ARI,ARI
+Jalen Brooks,Zay Jones,red_zone_target_share,0.0,2026_10_LA_ARI,ARI
+Jalen Brooks,James Proche,red_zone_target_share,0.0,2026_10_LA_ARI,ARI
+Jalen Brooks,Devin Duvernay,red_zone_target_share,0.0002739147052007294,2026_10_LA_ARI,ARI
+Jalen Brooks,Simi Fehoko,red_zone_target_share,0.0001369573526003647,2026_10_LA_ARI,ARI
+Jalen Brooks,Michael Wilson,red_zone_target_share,0.030221042663661588,2026_10_LA_ARI,ARI
+Jalen Brooks,Shedrick Jackson,red_zone_target_share,0.0,2026_10_LA_ARI,ARI
+Jalen Brooks,Reggie Virgil,red_zone_target_share,0.004125336291081436,2026_10_LA_ARI,ARI
+Jalen Brooks,Gardner Minshew,red_zone_target_share,0.0,2026_10_LA_ARI,ARI
+Jalen Brooks,Kenny Yeboah,red_zone_target_share,0.0,2026_10_LA_ARI,ARI
+Jalen Brooks,Jermar Jefferson,red_zone_target_share,0.0,2026_10_LA_ARI,ARI
+Jalen Brooks,Tyler Allgeier,red_zone_target_share,0.0033566940303538305,2026_10_LA_ARI,ARI
+Jalen Brooks,Jerome Ford,red_zone_target_share,0.0,2026_10_LA_ARI,ARI
+Jalen Brooks,Teagan Quitoriano,red_zone_target_share,1.7649079106292917e-05,2026_10_LA_ARI,ARI
+Jalen Brooks,Trey McBride,red_zone_target_share,0.004760992442685014,2026_10_LA_ARI,ARI
+Jalen Brooks,Evan Hull,red_zone_target_share,0.0,2026_10_LA_ARI,ARI
+Jalen Brooks,Elijah Higgins,red_zone_target_share,0.000553977200990892,2026_10_LA_ARI,ARI
+Jalen Brooks,Carson Beck,red_zone_target_share,0.0,2026_10_LA_ARI,ARI
+Bam Knight,Jermar Jefferson,red_zone_carry_share,0.0,2026_10_LA_ARI,ARI
+Bam Knight,Tyler Allgeier,red_zone_carry_share,0.19963707782885476,2026_10_LA_ARI,ARI
+Bam Knight,Jerome Ford,red_zone_carry_share,0.0,2026_10_LA_ARI,ARI
+Bam Knight,Evan Hull,red_zone_carry_share,0.0,2026_10_LA_ARI,ARI
+Bam Knight,Zay Jones,red_zone_carry_share,0.0,2026_10_LA_ARI,ARI
+Bam Knight,Gardner Minshew,red_zone_carry_share,0.0499092694572137,2026_10_LA_ARI,ARI
+Bam Knight,Devin Duvernay,red_zone_carry_share,0.0,2026_10_LA_ARI,ARI
+Bam Knight,Michael Wilson,red_zone_carry_share,0.0,2026_10_LA_ARI,ARI
+Bam Knight,Carson Beck,red_zone_carry_share,0.0,2026_10_LA_ARI,ARI
+Jeremiyah Love,Jermar Jefferson,red_zone_carry_share,0.0,2026_10_LA_ARI,ARI
+Jeremiyah Love,Tyler Allgeier,red_zone_carry_share,0.14216475741228388,2026_10_LA_ARI,ARI
+Jeremiyah Love,Jerome Ford,red_zone_carry_share,0.0,2026_10_LA_ARI,ARI
+Jeremiyah Love,Evan Hull,red_zone_carry_share,0.0,2026_10_LA_ARI,ARI
+Jeremiyah Love,Zay Jones,red_zone_carry_share,0.0,2026_10_LA_ARI,ARI
+Jeremiyah Love,Gardner Minshew,red_zone_carry_share,0.03554118935307097,2026_10_LA_ARI,ARI
+Jeremiyah Love,Devin Duvernay,red_zone_carry_share,0.0,2026_10_LA_ARI,ARI
+Jeremiyah Love,Michael Wilson,red_zone_carry_share,0.0,2026_10_LA_ARI,ARI
+Jeremiyah Love,Carson Beck,red_zone_carry_share,0.0,2026_10_LA_ARI,ARI
+Bam Knight,Jermar Jefferson,goal_line_carry_share,0.0,2026_10_LA_ARI,ARI
+Bam Knight,Tyler Allgeier,goal_line_carry_share,0.19319967373833946,2026_10_LA_ARI,ARI
+Bam Knight,Jerome Ford,goal_line_carry_share,0.0,2026_10_LA_ARI,ARI
+Bam Knight,Evan Hull,goal_line_carry_share,0.0,2026_10_LA_ARI,ARI
+Bam Knight,Zay Jones,goal_line_carry_share,0.0,2026_10_LA_ARI,ARI
+Bam Knight,Gardner Minshew,goal_line_carry_share,0.048299918434584865,2026_10_LA_ARI,ARI
+Bam Knight,Devin Duvernay,goal_line_carry_share,0.0,2026_10_LA_ARI,ARI
+Bam Knight,Michael Wilson,goal_line_carry_share,0.0,2026_10_LA_ARI,ARI
+Bam Knight,Carson Beck,goal_line_carry_share,0.0,2026_10_LA_ARI,ARI
+Jeremiyah Love,Jermar Jefferson,goal_line_carry_share,0.0,2026_10_LA_ARI,ARI
+Jeremiyah Love,Tyler Allgeier,goal_line_carry_share,0.14608433801074433,2026_10_LA_ARI,ARI
+Jeremiyah Love,Jerome Ford,goal_line_carry_share,0.0,2026_10_LA_ARI,ARI
+Jeremiyah Love,Evan Hull,goal_line_carry_share,0.0,2026_10_LA_ARI,ARI
+Jeremiyah Love,Zay Jones,goal_line_carry_share,0.0,2026_10_LA_ARI,ARI
+Jeremiyah Love,Gardner Minshew,goal_line_carry_share,0.03652108450268608,2026_10_LA_ARI,ARI
+Jeremiyah Love,Devin Duvernay,goal_line_carry_share,0.0,2026_10_LA_ARI,ARI
+Jeremiyah Love,Michael Wilson,goal_line_carry_share,0.0,2026_10_LA_ARI,ARI
+Jeremiyah Love,Carson Beck,goal_line_carry_share,0.0,2026_10_LA_ARI,ARI
+Dan Villari,Tyler Higbee,target_share,2.3035897049129306e-06,2026_10_LA_ARI,LA
+Dan Villari,Colby Parkinson,target_share,2.0181455616339925e-06,2026_10_LA_ARI,LA
+Dan Villari,Davis Allen,target_share,9.666650188545651e-07,2026_10_LA_ARI,LA
+Dan Villari,Matthew Stafford,target_share,0.0,2026_10_LA_ARI,LA
+Dan Villari,Alex Bachman,target_share,0.0,2026_10_LA_ARI,LA
+Dan Villari,Tutu Atwell,target_share,1.732992578766295e-07,2026_10_LA_ARI,LA
+Dan Villari,Ronnie Rivers,target_share,0.0,2026_10_LA_ARI,LA
+Dan Villari,Kyren Williams,target_share,1.7041893931269897e-07,2026_10_LA_ARI,LA
+Dan Villari,Puka Nacua,target_share,7.684317451518826e-07,2026_10_LA_ARI,LA
+Dan Villari,Stetson Bennett,target_share,0.0,2026_10_LA_ARI,LA
+Dan Villari,Blake Corum,target_share,8.192256203880882e-08,2026_10_LA_ARI,LA
+Dan Villari,Jordan Whittington,target_share,8.414257169467603e-09,2026_10_LA_ARI,LA
+Dan Villari,Konata Mumpfield,target_share,1.1961330980088438e-07,2026_10_LA_ARI,LA
+Dan Villari,Ty Simpson,target_share,0.0,2026_10_LA_ARI,LA
+Max Klare,Tyler Higbee,target_share,2.3035897049129306e-06,2026_10_LA_ARI,LA
+Max Klare,Colby Parkinson,target_share,2.0181455616339925e-06,2026_10_LA_ARI,LA
+Max Klare,Davis Allen,target_share,9.666650188545651e-07,2026_10_LA_ARI,LA
+Max Klare,Matthew Stafford,target_share,0.0,2026_10_LA_ARI,LA
+Max Klare,Alex Bachman,target_share,0.0,2026_10_LA_ARI,LA
+Max Klare,Tutu Atwell,target_share,1.732992578766295e-07,2026_10_LA_ARI,LA
+Max Klare,Ronnie Rivers,target_share,0.0,2026_10_LA_ARI,LA
+Max Klare,Kyren Williams,target_share,1.7041893931269897e-07,2026_10_LA_ARI,LA
+Max Klare,Puka Nacua,target_share,7.684317451518826e-07,2026_10_LA_ARI,LA
+Max Klare,Stetson Bennett,target_share,0.0,2026_10_LA_ARI,LA
+Max Klare,Blake Corum,target_share,8.192256203880882e-08,2026_10_LA_ARI,LA
+Max Klare,Jordan Whittington,target_share,8.414257169467603e-09,2026_10_LA_ARI,LA
+Max Klare,Konata Mumpfield,target_share,1.1961330980088438e-07,2026_10_LA_ARI,LA
+Max Klare,Ty Simpson,target_share,0.0,2026_10_LA_ARI,LA
+Davis Allen,Matthew Stafford,carry_share,0.00016147167598907518,2026_10_LA_ARI,LA
+Davis Allen,Tutu Atwell,carry_share,0.0,2026_10_LA_ARI,LA
+Davis Allen,Ronnie Rivers,carry_share,0.0,2026_10_LA_ARI,LA
+Davis Allen,Kyren Williams,carry_share,0.002444632242415521,2026_10_LA_ARI,LA
+Davis Allen,Puka Nacua,carry_share,0.0001937660111868902,2026_10_LA_ARI,LA
+Davis Allen,Stetson Bennett,carry_share,0.0,2026_10_LA_ARI,LA
+Davis Allen,Blake Corum,carry_share,0.0019673809184956653,2026_10_LA_ARI,LA
+Davis Allen,Jordan Whittington,carry_share,0.0,2026_10_LA_ARI,LA
+Davis Allen,Jordan Waters,carry_share,0.0,2026_10_LA_ARI,LA
+Davis Allen,Ty Simpson,carry_share,0.0,2026_10_LA_ARI,LA
+Tre Watson,Greg Dulcich,target_share,1.1886297805792221e-05,2026_10_MIA_IND,MIA
+Tre Watson,Will Kacmarek,target_share,2.8044391752205997e-06,2026_10_MIA_IND,MIA
+Tre Watson,Seydou Traore,target_share,4.833306582977531e-07,2026_10_MIA_IND,MIA
+Tre Watson,Jalen Reagor,target_share,0.0,2026_10_MIA_IND,MIA
+Tre Watson,Jalen Tolbert,target_share,6.399702443420822e-08,2026_10_MIA_IND,MIA
+Tre Watson,Malik Willis,target_share,0.0,2026_10_MIA_IND,MIA
+Tre Watson,Jared Wayne,target_share,0.0,2026_10_MIA_IND,MIA
+Tre Watson,Carlos Washington,target_share,5.917212113132404e-08,2026_10_MIA_IND,MIA
+Tre Watson,Jaylen Wright,target_share,3.6966084788885845e-08,2026_10_MIA_IND,MIA
+Tre Watson,Malik Washington,target_share,1.0430772222194482e-06,2026_10_MIA_IND,MIA
+Tre Watson,Kyle McCord,target_share,0.0,2026_10_MIA_IND,MIA
+Tre Watson,Ollie Gordon II,target_share,2.8740317895451844e-07,2026_10_MIA_IND,MIA
+Tre Watson,Brady Cook,target_share,0.0,2026_10_MIA_IND,MIA
+Tre Watson,Kaytron Allen,target_share,2.6987813096438367e-08,2026_10_MIA_IND,MIA
+Tre Watson,DJ Herman,target_share,0.0,2026_10_MIA_IND,MIA
+Tre Watson,Caleb Douglas,target_share,1.2565128222156365e-06,2026_10_MIA_IND,MIA
+Tre Watson,Chris Bell,target_share,6.505875001668361e-07,2026_10_MIA_IND,MIA
+Tre Watson,Kevin Coleman Jr.,target_share,3.6881314282034876e-07,2026_10_MIA_IND,MIA
+Justin Joly,Greg Dulcich,target_share,1.1886297805792221e-05,2026_10_MIA_IND,MIA
+Justin Joly,Will Kacmarek,target_share,2.8044391752205997e-06,2026_10_MIA_IND,MIA
+Justin Joly,Seydou Traore,target_share,4.833306582977531e-07,2026_10_MIA_IND,MIA
+Justin Joly,Jalen Reagor,target_share,0.0,2026_10_MIA_IND,MIA
+Justin Joly,Jalen Tolbert,target_share,6.399702443420822e-08,2026_10_MIA_IND,MIA
+Justin Joly,Malik Willis,target_share,0.0,2026_10_MIA_IND,MIA
+Justin Joly,Jared Wayne,target_share,0.0,2026_10_MIA_IND,MIA
+Justin Joly,Carlos Washington,target_share,5.917212113132404e-08,2026_10_MIA_IND,MIA
+Justin Joly,Jaylen Wright,target_share,3.6966084788885845e-08,2026_10_MIA_IND,MIA
+Justin Joly,Malik Washington,target_share,1.0430772222194482e-06,2026_10_MIA_IND,MIA
+Justin Joly,Kyle McCord,target_share,0.0,2026_10_MIA_IND,MIA
+Justin Joly,Ollie Gordon II,target_share,2.8740317895451844e-07,2026_10_MIA_IND,MIA
+Justin Joly,Brady Cook,target_share,0.0,2026_10_MIA_IND,MIA
+Justin Joly,Kaytron Allen,target_share,2.6987813096438367e-08,2026_10_MIA_IND,MIA
+Justin Joly,DJ Herman,target_share,0.0,2026_10_MIA_IND,MIA
+Justin Joly,Caleb Douglas,target_share,1.2565128222156365e-06,2026_10_MIA_IND,MIA
+Justin Joly,Chris Bell,target_share,6.505875001668361e-07,2026_10_MIA_IND,MIA
+Justin Joly,Kevin Coleman Jr.,target_share,3.6881314282034876e-07,2026_10_MIA_IND,MIA
+Chris Bell,Jalen Reagor,carry_share,0.0,2026_10_MIA_IND,MIA
+Chris Bell,Malik Washington,carry_share,0.012159303554448435,2026_10_MIA_IND,MIA
+Chris Bell,Malik Willis,carry_share,0.0004434195693788533,2026_10_MIA_IND,MIA
+Chris Bell,Carlos Washington,carry_share,0.0,2026_10_MIA_IND,MIA
+Chris Bell,Jaylen Wright,carry_share,0.00030391414458990555,2026_10_MIA_IND,MIA
+Chris Bell,Kyle McCord,carry_share,0.0,2026_10_MIA_IND,MIA
+Chris Bell,Ollie Gordon II,carry_share,0.0022459903663803672,2026_10_MIA_IND,MIA
+Chris Bell,Brady Cook,carry_share,0.0,2026_10_MIA_IND,MIA
+Chris Bell,Kaytron Allen,carry_share,4.6501808262982545e-05,2026_10_MIA_IND,MIA
+Chris Bell,Le'Veon Moss,carry_share,0.0,2026_10_MIA_IND,MIA
+Chris Bell,DJ Herman,carry_share,0.0,2026_10_MIA_IND,MIA
+Kevin Coleman Jr.,Jalen Reagor,carry_share,0.0,2026_10_MIA_IND,MIA
+Kevin Coleman Jr.,Malik Washington,carry_share,0.011463901330474903,2026_10_MIA_IND,MIA
+Kevin Coleman Jr.,Malik Willis,carry_share,0.0004180599792248078,2026_10_MIA_IND,MIA
+Kevin Coleman Jr.,Carlos Washington,carry_share,0.0,2026_10_MIA_IND,MIA
+Kevin Coleman Jr.,Jaylen Wright,carry_share,0.0002865330033840415,2026_10_MIA_IND,MIA
+Kevin Coleman Jr.,Kyle McCord,carry_share,0.0,2026_10_MIA_IND,MIA
+Kevin Coleman Jr.,Ollie Gordon II,carry_share,0.0021175400247296213,2026_10_MIA_IND,MIA
+Kevin Coleman Jr.,Brady Cook,carry_share,0.0,2026_10_MIA_IND,MIA
+Kevin Coleman Jr.,Kaytron Allen,carry_share,4.384232528025544e-05,2026_10_MIA_IND,MIA
+Kevin Coleman Jr.,Le'Veon Moss,carry_share,0.0,2026_10_MIA_IND,MIA
+Kevin Coleman Jr.,DJ Herman,carry_share,0.0,2026_10_MIA_IND,MIA
+Jauan Jennings,Adam Thielen,target_share,0.0,2026_10_MIN_GB,MIN
+Jauan Jennings,Odell Beckham Jr.,target_share,0.0,2026_10_MIN_GB,MIN
+Jauan Jennings,Justin Jefferson,target_share,0.012032056424147125,2026_10_MIN_GB,MIN
+Jauan Jennings,Jordan Addison,target_share,0.005236244424930754,2026_10_MIN_GB,MIN
+Jauan Jennings,Jeshaun Jones,target_share,0.0,2026_10_MIN_GB,MIN
+Jauan Jennings,Tai Felton,target_share,0.00046153828730574213,2026_10_MIN_GB,MIN
+Jauan Jennings,Myles Price,target_share,0.002791232884214862,2026_10_MIN_GB,MIN
+Jauan Jennings,C.J. Ham,target_share,0.0,2026_10_MIN_GB,MIN
+Jauan Jennings,Carson Wentz,target_share,0.0,2026_10_MIN_GB,MIN
+Jauan Jennings,Aaron Jones,target_share,0.0007479073598138078,2026_10_MIN_GB,MIN
+Jauan Jennings,T.J. Hockenson,target_share,0.0027789963143636034,2026_10_MIN_GB,MIN
+Jauan Jennings,DeeJay Dallas,target_share,0.000289003499495665,2026_10_MIN_GB,MIN
+Jauan Jennings,Jordan Mason,target_share,0.0006753247942705179,2026_10_MIN_GB,MIN
+Jauan Jennings,Devin Culp,target_share,0.0,2026_10_MIN_GB,MIN
+Jauan Jennings,Gavin Bartholomew,target_share,0.00031290553110976623,2026_10_MIN_GB,MIN
+Jauan Jennings,Max Brosmer,target_share,0.0,2026_10_MIN_GB,MIN
+Jauan Jennings,Ben Yurosek,target_share,0.0002671257245056028,2026_10_MIN_GB,MIN
+Jauan Jennings,Max Bredeson,target_share,5.900478159065809e-05,2026_10_MIN_GB,MIN
+Jauan Jennings,Adam Thielen,red_zone_target_share,0.0,2026_10_MIN_GB,MIN
+Jauan Jennings,Odell Beckham Jr.,red_zone_target_share,0.0,2026_10_MIN_GB,MIN
+Jauan Jennings,Justin Jefferson,red_zone_target_share,0.0216490072062925,2026_10_MIN_GB,MIN
+Jauan Jennings,Jordan Addison,red_zone_target_share,0.0020934039255093586,2026_10_MIN_GB,MIN
+Jauan Jennings,Jeshaun Jones,red_zone_target_share,0.0,2026_10_MIN_GB,MIN
+Jauan Jennings,Tai Felton,red_zone_target_share,0.0028097352191360854,2026_10_MIN_GB,MIN
+Jauan Jennings,Myles Price,red_zone_target_share,0.006366342706756945,2026_10_MIN_GB,MIN
+Jauan Jennings,C.J. Ham,red_zone_target_share,0.0,2026_10_MIN_GB,MIN
+Jauan Jennings,Carson Wentz,red_zone_target_share,0.0,2026_10_MIN_GB,MIN
+Jauan Jennings,Aaron Jones,red_zone_target_share,0.002194091732671338,2026_10_MIN_GB,MIN
+Jauan Jennings,T.J. Hockenson,red_zone_target_share,0.003479337366447145,2026_10_MIN_GB,MIN
+Jauan Jennings,DeeJay Dallas,red_zone_target_share,6.320099162279091e-05,2026_10_MIN_GB,MIN
+Jauan Jennings,Jordan Mason,red_zone_target_share,0.0018298342315244548,2026_10_MIN_GB,MIN
+Jauan Jennings,Devin Culp,red_zone_target_share,0.0,2026_10_MIN_GB,MIN
+Jauan Jennings,Gavin Bartholomew,red_zone_target_share,0.0006631579421579923,2026_10_MIN_GB,MIN
+Jauan Jennings,Max Brosmer,red_zone_target_share,0.0,2026_10_MIN_GB,MIN
+Jauan Jennings,Ben Yurosek,red_zone_target_share,0.0,2026_10_MIN_GB,MIN
+Jauan Jennings,Max Bredeson,red_zone_target_share,0.0,2026_10_MIN_GB,MIN
+Sam LaPorta,Tyler Conklin,carry_share,0.00678354122980458,2026_10_NE_DET,DET
+Sam LaPorta,Teddy Bridgewater,carry_share,0.0,2026_10_NE_DET,DET
+Sam LaPorta,DeAndre Carter,carry_share,0.0,2026_10_NE_DET,DET
+Sam LaPorta,Jared Goff,carry_share,0.0001533133905944906,2026_10_NE_DET,DET
+Sam LaPorta,Joshua Dobbs,carry_share,0.0,2026_10_NE_DET,DET
+Sam LaPorta,Amon-Ra St. Brown,carry_share,2.4758362484136842e-05,2026_10_NE_DET,DET
+Sam LaPorta,Jameson Williams,carry_share,2.0510499046157428e-05,2026_10_NE_DET,DET
+Sam LaPorta,Jacob Saylors,carry_share,0.0,2026_10_NE_DET,DET
+Sam LaPorta,Jahmyr Gibbs,carry_share,0.001222472727209995,2026_10_NE_DET,DET
+Sam LaPorta,Sione Vaki,carry_share,0.00027483032811636486,2026_10_NE_DET,DET
+Sam LaPorta,Jabari Small,carry_share,0.0,2026_10_NE_DET,DET
+Sam LaPorta,Luke Altmyer,carry_share,0.0,2026_10_NE_DET,DET
+Chandler Brayboy,Mack Hollins,target_share,0.0005342417185204638,2026_10_NE_DET,NE
+Chandler Brayboy,DeMario Douglas,target_share,0.0013711893093345195,2026_10_NE_DET,NE
+Chandler Brayboy,Ryan Miller,target_share,2.077063554724048e-05,2026_10_NE_DET,NE
+Chandler Brayboy,Kyle Williams,target_share,0.00032548664129780847,2026_10_NE_DET,NE
+Chandler Brayboy,Efton Chism III,target_share,0.0007881805514804013,2026_10_NE_DET,NE
+Chandler Brayboy,Hunter Henry,target_share,0.00019769809620945802,2026_10_NE_DET,NE
+Chandler Brayboy,Rhamondre Stevenson,target_share,0.00023233946000746628,2026_10_NE_DET,NE
+Chandler Brayboy,Tanner Conner,target_share,0.0,2026_10_NE_DET,NE
+Chandler Brayboy,Tommy DeVito,target_share,0.0,2026_10_NE_DET,NE
+Chandler Brayboy,Terrell Jennings,target_share,0.0,2026_10_NE_DET,NE
+Chandler Brayboy,Drake Maye,target_share,0.0,2026_10_NE_DET,NE
+Chandler Brayboy,Corey Kiner,target_share,0.0,2026_10_NE_DET,NE
+Chandler Brayboy,Lan Larison,target_share,2.7271613807117303e-05,2026_10_NE_DET,NE
+Chandler Brayboy,Behren Morton,target_share,0.0,2026_10_NE_DET,NE
+Chandler Brayboy,Eli Raridon,target_share,0.0003026580440210668,2026_10_NE_DET,NE
+Kyle Dixon,Mack Hollins,target_share,0.0005342417185204638,2026_10_NE_DET,NE
+Kyle Dixon,DeMario Douglas,target_share,0.0013711893093345195,2026_10_NE_DET,NE
+Kyle Dixon,Ryan Miller,target_share,2.077063554724048e-05,2026_10_NE_DET,NE
+Kyle Dixon,Kyle Williams,target_share,0.00032548664129780847,2026_10_NE_DET,NE
+Kyle Dixon,Efton Chism III,target_share,0.0007881805514804013,2026_10_NE_DET,NE
+Kyle Dixon,Hunter Henry,target_share,0.00019769809620945802,2026_10_NE_DET,NE
+Kyle Dixon,Rhamondre Stevenson,target_share,0.00023233946000746628,2026_10_NE_DET,NE
+Kyle Dixon,Tanner Conner,target_share,0.0,2026_10_NE_DET,NE
+Kyle Dixon,Tommy DeVito,target_share,0.0,2026_10_NE_DET,NE
+Kyle Dixon,Terrell Jennings,target_share,0.0,2026_10_NE_DET,NE
+Kyle Dixon,Drake Maye,target_share,0.0,2026_10_NE_DET,NE
+Kyle Dixon,Corey Kiner,target_share,0.0,2026_10_NE_DET,NE
+Kyle Dixon,Lan Larison,target_share,2.7271613807117303e-05,2026_10_NE_DET,NE
+Kyle Dixon,Behren Morton,target_share,0.0,2026_10_NE_DET,NE
+Kyle Dixon,Eli Raridon,target_share,0.0003026580440210668,2026_10_NE_DET,NE
+TreVeyon Henderson,Rhamondre Stevenson,carry_share,0.028562307974993276,2026_10_NE_DET,NE
+TreVeyon Henderson,Terrell Jennings,carry_share,0.0,2026_10_NE_DET,NE
+TreVeyon Henderson,Corey Kiner,carry_share,0.019648895223217215,2026_10_NE_DET,NE
+TreVeyon Henderson,Lan Larison,carry_share,0.0025180235362588965,2026_10_NE_DET,NE
+TreVeyon Henderson,Mack Hollins,carry_share,0.0,2026_10_NE_DET,NE
+TreVeyon Henderson,Tommy DeVito,carry_share,0.0,2026_10_NE_DET,NE
+TreVeyon Henderson,DeMario Douglas,carry_share,0.0,2026_10_NE_DET,NE
+TreVeyon Henderson,Drake Maye,carry_share,0.01268230668361735,2026_10_NE_DET,NE
+TreVeyon Henderson,Behren Morton,carry_share,0.0,2026_10_NE_DET,NE
+A.J. Brown,Mack Hollins,red_zone_target_share,0.022255811448966,2026_10_NE_DET,NE
+A.J. Brown,DeMario Douglas,red_zone_target_share,0.014940242170080512,2026_10_NE_DET,NE
+A.J. Brown,Ryan Miller,red_zone_target_share,0.0,2026_10_NE_DET,NE
+A.J. Brown,Kyle Williams,red_zone_target_share,0.0,2026_10_NE_DET,NE
+A.J. Brown,Efton Chism III,red_zone_target_share,0.05777917768470987,2026_10_NE_DET,NE
+A.J. Brown,Hunter Henry,red_zone_target_share,0.004442531733315184,2026_10_NE_DET,NE
+A.J. Brown,Rhamondre Stevenson,red_zone_target_share,0.001843986233012629,2026_10_NE_DET,NE
+A.J. Brown,Tanner Conner,red_zone_target_share,0.0,2026_10_NE_DET,NE
+A.J. Brown,Tommy DeVito,red_zone_target_share,0.0,2026_10_NE_DET,NE
+A.J. Brown,Terrell Jennings,red_zone_target_share,0.0,2026_10_NE_DET,NE
+A.J. Brown,Drake Maye,red_zone_target_share,0.0,2026_10_NE_DET,NE
+A.J. Brown,Corey Kiner,red_zone_target_share,0.0,2026_10_NE_DET,NE
+A.J. Brown,Lan Larison,red_zone_target_share,0.0,2026_10_NE_DET,NE
+A.J. Brown,Behren Morton,red_zone_target_share,0.0,2026_10_NE_DET,NE
+A.J. Brown,Eli Raridon,red_zone_target_share,0.017457289859611286,2026_10_NE_DET,NE
+TreVeyon Henderson,Rhamondre Stevenson,red_zone_carry_share,0.00610291558491587,2026_10_NE_DET,NE
+TreVeyon Henderson,Terrell Jennings,red_zone_carry_share,0.0,2026_10_NE_DET,NE
+TreVeyon Henderson,Corey Kiner,red_zone_carry_share,0.005146290443647842,2026_10_NE_DET,NE
+TreVeyon Henderson,Lan Larison,red_zone_carry_share,0.0,2026_10_NE_DET,NE
+TreVeyon Henderson,Mack Hollins,red_zone_carry_share,0.0,2026_10_NE_DET,NE
+TreVeyon Henderson,Tommy DeVito,red_zone_carry_share,0.0,2026_10_NE_DET,NE
+TreVeyon Henderson,DeMario Douglas,red_zone_carry_share,0.0,2026_10_NE_DET,NE
+TreVeyon Henderson,Drake Maye,red_zone_carry_share,0.002812301507140928,2026_10_NE_DET,NE
+TreVeyon Henderson,Behren Morton,red_zone_carry_share,0.0,2026_10_NE_DET,NE
+TreVeyon Henderson,Rhamondre Stevenson,goal_line_carry_share,0.009867630161528994,2026_10_NE_DET,NE
+TreVeyon Henderson,Terrell Jennings,goal_line_carry_share,0.0,2026_10_NE_DET,NE
+TreVeyon Henderson,Corey Kiner,goal_line_carry_share,0.018081753140171613,2026_10_NE_DET,NE
+TreVeyon Henderson,Lan Larison,goal_line_carry_share,0.0,2026_10_NE_DET,NE
+TreVeyon Henderson,Mack Hollins,goal_line_carry_share,0.0,2026_10_NE_DET,NE
+TreVeyon Henderson,Tommy DeVito,goal_line_carry_share,0.0,2026_10_NE_DET,NE
+TreVeyon Henderson,DeMario Douglas,goal_line_carry_share,0.0,2026_10_NE_DET,NE
+TreVeyon Henderson,Drake Maye,goal_line_carry_share,0.006987345825425151,2026_10_NE_DET,NE
+TreVeyon Henderson,Behren Morton,goal_line_carry_share,0.0,2026_10_NE_DET,NE
+Caden Prieskorn,Mike Gesicki,target_share,1.9217240379040357e-06,2026_10_PIT_CIN,CIN
+Caden Prieskorn,Drew Sample,target_share,3.492174810567038e-07,2026_10_PIT_CIN,CIN
+Caden Prieskorn,Cam Grandy,target_share,6.987279198863094e-11,2026_10_PIT_CIN,CIN
+Caden Prieskorn,Jack Endries,target_share,4.154414779176888e-07,2026_10_PIT_CIN,CIN
+Caden Prieskorn,Joe Flacco,target_share,0.0,2026_10_PIT_CIN,CIN
+Caden Prieskorn,Josh Johnson,target_share,0.0,2026_10_PIT_CIN,CIN
+Caden Prieskorn,Samaje Perine,target_share,1.3520388525418924e-08,2026_10_PIT_CIN,CIN
+Caden Prieskorn,Tee Higgins,target_share,1.7281653137858992e-07,2026_10_PIT_CIN,CIN
+Caden Prieskorn,Joe Burrow,target_share,0.0,2026_10_PIT_CIN,CIN
+Caden Prieskorn,Ja'Marr Chase,target_share,2.886107263368431e-07,2026_10_PIT_CIN,CIN
+Caden Prieskorn,Sean Clifford,target_share,0.0,2026_10_PIT_CIN,CIN
+Caden Prieskorn,Chase Brown,target_share,1.2077830748438124e-07,2026_10_PIT_CIN,CIN
+Caden Prieskorn,Mitchell Tinsley,target_share,1.0702157560734692e-08,2026_10_PIT_CIN,CIN
+Caden Prieskorn,Tahj Brooks,target_share,0.0,2026_10_PIT_CIN,CIN
+Caden Prieskorn,Ke'Shawn Williams,target_share,0.0,2026_10_PIT_CIN,CIN
+Caden Prieskorn,Dohnte Meyers,target_share,6.518510613163646e-08,2026_10_PIT_CIN,CIN
+Caden Prieskorn,Colbie Young,target_share,0.0,2026_10_PIT_CIN,CIN
+Josh Kattus,Mike Gesicki,target_share,1.9217240379040357e-06,2026_10_PIT_CIN,CIN
+Josh Kattus,Drew Sample,target_share,3.492174810567038e-07,2026_10_PIT_CIN,CIN
+Josh Kattus,Cam Grandy,target_share,6.987279198863094e-11,2026_10_PIT_CIN,CIN
+Josh Kattus,Jack Endries,target_share,4.154414779176888e-07,2026_10_PIT_CIN,CIN
+Josh Kattus,Joe Flacco,target_share,0.0,2026_10_PIT_CIN,CIN
+Josh Kattus,Josh Johnson,target_share,0.0,2026_10_PIT_CIN,CIN
+Josh Kattus,Samaje Perine,target_share,1.3520388525418924e-08,2026_10_PIT_CIN,CIN
+Josh Kattus,Tee Higgins,target_share,1.7281653137858992e-07,2026_10_PIT_CIN,CIN
+Josh Kattus,Joe Burrow,target_share,0.0,2026_10_PIT_CIN,CIN
+Josh Kattus,Ja'Marr Chase,target_share,2.886107263368431e-07,2026_10_PIT_CIN,CIN
+Josh Kattus,Sean Clifford,target_share,0.0,2026_10_PIT_CIN,CIN
+Josh Kattus,Chase Brown,target_share,1.2077830748438124e-07,2026_10_PIT_CIN,CIN
+Josh Kattus,Mitchell Tinsley,target_share,1.0702157560734692e-08,2026_10_PIT_CIN,CIN
+Josh Kattus,Tahj Brooks,target_share,0.0,2026_10_PIT_CIN,CIN
+Josh Kattus,Ke'Shawn Williams,target_share,0.0,2026_10_PIT_CIN,CIN
+Josh Kattus,Dohnte Meyers,target_share,6.518510613163646e-08,2026_10_PIT_CIN,CIN
+Josh Kattus,Colbie Young,target_share,0.0,2026_10_PIT_CIN,CIN
+Dohnte Meyers,Tee Higgins,carry_share,0.006849879954759339,2026_10_PIT_CIN,CIN
+Dohnte Meyers,Ja'Marr Chase,carry_share,0.006849879954759339,2026_10_PIT_CIN,CIN
+Dohnte Meyers,Joe Flacco,carry_share,0.0,2026_10_PIT_CIN,CIN
+Dohnte Meyers,Josh Johnson,carry_share,0.0,2026_10_PIT_CIN,CIN
+Dohnte Meyers,Samaje Perine,carry_share,0.0012398949863381005,2026_10_PIT_CIN,CIN
+Dohnte Meyers,Joe Burrow,carry_share,0.0004496675426180625,2026_10_PIT_CIN,CIN
+Dohnte Meyers,Sean Clifford,carry_share,0.0,2026_10_PIT_CIN,CIN
+Dohnte Meyers,Chase Brown,carry_share,0.0016458680225026627,2026_10_PIT_CIN,CIN
+Dohnte Meyers,Kendall Milton,carry_share,0.0,2026_10_PIT_CIN,CIN
+Dohnte Meyers,Tahj Brooks,carry_share,8.950942592084388e-05,2026_10_PIT_CIN,CIN
+Dohnte Meyers,Kentrel Bullock,carry_share,0.0,2026_10_PIT_CIN,CIN
+Tanner Hudson,Mike Gesicki,red_zone_target_share,0.0145820259944462,2026_10_PIT_CIN,CIN
+Tanner Hudson,Drew Sample,red_zone_target_share,0.00754958426944475,2026_10_PIT_CIN,CIN
+Tanner Hudson,Cam Grandy,red_zone_target_share,0.0,2026_10_PIT_CIN,CIN
+Tanner Hudson,Jack Endries,red_zone_target_share,0.010576536094705762,2026_10_PIT_CIN,CIN
+Tanner Hudson,Joe Flacco,red_zone_target_share,0.0,2026_10_PIT_CIN,CIN
+Tanner Hudson,Josh Johnson,red_zone_target_share,0.0,2026_10_PIT_CIN,CIN
+Tanner Hudson,Samaje Perine,red_zone_target_share,0.00022917816113661126,2026_10_PIT_CIN,CIN
+Tanner Hudson,Tee Higgins,red_zone_target_share,0.0025700340994985996,2026_10_PIT_CIN,CIN
+Tanner Hudson,Joe Burrow,red_zone_target_share,0.0,2026_10_PIT_CIN,CIN
+Tanner Hudson,Ja'Marr Chase,red_zone_target_share,0.003958984122854913,2026_10_PIT_CIN,CIN
+Tanner Hudson,Sean Clifford,red_zone_target_share,0.0,2026_10_PIT_CIN,CIN
+Tanner Hudson,Chase Brown,red_zone_target_share,0.0005933034085795993,2026_10_PIT_CIN,CIN
+Tanner Hudson,Mitchell Tinsley,red_zone_target_share,1.554691008956694e-05,2026_10_PIT_CIN,CIN
+Tanner Hudson,Tahj Brooks,red_zone_target_share,0.0,2026_10_PIT_CIN,CIN
+Tanner Hudson,Ke'Shawn Williams,red_zone_target_share,0.0,2026_10_PIT_CIN,CIN
+Tanner Hudson,Dohnte Meyers,red_zone_target_share,0.0008099898874898865,2026_10_PIT_CIN,CIN
+Tanner Hudson,Colbie Young,red_zone_target_share,0.0,2026_10_PIT_CIN,CIN
+Erick All,Mike Gesicki,red_zone_target_share,0.010311049464111417,2026_10_PIT_CIN,CIN
+Erick All,Drew Sample,red_zone_target_share,0.0053383622320636705,2026_10_PIT_CIN,CIN
+Erick All,Cam Grandy,red_zone_target_share,0.0,2026_10_PIT_CIN,CIN
+Erick All,Jack Endries,red_zone_target_share,0.007478740394030729,2026_10_PIT_CIN,CIN
+Erick All,Joe Flacco,red_zone_target_share,0.0,2026_10_PIT_CIN,CIN
+Erick All,Josh Johnson,red_zone_target_share,0.0,2026_10_PIT_CIN,CIN
+Erick All,Samaje Perine,red_zone_target_share,0.0001620534318395611,2026_10_PIT_CIN,CIN
+Erick All,Tee Higgins,red_zone_target_share,0.0018172885396361218,2026_10_PIT_CIN,CIN
+Erick All,Joe Burrow,red_zone_target_share,0.0,2026_10_PIT_CIN,CIN
+Erick All,Ja'Marr Chase,red_zone_target_share,0.002799424519880585,2026_10_PIT_CIN,CIN
+Erick All,Sean Clifford,red_zone_target_share,0.0,2026_10_PIT_CIN,CIN
+Erick All,Chase Brown,red_zone_target_share,0.0004195288635077276,2026_10_PIT_CIN,CIN
+Erick All,Mitchell Tinsley,red_zone_target_share,1.0993325550830339e-05,2026_10_PIT_CIN,CIN
+Erick All,Tahj Brooks,red_zone_target_share,0.0,2026_10_PIT_CIN,CIN
+Erick All,Ke'Shawn Williams,red_zone_target_share,0.0,2026_10_PIT_CIN,CIN
+Erick All,Dohnte Meyers,red_zone_target_share,0.0005727493421366273,2026_10_PIT_CIN,CIN
+Erick All,Colbie Young,red_zone_target_share,0.0,2026_10_PIT_CIN,CIN
+Lake McRee,Robert Tonyan,target_share,1.5835257357467817e-11,2026_10_PIT_CIN,PIT
+Lake McRee,Pat Freiermuth,target_share,8.421934808220444e-07,2026_10_PIT_CIN,PIT
+Lake McRee,Darnell Washington,target_share,8.832658248925037e-07,2026_10_PIT_CIN,PIT
+Lake McRee,Aaron Rodgers,target_share,0.0,2026_10_PIT_CIN,PIT
+Lake McRee,Marquez Valdes-Scantling,target_share,0.0,2026_10_PIT_CIN,PIT
+Lake McRee,Mason Rudolph,target_share,0.0,2026_10_PIT_CIN,PIT
+Lake McRee,Travis Homer,target_share,0.0,2026_10_PIT_CIN,PIT
+Lake McRee,DK Metcalf,target_share,1.553089180480136e-07,2026_10_PIT_CIN,PIT
+Lake McRee,Rico Dowdle,target_share,4.676238363286148e-08,2026_10_PIT_CIN,PIT
+Lake McRee,Isaiah Hodgins,target_share,0.0,2026_10_PIT_CIN,PIT
+Lake McRee,Brandon Smith,target_share,1.108880534605999e-08,2026_10_PIT_CIN,PIT
+Lake McRee,Ben Skowronek,target_share,0.0,2026_10_PIT_CIN,PIT
+Lake McRee,Jaylen Warren,target_share,6.514334624282423e-08,2026_10_PIT_CIN,PIT
+Lake McRee,Brandon Johnson,target_share,8.103545208315891e-09,2026_10_PIT_CIN,PIT
+Lake McRee,Will Howard,target_share,0.0,2026_10_PIT_CIN,PIT
+Lake McRee,Riley Nowakowski,target_share,4.257332501802837e-09,2026_10_PIT_CIN,PIT
+Lake McRee,Germie Bernard,target_share,1.4070445426309838e-07,2026_10_PIT_CIN,PIT
+Lake McRee,Drew Allar,target_share,0.0,2026_10_PIT_CIN,PIT
+Germie Bernard,Marquez Valdes-Scantling,carry_share,0.0,2026_10_PIT_CIN,PIT
+Germie Bernard,DK Metcalf,carry_share,0.003912921962045102,2026_10_PIT_CIN,PIT
+Germie Bernard,Ben Skowronek,carry_share,0.0,2026_10_PIT_CIN,PIT
+Germie Bernard,Aaron Rodgers,carry_share,4.0656991847458e-05,2026_10_PIT_CIN,PIT
+Germie Bernard,Mason Rudolph,carry_share,0.0,2026_10_PIT_CIN,PIT
+Germie Bernard,Travis Homer,carry_share,0.0,2026_10_PIT_CIN,PIT
+Germie Bernard,Rico Dowdle,carry_share,0.00033981067811863775,2026_10_PIT_CIN,PIT
+Germie Bernard,Pat Freiermuth,carry_share,1.8498737789998957e-05,2026_10_PIT_CIN,PIT
+Germie Bernard,Jaylen Warren,carry_share,0.000574432140762495,2026_10_PIT_CIN,PIT
+Germie Bernard,Lew Nichols III,carry_share,4.8319419926859266e-06,2026_10_PIT_CIN,PIT
+Germie Bernard,Will Howard,carry_share,0.0,2026_10_PIT_CIN,PIT
+Germie Bernard,Riley Nowakowski,carry_share,0.0,2026_10_PIT_CIN,PIT
+Germie Bernard,Eli Heidenreich,carry_share,0.0,2026_10_PIT_CIN,PIT
+Germie Bernard,Drew Allar,carry_share,0.0,2026_10_PIT_CIN,PIT
+Patrick Gurd,Ian Thomas,target_share,1.1688638618146933e-09,2026_10_SEA_LV,LV
+Patrick Gurd,Michael Mayer,target_share,2.6286067548032818e-08,2026_10_SEA_LV,LV
+Patrick Gurd,Brock Bowers,target_share,5.19025979404152e-08,2026_10_SEA_LV,LV
+Patrick Gurd,Carter Runyon,target_share,1.817893238318511e-14,2026_10_SEA_LV,LV
+Patrick Gurd,Kirk Cousins,target_share,0.0,2026_10_SEA_LV,LV
+Patrick Gurd,Cody White,target_share,3.550036813307906e-10,2026_10_SEA_LV,LV
+Patrick Gurd,Dareke Young,target_share,0.0,2026_10_SEA_LV,LV
+Patrick Gurd,Jalen Nailor,target_share,4.764922441262937e-09,2026_10_SEA_LV,LV
+Patrick Gurd,Connor Heyward,target_share,2.2318006279906492e-10,2026_10_SEA_LV,LV
+Patrick Gurd,Deven Thompkins,target_share,0.0,2026_10_SEA_LV,LV
+Patrick Gurd,Tre Tucker,target_share,7.0950943113446624e-09,2026_10_SEA_LV,LV
+Patrick Gurd,Aidan O'Connell,target_share,0.0,2026_10_SEA_LV,LV
+Patrick Gurd,Dylan Laube,target_share,1.167786789623741e-10,2026_10_SEA_LV,LV
+Patrick Gurd,Ashton Jeanty,target_share,6.01082541080689e-09,2026_10_SEA_LV,LV
+Patrick Gurd,Dont'e Thornton Jr.,target_share,0.0,2026_10_SEA_LV,LV
+Patrick Gurd,Jack Bech,target_share,8.925900971621301e-10,2026_10_SEA_LV,LV
+Patrick Gurd,Mike Washington Jr.,target_share,3.809921986299232e-10,2026_10_SEA_LV,LV
+Patrick Gurd,Malik Benson,target_share,0.0,2026_10_SEA_LV,LV
+Patrick Gurd,Fernando Mendoza,target_share,0.0,2026_10_SEA_LV,LV
+Rashid Shaheed,Cooper Kupp,carry_share,0.0,2026_10_SEA_LV,SEA
+Rashid Shaheed,Jaxon Smith-Njigba,carry_share,0.003874234145314139,2026_10_SEA_LV,SEA
+Rashid Shaheed,Drew Lock,carry_share,6.758717082535443e-05,2026_10_SEA_LV,SEA
+Rashid Shaheed,Velus Jones Jr.,carry_share,5.291012413740591e-05,2026_10_SEA_LV,SEA
+Rashid Shaheed,Brady Russell,carry_share,0.0,2026_10_SEA_LV,SEA
+Rashid Shaheed,Adrian Martinez,carry_share,0.0,2026_10_SEA_LV,SEA
+Rashid Shaheed,Emanuel Wilson,carry_share,0.0002291170955174011,2026_10_SEA_LV,SEA
+Rashid Shaheed,Zach Charbonnet,carry_share,0.0002736285628153203,2026_10_SEA_LV,SEA
+Rashid Shaheed,George Holani,carry_share,6.724752818095243e-05,2026_10_SEA_LV,SEA
+Rashid Shaheed,AJ Barner,carry_share,6.082845374281901e-05,2026_10_SEA_LV,SEA
+Rashid Shaheed,Jacardia Wright,carry_share,0.0,2026_10_SEA_LV,SEA
+Rashid Shaheed,Jalen Milroe,carry_share,0.0,2026_10_SEA_LV,SEA
+Rashid Shaheed,Jadarian Price,carry_share,0.00021723960110928148,2026_10_SEA_LV,SEA
+Rashid Shaheed,Cooper Kupp,red_zone_target_share,0.01651386727056004,2026_10_SEA_LV,SEA
+Rashid Shaheed,Irvin Charles,red_zone_target_share,0.0,2026_10_SEA_LV,SEA
+Rashid Shaheed,Jaxon Smith-Njigba,red_zone_target_share,0.013287149718148131,2026_10_SEA_LV,SEA
+Rashid Shaheed,Tory Horton,red_zone_target_share,0.0065145521812478135,2026_10_SEA_LV,SEA
+Rashid Shaheed,Eric Saubert,red_zone_target_share,7.797083334347093e-05,2026_10_SEA_LV,SEA
+Rashid Shaheed,Drew Lock,red_zone_target_share,0.0,2026_10_SEA_LV,SEA
+Rashid Shaheed,Velus Jones Jr.,red_zone_target_share,0.0,2026_10_SEA_LV,SEA
+Rashid Shaheed,Brady Russell,red_zone_target_share,0.0,2026_10_SEA_LV,SEA
+Rashid Shaheed,Adrian Martinez,red_zone_target_share,0.0,2026_10_SEA_LV,SEA
+Rashid Shaheed,Emanuel Wilson,red_zone_target_share,0.0,2026_10_SEA_LV,SEA
+Rashid Shaheed,Ben Sims,red_zone_target_share,0.0006214276583671208,2026_10_SEA_LV,SEA
+Rashid Shaheed,Zach Charbonnet,red_zone_target_share,0.002624245838004445,2026_10_SEA_LV,SEA
+Rashid Shaheed,George Holani,red_zone_target_share,0.0008866324610160968,2026_10_SEA_LV,SEA
+Rashid Shaheed,AJ Barner,red_zone_target_share,0.004868615501757863,2026_10_SEA_LV,SEA
+Rashid Shaheed,Nick Kallerup,red_zone_target_share,0.0,2026_10_SEA_LV,SEA
+Rashid Shaheed,Jalen Milroe,red_zone_target_share,0.0,2026_10_SEA_LV,SEA
+Rashid Shaheed,Jadarian Price,red_zone_target_share,0.0,2026_10_SEA_LV,SEA
+Rashid Shaheed,Cooper Kupp,red_zone_carry_share,0.0003311350296317344,2026_10_SEA_LV,SEA
+Rashid Shaheed,Jaxon Smith-Njigba,red_zone_carry_share,0.0003311350296317344,2026_10_SEA_LV,SEA
+Rashid Shaheed,Drew Lock,red_zone_carry_share,1.9399696535229285e-06,2026_10_SEA_LV,SEA
+Rashid Shaheed,Velus Jones Jr.,red_zone_carry_share,1.6287178983396983e-05,2026_10_SEA_LV,SEA
+Rashid Shaheed,Brady Russell,red_zone_carry_share,0.0,2026_10_SEA_LV,SEA
+Rashid Shaheed,Adrian Martinez,red_zone_carry_share,0.0,2026_10_SEA_LV,SEA
+Rashid Shaheed,Emanuel Wilson,red_zone_carry_share,2.1344887022392726e-05,2026_10_SEA_LV,SEA
+Rashid Shaheed,Zach Charbonnet,red_zone_carry_share,4.350830545815732e-05,2026_10_SEA_LV,SEA
+Rashid Shaheed,George Holani,red_zone_carry_share,1.9757362679933663e-05,2026_10_SEA_LV,SEA
+Rashid Shaheed,AJ Barner,red_zone_carry_share,3.1282948443599926e-05,2026_10_SEA_LV,SEA
+Rashid Shaheed,Jacardia Wright,red_zone_carry_share,0.0,2026_10_SEA_LV,SEA
+Rashid Shaheed,Jalen Milroe,red_zone_carry_share,0.0,2026_10_SEA_LV,SEA
+Rashid Shaheed,Jadarian Price,red_zone_carry_share,3.1446862574863624e-05,2026_10_SEA_LV,SEA
+Michael Trigg,James Mitchell,target_share,1.1521356570268614e-11,2026_10_SF_DAL,DAL
+Michael Trigg,Jake Ferguson,target_share,2.581221661408267e-07,2026_10_SF_DAL,DAL
+Michael Trigg,Luke Schoonmaker,target_share,1.1521356570268614e-11,2026_10_SF_DAL,DAL
+Michael Trigg,Brevyn Spann-Ford,target_share,9.159577701374456e-07,2026_10_SF_DAL,DAL
+Michael Trigg,Dak Prescott,target_share,0.0,2026_10_SF_DAL,DAL
+Michael Trigg,Parris Campbell,target_share,0.0,2026_10_SF_DAL,DAL
+Michael Trigg,CeeDee Lamb,target_share,1.5652240055589833e-07,2026_10_SF_DAL,DAL
+Michael Trigg,Kyle Trask,target_share,0.0,2026_10_SF_DAL,DAL
+Michael Trigg,Javonte Williams,target_share,3.082548250371357e-08,2026_10_SF_DAL,DAL
+Michael Trigg,Sam Howell,target_share,0.0,2026_10_SF_DAL,DAL
+Michael Trigg,Tyler Goodson,target_share,1.504140444849059e-08,2026_10_SF_DAL,DAL
+Michael Trigg,George Pickens,target_share,2.0159836226907448e-08,2026_10_SF_DAL,DAL
+Michael Trigg,Jashaun Corbin,target_share,0.0,2026_10_SF_DAL,DAL
+Michael Trigg,Israel Abanikanda,target_share,0.0,2026_10_SF_DAL,DAL
+Michael Trigg,Hunter Luepke,target_share,3.806202234503474e-09,2026_10_SF_DAL,DAL
+Michael Trigg,Jonathan Mingo,target_share,1.5131172713493882e-08,2026_10_SF_DAL,DAL
+Michael Trigg,Ryan Flournoy,target_share,4.7729620837132385e-08,2026_10_SF_DAL,DAL
+Michael Trigg,Jordan Hudson,target_share,4.3096252277135894e-09,2026_10_SF_DAL,DAL
+Deebo Samuel Sr.,Brandin Cooks,carry_share,0.0,2026_10_SF_DAL,SF
+Deebo Samuel Sr.,Brandon Aiyuk,carry_share,0.0,2026_10_SF_DAL,SF
+Deebo Samuel Sr.,Xavier Smith,carry_share,0.0,2026_10_SF_DAL,SF
+Deebo Samuel Sr.,Jacob Cowing,carry_share,0.007138100163178231,2026_10_SF_DAL,SF
+Deebo Samuel Sr.,Kyle Juszczyk,carry_share,2.2927165917503182e-05,2026_10_SF_DAL,SF
+Deebo Samuel Sr.,Christian McCaffrey,carry_share,0.0007987557450257776,2026_10_SF_DAL,SF
+Deebo Samuel Sr.,George Kittle,carry_share,0.0,2026_10_SF_DAL,SF
+Deebo Samuel Sr.,Mac Jones,carry_share,0.0,2026_10_SF_DAL,SF
+Deebo Samuel Sr.,Sincere McCormick,carry_share,0.0,2026_10_SF_DAL,SF
+Deebo Samuel Sr.,Brock Purdy,carry_share,0.00029076187143773036,2026_10_SF_DAL,SF
+Deebo Samuel Sr.,Jordan James,carry_share,8.499345224616514e-05,2026_10_SF_DAL,SF
+Deebo Samuel Sr.,Kurtis Rourke,carry_share,0.0,2026_10_SF_DAL,SF
+Deebo Samuel Sr.,Kaelon Black,carry_share,0.0005870868061673817,2026_10_SF_DAL,SF
+Mike Evans,Brandin Cooks,red_zone_target_share,0.019654584151358217,2026_10_SF_DAL,SF
+Mike Evans,Demarcus Robinson,red_zone_target_share,0.021551254515610567,2026_10_SF_DAL,SF
+Mike Evans,KhaDarel Hodge,red_zone_target_share,0.00041663487691010804,2026_10_SF_DAL,SF
+Mike Evans,Brandon Aiyuk,red_zone_target_share,0.0,2026_10_SF_DAL,SF
+Mike Evans,Xavier Smith,red_zone_target_share,0.0,2026_10_SF_DAL,SF
+Mike Evans,Jacob Cowing,red_zone_target_share,0.0026042220444379652,2026_10_SF_DAL,SF
+Mike Evans,Jordan Watkins,red_zone_target_share,0.0,2026_10_SF_DAL,SF
+Mike Evans,Kyle Juszczyk,red_zone_target_share,0.000891134600346869,2026_10_SF_DAL,SF
+Mike Evans,Christian McCaffrey,red_zone_target_share,0.0034359676118537177,2026_10_SF_DAL,SF
+Mike Evans,George Kittle,red_zone_target_share,0.005146030844391587,2026_10_SF_DAL,SF
+Mike Evans,Jack Stoll,red_zone_target_share,0.0,2026_10_SF_DAL,SF
+Mike Evans,Luke Farrell,red_zone_target_share,0.001583540840487038,2026_10_SF_DAL,SF
+Mike Evans,Mac Jones,red_zone_target_share,0.0,2026_10_SF_DAL,SF
+Mike Evans,Sincere McCormick,red_zone_target_share,0.0,2026_10_SF_DAL,SF
+Mike Evans,Brock Purdy,red_zone_target_share,0.0,2026_10_SF_DAL,SF
+Mike Evans,Brayden Willis,red_zone_target_share,0.0,2026_10_SF_DAL,SF
+Mike Evans,Jordan James,red_zone_target_share,0.0,2026_10_SF_DAL,SF
+Mike Evans,Kurtis Rourke,red_zone_target_share,0.0,2026_10_SF_DAL,SF
+Mike Evans,Kaelon Black,red_zone_target_share,0.0,2026_10_SF_DAL,SF
+Deebo Samuel Sr.,Brandin Cooks,red_zone_carry_share,0.00018238265934684164,2026_10_SF_DAL,SF
+Deebo Samuel Sr.,Brandon Aiyuk,red_zone_carry_share,0.00018238265934684164,2026_10_SF_DAL,SF
+Deebo Samuel Sr.,Xavier Smith,red_zone_carry_share,0.00018238265934684164,2026_10_SF_DAL,SF
+Deebo Samuel Sr.,Jacob Cowing,red_zone_carry_share,0.00018238265934684164,2026_10_SF_DAL,SF
+Deebo Samuel Sr.,Kyle Juszczyk,red_zone_carry_share,9.917032001272619e-06,2026_10_SF_DAL,SF
+Deebo Samuel Sr.,Christian McCaffrey,red_zone_carry_share,9.450578511062972e-05,2026_10_SF_DAL,SF
+Deebo Samuel Sr.,George Kittle,red_zone_carry_share,0.0,2026_10_SF_DAL,SF
+Deebo Samuel Sr.,Mac Jones,red_zone_carry_share,0.0,2026_10_SF_DAL,SF
+Deebo Samuel Sr.,Sincere McCormick,red_zone_carry_share,0.0,2026_10_SF_DAL,SF
+Deebo Samuel Sr.,Brock Purdy,red_zone_carry_share,4.171206317425545e-05,2026_10_SF_DAL,SF
+Deebo Samuel Sr.,Jordan James,red_zone_carry_share,0.0,2026_10_SF_DAL,SF
+Deebo Samuel Sr.,Kurtis Rourke,red_zone_carry_share,0.0,2026_10_SF_DAL,SF
+Deebo Samuel Sr.,Kaelon Black,red_zone_carry_share,3.6247779060683864e-05,2026_10_SF_DAL,SF
+Deebo Samuel Sr.,Brandin Cooks,goal_line_carry_share,0.0003229550059288459,2026_10_SF_DAL,SF
+Deebo Samuel Sr.,Brandon Aiyuk,goal_line_carry_share,0.0003229550059288459,2026_10_SF_DAL,SF
+Deebo Samuel Sr.,Xavier Smith,goal_line_carry_share,0.0003229550059288459,2026_10_SF_DAL,SF
+Deebo Samuel Sr.,Jacob Cowing,goal_line_carry_share,0.0003229550059288459,2026_10_SF_DAL,SF
+Deebo Samuel Sr.,Kyle Juszczyk,goal_line_carry_share,3.1117471699767015e-05,2026_10_SF_DAL,SF
+Deebo Samuel Sr.,Christian McCaffrey,goal_line_carry_share,0.00015354232950686627,2026_10_SF_DAL,SF
+Deebo Samuel Sr.,George Kittle,goal_line_carry_share,0.0,2026_10_SF_DAL,SF
+Deebo Samuel Sr.,Mac Jones,goal_line_carry_share,0.0,2026_10_SF_DAL,SF
+Deebo Samuel Sr.,Sincere McCormick,goal_line_carry_share,0.0,2026_10_SF_DAL,SF
+Deebo Samuel Sr.,Brock Purdy,goal_line_carry_share,5.493638979601169e-05,2026_10_SF_DAL,SF
+Deebo Samuel Sr.,Jordan James,goal_line_carry_share,0.0,2026_10_SF_DAL,SF
+Deebo Samuel Sr.,Kurtis Rourke,goal_line_carry_share,0.0,2026_10_SF_DAL,SF
+Deebo Samuel Sr.,Kaelon Black,goal_line_carry_share,8.335881492620093e-05,2026_10_SF_DAL,SF
+Tyrone Tracy Jr.,Patrick Ricard,target_share,0.0,2026_10_WAS_NYG,NYG
+Tyrone Tracy Jr.,Devin Singletary,target_share,0.00975791932015552,2026_10_WAS_NYG,NYG
+Tyrone Tracy Jr.,Eric Gray,target_share,0.0,2026_10_WAS_NYG,NYG
+Tyrone Tracy Jr.,Phil Mafah,target_share,0.0,2026_10_WAS_NYG,NYG
+Tyrone Tracy Jr.,Chris Manhertz,target_share,0.0,2026_10_WAS_NYG,NYG
+Tyrone Tracy Jr.,Jameis Winston,target_share,0.0,2026_10_WAS_NYG,NYG
+Tyrone Tracy Jr.,Darnell Mooney,target_share,0.0003308259005534838,2026_10_WAS_NYG,NYG
+Tyrone Tracy Jr.,Isaiah Likely,target_share,0.0006270302759372284,2026_10_WAS_NYG,NYG
+Tyrone Tracy Jr.,Charlie Jones,target_share,0.0,2026_10_WAS_NYG,NYG
+Tyrone Tracy Jr.,Jalin Hyatt,target_share,3.4474698810212335e-05,2026_10_WAS_NYG,NYG
+Tyrone Tracy Jr.,Jake Haener,target_share,0.0,2026_10_WAS_NYG,NYG
+Tyrone Tracy Jr.,Malik Nabers,target_share,0.0009573814860082728,2026_10_WAS_NYG,NYG
+Tyrone Tracy Jr.,Theo Johnson,target_share,3.21297475633145e-05,2026_10_WAS_NYG,NYG
+Tyrone Tracy Jr.,J.J. McCarthy,target_share,0.0,2026_10_WAS_NYG,NYG
+Tyrone Tracy Jr.,Thomas Fidone II,target_share,5.960063206995519e-06,2026_10_WAS_NYG,NYG
+Tyrone Tracy Jr.,Malachi Fields,target_share,0.0004516776579593728,2026_10_WAS_NYG,NYG
+Cam Skattebo,Patrick Ricard,target_share,0.0,2026_10_WAS_NYG,NYG
+Cam Skattebo,Devin Singletary,target_share,0.013051960556224915,2026_10_WAS_NYG,NYG
+Cam Skattebo,Eric Gray,target_share,0.0,2026_10_WAS_NYG,NYG
+Cam Skattebo,Phil Mafah,target_share,0.0,2026_10_WAS_NYG,NYG
+Cam Skattebo,Chris Manhertz,target_share,0.0,2026_10_WAS_NYG,NYG
+Cam Skattebo,Jameis Winston,target_share,0.0,2026_10_WAS_NYG,NYG
+Cam Skattebo,Darnell Mooney,target_share,0.00044250484794260814,2026_10_WAS_NYG,NYG
+Cam Skattebo,Isaiah Likely,target_share,0.0008387007681224704,2026_10_WAS_NYG,NYG
+Cam Skattebo,Charlie Jones,target_share,0.0,2026_10_WAS_NYG,NYG
+Cam Skattebo,Jalin Hyatt,target_share,4.6112536320033226e-05,2026_10_WAS_NYG,NYG
+Cam Skattebo,Jake Haener,target_share,0.0,2026_10_WAS_NYG,NYG
+Cam Skattebo,Malik Nabers,target_share,0.0012805706813776789,2026_10_WAS_NYG,NYG
+Cam Skattebo,Theo Johnson,target_share,4.2975985363154326e-05,2026_10_WAS_NYG,NYG
+Cam Skattebo,J.J. McCarthy,target_share,0.0,2026_10_WAS_NYG,NYG
+Cam Skattebo,Thomas Fidone II,target_share,7.972038642462671e-06,2026_10_WAS_NYG,NYG
+Cam Skattebo,Malachi Fields,target_share,0.0006041532812878212,2026_10_WAS_NYG,NYG
+Tyrone Tracy Jr.,Patrick Ricard,carry_share,0.0,2026_10_WAS_NYG,NYG
+Tyrone Tracy Jr.,Devin Singletary,carry_share,0.09397838603495284,2026_10_WAS_NYG,NYG
+Tyrone Tracy Jr.,Eric Gray,carry_share,0.0,2026_10_WAS_NYG,NYG
+Tyrone Tracy Jr.,Phil Mafah,carry_share,0.0,2026_10_WAS_NYG,NYG
+Tyrone Tracy Jr.,Gregory Desrosiers,carry_share,0.011105334391336286,2026_10_WAS_NYG,NYG
+Tyrone Tracy Jr.,Grant Finley,carry_share,0.0,2026_10_WAS_NYG,NYG
+Tyrone Tracy Jr.,Jameis Winston,carry_share,0.0,2026_10_WAS_NYG,NYG
+Tyrone Tracy Jr.,Darnell Mooney,carry_share,0.006725506729326928,2026_10_WAS_NYG,NYG
+Tyrone Tracy Jr.,Jake Haener,carry_share,0.0,2026_10_WAS_NYG,NYG
+Tyrone Tracy Jr.,Malik Nabers,carry_share,0.0,2026_10_WAS_NYG,NYG
+Tyrone Tracy Jr.,J.J. McCarthy,carry_share,0.019545423377245356,2026_10_WAS_NYG,NYG
+Cam Skattebo,Patrick Ricard,carry_share,0.0,2026_10_WAS_NYG,NYG
+Cam Skattebo,Devin Singletary,carry_share,0.18807456777962453,2026_10_WAS_NYG,NYG
+Cam Skattebo,Eric Gray,carry_share,0.0,2026_10_WAS_NYG,NYG
+Cam Skattebo,Phil Mafah,carry_share,0.0,2026_10_WAS_NYG,NYG
+Cam Skattebo,Gregory Desrosiers,carry_share,0.022224588587017854,2026_10_WAS_NYG,NYG
+Cam Skattebo,Grant Finley,carry_share,0.0,2026_10_WAS_NYG,NYG
+Cam Skattebo,Jameis Winston,carry_share,0.0,2026_10_WAS_NYG,NYG
+Cam Skattebo,Darnell Mooney,carry_share,0.01345944343784189,2026_10_WAS_NYG,NYG
+Cam Skattebo,Jake Haener,carry_share,0.0,2026_10_WAS_NYG,NYG
+Cam Skattebo,Malik Nabers,carry_share,0.0,2026_10_WAS_NYG,NYG
+Cam Skattebo,J.J. McCarthy,carry_share,0.039115345653818696,2026_10_WAS_NYG,NYG
+Tyrone Tracy Jr.,Patrick Ricard,red_zone_target_share,0.0,2026_10_WAS_NYG,NYG
+Tyrone Tracy Jr.,Devin Singletary,red_zone_target_share,0.0435587615384495,2026_10_WAS_NYG,NYG
+Tyrone Tracy Jr.,Eric Gray,red_zone_target_share,0.0,2026_10_WAS_NYG,NYG
+Tyrone Tracy Jr.,Phil Mafah,red_zone_target_share,0.0,2026_10_WAS_NYG,NYG
+Tyrone Tracy Jr.,Chris Manhertz,red_zone_target_share,0.0,2026_10_WAS_NYG,NYG
+Tyrone Tracy Jr.,Jameis Winston,red_zone_target_share,0.0,2026_10_WAS_NYG,NYG
+Tyrone Tracy Jr.,Darnell Mooney,red_zone_target_share,0.00027283222955152344,2026_10_WAS_NYG,NYG
+Tyrone Tracy Jr.,Isaiah Likely,red_zone_target_share,0.0032146686737011326,2026_10_WAS_NYG,NYG
+Tyrone Tracy Jr.,Charlie Jones,red_zone_target_share,0.0,2026_10_WAS_NYG,NYG
+Tyrone Tracy Jr.,Jalin Hyatt,red_zone_target_share,2.843129550549465e-05,2026_10_WAS_NYG,NYG
+Tyrone Tracy Jr.,Jake Haener,red_zone_target_share,0.0,2026_10_WAS_NYG,NYG
+Tyrone Tracy Jr.,Malik Nabers,red_zone_target_share,0.004530334248522932,2026_10_WAS_NYG,NYG
+Tyrone Tracy Jr.,Theo Johnson,red_zone_target_share,2.64974134369795e-05,2026_10_WAS_NYG,NYG
+Tyrone Tracy Jr.,J.J. McCarthy,red_zone_target_share,0.0,2026_10_WAS_NYG,NYG
+Tyrone Tracy Jr.,Thomas Fidone II,red_zone_target_share,0.0,2026_10_WAS_NYG,NYG
+Tyrone Tracy Jr.,Malachi Fields,red_zone_target_share,0.002816926523894314,2026_10_WAS_NYG,NYG
+Cam Skattebo,Patrick Ricard,red_zone_target_share,0.0,2026_10_WAS_NYG,NYG
+Cam Skattebo,Devin Singletary,red_zone_target_share,0.0024885225577319404,2026_10_WAS_NYG,NYG
+Cam Skattebo,Eric Gray,red_zone_target_share,0.0,2026_10_WAS_NYG,NYG
+Cam Skattebo,Phil Mafah,red_zone_target_share,0.0,2026_10_WAS_NYG,NYG
+Cam Skattebo,Chris Manhertz,red_zone_target_share,0.0,2026_10_WAS_NYG,NYG
+Cam Skattebo,Jameis Winston,red_zone_target_share,0.0,2026_10_WAS_NYG,NYG
+Cam Skattebo,Darnell Mooney,red_zone_target_share,1.5586971110644498e-05,2026_10_WAS_NYG,NYG
+Cam Skattebo,Isaiah Likely,red_zone_target_share,0.0001836547970510606,2026_10_WAS_NYG,NYG
+Cam Skattebo,Charlie Jones,red_zone_target_share,0.0,2026_10_WAS_NYG,NYG
+Cam Skattebo,Jalin Hyatt,red_zone_target_share,1.6242867729036132e-06,2026_10_WAS_NYG,NYG
+Cam Skattebo,Jake Haener,red_zone_target_share,0.0,2026_10_WAS_NYG,NYG
+Cam Skattebo,Malik Nabers,red_zone_target_share,0.0002588190888201316,2026_10_WAS_NYG,NYG
+Cam Skattebo,Theo Johnson,red_zone_target_share,1.5138036236697849e-06,2026_10_WAS_NYG,NYG
+Cam Skattebo,J.J. McCarthy,red_zone_target_share,0.0,2026_10_WAS_NYG,NYG
+Cam Skattebo,Thomas Fidone II,red_zone_target_share,0.0,2026_10_WAS_NYG,NYG
+Cam Skattebo,Malachi Fields,red_zone_target_share,0.00016093169205457503,2026_10_WAS_NYG,NYG
+Tyrone Tracy Jr.,Patrick Ricard,red_zone_carry_share,0.0,2026_10_WAS_NYG,NYG
+Tyrone Tracy Jr.,Devin Singletary,red_zone_carry_share,0.26572293083088405,2026_10_WAS_NYG,NYG
+Tyrone Tracy Jr.,Eric Gray,red_zone_carry_share,0.0,2026_10_WAS_NYG,NYG
+Tyrone Tracy Jr.,Phil Mafah,red_zone_carry_share,0.0,2026_10_WAS_NYG,NYG
+Tyrone Tracy Jr.,Gregory Desrosiers,red_zone_carry_share,0.0,2026_10_WAS_NYG,NYG
+Tyrone Tracy Jr.,Grant Finley,red_zone_carry_share,0.0,2026_10_WAS_NYG,NYG
+Tyrone Tracy Jr.,Jameis Winston,red_zone_carry_share,0.0,2026_10_WAS_NYG,NYG
+Tyrone Tracy Jr.,Darnell Mooney,red_zone_carry_share,0.005359573610453639,2026_10_WAS_NYG,NYG
+Tyrone Tracy Jr.,Jake Haener,red_zone_carry_share,0.0,2026_10_WAS_NYG,NYG
+Tyrone Tracy Jr.,Malik Nabers,red_zone_carry_share,0.0,2026_10_WAS_NYG,NYG
+Tyrone Tracy Jr.,J.J. McCarthy,red_zone_carry_share,0.061071159097267375,2026_10_WAS_NYG,NYG
+Cam Skattebo,Patrick Ricard,red_zone_carry_share,0.0,2026_10_WAS_NYG,NYG
+Cam Skattebo,Devin Singletary,red_zone_carry_share,0.13396142717286405,2026_10_WAS_NYG,NYG
+Cam Skattebo,Eric Gray,red_zone_carry_share,0.0,2026_10_WAS_NYG,NYG
+Cam Skattebo,Phil Mafah,red_zone_carry_share,0.0,2026_10_WAS_NYG,NYG
+Cam Skattebo,Gregory Desrosiers,red_zone_carry_share,0.0,2026_10_WAS_NYG,NYG
+Cam Skattebo,Grant Finley,red_zone_carry_share,0.0,2026_10_WAS_NYG,NYG
+Cam Skattebo,Jameis Winston,red_zone_carry_share,0.0,2026_10_WAS_NYG,NYG
+Cam Skattebo,Darnell Mooney,red_zone_carry_share,0.002701972794178369,2026_10_WAS_NYG,NYG
+Cam Skattebo,Jake Haener,red_zone_carry_share,0.0,2026_10_WAS_NYG,NYG
+Cam Skattebo,Malik Nabers,red_zone_carry_share,0.0,2026_10_WAS_NYG,NYG
+Cam Skattebo,J.J. McCarthy,red_zone_carry_share,0.030788383999037643,2026_10_WAS_NYG,NYG
+Tyrone Tracy Jr.,Patrick Ricard,goal_line_carry_share,0.0,2026_10_WAS_NYG,NYG
+Tyrone Tracy Jr.,Devin Singletary,goal_line_carry_share,0.30466623268254034,2026_10_WAS_NYG,NYG
+Tyrone Tracy Jr.,Eric Gray,goal_line_carry_share,0.0,2026_10_WAS_NYG,NYG
+Tyrone Tracy Jr.,Phil Mafah,goal_line_carry_share,0.0,2026_10_WAS_NYG,NYG
+Tyrone Tracy Jr.,Gregory Desrosiers,goal_line_carry_share,0.0,2026_10_WAS_NYG,NYG
+Tyrone Tracy Jr.,Grant Finley,goal_line_carry_share,0.0,2026_10_WAS_NYG,NYG
+Tyrone Tracy Jr.,Jameis Winston,goal_line_carry_share,0.0,2026_10_WAS_NYG,NYG
+Tyrone Tracy Jr.,Darnell Mooney,goal_line_carry_share,0.0,2026_10_WAS_NYG,NYG
+Tyrone Tracy Jr.,Jake Haener,goal_line_carry_share,0.0,2026_10_WAS_NYG,NYG
+Tyrone Tracy Jr.,Malik Nabers,goal_line_carry_share,0.0,2026_10_WAS_NYG,NYG
+Tyrone Tracy Jr.,J.J. McCarthy,goal_line_carry_share,0.07616655817063508,2026_10_WAS_NYG,NYG
+Cam Skattebo,Patrick Ricard,goal_line_carry_share,0.0,2026_10_WAS_NYG,NYG
+Cam Skattebo,Devin Singletary,goal_line_carry_share,0.09456823678639356,2026_10_WAS_NYG,NYG
+Cam Skattebo,Eric Gray,goal_line_carry_share,0.0,2026_10_WAS_NYG,NYG
+Cam Skattebo,Phil Mafah,goal_line_carry_share,0.0,2026_10_WAS_NYG,NYG
+Cam Skattebo,Gregory Desrosiers,goal_line_carry_share,0.0,2026_10_WAS_NYG,NYG
+Cam Skattebo,Grant Finley,goal_line_carry_share,0.0,2026_10_WAS_NYG,NYG
+Cam Skattebo,Jameis Winston,goal_line_carry_share,0.0,2026_10_WAS_NYG,NYG
+Cam Skattebo,Darnell Mooney,goal_line_carry_share,0.0,2026_10_WAS_NYG,NYG
+Cam Skattebo,Jake Haener,goal_line_carry_share,0.0,2026_10_WAS_NYG,NYG
+Cam Skattebo,Malik Nabers,goal_line_carry_share,0.0,2026_10_WAS_NYG,NYG
+Cam Skattebo,J.J. McCarthy,goal_line_carry_share,0.02364205919659839,2026_10_WAS_NYG,NYG
+Jeremy McNichols,Austin Ekeler,target_share,0.002157115221794653,2026_10_WAS_NYG,WAS
+Jeremy McNichols,Craig Reynolds,target_share,0.0,2026_10_WAS_NYG,WAS
+Jeremy McNichols,Rachaad White,target_share,0.0036997399884532833,2026_10_WAS_NYG,WAS
+Jeremy McNichols,Devin Neal,target_share,0.0,2026_10_WAS_NYG,WAS
+Jeremy McNichols,Stefon Diggs,target_share,0.0003475801622474271,2026_10_WAS_NYG,WAS
+Jeremy McNichols,Marcus Mariota,target_share,0.0,2026_10_WAS_NYG,WAS
+Jeremy McNichols,Van Jefferson,target_share,0.00020998124801316332,2026_10_WAS_NYG,WAS
+Jeremy McNichols,John Bates,target_share,1.982088031445771e-05,2026_10_WAS_NYG,WAS
+Jeremy McNichols,Chig Okonkwo,target_share,0.00042108510150315123,2026_10_WAS_NYG,WAS
+Jeremy McNichols,Jack Westover,target_share,2.028190601133574e-09,2026_10_WAS_NYG,WAS
+Jeremy McNichols,Luke McCaffrey,target_share,4.080646990348514e-05,2026_10_WAS_NYG,WAS
+Jeremy McNichols,Sam Hartman,target_share,0.0,2026_10_WAS_NYG,WAS
+Jeremy McNichols,Colson Yankoff,target_share,1.559530700193758e-05,2026_10_WAS_NYG,WAS
+Jeremy McNichols,Jayden Daniels,target_share,0.0,2026_10_WAS_NYG,WAS
+Jeremy McNichols,Ben Sinnott,target_share,2.028190601133574e-09,2026_10_WAS_NYG,WAS
+Jeremy McNichols,Antonio Williams,target_share,0.00038216161396251766,2026_10_WAS_NYG,WAS
+Jeremy McNichols,Athan Kaliakmanis,target_share,0.0,2026_10_WAS_NYG,WAS
+Jeremy McNichols,Jaden Bradley,target_share,2.7178963234642333e-05,2026_10_WAS_NYG,WAS
+Dyami Brown,Stefon Diggs,target_share,0.001805321440662998,2026_10_WAS_NYG,WAS
+Dyami Brown,Van Jefferson,target_share,0.0010906366080394578,2026_10_WAS_NYG,WAS
+Dyami Brown,Luke McCaffrey,target_share,0.00021194763981406244,2026_10_WAS_NYG,WAS
+Dyami Brown,Antonio Williams,target_share,0.001984936513706389,2026_10_WAS_NYG,WAS
+Dyami Brown,Jaden Bradley,target_share,0.00014116675918795008,2026_10_WAS_NYG,WAS
+Dyami Brown,Marcus Mariota,target_share,0.0,2026_10_WAS_NYG,WAS
+Dyami Brown,Austin Ekeler,target_share,0.0001993929700384153,2026_10_WAS_NYG,WAS
+Dyami Brown,Craig Reynolds,target_share,0.0,2026_10_WAS_NYG,WAS
+Dyami Brown,John Bates,target_share,3.330753613635043e-05,2026_10_WAS_NYG,WAS
+Dyami Brown,Rachaad White,target_share,0.00034198550787372723,2026_10_WAS_NYG,WAS
+Dyami Brown,Chig Okonkwo,target_share,0.0007076026398567516,2026_10_WAS_NYG,WAS
+Dyami Brown,Jack Westover,target_share,3.4082256018360434e-09,2026_10_WAS_NYG,WAS
+Dyami Brown,Sam Hartman,target_share,0.0,2026_10_WAS_NYG,WAS
+Dyami Brown,Colson Yankoff,target_share,2.6206769996266254e-05,2026_10_WAS_NYG,WAS
+Dyami Brown,Jayden Daniels,target_share,0.0,2026_10_WAS_NYG,WAS
+Dyami Brown,Ben Sinnott,target_share,3.4082256018360434e-09,2026_10_WAS_NYG,WAS
+Dyami Brown,Devin Neal,target_share,0.0,2026_10_WAS_NYG,WAS
+Dyami Brown,Athan Kaliakmanis,target_share,0.0,2026_10_WAS_NYG,WAS
+Treylon Burks,Stefon Diggs,target_share,0.01826549409746549,2026_10_WAS_NYG,WAS
+Treylon Burks,Van Jefferson,target_share,0.011034609171488362,2026_10_WAS_NYG,WAS
+Treylon Burks,Luke McCaffrey,target_share,0.0021443983751579265,2026_10_WAS_NYG,WAS
+Treylon Burks,Antonio Williams,target_share,0.020082764962694368,2026_10_WAS_NYG,WAS
+Treylon Burks,Jaden Bradley,target_share,0.0014282667610477702,2026_10_WAS_NYG,WAS
+Treylon Burks,Marcus Mariota,target_share,0.0,2026_10_WAS_NYG,WAS
+Treylon Burks,Austin Ekeler,target_share,0.0020173754298155747,2026_10_WAS_NYG,WAS
+Treylon Burks,Craig Reynolds,target_share,0.0,2026_10_WAS_NYG,WAS
+Treylon Burks,John Bates,target_share,0.0003369918458821396,2026_10_WAS_NYG,WAS
+Treylon Burks,Rachaad White,target_share,0.003460067628284681,2026_10_WAS_NYG,WAS
+Treylon Burks,Chig Okonkwo,target_share,0.0071592302348704945,2026_10_WAS_NYG,WAS
+Treylon Burks,Jack Westover,target_share,3.448301405554949e-08,2026_10_WAS_NYG,WAS
+Treylon Burks,Sam Hartman,target_share,0.0,2026_10_WAS_NYG,WAS
+Treylon Burks,Colson Yankoff,target_share,0.0002651492370824797,2026_10_WAS_NYG,WAS
+Treylon Burks,Jayden Daniels,target_share,0.0,2026_10_WAS_NYG,WAS
+Treylon Burks,Ben Sinnott,target_share,3.448301405554949e-08,2026_10_WAS_NYG,WAS
+Treylon Burks,Devin Neal,target_share,0.0,2026_10_WAS_NYG,WAS
+Treylon Burks,Athan Kaliakmanis,target_share,0.0,2026_10_WAS_NYG,WAS
+Quentin Moore,John Bates,target_share,3.627953161901468e-08,2026_10_WAS_NYG,WAS
+Quentin Moore,Chig Okonkwo,target_share,7.707412593141195e-07,2026_10_WAS_NYG,WAS
+Quentin Moore,Jack Westover,target_share,3.712337891952356e-12,2026_10_WAS_NYG,WAS
+Quentin Moore,Colson Yankoff,target_share,2.8545171783936232e-08,2026_10_WAS_NYG,WAS
+Quentin Moore,Ben Sinnott,target_share,3.712337891952356e-12,2026_10_WAS_NYG,WAS
+Quentin Moore,Stefon Diggs,target_share,5.4596968611501095e-08,2026_10_WAS_NYG,WAS
+Quentin Moore,Marcus Mariota,target_share,0.0,2026_10_WAS_NYG,WAS
+Quentin Moore,Austin Ekeler,target_share,1.863819375621866e-08,2026_10_WAS_NYG,WAS
+Quentin Moore,Craig Reynolds,target_share,0.0,2026_10_WAS_NYG,WAS
+Quentin Moore,Van Jefferson,target_share,3.298329666644653e-08,2026_10_WAS_NYG,WAS
+Quentin Moore,Rachaad White,target_share,3.1966985377374886e-08,2026_10_WAS_NYG,WAS
+Quentin Moore,Luke McCaffrey,target_share,6.409771898549238e-09,2026_10_WAS_NYG,WAS
+Quentin Moore,Sam Hartman,target_share,0.0,2026_10_WAS_NYG,WAS
+Quentin Moore,Jayden Daniels,target_share,0.0,2026_10_WAS_NYG,WAS
+Quentin Moore,Devin Neal,target_share,0.0,2026_10_WAS_NYG,WAS
+Quentin Moore,Antonio Williams,target_share,6.002893118848192e-08,2026_10_WAS_NYG,WAS
+Quentin Moore,Athan Kaliakmanis,target_share,0.0,2026_10_WAS_NYG,WAS
+Quentin Moore,Jaden Bradley,target_share,4.2691993496412335e-09,2026_10_WAS_NYG,WAS
+Jeremy McNichols,Austin Ekeler,carry_share,0.03615929894866508,2026_10_WAS_NYG,WAS
+Jeremy McNichols,Craig Reynolds,carry_share,0.0,2026_10_WAS_NYG,WAS
+Jeremy McNichols,Rachaad White,carry_share,0.04931263133948531,2026_10_WAS_NYG,WAS
+Jeremy McNichols,Devin Neal,carry_share,0.0,2026_10_WAS_NYG,WAS
+Jeremy McNichols,Robert Henry Jr.,carry_share,0.0,2026_10_WAS_NYG,WAS
+Jeremy McNichols,Stefon Diggs,carry_share,0.0,2026_10_WAS_NYG,WAS
+Jeremy McNichols,Marcus Mariota,carry_share,0.0,2026_10_WAS_NYG,WAS
+Jeremy McNichols,Van Jefferson,carry_share,0.0,2026_10_WAS_NYG,WAS
+Jeremy McNichols,Chig Okonkwo,carry_share,0.0,2026_10_WAS_NYG,WAS
+Jeremy McNichols,Sam Hartman,carry_share,0.0,2026_10_WAS_NYG,WAS
+Jeremy McNichols,Jayden Daniels,carry_share,0.021367982572037602,2026_10_WAS_NYG,WAS
+Jeremy McNichols,Athan Kaliakmanis,carry_share,0.0,2026_10_WAS_NYG,WAS
+Jacory Croskey-Merritt,Austin Ekeler,carry_share,0.023299789610047295,2026_10_WAS_NYG,WAS
+Jacory Croskey-Merritt,Craig Reynolds,carry_share,0.0,2026_10_WAS_NYG,WAS
+Jacory Croskey-Merritt,Rachaad White,carry_share,0.031775337706602576,2026_10_WAS_NYG,WAS
+Jacory Croskey-Merritt,Devin Neal,carry_share,0.0,2026_10_WAS_NYG,WAS
+Jacory Croskey-Merritt,Robert Henry Jr.,carry_share,0.0,2026_10_WAS_NYG,WAS
+Jacory Croskey-Merritt,Stefon Diggs,carry_share,0.0,2026_10_WAS_NYG,WAS
+Jacory Croskey-Merritt,Marcus Mariota,carry_share,0.0,2026_10_WAS_NYG,WAS
+Jacory Croskey-Merritt,Van Jefferson,carry_share,0.0,2026_10_WAS_NYG,WAS
+Jacory Croskey-Merritt,Chig Okonkwo,carry_share,0.0,2026_10_WAS_NYG,WAS
+Jacory Croskey-Merritt,Sam Hartman,carry_share,0.0,2026_10_WAS_NYG,WAS
+Jacory Croskey-Merritt,Jayden Daniels,carry_share,0.013768781829162465,2026_10_WAS_NYG,WAS
+Jacory Croskey-Merritt,Athan Kaliakmanis,carry_share,0.0,2026_10_WAS_NYG,WAS
+Jeremy McNichols,Austin Ekeler,red_zone_target_share,0.00042439447218018945,2026_10_WAS_NYG,WAS
+Jeremy McNichols,Craig Reynolds,red_zone_target_share,0.0,2026_10_WAS_NYG,WAS
+Jeremy McNichols,Rachaad White,red_zone_target_share,0.0009708378116920433,2026_10_WAS_NYG,WAS
+Jeremy McNichols,Devin Neal,red_zone_target_share,0.0,2026_10_WAS_NYG,WAS
+Jeremy McNichols,Stefon Diggs,red_zone_target_share,0.0001259724360466141,2026_10_WAS_NYG,WAS
+Jeremy McNichols,Marcus Mariota,red_zone_target_share,0.0,2026_10_WAS_NYG,WAS
+Jeremy McNichols,Van Jefferson,red_zone_target_share,9.840235175535095e-05,2026_10_WAS_NYG,WAS
+Jeremy McNichols,John Bates,red_zone_target_share,1.5202094001272884e-06,2026_10_WAS_NYG,WAS
+Jeremy McNichols,Chig Okonkwo,red_zone_target_share,9.048698798510536e-05,2026_10_WAS_NYG,WAS
+Jeremy McNichols,Jack Westover,red_zone_target_share,0.0,2026_10_WAS_NYG,WAS
+Jeremy McNichols,Luke McCaffrey,red_zone_target_share,3.135902666128909e-06,2026_10_WAS_NYG,WAS
+Jeremy McNichols,Sam Hartman,red_zone_target_share,0.0,2026_10_WAS_NYG,WAS
+Jeremy McNichols,Colson Yankoff,red_zone_target_share,0.0,2026_10_WAS_NYG,WAS
+Jeremy McNichols,Jayden Daniels,red_zone_target_share,0.0,2026_10_WAS_NYG,WAS
+Jeremy McNichols,Ben Sinnott,red_zone_target_share,0.0,2026_10_WAS_NYG,WAS
+Jeremy McNichols,Antonio Williams,red_zone_target_share,2.9290183114731625e-05,2026_10_WAS_NYG,WAS
+Jeremy McNichols,Athan Kaliakmanis,red_zone_target_share,0.0,2026_10_WAS_NYG,WAS
+Jeremy McNichols,Jaden Bradley,red_zone_target_share,0.0,2026_10_WAS_NYG,WAS
+Terry McLaurin,Stefon Diggs,red_zone_target_share,0.018260527137936727,2026_10_WAS_NYG,WAS
+Terry McLaurin,Van Jefferson,red_zone_target_share,0.014264063401937194,2026_10_WAS_NYG,WAS
+Terry McLaurin,Luke McCaffrey,red_zone_target_share,0.0004545695672312452,2026_10_WAS_NYG,WAS
+Terry McLaurin,Antonio Williams,red_zone_target_share,0.004245803291791378,2026_10_WAS_NYG,WAS
+Terry McLaurin,Jaden Bradley,red_zone_target_share,0.0,2026_10_WAS_NYG,WAS
+Terry McLaurin,Marcus Mariota,red_zone_target_share,0.0,2026_10_WAS_NYG,WAS
+Terry McLaurin,Austin Ekeler,red_zone_target_share,0.0018180864570635094,2026_10_WAS_NYG,WAS
+Terry McLaurin,Craig Reynolds,red_zone_target_share,0.0,2026_10_WAS_NYG,WAS
+Terry McLaurin,John Bates,red_zone_target_share,5.50062870103779e-05,2026_10_WAS_NYG,WAS
+Terry McLaurin,Rachaad White,red_zone_target_share,0.004159024664894941,2026_10_WAS_NYG,WAS
+Terry McLaurin,Chig Okonkwo,red_zone_target_share,0.0032741234407553093,2026_10_WAS_NYG,WAS
+Terry McLaurin,Jack Westover,red_zone_target_share,0.0,2026_10_WAS_NYG,WAS
+Terry McLaurin,Sam Hartman,red_zone_target_share,0.0,2026_10_WAS_NYG,WAS
+Terry McLaurin,Colson Yankoff,red_zone_target_share,0.0,2026_10_WAS_NYG,WAS
+Terry McLaurin,Jayden Daniels,red_zone_target_share,0.0,2026_10_WAS_NYG,WAS
+Terry McLaurin,Ben Sinnott,red_zone_target_share,0.0,2026_10_WAS_NYG,WAS
+Terry McLaurin,Devin Neal,red_zone_target_share,0.0,2026_10_WAS_NYG,WAS
+Terry McLaurin,Athan Kaliakmanis,red_zone_target_share,0.0,2026_10_WAS_NYG,WAS
+Dyami Brown,Stefon Diggs,red_zone_target_share,0.0006116394960854462,2026_10_WAS_NYG,WAS
+Dyami Brown,Van Jefferson,red_zone_target_share,0.0004777772561212878,2026_10_WAS_NYG,WAS
+Dyami Brown,Luke McCaffrey,red_zone_target_share,1.5225885810244653e-05,2026_10_WAS_NYG,WAS
+Dyami Brown,Antonio Williams,red_zone_target_share,0.00014221391125528228,2026_10_WAS_NYG,WAS
+Dyami Brown,Jaden Bradley,red_zone_target_share,0.0,2026_10_WAS_NYG,WAS
+Dyami Brown,Marcus Mariota,red_zone_target_share,0.0,2026_10_WAS_NYG,WAS
+Dyami Brown,Austin Ekeler,red_zone_target_share,6.0897118469699704e-05,2026_10_WAS_NYG,WAS
+Dyami Brown,Craig Reynolds,red_zone_target_share,0.0,2026_10_WAS_NYG,WAS
+Dyami Brown,John Bates,red_zone_target_share,1.8424450408478425e-06,2026_10_WAS_NYG,WAS
+Dyami Brown,Rachaad White,red_zone_target_share,0.00013930724622721448,2026_10_WAS_NYG,WAS
+Dyami Brown,Chig Okonkwo,red_zone_target_share,0.00010966732758030328,2026_10_WAS_NYG,WAS
+Dyami Brown,Jack Westover,red_zone_target_share,0.0,2026_10_WAS_NYG,WAS
+Dyami Brown,Sam Hartman,red_zone_target_share,0.0,2026_10_WAS_NYG,WAS
+Dyami Brown,Colson Yankoff,red_zone_target_share,0.0,2026_10_WAS_NYG,WAS
+Dyami Brown,Jayden Daniels,red_zone_target_share,0.0,2026_10_WAS_NYG,WAS
+Dyami Brown,Ben Sinnott,red_zone_target_share,0.0,2026_10_WAS_NYG,WAS
+Dyami Brown,Devin Neal,red_zone_target_share,0.0,2026_10_WAS_NYG,WAS
+Dyami Brown,Athan Kaliakmanis,red_zone_target_share,0.0,2026_10_WAS_NYG,WAS
+Treylon Burks,Stefon Diggs,red_zone_target_share,0.0502731271918655,2026_10_WAS_NYG,WAS
+Treylon Burks,Van Jefferson,red_zone_target_share,0.039270447575887886,2026_10_WAS_NYG,WAS
+Treylon Burks,Luke McCaffrey,red_zone_target_share,0.001251477216311609,2026_10_WAS_NYG,WAS
+Treylon Burks,Antonio Williams,red_zone_target_share,0.011689137301870193,2026_10_WAS_NYG,WAS
+Treylon Burks,Jaden Bradley,red_zone_target_share,0.0,2026_10_WAS_NYG,WAS
+Treylon Burks,Marcus Mariota,red_zone_target_share,0.0,2026_10_WAS_NYG,WAS
+Treylon Burks,Austin Ekeler,red_zone_target_share,0.005005380787276078,2026_10_WAS_NYG,WAS
+Treylon Burks,Craig Reynolds,red_zone_target_share,0.0,2026_10_WAS_NYG,WAS
+Treylon Burks,John Bates,red_zone_target_share,0.00015143801941401377,2026_10_WAS_NYG,WAS
+Treylon Burks,Rachaad White,red_zone_target_share,0.011450226731844176,2026_10_WAS_NYG,WAS
+Treylon Burks,Chig Okonkwo,red_zone_target_share,0.009014001782949532,2026_10_WAS_NYG,WAS
+Treylon Burks,Jack Westover,red_zone_target_share,0.0,2026_10_WAS_NYG,WAS
+Treylon Burks,Sam Hartman,red_zone_target_share,0.0,2026_10_WAS_NYG,WAS
+Treylon Burks,Colson Yankoff,red_zone_target_share,0.0,2026_10_WAS_NYG,WAS
+Treylon Burks,Jayden Daniels,red_zone_target_share,0.0,2026_10_WAS_NYG,WAS
+Treylon Burks,Ben Sinnott,red_zone_target_share,0.0,2026_10_WAS_NYG,WAS
+Treylon Burks,Devin Neal,red_zone_target_share,0.0,2026_10_WAS_NYG,WAS
+Treylon Burks,Athan Kaliakmanis,red_zone_target_share,0.0,2026_10_WAS_NYG,WAS
+Jeremy McNichols,Austin Ekeler,red_zone_carry_share,0.09088328849939918,2026_10_WAS_NYG,WAS
+Jeremy McNichols,Craig Reynolds,red_zone_carry_share,0.0,2026_10_WAS_NYG,WAS
+Jeremy McNichols,Rachaad White,red_zone_carry_share,0.10000331410947766,2026_10_WAS_NYG,WAS
+Jeremy McNichols,Devin Neal,red_zone_carry_share,0.0,2026_10_WAS_NYG,WAS
+Jeremy McNichols,Robert Henry Jr.,red_zone_carry_share,0.0,2026_10_WAS_NYG,WAS
+Jeremy McNichols,Stefon Diggs,red_zone_carry_share,0.0,2026_10_WAS_NYG,WAS
+Jeremy McNichols,Marcus Mariota,red_zone_carry_share,0.0,2026_10_WAS_NYG,WAS
+Jeremy McNichols,Van Jefferson,red_zone_carry_share,0.0,2026_10_WAS_NYG,WAS
+Jeremy McNichols,Chig Okonkwo,red_zone_carry_share,0.0,2026_10_WAS_NYG,WAS
+Jeremy McNichols,Sam Hartman,red_zone_carry_share,0.0,2026_10_WAS_NYG,WAS
+Jeremy McNichols,Jayden Daniels,red_zone_carry_share,0.047721650652219214,2026_10_WAS_NYG,WAS
+Jeremy McNichols,Athan Kaliakmanis,red_zone_carry_share,0.0,2026_10_WAS_NYG,WAS
+Jacory Croskey-Merritt,Austin Ekeler,red_zone_carry_share,0.007302135162494716,2026_10_WAS_NYG,WAS
+Jacory Croskey-Merritt,Craig Reynolds,red_zone_carry_share,0.0,2026_10_WAS_NYG,WAS
+Jacory Croskey-Merritt,Rachaad White,red_zone_carry_share,0.008034895395864206,2026_10_WAS_NYG,WAS
+Jacory Croskey-Merritt,Devin Neal,red_zone_carry_share,0.0,2026_10_WAS_NYG,WAS
+Jacory Croskey-Merritt,Robert Henry Jr.,red_zone_carry_share,0.0,2026_10_WAS_NYG,WAS
+Jacory Croskey-Merritt,Stefon Diggs,red_zone_carry_share,0.0,2026_10_WAS_NYG,WAS
+Jacory Croskey-Merritt,Marcus Mariota,red_zone_carry_share,0.0,2026_10_WAS_NYG,WAS
+Jacory Croskey-Merritt,Van Jefferson,red_zone_carry_share,0.0,2026_10_WAS_NYG,WAS
+Jacory Croskey-Merritt,Chig Okonkwo,red_zone_carry_share,0.0,2026_10_WAS_NYG,WAS
+Jacory Croskey-Merritt,Sam Hartman,red_zone_carry_share,0.0,2026_10_WAS_NYG,WAS
+Jacory Croskey-Merritt,Jayden Daniels,red_zone_carry_share,0.0038342576395897308,2026_10_WAS_NYG,WAS
+Jacory Croskey-Merritt,Athan Kaliakmanis,red_zone_carry_share,0.0,2026_10_WAS_NYG,WAS
+Jeremy McNichols,Austin Ekeler,goal_line_carry_share,0.029238783475474716,2026_10_WAS_NYG,WAS
+Jeremy McNichols,Craig Reynolds,goal_line_carry_share,0.0,2026_10_WAS_NYG,WAS
+Jeremy McNichols,Rachaad White,goal_line_carry_share,0.11662547545631209,2026_10_WAS_NYG,WAS
+Jeremy McNichols,Devin Neal,goal_line_carry_share,0.0,2026_10_WAS_NYG,WAS
+Jeremy McNichols,Robert Henry Jr.,goal_line_carry_share,0.0,2026_10_WAS_NYG,WAS
+Jeremy McNichols,Stefon Diggs,goal_line_carry_share,0.0,2026_10_WAS_NYG,WAS
+Jeremy McNichols,Marcus Mariota,goal_line_carry_share,0.0,2026_10_WAS_NYG,WAS
+Jeremy McNichols,Van Jefferson,goal_line_carry_share,0.0,2026_10_WAS_NYG,WAS
+Jeremy McNichols,Chig Okonkwo,goal_line_carry_share,0.0,2026_10_WAS_NYG,WAS
+Jeremy McNichols,Sam Hartman,goal_line_carry_share,0.0,2026_10_WAS_NYG,WAS
+Jeremy McNichols,Jayden Daniels,goal_line_carry_share,0.0364660647329467,2026_10_WAS_NYG,WAS
+Jeremy McNichols,Athan Kaliakmanis,goal_line_carry_share,0.0,2026_10_WAS_NYG,WAS
+Jacory Croskey-Merritt,Austin Ekeler,goal_line_carry_share,0.005640938921281294,2026_10_WAS_NYG,WAS
+Jacory Croskey-Merritt,Craig Reynolds,goal_line_carry_share,0.0,2026_10_WAS_NYG,WAS
+Jacory Croskey-Merritt,Rachaad White,goal_line_carry_share,0.02250015580389211,2026_10_WAS_NYG,WAS
+Jacory Croskey-Merritt,Devin Neal,goal_line_carry_share,0.0,2026_10_WAS_NYG,WAS
+Jacory Croskey-Merritt,Robert Henry Jr.,goal_line_carry_share,0.0,2026_10_WAS_NYG,WAS
+Jacory Croskey-Merritt,Stefon Diggs,goal_line_carry_share,0.0,2026_10_WAS_NYG,WAS
+Jacory Croskey-Merritt,Marcus Mariota,goal_line_carry_share,0.0,2026_10_WAS_NYG,WAS
+Jacory Croskey-Merritt,Van Jefferson,goal_line_carry_share,0.0,2026_10_WAS_NYG,WAS
+Jacory Croskey-Merritt,Chig Okonkwo,goal_line_carry_share,0.0,2026_10_WAS_NYG,WAS
+Jacory Croskey-Merritt,Sam Hartman,goal_line_carry_share,0.0,2026_10_WAS_NYG,WAS
+Jacory Croskey-Merritt,Jayden Daniels,goal_line_carry_share,0.0070352736812933515,2026_10_WAS_NYG,WAS
+Jacory Croskey-Merritt,Athan Kaliakmanis,goal_line_carry_share,0.0,2026_10_WAS_NYG,WAS

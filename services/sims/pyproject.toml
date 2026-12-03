@@ -1,0 +1,30 @@
+[project]
+name = "nfl-team-ratings"
+version = "0.1.0"
+description = "Leakage-safe NFL data pipeline and opponent-adjusted team ratings"
+authors = [
+    { name = "Joe Boley", email = "56540905-jboleybusiness@users.noreply.replit.com" }
+]
+requires-python = ">=3.13"
+dependencies = [
+    "fastapi>=0.162.2",
+    "httpx>=0.28.1",
+    "nflreadpy>=0.1.5",
+    "numpy>=2.5.4",
+    "pandas>=3.1.0",
+    "pillow>=13.0.0",
+    "polars>=2.1.0",
+    "psycopg-pool>=3.3.3",
+    "psycopg[binary]>=3.2",
+    "pyarrow>=26.0.0",
+    "pytest>=9.1.1",
+    "python-multipart>=0.0.33",
+    "replit-object-storage>=1.0.2",
+    "resvg-py>=0.5.0",
+    "scikit-learn>=1.9.1",
+    "scipy>=1.18.1",
+    "uvicorn>=0.54.0",
+]
+
+[tool.uv]
+package = false

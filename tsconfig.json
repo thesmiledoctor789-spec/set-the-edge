@@ -17,6 +17,18 @@
     },
     {
       "path": "./lib/api-zod"
+    },
+    {
+      "path": "./lib/replit-auth-web"
+    },
+    {
+      "path": "./lib/dih-db"
+    },
+    {
+      "path": "./lib/dih-api-client-react"
+    },
+    {
+      "path": "./lib/dih-api-zod"
     }
   ]
 }

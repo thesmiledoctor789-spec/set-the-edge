@@ -1,0 +1,28 @@
+kind = "web"
+previewPath = "/did-it-hit/"
+title = "Did It Hit?"
+description = "Did It Hit? is a public NFL pick ledger with transparent creator records, verified line history, grading, and shareable pick and week pages."
+version = "1.0.0"
+id = "artifacts/did-it-hit"
+router = "path"
+
+[[services]]
+name = "web"
+paths = [ "/did-it-hit/" ]
+localPort = 24947
+
+[services.development]
+run = "pnpm --filter @workspace/did-it-hit run dev"
+
+[services.production]
+build = [ "pnpm", "--filter", "@workspace/did-it-hit", "run", "build" ]
+serve = "static"
+publicDir = "artifacts/did-it-hit/dist/public"
+
+[[services.production.rewrites]]
+from = "/*"
+to = "/index.html"
+
+[services.env]
+PORT = "24947"
+BASE_PATH = "/did-it-hit/"

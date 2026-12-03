@@ -1,0 +1,21 @@
+{
+  "season": 2026,
+  "week": 10,
+  "status": "complete",
+  "players": 699,
+  "games": 14,
+  "model_version": "phase8-roster-availability+11056f50cb",
+  "draws": 10000,
+  "runtime_seconds": 93.53669499199987,
+  "team_conservation_max_error": 0,
+  "sample_game": "2026_10_WAS_NYG",
+  "sample_file": "player_sample_week_10.csv",
+  "qb_full_game_probability": 0.8887980376124285,
+  "dispersion_training_seasons": [
+    2022,
+    2023
+  ],
+  "injury_reports_provisional": true,
+  "as_of": "2026-11-10T22:12:34.018011+00:00",
+  "passing_yards_basis": "gross_excludes_sack_losses"
+}

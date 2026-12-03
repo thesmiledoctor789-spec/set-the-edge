@@ -1,0 +1,221 @@
+season,source,source_available,source_rows,field,source_column,filled_rows,fill_rate,denominator,note
+2016,participation,True,48434,man_zone,defense_man_zone_type,0,0.0,all source rows (not total NFL plays),non-null/non-unknown; false and zero count as observed
+2016,participation,True,48434,coverage_shell,defense_coverage_type,0,0.0,all source rows (not total NFL plays),non-null/non-unknown; false and zero count as observed
+2016,participation,True,48434,pass_rushers,number_of_pass_rushers,20280,0.4187141264401041,all source rows (not total NFL plays),non-null/non-unknown; false and zero count as observed
+2016,participation,True,48434,blitzers,,0,0.0,all source rows (not total NFL plays),column absent
+2016,participation,True,48434,pressure,was_pressure,19107,0.39449560226287317,all source rows (not total NFL plays),non-null/non-unknown; false and zero count as observed
+2016,participation,True,48434,time_to_throw,time_to_throw,19111,0.39457818887558327,all source rows (not total NFL plays),non-null/non-unknown; false and zero count as observed
+2016,participation,True,48434,routes,route,18767,0.3874757401825164,all source rows (not total NFL plays),non-null/non-unknown; false and zero count as observed
+2016,participation,True,48434,receiver_alignment,,0,0.0,all source rows (not total NFL plays),column absent
+2016,participation,True,48434,offensive_personnel,offense_personnel,36536,0.754346120493868,all source rows (not total NFL plays),non-null/non-unknown; false and zero count as observed
+2016,participation,True,48434,defenders_in_box,defenders_in_box,35683,0.7367345253334434,all source rows (not total NFL plays),non-null/non-unknown; false and zero count as observed
+2016,ftn_charting,False,0,man_zone,,0,,all source rows (not total NFL plays),ftn_charting 2016 download/cache failed: Season must be between 2022 and 2026
+2016,ftn_charting,False,0,coverage_shell,,0,,all source rows (not total NFL plays),ftn_charting 2016 download/cache failed: Season must be between 2022 and 2026
+2016,ftn_charting,False,0,pass_rushers,,0,,all source rows (not total NFL plays),ftn_charting 2016 download/cache failed: Season must be between 2022 and 2026
+2016,ftn_charting,False,0,blitzers,,0,,all source rows (not total NFL plays),ftn_charting 2016 download/cache failed: Season must be between 2022 and 2026
+2016,ftn_charting,False,0,pressure,,0,,all source rows (not total NFL plays),ftn_charting 2016 download/cache failed: Season must be between 2022 and 2026
+2016,ftn_charting,False,0,time_to_throw,,0,,all source rows (not total NFL plays),ftn_charting 2016 download/cache failed: Season must be between 2022 and 2026
+2016,ftn_charting,False,0,routes,,0,,all source rows (not total NFL plays),ftn_charting 2016 download/cache failed: Season must be between 2022 and 2026
+2016,ftn_charting,False,0,receiver_alignment,,0,,all source rows (not total NFL plays),ftn_charting 2016 download/cache failed: Season must be between 2022 and 2026
+2016,ftn_charting,False,0,offensive_personnel,,0,,all source rows (not total NFL plays),ftn_charting 2016 download/cache failed: Season must be between 2022 and 2026
+2016,ftn_charting,False,0,defenders_in_box,,0,,all source rows (not total NFL plays),ftn_charting 2016 download/cache failed: Season must be between 2022 and 2026
+2017,participation,True,47998,man_zone,defense_man_zone_type,0,0.0,all source rows (not total NFL plays),non-null/non-unknown; false and zero count as observed
+2017,participation,True,47998,coverage_shell,defense_coverage_type,0,0.0,all source rows (not total NFL plays),non-null/non-unknown; false and zero count as observed
+2017,participation,True,47998,pass_rushers,number_of_pass_rushers,19575,0.4078294928955373,all source rows (not total NFL plays),non-null/non-unknown; false and zero count as observed
+2017,participation,True,47998,blitzers,,0,0.0,all source rows (not total NFL plays),column absent
+2017,participation,True,47998,pressure,was_pressure,18276,0.38076586524438516,all source rows (not total NFL plays),non-null/non-unknown; false and zero count as observed
+2017,participation,True,47998,time_to_throw,time_to_throw,18280,0.38084920205008543,all source rows (not total NFL plays),non-null/non-unknown; false and zero count as observed
+2017,participation,True,47998,routes,route,17960,0.3741822575940664,all source rows (not total NFL plays),non-null/non-unknown; false and zero count as observed
+2017,participation,True,47998,receiver_alignment,,0,0.0,all source rows (not total NFL plays),column absent
+2017,participation,True,47998,offensive_personnel,offense_personnel,36138,0.7529063710987958,all source rows (not total NFL plays),non-null/non-unknown; false and zero count as observed
+2017,participation,True,47998,defenders_in_box,defenders_in_box,35405,0.7376349014542273,all source rows (not total NFL plays),non-null/non-unknown; false and zero count as observed
+2017,ftn_charting,False,0,man_zone,,0,,all source rows (not total NFL plays),ftn_charting 2017 download/cache failed: Season must be between 2022 and 2026
+2017,ftn_charting,False,0,coverage_shell,,0,,all source rows (not total NFL plays),ftn_charting 2017 download/cache failed: Season must be between 2022 and 2026
+2017,ftn_charting,False,0,pass_rushers,,0,,all source rows (not total NFL plays),ftn_charting 2017 download/cache failed: Season must be between 2022 and 2026
+2017,ftn_charting,False,0,blitzers,,0,,all source rows (not total NFL plays),ftn_charting 2017 download/cache failed: Season must be between 2022 and 2026
+2017,ftn_charting,False,0,pressure,,0,,all source rows (not total NFL plays),ftn_charting 2017 download/cache failed: Season must be between 2022 and 2026
+2017,ftn_charting,False,0,time_to_throw,,0,,all source rows (not total NFL plays),ftn_charting 2017 download/cache failed: Season must be between 2022 and 2026
+2017,ftn_charting,False,0,routes,,0,,all source rows (not total NFL plays),ftn_charting 2017 download/cache failed: Season must be between 2022 and 2026
+2017,ftn_charting,False,0,receiver_alignment,,0,,all source rows (not total NFL plays),ftn_charting 2017 download/cache failed: Season must be between 2022 and 2026
+2017,ftn_charting,False,0,offensive_personnel,,0,,all source rows (not total NFL plays),ftn_charting 2017 download/cache failed: Season must be between 2022 and 2026
+2017,ftn_charting,False,0,defenders_in_box,,0,,all source rows (not total NFL plays),ftn_charting 2017 download/cache failed: Season must be between 2022 and 2026
+2018,participation,True,47875,man_zone,defense_man_zone_type,18394,0.3842088772845953,all source rows (not total NFL plays),non-null/non-unknown; false and zero count as observed
+2018,participation,True,47875,coverage_shell,defense_coverage_type,18394,0.3842088772845953,all source rows (not total NFL plays),non-null/non-unknown; false and zero count as observed
+2018,participation,True,47875,pass_rushers,number_of_pass_rushers,20681,0.43197911227154046,all source rows (not total NFL plays),non-null/non-unknown; false and zero count as observed
+2018,participation,True,47875,blitzers,,0,0.0,all source rows (not total NFL plays),column absent
+2018,participation,True,47875,pressure,was_pressure,18407,0.3844804177545692,all source rows (not total NFL plays),non-null/non-unknown; false and zero count as observed
+2018,participation,True,47875,time_to_throw,time_to_throw,18408,0.38450130548302874,all source rows (not total NFL plays),non-null/non-unknown; false and zero count as observed
+2018,participation,True,47875,routes,route,17926,0.37443342036553523,all source rows (not total NFL plays),non-null/non-unknown; false and zero count as observed
+2018,participation,True,47875,receiver_alignment,,0,0.0,all source rows (not total NFL plays),column absent
+2018,participation,True,47875,offensive_personnel,offense_personnel,36217,0.756490861618799,all source rows (not total NFL plays),non-null/non-unknown; false and zero count as observed
+2018,participation,True,47875,defenders_in_box,defenders_in_box,35256,0.7364177545691906,all source rows (not total NFL plays),non-null/non-unknown; false and zero count as observed
+2018,ftn_charting,False,0,man_zone,,0,,all source rows (not total NFL plays),ftn_charting 2018 download/cache failed: Season must be between 2022 and 2026
+2018,ftn_charting,False,0,coverage_shell,,0,,all source rows (not total NFL plays),ftn_charting 2018 download/cache failed: Season must be between 2022 and 2026
+2018,ftn_charting,False,0,pass_rushers,,0,,all source rows (not total NFL plays),ftn_charting 2018 download/cache failed: Season must be between 2022 and 2026
+2018,ftn_charting,False,0,blitzers,,0,,all source rows (not total NFL plays),ftn_charting 2018 download/cache failed: Season must be between 2022 and 2026
+2018,ftn_charting,False,0,pressure,,0,,all source rows (not total NFL plays),ftn_charting 2018 download/cache failed: Season must be between 2022 and 2026
+2018,ftn_charting,False,0,time_to_throw,,0,,all source rows (not total NFL plays),ftn_charting 2018 download/cache failed: Season must be between 2022 and 2026
+2018,ftn_charting,False,0,routes,,0,,all source rows (not total NFL plays),ftn_charting 2018 download/cache failed: Season must be between 2022 and 2026
+2018,ftn_charting,False,0,receiver_alignment,,0,,all source rows (not total NFL plays),ftn_charting 2018 download/cache failed: Season must be between 2022 and 2026
+2018,ftn_charting,False,0,offensive_personnel,,0,,all source rows (not total NFL plays),ftn_charting 2018 download/cache failed: Season must be between 2022 and 2026
+2018,ftn_charting,False,0,defenders_in_box,,0,,all source rows (not total NFL plays),ftn_charting 2018 download/cache failed: Season must be between 2022 and 2026
+2019,participation,True,48034,man_zone,defense_man_zone_type,18490,0.38493567056668193,all source rows (not total NFL plays),non-null/non-unknown; false and zero count as observed
+2019,participation,True,48034,coverage_shell,defense_coverage_type,18490,0.38493567056668193,all source rows (not total NFL plays),non-null/non-unknown; false and zero count as observed
+2019,participation,True,48034,pass_rushers,number_of_pass_rushers,20800,0.43302660615397426,all source rows (not total NFL plays),non-null/non-unknown; false and zero count as observed
+2019,participation,True,48034,blitzers,,0,0.0,all source rows (not total NFL plays),column absent
+2019,participation,True,48034,pressure,was_pressure,18473,0.38458175459049837,all source rows (not total NFL plays),non-null/non-unknown; false and zero count as observed
+2019,participation,True,48034,time_to_throw,time_to_throw,18478,0.38468584752467,all source rows (not total NFL plays),non-null/non-unknown; false and zero count as observed
+2019,participation,True,48034,routes,route,17772,0.3699879252196361,all source rows (not total NFL plays),non-null/non-unknown; false and zero count as observed
+2019,participation,True,48034,receiver_alignment,,0,0.0,all source rows (not total NFL plays),column absent
+2019,participation,True,48034,offensive_personnel,offense_personnel,36556,0.7610442603156098,all source rows (not total NFL plays),non-null/non-unknown; false and zero count as observed
+2019,participation,True,48034,defenders_in_box,defenders_in_box,35636,0.7418911604280302,all source rows (not total NFL plays),non-null/non-unknown; false and zero count as observed
+2019,ftn_charting,False,0,man_zone,,0,,all source rows (not total NFL plays),ftn_charting 2019 download/cache failed: Season must be between 2022 and 2026
+2019,ftn_charting,False,0,coverage_shell,,0,,all source rows (not total NFL plays),ftn_charting 2019 download/cache failed: Season must be between 2022 and 2026
+2019,ftn_charting,False,0,pass_rushers,,0,,all source rows (not total NFL plays),ftn_charting 2019 download/cache failed: Season must be between 2022 and 2026
+2019,ftn_charting,False,0,blitzers,,0,,all source rows (not total NFL plays),ftn_charting 2019 download/cache failed: Season must be between 2022 and 2026
+2019,ftn_charting,False,0,pressure,,0,,all source rows (not total NFL plays),ftn_charting 2019 download/cache failed: Season must be between 2022 and 2026
+2019,ftn_charting,False,0,time_to_throw,,0,,all source rows (not total NFL plays),ftn_charting 2019 download/cache failed: Season must be between 2022 and 2026
+2019,ftn_charting,False,0,routes,,0,,all source rows (not total NFL plays),ftn_charting 2019 download/cache failed: Season must be between 2022 and 2026
+2019,ftn_charting,False,0,receiver_alignment,,0,,all source rows (not total NFL plays),ftn_charting 2019 download/cache failed: Season must be between 2022 and 2026
+2019,ftn_charting,False,0,offensive_personnel,,0,,all source rows (not total NFL plays),ftn_charting 2019 download/cache failed: Season must be between 2022 and 2026
+2019,ftn_charting,False,0,defenders_in_box,,0,,all source rows (not total NFL plays),ftn_charting 2019 download/cache failed: Season must be between 2022 and 2026
+2020,participation,True,48513,man_zone,defense_man_zone_type,18927,0.3901428483087008,all source rows (not total NFL plays),non-null/non-unknown; false and zero count as observed
+2020,participation,True,48513,coverage_shell,defense_coverage_type,18927,0.3901428483087008,all source rows (not total NFL plays),non-null/non-unknown; false and zero count as observed
+2020,participation,True,48513,pass_rushers,number_of_pass_rushers,21127,0.43549151773751366,all source rows (not total NFL plays),non-null/non-unknown; false and zero count as observed
+2020,participation,True,48513,blitzers,,0,0.0,all source rows (not total NFL plays),column absent
+2020,participation,True,48513,pressure,was_pressure,18897,0.38952445736194424,all source rows (not total NFL plays),non-null/non-unknown; false and zero count as observed
+2020,participation,True,48513,time_to_throw,time_to_throw,18897,0.38952445736194424,all source rows (not total NFL plays),non-null/non-unknown; false and zero count as observed
+2020,participation,True,48513,routes,route,18214,0.3754457568074537,all source rows (not total NFL plays),non-null/non-unknown; false and zero count as observed
+2020,participation,True,48513,receiver_alignment,,0,0.0,all source rows (not total NFL plays),column absent
+2020,participation,True,48513,offensive_personnel,offense_personnel,36924,0.7611155772679488,all source rows (not total NFL plays),non-null/non-unknown; false and zero count as observed
+2020,participation,True,48513,defenders_in_box,defenders_in_box,36080,0.7437181786325315,all source rows (not total NFL plays),non-null/non-unknown; false and zero count as observed
+2020,ftn_charting,False,0,man_zone,,0,,all source rows (not total NFL plays),ftn_charting 2020 download/cache failed: Season must be between 2022 and 2026
+2020,ftn_charting,False,0,coverage_shell,,0,,all source rows (not total NFL plays),ftn_charting 2020 download/cache failed: Season must be between 2022 and 2026
+2020,ftn_charting,False,0,pass_rushers,,0,,all source rows (not total NFL plays),ftn_charting 2020 download/cache failed: Season must be between 2022 and 2026
+2020,ftn_charting,False,0,blitzers,,0,,all source rows (not total NFL plays),ftn_charting 2020 download/cache failed: Season must be between 2022 and 2026
+2020,ftn_charting,False,0,pressure,,0,,all source rows (not total NFL plays),ftn_charting 2020 download/cache failed: Season must be between 2022 and 2026
+2020,ftn_charting,False,0,time_to_throw,,0,,all source rows (not total NFL plays),ftn_charting 2020 download/cache failed: Season must be between 2022 and 2026
+2020,ftn_charting,False,0,routes,,0,,all source rows (not total NFL plays),ftn_charting 2020 download/cache failed: Season must be between 2022 and 2026
+2020,ftn_charting,False,0,receiver_alignment,,0,,all source rows (not total NFL plays),ftn_charting 2020 download/cache failed: Season must be between 2022 and 2026
+2020,ftn_charting,False,0,offensive_personnel,,0,,all source rows (not total NFL plays),ftn_charting 2020 download/cache failed: Season must be between 2022 and 2026
+2020,ftn_charting,False,0,defenders_in_box,,0,,all source rows (not total NFL plays),ftn_charting 2020 download/cache failed: Season must be between 2022 and 2026
+2021,participation,True,50714,man_zone,defense_man_zone_type,19610,0.3866782348069567,all source rows (not total NFL plays),non-null/non-unknown; false and zero count as observed
+2021,participation,True,50714,coverage_shell,defense_coverage_type,19610,0.3866782348069567,all source rows (not total NFL plays),non-null/non-unknown; false and zero count as observed
+2021,participation,True,50714,pass_rushers,number_of_pass_rushers,21976,0.4333320187719367,all source rows (not total NFL plays),non-null/non-unknown; false and zero count as observed
+2021,participation,True,50714,blitzers,,0,0.0,all source rows (not total NFL plays),column absent
+2021,participation,True,50714,pressure,was_pressure,19583,0.3861458374413377,all source rows (not total NFL plays),non-null/non-unknown; false and zero count as observed
+2021,participation,True,50714,time_to_throw,time_to_throw,19583,0.3861458374413377,all source rows (not total NFL plays),non-null/non-unknown; false and zero count as observed
+2021,participation,True,50714,routes,route,18937,0.37340773750838036,all source rows (not total NFL plays),non-null/non-unknown; false and zero count as observed
+2021,participation,True,50714,receiver_alignment,,0,0.0,all source rows (not total NFL plays),column absent
+2021,participation,True,50714,offensive_personnel,offense_personnel,38664,0.7623930275663525,all source rows (not total NFL plays),non-null/non-unknown; false and zero count as observed
+2021,participation,True,50714,defenders_in_box,defenders_in_box,37732,0.744015459242024,all source rows (not total NFL plays),non-null/non-unknown; false and zero count as observed
+2021,ftn_charting,False,0,man_zone,,0,,all source rows (not total NFL plays),ftn_charting 2021 download/cache failed: Season must be between 2022 and 2026
+2021,ftn_charting,False,0,coverage_shell,,0,,all source rows (not total NFL plays),ftn_charting 2021 download/cache failed: Season must be between 2022 and 2026
+2021,ftn_charting,False,0,pass_rushers,,0,,all source rows (not total NFL plays),ftn_charting 2021 download/cache failed: Season must be between 2022 and 2026
+2021,ftn_charting,False,0,blitzers,,0,,all source rows (not total NFL plays),ftn_charting 2021 download/cache failed: Season must be between 2022 and 2026
+2021,ftn_charting,False,0,pressure,,0,,all source rows (not total NFL plays),ftn_charting 2021 download/cache failed: Season must be between 2022 and 2026
+2021,ftn_charting,False,0,time_to_throw,,0,,all source rows (not total NFL plays),ftn_charting 2021 download/cache failed: Season must be between 2022 and 2026
+2021,ftn_charting,False,0,routes,,0,,all source rows (not total NFL plays),ftn_charting 2021 download/cache failed: Season must be between 2022 and 2026
+2021,ftn_charting,False,0,receiver_alignment,,0,,all source rows (not total NFL plays),ftn_charting 2021 download/cache failed: Season must be between 2022 and 2026
+2021,ftn_charting,False,0,offensive_personnel,,0,,all source rows (not total NFL plays),ftn_charting 2021 download/cache failed: Season must be between 2022 and 2026
+2021,ftn_charting,False,0,defenders_in_box,,0,,all source rows (not total NFL plays),ftn_charting 2021 download/cache failed: Season must be between 2022 and 2026
+2022,participation,True,50150,man_zone,defense_man_zone_type,18975,0.37836490528414757,all source rows (not total NFL plays),non-null/non-unknown; false and zero count as observed
+2022,participation,True,50150,coverage_shell,defense_coverage_type,18975,0.37836490528414757,all source rows (not total NFL plays),non-null/non-unknown; false and zero count as observed
+2022,participation,True,50150,pass_rushers,number_of_pass_rushers,21408,0.42687936191425724,all source rows (not total NFL plays),non-null/non-unknown; false and zero count as observed
+2022,participation,True,50150,blitzers,,0,0.0,all source rows (not total NFL plays),column absent
+2022,participation,True,50150,pressure,was_pressure,18943,0.3777268195413759,all source rows (not total NFL plays),non-null/non-unknown; false and zero count as observed
+2022,participation,True,50150,time_to_throw,time_to_throw,18943,0.3777268195413759,all source rows (not total NFL plays),non-null/non-unknown; false and zero count as observed
+2022,participation,True,50150,routes,route,18176,0.36243270189431703,all source rows (not total NFL plays),non-null/non-unknown; false and zero count as observed
+2022,participation,True,50150,receiver_alignment,,0,0.0,all source rows (not total NFL plays),column absent
+2022,participation,True,50150,offensive_personnel,offense_personnel,38228,0.7622731804586241,all source rows (not total NFL plays),non-null/non-unknown; false and zero count as observed
+2022,participation,True,50150,defenders_in_box,defenders_in_box,37300,0.7437686939182453,all source rows (not total NFL plays),non-null/non-unknown; false and zero count as observed
+2022,ftn_charting,True,41643,man_zone,,0,0.0,all source rows (not total NFL plays),column absent
+2022,ftn_charting,True,41643,coverage_shell,,0,0.0,all source rows (not total NFL plays),column absent
+2022,ftn_charting,True,41643,pass_rushers,n_pass_rushers,41643,1.0,all source rows (not total NFL plays),non-null/non-unknown; false and zero count as observed
+2022,ftn_charting,True,41643,blitzers,n_blitzers,41643,1.0,all source rows (not total NFL plays),non-null/non-unknown; false and zero count as observed
+2022,ftn_charting,True,41643,pressure,,0,0.0,all source rows (not total NFL plays),column absent
+2022,ftn_charting,True,41643,time_to_throw,,0,0.0,all source rows (not total NFL plays),column absent
+2022,ftn_charting,True,41643,routes,,0,0.0,all source rows (not total NFL plays),column absent
+2022,ftn_charting,True,41643,receiver_alignment,,0,0.0,all source rows (not total NFL plays),column absent
+2022,ftn_charting,True,41643,offensive_personnel,,0,0.0,all source rows (not total NFL plays),column absent
+2022,ftn_charting,True,41643,defenders_in_box,n_defense_box,41643,1.0,all source rows (not total NFL plays),non-null/non-unknown; false and zero count as observed
+2023,participation,True,46168,man_zone,defense_man_zone_type,22916,0.4963611159244498,all source rows (not total NFL plays),non-null/non-unknown; false and zero count as observed
+2023,participation,True,46168,coverage_shell,defense_coverage_type,22916,0.4963611159244498,all source rows (not total NFL plays),non-null/non-unknown; false and zero count as observed
+2023,participation,True,46168,pass_rushers,number_of_pass_rushers,44874,0.9719719286085601,all source rows (not total NFL plays),non-null/non-unknown; false and zero count as observed
+2023,participation,True,46168,blitzers,,0,0.0,all source rows (not total NFL plays),column absent
+2023,participation,True,46168,pressure,was_pressure,46168,1.0,all source rows (not total NFL plays),non-null/non-unknown; false and zero count as observed
+2023,participation,True,46168,time_to_throw,time_to_throw,20306,0.4398284526078669,all source rows (not total NFL plays),non-null/non-unknown; false and zero count as observed
+2023,participation,True,46168,routes,route,19616,0.42488303586900017,all source rows (not total NFL plays),non-null/non-unknown; false and zero count as observed
+2023,participation,True,46168,receiver_alignment,,0,0.0,all source rows (not total NFL plays),column absent
+2023,participation,True,46168,offensive_personnel,offense_personnel,46168,1.0,all source rows (not total NFL plays),non-null/non-unknown; false and zero count as observed
+2023,participation,True,46168,defenders_in_box,defenders_in_box,46168,1.0,all source rows (not total NFL plays),non-null/non-unknown; false and zero count as observed
+2023,ftn_charting,True,48225,man_zone,,0,0.0,all source rows (not total NFL plays),column absent
+2023,ftn_charting,True,48225,coverage_shell,,0,0.0,all source rows (not total NFL plays),column absent
+2023,ftn_charting,True,48225,pass_rushers,n_pass_rushers,46806,0.9705754276827372,all source rows (not total NFL plays),non-null/non-unknown; false and zero count as observed
+2023,ftn_charting,True,48225,blitzers,n_blitzers,48225,1.0,all source rows (not total NFL plays),non-null/non-unknown; false and zero count as observed
+2023,ftn_charting,True,48225,pressure,,0,0.0,all source rows (not total NFL plays),column absent
+2023,ftn_charting,True,48225,time_to_throw,,0,0.0,all source rows (not total NFL plays),column absent
+2023,ftn_charting,True,48225,routes,,0,0.0,all source rows (not total NFL plays),column absent
+2023,ftn_charting,True,48225,receiver_alignment,,0,0.0,all source rows (not total NFL plays),column absent
+2023,ftn_charting,True,48225,offensive_personnel,,0,0.0,all source rows (not total NFL plays),column absent
+2023,ftn_charting,True,48225,defenders_in_box,n_defense_box,48225,1.0,all source rows (not total NFL plays),non-null/non-unknown; false and zero count as observed
+2024,participation,True,45919,man_zone,defense_man_zone_type,22408,0.48798972103051025,all source rows (not total NFL plays),non-null/non-unknown; false and zero count as observed
+2024,participation,True,45919,coverage_shell,defense_coverage_type,22408,0.48798972103051025,all source rows (not total NFL plays),non-null/non-unknown; false and zero count as observed
+2024,participation,True,45919,pass_rushers,number_of_pass_rushers,45905,0.9996951153117446,all source rows (not total NFL plays),non-null/non-unknown; false and zero count as observed
+2024,participation,True,45919,blitzers,,0,0.0,all source rows (not total NFL plays),column absent
+2024,participation,True,45919,pressure,was_pressure,45905,0.9996951153117446,all source rows (not total NFL plays),non-null/non-unknown; false and zero count as observed
+2024,participation,True,45919,time_to_throw,time_to_throw,19733,0.4297349680959951,all source rows (not total NFL plays),non-null/non-unknown; false and zero count as observed
+2024,participation,True,45919,routes,route,19110,0.4161675994686295,all source rows (not total NFL plays),non-null/non-unknown; false and zero count as observed
+2024,participation,True,45919,receiver_alignment,,0,0.0,all source rows (not total NFL plays),column absent
+2024,participation,True,45919,offensive_personnel,offense_personnel,45919,1.0,all source rows (not total NFL plays),non-null/non-unknown; false and zero count as observed
+2024,participation,True,45919,defenders_in_box,defenders_in_box,45905,0.9996951153117446,all source rows (not total NFL plays),non-null/non-unknown; false and zero count as observed
+2024,ftn_charting,True,48031,man_zone,,0,0.0,all source rows (not total NFL plays),column absent
+2024,ftn_charting,True,48031,coverage_shell,,0,0.0,all source rows (not total NFL plays),column absent
+2024,ftn_charting,True,48031,pass_rushers,n_pass_rushers,48031,1.0,all source rows (not total NFL plays),non-null/non-unknown; false and zero count as observed
+2024,ftn_charting,True,48031,blitzers,n_blitzers,48031,1.0,all source rows (not total NFL plays),non-null/non-unknown; false and zero count as observed
+2024,ftn_charting,True,48031,pressure,,0,0.0,all source rows (not total NFL plays),column absent
+2024,ftn_charting,True,48031,time_to_throw,,0,0.0,all source rows (not total NFL plays),column absent
+2024,ftn_charting,True,48031,routes,,0,0.0,all source rows (not total NFL plays),column absent
+2024,ftn_charting,True,48031,receiver_alignment,,0,0.0,all source rows (not total NFL plays),column absent
+2024,ftn_charting,True,48031,offensive_personnel,,0,0.0,all source rows (not total NFL plays),column absent
+2024,ftn_charting,True,48031,defenders_in_box,n_defense_box,48031,1.0,all source rows (not total NFL plays),non-null/non-unknown; false and zero count as observed
+2025,participation,True,45184,man_zone,defense_man_zone_type,22055,0.48811526203966005,all source rows (not total NFL plays),non-null/non-unknown; false and zero count as observed
+2025,participation,True,45184,coverage_shell,defense_coverage_type,22055,0.48811526203966005,all source rows (not total NFL plays),non-null/non-unknown; false and zero count as observed
+2025,participation,True,45184,pass_rushers,number_of_pass_rushers,45175,0.9998008144475921,all source rows (not total NFL plays),non-null/non-unknown; false and zero count as observed
+2025,participation,True,45184,blitzers,,0,0.0,all source rows (not total NFL plays),column absent
+2025,participation,True,45184,pressure,was_pressure,45175,0.9998008144475921,all source rows (not total NFL plays),non-null/non-unknown; false and zero count as observed
+2025,participation,True,45184,time_to_throw,time_to_throw,19378,0.42886862606232296,all source rows (not total NFL plays),non-null/non-unknown; false and zero count as observed
+2025,participation,True,45184,routes,route,18871,0.41764783994334276,all source rows (not total NFL plays),non-null/non-unknown; false and zero count as observed
+2025,participation,True,45184,receiver_alignment,,0,0.0,all source rows (not total NFL plays),column absent
+2025,participation,True,45184,offensive_personnel,offense_personnel,45184,1.0,all source rows (not total NFL plays),non-null/non-unknown; false and zero count as observed
+2025,participation,True,45184,defenders_in_box,defenders_in_box,45175,0.9998008144475921,all source rows (not total NFL plays),non-null/non-unknown; false and zero count as observed
+2025,ftn_charting,True,47316,man_zone,,0,0.0,all source rows (not total NFL plays),column absent
+2025,ftn_charting,True,47316,coverage_shell,,0,0.0,all source rows (not total NFL plays),column absent
+2025,ftn_charting,True,47316,pass_rushers,n_pass_rushers,47316,1.0,all source rows (not total NFL plays),non-null/non-unknown; false and zero count as observed
+2025,ftn_charting,True,47316,blitzers,n_blitzers,47316,1.0,all source rows (not total NFL plays),non-null/non-unknown; false and zero count as observed
+2025,ftn_charting,True,47316,pressure,,0,0.0,all source rows (not total NFL plays),column absent
+2025,ftn_charting,True,47316,time_to_throw,,0,0.0,all source rows (not total NFL plays),column absent
+2025,ftn_charting,True,47316,routes,,0,0.0,all source rows (not total NFL plays),column absent
+2025,ftn_charting,True,47316,receiver_alignment,,0,0.0,all source rows (not total NFL plays),column absent
+2025,ftn_charting,True,47316,offensive_personnel,,0,0.0,all source rows (not total NFL plays),column absent
+2025,ftn_charting,True,47316,defenders_in_box,n_defense_box,47316,1.0,all source rows (not total NFL plays),non-null/non-unknown; false and zero count as observed
+2026,participation,False,0,man_zone,,0,,all source rows (not total NFL plays),participation 2026 download/cache failed: Season must be between 2016 and 2025
+2026,participation,False,0,coverage_shell,,0,,all source rows (not total NFL plays),participation 2026 download/cache failed: Season must be between 2016 and 2025
+2026,participation,False,0,pass_rushers,,0,,all source rows (not total NFL plays),participation 2026 download/cache failed: Season must be between 2016 and 2025
+2026,participation,False,0,blitzers,,0,,all source rows (not total NFL plays),participation 2026 download/cache failed: Season must be between 2016 and 2025
+2026,participation,False,0,pressure,,0,,all source rows (not total NFL plays),participation 2026 download/cache failed: Season must be between 2016 and 2025
+2026,participation,False,0,time_to_throw,,0,,all source rows (not total NFL plays),participation 2026 download/cache failed: Season must be between 2016 and 2025
+2026,participation,False,0,routes,,0,,all source rows (not total NFL plays),participation 2026 download/cache failed: Season must be between 2016 and 2025
+2026,participation,False,0,receiver_alignment,,0,,all source rows (not total NFL plays),participation 2026 download/cache failed: Season must be between 2016 and 2025
+2026,participation,False,0,offensive_personnel,,0,,all source rows (not total NFL plays),participation 2026 download/cache failed: Season must be between 2016 and 2025
+2026,participation,False,0,defenders_in_box,,0,,all source rows (not total NFL plays),participation 2026 download/cache failed: Season must be between 2016 and 2025
+2026,ftn_charting,True,16070,man_zone,,0,0.0,all source rows (not total NFL plays),column absent
+2026,ftn_charting,True,16070,coverage_shell,,0,0.0,all source rows (not total NFL plays),column absent
+2026,ftn_charting,True,16070,pass_rushers,n_pass_rushers,16070,1.0,all source rows (not total NFL plays),non-null/non-unknown; false and zero count as observed
+2026,ftn_charting,True,16070,blitzers,n_blitzers,16070,1.0,all source rows (not total NFL plays),non-null/non-unknown; false and zero count as observed
+2026,ftn_charting,True,16070,pressure,,0,0.0,all source rows (not total NFL plays),column absent
+2026,ftn_charting,True,16070,time_to_throw,,0,0.0,all source rows (not total NFL plays),column absent
+2026,ftn_charting,True,16070,routes,,0,0.0,all source rows (not total NFL plays),column absent
+2026,ftn_charting,True,16070,receiver_alignment,,0,0.0,all source rows (not total NFL plays),column absent
+2026,ftn_charting,True,16070,offensive_personnel,,0,0.0,all source rows (not total NFL plays),column absent
+2026,ftn_charting,True,16070,defenders_in_box,n_defense_box,16070,1.0,all source rows (not total NFL plays),non-null/non-unknown; false and zero count as observed

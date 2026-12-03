@@ -1,0 +1,15 @@
+{
+  "model_version": "phase8-roster-availability+11056f50cb",
+  "seconds": 1122.1814097070019,
+  "draws": 10000,
+  "team_games": 1844,
+  "team_failures": 0,
+  "conservation_error": 0,
+  "historical_availability": "user-authorized zero-snap proxy; not archived inactive announcements",
+  "quality_source": "contract-history APY percentile; signed strictly before forecast season; unknown players use weight 1",
+  "qb_start_fit": "prior seasons, capped at 2023; never actual heldout starter identity as input",
+  "effects_fit": "strictly prior-season OOF residual augmentation; no holdout hyperparameter selection",
+  "SE": "game-clustered ridge sandwich standard errors, descriptive not causal",
+  "dispersion": "Phase 7 2022\u20132023 frozen vector retained; two-part QB rushing no longer uses its old share-dispersion knob",
+  "primary_QB_comparison": "frozen Phase 7 pre-game QB identities; new mixture-meaningful backups are not added"
+}

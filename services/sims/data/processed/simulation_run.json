@@ -1,0 +1,16 @@
+{
+  "season": 2026,
+  "week": 10,
+  "draws": 10000,
+  "seed": 482019,
+  "run_timestamp": "2026-11-10T22:10:50.823766+00:00",
+  "residual_start_season": 2017,
+  "residual_end_season": 2025,
+  "residual_games": 2383,
+  "first_fold": "2017 initialized exclusively from 2016 regular-season team averages",
+  "weather": "historical kickoff weather and realized retractable roof excluded",
+  "errors": [],
+  "model_version": "phase8-roster-availability+11056f50cb",
+  "status": "complete",
+  "week_games": 14
+}

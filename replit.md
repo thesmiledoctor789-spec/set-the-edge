@@ -4,6 +4,15 @@
 
 pnpm workspace monorepo using TypeScript. Each package manages its own dependencies.
 
+## Suite layout (Set the Edge)
+
+This repo now also contains Did It Hit? (`artifacts/did-it-hit`, `artifacts/did-it-hit-api`, `lib/dih-*`) and Sims, formerly Sunday Ledger (`services/sims`). Start at `docs/suite/README.md`.
+
+- Did It Hit? and Sims each keep their own database (`DIH_DATABASE_URL`, `SIMS_DATABASE_URL`). Never point them at `DATABASE_URL`, and never run a schema push for them against it.
+- Follow `services/sims/SIMS-RULES.md` for anything under `services/sims`. Do not port the Python models to TypeScript.
+- Did It Hit? rules are in `docs/did-it-hit/original-replit.md`: verified market lines only, original grades immutable, NFL only.
+- The DraftIQu sections below are unchanged and still describe the paid product.
+
 ## Stack
 
 - **Monorepo tool**: pnpm workspaces

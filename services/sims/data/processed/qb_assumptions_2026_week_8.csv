@@ -1,0 +1,3 @@
+game_id,season,week,team,qb_id,qb_name,source,kickoff_utc
+2026_08_CAR_GB,2026,8,CAR,00-0039150,Bryce Young,most dropbacks in 2026_07_TB_CAR,2026-10-30T00:15:00+00:00
+2026_08_CAR_GB,2026,8,GB,00-0036264,Jordan Love,most dropbacks in 2026_07_GB_DET,2026-10-30T00:15:00+00:00

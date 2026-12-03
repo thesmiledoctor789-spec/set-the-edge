@@ -1,0 +1,12 @@
+{
+  "coverage_2026.csv": {
+    "sha256": "6c2229ad91e977bf2d965a3e6c319ad091c51728d8359238a533ec81df04ba0b",
+    "loaded_at": "2026-11-03T19:16:33.702744+00:00",
+    "privacy": "Private admin research only; never publish"
+  },
+  "dc_changes_2026.csv": {
+    "sha256": "58dcad9e319499667111550e760ee28c8f927fa74982e89174daac5dcecc66ab",
+    "loaded_at": "2026-11-03T19:16:33.703621+00:00",
+    "privacy": "Private admin research only; never publish"
+  }
+}

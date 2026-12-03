@@ -1,0 +1,22 @@
+{
+  "week9": {
+    "team_games": 30,
+    "raw_sd": 2.2595537099781153,
+    "reference_sd": 3.516050129801318,
+    "correlation": 0.8126584345114939,
+    "slope_raw_on_reference": 0.5222466440628409,
+    "within_three": 0.7
+  },
+  "acceptance_passed": false,
+  "eligible_team_games": 21,
+  "converged_team_games": 4,
+  "downstream_validation": "not run: acceptance gate failed",
+  "2025": {
+    "team_games": 544,
+    "raw_sd": 2.4178263567242753,
+    "reference_sd": 3.619648772931928,
+    "correlation": 0.8530072217548151,
+    "slope_raw_on_reference": 0.5697854882103299,
+    "within_three": 0.7316176470588235
+  }
+}

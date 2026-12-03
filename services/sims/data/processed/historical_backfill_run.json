@@ -1,0 +1,12 @@
+{
+  "status": "complete",
+  "approved_credits": 4560,
+  "credits_used_this_run": 4560,
+  "credits_reserved_or_used_this_run": 4560,
+  "unknown_cost_calls": 0,
+  "remaining": 15440,
+  "saved_snapshots": 228,
+  "pending_calls": 0,
+  "estimated_pending_credits": 0,
+  "errors": []
+}

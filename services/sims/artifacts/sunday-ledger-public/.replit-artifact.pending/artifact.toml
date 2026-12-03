@@ -1,0 +1,25 @@
+kind = "web"
+previewPath = "/"
+title = "Sunday Ledger"
+description = "Public, read-only NFL simulations and timestamped records explicitly published from Sunday Ledger admin."
+version = "1.0.0"
+id = "artifacts/sunday-ledger-public"
+router = "path"
+
+[[services]]
+name = "web"
+paths = [ "/" ]
+localPort = 23229
+
+[services.development]
+run = "pnpm --filter @workspace/sunday-ledger-public run dev"
+
+[services.production]
+build = [ "pnpm", "--filter", "@workspace/sunday-ledger-public", "run", "build" ]
+run = ["python", "-m", "src.public_site_server"]
+
+
+
+[services.env]
+PORT = "23229"
+BASE_PATH = "/"
