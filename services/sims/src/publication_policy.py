@@ -30,8 +30,27 @@ def release_at(kickoff):
     return datetime.combine(day, time(8), CT).astimezone(timezone.utc)
 
 
+# Sims that carry late news: an automatic news re-sim, or one the owner started.
+LATE_STAGES = ("news", "admin")
+
+
 def freeze_at(payload, config):
-    return instant(payload["kickoff"]) - timedelta(hours=config.get("freeze_hours", 2))
+    """When this publication stops changing.
+
+    Scheduled updates and line moves stop `freeze_hours` before kickoff. A news
+    re-sim (inactives and weather arrive inside that window) and a re-run the
+    owner starts may publish until `news_cutoff_minutes` before kickoff.
+    """
+    kickoff = instant(payload["kickoff"])
+    normal = kickoff - timedelta(hours=config.get("freeze_hours", 2))
+    if payload.get("source_stage") in LATE_STAGES:
+        return max(normal, kickoff - timedelta(minutes=config.get("news_cutoff_minutes", 20)))
+    return normal
+
+
+def news_cutoff_at(kickoff, config):
+    """The last moment a news re-sim may start or publish for this kickoff."""
+    return freeze_at(dict(kickoff=kickoff, source_stage="news"), config)
 
 
 def implied(price):
@@ -54,15 +73,20 @@ def market_probability(line, sigma=None):
     return None, "Market probability unavailable"
 
 
-def winner_thresholds(probability, sigma):
-    """Convert the unchanged ATS point thresholds to local win-% edges."""
-    from statistics import NormalDist
-    p, sd = number(probability), number(sigma)
-    if p is None or not 0 < p < 1 or sd is None or sd <= 0:
-        return .015, .09  # Explicit near-pick'em approximation when scale is unavailable.
-    normal=NormalDist()
-    z=normal.inv_cdf(p)
-    return tuple(normal.cdf(z+points/sd)-p for points in (.5,3.))
+WINNER_LEAN, WINNER_STRONG = 60, 70  # sim win %, as shown on the card
+
+
+def winner_tag(probability):
+    """Winner confidence from the sim's win % for the picked side alone.
+
+    The market price plays no part. The whole percent shown on the card is
+    compared, so a pick displayed as 70% is never tagged Lean.
+    """
+    p = number(probability)
+    if p is None:
+        return "close"
+    shown = int(p*100+.5)
+    return "strong" if shown >= WINNER_STRONG else "lean" if shown >= WINNER_LEAN else "close"
 
 
 def material_changes(old, new, config):
@@ -81,8 +105,11 @@ def material_changes(old, new, config):
     if wa.get("roof") and wb.get("roof") and wa["roof"] != wb["roof"]:
         reasons.append("Roof changed")
     x, y = number(wa.get("wind")), number(wb.get("wind"))
-    if x is not None and y is not None and abs(x-y) >= config.get("wind_change_mph", 15):
+    if x is not None and y is not None and abs(x-y) >= config.get("wind_change_mph", 5):
         reasons.append("Material wind change")
+    from src.weather_effects import is_weather_game
+    if wa.get("roof") and wb.get("roof") and is_weather_game(wa) != is_weather_game(wb):
+        reasons.append("Rain or wind forecast changed")
     return reasons
 
 
@@ -163,10 +190,15 @@ def transition(candidate, previous, now, config):
             prior.setdefault("first", {**prior})
             x, y = edges[market]
             changed = choice["side"] != prior["side"]
-            authorized = changed and bool(reasons) and x is not None and y is not None and abs(x-y) >= thresholds[market]
-            # The candidate must favor its proposed team versus the moneyline too.
-            if market == "winner" and authorized:
-                authorized = (x-y > 0) == (choice["side"] == p["home_team"])
+            if config.get("follow_model", True):
+                # The pick is always the side the current model has against the
+                # current line. No news or minimum edge is needed to change it.
+                authorized = changed and (market == "winner" or (x is not None and y is not None))
+            else:
+                authorized = changed and bool(reasons) and x is not None and y is not None and abs(x-y) >= thresholds[market]
+                # The candidate must favor its proposed team versus the moneyline too.
+                if market == "winner" and authorized:
+                    authorized = (x-y > 0) == (choice["side"] == p["home_team"])
             if authorized:
                 contracts[market] = dict(choice, entered_at=now.isoformat(), first=prior["first"],
                     changed_at=now.isoformat(), was=label(market, prior["side"], prior.get("line")), triggers=reasons)

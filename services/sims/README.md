@@ -1,5 +1,8 @@
 # NFL projections — fitted models, odds history, and official picks
 
+> **Current operating model:** see [docs/core.md](docs/core.md). Sims publish on their own; there is no review, lock or shadow track. Sections below that describe those are historical.
+
+
 ## Sunday Ledger simlab (Phase 10a)
 
 The workspace remains the **only place to refresh sources and fit models**. The

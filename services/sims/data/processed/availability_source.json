@@ -1,6 +1,6 @@
 {
   "quality_source": "contract-history APY percentile; signed strictly before forecast season; unknown players use weight 1",
-  "contract_records": 459887,
+  "contract_records": 462829,
   "historical_rule": "expected snaps > 0 and recorded snaps == 0",
   "limitation": "Zero snaps is a user-approved proxy, not proof of a published pre-kickoff inactive designation.",
   "contract_timing": "Contract-history signing year strictly before season; current top-level APY and later contracts excluded."

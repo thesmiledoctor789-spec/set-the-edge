@@ -70,6 +70,9 @@ def build_bundle(season, week):
                              & schedules.game_type.eq("REG")].copy()
     if fixtures.empty:
         raise ValueError("No games for requested bundle period")
+    # The live sim sees only these rows, so they carry last week's market ratings from the full schedule.
+    from src.market_prior import add_market_prior
+    fixtures = add_market_prior(fixtures, schedules)
     from src.qb_features import load_overrides
     defaults = build_features(fixtures, ratings, qbs, overrides=load_overrides())
     for index, row in defaults.iterrows():
@@ -199,7 +202,9 @@ def _load_model_manifest(manifest):
     bundle = _decode_bundle(raw)
     bundle["bundle_id"] = manifest["sha256"]
     # QB holds are reference data in the bundle, not editable deployment files.
-    return bundle
+    # Games the NFL moved after the schedule was built use the books' kickoff.
+    from src.kickoff_corrections import apply_bundle
+    return apply_bundle(bundle)
 
 
 def load_model():
@@ -229,7 +234,8 @@ def load_model_version(bundle_id):
     if b["model_version"] != model_version():
         raise ValueError("Retained bundle model settings differ from this code; refusing silent replacement")
     b["bundle_id"] = bundle_id
-    return b
+    from src.kickoff_corrections import apply_bundle
+    return apply_bundle(b)
 
 
 def main():

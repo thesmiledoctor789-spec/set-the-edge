@@ -8,7 +8,7 @@ import copy
 import statistics
 from psycopg.types.json import Jsonb
 from src import simlab_store as db
-from src.publication_policy import number, market_probability, transition, release_at, freeze_at
+from src.publication_policy import number, market_probability, transition, release_at, freeze_at, news_cutoff_at, LATE_STAGES
 
 
 def retain_probability(payload, conn, *, historical=False):
@@ -107,7 +107,8 @@ def prepare(payload, conn, now, *, strict=False):
         return None
     if now >= freeze_at(payload, config):
         if strict:
-            raise ValueError("Public picks are frozen two hours before kickoff (or the configured freeze time). No publication changed.")
+            raise ValueError("Public picks are frozen this close to kickoff (scheduled updates stop at the freeze time, "
+                             "news re-sims and re-runs at the news cutoff). No publication changed.")
         return None
     payload = retain_probability(copy.deepcopy(payload), conn)
     return transition(payload, old, now, config)
@@ -167,7 +168,10 @@ def due(bundle, now=None):
                     source="Fitted paired prior-season margin residuals"))))
         for _, game in bundle["fixtures"].iterrows():
             ko = kickoff_time(game)
-            if ko is None or now < release_at(ko) or now >= freeze_at(dict(kickoff=ko),config):
+            # Core flow: a completed sim publishes as soon as it exists.
+            # News re-sims and owner re-runs publish up to the news cutoff; _publish_game
+            # leaves every other kind of sim alone once the ordinary freeze has passed.
+            if ko is None or now >= news_cutoff_at(ko,config):
                 continue
             try:
                 with conn.transaction():
@@ -182,83 +186,138 @@ def due(bundle, now=None):
                 logging.getLogger(__name__).warning("Pick publication paused for %s: %s",game.game_id,message)
 
 
-def _publish_game(bundle,game,conn,config):
+def _publish_game(bundle,game,conn,config,include_job=None):
     from src.public_publish import insert
-    prior = conn.execute("SELECT payload FROM ledger_public_versions WHERE game_id=%s ORDER BY id DESC LIMIT 1",
-                         (game.game_id,)).fetchone()
-    rows = conn.execute("SELECT * FROM ledger_workflow_jobs WHERE status IN ('done','needs_review') AND "
+    prior = conn.execute("SELECT jsonb_build_object('source_job_id',payload->'source_job_id',"
+                         "'simulated_at',payload->'simulated_at') AS payload FROM ledger_public_versions "
+                         "WHERE game_id=%s ORDER BY id DESC LIMIT 1",(game.game_id,)).fetchone()
+    gid = game.game_id
+    # Small fields first: which completed sims exist for this game. A job's full
+    # simulation (hundreds of KB) is loaded only when it will be published.
+    rows = conn.execute(
+        "SELECT id,kind,season,week,finished_at,"
+        "coalesce(result->'official'->>'simmed_at',result->'official_by_game'->%s->'official'->>'simmed_at') AS simmed_at,"
+        "(result ? 'official_by_game') AS weekly "
+        # include_job: the job publishing its own just-saved sim, before it is marked done.
+        "FROM ledger_workflow_jobs WHERE (status IN ('done','needs_review') OR id=%s) AND "
         "((game_id=%s AND (kind IN ('initial','final','news') OR (kind='admin' AND payload->>'admin_action'='simulate')) "
         "AND result ? 'official') OR (kind='admin' AND payload->>'admin_action'='simulate_week' "
-        "AND result->'official_by_game' ? %s)) ORDER BY finished_at,id",(game.game_id,game.game_id)).fetchall()
-    rows=[dict(r,game_id=game.game_id,result=r["result"]["official_by_game"][game.game_id])
-          if r["result"].get("official_by_game") else r for r in rows]
+        "AND result->'official_by_game' ? %s)) ORDER BY coalesce(finished_at,now()),id",
+        (gid,include_job or -1,gid,gid)).fetchall()
+
+    def full(row):
+        value = conn.execute(
+            "SELECT CASE WHEN result ? 'official_by_game' THEN result->'official_by_game'->%s ELSE result END AS result "
+            "FROM ledger_workflow_jobs WHERE id=%s",(gid,row["id"])).fetchone()["result"]
+        return dict(row, game_id=gid, result=value)
     if not rows:
         return
     if not prior:
-        first = next((r for r in rows if r['kind']=='initial'),None)
+        # First publication: the newest completed sim for this week, whatever
+        # produced it (an older early-week sim must not set the pick when a
+        # later one already has the news). No approval step. Never stale lines.
+        first = next((r for r in reversed(rows)
+                      if r["season"] == bundle["season"] and r["week"] == bundle["week"]), None)
         if not first:
-            return  # Never relabel Final as First.
-        if config["first_manual_approval"]:
-            approved = conn.execute("SELECT payload FROM ledger_settings WHERE name=%s",
-                                    ("first-approved:"+game.game_id,)).fetchone()
-            if not approved or approved["payload"].get("job_id") != first["id"]:
-                return
-        insert(candidate(bundle,first),conn,publication=True)
-        prior = conn.execute("SELECT payload FROM ledger_public_versions WHERE game_id=%s ORDER BY id DESC LIMIT 1",
-                             (game.game_id,)).fetchone()
+            return
+        first_candidate = candidate(bundle, full(first))
+        from src.market_freshness import max_hours
+        quoted = pd.Timestamp(first_candidate["published_line"].get("timestamp"))
+        age = (pd.Timestamp.now(tz="UTC") - quoted).total_seconds() / 3600
+        if not age <= max_hours():
+            raise ValueError(f"Lines are {age:.1f} hours old (limit {max_hours():g}). "
+                             "Update lines, then re-run this game.")
+        insert(first_candidate,conn,publication=True)
+        prior = conn.execute("SELECT jsonb_build_object('source_job_id',payload->'source_job_id',"
+                         "'simulated_at',payload->'simulated_at') AS payload FROM ledger_public_versions "
+                         "WHERE game_id=%s ORDER BY id DESC LIMIT 1",(game.game_id,)).fetchone()
     seen = (prior or {}).get("payload",{}).get("source_job_id") or 0
     seen_at = (prior or {}).get("payload",{}).get("simulated_at")
+    from src.prediction_log import kickoff_time
+    try:
+        ko = kickoff_time(game)
+    except (AttributeError, KeyError, ValueError, TypeError):
+        ko = None
+    frozen = bool(ko) and datetime.now(timezone.utc) >= freeze_at(dict(kickoff=ko),config)
     for job in rows:
-        if job["id"] <= seen or job["kind"] == "initial" or (seen_at and pd.Timestamp(job["result"]["official"]["simmed_at"]) <= pd.Timestamp(seen_at)):
+        if frozen and job["kind"] not in LATE_STAGES:
+            continue  # inside the freeze only news re-sims and owner re-runs publish
+        if job["id"] <= seen or (seen_at and job["simmed_at"] and pd.Timestamp(job["simmed_at"]) <= pd.Timestamp(seen_at)):
             continue
         # Same period only. Historical snapshots stay immutable; changes
         # are evaluated against the last public version at commit time.
         if job["season"] != bundle["season"] or job["week"] != bundle["week"]:
             continue
-        insert(candidate(bundle,job),conn,publication=True)
+        insert(candidate(bundle,full(job)),conn,publication=True)
 
-def approve_first(bundle, game_id, job_id):
+
+def publish_now(bundle, game_id, include_job=None):
+    """Publish one game's newest completed sim right away, under the change rules.
+
+    Returns a plain-English outcome. A failure here never undoes the saved sim.
+    """
     from src.simlab import fixture
-    fixture(bundle,game_id)
-    with db.connect() as conn:
-        row = conn.execute("SELECT id FROM ledger_workflow_jobs WHERE game_id=%s AND kind='initial' "
-                           "AND status='done' ORDER BY id LIMIT 1",(game_id,)).fetchone()
-        if not row or row["id"] != int(job_id):
-            raise ValueError("First candidate changed; reload and review it again.")
-        conn.execute("INSERT INTO ledger_settings(name,payload) VALUES(%s,%s) ON CONFLICT(name) "
-                     "DO UPDATE SET payload=excluded.payload",("first-approved:"+game_id,
-                     Jsonb(dict(job_id=row["id"],approved_at=datetime.now(timezone.utc).isoformat()))))
-    return dict(approved=True,message="First candidate approved for Tuesday 8 AM CT (or the next worker check if overdue).")
+    from src.workflow_settings import load
+    def latest(conn):
+        return conn.execute("SELECT id,payload FROM ledger_public_versions WHERE game_id=%s "
+                            "ORDER BY id DESC LIMIT 1", (game_id,)).fetchone()
+    before = after = None
+    try:
+        game = fixture(bundle, game_id)
+        with db.connect() as conn:
+            conn.execute("SELECT pg_advisory_xact_lock(739201)")
+            before = latest(conn)
+            _publish_game(bundle, game, conn, load(), include_job=include_job)
+            after = latest(conn)
+            conn.execute("DELETE FROM ledger_settings WHERE name=%s", ("publication-error:"+game_id,))
+    except Exception as exc:
+        from src.workflow_worker import redact
+        message = redact(str(exc)) or type(exc).__name__
+        with db.connect() as conn:
+            conn.execute("INSERT INTO ledger_settings(name,payload) VALUES(%s,%s) ON CONFLICT(name) "
+                         "DO UPDATE SET payload=excluded.payload", ("publication-error:"+game_id,
+                         Jsonb(dict(message=message, at=datetime.now(timezone.utc).isoformat()))))
+        return dict(published=False, message="Simulated, not published: " + message)
+    if not after or (before and after["id"] == before["id"]):
+        return dict(published=False, message="Simulated; nothing new to publish")
+    picks = after["payload"].get("published_pick") or {}
+    summary = " · ".join(str(picks[k]) for k in ("ats_pick", "ou_pick", "winner_pick") if picks.get(k))
+    was = (before or {}).get("payload", {}).get("published_pick") or {}
+    flipped = [k for k in ("ats_pick_team", "ou_pick", "winner_pick")
+               if before and str(was.get(k, "")).split(" ")[0] != str(picks.get(k, "")).split(" ")[0]]
+    verb = "Published" if not before else "Updated (pick changed)" if flipped else "Updated (same picks)"
+    return dict(published=True, version=after["id"], picks=picks, flipped=flipped,
+                triggers=after["payload"].get("change_triggers", []), message=f"{verb}: {summary}")
 
 
 def timeline(game, jobs, conn, config):
+    """Plain history for one game: its sims, what was published and when picks freeze."""
     from src.prediction_log import kickoff_time
     ko = kickoff_time(game)
-    rows = conn.execute("SELECT id,published_at,payload FROM ledger_public_versions WHERE game_id=%s ORDER BY id",
-                        (game.game_id,)).fetchall()
+    # Small fields only; a public version carries the whole projection.
+    rows = conn.execute(
+        "SELECT id,published_at,coalesce(payload->>'quote_only','false')='true' AS quote_only,"
+        "coalesce(payload->>'props_only','false')='true' AS props_only,"
+        "payload->'change_triggers' AS triggers,coalesce(payload->'published_pick',payload->'locked_pick') AS picks "
+        "FROM ledger_public_versions WHERE game_id=%s AND coalesce(payload->>'system_update','false')<>'true' "
+        "ORDER BY id", (game.game_id,)).fetchall()
     events = []
-    if not any(j["game_id"]==game.game_id and j["kind"]=="initial" for j in jobs):
-        events.append(dict(event="First sim",status="Scheduled",message="After prior week finals and complete nflverse data"))
     for j in jobs:
-        if (j["game_id"] == game.game_id or game.game_id in (j.get("result") or {}).get("official_by_game",{})) and (j["kind"] in ("initial","final","news") or j.get("payload",{}).get("admin_action") in ("simulate","simulate_week")):
-            events.append(dict(event="First sim" if j["kind"]=="initial" else "Re-sim",at=j.get("finished_at") or j.get("planned_at"),
-                status=j["status"],job_id=j["id"]))
+        action = (j.get("payload") or {}).get("admin_action")
+        mine = j["game_id"] == game.game_id or game.game_id in ((j.get("result") or {}).get("completed") or [])
+        if mine and (j["kind"] in ("initial","final","news") or action in ("simulate","simulate_week")):
+            events.append(dict(event="First sim" if j["kind"]=="initial" else "Sim",
+                               at=j.get("finished_at") or j.get("planned_at"),status=j["status"],job_id=j["id"]))
     for r in rows:
-        p=r["payload"]
-        if p.get("system_update"):
-            continue
-        events.append(dict(event="Line update" if p.get("quote_only") else "Publication",at=r["published_at"],version=r["id"],
-                           triggers=p.get("change_triggers",[]),picks=p.get("published_pick") or p.get("locked_pick")))
+        events.append(dict(event="Player lines added" if r["props_only"] else "Line update" if r["quote_only"] else "Published",at=r["published_at"],version=r["id"],
+                           triggers=r["triggers"] or [],picks=r["picks"]))
     if ko:
-        events.extend([dict(event="First publication scheduled",at=release_at(ko)),
-                       dict(event="Picks freeze",at=freeze_at(dict(kickoff=ko),config))])
+        events.append(dict(event="Picks freeze",at=freeze_at(dict(kickoff=ko),config)))
     from src.official_public import status_for
     status=status_for(dict(game_id=game.game_id,grade=game.to_dict()),conn)
     events.append(dict(event="Game status",status=status["state"],at=status.get("updated_at")))
-    first=next((j for j in reversed(jobs) if j["game_id"]==game.game_id and j["kind"]=="initial" and j["status"]=="done"),None)
     error=conn.execute("SELECT payload FROM ledger_settings WHERE name=%s",("publication-error:"+game.game_id,)).fetchone()
     if error:
         events.append(dict(event="Publication needs attention",**error["payload"]))
     events.sort(key=lambda e: str(e.get("at") or "9999"))
-    return dict(events=events,already_published=bool(rows),first_job_id=first["id"] if first else None,
-                first_summary=(first or {}).get("result",{}).get("summary"),manual_approval=config["first_manual_approval"])
+    return dict(events=events,already_published=bool(rows))

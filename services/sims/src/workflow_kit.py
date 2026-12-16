@@ -150,7 +150,7 @@ def prepared_package(b):
     # Source/context refresh is descriptive only; frozen strength heads and
     # player-by-coverage fitted splits are retained from the verified release.
     from src.workflow_weekly import refresh_private_context
-    refresh_private_context(b)
+    package["context_sources"] = refresh_private_context(b)
     from src.pbp_sim.context_sources import profiles
     from src.pbp_sim.personnel import history, profiles as personnel_profiles
     from src.pbp_sim.story_facts import prepare_facts
@@ -160,7 +160,13 @@ def prepared_package(b):
     package["facts"] = prepare_facts(b, b["week"])
     # Keep frozen split effects, replace only the owner-uploaded current mix.
     coverage_file = Path(f"data/processed/engine_audit/season_{b['season']}_before_week_{b['week']:02d}/coverage_profiles_2026.csv")
-    coverage = pd.read_csv(coverage_file).set_index("team")
+    try:
+        coverage = pd.read_csv(coverage_file).set_index("team")
+    except (pd.errors.EmptyDataError, FileNotFoundError, KeyError):
+        # An empty/missing current-coverage export must not block a kit: keep
+        # the frozen fitted coverage mix and say so.
+        print(f"Current coverage profiles unavailable ({coverage_file}); using the frozen coverage mix", flush=True)
+        coverage = pd.DataFrame()
     for fitted in package["coverage"].values():
         for team, row in coverage.iterrows():
             for cov in ("man", "zone"):
@@ -180,6 +186,7 @@ def generate(job, bundle):
     from src.pbp_sim.story_thread import draft
     from src.pbp_sim.story_store import load as manual_inputs
     from src.workflow_actions import runtime_status
+    from src.context_refresh import summary as context_summary
     started = time.perf_counter()
     ensure_runtime()
     parameters()
@@ -192,7 +199,7 @@ def generate(job, bundle):
         raise ValueError("Replay runtime lacks ffmpeg or Node; publish with the configured system packages")
     stage = queue.latest_official(job["game_id"])
     if not stage:
-        raise ValueError("Run and review Final or News re-sim before generating a post kit")
+        raise ValueError("Click Re-run now for this game first; a kit is built from that sim.")
     saved = stage["result"]["official"]
     b = load_model_version(stage["result"]["bundle_id"])
     package = prepared_package(b)
@@ -210,39 +217,49 @@ def generate(job, bundle):
     if manual.get("scenario_player_id"):
         alternate = scenario(package, story, manual["scenario_player_id"])
         posts = draft(story, manual=manual, scenario=alternate, short=True, market=story["market"])
-    queue.update(job["id"], progress=.3, message="Rendering highlight first; full replay follows")
+    queue.update(job["id"], progress=.3, message="Writing the thread and game card")
     assets = []
     with tempfile.TemporaryDirectory(prefix="ledger-kit-", dir="generated-artifacts") as folder:
         folder = Path(folder)
         data = broadcast(story, package)
+        # Holiday and primetime games get their own look; the replay itself is unchanged.
+        from src.game_theme import for_video
+        data["theme"] = for_video(job["game_id"])
+        # The thread tells the featured game from the same play log the video shows.
+        try:
+            from src.pbp_sim import story_narrative
+            told = story_narrative.write(data, story, market=story["market"], manual=manual)
+            posts = told + [p for p in posts if p["section"] == "Player-Out Scenario"]
+        except Exception as exc:
+            from src.workflow_worker import redact
+            queue.log(job["id"], "Story thread failed; the plain thread was written instead: " + redact(str(exc)))
         file = folder/"broadcast.json"
         file.write_text(json.dumps(data, allow_nan=False))
-        (folder/"thread.txt").write_text("\n\n".join(f"{i+1}. {p['text']}" for i, p in enumerate(posts)))
-        uploaded = set()
-        for index, mode in enumerate(("highlight", "stills", "square", "full")):
-            queue.update(job["id"], progress=.3+index*.15, message="Rendering "+mode)
-            # Arguments are fixed program paths, never shell commands or UI text.
-            from src.render_process import run
-            run(["node", "scripts/render_broadcast.mjs", mode, "--data", str(file),
-                 "--out", str(folder)], timeout=7200)
-            if mode == "stills":
-                still = next(folder.glob("*_still_result_hold_hl_1920x1080.png"))
-                shutil.copyfile(still, folder/"link_preview.png")
-            for rendered in sorted(folder.iterdir()):
-                if rendered.name not in uploaded and (rendered.suffix == ".mp4" or
-                        rendered.name in ("link_preview.png", "thread.txt") or (
-                            rendered.suffix == ".png" and "_hl_1920x1080" in rendered.name)):
-                    assets.append(put_file(rendered))
-                    uploaded.add(rendered.name)
-            current = queue.latest_official(job["game_id"])
-            if not current or current["id"] != stage["id"]:
-                raise ValueError("Official simulation changed while rendering; retry kit from the new Final")
-            # Completed highlight is available privately while full replay runs.
-            queue.update(job["id"], result=dict(
-                partial=True, official_job_id=stage["id"], simmed_at=saved["simmed_at"],
-                posts=posts, assets=assets, selection=story["selection"],
-                frozen_sha256=story["freeze"], notes=story["warnings"],
-                timings=json.loads((folder/"render_timings.json").read_text())))
+        # A kit is exactly three things: the thread, the game card and the full
+        # replay video. The quick ones go first so they are usable while the
+        # video renders.
+        from src.pbp_sim.story_narrative import text_file
+        (folder/"thread.txt").write_text(text_file(posts))
+        assets.append(put_file(folder/"thread.txt"))
+        try:
+            from src.game_card import render as render_card
+            assets.append(put_file(render_card(job["game_id"], folder)))
+        except Exception as exc:
+            from src.workflow_worker import redact
+            queue.log(job["id"], "Game card skipped: " + redact(str(exc)))
+        queue.update(job["id"], progress=.4, message="Rendering the full replay video", result=dict(
+            partial=True, official_job_id=stage["id"], simmed_at=saved["simmed_at"],
+            posts=posts, assets=assets, selection=story["selection"],
+            frozen_sha256=story["freeze"], notes=story["warnings"]))
+        # Arguments are fixed program paths, never shell commands or UI text.
+        from src.render_process import run
+        run(["node", "scripts/render_broadcast.mjs", "full", "--data", str(file),
+             "--out", str(folder)], timeout=7200)
+        for rendered in sorted(folder.glob("*.mp4")):
+            assets.append(put_file(rendered))
+        current = queue.latest_official(job["game_id"])
+        if not current or current["id"] != stage["id"]:
+            raise ValueError("The game was re-simmed while the video rendered; build the kit again.")
         timings = json.loads((folder/"render_timings.json").read_text())
     current = queue.latest_official(job["game_id"])
     if not current or current["id"] != stage["id"]:
@@ -256,4 +273,5 @@ def generate(job, bundle):
                     "Official numbers and timestamp are from the retained Final/News sim.",
                     "Frozen empirical flow kernels and strength coefficients are reused, not refitted.",
                     "Illustrative routes/formations are not tracking data.",
-                    "Missing logos: "+(", ".join(data["missing_logos"]) or "None")])
+                    "Missing logos: "+(", ".join(data["missing_logos"]) or "None")]+(
+                    [context_summary(package["context_sources"])] if package.get("context_sources") else []))

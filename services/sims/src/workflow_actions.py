@@ -37,43 +37,60 @@ def market(bundle, reason):
                               "AND pulled_at>=now()-interval '5 minutes' LIMIT 1").fetchone()
     if recent:
         return {"shared_recent_pull": True}
-    return refresh(bundle, reason=reason)
+    try:
+        return refresh(bundle, reason=reason)
+    except RuntimeError as exc:
+        # Another paid request (often a props pull for the previous game in the
+        # same batch) holds the five-minute cooldown. Lines from a successful
+        # pull in the last half hour are fresh enough; do not fail the stage.
+        if "at most once per 5 minutes" not in str(exc) and "already running" not in str(exc):
+            raise
+        if reason == "workflow final":
+            raise  # Final requires a line pulled minutes ago; it waits and retries.
+        with db.connect() as conn:
+            fresh = conn.execute("SELECT pulled_at FROM ledger_market_pulls WHERE status='success' "
+                                 "AND reason<>'player_props' AND pulled_at>=now()-interval '30 minutes' "
+                                 "ORDER BY pulled_at DESC LIMIT 1").fetchone()
+        if not fresh:
+            raise
+        return {"shared_recent_pull": True, "pulled_at": fresh["pulled_at"].isoformat()}
 
 
-def stage_props(job, bundle, game):
-    """Paid props only at Final/game-day, never Initial/News or kit generation."""
+def stage_props(job, bundle, game, kind=None):
+    """Player props for every publishing stage, pulled before the publication.
+
+    kind: the stage to pull as; admin re-sims (Save & re-run, Sim every game)
+    publish like a News re-run and pass "news".
+    """
+    import time
     from src import simlab_prop_market
-    if job["kind"] not in ("final", "game_day") or not simlab_prop_market.enabled():
+    kind = kind or job["kind"]
+    if kind not in simlab_prop_market.STAGES or not simlab_prop_market.enabled():
         return None
     players = []
     for team in (game.home_team, game.away_team):
         players.extend(simlab.roster(bundle, team).assign(team=team).to_dict("records"))
-    try:
-        result = simlab_prop_market.refresh(game, players, stage=job["kind"])
-        queue.log(job["id"], f"Private API props: {result}")
-        return result
-    except ValueError as exc:
-        if "within five minutes" in str(exc):
-            # Honor (never bypass) the existing quota/cooldown guard. A long
-            # Final simulation can outlive the team-pull batch window.
-            from src.prediction_log import kickoff_time
-            at = datetime.now(timezone.utc) + timedelta(minutes=5, seconds=2)
-            if kickoff_time(game) and at < kickoff_time(game):
-                with db.connect() as conn:
-                    shadow = conn.execute("SELECT id FROM ledger_shadow_runs WHERE game_id=%s "
-                        "ORDER BY recorded_at DESC LIMIT 1", (game.game_id,)).fetchone()
-                deferred = queue.enqueue("admin", bundle["season"], bundle["week"], game.game_id,
-                    slot=f"stage-props:{job['id']}", planned_at=at,
-                    payload=dict(admin_action="props", confirmed=True, source_stage=job["kind"],
-                                 bundle_id=bundle["bundle_id"],
-                                 shadow_run_id=shadow["id"] if shadow else None))
-                queue.log(job["id"], "Player props scheduled after the five-minute quota cooldown.")
-                return dict(deferred_job_id=deferred, scheduled_at=at.isoformat(),
-                            message="Props scheduled after quota cooldown")
-        # The stage remains saved, with a visible, retryable market failure.
-        warning = f"Player prop pull failed: {exc}"
-        queue.log(job["id"], warning)
-        return {"warning": warning}
+    for attempt in range(7):
+        try:
+            result = simlab_prop_market.refresh(game, players, stage=kind)
+            queue.log(job["id"], f"Private API props: {result}")
+            return result
+        except ValueError as exc:
+            message = str(exc)
+            if "already running" in message and attempt < 6:
+                # Another game's lines or props request holds the lock for a
+                # few seconds. Wait for it rather than publish without props.
+                time.sleep(10)
+                continue
+            if "within five minutes" in message:
+                # This game's props were pulled minutes ago (a re-run right
+                # after a stage); those saved quotes publish with this sim.
+                queue.log(job["id"], "Player props pulled under five minutes ago; reusing them.")
+                return dict(reused_recent_pull=True)
+            # The sim still publishes, with a visible, retryable props failure.
+            warning = f"Player prop pull failed: {message}"
+            queue.log(job["id"], warning)
+            return {"warning": warning}
 
 
 def run_stage(job, bundle, *, sources_refreshed=False):
@@ -105,7 +122,7 @@ def run_stage(job, bundle, *, sources_refreshed=False):
         if queue.latest_official(gid) is None:
             return dict(kit_job_id=None, kit_status="blocked", market_warning=market_warning,
                         player_props=prop_result,
-                        message="Market pull checked. Blocked: run Final first")
+                        message="Lines checked. No kit yet: this game has not been simmed.")
         kit_id = queue.enqueue("kit", bundle["season"], bundle["week"], gid,
                                slot=f"game-day-kit:{job['id']}")
         return dict(kit_job_id=kit_id, market_warning=market_warning, player_props=prop_result,
@@ -113,13 +130,29 @@ def run_stage(job, bundle, *, sources_refreshed=False):
     from src.simlab_market import quotes as market_quotes
     quotes = market_quotes(bundle, pd.DataFrame([game]))
     inputs = simlab.default_inputs(bundle, gid)
+    # A forecast that fails to load falls back to calm, dry weather. Keep the last
+    # sim's weather instead, so a rain game is never re-simmed as a clear one.
+    if "unavailable" in str(inputs["weather"].get("source", "")).lower():
+        earlier = queue.latest_official(gid)
+        kept = ((earlier or {}).get("result", {}).get("inputs") or {}).get("weather")
+        if kept:
+            inputs["weather"] = copy.deepcopy(kept)
+            queue.log(job["id"], "Forecast could not be loaded; kept the weather from the last sim.")
     # Compare against the actual captured market, not the bundle's older quote.
     q = quotes.iloc[0].to_dict() if len(quotes) else {}
     if kind == "final":
         from src.market_freshness import require as require_fresh
         require_fresh(q, hours=5/60)
-    inputs["manual_spread"] = q.get("consensus_spread")
-    inputs["manual_total"] = q.get("consensus_total")
+    from src.simlab_market_data import number
+    spread, total = number(q.get("consensus_spread")), number(q.get("consensus_total"))
+    if spread is None or total is None:
+        # The sim compares against the real market; with no market there is no
+        # pick to publish. Say what is missing instead of a validation error.
+        missing = " and ".join(m for m, v in (("spread", spread), ("total", total)) if v is None)
+        raise ValueError(f"No sportsbook {missing} for {game.away_team} @ {game.home_team} in the saved lines. "
+                         "Books may not have posted this game yet. Click Re-run now after the next lines pull.")
+    inputs["manual_spread"] = spread
+    inputs["manual_total"] = total
     queue.update(job["id"], progress=.35, message="Running official team and player simulation")
     run_key = f"workflow:{job['id']}"
     with db.connect() as conn:
@@ -150,15 +183,7 @@ def run_stage(job, bundle, *, sources_refreshed=False):
         availability.extend(people[[c for c in ("player_id", "player_name", "team", "unit",
                                                "is_out", "injury_status") if c in people]].to_dict("records"))
     snapshot["availability"] = availability
-    # Private, independently stored shadow evidence. Never attach these values
-    # to the stage result consumed by publishing, post kits or threads.
-    from src import shadow_store
-    shadow = shadow_store.prepare(job, bundle, game, result, q)
-    if shadow and not prior and shadow["payload"].get("td_scorers"):
-        result["td_scorers"] = shadow["payload"]["td_scorers"]
-        snapshot["leans"] = current(game, result)
     with db.connect() as conn:
-        shadow_store.append(shadow, conn)
         if not prior:
             db.append_simulation(gid, bundle["bundle_id"], result["inputs"], result,
                                  provenance={"workflow_stage": kind, "workflow_job_id": job["id"]},
@@ -168,12 +193,12 @@ def run_stage(job, bundle, *, sources_refreshed=False):
                          "bundle_id=EXCLUDED.bundle_id,inputs=EXCLUDED.inputs,results=EXCLUDED.results,"
                          "simmed_at=now()",
                          (gid, bundle["bundle_id"], Jsonb(result["inputs"]), Jsonb(result), Jsonb(result)))
-        # Stage snapshot and history commit atomically; a retry cannot relabel Initial.
-        conn.execute("UPDATE ledger_workflow_jobs SET result=%s,status=%s,finished_at=now(),"
-                     "progress=1,message=%s WHERE id=%s",
-                     (Jsonb(db.safe_json(snapshot)), "needs_review" if kind in {"final", "news"} else "done",
-                      "Review overrides and lock manually" if kind in {"final", "news"} else "Initial saved privately",
-                      job["id"]))
+        # Core flow: every completed sim is final as soon as it is saved. There is
+        # no review or lock step; publication follows immediately below.
+        # The sim is saved with the job still running; it is marked done only
+        # after the publication step below, with what actually happened.
+        conn.execute("UPDATE ledger_workflow_jobs SET result=%s,progress=.9,message=%s,heartbeat_at=now() WHERE id=%s",
+                     (Jsonb(db.safe_json(snapshot)), "Simulated; publishing", job["id"]))
     # Sync existing first-sim evidence without overwriting a lock.
     from src.simlab_market_clv import sync
     try:
@@ -184,8 +209,12 @@ def run_stage(job, bundle, *, sources_refreshed=False):
     snapshot["player_props"] = prop_result
     queue.update(job["id"], result=snapshot)
     # Private pull accounting belongs to the job log, never the public kit.
-    if prop_result and prop_result.get("warning"):
-        queue.update(job["id"], message="Stage saved; player props need attention. See job log.")
+    from src.publication_runtime import publish_now
+    outcome = publish_now(bundle, gid, include_job=job["id"])
+    queue.log(job["id"], "Publication: " + outcome["message"])
+    snapshot["publication"] = outcome
+    snapshot["message"] = outcome["message"]
+    queue.update(job["id"], result=snapshot, status="done", progress=1, message=outcome["message"])
     return snapshot
 
 
@@ -266,6 +295,8 @@ def publish_media(game_id):
                     return False
         allowed = [a for a in kit["result"]["assets"] if
                    "_highlight_" in a["name"] or a["name"].endswith("link_preview.png")]
+        if not allowed:
+            return False  # Kits no longer make public highlight clips.
         payload["system_update"] = True  # Media cannot reopen the pick policy/freeze.
         payload["replay"] = dict(simmed_at=kit["result"]["simmed_at"], label="One representative simulated game",
                                  assets=allowed)

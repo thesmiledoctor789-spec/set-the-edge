@@ -265,6 +265,14 @@
   }
 }
 
+/* Public pages are one column that scrolls up and down only. Anything wider than the screen (tables, the
+   week strip) scrolls inside its own box, so the page itself can never be dragged sideways. `clip` (not
+   `hidden`) keeps the sticky header working. Set on the public shell only; the admin is not affected. */
+.sl-page{max-width:100vw;overflow-x:clip;overscroll-behavior-x:none;}
+/* Header tabs: if a very narrow phone cannot fit all five, the row scrolls on its own, without a scrollbar. */
+.sl-nav{overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch;}
+.sl-nav::-webkit-scrollbar{display:none;}
+
 /**
  * Using the elevate system.
  * Automatic contrast adjustment.

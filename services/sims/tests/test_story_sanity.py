@@ -97,6 +97,32 @@ def test_closest_passing_and_retained_reference():
         select(batch, official, {}, "BAL", "JAX", reference_features=original["features"])
 
 
+def test_second_kit_for_the_same_sim_keeps_the_td_features():
+    from src.pbp_sim.story_selection import select
+    n = 50; rng = np.random.default_rng(1)
+    draws = pd.DataFrame({side+"_"+stat: rng.normal(20, 5, n) for side in ("home", "away")
+                          for stat in ("points", "passing_yards", "rushing_yards")})
+    official = dict(players=[dict(team="LA", player_id="q", player_name="QB One", pass_yards_median=250.,
+                                  receiving_yards_median=0., rush_yards_median=0.)],
+                    summary={k+"_median": float(np.median(draws[k])) for k in draws.columns})
+    batch = dict(draws=draws, player_arrays={("LA", "q", "QB", "passing_yards"): rng.normal(250, 40, n)},
+                 touchdown_arrays={("LA", "q", "passing_tds"): rng.poisson(2, n)},
+                 sanity=dict(eligible=np.ones(n, bool), rules={}, limits=[], missing_season_highs=[], config={}))
+    joint = dict(teams=draws, players={"q": dict(passing_yards=rng.normal(250, 40, n), passing_tds=rng.poisson(2, n))})
+    first = select(batch, official, joint, "LA", "GB")
+    assert "QB One passing_tds" in [f["feature"] for f in first["features"]]
+    # He is also the panel's receiver and rusher here, with nothing to match: left out both times.
+    assert first["omitted"] and "QB One rushing_yards" in first["omitted"]
+    again = select(batch, official, {}, "LA", "GB", reference_features=first["features"])
+    assert again["index"] == first["index"] and again["distance"] == pytest.approx(first["distance"])
+    assert again["omitted"] == first["omitted"]
+    assert [f["feature"] for f in again["features"]] == [f["feature"] for f in first["features"]]
+    # A kit whose numbers can no longer be produced is still refused.
+    for broken in (dict(batch, touchdown_arrays={}), dict(batch, player_arrays={})):
+        with pytest.raises(ValueError, match="feature population differs"):
+            select(broken, official, {}, "LA", "GB", reference_features=first["features"])
+
+
 def test_observer_identical_same_seed_outputs():
     from src.pbp_sim.phase11b import FROZEN, parameters
     from src.pbp_sim.core import simulate

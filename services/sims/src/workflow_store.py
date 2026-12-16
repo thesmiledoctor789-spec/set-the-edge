@@ -12,7 +12,7 @@ def enqueue(kind, season, week, game_id=None, *, payload=None, slot=None, planne
     if kind not in KINDS:
         raise ValueError("Unknown workflow action")
     if kind == "kit" and latest_official(game_id) is None:
-        raise ValueError("Blocked: run Final first")
+        raise ValueError("Click Re-run now for this game first; a kit is built from that sim.")
     if not 2017 <= int(season) <= 2100 or not 1 <= int(week) <= 22:
         raise ValueError("Invalid season/week")
     if kind not in {"weekly", "injuries", "admin"} and not game_id:
@@ -38,12 +38,68 @@ def jobs(season=None, week=None):
             (season, season, week, week)).fetchall()
 
 
+BRIEF = (
+    "id,slot,kind,game_id,season,week,status,progress,message,error,planned_at,started_at,finished_at,heartbeat_at,"
+    # Queue rows hold whole simulations (hundreds of KB each). Lists and polls
+    # read only these small fields; the database never ships the big JSON.
+    "(payload - 'inputs'::text - 'review'::text - 'maintenance'::text) AS payload,"
+    "jsonb_strip_nulls(jsonb_build_object('simmed_at',result->'simmed_at','bundle_id',result->'bundle_id',"
+    "'message',result->'message','kit_status',result->'kit_status','player_props',result->'player_props',"
+    "'version',result->'version','completed',result->'completed','failed',result->'failed',"
+    "'publication',(result->'publication') - 'picks'::text)) AS result,"
+    "CASE WHEN status='failed' THEN (SELECT coalesce(jsonb_agg(v ORDER BY n),'[]'::jsonb) FROM "
+    "(SELECT value v,n FROM jsonb_array_elements(logs) WITH ORDINALITY x(value,n) ORDER BY n DESC LIMIT 12) tail) "
+    "ELSE '[]'::jsonb END AS logs")
+
+
+def jobs_brief(season=None, week=None, game_id=None, limit=250):
+    """Newest jobs without their simulation payloads, for lists, boards and polls."""
+    with store.connect() as conn:
+        return conn.execute(
+            "SELECT " + BRIEF + " FROM ledger_workflow_jobs WHERE (%s::int IS NULL OR season=%s) "
+            "AND (%s::int IS NULL OR week=%s) AND (%s::text IS NULL OR game_id=%s "
+            "OR (kind='admin' AND result->'completed' ? %s)) ORDER BY id DESC LIMIT %s",
+            (season, season, week, week, game_id, game_id, game_id or "", int(limit))).fetchall()
+
+
+def slot_rows(prefix):
+    """Every job whose slot starts with this prefix, however old; small fields only."""
+    with store.connect() as conn:
+        return conn.execute(
+            "SELECT id,slot,status,payload,finished_at FROM ledger_workflow_jobs "
+            "WHERE left(slot,%s)=%s ORDER BY id", (len(prefix), prefix)).fetchall()
+
+
+def weekly_latest(season, week):
+    """Newest weekly rebuild for a week, looked up directly.
+
+    The admin week list holds one week's 250 newest jobs, so it never showed the
+    next week's rebuild and lost this week's own on a busy week.
+    """
+    with store.connect() as conn:
+        return conn.execute(
+            "SELECT " + BRIEF + " FROM ledger_workflow_jobs WHERE kind='weekly' AND season=%s AND week=%s "
+            "ORDER BY id DESC LIMIT 1", (int(season), int(week))).fetchone()
+
+
+def slots(season, week):
+    """All slot keys already queued for a week. Never truncated to recent jobs."""
+    with store.connect() as conn:
+        return {r["slot"] for r in conn.execute(
+            "SELECT slot FROM ledger_workflow_jobs WHERE season=%s AND week=%s", (season, week))}
+
+
 def dismiss(job_id):
-    """Hide only inactive failed/obsolete jobs; retain their result and logs."""
+    """Hide a finished job from the lists; its result and logs are kept.
+
+    Anything that is not queued or running can be dismissed, except a completed
+    job that is still the newest good result for its game (dismissing that one
+    would hide the run the site is showing).
+    """
     with store.connect() as conn:
         row = conn.execute(
             "UPDATE ledger_workflow_jobs SET payload=payload || %s "
-            "WHERE id=%s AND status NOT IN ('queued','running') AND (status='failed' OR EXISTS("
+            "WHERE id=%s AND status NOT IN ('queued','running') AND (status NOT IN ('done','needs_review') OR EXISTS("
             "SELECT 1 FROM ledger_workflow_jobs newer WHERE newer.id>ledger_workflow_jobs.id "
             "AND newer.kind=ledger_workflow_jobs.kind "
             "AND newer.game_id IS NOT DISTINCT FROM ledger_workflow_jobs.game_id "
@@ -51,8 +107,20 @@ def dismiss(job_id):
             "AND newer.status IN ('done','needs_review'))) RETURNING id",
             (Jsonb({"dismissed": True, "dismissed_at": datetime.now(timezone.utc).isoformat()}), int(job_id))).fetchone()
     if not row:
-        raise ValueError("Only failed or superseded inactive jobs can be dismissed")
+        raise ValueError("This job is still queued or running, or it is the current result for its game, "
+                         "so it stays in the list. Failed, skipped and replaced runs can be dismissed.")
     return row["id"]
+
+
+def dismiss_failed(season, week):
+    """Hide every failed run of a week in one step. Results and logs are kept."""
+    with store.connect() as conn:
+        rows = conn.execute(
+            "UPDATE ledger_workflow_jobs SET payload=payload || %s WHERE status='failed' AND season=%s AND week=%s "
+            "AND coalesce(payload->>'dismissed','false')<>'true' RETURNING id",
+            (Jsonb({"dismissed": True, "dismissed_at": datetime.now(timezone.utc).isoformat()}),
+             int(season), int(week))).fetchall()
+    return [r["id"] for r in rows]
 
 
 def blocked(job):
@@ -70,7 +138,7 @@ def retry(job_id):
     with store.connect() as conn:
         row = conn.execute(
             "UPDATE ledger_workflow_jobs SET status='queued',error=NULL,progress=0,finished_at=NULL,"
-            "message='Retry requested',payload=payload-'dismissed'-'dismissed_at' "
+            "message='Retry requested',payload=payload-'dismissed'-'dismissed_at'-'error_trace' "
             "WHERE id=%s AND status='failed' RETURNING id", (job_id,)).fetchone()
     if not row:
         raise ValueError("Only failed jobs can be retried")
@@ -123,6 +191,18 @@ def log(job_id, line):
                      (Jsonb([str(line)[:2000]]), job_id))
 
 
+def save_trace(job_id, lines, keep=40):
+    """The failed job's error trace, kept on the job where the admin always loads it.
+
+    The trace also goes to the log, but the admin list loads only a job's last 12 log
+    lines, and output the job printed just before failing is written after the trace.
+    A long printed table therefore pushed the trace out of sight (kit #5876, Dec 10 2026).
+    """
+    with store.connect() as conn:
+        conn.execute("UPDATE ledger_workflow_jobs SET payload=payload || %s WHERE id=%s",
+                     (Jsonb({"error_trace": [str(line)[:2000] for line in lines][-keep:]}), job_id))
+
+
 def latest_stage(game_id, kind):
     with store.connect() as conn:
         return conn.execute("SELECT * FROM ledger_workflow_jobs WHERE game_id=%s AND kind=%s "
@@ -133,7 +213,7 @@ def latest_stage(game_id, kind):
 def latest_official(game_id):
     with store.connect() as conn:
         return conn.execute("SELECT * FROM ledger_workflow_jobs WHERE game_id=%s "
-                            "AND kind IN ('final','news') AND status IN ('done','needs_review') "
+                            "AND kind IN ('initial','final','news') AND status IN ('done','needs_review') "
                             "ORDER BY finished_at DESC,id DESC LIMIT 1", (game_id,)).fetchone()
 
 

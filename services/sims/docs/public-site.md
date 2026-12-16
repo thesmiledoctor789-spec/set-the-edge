@@ -14,7 +14,12 @@ origin for social images. These configured addresses are not proof that the
 new public routes are live.
 
 Public routes: `/`, `/game/<game_id>`, `/record`, `/about`.
-Public result API: `GET /api/public/ledger` (HEAD also allowed).
+Public result API (GET and HEAD only), all read from the same in-memory copy of the published data:
+
+- `/api/public/core`: every published game without player tables (scores, picks, grades, official props and TDs). The board, record and props pages use this. It is also placed in each page's HTML (`window.__SL_CORE__`).
+- `/api/public/game/<game_id>`: one game in full (player projections, replay). Game page only.
+- `/api/public/props/<season>/<week>`: every prop the model likes for one week. Props page only.
+- `/api/public/ledger`: the whole season in one file (about 10 MB by Week 14). Kept for old links; no page uses it.
 All other public API paths and mutation methods are rejected.
 The admin requires its existing APP_PASSWORD and twelve-hour session.
 

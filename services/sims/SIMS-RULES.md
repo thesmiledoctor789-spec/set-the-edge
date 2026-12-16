@@ -1,48 +1,42 @@
 # Sunday Ledger
 
-## Phase 13 admin replacement
+NFL game simulations, published picks, props and recap graphics at
+sundayledger.net. A React admin (`/admin`) and public site, with a Python API,
+worker and model.
 
-The user's Phase 13 request supersedes the old Streamlit-preservation-only UI
-restriction below. Build the React admin in the existing public web package,
-with a private Python API reusing the existing models and durable queue.
-The user approved serving the React UI at `/admin` as well as `/admin-next`.
-The owner approved production cutover and explicitly authorized Publish 2 removal.
-React `/admin` is now the only lock writer, fixed in code. Streamlit is removed;
-`/admin-legacy` redirects permanently to `/admin/`. Preserve public-reader isolation,
-model math, official record formats and database immutability guards.
+**Read `docs/core.md` first.** It is the current operating model.
 
-Sunday Ledger uses a React admin with a Python API, NFL pipeline and published simlab. Python model and shared service functions remain intact.
+## Rules for any change
 
-## Preserve the existing product
-
-- Keep the Python admin, pipeline, model logic, fitted parameters, password gate, and pick-locking rules unchanged.
-- Do not convert the NFL pipeline or model calculations to TypeScript.
-- Do not run fitting, simulations, paid odds calls, change picks, mutate production data, replace the schema, or publish automatically during migration.
-- The public read-only site is separate work. Do not build it as part of preserving the admin.
-- Keep existing deployment settings until public/admin hosting is explicitly configured.
+- Keep it simple. The owner wants a small, reliable core, not more workflow.
+- Do not bring back a review step, a lock step, a shadow track, cutover tools or
+  a diagnostics page. They were removed on purpose.
+- A finished sim publishes in the same job, under the change rules in
+  `docs/core.md`. Do not add approvals in front of that.
+- Do not change model math, fitted parameters or grading rules unless the owner
+  asks for that specifically.
+- Published picks and grades are append-only. Never edit or delete them.
+- Never load whole job rows for a list or a poll. Use `workflow_store.jobs_brief`,
+  `slot_rows`, `slots` or a SQL projection (job results are 0.4 to 4 MB each).
+- The website process must stay light: it serves pages and queues jobs. Long or
+  heavy work belongs in a job.
+- Error messages are for the owner: say what happened and what to do, in plain words.
 
 ## Run and operate
 
-- `artifacts/sunday-ledger-admin: web` runs the private Python API and serves the shared React app at `/admin`. There is no Streamlit child process or workflow.
-- Existing production entry point: `python -m src.simlab_server`. This also starts the market scheduler; do not use it for migration verification.
-- Preserve `pyproject.toml` and `uv.lock`. Replit's existing Python dependency directory is `.pythonlibs`; restore with `UV_PROJECT_ENVIRONMENT="$PWD/.pythonlibs" uv sync --frozen`.
-- Tests: `python -m pytest tests`. Test fixtures isolate storage from the real ledger database; fitting/simulation tests should not run during this preservation task.
-- Existing models are bundled in App Storage; durable simlab edits and immutable picks belong in PostgreSQL. Keep the original bundle configuration and migrations.
-- Do not run scaffold database-push commands against the existing PostgreSQL database, including in post-merge setup.
+- Production entry point: `python -m src.simlab_server` (admin API plus a
+  supervised worker process). The public site is `python -m src.public_site_server`.
+- Python deps: `UV_PROJECT_ENVIRONMENT="$PWD/.pythonlibs" uv sync --frozen`.
+- Frontend: `pnpm install --frozen-lockfile`, then
+  `pnpm --filter @workspace/sunday-ledger-public run build`.
+- Tests: `python -m pytest tests` and `pnpm run typecheck`.
+- Models are bundled in App Storage; picks, jobs and settings are in PostgreSQL.
+- Do not run scaffold database-push commands against the existing database.
+- Never provision production roles, grants or passwords from startup, builds or migrations.
 
-## Workspace
+## Layout
 
-Shared Python services remain at the root so pipeline paths, cached inputs and deployment commands continue to work. The React application does not replace the Python model runtime.
-
-New web apps should use their own registered artifacts and unique preview paths. The public React site owns `/`; the private Python service owns `/admin/` and `/api/admin/`.
-
-## Deployed weekly operations
-
-The user has authorized weekly source refreshes and the existing weekly pipeline
-on the password-protected deployed admin, with unchanged model settings. This
-supersedes workspace-only operation restrictions outside migration work.
-See `docs/deployed-workflow.md` for scheduling, stage snapshots, quotas, private
-post kits and release setup. The play-by-play engine remains frozen; official
-picks and props still use the existing team/player models. Locks stay manual and
-immutable. Public highlights require a reviewed snapshot. Never provision
-production roles/grants/passwords from startup, builds or migrations.
+- `src/` Python: model, sims, queue and worker, admin API, publication, grading.
+- `artifacts/sunday-ledger-public/` React app: the public site and the admin (`src/admin`).
+- `scripts/` render scripts (replay video, recaps, game card) and `scripts/dev` for local runs.
+- `migrations/` SQL schema. `docs/` design notes; `docs/core.md` is current.

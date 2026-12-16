@@ -64,6 +64,11 @@ def credit_plan(bundle):
     times = {at for game in bundle["fixtures"].itertuples()
              for kind, at in game_stages(game, config).items() if kind != "reminder"}
     state = status()
+    from src.simlab_prop_market import ESTIMATED_CREDITS, enabled
+    # One props request per game per publishing stage (Initial, Final, game day).
+    prop_calls = 3*len(bundle["fixtures"]) if enabled() else 0
     return dict(calls=len(times), credits=3*len(times), min_remaining=min_credits(),
+                prop_calls=prop_calls, prop_credits=prop_calls*ESTIMATED_CREDITS,
                 remaining=state.get("remaining"), note="Upper bound; simultaneous stages share pulls. "
-                "Existing market-scheduler pulls are additional and quota-guarded.")
+                "Props cost only the markets books have posted. Re-runs and market-scheduler "
+                "pulls are additional and quota-guarded.")

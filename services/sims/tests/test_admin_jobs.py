@@ -20,14 +20,14 @@ def test_manual_worker_does_not_enable_scheduled_paid_actions(monkeypatch):
 """Worker delegation and authority tests; no external requests or pick writes."""
 from types import SimpleNamespace
 import pytest
-from src import admin_jobs, admin_lock_authority, admin_cutover, simlab
+from src import admin_jobs, admin_lock_authority, simlab
 
 
-@pytest.mark.parametrize("action",["simulate","lock","publish"])
+@pytest.mark.parametrize("action",["simulate"])
 def test_worker_rejects_bundle_change(monkeypatch,action):
     from src import publish_model
     monkeypatch.setattr(publish_model,"load_model",lambda:dict(bundle_id="new",season=2026,week=9))
-    with pytest.raises(ValueError,match="changed"):
+    with pytest.raises(ValueError,match="refreshed"):
         admin_jobs.execute(dict(season=2026,week=9,game_id="g",
             payload={"admin_action":action,"bundle_id":"old"}))
 
@@ -45,19 +45,13 @@ def test_simulation_delegates_existing_function(monkeypatch):
     assert result["summary"]["projected_margin"] == 3.1
 
 
-def test_worker_lock_explicitly_uses_web_authority(monkeypatch):
+@pytest.mark.parametrize("action",["lock","publish","publish_all_ready"])
+def test_old_lock_and_publish_actions_no_longer_exist(monkeypatch,action):
     from src import publish_model
-    b = dict(bundle_id="b",season=2026,week=9)
-    monkeypatch.setattr(publish_model,"load_model",lambda:b)
-    final_guard = []
-    monkeypatch.setattr(admin_lock_authority,"require_current_final",
-                        lambda *args: final_guard.append(args))
-    seen = []
-    monkeypatch.setattr(simlab,"execute_lock",lambda *a,**kw:seen.append(kw) or 1)
-    result = admin_jobs.execute(dict(season=2026,week=9,game_id="g",payload={
-        "admin_action":"lock","bundle_id":"b","inputs":{},"review":{},"confirmed":True}))
-    assert seen == [{"surface":"web"}] and result["locked"] == 1
-    assert final_guard == [(b, "g", {})]
+    monkeypatch.setattr(publish_model,"load_model",lambda:dict(bundle_id="b",season=2026,week=9))
+    with pytest.raises(ValueError,match="Unsupported"):
+        admin_jobs.execute(dict(season=2026,week=9,game_id="g",
+            payload={"admin_action":action,"bundle_id":"b","inputs":{},"review":{},"confirmed":True}))
 
 
 @pytest.mark.parametrize("value",["legacy","web"])
@@ -75,8 +69,3 @@ def test_one_lock_surface_only(value):
 def test_missing_authority_still_has_only_web_writer():
     conn = SimpleNamespace(execute=lambda *a:SimpleNamespace(fetchone=lambda:None))
     assert admin_lock_authority.owner(conn) == "web"
-
-
-def test_cutover_requires_explicit_approval():
-    with pytest.raises(ValueError,match="approval|approved"):
-        admin_cutover.switch("web",approved=False)

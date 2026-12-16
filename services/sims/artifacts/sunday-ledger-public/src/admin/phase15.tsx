@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Download, ImagePlus, CheckCheck, Send } from 'lucide-react';
 import { useGetAdminRecord, getGetAdminRecordQueryKey, useGetAdminPropSlates, getGetAdminPropSlatesQueryKey, usePublishAdminPropSlate } from '@workspace/sims-api-client-react';
 // Recap endpoints are not in the generated client; same module instance carries the admin CSRF token.
@@ -8,7 +8,9 @@ import { PropsTable } from '@/components/props-table';
 import { EMPTY_FILTER, PropFilters, applyFilter, type PropFilter } from '@/components/prop-filters';
 import { ROLE_RULE, fixedSegments, hitRate, isLotto, roiText, tallyProps, toProps, unitsText, wlp, type PropRow, type Seg } from '@/lib/props';
 import { arr, errText, num, obj, str, useAdminState, useFlash, when } from './lib';
-import { ConfirmButton, Empty, LoadState, PageHead, Panel, Pill, Stat } from './ui';
+import { ConfirmButton, Empty, Fold, LoadState, PageHead, Panel, Pill, Stat } from './ui';
+import { PropPicks } from './prop-picks';
+import { TdPicks } from './td-picks';
 
 const useRecord = () => useGetAdminRecord({ query: { queryKey: getGetAdminRecordQueryKey(), refetchInterval: 30_000 } });
 const wkKey = (r: PropRow) => `${r.season}-${r.week}`;
@@ -49,28 +51,22 @@ export function AdminPropsPage() {
         <select className="adm-in" value={wk} onChange={(e) => { setWeek(e.target.value); setF({ ...EMPTY_FILTER }); }} data-testid="select-admin-prop-week">
           {weeks.map((w) => { const [s, n] = w.split('-'); return <option key={w} value={w}>{s} · Week {n}</option>; })}
         </select>)} />
-      <PropSlates season={slSeason} week={slWeek} />
-      {q.isLoading || q.isError || !q.data ? <LoadState q={q} what="props" /> : !cands.length && !priv.length && !pub.length ? (
-        <Empty title="No prop candidates yet">Prop candidates appear after the player layer runs and book quotes are pulled.</Empty>
-      ) : <>
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-2">
-          <Stat k="Candidates" v={inWeek.length} sub={`${qual} qualified · ${inWeek.length - qual} sub-threshold`} testid="stat-prop-candidates" />
-          <Stat k="Public record" v={wlp(tp)} sub={`${hitRate(tp)} · ${unitsText(tp)} · last pre-KO publication`} testid="stat-prop-public" />
-          <Stat k="Private record" v={wlp(tv)} sub={`${hitRate(tv)} · ${unitsText(tv)} · all qualifying pre-KO`} testid="stat-prop-private" />
-          <Stat k="TD lottos (public)" v={wlp(tallyProps('td', pubWk.filter((r) => isLotto(r.stat))))} testid="stat-prop-td" />
-        </div>
-        <Panel title="Filters" right={<label className="flex items-center gap-1.5 text-[.72rem]"><input type="checkbox" checked={dedupe} onChange={(e) => setDedupe(e.target.checked)} data-testid="checkbox-dedupe" />Best book only</label>}>
-          <PropFilters rows={inWeek} f={f} set={setF} cls="adm-in w-full" admin />
-          <p className="mt-2 text-[.7rem]" style={{ color: 'var(--sl-muted)' }}>{ROLE_RULE} Missing role shows Unknown. Shadow probability is admin-only.</p>
-        </Panel>
-        <Panel title={`Candidates · ${rows.length}`} testid="panel-admin-props">
-          {rows.length ? <PropsTable rows={rows} idPrefix="admin-prop" admin /> : <Empty title="No candidates match">Clear a filter or change week.</Empty>}
-        </Panel>
-        <div className="grid lg:grid-cols-2 gap-3">
-          <Panel title="Public segments (frozen pre-KO)">{pubWk.length ? <SegTable segs={fixedSegments(pubWk)} testid="table-admin-pub-segments" /> : <Empty title="Nothing graded">No public prop rows for this week.</Empty>}</Panel>
-          <Panel title="Private evaluation (all qualifying)">{privWk.length ? <SegTable segs={fixedSegments(privWk)} testid="table-admin-priv-segments" /> : <Empty title="Nothing graded">No private prop rows for this week.</Empty>}</Panel>
-        </div>
-      </>}
+      <PropPicks season={slSeason} week={slWeek} />
+      <TdPicks season={slSeason} week={slWeek} />
+      <Fold id="auto-fill" title="Automatic fill" summary="What publishes on its own for slots you leave open">{() => <PropSlates season={slSeason} week={slWeek} />}</Fold>
+      <Fold id="prop-record" title="Props record" summary={`Public ${wlp(tp)} · ${unitsText(tp)}`}>{() => !q.data ? <LoadState q={q} what="props" /> : (
+        <div className="flex flex-col gap-3">
+          <div className="grid grid-cols-2 md:grid-cols-3 gap-2">
+            <Stat k="Public record" v={wlp(tp)} sub={`${hitRate(tp)} · ${unitsText(tp)}`} testid="stat-prop-public" />
+            <Stat k="All qualifying props" v={wlp(tv)} sub={`${hitRate(tv)} · ${unitsText(tv)} · private`} testid="stat-prop-private" />
+            <Stat k="Candidates this week" v={inWeek.length} sub={`${qual} qualified`} testid="stat-prop-candidates" />
+          </div>
+          <Panel title="Public segments">{pubWk.length ? <SegTable segs={fixedSegments(pubWk)} testid="table-admin-pub-segments" /> : <Empty title="Nothing graded">No public prop rows for this week.</Empty>}</Panel>
+          <Panel title="Every candidate (all books)" right={<label className="flex items-center gap-1.5 text-[.72rem]"><input type="checkbox" checked={dedupe} onChange={(e) => setDedupe(e.target.checked)} data-testid="checkbox-dedupe" />Best book only</label>}>
+            <PropFilters rows={inWeek} f={f} set={setF} cls="adm-in w-full" admin />
+            <div className="mt-3">{rows.length ? <PropsTable rows={rows} idPrefix="admin-prop" admin /> : <Empty title="No candidates match">Clear a filter or change week.</Empty>}</div>
+          </Panel>
+        </div>)}</Fold>
     </div>
   );
 }
@@ -96,7 +92,7 @@ function PropSlates({ season, week }: { season: number | null; week: number | nu
   } });
   const doPublish = (id: string) => { if (season !== null && week !== null) pub.mutate({ identifier: id, data: { season, week, confirmed: true } }); };
   return (
-    <Panel title="Official prop slates" testid="panel-prop-slates" right={<span className="text-[.7rem]" style={{ color: 'var(--sl-muted)' }}>Separate from pick publication · auto-publishes 1 hour before first kickoff</span>}>
+    <Panel title="Automatic fill by day" testid="panel-prop-slates" right={<span className="text-[.7rem]" style={{ color: 'var(--sl-muted)' }}>Fills open slots 1 hour before each day's first kickoff</span>}>
       {season === null || week === null ? <Empty title="Pick a week">Choose a week above to see its slates.</Empty>
         : q.isLoading || q.isError ? <LoadState q={q} what="prop slates" /> : !slates.length ? <Empty title="No slates for this week">Slates appear once the schedule for this week is loaded.</Empty> : (
         <div className="flex flex-col gap-3">{slates.map((sl) => {
@@ -128,20 +124,90 @@ function PropSlates({ season, week }: { season: number | null; week: number | nu
   );
 }
 
-const SCOPES = ['thursday', 'sunday', 'monday', 'week'] as const;
+type Play = { id: string; group: string; text: string; meta: string; price: number | null; result: string; units: number | null; kickoff: string | null };
+const PLAY_GROUPS: [string, string][] = [['game', 'Game picks'], ['prop', 'Player props'], ['td', 'TD scorers']];
+const CARD_ROWS = 16;
+
+/** Tick any graded plays, name the card, download it. Nothing is stored. */
+function CustomRecap({ season, week }: { season: number | null; week: number | null }) {
+  const flash = useFlash();
+  const [title, setTitle] = useState('');
+  const [picked, setPicked] = useState<Set<string>>(new Set());
+  const [card, setCard] = useState<{ url: string; name: string } | null>(null);
+  const q = useQuery({
+    queryKey: ['custom-recap-plays', season, week], enabled: season !== null && week !== null,
+    queryFn: () => customFetch<{ plays: Play[] }>(`/api/admin/recaps/custom/plays?season=${season}&week=${week}`),
+  });
+  const plays = q.data?.plays ?? [];
+  const day = (p: Play) => (p.kickoff ? new Date(p.kickoff).toLocaleDateString('en-US', { weekday: 'short', timeZone: 'America/Chicago' }) : '');
+  const days = [...new Set(plays.map(day).filter(Boolean))];
+  const choose = (keep: (p: Play) => boolean) => { setPicked(new Set(plays.filter(keep).map((p) => p.id))); setCard(null); };
+  const toggle = (id: string) => { const next = new Set(picked); if (next.has(id)) next.delete(id); else next.add(id); setPicked(next); setCard(null); };
+  const chosen = plays.filter((p) => picked.has(p.id));
+  const wins = chosen.filter((p) => p.result === 'W').length, losses = chosen.filter((p) => p.result === 'L').length;
+  const units = chosen.reduce((n, p) => n + (p.units ?? 0), 0);
+  const make = useMutation({
+    mutationFn: () => customFetch<Blob>('/api/admin/recaps/custom', { method: 'POST', responseType: 'blob', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ season, week, ids: [...picked], title }) }),
+    onSuccess: (blob) => { if (card) URL.revokeObjectURL(card.url); setCard({ url: URL.createObjectURL(blob), name: `week${week}-${(title || 'recap').toLowerCase().replace(/[^a-z0-9]+/g, '-')}.png` }); },
+    onError: (e) => flash('bad', `Card failed: ${errText(e)}`),
+  });
+  return (
+    <Panel title="Custom recap card" testid="panel-custom-recap" right={<span className="sl-mono text-[.66rem]" style={{ color: 'var(--sl-muted)' }}>{chosen.length ? `${chosen.length} ticked · ${wins}-${losses} · ${units >= 0 ? '+' : ''}${units.toFixed(2)}u` : `${plays.length} graded plays`}</span>}>
+      {season === null || week === null ? <Empty title="Pick a week">Set the season and week above.</Empty>
+        : q.isLoading ? <p className="text-[.8rem]" style={{ color: 'var(--sl-muted)' }}>Loading graded plays...</p>
+        : !plays.length ? <Empty title={`Nothing graded in week ${week} yet`}>Plays appear here as games go final.</Empty> : (
+        <div className="grid md:grid-cols-[1fr_300px] gap-4">
+          <div>
+            <div className="flex flex-wrap items-center gap-1.5 mb-2">
+              <input className="adm-in" style={{ minWidth: 220 }} maxLength={40} placeholder={`Week ${week} recap`} value={title} onChange={(e) => { setTitle(e.target.value); setCard(null); }} data-testid="input-custom-recap-title" />
+              <button className="adm-btn sm" onClick={() => choose(() => true)}>All</button>
+              <button className="adm-btn sm" onClick={() => choose((p) => p.result === 'W')}>Wins</button>
+              {PLAY_GROUPS.filter(([g]) => plays.some((p) => p.group === g)).map(([g, name]) => <button key={g} className="adm-btn sm" onClick={() => choose((p) => p.group === g)}>{name}</button>)}
+              {days.length > 1 && days.map((d) => <button key={d} className="adm-btn sm" onClick={() => choose((p) => day(p) === d)}>{d}</button>)}
+              <button className="adm-btn sm" onClick={() => choose(() => false)}>Clear</button>
+            </div>
+            <div className="flex flex-col gap-3" style={{ maxHeight: 460, overflowY: 'auto' }}>
+              {PLAY_GROUPS.map(([g, name]) => { const rows = plays.filter((p) => p.group === g); return rows.length ? (
+                <div key={g}><div className="sl-label">{name}</div>
+                  {rows.map((p) => (
+                    <label key={p.id} className="flex items-center gap-2 py-1 text-[.8rem] cursor-pointer" style={{ borderTop: '1px solid var(--sl-line)' }} data-testid={`row-custom-recap-${p.id}`}>
+                      <input type="checkbox" checked={picked.has(p.id)} onChange={() => toggle(p.id)} />
+                      <span className="flex-1 min-w-0 truncate"><b>{p.text}</b> <span style={{ color: 'var(--sl-muted)' }}>{p.meta}</span></span>
+                      <span className="sl-mono text-[.72rem]">{p.price ? `${p.price > 0 ? '+' : ''}${Math.round(p.price)}` : ''}</span>
+                      <Pill v={p.result} t={p.result === 'W' ? 'ok' : p.result === 'L' ? 'bad' : undefined} />
+                    </label>
+                  ))}</div>) : null; })}
+            </div>
+          </div>
+          <div className="flex flex-col gap-2">
+            <button className="adm-btn pri" disabled={!chosen.length || chosen.length > CARD_ROWS || make.isPending} onClick={() => make.mutate()} data-testid="button-make-custom-recap"><ImagePlus size={13} />{make.isPending ? 'Drawing...' : 'Make card'}</button>
+            {chosen.length > CARD_ROWS && <p className="text-[.72rem]" style={{ color: 'var(--sl-bad, #8a3418)' }}>One card holds {CARD_ROWS} plays; {chosen.length} are ticked.</p>}
+            {card ? <>
+              <a href={card.url} download={card.name} className="block rounded-md overflow-hidden border" style={{ borderColor: 'var(--sl-line)' }}><img src={card.url} alt="Custom recap card" className="w-full" data-testid="img-custom-recap" /></a>
+              <a href={card.url} download={card.name} className="adm-btn sm self-start" data-testid="button-download-custom-recap"><Download size={11} />Download</a>
+            </> : <p className="text-[.72rem]" style={{ color: 'var(--sl-muted)' }}>Tick plays, name the card and press Make card. The card states how many of the week's graded plays it shows.</p>}
+          </div>
+        </div>
+      )}
+    </Panel>
+  );
+}
 
 export function RecapsPage() {
-  const q = useRecord();
+  // Only the saved card sets. The full Record is slow to build and this page shows none of it.
+  const q = useQuery({ queryKey: ['admin-recaps'], queryFn: () => customFetch<{ recaps: unknown[] }>('/api/admin/recaps'), refetchInterval: 30_000 });
   const qc = useQueryClient();
   const flash = useFlash();
-  const recaps = useMemo(() => arr(obj(q.data).recaps).sort((a, b) => str(b.generated_at).localeCompare(str(a.generated_at))), [q.data]);
-  const [showHistory, setShowHistory] = useState(false);
-  const visibleRecaps = showHistory ? recaps.flatMap(r => [r, ...arr(r.history)]) : recaps;
-  const [form, setForm] = useState({ season: '', week: '', scope: 'week' });
-  const refresh = () => qc.invalidateQueries({ queryKey: getGetAdminRecordQueryKey() });
+  // One set of cards per week. Older day-by-day sets are not listed.
+  const recaps = useMemo(() => arr(obj(q.data).recaps).filter((r) => str(r.scope) === 'week').sort((a, b) => (num(b.season) ?? 0) - (num(a.season) ?? 0) || (num(b.week) ?? 0) - (num(a.week) ?? 0)), [q.data]);
+  const showHistory = false;
+  const visibleRecaps = recaps;
+  const st = obj(useAdminState().data);
+  const [form, setForm] = useState({ season: '', week: '' });
+  const refresh = () => { void qc.invalidateQueries({ queryKey: getGetAdminRecordQueryKey() }); return qc.invalidateQueries({ queryKey: ['admin-recaps'] }); };
   const gen = useMutation({
     mutationFn: (b: { season: number; week: number; scope: string }) => customFetch('/api/admin/recaps', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(b) }),
-    onSuccess: () => { flash('ok', 'Recap generation accepted'); void refresh(); },
+    onSuccess: () => { flash('ok', 'Recap cards generated'); void refresh(); },
     onError: (e) => flash('bad', `Recap failed: ${errText(e)}`),
   });
   const posted = useMutation({
@@ -149,27 +215,26 @@ export function RecapsPage() {
     onSuccess: () => { flash('ok', 'Marked as posted'); void refresh(); },
     onError: (e) => flash('bad', `Mark posted failed: ${errText(e)}`),
   });
-  const s = num(form.season), w = num(form.week);
+  const s = num(form.season) ?? num(st.selected_season), w = num(form.week) ?? num(st.selected_week);
   return (
     <div className="flex flex-col gap-4">
       <PageHead kicker="Weekly graphics" title="Recaps" />
-      <label className="text-sm"><input type="checkbox" checked={showHistory} onChange={e => setShowHistory(e.target.checked)} /> Show version history</label>
-      <Panel title="Generate cards">
-        <form className="grid grid-cols-2 md:grid-cols-4 gap-2 items-end" onSubmit={(e) => { e.preventDefault(); if (s !== null && w !== null) gen.mutate({ season: s, week: w, scope: form.scope }); }}>
-          <label><span className="sl-label">Season</span><input className="adm-in w-full" type="number" value={form.season} onChange={(e) => setForm({ ...form, season: e.target.value })} data-testid="input-recap-season" /></label>
-          <label><span className="sl-label">Week</span><input className="adm-in w-full" type="number" min={1} max={22} value={form.week} onChange={(e) => setForm({ ...form, week: e.target.value })} data-testid="input-recap-week" /></label>
-          <label><span className="sl-label">Scope</span><select className="adm-in w-full" value={form.scope} onChange={(e) => setForm({ ...form, scope: e.target.value })} data-testid="select-recap-scope">{SCOPES.map((x) => <option key={x} value={x}>{x === 'week' ? 'Full week' : x[0].toUpperCase() + x.slice(1)}</option>)}</select></label>
-          <button className="adm-btn pri" disabled={s === null || w === null || gen.isPending} data-testid="button-generate-recap"><ImagePlus size={13} />{gen.isPending ? 'Generating...' : 'Generate'}</button>
+      <Panel title="Generate this week's cards">
+        <form className="grid grid-cols-2 md:grid-cols-4 gap-2 items-end" onSubmit={(e) => { e.preventDefault(); if (s !== null && w !== null) gen.mutate({ season: s, week: w, scope: 'week' }); }}>
+          <label><span className="sl-label">Season</span><input className="adm-in w-full" type="number" placeholder={str(st.selected_season)} value={form.season} onChange={(e) => setForm({ ...form, season: e.target.value })} data-testid="input-recap-season" /></label>
+          <label><span className="sl-label">Week</span><input className="adm-in w-full" type="number" min={1} max={22} placeholder={str(st.selected_week)} value={form.week} onChange={(e) => setForm({ ...form, week: e.target.value })} data-testid="input-recap-week" /></label>
+          <button className="adm-btn pri" disabled={s === null || w === null || gen.isPending} data-testid="button-generate-recap"><ImagePlus size={13} />{gen.isPending ? 'Generating...' : `Generate week ${w ?? ''}`}</button>
         </form>
-        <p className="mt-2 text-[.7rem]" style={{ color: 'var(--sl-muted)' }}>Cards also generate automatically after score grading. Posting stays manual: download, post, then mark posted.</p>
+        <p className="mt-2 text-[.7rem]" style={{ color: 'var(--sl-muted)' }}>1080x1350 cards: game picks, the top 10 player props, the top 10 TDs, the week's report card and the season to date. The prop and TD cards carry the season record so far. A week that had backup props also gets their card. They also generate on their own after grading. Generating again replaces the set.</p>
       </Panel>
-      {q.isLoading || q.isError || !q.data ? <LoadState q={q} what="recaps" /> : !recaps.length ? (
+      <CustomRecap season={s} week={w} />
+      {!q.data ? <LoadState q={q} what="recaps" /> : !recaps.length ? (
         <Empty title="No recaps generated">Generate a set above, or wait for the next graded slate.</Empty>
       ) : visibleRecaps.map((r) => {
         const id = str(r.id), assets = (r.ready || showHistory ? arr(r.assets) : []).filter(a => num(a.height) === 1350);
         const latest = recaps.some(x => x.id === r.id);
         return (
-          <Panel key={id} testid={`panel-recap-${id}`} title={`${str(r.season)} · Week ${str(r.week)} · ${str(r.scope)}`}
+          <Panel key={id} testid={`panel-recap-${id}`} title={`${str(r.season)} · Week ${str(r.week)}`}
             right={<>
               <span className="sl-mono text-[.64rem]" style={{ color: 'var(--sl-muted)' }}>generated {when(r.generated_at)}</span>
               {r.posted_at ? <Pill v={`posted ${when(r.posted_at)}`} t="ok" testid={`status-recap-posted-${id}`} /> : <Pill v="not posted" t="warn" />}
@@ -178,7 +243,7 @@ export function RecapsPage() {
               {latest && r.ready === true && !r.posted_at && <ConfirmButton className="adm-btn sm teal" title="Mark recap as posted?" body="Confirms you posted these cards manually. This is recorded with a timestamp." onConfirm={() => posted.mutate(id)} disabled={posted.isPending} testid={`button-recap-posted-${id}`}><CheckCheck size={12} />Mark posted</ConfirmButton>}
             </>}>
             {assets.length ? (
-              <div className="grid grid-cols-2 md:grid-cols-4 gap-3">{assets.map((a, i) => (
+              <div className="grid grid-cols-2 md:grid-cols-5 gap-3">{assets.map((a, i) => (
                 <figure key={i} className="flex flex-col gap-1.5" data-testid={`img-recap-${id}-${i}`}>
                   <a href={str(a.url)} target="_blank" rel="noreferrer" className="block rounded-md overflow-hidden border" style={{ borderColor: 'var(--sl-line)', aspectRatio: `${num(a.width) ?? 1080} / ${num(a.height) ?? 1350}`, background: '#efe9da' }}>
                     <img src={str(a.url)} alt={str(a.name)} loading="lazy" className="w-full h-full object-contain" />

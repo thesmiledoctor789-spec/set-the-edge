@@ -84,6 +84,33 @@ export function useAdminState(params?: GetAdminStateParams) {
   });
 }
 
+/* ---------- image downloads that can fail with a reason ---------- */
+/** Fetch a generated image and save it; a refusal (for example "no TD odds yet") is shown instead of a broken download. */
+export function useDownload() {
+  const flash = useFlash();
+  const [busy, setBusy] = useState<string | null>(null);
+  const download = useCallback(async (url: string, fallbackName: string) => {
+    setBusy(url);
+    try {
+      const res = await fetch(url, { credentials: 'same-origin' });
+      if (!res.ok) {
+        let reason = `HTTP ${res.status}`;
+        try { const body = await res.json(); reason = String(body?.error ?? body?.detail ?? reason); } catch { /* not JSON */ }
+        flash('bad', reason);
+        return;
+      }
+      const name = /filename="([^"]+)"/.exec(res.headers.get('Content-Disposition') ?? '')?.[1] ?? fallbackName;
+      const href = URL.createObjectURL(await res.blob());
+      const a = document.createElement('a');
+      a.href = href; a.download = name; document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(href), 10_000);
+    } catch (e) {
+      flash('bad', `Download failed: ${errText(e)}`);
+    } finally { setBusy(null); }
+  }, [flash]);
+  return { download, busy };
+}
+
 /* ---------- flash messages ---------- */
 type Flash = { id: number; tone: 'ok' | 'bad' | 'warn'; text: string };
 const FlashCtx = createContext<(tone: Flash['tone'], text: string) => void>(() => {});
@@ -98,7 +125,7 @@ export function FlashProvider({ children }: { children: ReactNode }) {
   return (
     <FlashCtx.Provider value={push}>
       {children}
-      <div className="fixed z-[70] right-3 left-3 sm:left-auto top-3 flex flex-col gap-2 sm:w-96" aria-live="polite">
+      <div className="fixed z-[70] right-3 left-3 sm:left-auto top-14 lg:top-3 flex flex-col gap-2 sm:w-96" aria-live="polite">
         {items.map((i) => (
           <div key={i.id} className={`adm-alert ${i.tone} adm-flash shadow-sm`} data-testid={`flash-${i.tone}`}>{i.text}</div>
         ))}
@@ -138,7 +165,7 @@ export function useRunCommand() {
         } : previous);
         // Stale on the next visit; active views retain their finite polling path.
         void qc.invalidateQueries({ queryKey, refetchType: 'none' });
-      } else if (cmd.action !== 'review_lock') {
+      } else {
         const sk = getGetAdminSessionQueryKey()[0];
         void qc.invalidateQueries({ predicate: (q) => q.queryKey[0] !== sk });
       }

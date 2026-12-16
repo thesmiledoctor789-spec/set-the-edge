@@ -4,7 +4,7 @@ import hashlib
 import json
 from datetime import datetime, timezone
 from src import simlab_store as db
-from src.publication_policy import number, instant, freeze_at, material_changes, implied
+from src.publication_policy import number, instant, freeze_at, news_cutoff_at, material_changes, implied
 
 
 def schedule_news(bundle, now, config):
@@ -13,7 +13,8 @@ def schedule_news(bundle, now, config):
     from src.prediction_log import kickoff_time
     for _, game in bundle["fixtures"].iterrows():
         ko=kickoff_time(game)
-        if not ko or now>=freeze_at(dict(kickoff=ko),config):
+        # Weather and injury news keep re-simming inside the ordinary freeze, up to the news cutoff.
+        if not ko or now>=news_cutoff_at(ko,config):
             continue
         previous=queue.latest_official(game.game_id) or queue.latest_stage(game.game_id,"initial")
         if not previous:
@@ -23,6 +24,10 @@ def schedule_news(bundle, now, config):
                             (game.game_id,)).fetchone():
                 continue
         inputs=simlab.default_inputs(bundle,game.game_id)
+        # A forecast that could not be loaded is not news: the fallback is calm, dry weather,
+        # and comparing against it would re-sim a rain game as a clear one.
+        if "unavailable" in str(inputs.get("weather",{}).get("source","")).lower():
+            inputs["weather"]=copy.deepcopy(previous["result"]["inputs"].get("weather",{}))
         units=unit_report(bundle,game,parsed_overrides(bundle,inputs))
         def conditions(i,u):
             return dict(qbs=i.get("qbs",{}),weather={k:i.get("weather",{}).get(k) for k in
@@ -33,14 +38,16 @@ def schedule_news(bundle, now, config):
         # Small news changes may update the projection, but never authorize a
         # side flip unless the separate publication thresholds also pass.
         news=bool(triggers) or old["unit_indices"]!=new["unit_indices"]
-        for key,threshold in (("wind",1),("temperature",5),("precipitation",1)):
+        for key,threshold in (("wind",1),("temperature",5),("precipitation",.1)):
             a,b=number(old["weather"].get(key)),number(new["weather"].get(key))
             news |= a is not None and b is not None and abs(a-b)>=threshold
         if not news:
             continue
         key=hashlib.sha256(json.dumps(db.safe_json(new),sort_keys=True).encode()).hexdigest()[:24]
         queue.enqueue("news",bundle["season"],bundle["week"],game.game_id,
-            slot=f"news-inputs:{game.game_id}:{key}",payload=dict(confirmed=True,scheduled=True,
+            # The sim it is compared with is part of the key, so a forecast that goes
+            # back to an earlier value still re-sims.
+            slot=f"news-inputs:{game.game_id}:{previous['id']}:{key}",payload=dict(confirmed=True,scheduled=True,
             triggers=triggers or ["Injury/weather projection update; flip thresholds still required"]))
 
 
@@ -57,13 +64,15 @@ def quote_updates(bundle, now, config):
         current={r["game_id"]:r for r in current.to_dict("records")}
         for r in rows:
             old=r["payload"]
-            if old["game_id"] not in allowed or not old.get("pick_contract") or now>=freeze_at(old,config):
+            # Line-only versions keep the ordinary freeze, whatever sim the game is on.
+            if old["game_id"] not in allowed or not old.get("pick_contract") or now>=freeze_at(dict(kickoff=old["kickoff"]),config):
                 continue
             q=current.get(old["game_id"],{})
             if number(q.get("consensus_spread")) is None or number(q.get("consensus_total")) is None or not q.get("odds_pull_timestamp"):
                 continue
             p=copy.deepcopy(old)
             p.pop("system_update",None)
+            p.pop("props_only",None)
             line=dict(spread=q["consensus_spread"],total=q["consensus_total"],timestamp=str(q.get("odds_pull_timestamp")))
             if all(line.get(k)==old.get("published_line",{}).get(k) for k in ("spread","total","timestamp")):
                 continue

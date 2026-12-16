@@ -79,17 +79,66 @@ def test_fresh_worker_is_started_each_generation(monkeypatch):
     assert calls[0][-4:] == ["src.recap_worker","2026","9","week"]
 
 
-def test_template_paginates_without_tier_chips(tmp_path):
-    payload = recap.data(None,2026,9,"week",publications=[dict(game(),game_id=str(i)) for i in range(32)])
+def prop(role, result="W"):
+    return dict(player_name="A Player", team="H", opponent="A", stat="rushing_yards", side="over", line=50.5,
+                price=-110, role=role, result=result, units=.909 if result == "W" else -1, risk=1,
+                kickoff="2026-11-08T18:00:00Z")
+
+
+def test_prop_rows_and_role_segments_feed_the_cards():
+    g = dict(game(), official_prop_record=[prop("Starter"), prop("Backup", "L"),
+                                           dict(prop("Starter"), stat="anytime_td")])
+    payload = recap.data(None, 2026, 9, "week", publications=[g])
+    # TD lottos are not part of the two prop cards.
+    assert sorted(p["role"] for p in payload["prop_rows"]) == ["Backup", "Starter"]
+    segments = {s["label"]: s for s in payload["season_segments"]}
+    assert (segments["Starters"]["w"], segments["Backups"]["l"]) == (2, 1)
+
+
+def td(result="W", price=300):
+    return dict(player_name="T Scorer", team="H", opponent="A", stat="anytime_td", price=price, book="FanDuel",
+                probability=.3, result=result, units=price/100 if result == "W" else -1, risk=1,
+                kickoff="2026-11-08T18:00:00Z")
+
+
+def test_report_card_ledger_puts_player_props_first_drops_backups_and_totals_everything():
+    g = dict(game(), official_prop_record=[prop("Starter"), prop("Backup", "L"), dict(prop("Starter"), stat="anytime_td")],
+             official_td_record=[td("W"), td("L")])
+    payload = recap.data(None, 2026, 9, "week", publications=[g])
+    rows = {r["key"]: r for r in payload["season_ledger"]["rows"]}
+    assert [r["key"] for r in payload["season_ledger"]["rows"]] == ["props", "tds", "ats", "winners", "ou"]
+    assert (rows["props"]["w"], rows["props"]["l"]) == (1, 0)          # the backup loss is not graded
+    assert (rows["tds"]["w"], rows["tds"]["l"]) == (1, 1) and rows["tds"]["units"] == pytest.approx(2)
+    total = payload["season_ledger"]["total"]
+    # 1 prop + 2 TDs + spread/total at 1u + winner at 2u (strong): risked 7
+    assert (total["w"], total["l"]) == (5, 1)
+    won = .909 + 2 + 2*(100/110) + 2*(2/3)
+    assert total["units"] == pytest.approx(won) and total["roi"] == pytest.approx(won/7)
+    assert len(payload["td_rows"]) == 2 and recap.cards(payload) == 6   # games, props, TDs, backups, week, season
+    assert recap.cards(dict(payload, td_rows=[], prop_rows=[])) == 4
+
+
+def test_single_page_cards_without_tier_chips_and_no_empty_backup_card(tmp_path):
+    payload = recap.data(None,2026,9,"week",publications=[dict(game(),game_id=str(i)) for i in range(16)])
     file = tmp_path/"data.json"
     file.write_text(json.dumps(payload))
     script = """
       import {readFileSync} from 'node:fs';
-      import {renderRecap,recapPages} from './artifacts/sunday-ledger-public/scripts/recap-template.mjs';
+      import {renderRecap,recapPages,recapKinds,RECAP_KINDS} from './artifacts/sunday-ledger-public/scripts/recap-template.mjs';
       const p=JSON.parse(readFileSync(process.argv[1]));
-      const html=renderRecap(p,'games');
-      if (recapPages(p,'games')!==3 || html.includes('Locked') || html.includes('Unlocked')
-          || html.includes('entry prices not retained')) process.exit(1);
+      if (RECAP_KINDS.join()!=='games,starters,tds,backups,week,season') process.exit(2);
+      // No backup card for a week without backup props, no TD card for a week without TD plays.
+      if (recapKinds(p).join()!=='games,starters,week,season') process.exit(4);
+      if (recapKinds({...p,prop_rows:[{role:'Backup'}],td_rows:[{}]}).join()!==RECAP_KINDS.join()) process.exit(5);
+      if (renderRecap(p,'week').includes('Backup props') || renderRecap(p,'season').includes('Backup props')) process.exit(6);
+      if (!renderRecap(p,'starters').includes('Player props') || renderRecap(p,'starters').includes('Starter props')) process.exit(7);
+      if (!renderRecap(p,'season').includes('>Total<')) process.exit(8);
+      for (const kind of RECAP_KINDS) {
+        const html=renderRecap(p,kind);
+        if (recapPages(p,kind)!==1 || html.includes('Locked') || html.includes('Unlocked')
+            || html.includes('entry prices not retained')) process.exit(1);
+      }
+      if ((renderRecap(p,'games').match(/class="gr"/g)||[]).length!==16) process.exit(3);
     """
     subprocess.run(["node","--input-type=module","-e",script,str(file)],check=True)
 
@@ -110,9 +159,10 @@ def test_generation_reuses_identical_and_replaces_changed_set(monkeypatch):
     monkeypatch.setattr(recap,"listed",lambda: recap.latest_sets(saved))
     monkeypatch.setattr(recap,"data",lambda *a,**k: copy.deepcopy(payload))
     def render(p,d):
-        f=Path(d)/"games-1080x1350.png"
-        Image.new("RGB",(1080,1350)).save(f)
-        return [f]
+        files=[Path(d)/f"{i}-{k}.png" for i,k in enumerate(("games","starters","week","season"),1)]
+        for f in files:
+            Image.new("RGB",(1080,1350)).save(f)
+        return files
     monkeypatch.setattr(recap,"render",render)
     monkeypatch.setattr(workflow_assets,"put_file",lambda f,**k: dict(name=f.name))
     first=recap.generate_current(2026,9,"week")
@@ -144,9 +194,10 @@ def test_changed_totals_cannot_be_saved_ready(monkeypatch):
     monkeypatch.setattr(recap,"listed",lambda: [])
     monkeypatch.setattr(recap,"data",current)
     def render(p,d):
-        f=Path(d)/"games.png"
-        Image.new("RGB",(1080,1350)).save(f)
-        return [f]
+        files=[Path(d)/f"{i}-{k}.png" for i,k in enumerate(("games","starters","week","season"),1)]
+        for f in files:
+            Image.new("RGB",(1080,1350)).save(f)
+        return files
     monkeypatch.setattr(recap,"render",render)
     monkeypatch.setattr(workflow_assets,"put_file",lambda f,**k: dict(name=f.name))
     with pytest.raises(ValueError,match="public Record"):

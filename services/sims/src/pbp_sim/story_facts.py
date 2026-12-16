@@ -4,6 +4,23 @@ import numpy as np
 import pandas as pd
 
 
+QB_RANKED=("time_to_throw","scramble_rate","pressure_rate")
+
+
+def qb_ranks(q):
+    """Each QB row's own rank per stat (None where that row has no value).
+
+    A QB who played for two teams has two rows. Looking the rank up by player
+    id read his first row for both, and when that row was blank and the other
+    was not, every kit failed with "cannot convert float NaN to integer".
+    """
+    result={}
+    for col in QB_RANKED:
+        ranked=q[col].rank(ascending=False,method="min")
+        result[col]=[None if pd.isna(v) else int(v) for v in ranked]
+    return result
+
+
 def prepare_facts(bundle,week):
     from src.engine_coverage import narrow_pbp
     from src.engine_intake import cached,join_charting
@@ -12,20 +29,28 @@ def prepare_facts(bundle,week):
     q=pd.read_csv(root/"quarterbacks.csv")
     defense=pd.read_csv(root/"team_defense.csv")
     offense=pd.read_csv(root/"team_offense.csv")
-    coverage=pd.read_csv(root/"coverage_profiles_2026.csv")
-    splits=pd.read_csv(root/"player_coverage_splits.csv")
+    # An empty export (no rows, so no header) means "none available", not a crash.
+    def optional(name):
+        try:
+            return pd.read_csv(root/name)
+        except (pd.errors.EmptyDataError,FileNotFoundError):
+            print(f"{name} is empty; continuing without those facts",flush=True)
+            return pd.DataFrame()
+    coverage=optional("coverage_profiles_2026.csv")
+    splits=optional("player_coverage_splits.csv")
     rows=[]
     def add(team,subject,label,value,n,source,seasons,unit="",note="",relevance=1,player_id=None):
         if pd.isna(value) or pd.isna(n) or n<=0:return
         rows.append(dict(team=team,subject=subject,label=label,value=float(value),sample_size=float(n),
                          source=source,seasons=seasons,unit=unit,note=note,relevance=float(relevance),
                          player_id=None if player_id is None else str(player_id)))
-    for r in q.to_dict("records"):
+    ranks=qb_ranks(q)
+    for i,r in enumerate(q.to_dict("records")):
         for col,label,den,source,unit in [
             ("time_to_throw","Time To Throw","ngs_attempts","NFL Next Gen Stats passing","seconds"),
             ("scramble_rate","Scramble Rate","dropbacks","nflverse play-by-play","%"),
             ("pressure_rate","Pressure Faced","pfr_pressure_dropbacks","nflverse PFR passing","%")]:
-            rank=int(q[col].rank(ascending=False,method="min").loc[q.player_id.eq(r["player_id"])].iloc[0]) if pd.notna(r[col]) else None
+            rank=ranks[col][i]
             add(r["team"],r["player_name"],label,r[col],r[den],source,str(season),unit,
                 f"Rank {rank} of {q[col].notna().sum()} observed QBs; through week {week-1}.",2,r["player_id"])
     for r in defense.to_dict("records"):

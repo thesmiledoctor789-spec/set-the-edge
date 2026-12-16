@@ -65,16 +65,21 @@ def select(batch, official, joint, home, away, threshold=1.0, reference_features
             targets[-1]=p["official_median"]
         else:omitted.append(name)
     # TD counts for every panel player; no replay scorer is promoted to a pick.
-    if reference_features is None:
-        for p in panel:
-            stat = {"passing_yards":"passing_tds","receiving_yards":"receiving_tds",
-                    "rushing_yards":"rushing_tds"}[p["stat"]]
-            values = (joint or {}).get("players",{}).get(p["player_id"],{}).get(stat)
-            matched = batch.get("touchdown_arrays",{}).get((p["team"],p["player_id"],stat))
-            if matched is not None and values is not None:
-                add(p["player_name"]+" "+stat,matched,values)
+    # A second kit for the same sim compares the same TD features the first one
+    # kept; leaving them out here made every repeat kit fail the check below.
+    for p in panel:
+        stat = {"passing_yards":"passing_tds","receiving_yards":"receiving_tds",
+                "rushing_yards":"rushing_tds"}[p["stat"]]
+        values = (joint or {}).get("players",{}).get(p["player_id"],{}).get(stat)
+        matched = batch.get("touchdown_arrays",{}).get((p["team"],p["player_id"],stat))
+        name = p["player_name"]+" "+stat
+        wanted = name in retained if reference_features is not None else values is not None
+        if matched is not None and wanted:
+            add(name,matched,values)
     if reference_features is not None:
-        if omitted or set(names) != set(retained) or len(retained) != len(reference_features):
+        # A panel stat the engine could not match is left out of the first kit
+        # too, so it is only a mismatch when the first kit did have it.
+        if set(names) != set(retained) or len(retained) != len(reference_features):
             raise ValueError("Retained official feature population differs; refusing substitution")
         for side in ("home", "away"):
             for stat in ("points", "passing_yards", "rushing_yards"):

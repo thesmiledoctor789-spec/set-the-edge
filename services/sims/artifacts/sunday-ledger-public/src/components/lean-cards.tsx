@@ -64,7 +64,7 @@ function Missing({ market }: { market: string }) {
   );
 }
 
-const TD_CAT: Record<string, string> = { anytime_td: 'Anytime TD', two_plus_td: '2+ TDs', first_td: 'First TD', last_td: 'Last TD' };
+const TD_CAT: Record<string, string> = { anytime_td: 'Anytime TD', two_plus_td: '2+ TDs', last_td: 'Last TD' };
 /** Public TD scorer card: only reviewed fields; one per category as published. */
 function TdCard({ l, testid }: { l: Row; testid?: string }) {
   const cat = str(l.category) ?? '';

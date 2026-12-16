@@ -1,19 +1,20 @@
 """Display/action adapters. All inference, grading and locking stay in Python."""
 import copy
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
+import logging
 import threading
 import time
 
 import pandas as pd
 from src import simlab, simlab_store as db, workflow_store as queue
 
+LOG = logging.getLogger(__name__)
+
 ACTIONS = {"save_schedule", "save_inputs", "simulate", "simulate_week", "market", "props", "scores",
-           "reload_bundle", "weekly", "injuries", "stage", "retry", "dismiss",
-           "review_lock", "lock", "manual_prop", "shadow_prop", "kit", "posted", "publish",
-           "maintenance", "cutover_check", "approve_cutover", "preview_publish_all", "publish_all_ready"}
-LONG = {"simulate", "simulate_week", "market", "props", "scores", "reload_bundle", "lock", "publish"}
-GAME_ACTIONS = {"save_inputs", "simulate", "props", "stage", "review_lock", "lock",
-                "manual_prop", "shadow_prop", "kit", "posted", "publish"}
+           "reload_bundle", "weekly", "injuries", "stage", "retry", "dismiss", "dismiss_failed",
+           "manual_prop", "kit", "posted", "maintenance"}
+LONG = {"simulate", "simulate_week", "market", "props", "scores", "reload_bundle"}
+GAME_ACTIONS = {"save_inputs", "simulate", "props", "stage", "manual_prop", "kit", "posted"}
 
 
 def clean(value):
@@ -43,25 +44,31 @@ def job_view(job, *, brief=False):
         if not isinstance(logs, list):
             logs = str(logs).splitlines()
         view["log_tail"] = [redact(str(line))[-2000:] for line in logs[-12:]]
+        # The error trace is saved on the job itself: the last 12 log lines can be
+        # all printed output, with the trace further up and never loaded.
+        trace = (job.get("payload") or {}).get("error_trace") if isinstance(job.get("payload"), dict) else None
+        if isinstance(trace, list) and trace:
+            view["log_tail"] = (["Error trace (where it failed):"] + [redact(str(line))[-2000:] for line in trace] +
+                                ["", "Last output:"] + view["log_tail"])
     if brief:
         view.pop("logs", None)
         view["result"] = {k:v for k,v in result.items() if k in
                           {"simmed_at", "bundle_id", "message", "kit_status", "player_props", "version"}}
-        if (job.get("payload") or {}).get("admin_action") == "publish_all_ready":
-            view["result"].update({k: result[k] for k in ("published", "failed") if k in result})
-            view["result"]["games"] = [
-                {k: row.get(k) for k in ("game_id", "status", "message")}
-                for row in result.get("games", [])]
     if job.get("kind") == "kit" and job.get("status") == "failed" and "Final" in str(job.get("error")):
-        view.update(status="blocked", message="Blocked: run Final first")
+        view.update(status="blocked", message="Sim this game first")
     return view
 
 
-def shadow_view(row):
-    """Draws stay server-side for probability calculation, not in every page payload."""
-    keep = {"forecasts","engine_version","engine_code_sha256","player_version",
-            "sims","bundle_id","input_sha","home","away","as_of"}
-    return {**row,"payload":{k:v for k,v in row.get("payload",{}).items() if k in keep}}
+def safe_jobs(jobs):
+    """A malformed job row is shown as such; it never breaks the page."""
+    out = []
+    for j in jobs:
+        try:
+            out.append(job_view(j, brief=True))
+        except Exception as exc:
+            out.append(dict(id=j.get("id"), kind=j.get("kind"), game_id=j.get("game_id"), status=j.get("status"),
+                            message=f"Unreadable job row ({type(exc).__name__})"))
+    return out
 
 
 class AdminService:
@@ -75,14 +82,40 @@ class AdminService:
         # Bound expensive display builders, not just their database checkouts.
         # Polling several cold/stale pages must not spawn unbounded work.
         self.display_slots = threading.BoundedSemaphore(2)
+        # A cold view waits its turn for a builder slot. It never fails just
+        # because two other views are loading (that was the error right after
+        # every click, when the cache had just been emptied).
+        self.cold_wait = 45.0
         self.inflight = {}
+        self.bodies = {}
 
-    def memo(self, key, fn, ttl=1):
+    def _out(self, key, entry, raw):
+        """A private copy of a cached view, or (raw) its JSON text.
+
+        The text is made once per cached view. A poll used to deep-copy the whole
+        view and have the web framework re-encode it on every request.
+        """
+        if not raw:
+            return copy.deepcopy(entry[1])
+        with self.cache_lock:
+            kept = self.bodies.get(key)
+        if kept and kept[0] == entry[0]:
+            return kept[1]
+        import json
+        body = json.dumps(entry[1], ensure_ascii=False, allow_nan=False, separators=(",", ":")).encode("utf-8")
+        with self.cache_lock:
+            if len(self.bodies) > 96:
+                for k in [k for k in self.bodies if k not in self.cache]:
+                    del self.bodies[k]
+            self.bodies[key] = (entry[0], body)
+        return body
+
+    def memo(self, key, fn, ttl=1, raw=False):
         with self.cache_lock:
             previous = self.cache.get(key)
             generation = self.generation
         if previous and time.monotonic()-previous[0] < ttl:
-            return copy.deepcopy(previous[1])
+            return self._out(key, previous, raw)
         if previous:
             # Serve the last complete display view; refresh stale reads off the
             # request thread. Mutations still evict their views synchronously.
@@ -108,7 +141,7 @@ class AdminService:
                             self.refreshing.discard(key)
                         self.display_slots.release()
                 threading.Thread(target=refresh,daemon=True).start()
-            return copy.deepcopy(previous[1])
+            return self._out(key, previous, raw)
         with self.cache_lock:
             flight_key = (generation, key)
             pending = self.inflight.get(flight_key)
@@ -116,22 +149,24 @@ class AdminService:
             if leader:
                 pending = self.inflight[flight_key] = threading.Event()
         if not leader:
-            if not pending.wait(5):
-                raise RuntimeError("Display is loading; retry shortly.")
+            if not pending.wait(self.cold_wait + 5):
+                raise RuntimeError("The server is still loading this page; it will retry on its own.")
             with self.cache_lock:
                 completed = self.cache.get(key)
                 if generation != self.generation or completed is None:
                     raise RuntimeError("Display refresh unavailable; retry shortly.")
-            return copy.deepcopy(completed[1])
-        acquired = self.display_slots.acquire(blocking=False)
+            return self._out(key, completed, raw)
+        acquired = (self.display_slots.acquire(timeout=self.cold_wait) if self.cold_wait > 0
+                    else self.display_slots.acquire(blocking=False))
         try:
             if not acquired:
-                raise RuntimeError("Display capacity reached; retry shortly.")
+                raise RuntimeError("The server is busy loading other pages; it will retry on its own.")
             result = clean(fn())
+            entry = (time.monotonic(), result)
             with self.cache_lock:
                 if generation == self.generation:
-                    self.cache[key] = (time.monotonic(), result)
-            return copy.deepcopy(result)
+                    self.cache[key] = entry
+            return self._out(key, entry, raw)
         finally:
             if acquired:
                 self.display_slots.release()
@@ -139,9 +174,21 @@ class AdminService:
                 self.inflight.pop(flight_key, None)
                 pending.set()
 
-    def clear(self, *, inputs_game=None):
+    def clear(self, *, inputs_game=None, queue_only=False, picks=False):
         with self.cache_lock:
-            if inputs_game:
+            if picks:
+                # Official props or TD plays changed: the week, game and record views
+                # show them. Rosters, inputs and markets are untouched and stay warm.
+                for k in list(self.cache):
+                    if isinstance(k, tuple) and k and k[0] in ("state", "game", "history", "record"):
+                        del self.cache[k]
+            elif queue_only:
+                # Queueing, retrying or dismissing a job changes job lists only.
+                # Keep records, markets and other games' views warm.
+                for k in list(self.cache):
+                    if isinstance(k, tuple) and k and k[0] in ("state", "game", "history"):
+                        del self.cache[k]
+            elif inputs_game:
                 # Inputs don't change any saved simulation, record or lock.
                 # Evict only this game's input snapshot; other sessions still
                 # pick it up on their normal finite polling interval.
@@ -154,7 +201,7 @@ class AdminService:
 
     def prewarm(self):
         """Materialize read-only views before accepting page traffic."""
-        calls = [self.state,self.record,self.shadow,self.market,self.diagnostics]
+        calls = [self.state,self.record,self.market]
         calls.extend(lambda gid=gid:self.game(gid) for gid in self.models.get()["fixtures"].game_id)
         for fn in calls:
             try:
@@ -242,13 +289,12 @@ class AdminService:
         result["initial"]["note"]="After prior-week finals and complete nflverse data"
         return result
 
-    def state(self, season=None, week=None):
+    def state(self, season=None, week=None, raw=False):
         b = self.models.get()
         season, week = int(season or b["season"]), int(week or b["week"])
         if not 2017 <= season <= 2100 or not 1 <= week <= 22:
             raise ValueError("Invalid season/week")
         def load():
-            from src.admin_lock_authority import owner
             from src.simlab_market import status, quotes
             from src.simlab_scores import display_schedule
             from src.prediction_log import kickoff_time
@@ -256,103 +302,113 @@ class AdminService:
             fixtures = schedule.loc[schedule.season.eq(season) & schedule.week.eq(week)]
             market_rows = quotes(b, fixtures) if len(fixtures) else pd.DataFrame()
             markets = {r["game_id"]: r for r in market_rows.to_dict("records")}
-            jobs = queue.jobs(season, week)
+            jobs = queue.jobs_brief(season, week)
             from src.workflow_settings import load as schedule_settings
             config = schedule_settings()
-            saved = self.saved(fixtures.game_id)
-            picks = {r["game_id"] for r in db.picks()}
+            ids = list(fixtures.game_id)
             with db.connect() as conn:
-                published = {r["game_id"]: r["published_at"] for r in conn.execute(
-                    "SELECT game_id,max(published_at) AS published_at FROM ledger_public_versions "
-                    "WHERE game_id=ANY(%s) GROUP BY game_id", (list(fixtures.game_id),)).fetchall()}
+                # Only the summary of each saved sim; a full sim is hundreds of KB.
+                saved = {r["game_id"]: dict(bundle_id=r["bundle_id"], results=dict(
+                    summary=r["summary"], simmed_at=r["simmed_at"])) for r in conn.execute(
+                    "SELECT game_id,bundle_id,results->'summary' AS summary,results->>'simmed_at' AS simmed_at "
+                    "FROM ledger_simulations WHERE game_id=ANY(%s)", (ids,)).fetchall()}
+                # Narrow JSON projections only: never ship full public payloads to a poll.
+                public = {r["game_id"]: r for r in conn.execute(
+                    "SELECT DISTINCT ON(game_id) game_id,published_at,payload->'official'->'picks' AS picks,"
+                    "payload->'summary' AS summary,payload->>'simulated_at' AS simulated_at,"
+                    "payload->'change_triggers' AS triggers,payload->'conditions'->'qbs' AS qbs "
+                    "FROM ledger_public_versions WHERE game_id=ANY(%s) "
+                    "AND coalesce(payload->>'system_update','false')<>'true' "
+                    "AND coalesce(payload->>'quote_only','false')<>'true' ORDER BY game_id,id DESC",
+                    (ids,)).fetchall()}
+                first_public = {r["game_id"]: r["at"] for r in conn.execute(
+                    "SELECT game_id,min(published_at) AS at FROM ledger_public_versions "
+                    "WHERE game_id=ANY(%s) GROUP BY game_id", (ids,)).fetchall()}
+                errors = {r["name"].split(":", 1)[1]: r["payload"] for r in conn.execute(
+                    "SELECT name,payload FROM ledger_settings WHERE name=ANY(%s)",
+                    (["publication-error:"+g for g in ids],)).fetchall()}
             now = datetime.now(timezone.utc)
-            from src.admin_checklist import review_flags, qb_failure_fixes
-            from src.simlab_leans import current as current_leans
+            from src.official_public import status_for
+            # Teams whose quarterback must be confirmed after a trade before any sim runs.
+            try:
+                qb_review = set(b.get("trade_qb_review") or {}) if (season, week) == (b["season"], b["week"]) else set()
+                if qb_review:
+                    qb_review -= set(db.overrides("qb", season, week).team)
+            except Exception:
+                qb_review = set()
+            freeze = timedelta(hours=float(config.get("freeze_hours", 2)))
+            sim_kinds = ("initial", "final", "news")
             games = []
+            # One database connection for every game's score, not one per game.
+            scores = {}
+            with db.connect() as score_conn:
+                for _, game in fixtures.iterrows():
+                    try:
+                        scores[game.game_id] = status_for(dict(game_id=game.game_id, grade=game.to_dict()), score_conn)
+                    except Exception as exc:
+                        score_conn.rollback()  # one unreadable game must not fail the rest
+                        scores[game.game_id] = exc
             for _, game in fixtures.iterrows():
-                record = saved.get(game.game_id)
-                result = record["results"] if record else None
-                stages = self.stages(game, jobs, config)
-                final = stages.get("final", {})
-                due = final.get("scheduled_at")
-                ko = kickoff_time(game)
-                from src.official_public import status_for
-                with db.connect() as score_conn:
-                    shared_status=status_for(dict(game_id=game.game_id,grade=game.to_dict()),score_conn)
-                complete = shared_status["state"] == "Final"
-                locked = game.game_id in picks
-                initial = next((j.get("result") for j in jobs if j["game_id"] == game.game_id
-                                and j["kind"] == "initial" and j["status"] == "done"), None)
-                leans = current_leans(game, result) if result else []
-                latest = {**result, "leans": leans} if result else {}
-                stage_snapshot = next((j.get("result") for j in jobs if j["game_id"] == game.game_id
-                    and j["kind"] in ("final", "news") and
-                    (j.get("result") or {}).get("simmed_at") == (result or {}).get("simmed_at")), None)
-                if stage_snapshot:
-                    latest["availability"] = stage_snapshot.get("availability", [])
-                current_market = markets.get(game.game_id, {})
-                latest["market"] = {"spread": current_market.get("consensus_spread"),
-                                    "total": current_market.get("consensus_total")}
-                flags = [] if locked or complete else review_flags(initial, latest)
-                stale = bool(record and record["bundle_id"] != b["bundle_id"])
-                final_reasons = ["No completed Final/News exists"]
-                if not locked and not complete and result:
-                    from src.final_identity import reasons
-                    completed_job = max((j for j in jobs
-                        if j["game_id"] == game.game_id and j["kind"] in ("final", "news")
-                        and j["status"] in ("done", "needs_review")),
-                        key=lambda j: (j.get("finished_at") or datetime.min.replace(tzinfo=timezone.utc), j["id"]),
-                        default=None)
-                    completed = (completed_job or {}).get("result") or {}
-                    final_reasons = reasons(b["bundle_id"], completed,
-                                            self.defaults(b, game.game_id), record)
-                    for reason in final_reasons:
-                        flags.append("Re-run Final: "+reason)
-                from src.market_freshness import reason as market_reason
-                publish_blockers = list(final_reasons)
-                if not record:
-                    publish_blockers.append("No saved simulation exists")
-                if locked:
-                    publish_blockers.append("Already published")
-                if ko is None or ko <= now:
-                    publish_blockers.append("Game has started or kickoff is unavailable")
-                market_block = market_reason(current_market, now=now)
-                if market_block:
-                    publish_blockers.append(market_block)
-                for value in stages.values():
-                    if locked or complete or (value["status"] == "needs_review" and not flags):
-                        value["status"] = "done"
-                active = any(j["status"] in ("queued","running") and j["game_id"] == game.game_id for j in jobs)
-                stage_job = next((j for j in jobs if j["game_id"] == game.game_id
-                                  and j["kind"] in ("final","news")), None)
-                failed = bool(stage_job and stage_job["status"] == "failed")
-                blockers = [] if locked or complete else qb_failure_fixes(
-                    stage_job, {game.home_team, game.away_team})
-                publish_blockers.extend(blockers)
-                publish_blockers.extend(b.get("errors") or [])
-                display_status = ("Final" if complete else "Locked" if locked else "Running" if active
-                                  else "Failed" if failed else "Needs your review" if flags
-                                  else "Ready to lock" if result else "Scheduled")
-                market = latest["market"]
-                workflow_status = display_status
-                display_status = shared_status["state"]
-                games.append({**game.to_dict(), "kickoff": ko, "locked": game.game_id in picks,
-                    "score_status": shared_status, "workflow_status": workflow_status,
-                    "published_at": published.get(game.game_id),
-                    "display_status": display_status, "review_flags": flags,
-                    "publish_ready": not publish_blockers,
-                    "publish_blockers": publish_blockers,
-                    "final_current": not final_reasons and bool(record),
-                    "lock_blockers": blockers,
-                    "market_spread": market.get("spread"), "market_total": market.get("total"),
-                    "top_lean": next((r for r in leans if r.get("market") in ("Spread","Total")
-                                      and r.get("strength") != "No lean"), None),
-                    "summary": result["summary"] if result else None,
-                    "simmed_at": result["simmed_at"] if result else None,
-                    "bundle_id": record["bundle_id"] if record else None,
-                    "stale_bundle": stale,
-                    "stages": stages, "final_due": bool(due and due <= now and ko and ko > now
-                        and final.get("status") not in ("done", "needs_review", "queued", "running"))})
+                gid = game.game_id
+                row = {**game.to_dict(), "kickoff": None, "published": None, "last_run": None}
+                # One bad row must never take the whole page down.
+                try:
+                    ko = kickoff_time(game)
+                    record = saved.get(gid)
+                    result = record["results"] if record else None
+                    score = scores[gid]
+                    if isinstance(score, Exception):
+                        raise score
+                    runs = [j for j in jobs if (j["game_id"] == gid and (j["kind"] in sim_kinds or
+                            (j["kind"] == "admin" and j["payload"].get("admin_action") == "simulate")))
+                            or (j["kind"] == "admin" and j["payload"].get("admin_action") == "simulate_week"
+                                and (gid in ((j.get("result") or {}).get("completed") or [])
+                                     or j["status"] in ("queued", "running")))]
+                    # A failed run the owner dismissed no longer marks its game as Failed.
+                    runs = [j for j in runs if not (j["status"] == "failed" and (j.get("payload") or {}).get("dismissed"))]
+                    last = runs[0] if runs else None  # queue.jobs is newest first
+                    active = any(j["status"] in ("queued", "running") for j in runs)
+                    pub = public.get(gid)
+                    current_market = markets.get(gid, {})
+                    # Re-run now is a news re-sim: it works inside the ordinary freeze, up to the news cutoff.
+                    from src.publication_policy import news_cutoff_at
+                    frozen = bool(ko and now >= news_cutoff_at(ko, config))
+                    state = (score["state"] if score["state"] in ("Final", "Live") else
+                             "Running" if active else
+                             "Failed" if last and last["status"] == "failed" else
+                             "Published" if pub else "Not published")
+                    try:
+                        stages = self.stages(game, jobs, config)
+                    except Exception:
+                        stages = {}
+                    row.update(
+                        kickoff=ko, score_status=score, display_status=state, workflow_status=state,
+                        locked=bool(pub), published_at=first_public.get(gid),
+                        published=dict(updated_at=pub["published_at"], picks=pub["picks"], summary=pub["summary"],
+                                       simulated_at=pub["simulated_at"], triggers=pub["triggers"] or [],
+                                       qbs=pub["qbs"] or {}) if pub else None,
+                        publication_error=(errors.get(gid) or {}).get("message"),
+                        last_run=dict(id=last["id"], kind=last["kind"], status=last["status"],
+                                      message=("Simmed with the whole week" if last["kind"] == "admin" and
+                                               last["payload"].get("admin_action") == "simulate_week"
+                                               and last["status"] == "done" else last.get("message")),
+                                      finished_at=last.get("finished_at"),
+                                      error=last.get("error")) if last else None,
+                        frozen=frozen, can_rerun=bool(ko and not frozen and not active),
+                        needs_qb=sorted(qb_review & {game.home_team, game.away_team}),
+                        market_spread=current_market.get("consensus_spread"),
+                        market_total=current_market.get("consensus_total"),
+                        market_at=current_market.get("odds_pull_timestamp"),
+                        summary=result["summary"] if result else None,
+                        simmed_at=result["simmed_at"] if result else None,
+                        bundle_id=record["bundle_id"] if record else None,
+                        review_flags=[], publish_blockers=[], lock_blockers=[], publish_ready=False,
+                        final_current=True, stale_bundle=False, final_due=False, stages=stages)
+                except Exception as exc:
+                    LOG.exception("Game row unavailable for %s", gid)
+                    row.update(display_status="Failed", workflow_status="Failed",
+                               row_error=f"{type(exc).__name__}: {str(exc)[:200]}")
+                games.append(row)
             from src.stale_overrides import flagged
             from src.simlab_market_schedule import info as market_info
             from src.market_freshness import max_hours
@@ -363,14 +419,37 @@ class AdminService:
                 stale=not market_state.get("last_pulled_at") or
                 (now-market_state["last_pulled_at"]).total_seconds() > max_hours()*3600)
             stale_overrides = flagged(b) if (season, week) == (b["season"], b["week"]) else []
-            return dict(stale_overrides=stale_overrides, market_schedule=market_schedule,
+            # The rebuild that loads next week belongs to next week, so it is not in
+            # this week's job list. Read both weekly rebuilds directly.
+            def weekly_view(s, w):
+                try:
+                    job = queue.weekly_latest(s, w)
+                    return safe_jobs([job])[0] if job else None
+                except Exception:
+                    LOG.exception("Weekly rebuild status unavailable for %s week %s", s, w)
+                    return None
+            rollover = None
+            regular = schedule.loc[schedule.season.eq(season)]
+            if "game_type" in regular:
+                regular = regular.loc[regular.game_type.eq("REG")]
+            if (season, week) == (b["season"], b["week"]) and (week+1) in set(map(int, regular.week)):
+                rollover = dict(season=season, week=week+1, job=weekly_view(season, week+1),
+                                ready=bool(games) and all(g.get("display_status") == "Final" for g in games))
+            try:
+                from src.news_watch import view as news_view
+                news_watch = news_view(season, week)
+            except Exception:
+                LOG.exception("News watch status unavailable")
+                news_watch = None
+            return dict(stale_overrides=stale_overrides, market_schedule=market_schedule, news_watch=news_watch,
                         bundle={k: b.get(k) for k in ("bundle_id", "season", "week", "published_at", "model_version", "errors")},
-                        games=games, jobs=[job_view(j, brief=True) for j in jobs], credits=status() or {},
-                        lock_owner=owner(), seasons=sorted(map(int,schedule.season.unique()), reverse=True),
+                        games=games, jobs=safe_jobs(jobs), credits=status() or {},
+                        weekly_job=weekly_view(season, week), rollover=rollover,
+                        lock_owner="web", seasons=sorted(map(int,schedule.season.unique()), reverse=True),
                         weeks=sorted(map(int,schedule.loc[schedule.season.eq(season)].week.unique())),
                         selected_season=season, selected_week=week, schedule=config,
                         worker=self.worker_status())
-        return self.memo(("state", b["bundle_id"], season, week), load)
+        return self.memo(("state", b["bundle_id"], season, week), load, raw=raw)
 
     def game(self, gid):
         b = self.models.get()
@@ -382,7 +461,6 @@ class AdminService:
             from src.simlab_prop_market import ESTIMATED_CREDITS
             from src.simlab_market import quote_rows
             from src.workflow_actions import changes
-            from src import shadow_store
             from src.td_scorers import rank as td_rank
             saved = self.saved([gid]).get(gid)
             with db.connect() as conn:
@@ -394,8 +472,10 @@ class AdminService:
                 roster = self.models.roster(b, team).copy()
                 roster["team"] = team
                 people.extend(clean(roster))
-            jobs = [j for j in queue.jobs(b["season"], b["week"]) if j["game_id"] == gid or gid in (j.get("result") or {}).get("official_by_game",{})]
-            kit = next((job_view(j) for j in jobs if j["kind"] == "kit" and j["status"] == "done"), None)
+            jobs = queue.jobs_brief(b["season"], b["week"], game_id=gid)
+            # Only the kit needs its full result (thread text and files).
+            kit_row = queue.latest_kit(gid)
+            kit = job_view(kit_row) if kit_row else None
             if kit:
                 with db.connect() as conn:
                     posted = conn.execute("SELECT kit_id,posted_at FROM ledger_workflow_posted WHERE game_id=%s",(gid,)).fetchone()
@@ -418,7 +498,7 @@ class AdminService:
                         leans=simlab_leans.current(game, result) if result else [],
                         td_leans=td_rank(result,simlab_leans.prop_quotes(gid)) if result else [],
                         line_history=timeline, props=simlab_leans.prop_quotes(gid),prop_credits_per_game=ESTIMATED_CREDITS,
-                        shadow=[shadow_view(r) for r in shadow_store.runs(b["season"]) if r["game_id"] == gid],
+                        shadow=[],
                         changes=changes(gid), kit=kit,
                         carry_split=[p for p in (result or {}).get("players", []) if p["position"] in ("QB", "RB")],
                         availability=simlab_availability.comparison(result, baseline) if result else {})
@@ -440,7 +520,7 @@ class AdminService:
             saved = self.saved([gid]).get(gid)
             result = saved["results"] if saved else None
             baseline = saved["baseline"] if saved else None
-            jobs = [job_view(j) for j in queue.jobs(int(game.season),int(game.week)) if j["game_id"]==gid]
+            jobs = [job_view(j) for j in queue.jobs_brief(int(game.season),int(game.week),game_id=gid)]
             return dict(game={**game.to_dict(),"historical":True},inputs=saved["inputs"] if saved else {},
                 result=result,baseline=baseline,roster=[],jobs=jobs,stages=self.stages(game,jobs),
                 leans=simlab_leans.current(game,result) if result else [],
@@ -451,7 +531,7 @@ class AdminService:
                 availability=simlab_availability.comparison(result,baseline) if result else {})
         return self.memo(("history",b["bundle_id"],gid),load,5)
 
-    def record(self):
+    def record(self, raw=False):
         b = self.models.get()
         def load():
             from src import simlab_record as rec, simlab_market_data as data
@@ -488,65 +568,12 @@ class AdminService:
                             edges=rec.edge_summary(graded)),
                         clv=records(b, milestones), publication_clv=publication_clv,
                         td_record=td_summary(td_rows),recaps=listed(),**prop_data)
-        return self.memo(("record", b["bundle_id"]), load, 5)
-
-    def shadow(self):
-        b = self.models.get()
-        def load():
-            from src import shadow_store, shadow_report as report
-            from src.simlab_scores import display_schedule
-            from src.simlab_market import quote_rows
-            schedule = display_schedule(b)
-            runs = shadow_store.runs(b["season"])
-            selected = report.select_runs(runs)
-            quotes = quote_rows()
-            closings = {g.game_id: report.closing_market(b, g, quotes) for _, g in schedule.iterrows()
-                        if g.game_id in {r["game_id"] for r in selected}}
-            bets, errors = report.game_grades(selected, schedule, closings)
-            finals = set(schedule.loc[schedule.home_score.notna() & schedule.away_score.notna(),"game_id"])
-            props = shadow_store.props(b["season"])
-            graded_props = report.prop_grades(props, shadow_store.actuals(b["season"]), finals)
-            return dict(runs=[shadow_view(r) for r in runs], bets=bets, errors=errors, summary=report.summary(bets),
-                        calibration=report.calibration(bets), props=props, prop_results=graded_props,
-                        prop_summary=report.summary(graded_props,("track",)),
-                        prop_by_week=report.summary(graded_props,("week","track")),
-                        prop_by_stat=report.summary(graded_props,("track","stat")),
-                        prop_by_edge=report.summary(graded_props,("track","edge_band")),
-                        prop_calibration=report.calibration(graded_props),
-                        private=True, backfill=False)
-        return self.memo(("shadow", b["bundle_id"]), load, 5)
-
-    def diagnostics(self):
-        # Display only. Lock entry points still perform their own live safety
-        # checks; this short cache cannot authorize a lock.
-        return self.memo(("diagnostics",), self._diagnostics, ttl=3)
+        return self.memo(("record", b["bundle_id"]), load, 5, raw=raw)
 
     @staticmethod
     def worker_status():
         from src.workflow_health import status
         return clean(status())
-
-    def _diagnostics(self):
-        from src.database_security import report
-        from src.workflow_actions import runtime_status
-        from src.admin_lock_authority import owner
-        checks = clean(report())
-        from src.admin_queue_schema import check as queue_schema_check
-        try:
-            queue_schema = queue_schema_check()
-        except Exception:
-            queue_schema = dict(ok=False, details="Queue compatibility check unavailable; job kinds are unknown.")
-        checks.append(dict(Category="Schema", Requirement="Admin durable queue kind",
-                           Status="PASS" if queue_schema["ok"] else "FAIL",
-                           Details=queue_schema["details"]))
-        from src.process_monitor import snapshot
-        resources = snapshot()
-        return clean(dict(checks=checks, checked_at=datetime.now(timezone.utc),
-                          resources=resources,
-                          worker=self.worker_status(),
-                          runtime=runtime_status(), lock_owner=owner(),
-                          bundle_error=self.models.error, loaded_at=self.models.loaded_at,
-                          cutover_approved=owner() == "web"))
 
     def market(self):
         b = self.models.get()
@@ -555,35 +582,24 @@ class AdminService:
         from src.simlab_prop_market import ESTIMATED_CREDITS, enabled
         return clean(dict(status=status(), schedule=schedule_info(b), plan=credit_plan(b),
                           prop_credits_per_game=ESTIMATED_CREDITS, props_enabled=enabled(),
-                          jobs=[job_view(j) for j in queue.jobs()]))
+                          jobs=safe_jobs(queue.jobs_brief(limit=60))))
 
     def command(self, command):
         action = command["action"]
         if action not in ACTIONS:
             raise ValueError("Unknown action")
-        if action in {"preview_publish_all", "publish_all_ready"}:
-            from src.admin_batch_publish import preview, enqueue
-            b = self.models.get()
-            result = (preview(self, b, int(command.get("season", b["season"])),
-                              int(command.get("week", b["week"])))
-                      if action == "preview_publish_all" else enqueue(command))
-            self.clear()
-            return clean(result)
-        if action in {"maintenance","cutover_check","approve_cutover"}:
+        if action == "maintenance":
             if not isinstance(command.get("maintenance"), dict):
                 raise ValueError("Operation details are required")
-            if action == "maintenance":
-                from src.admin_maintenance import execute
-            else:
-                from src.admin_readiness import execute
+            from src.admin_maintenance import execute
             result = execute(self, command)
-            self.clear()
+            if command["maintenance"].get("operation") != "workload_preview":
+                self.clear()
             return clean(result)
-        if action in ("simulate","review_lock","lock") and isinstance(command.get("inputs"),dict):
+        if action == "simulate" and isinstance(command.get("inputs"),dict):
             command = {**command,"inputs":self.canonical_inputs(self.models.get(),command["game_id"],command["inputs"])}
-        fields = {"save_inputs": ("inputs",), "simulate": ("inputs",), "review_lock": ("inputs",),
-                  "lock": ("inputs", "review"), "retry": ("job_id",), "dismiss": ("job_id",),
-                  "posted": ("job_id",), "manual_prop": ("prop",), "shadow_prop": ("prop",)}
+        fields = {"save_inputs": ("inputs",), "simulate": ("inputs",), "retry": ("job_id",),
+                  "dismiss": ("job_id",), "posted": ("job_id",), "manual_prop": ("prop",)}
         for field in fields.get(action, ()):
             if field not in command:
                 raise ValueError(f"{field.replace('_', ' ').title()} is required")
@@ -591,12 +607,10 @@ class AdminService:
         gid = command.get("game_id")
         if action in GAME_ACTIONS:
             simlab.fixture(b, gid)
-        if action in {"save_inputs", "simulate", "review_lock", "lock"}:
-            # These two legacy entry points validate themselves. Avoid repeating
-            # the same roster work in the HTTP request.
-            if action not in ("save_inputs","review_lock"):
-                simlab.validate_inputs(b, gid, command["inputs"])
-        if action in {"props", "weekly", "injuries", "lock", "publish", "posted"} and command.get("confirmed") is not True:
+        if action == "simulate":
+            # save_inputs validates itself; avoid repeating the roster work here.
+            simlab.validate_inputs(b, gid, command["inputs"])
+        if action in {"props", "weekly", "injuries", "posted"} and command.get("confirmed") is not True:
             raise ValueError("Explicit confirmation is required")
         if action == "save_schedule":
             from src.workflow_settings import save
@@ -608,32 +622,26 @@ class AdminService:
                                roster_lookup=lambda team: self.models.roster(b, team))
             self.save_comparison(gid, command["inputs"])
             result = dict(saved=True)
-        elif action == "review_lock":
-            from src.admin_lock_authority import require_current_final
-            require_current_final(b, gid, command["inputs"])
-            review = simlab.lock_review(b, gid, command["inputs"], publication=True)
-            # Confirmation binds server-side identity/token; never echo large draws
-            # only to have the client POST them back.
-            review["result"] = {k:v for k,v in review["result"].items()
-                                if k in ("summary","simmed_at","bundle_id","model_version")}
-            result = dict(review=review)
         elif action in {"retry", "dismiss"}:
             result = dict(job_id=getattr(queue, action)(int(command["job_id"])))
+        elif action == "dismiss_failed":
+            ids = queue.dismiss_failed(int(command.get("season", b["season"])), int(command.get("week", b["week"])))
+            result = dict(dismissed=len(ids), job_ids=ids)
         elif action == "posted":
             queue.mark_posted(gid, int(command["job_id"]))
-            result = dict(posted=True)
+            # The prop sheet's lines as of this click are what its recap grades.
+            try:
+                from src.prop_sheet_recap import freeze
+                kept = freeze(gid)
+            except Exception:
+                LOG.exception("Kit marked posted but the prop sheet lines were not saved")
+                kept = None
+            result = dict(posted=True, prop_sheet_saved=bool(kept))
         elif action == "manual_prop":
             from src.simlab_leans import save_prop
             game = simlab.fixture(b, gid)
             people = [p for team in (game.home_team, game.away_team) for p in clean(self.models.roster(b, team).assign(team=team))]
             result = dict(prop=save_prop(game, people, command["prop"]))
-        elif action == "shadow_prop":
-            from src.shadow_store import save_prop, runs
-            prop = dict(command["prop"])
-            run_id = int(prop.pop("run_id"))
-            if not any(r["id"] == run_id and r["game_id"] == gid for r in runs(b["season"])):
-                raise ValueError("Shadow run belongs to a different game")
-            result = dict(prop=save_prop(run_id, prop))
         elif action in LONG:
             if action == "simulate_week":
                 from src.admin_jobs import selected_period
@@ -641,13 +649,6 @@ class AdminService:
                 if (season, week) != (b["season"], b["week"]):
                     raise ValueError(f"No loaded bundle for {season} Week {week}; loaded bundle is "
                                      f"{b['season']} Week {b['week']}. Run weekly refresh for the selected period first.")
-            if action == "lock":
-                from src.admin_lock_authority import require, require_current_final
-                require("web")
-                require_current_final(b, gid, command["inputs"])
-                # Review is checked again inside the worker transaction.
-                if not command.get("review"):
-                    raise ValueError("Review the exact simulation and quarterbacks first")
             if action in {"simulate", "props"}:
                 simlab.assert_ready(b, simlab.fixture(b, gid))
             job_season, job_week = selected_period(command) if action == "simulate_week" else (b["season"], b["week"])
@@ -669,9 +670,16 @@ class AdminService:
         elif action == "kit":
             result = dict(job_id=queue.enqueue("kit", b["season"], b["week"], gid))
         elif action in {"weekly", "injuries"}:
-            result = dict(job_id=queue.enqueue(action, command.get("season", b["season"]),
-                                                command.get("week", b["week"])))
+            job_season, job_week = int(command.get("season", b["season"])), int(command.get("week", b["week"]))
+            # Same slot family as the scheduled rebuild: the scheduler then sees a
+            # hand-started rebuild as the week's rebuild instead of queueing its own.
+            from uuid import uuid4
+            slot = f"weekly-first:{job_season}:{job_week}:manual:{uuid4()}" if action == "weekly" else None
+            result = dict(job_id=queue.enqueue(action, job_season, job_week, slot=slot))
         else:
             raise ValueError("Unsupported action")
-        self.clear(inputs_game=gid if action == "save_inputs" else None)
+        self.clear(inputs_game=gid if action == "save_inputs" else None,
+                   queue_only=action in {"stage", "kit", "retry", "dismiss", "dismiss_failed", "market", "scores",
+                                         "props", "weekly", "injuries", "simulate", "simulate_week",
+                                         "reload_bundle"})
         return clean(result)

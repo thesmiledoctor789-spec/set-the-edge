@@ -18,8 +18,8 @@ def client(monkeypatch):
     monkeypatch.setenv("APP_PASSWORD","unit-only-password")
     monkeypatch.delenv("ADMIN_TEST_MODE",raising=False)
     service = SimpleNamespace(models=SimpleNamespace(), calls=[])
-    for name in ("state","game","record","shadow","diagnostics","market"):
-        setattr(service,name,lambda *args,_name=name: {"endpoint":_name})
+    for name in ("state","game","record","market"):
+        setattr(service,name,lambda *args,_name=name,**kwargs: {"endpoint":_name})
     service.command = lambda body: service.calls.append(body) or {"job_id":73}
     with TestClient(create_app(service,warm=False),base_url="https://testserver",
                     raise_server_exceptions=False) as client:
@@ -33,14 +33,14 @@ def login(client):
     return {"X-CSRF-Token":r.json()["csrf"]}
 
 
-@pytest.mark.parametrize("path",["state","games/2026_09_JAX_BAL","record","shadow","diagnostics","market","assets/73/0"])
+@pytest.mark.parametrize("path",["state","games/2026_09_JAX_BAL","record","market","assets/73/0","prop-picks?season=2026&week=9","games/2026_09_JAX_BAL/card.png"])
 def test_all_private_endpoints_reject_anonymous(client,path):
     r = client.get("/api/admin/"+path)
     assert r.status_code == 401
     assert "no-store" in r.headers["cache-control"]
 
 
-@pytest.mark.parametrize("path",["state","games/2026_09_JAX_BAL","record","shadow","diagnostics","market"])
+@pytest.mark.parametrize("path",["state","games/2026_09_JAX_BAL","record","market"])
 def test_authenticated_reads(client,path):
     login(client)
     assert client.get("/api/admin/"+path).status_code == 200
@@ -125,11 +125,7 @@ def actions(monkeypatch):
     monkeypatch.setattr(queue,"retry",lambda *a:73)
     monkeypatch.setattr(queue,"dismiss",lambda *a:73)
     monkeypatch.setattr(queue,"mark_posted",lambda *a:calls.append("posted"))
-    from src import admin_lock_authority, shadow_store, simlab_leans
-    monkeypatch.setattr(admin_lock_authority,"require",lambda *a:None)
-    monkeypatch.setattr(admin_lock_authority,"require_current_final",lambda *a:None)
-    monkeypatch.setattr(shadow_store,"runs",lambda _: [dict(id=73,game_id="g")])
-    monkeypatch.setattr(shadow_store,"save_prop",lambda *a:{"id":1})
+    from src import simlab_leans
     monkeypatch.setattr(simlab_leans,"save_prop",lambda *a:{"id":1})
     return service,calls
 
@@ -140,19 +136,14 @@ def test_every_command_dispatches_without_running_inference(actions,action,monke
     monkeypatch.setattr(simlab,"simulate",lambda *a,**kw:pytest.fail("Inference blocked the HTTP request"))
     cmd = dict(action=action,season=2026,week=9,game_id="g",job_id=73,stage="news",confirmed=True,inputs={},
                review={"token":"t","identity":"i"},prop={"run_id":73})
-    if action in {"preview_publish_all", "publish_all_ready"}:
-        from src import admin_batch_publish
-        monkeypatch.setattr(admin_batch_publish, "preview", lambda *a: dict(preview_id="test"))
-        monkeypatch.setattr(admin_batch_publish, "enqueue", lambda *a: dict(job_id=73))
-    if action in {"maintenance","cutover_check","approve_cutover"}:
+    if action == "maintenance":
         cmd["maintenance"] = {}
-        from src import admin_maintenance, admin_readiness
-        target = admin_maintenance if action == "maintenance" else admin_readiness
+        from src import admin_maintenance
         def delegated(s, c):
             assert s is service and c is cmd
             calls.append(action)
             return {"delegated": action}
-        monkeypatch.setattr(target,"execute",delegated)
+        monkeypatch.setattr(admin_maintenance,"execute",delegated)
     if action == "save_schedule":
         from src import workflow_settings
         monkeypatch.setattr(workflow_settings, "save", lambda value, fixtures: value)
@@ -160,7 +151,7 @@ def test_every_command_dispatches_without_running_inference(actions,action,monke
         cmd["schedule"] = workflow_settings.defaults()
     result = service.command(cmd)
     assert isinstance(result,dict)
-    if action in {"simulate","simulate_week","market","props","scores","reload_bundle","lock","publish"}:
+    if action in {"simulate","simulate_week","market","props","scores","reload_bundle"}:
         assert result["job_id"] == 73
         args,payload = calls[-1]
         assert args[0] == "admin" and payload["payload"]["admin_action"] == action
@@ -182,23 +173,20 @@ def test_sim_week_enqueues_explicit_selected_period(actions):
     assert (kwargs["payload"]["season"], kwargs["payload"]["week"]) == (2026, 9)
 
 
-@pytest.mark.parametrize("action",["props","weekly","injuries","lock","publish","posted"])
+@pytest.mark.parametrize("action",["props","weekly","injuries","posted"])
 def test_confirmation_required(actions,action):
     service,_ = actions
     with pytest.raises(ValueError,match="confirmation"):
         service.command(dict(action=action,game_id="g",inputs={},review={},job_id=73,confirmed=False))
 
 
-def test_web_lock_rejected_while_legacy_active(actions,monkeypatch):
-    from src import admin_lock_authority
-    monkeypatch.setattr(admin_lock_authority,"owner",lambda conn=None:"legacy")
-    def require(surface, conn=None):
-        if admin_lock_authority.owner(conn) != surface:
-            raise ValueError("Legacy is the active writer")
-    monkeypatch.setattr(admin_lock_authority,"require",require)
-    service,_ = actions
-    with pytest.raises(ValueError,match="active writer"):
-        service.command(dict(action="lock",game_id="g",inputs={},review={},confirmed=True))
+@pytest.mark.parametrize("action",["lock","review_lock","publish","publish_all_ready","preview_publish_all",
+                                    "cutover_check","approve_cutover","shadow_prop"])
+def test_review_lock_cutover_and_shadow_actions_are_gone(actions,action):
+    service,calls = actions
+    with pytest.raises(ValueError,match="Unknown action"):
+        service.command(dict(action=action,game_id="g",inputs={},review={},confirmed=True))
+    assert calls == []
 
 
 def test_unknown_action_and_missing_fields_rejected(actions):
@@ -235,3 +223,26 @@ def test_platform_status_is_not_deployment_marker(monkeypatch):
     monkeypatch.setenv("ADMIN_TEST_MODE","true")
     monkeypatch.setenv("REPLIT_ENVIRONMENT","production")
     assert test_mode()
+
+
+def test_hand_started_weekly_counts_as_the_weeks_rebuild(actions):
+    """Its slot carries the scheduler's prefix, so the scheduler does not queue a
+    second rebuild after it; an injury pull keeps its own slot."""
+    service, calls = actions
+    service.command(dict(action="weekly", season=2026, week=13, confirmed=True))
+    args, kwargs = calls[-1]
+    assert args == ("weekly", 2026, 13)
+    assert kwargs["slot"].startswith("weekly-first:2026:13:manual:")
+    service.command(dict(action="injuries", season=2026, week=13, confirmed=True))
+    assert calls[-1][1]["slot"] is None
+
+
+def test_recap_list_does_not_build_the_record(client, monkeypatch):
+    """The Recaps page reads its card sets alone; the season Record is slow."""
+    assert client.get("/api/admin/recaps").status_code == 401
+    login(client)
+    client.service.record = lambda *a: pytest.fail("Recaps page built the whole Record")
+    from src import recap
+    monkeypatch.setattr(recap, "listed", lambda: [dict(id="abc", season=2026, week=12, scope="week", ready=True)])
+    r = client.get("/api/admin/recaps")
+    assert r.status_code == 200 and r.json()["recaps"][0]["id"] == "abc"

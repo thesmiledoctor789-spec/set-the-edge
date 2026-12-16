@@ -40,6 +40,20 @@ def load_overrides(path=None) -> pd.DataFrame:
     return data
 
 
+def credible(qb, replacement) -> float:
+    """A quarterback's rating with a thin record pulled toward replacement level."""
+    rating, floor = float(qb.qb_rating), float(replacement.qb_rating)
+    dropbacks = getattr(qb, "weighted_dropbacks", None)
+    if not config.QB_CREDIBILITY or bool(qb.pooled) or dropbacks is None or pd.isna(dropbacks):
+        return rating
+    span = config.QB_FULL_CREDIT_DROPBACKS - config.QB_MIN_WEIGHTED_DROPBACKS
+    earned = min(1., max(0., (float(dropbacks) - config.QB_MIN_WEIGHTED_DROPBACKS) / span)) if span > 0 else 1.
+    if earned >= 1:
+        return rating  # an established quarterback's number is exactly what the fit gave
+    weight = config.QB_ENTRY_CREDIT + (1 - config.QB_ENTRY_CREDIT) * earned
+    return floor + weight * (rating - floor)
+
+
 def add_qb_features(
     games: pd.DataFrame, snapshots: pd.DataFrame, overrides: pd.DataFrame | None = None,
     *, qb_mode: str = "actual_starter", override_ids: dict | None = None,
@@ -55,6 +69,12 @@ def add_qb_features(
         raise ValueError("Duplicate QB snapshot IDs.")
     if team_rows.duplicated(["season", "as_of_week", "team"]).any():
         raise ValueError("Duplicate team-QB snapshot contexts.")
+    # Only the weeks these games are played in are ever looked up. For one game
+    # that is one week of some thousands of saved snapshots.
+    wanted = pd.MultiIndex.from_arrays([games["season"].astype(int), games["week"].astype(int)]).unique()
+    in_play = lambda frame: frame.loc[pd.MultiIndex.from_arrays(
+        [frame["season"].astype(int), frame["as_of_week"].astype(int)]).isin(wanted)]
+    qb_rows, team_rows = in_play(qb_rows), in_play(team_rows)
     qbs = {
         (int(row.season), int(row.as_of_week), row.qb_id): row
         for row in qb_rows.itertuples(index=False)
@@ -85,7 +105,8 @@ def add_qb_features(
                     f"{side}_starter_qb_id": None, f"{side}_starter_qb_name": None,
                     f"{side}_qb_source": "unavailable",
                     f"{side}_starter_qb_rating": np.nan, f"{side}_team_qb_average": np.nan,
-                    f"{side}_qb_delta": np.nan, f"{side}_qb_replacement": None,
+                    f"{side}_qb_delta": np.nan, f"{side}_qb_delta_total": np.nan,
+                    f"{side}_qb_replacement": None,
                 })
                 continue
             replacement = qbs.get((season, week, config.QB_REPLACEMENT_ID))
@@ -120,9 +141,10 @@ def add_qb_features(
                 name = qb.qb_name
             records.append({
                 f"{side}_starter_qb_id": qb_id, f"{side}_starter_qb_name": name,
-                f"{side}_qb_source": source, f"{side}_starter_qb_rating": float(qb.qb_rating),
+                f"{side}_qb_source": source, f"{side}_starter_qb_rating": credible(qb, replacement),
                 f"{side}_team_qb_average": float(context.team_qb_average),
-                f"{side}_qb_delta": float(qb.qb_rating - context.team_qb_average),
+                f"{side}_qb_delta": credible(qb, replacement) - float(context.team_qb_average),
+                f"{side}_qb_delta_total": float(qb.qb_rating - context.team_qb_average),
                 f"{side}_qb_replacement": bool(qb.pooled),
             })
         extra = pd.DataFrame(records, index=games.index)

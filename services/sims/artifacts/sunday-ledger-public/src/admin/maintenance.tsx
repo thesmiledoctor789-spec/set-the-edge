@@ -146,21 +146,6 @@ export function ManualScore() {
   );
 }
 
-export function RetryPublications() {
-  const { run, isBusy } = useRunCommand();
-  const [last, setLast] = useState<string>('');
-  return (
-    <Panel title="Retained official publications" testid="panel-retry-publications">
-      <p className="text-[.8rem] mb-2" style={{ color: 'var(--sl-muted)' }}>Official picks whose public write failed are kept. Retry sends them again; already-published ones are skipped.</p>
-      <ConfirmButton className="adm-btn" disabled={isBusy('maintenance')} title="Retry retained publications" body="Re-attempts every retained official publication to the public ledger." confirmLabel="Retry" testid="button-retry-publications"
-        onConfirm={async () => { const r = await run({ action: 'maintenance', confirmed: true, maintenance: { operation: 'retry_publications' } }, 'Retry finished'); if (r) setLast(`Published ${fmt(obj(r).published ?? 0)} at ${new Date().toLocaleTimeString()}`); }}>
-        <RefreshCw size={13} />Retry publications</ConfirmButton>
-      {last && <div className="text-[.76rem] mt-2" data-testid="text-retry-result">{last}</div>}
-    </Panel>
-  );
-}
-
-/* ---------------- Game: scenarios + reset ---------------- */
 export function Scenarios({ id, dirty, getVersion, onApplied }: { id: string; dirty: boolean; getVersion: () => number; onApplied: (inputs: Doc | undefined, version: number) => void | Promise<void> }) {
   const { run, isBusy } = useRunCommand();
   const runRef = useRef(run); runRef.current = run;
@@ -204,74 +189,3 @@ export function Scenarios({ id, dirty, getVersion, onApplied }: { id: string; di
 }
 
 /* ---------------- Diagnostics: cutover ---------------- */
-const REHEARSAL = '2026_09_BUF_MIN';
-type CheckRes = { ok: boolean; checks: Doc[]; warnings: string[]; check_id?: string; expires_at?: string };
-
-export function Cutover({ assetsOk, assetsAt }: { assetsOk: boolean; assetsAt: number | null }) {
-  const st = useAdminState();
-  const gq = useGetAdminGame(REHEARSAL, { query: { queryKey: getGetAdminGameQueryKey(REHEARSAL) } });
-  const { run, isBusy } = useRunCommand();
-  const [res, setRes] = useState<CheckRes | null>(null);
-  const [err, setErr] = useState('');
-  const [typed, setTyped] = useState('');
-  const [now, setNow] = useState(Date.now());
-  const [done, setDone] = useState('');
-  useEffect(() => { const t = setInterval(() => setNow(Date.now()), 5000); return () => clearInterval(t); }, []);
-  const owner = st.data?.lock_owner;
-  const bundle = obj(st.data?.bundle);
-  const rawQ = gq.data?.inputs?.qbs;
-  const qbs: Record<string, string> = {};
-  if (Array.isArray(rawQ)) for (const q of arr(rawQ)) qbs[str(q.team)] = str(q.player_name ?? q.name);
-  else for (const [t, v] of Object.entries(obj(rawQ))) qbs[t] = isObj(v) ? str(v.player_name ?? v.name) : str(v);
-  const qbText = (t: string) => qbs[t] || 'model default';
-  const exp = res?.expires_at ? new Date(res.expires_at).getTime() : NaN;
-  const expired = !res?.check_id || !Number.isFinite(exp) || exp <= now;
-  const canApprove = !!res?.ok && !expired && assetsOk && typed === 'CUTOVER' && owner !== 'web';
-  const check = async () => {
-    setErr(''); setRes(null); setTyped('');
-    const r = await run({ action: 'cutover_check', confirmed: true, maintenance: { assets_ok: assetsOk } }, undefined, { quiet: true });
-    const c = obj(obj(r).check);
-    if (!r || typeof c.ok !== 'boolean') { setErr(r ? 'Server returned no check result.' : 'Cutover check request failed. No result is assumed.'); return; }
-    setRes({ ok: c.ok, checks: arr(c.checks), warnings: Array.isArray(c.warnings) ? c.warnings.map(String) : [], check_id: c.check_id ? str(c.check_id) : undefined, expires_at: c.expires_at ? str(c.expires_at) : undefined });
-  };
-  const approve = async () => {
-    if (!canApprove || !res?.check_id) return;
-    const r = await run({ action: 'approve_cutover', confirmed: true, maintenance: { check_id: res.check_id, confirmation: 'CUTOVER', assets_ok: assetsOk } }, 'Cutover approved');
-    if (r && str(obj(r).owner) === 'web') { setDone('Pick writer is now this web app.'); setRes(null); setTyped(''); }
-    else if (r) setErr(`Server did not confirm web ownership (owner: ${fmt(obj(r).owner)}).`);
-  };
-  return (
-    <section className="adm-panel" data-testid="panel-cutover">
-      <div className="adm-ph"><h2>Pick-writer cutover</h2><Pill v={`writer: ${owner ?? 'unknown'}`} t={owner === 'web' ? 'ok' : 'warn'} testid="status-lock-owner" /></div>
-      <div className="p-3 flex flex-col gap-3">
-        <p className="text-[.8rem]">Only /admin can write official locks. Streamlit has been removed and legacy URLs redirect here. The check rehearses the lock machinery with an eligible current Final or a clearly labeled fixture; all inserted rows are rolled back. A real-game rehearsal may use quota-guarded fresh odds; the fixture makes no paid calls.</p>
-        {done && <div className="adm-alert ok" role="status" data-testid="status-cutover-done">{done}</div>}
-        <div className="grid sm:grid-cols-3 gap-2 text-[.78rem]" data-testid="info-cutover-context">
-          <div><span className="sl-label">BUF starter</span><b data-testid="text-qb-buf">{gq.isLoading ? 'loading' : gq.isError ? 'unavailable' : qbText('BUF')}</b></div>
-          <div><span className="sl-label">MIN starter</span><b data-testid="text-qb-min">{gq.isLoading ? 'loading' : gq.isError ? 'unavailable' : qbText('MIN')}</b></div>
-          <div><span className="sl-label">Latest bundle</span><b data-testid="text-cutover-bundle">{str(bundle.bundle_id).slice(0, 12) || 'unknown'}</b> <span style={{ color: 'var(--sl-muted)' }}>{str(bundle.model_version)}</span></div>
-        </div>
-        <p className="text-[.8rem]">BUF @ MIN readiness is separate and never blocks cutover. Before a real lock, run its current Final and confirm its starting quarterbacks in the game’s lock review.</p>
-        <div className="flex flex-wrap items-center gap-2">
-          <Pill v={assetsOk ? `browser assets pass${assetsAt ? ` · ${new Date(assetsAt).toLocaleTimeString()}` : ''}` : 'browser assets not proven'} t={assetsOk ? 'ok' : 'bad'} testid="status-cutover-assets" />
-          <button className="adm-btn teal" disabled={isBusy('cutover_check')} onClick={check} data-testid="button-cutover-check"><ShieldCheck size={13} />{isBusy('cutover_check') ? 'Checking' : 'Step 1: Run cutover check'}</button>
-        </div>
-        {err && <div className="adm-alert bad" role="alert" data-testid="error-cutover">{err}</div>}
-        {res && (
-          <div className="flex flex-col gap-1" data-testid="result-cutover-check">
-            {res.warnings.length > 0 && <div className="adm-alert warn" data-testid="cutover-game-warnings"><b>BUF @ MIN readiness — not a cutover blocker</b>{res.warnings.map((w, i) => <p key={i}>{w}</p>)}</div>}
-            <div className={`adm-alert ${res.ok ? 'ok' : 'bad'}`} data-testid="status-cutover-check">{res.ok ? `Check passed${res.expires_at ? `, valid until ${new Date(res.expires_at).toLocaleTimeString()}` : ''}.` : 'Check failed. Fix the items below and re-run.'}{res.ok && expired ? ' This check has expired; run it again.' : ''}</div>
-            {res.checks.map((c, i) => <div key={i} className="adm-check" data-testid={`row-cutover-check-${i}`}><Pill v={c.pass ? 'pass' : 'fail'} t={c.pass ? 'ok' : 'bad'} /><div className="min-w-0"><b className="text-[.82rem]">{str(c.name)}</b><div className="text-[.72rem] sl-mono break-words" style={{ color: 'var(--sl-muted)' }}>{fmt(c.detail)}</div></div></div>)}
-          </div>
-        )}
-        <div className="border-t pt-3 flex flex-wrap items-end gap-2" style={{ borderColor: 'var(--sl-line)' }}>
-          <label><span className="sl-label">Type CUTOVER to approve</span><input className="adm-in w-40" value={typed} disabled={!res?.ok || expired} onChange={(e) => setTyped(e.target.value)} data-testid="input-cutover-confirm" aria-describedby="cutover-gate" /></label>
-          <button className="adm-btn rust" disabled={!canApprove || isBusy('approve_cutover')} onClick={approve} data-testid="button-approve-cutover">Step 2: Approve cutover</button>
-          <span id="cutover-gate" className="text-[.7rem]" style={{ color: 'var(--sl-muted)' }} data-testid="text-cutover-gate">
-            {owner === 'web' ? 'Already cut over.' : !res ? 'Run a check first.' : !res.ok ? 'Check must pass.' : expired ? 'Check expired.' : !assetsOk ? 'Browser asset check must pass.' : typed !== 'CUTOVER' ? 'Type CUTOVER exactly.' : 'Ready.'}
-          </span>
-        </div>
-      </div>
-    </section>
-  );
-}

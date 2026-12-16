@@ -161,8 +161,8 @@ def services(work, dsn, displays, service):
     adminport, publicport, healthport = port(), port(), port()
     app = create_app(service=service, warm=False)
     # Real routing/auth/error handling, fixture-only model-dependent adapters.
-    service.state = lambda *args: displays.read("state")
-    service.record = lambda: displays.read("record")
+    service.state = lambda *args, **kwargs: displays.read("state")
+    service.record = lambda **kwargs: displays.read("record")
     service.shadow = lambda: displays.read("shadow")
     service.command = lambda body: service.clear() or {"ok": True}
     server = uvicorn.Server(uvicorn.Config(app, host="127.0.0.1", port=adminport,
@@ -414,13 +414,14 @@ def scenario(work, dsn, data):
                 assert conn.execute("SELECT count(*) FROM executions").fetchone()[0] == 8
                 assert conn.execute("SELECT count(*) FROM ledger_workflow_jobs WHERE status<>'done'").fetchone()[0] == 0
 
-            # Lock public publication reads to exercise Node's real SQL timeout,
-            # concurrently with Python delay; no private snapshot fallback.
+            # Lock public publication reads. The public process answers from the
+            # published data it already holds in memory (never a private
+            # snapshot), within the bound, while Python's display read times out.
             with psycopg.connect(dsn) as locked:
                 locked.execute("LOCK ledger_public_versions IN ACCESS EXCLUSIVE MODE")
                 service.clear()
                 displays.mode = "timeout"
-                faults = [pool.submit(request, public, "/api/public/ledger", expected=503, bound=3),
+                faults = [pool.submit(request, public, "/api/public/ledger", expected=200, bound=3),
                           pool.submit(request, admin, "/api/admin/state", expected=503, cookie=cookie)]
                 probes()
                 for future in faults:

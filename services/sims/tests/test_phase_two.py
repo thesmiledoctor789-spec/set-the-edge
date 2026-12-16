@@ -52,11 +52,14 @@ def test_exact_asof_join_dome_features_and_early_flags():
 
 
 def test_scores_market_and_future_rating_changes_cannot_change_model_features():
+    """A game's own line, later lines, scores and later ratings never reach its features.
+    Lines from EARLIER weeks do, as the market's rating of the teams through last week."""
     schedule, ratings = schedule_fixture(), rating_fixture()
     original = build_features(schedule, ratings)
     poisoned = schedule.copy()
     poisoned["home_score"], poisoned["away_score"] = 5000, 1000
-    poisoned["spread_line"], poisoned["total_line"] = -1000, 9000
+    last = poisoned.season.eq(2026) & poisoned.week.eq(4)
+    poisoned.loc[last, ["spread_line", "total_line"]] = -1000, 9000
     # Extra future ratings must not affect existing game rows.
     future = ratings.loc[ratings["as_of_week"].eq(4)].copy()
     future["as_of_week"] = 5
@@ -64,6 +67,13 @@ def test_scores_market_and_future_rating_changes_cannot_change_model_features():
     changed = build_features(poisoned, pd.concat([ratings, future], ignore_index=True))
     assert_frame_equal(original[list(MODEL_FEATURES)], changed[list(MODEL_FEATURES)])
     assert not {"spread_line", "total_line", "actual_margin", "actual_total"} & set(MODEL_FEATURES)
+    if config.MARKET_PRIOR:
+        earlier = schedule.copy()
+        earlier.loc[earlier.season.eq(2026) & earlier.week.eq(3), "spread_line"] = 9.0
+        moved = build_features(earlier, ratings)
+        week4 = lambda f: f.loc[f.season.eq(2026) & f.week.eq(4), "market_prior_margin"].iloc[0]
+        week3 = lambda f: f.loc[f.season.eq(2026) & f.week.eq(3), "market_prior_margin"].iloc[0]
+        assert week4(moved) > week4(original) and week3(moved) == week3(original)
 
 
 def test_future_games_kept_but_missing_ratings_not_invented():

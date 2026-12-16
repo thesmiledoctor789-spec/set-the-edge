@@ -27,22 +27,40 @@ def public_environment():
 
 
 def main():
+    """Run the public web process and start it again if it ever stops.
+
+    It used to exit when the child stopped, which left the public site down until
+    the next republish.
+    """
     root = Path(__file__).resolve().parent.parent
     os.chdir(root)
-    children = []
-    try:
-        children.append(subprocess.Popen(["node", "artifacts/api-server/src/public-entry.mjs"],
-                                         env=public_environment()))
-        def stop(*_):
-            raise KeyboardInterrupt
-        signal.signal(signal.SIGTERM, stop)
-        while all(child.poll() is None for child in children):
-            time.sleep(1)
-        raise RuntimeError("Public service stopped; restarting the supervisor is required.")
-    finally:
-        for child in children:
+    child = None
+    stopping = False
+
+    def stop(*_):
+        nonlocal stopping
+        stopping = True
+        if child and child.poll() is None:
             child.terminate()
-        for child in children:
+    signal.signal(signal.SIGTERM, stop)
+    signal.signal(signal.SIGINT, stop)
+    quick = 0
+    try:
+        while not stopping:
+            started = time.monotonic()
+            child = subprocess.Popen(["node", "artifacts/api-server/src/public-entry.mjs"],
+                                     env=public_environment())
+            code = child.wait()
+            if stopping:
+                break
+            # Back off only when it keeps stopping straight away.
+            quick = quick + 1 if time.monotonic() - started < 30 else 0
+            delay = min(30, 1 + 2 * quick)
+            print(f"Public site process stopped (code {code}); starting it again in {delay}s", flush=True)
+            time.sleep(delay)
+    finally:
+        if child and child.poll() is None:
+            child.terminate()
             try:
                 child.wait(timeout=8)
             except subprocess.TimeoutExpired:

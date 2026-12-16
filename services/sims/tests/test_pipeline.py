@@ -183,3 +183,29 @@ def test_output_paths_and_roundtrip(tmp_path, monkeypatch):
     save_projections(projections, 7)
     assert pd.read_csv(config.PROCESSED_DIR / "team_ratings.csv").shape == ratings().shape
     assert pd.read_csv(config.PROCESSED_DIR / "projections_week_7.csv").shape == (1, 9)
+
+
+def test_dropped_connection_is_retried_before_failing(cache, monkeypatch):
+    calls = []
+    def flaky(season):
+        calls.append(season)
+        if len(calls) < 3:
+            raise ConnectionError("('Connection aborted.', ConnectionResetError(104, 'Connection reset by peer'))")
+        return pl.DataFrame({"season": [season], "marker": [7]})
+    monkeypatch.setattr(data_loader.nfl, "load_snap_counts", flaky)
+    monkeypatch.setattr(data_loader.time, "sleep", lambda _: None)
+    assert load_dataset("snap_counts", 2026, refresh_current=True)["marker"][0] == 7
+    assert len(calls) == 3
+
+
+def test_persistent_drop_still_fails_without_using_the_cache(cache, monkeypatch):
+    write_cache("snap_counts", 2026)
+    calls = []
+    def down(season):
+        calls.append(season)
+        raise ConnectionError("Connection reset by peer")
+    monkeypatch.setattr(data_loader.nfl, "load_snap_counts", down)
+    monkeypatch.setattr(data_loader.time, "sleep", lambda _: None)
+    with pytest.raises(DataUnavailableError, match="Connection reset"):
+        load_dataset("snap_counts", 2026, refresh_current=True)
+    assert len(calls) == len(data_loader.DOWNLOAD_RETRY_DELAYS) + 1

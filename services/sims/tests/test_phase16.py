@@ -56,6 +56,6 @@ def test_slate_allocation_and_unusual_slates_keep_twenty():
     games.append(dict(game_id="extra",kickoff="2026-11-07T18:00:00Z"))
     unusual=plan(games)
     assert sum(s["starter_slots"] for s in unusual)==10
-    assert sum(s["backup_slots"] for s in unusual)==10
+    assert sum(s["backup_slots"] for s in unusual)==0          # backups are no longer picked (Nov 28 2026)
     assert all(pd.Timestamp(s["first_kickoff"])-pd.Timestamp(s["auto_publish_at"])==pd.Timedelta(hours=1) for s in unusual)
     with pytest.raises(ValueError): plan(games,{"thursday":-1,"sunday":8,"monday":1})

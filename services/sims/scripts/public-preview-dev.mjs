@@ -19,8 +19,21 @@ if (!env.PUBLIC_DATABASE_URL && env.PUBLIC_READER_PASSWORD && !env.PUBLIC_DB_HOS
   try { Object.assign(env,JSON.parse(text)); } catch { /* child fails closed */ }
 }
 const production = process.env.NODE_ENV === "production";
-const service = spawn(production ? "node" : "pnpm",
-  production ? ["--enable-source-maps","artifacts/api-server/dist/index.mjs"] :
-    ["--filter","@workspace/sims-public-api","run","dev"], {env,stdio:"inherit"});
-for (const sig of ["SIGTERM","SIGINT"]) process.on(sig,()=>service.kill(sig));
-service.on("exit",code=>process.exit(code??1));
+let service, stopping = false, quick = 0;
+function start() {
+  const started = Date.now();
+  service = spawn(production ? "node" : "pnpm",
+    production ? ["--enable-source-maps","artifacts/api-server/dist/index.mjs"] :
+      ["--filter","@workspace/sims-public-api","run","dev"], {env,stdio:"inherit"});
+  service.on("exit",code=>{
+    if (stopping || !production) process.exit(code??1);
+    // In production the public data service is started again if it ever stops;
+    // it used to stay down until the next republish.
+    quick = Date.now()-started < 30000 ? quick+1 : 0;
+    const delay = Math.min(30000, 1000+2000*quick);
+    console.error(`Public API process stopped (code ${code}); starting it again in ${delay/1000}s`);
+    setTimeout(start, delay);
+  });
+}
+start();
+for (const sig of ["SIGTERM","SIGINT"]) process.on(sig,()=>{ stopping = true; service.kill(sig); });

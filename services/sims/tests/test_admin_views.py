@@ -29,7 +29,7 @@ def test_history_never_substitutes_current_roster_or_inputs(monkeypatch):
     service = AdminService(SimpleNamespace(get=lambda:b))
     monkeypatch.setattr(service,"saved",lambda _: {})
     monkeypatch.setattr(service,"stages",lambda *a:{})
-    monkeypatch.setattr(workflow_store,"jobs",lambda *a:[])
+    monkeypatch.setattr(workflow_store,"jobs_brief",lambda *a,**k:[])
     monkeypatch.setattr(simlab_market,"quote_rows",lambda *a:[])
     monkeypatch.setattr(simlab_market_data,"history",lambda *a:[])
     monkeypatch.setattr(simlab_market_data,"timeline",lambda *a:[])
@@ -61,3 +61,27 @@ def test_form_metadata_rehydrated_for_strict_lock_equality(monkeypatch):
     assert actual["weather"] == {**current["weather"],**client["weather"]}
     assert actual["players"] == current["players"]
     assert "source" not in client["weather"] and "updated_at" not in client["players"][0]
+
+
+def test_cached_view_is_served_as_prepared_json_and_stays_private_per_caller():
+    """A poll gets JSON text made once per cached view; dict callers still get their own copy."""
+    import json
+    from types import SimpleNamespace
+    from src.admin_service import AdminService
+    service = AdminService(SimpleNamespace())
+    calls = []
+    def load():
+        calls.append(1)
+        return {"games": [{"id": 1}], "n": len(calls)}
+    first = service.memo(("state", "b", 2026, 14), load, ttl=60, raw=True)
+    assert isinstance(first, bytes) and json.loads(first) == {"games": [{"id": 1}], "n": 1}
+    assert service.memo(("state", "b", 2026, 14), load, ttl=60, raw=True) is first
+    copy = service.memo(("state", "b", 2026, 14), load, ttl=60)
+    copy["games"].append("changed by caller")
+    assert json.loads(service.memo(("state", "b", 2026, 14), load, ttl=60, raw=True)) == {"games": [{"id": 1}], "n": 1}
+    assert len(calls) == 1
+    # Official props or TD plays changing drops the week, game and record views only.
+    service.memo(("inputs", "b", "g"), lambda: {"kept": True}, ttl=60)
+    service.clear(picks=True)
+    assert ("inputs", "b", "g") in service.cache and ("state", "b", 2026, 14) not in service.cache
+    assert json.loads(service.memo(("state", "b", 2026, 14), load, ttl=60, raw=True))["n"] == 2

@@ -15,7 +15,10 @@ def calibration_signature():
     from src.features import QB_NUMERIC_FEATURES
     from src.qb_cache import qb_signature
     payload = [config.MODEL_VERSION, config.GAME_MODEL_ALPHA, config.MIN_TRAINING_WEEK,
-               list(QB_NUMERIC_FEATURES), qb_signature(), config.MARGIN_RECENCY_HALF_LIFE_SEASONS]
+               list(QB_NUMERIC_FEATURES), qb_signature(), config.MARGIN_RECENCY_HALF_LIFE_SEASONS,
+               # Appended only when the thin-record pull is on, so "off" keeps the old signature.
+               *([config.QB_ENTRY_CREDIT, config.QB_FULL_CREDIT_DROPBACKS] if config.QB_CREDIBILITY else []),
+               *(["market-prior-v1"] if config.MARKET_PRIOR else [])]
     return hashlib.sha256(json.dumps(payload, sort_keys=True).encode()).hexdigest()
 
 

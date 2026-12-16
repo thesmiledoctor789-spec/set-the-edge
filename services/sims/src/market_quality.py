@@ -62,7 +62,7 @@ def qualifying(quotes, consensus, as_of):
                     while len(_logged) > 512:
                         _logged.popitem(last=False)
             if should_log:
-                LOG.info("Excluded market quote game=%s book=%s market=%s side=%s reason=%s age_minutes=%s",
+                LOG.debug("Excluded market quote game=%s book=%s market=%s side=%s reason=%s age_minutes=%s",
                          quote.get("game_id"), quote.get("book"), quote.get("market"),
                          quote.get("side"), reason, age)
     return result

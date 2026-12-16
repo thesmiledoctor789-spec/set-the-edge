@@ -79,7 +79,7 @@ def test_game_day_is_market_only_and_queues_kit(monkeypatch, prerequisite):
     assert queue.enqueue.called == prerequisite
     if not prerequisite:
         assert result["kit_status"] == "blocked"
-        assert "Blocked: run Final first" in result["message"]
+        assert "has not been simmed" in result["message"]
     simulate.assert_not_called()
     pull.assert_called_once()
 
@@ -140,3 +140,18 @@ def test_small_vm_refuses_weekly_fit_before_downloading_or_training(monkeypatch)
     monkeypatch.setattr(workflow_actions, "runtime_status", lambda: {"memory_limit_mb": 1024})
     with pytest.raises(RuntimeError, match="no fit was started"):
         workflow_weekly.weekly(2026, 9)
+
+
+def test_failed_phase_reports_its_own_cause():
+    import sys
+    from src.workflow_weekly import run_phase, phase_failure
+    code = ("import sys; print('Refreshing'); "
+            "raise RuntimeError('snap_counts 2026 download/cache failed: Connection reset by peer')")
+    with pytest.raises(RuntimeError, match="Weekly players phase failed: snap_counts 2026 download/cache failed"):
+        run_phase([sys.executable, "-c", code], "players")
+    run_phase([sys.executable, "-c", "print('ok')"], "players")
+    lines = ["PIPELINE ERROR: Completed pre-cutoff games missing PBP: 2026_11_AAA_BBB\n",
+             "Traceback (most recent call last):\n",
+             "RuntimeError: Weekly pipeline failed; previous bundle remains active\n",
+             "Phase peak RSS: 900.0 MiB\n"]
+    assert phase_failure(lines) == "Completed pre-cutoff games missing PBP: 2026_11_AAA_BBB"

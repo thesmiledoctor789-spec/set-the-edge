@@ -12,6 +12,7 @@ from src.simlab_record import number
 STATS = ("passing_yards", "rushing_yards", "receiving_yards", "receptions")
 EXTRA_STATS = ("passing_attempts","completions","interceptions","passing_tds","rushing_attempts",
                "rush_rec_yards","pass_rush_yards")
+TD_COLUMNS = ("rushing_tds", "receiving_tds", "special_teams_tds", "def_tds", "fumble_recovery_tds")
 PROP_MARKETS = (*STATS,*EXTRA_STATS, "anytime_td","first_td","last_td","two_plus_td")
 
 
@@ -42,10 +43,19 @@ def implied(price):
 
 
 def prop_quotes(game_id):
+    """Saved prop prices for a game, from the allowed books only (src/books.py).
+
+    Quotes pulled from other books before the rule stay in the table but are never
+    read, so cards and props drop them without a new pull or sim. A price typed in
+    by hand is kept whatever book it names.
+    """
+    from src.books import allowed
     with store.connect() as conn:
         return [dict(r["payload"], timestamp=r["captured_at"].isoformat(), source=r["source"], id=r["id"])
                 for r in conn.execute("SELECT * FROM ledger_prop_quotes WHERE game_id=%s "
-                                      "ORDER BY captured_at,id", (game_id,))]
+                                      "ORDER BY captured_at,id", (game_id,))
+                if (r["source"] == "manual" or allowed(r["payload"].get("book")))
+                and r["payload"].get("stat") != "first_td"]
 
 
 def save_prop(game, players, payload, *, conn=None, source="manual"):
@@ -280,21 +290,43 @@ def save_grades(rows, game_ids):
                          (row["game_id"], row["market"], row["subject"], Jsonb(store.safe_json(row))))
 
 
-def refresh_finals(season):
-    """nflverse final player stats; missing players stay pending, never zero-filled."""
+FINALS_URLS = (
+    # nflverse moved weekly player stats here in 2025; the old address no longer gets new seasons.
+    "https://github.com/nflverse/nflverse-data/releases/download/stats_player/stats_player_week_{season}.csv",
+    "https://github.com/nflverse/nflverse-data/releases/download/player_stats/player_stats_{season}.csv",
+)
+
+
+def download_finals(season):
     import io
     import requests
-    url = f"https://github.com/nflverse/nflverse-data/releases/download/player_stats/player_stats_{int(season)}.csv"
-    response = requests.get(url, timeout=35)
-    response.raise_for_status()
-    data = pd.read_csv(io.BytesIO(response.content))
+    error = None
+    for url in FINALS_URLS:
+        try:
+            response = requests.get(url.format(season=int(season)), timeout=35)
+            response.raise_for_status()
+            return pd.read_csv(io.BytesIO(response.content), low_memory=False)
+        except Exception as exc:
+            error = exc
+    raise error
+
+
+def refresh_finals(season, weeks=None):
+    """nflverse final player stats; missing players stay pending, never zero-filled."""
+    data = download_finals(season)
     if not {"player_id", "week", *STATS} <= set(data):
         raise ValueError("nflverse player stats schema is incomplete.")
+    if weeks:
+        data = data.loc[data.week.isin([int(w) for w in weeks])]
     with store.connect() as conn:
         for row in data.to_dict("records"):
             if row.get("season_type", "REG") != "REG":
                 continue
             payload = {key: number(row.get(key)) for key in STATS}
+            # The team tells grading that this club's stats are in, so a listed
+            # player with no stat line can be voided as did-not-play.
+            team = row.get("team") if isinstance(row.get("team"), str) else row.get("recent_team")
+            payload["team"] = team if isinstance(team, str) else None
             for key in EXTRA_STATS[:5]:
                 source = {"completions":"completions","interceptions":"passing_interceptions",
                           "passing_attempts":"attempts","rushing_attempts":"carries"}.get(key,key)
@@ -303,6 +335,9 @@ def refresh_finals(season):
                                       ("pass_rush_yards","passing_yards","rushing_yards")):
                 payload[target] = (payload[left]+payload[right]
                                    if payload.get(left) is not None and payload.get(right) is not None else None)
+            # Touchdowns he scored himself, for grading TD plays before the play-by-play file is rebuilt.
+            if "rushing_tds" in row and "receiving_tds" in row:
+                payload["touchdowns"] = sum(number(row.get(key)) or 0 for key in TD_COLUMNS)
             conn.execute("INSERT INTO ledger_prop_finals(season,week,player_id,payload) VALUES(%s,%s,%s,%s) "
                          "ON CONFLICT(season,week,player_id) DO UPDATE SET payload=EXCLUDED.payload,refreshed_at=now()",
                          (int(season), int(row["week"]), str(row["player_id"]), Jsonb(payload)))

@@ -95,11 +95,11 @@ are absent, the comparison is explicitly a **spread-implied estimate** using
 the fitted prior-season margin-residual scale; no model is refitted. Missing
 calibration remains unavailable rather than using an arbitrary scale.
 
-Winner tags convert the existing 0.5 / 3 point ATS thresholds through the fitted
-margin CDF at the selected side’s market probability. Near pick’em this is about
-1.5 / 9 percentage points; thresholds decrease for heavy favorites. If a fitted
-scale is unavailable, the near-pick’em approximation is used. Cards show, for example, `Model 72% · Market
-64%`, and identify de-vigged versus spread-implied probabilities.
+Winner tags come from the sim win % of the picked side alone: Strong at 70% or
+higher, Lean at 60–69%, Close below 60% (the whole percent shown on the card).
+The market price does not affect the tag. Cards still show, for example,
+`Model 72% · Market 64%`, and identify de-vigged versus spread-implied
+probabilities.
 
 Public grades use the retained spread/total/winner entry. Existing historical
 publications are not retroactively rewritten into new contracts; a game's

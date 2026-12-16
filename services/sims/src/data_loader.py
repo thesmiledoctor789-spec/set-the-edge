@@ -1,6 +1,7 @@
 """Download nflreadpy data and maintain one complete parquet per season/type."""
 
 from pathlib import Path
+import time
 
 import nflreadpy as nfl
 import pandas as pd
@@ -21,6 +22,26 @@ DATASET_LOADERS = {
     "participation": nfl.load_participation, "ftn_charting": nfl.load_ftn_charting,
 }
 PLAYER_DATASETS = ("player_stats", "rosters", "weekly_rosters", "depth_charts", "injuries")
+# A dropped connection is retried here so every phase gets it, not only the
+# sources phase. The last failure still raises; a stale cache is never used.
+TRANSIENT_DOWNLOAD_ERRORS = ("429", "500 server", "502", "503", "504", "timed out", "timeout",
+                             "connection reset", "connection aborted", "remote end closed",
+                             "incomplete read")
+DOWNLOAD_RETRY_DELAYS = (5, 15, 45)
+
+
+def _download(loader, dataset: str, season: int):
+    for attempt in range(len(DOWNLOAD_RETRY_DELAYS) + 1):
+        try:
+            return loader(season)
+        except Exception as exc:
+            low = str(exc).lower()
+            if attempt == len(DOWNLOAD_RETRY_DELAYS) or not any(t in low for t in TRANSIENT_DOWNLOAD_ERRORS):
+                raise
+            delay = DOWNLOAD_RETRY_DELAYS[attempt]
+            print(f"{dataset} {season}: download interrupted; retry {attempt + 2}/"
+                  f"{len(DOWNLOAD_RETRY_DELAYS) + 1} in {delay}s. No stale cache will be used.", flush=True)
+            time.sleep(delay)
 
 
 def cache_path(dataset: str, season: int) -> Path:
@@ -59,7 +80,7 @@ def load_dataset(
                  "depth_charts": "load_depth_charts", "injuries": "load_injuries",
                  "weekly_rosters": "load_rosters_weekly",
                  "participation": "load_participation", "ftn_charting": "load_ftn_charting"}
-        frame = getattr(nfl, names[dataset])(season)
+        frame = _download(lambda year: getattr(nfl, names[dataset])(year), dataset, season)
         if "season" not in frame.columns and dataset == "depth_charts":
             # New timestamped charts are season-partitioned but omit the label.
             # Retain dt verbatim; consumers MUST filter dt at forecast cutoff.

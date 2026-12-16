@@ -117,8 +117,8 @@ def current_pack(package,game,official):
         from src.qb_rushing_profile import attach_engine
         attach_engine(t, b["players"], b["season"], b["week"])
     pack["decision_policy_version"] = 2
-    from src.situational_usage import POLICY, engine_shares
-    if official.get("player_usage_policy") == POLICY:
+    from src.situational_usage import POLICIES, engine_shares
+    if official.get("player_usage_policy") in POLICIES:
         for team in (home,away):
             people = [p for p in official["players"] if p["team"]==team]
             for role, profile in pack["teams"][team].get("personnel",{}).items():

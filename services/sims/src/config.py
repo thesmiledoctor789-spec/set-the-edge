@@ -36,6 +36,19 @@ QB_HALF_LIFE_SEASONS = 1.5
 QB_SEASON_DAYS = 365.25
 QB_MIN_WEIGHTED_DROPBACKS = 150.0
 QB_RIDGE_ALPHA = 100.0
+# A quarterback who has only just passed QB_MIN_WEIGHTED_DROPBACKS gets his own ridge
+# number, which the ridge pulls toward the league average. On the field those
+# quarterbacks play closer to replacement level (2019-2026: 128 starts at 150-200
+# weighted dropbacks were rated -0.03 and played at -0.09; replacement is -0.125).
+# So his own number counts QB_ENTRY_CREDIT at the threshold, rising to full credit
+# at QB_FULL_CREDIT_DROPBACKS, with replacement level making up the rest. Applied
+# when a game's QB feature is read (qb_features.credible), not in the cached fit.
+QB_ENTRY_CREDIT = 0.5
+QB_FULL_CREDIT_DROPBACKS = 450.0
+QB_CREDIBILITY = __import__("os").getenv("QB_CREDIBILITY", "on").lower() != "off"
+# The game model also reads the market's rating of each team through last week (src/market_prior.py).
+# MARKET_PRIOR=off restores the model without it (and its old calibration signature).
+MARKET_PRIOR = __import__("os").getenv("MARKET_PRIOR", "on").lower() != "off"
 QB_CACHE_VERSION = 2
 QB_REPLACEMENT_ID = "__REPLACEMENT_QB__"
 QB_UNKNOWN_ID = "__UNIDENTIFIED_QB__"

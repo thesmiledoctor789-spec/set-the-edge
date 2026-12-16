@@ -68,8 +68,6 @@ def collect(bundle):
                           if r.get("stat") in ("anytime_td","two_plus_td","first_td","last_td"))
         all_finals=conn.execute("SELECT week,player_id,payload FROM ledger_prop_finals WHERE season=%s",
                                (bundle["season"],)).fetchall()
-        shadows=conn.execute("SELECT p.* FROM ledger_shadow_props p JOIN ledger_shadow_runs r ON r.id=p.run_id "
-                             "WHERE r.season=%s",(bundle["season"],)).fetchall()
     for _,game in schedule.iterrows():
         obs=[o for o in observations if o["game_id"]==game.game_id]
         if not obs:
@@ -86,15 +84,6 @@ def collect(bundle):
         rows=rank(game,chosen["results"],before)
         finals={r["player_id"]:r["payload"] for r in all_finals if r["week"]==int(game.week)}
         private.extend(settle(rows,finals,game))
-    from src.shadow_api_props import effective
-    comparison={}
-    for row in effective(shadows):
-        payload=row["payload"]
-        forecast=payload.get("forecasts",{}).get("Shadow PBP",{})
-        comparison[(row["game_id"],str(payload["player_id"]),payload["stat"],payload.get("book"),payload.get("line"))]=forecast
-    for row in current:
-        forecast=comparison.get((row["game_id"],str(row["player_id"]),row["stat"],row.get("book"),row.get("line")),{})
-        row["shadow_probability"]=forecast.get(row["side"]+"_probability")
     return dict(props=current,private_prop_record=private,public_prop_record=public)
 
 

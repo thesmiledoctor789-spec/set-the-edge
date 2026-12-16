@@ -6,8 +6,12 @@
 (function () {
   "use strict";
   const TL = window.SLTimeline;
-  const C = { forest: "#1E3A2F", forest2: "#16301F", cream: "#F3F1E7", cream2: "#E8E4D3", orange: "#C8643B",
+  const BASE = { forest: "#1E3A2F", forest2: "#16301F", cream: "#F3F1E7", cream2: "#E8E4D3", orange: "#C8643B",
     ink: "#1B2A22", mute: "#6B7466", los: "#3B82D6", first: "#F2D21B", grass1: "#3E6A47", grass2: "#447350", line: "rgba(243,241,231,0.86)" };
+  // A holiday or primetime game swaps these (data.theme, from src/game_theme.py); every other game keeps BASE.
+  const C = Object.assign({}, BASE);
+  const rgba = (hex, a) => { const n = parseInt(String(hex).slice(1), 16); return `rgba(${(n >> 16) & 255},${(n >> 8) & 255},${n & 255},${a})`; };
+  const ca = a => rgba(C.cream, a), fa = a => rgba(C.forest, a), oa = a => rgba(C.orange, a);
   const TEAM_COLORS = { ARI: "#97233F", ATL: "#A71930", BAL: "#241773", BUF: "#00338D", CAR: "#0085CA", CHI: "#0B162A", CIN: "#FB4F14", CLE: "#311D00", DAL: "#041E42", DEN: "#FB4F14", DET: "#0076B6", GB: "#203731", HOU: "#03202F", IND: "#002C5F", JAX: "#006778", KC: "#E31837", LV: "#2B2B2B", LAC: "#0080C6", LA: "#003594", LAR: "#003594", MIA: "#008E97", MIN: "#4F2683", NE: "#002244", NO: "#9F8958", NYG: "#0B2265", NYJ: "#125740", PHI: "#004C54", PIT: "#2B2B2B", SF: "#AA0000", SEA: "#002244", TB: "#D50A0A", TEN: "#0C2340", WAS: "#5A1414" };
   const TEAM_ALT = { LV: "#A5ACAF", SF: "#B3995D", PIT: "#FFB612", CHI: "#C83803", CLE: "#FF3C00" };
   const SERIF = '"DejaVu Serif", Georgia, serif', SANS = '"DejaVu Sans", system-ui, sans-serif', MONO = '"DejaVu Sans Mono", monospace';
@@ -59,14 +63,16 @@
       [[9, true], [44.3, false]].forEach(([y, flip]) => {
         const p = P(x, y); const s = p[2] * L.field.ppy * 2.0;
         ctx.save(); ctx.translate(p[0], p[1]); ctx.scale(1, 0.62 + 0.38 * p[2]); if (flip) ctx.rotate(Math.PI);
-        ctx.fillStyle = "rgba(243,241,231,0.82)"; ctx.font = `bold ${s.toFixed(1)}px ${SANS}`; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+        ctx.fillStyle = ca(0.82); ctx.font = `bold ${s.toFixed(1)}px ${SANS}`; ctx.textAlign = "center"; ctx.textBaseline = "middle";
         ctx.fillText(n, 0, 0);
         if (x !== 50) { const ar = (x < 50) !== flip ? -1 : 1; const w = ctx.measureText(n).width / 2 + s * 0.28; ctx.beginPath(); ctx.moveTo(ar * w, -s * 0.12); ctx.lineTo(ar * (w + s * 0.24), 0); ctx.lineTo(ar * w, s * 0.12); ctx.fill(); }
         ctx.restore();
       });
     }
     // midfield ledger mark
-    const m = P(50, 26.667); drawMarkFlat(ctx, m[0], m[1], L.field.ppy * 4.2 * m[2], 0.45);
+    const m = P(50, 26.667), art = S.theme && S.theme.midfield && S.art.hero;
+    if (art) { const h = L.field.ppy * 9 * m[2], w = h * art.width / art.height; ctx.save(); ctx.globalAlpha = 0.92; ctx.translate(m[0], m[1]); ctx.scale(1, 0.62); ctx.drawImage(art, -w / 2, -h / 2, w, h); ctx.restore(); }
+    else drawMarkFlat(ctx, m[0], m[1], L.field.ppy * 4.2 * m[2], 0.45);
   }
   function drawEndZoneLabel(ctx, P, team, x) {
     const p = P(x, 26.667); const logo = S.logos[team];
@@ -246,14 +252,47 @@
   // ---------- overlay helpers ----------
   function text(ctx, s, x, y, font, fill, align, base) { ctx.font = font; ctx.fillStyle = fill; ctx.textAlign = align || "left"; ctx.textBaseline = base || "alphabetic"; ctx.fillText(s, x, y); }
   function fitFont(ctx, s, w, size, weight, fam) { let z = size; ctx.font = `${weight} ${z}px ${fam}`; while (z > 11 && ctx.measureText(s).width > w) { z -= 1; ctx.font = `${weight} ${z}px ${fam}`; } return ctx.font; }
+  // A team logo with a thin light outline that follows its shape, made once per logo. The logos used to
+  // sit on a cream square; the outline keeps a dark logo readable on a dark panel with no box behind it.
+  const OUTLINE_PAD = 0.07;
+  function outlined(img) {
+    const side = 320, pad = Math.round(side * OUTLINE_PAD), fit = side - 2 * pad;
+    const cv = document.createElement("canvas"); cv.width = side; cv.height = side;
+    const g = cv.getContext("2d"), r = img.width / img.height, w = r >= 1 ? fit : fit * r, h = r >= 1 ? fit / r : fit;
+    g.shadowColor = "rgba(255,255,255,0.95)"; g.shadowBlur = side * 0.022;
+    for (let i = 0; i < 4; i++) g.drawImage(img, (side - w) / 2, (side - h) / 2, w, h);   // repeated: a firm edge, not a glow
+    g.shadowColor = "transparent"; g.shadowBlur = 0; g.drawImage(img, (side - w) / 2, (side - h) / 2, w, h);
+    return cv;
+  }
   function teamChip(ctx, team, x, y, s) {
     const logo = S.logos[team];
-    rr(ctx, x, y, s, s, s * 0.18); ctx.fillStyle = logo ? C.cream : color(team); ctx.fill();
-    if (logo) { const r = logo.width / logo.height, h = s * 0.84; ctx.drawImage(logo, x + s / 2 - h * r / 2, y + s / 2 - h / 2, h * r, h); }
-    else { ctx.strokeStyle = alt(team); ctx.lineWidth = 2; rr(ctx, x + 3, y + 3, s - 6, s - 6, s * 0.14); ctx.stroke(); text(ctx, team, x + s / 2, y + s / 2 + 1, `bold ${Math.round(s * 0.38)}px ${SERIF}`, C.cream, "center", "middle"); }
+    if (logo) {
+      const mark = S.outlined[team] || (S.outlined[team] = outlined(logo));
+      const d = s * 1.06; ctx.drawImage(mark, x + s / 2 - d / 2, y + s / 2 - d / 2, d, d);
+    } else {
+      rr(ctx, x, y, s, s, s * 0.18); ctx.fillStyle = color(team); ctx.fill(); ctx.strokeStyle = alt(team); ctx.lineWidth = 2; rr(ctx, x + 3, y + 3, s - 6, s - 6, s * 0.14); ctx.stroke(); text(ctx, team, x + s / 2, y + s / 2 + 1, `bold ${Math.round(s * 0.38)}px ${SERIF}`, C.cream, "center", "middle"); }
   }
-  function shadowBox(ctx, x, y, w, h, r, fill) { ctx.save(); ctx.shadowColor = "rgba(20,30,22,0.22)"; ctx.shadowBlur = 14; ctx.shadowOffsetY = 4; rr(ctx, x, y, w, h, r); ctx.fillStyle = fill; ctx.fill(); ctx.restore(); }
-
+  function shadowBoxDirect(ctx, x, y, w, h, r, fill) { ctx.save(); ctx.shadowColor = "rgba(20,30,22,0.22)"; ctx.shadowBlur = 14; ctx.shadowOffsetY = 4; rr(ctx, x, y, w, h, r); ctx.fillStyle = fill; ctx.fill(); ctx.restore(); }
+  // The soft shadow under the scoreboard, panels and ticker was most of the cost of drawing a frame, and
+  // those boxes never move. Each shadow is drawn once on its own (the box itself is pushed off the sprite,
+  // its shadow offset back onto it) and stamped on later frames at whole-pixel offsets, so nothing is
+  // resampled; the box is then filled as before. Anything drawn faded or transformed takes the direct path.
+  const SHADOW_PAD = 40, SHADOW_FAR = 8192, shadowCache = new Map();
+  function shadowBox(ctx, x, y, w, h, r, fill) {
+    if (typeof fill !== "string" || ctx.globalAlpha !== 1 || !ctx.getTransform().isIdentity) return shadowBoxDirect(ctx, x, y, w, h, r, fill);
+    const key = [x, y, w, h, r, fill].join("|"), ox = Math.floor(x) - SHADOW_PAD, oy = Math.floor(y) - SHADOW_PAD;
+    let sprite = shadowCache.get(key);
+    if (!sprite) {
+      if (shadowCache.size > 64) shadowCache.clear();
+      sprite = document.createElement("canvas"); sprite.width = Math.ceil(w) + 2 * SHADOW_PAD + 1; sprite.height = Math.ceil(h) + 2 * SHADOW_PAD + 1;
+      const sc = sprite.getContext("2d");
+      sc.shadowColor = "rgba(20,30,22,0.22)"; sc.shadowBlur = 14; sc.shadowOffsetX = SHADOW_FAR; sc.shadowOffsetY = 4;
+      rr(sc, x - ox - SHADOW_FAR, y - oy, w, h, r); sc.fillStyle = fill; sc.fill();
+      shadowCache.set(key, sprite);
+    }
+    ctx.drawImage(sprite, ox, oy);
+    rr(ctx, x, y, w, h, r); ctx.fillStyle = fill; ctx.fill();
+  }
   function drawScoreboard(ctx, L, st) {
     const b = L.board, D = S.data, sq = L.sq;
     shadowBox(ctx, b.x, b.y, b.w, b.h, 14, C.forest);
@@ -284,7 +323,7 @@
 
   function drawWP(ctx, L, st) {
     const w = L.wp, D = S.data, plays = S.allPlays, sq = L.sq;
-    shadowBox(ctx, w.x, w.y, w.w, w.h, 12, "rgba(243,241,231,0.97)");
+    shadowBox(ctx, w.x, w.y, w.w, w.h, 12, ca(0.97));
     const lead = st.wp >= 0.5 ? D.home : D.away, lv = st.wp >= 0.5 ? st.wp : 1 - st.wp;
     const hw = sq ? 0 : 210;
     if (!sq) {
@@ -297,13 +336,13 @@
     }
     const lx = w.x + hw + 34, rx = w.x + w.w - 18, ty = w.y + (sq ? 36 : 16), by = w.y + w.h - (sq ? 20 : 22);
     const yOf = v => by - v * (by - ty);
-    ctx.fillStyle = "rgba(30,58,47,0.05)"; ctx.fillRect(lx, ty, rx - lx, by - ty);
-    ctx.setLineDash([4, 5]); ctx.strokeStyle = "rgba(30,58,47,0.35)"; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(lx, yOf(0.5)); ctx.lineTo(rx, yOf(0.5)); ctx.stroke(); ctx.setLineDash([]);
+    ctx.fillStyle = fa(0.05); ctx.fillRect(lx, ty, rx - lx, by - ty);
+    ctx.setLineDash([4, 5]); ctx.strokeStyle = fa(0.35); ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(lx, yOf(0.5)); ctx.lineTo(rx, yOf(0.5)); ctx.stroke(); ctx.setLineDash([]);
     text(ctx, D.home, lx - 6, ty + 2, `bold 13px ${SANS}`, color(D.home), "right", "top");
     text(ctx, D.away, lx - 6, by, `bold 13px ${SANS}`, color(D.away), "right", "bottom");
     const n = plays.length, xOf = k => lx + (rx - lx) * (k / Math.max(1, n));
     for (let k = 1; k < n; k++) if (+plays[k].quarter !== +plays[k - 1].quarter) {
-      const x = xOf(k); ctx.fillStyle = "rgba(30,58,47,0.25)"; ctx.fillRect(x, ty, 1, by - ty);
+      const x = xOf(k); ctx.fillStyle = fa(0.25); ctx.fillRect(x, ty, 1, by - ty);
       text(ctx, +plays[k].quarter >= 5 ? "OT" : "Q" + plays[k].quarter, x + 4, by + 3, `13px ${SANS}`, C.mute, "left", "top");
     }
     text(ctx, "Q1", lx + 4, by + 3, `13px ${SANS}`, C.mute, "left", "top");
@@ -311,7 +350,7 @@
     for (let k = 0; k < st.wpUpto; k++) pts.push([xOf(k + 1), yOf(+plays[k].home_wp_after)]);
     pts.push([st.wpUpto === 0 && st.wpFrac === 0 ? xOf(0) : lerp(xOf(st.wpUpto), xOf(st.wpUpto + 1), st.wpFrac), yOf(st.wp)]);
     ctx.save(); ctx.beginPath(); ctx.moveTo(pts[0][0], yOf(0.5)); pts.forEach(p => ctx.lineTo(p[0], p[1])); ctx.lineTo(pts[pts.length - 1][0], yOf(0.5)); ctx.closePath();
-    ctx.fillStyle = "rgba(200,100,59,0.18)"; ctx.fill();
+    ctx.fillStyle = oa(0.18); ctx.fill();
     ctx.beginPath(); pts.forEach((p, i) => i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1])); ctx.strokeStyle = C.forest; ctx.lineWidth = sq ? 2.2 : 2.8; ctx.lineJoin = "round"; ctx.stroke();
     const e = pts[pts.length - 1]; ctx.beginPath(); ctx.arc(e[0], e[1], 5.5, 0, Math.PI * 2); ctx.fillStyle = C.orange; ctx.fill(); ctx.strokeStyle = C.cream; ctx.lineWidth = 2; ctx.stroke(); ctx.restore();
   }
@@ -323,25 +362,25 @@
   ];
   function drawPanel(ctx, L, box, team, st) {
     const D = S.data, sq = L.sq, lines = TL.teamLines(st.table, team);
-    shadowBox(ctx, box.x, box.y, box.w, box.h, 14, "rgba(243,241,231,0.97)");
+    shadowBox(ctx, box.x, box.y, box.w, box.h, 14, ca(0.97));
     const hh = sq ? 44 : 56;
     ctx.save(); rr(ctx, box.x, box.y, box.w, box.h, 14); ctx.clip(); ctx.fillStyle = color(team); ctx.fillRect(box.x, box.y, box.w, hh); ctx.fillStyle = C.orange; ctx.fillRect(box.x, box.y + hh, box.w, 3); ctx.restore();
     teamChip(ctx, team, box.x + 8, box.y + 6, hh - 12);
     text(ctx, team, box.x + hh + 6, box.y + hh / 2 + 1, `bold ${sq ? 24 : 28}px ${SERIF}`, C.cream, "left", "middle");
-    text(ctx, team === D.home ? "HOME · LIVE BOX" : "AWAY · LIVE BOX", box.x + box.w - 12, box.y + hh / 2 + 1, `bold ${sq ? 11 : 14}px ${SANS}`, "rgba(243,241,231,0.85)", "right", "middle");
+    text(ctx, team === D.home ? "HOME · LIVE BOX" : "AWAY · LIVE BOX", box.x + box.w - 12, box.y + hh / 2 + 1, `bold ${sq ? 11 : 14}px ${SANS}`, ca(0.85), "right", "middle");
     const pad = sq ? 10 : 16, gH = sq ? 26 : 34, rowH = sq ? 62 : 64, gap = sq ? 10 : 18;
     let y = box.y + hh + (sq ? 10 : 16);
     const nameF = sq ? 16 : 21, valF = sq ? 18 : 24, hdrF = sq ? 10 : 12;
     GROUPS.forEach(G => {
       const rows = lines[G.key];
       text(ctx, G.label, box.x + pad, y + gH / 2, `bold ${sq ? 13 : 16}px ${SANS}`, C.orange, "left", "middle");
-      ctx.fillStyle = "rgba(30,58,47,0.2)"; ctx.fillRect(box.x + pad, y + gH - 2, box.w - 2 * pad, 1);
+      ctx.fillStyle = fa(0.2); ctx.fillRect(box.x + pad, y + gH - 2, box.w - 2 * pad, 1);
       y += gH;
       if (!rows.length) { text(ctx, G.empty, box.x + pad, y + rowH * 0.4, `italic ${sq ? 14 : 17}px ${SERIF}`, C.mute, "left", "middle"); y += rowH * 0.8 + gap; return; }
       const tw = box.w - 2 * pad, wsum = G.cols.reduce((s, c) => s + c[2], 0);
       rows.forEach(r => {
         const hot = st.hot.includes(String(r.player_id));
-        if (hot) { rr(ctx, box.x + 4, y + 2, box.w - 8, rowH - 4, 8); ctx.fillStyle = "rgba(200,100,59,0.18)"; ctx.fill(); ctx.fillStyle = C.orange; ctx.fillRect(box.x + 4, y + 7, 5, rowH - 14); }
+        if (hot) { rr(ctx, box.x + 4, y + 2, box.w - 8, rowH - 4, 8); ctx.fillStyle = oa(0.18); ctx.fill(); ctx.fillStyle = C.orange; ctx.fillRect(box.x + 4, y + 7, 5, rowH - 14); }
         const nm = TL.shortName(r.player_name || r.player_id);
         text(ctx, nm, box.x + pad + 2, y + rowH * 0.28, fitFont(ctx, nm, tw - 10, nameF, "bold", SANS), hot ? C.orange : C.ink, "left", "middle");
         let cx = box.x + pad + 2;
@@ -391,7 +430,7 @@
   function drawLowerThird(ctx, L, d, a) {
     if (a <= 0) return; const R = colRect(L), sq = L.sq; ctx.save(); ctx.globalAlpha = a;
     const h = sq ? 50 : 62, w = Math.min(R.w - 24, sq ? 520 : 900), x = R.x + 12, y = R.y + R.h - h - 12;
-    rr(ctx, x, y, w, h, 10); ctx.fillStyle = "rgba(30,58,47,0.92)"; ctx.fill(); ctx.fillStyle = color(d.team); ctx.fillRect(x, y, 8, h);
+    rr(ctx, x, y, w, h, 10); ctx.fillStyle = fa(0.92); ctx.fill(); ctx.fillStyle = color(d.team); ctx.fillRect(x, y, 8, h);
     teamChip(ctx, d.team, x + 16, y + 7, h - 14);
     const t1 = `${d.team} DRIVE`, t2 = `${Math.round(+d.plays)} plays · ${Math.round(+d.yards)} yds · ${TL.fmtClock(+d.elapsed_seconds)} · ${fmtOutcome(d.outcome)}`;
     text(ctx, t1, x + h + 10, y + h * 0.32, `bold ${sq ? 13 : 15}px ${SANS}`, C.orange, "left", "middle");
@@ -412,8 +451,10 @@
     ctx.fillStyle = C.orange; ctx.fillRect(0, y, L.W, 3);
     const s = Math.min(48, h - 18); drawMark(ctx, 18, y + (h - s) / 2 + 1, s);
     text(ctx, "Sunday Ledger", 18 + s + 12, y + h / 2 + 2, `bold ${L.sq ? 24 : 32}px ${SERIF}`, C.cream, "left", "middle");
+    if (S.theme) { const lab = S.theme.label.toUpperCase(), f = `bold ${L.sq ? 12 : 16}px ${SANS}`; ctx.font = `bold ${L.sq ? 24 : 32}px ${SERIF}`; const x = 18 + s + 12 + ctx.measureText("Sunday Ledger").width + 16;
+      ctx.font = f; const w = ctx.measureText(lab).width + 22, bh = L.sq ? 22 : 28; rr(ctx, x, y + (h - bh) / 2 + 1, w, bh, bh / 2); ctx.fillStyle = C.orange; ctx.fill(); text(ctx, lab, x + w / 2, y + h / 2 + 2, f, C.cream, "center", "middle"); }
     text(ctx, "One representative simulated game · a replay, not a forecast", L.W - 22, y + h * (L.sq ? 0.38 : 0.36), `${L.sq ? 15 : 21}px ${SANS}`, C.cream, "right", "middle");
-    text(ctx, "Win prob: display-only in-game model · start = official pregame", L.W - 22, y + h * (L.sq ? 0.74 : 0.72), `${L.sq ? 12 : 15}px ${SANS}`, "rgba(243,241,231,0.62)", "right", "middle");
+    text(ctx, "Win prob: display-only in-game model · start = official pregame", L.W - 22, y + h * (L.sq ? 0.74 : 0.72), `${L.sq ? 12 : 15}px ${SANS}`, ca(0.62), "right", "middle");
   }
 
   function drawDot(ctx, P, x, y, fill, ring, r) {
@@ -433,7 +474,7 @@
     S.lastDrawn = items.length; let carrierPt = null;
     items.forEach(([q, fill, ring, isC]) => { const pt = drawDot(ctx, P, q[0], q[1], fill, ring, r); if (isC) carrierPt = pt; });
     if (st.air) {
-      ctx.save(); ctx.setLineDash([5, 5]); ctx.strokeStyle = "rgba(243,241,231,0.8)"; ctx.lineWidth = 2; ctx.beginPath();
+      ctx.save(); ctx.setLineDash([5, 5]); ctx.strokeStyle = ca(0.8); ctx.lineWidth = 2; ctx.beginPath();
       for (let k = 0; k <= 24; k++) { const a = k / 24 * st.air.a; const x = lerp(st.air.from[0], st.air.to[0], a), y = lerp(st.air.from[1], st.air.to[1], a);
         const z = st.air.kick ? Math.max(0.3, Math.sin(a * Math.PI * (p.kind === "fg" ? 0.62 : 1)) * st.air.h + (p.kind === "fg" ? a * 6 : 0)) : 1.8 + Math.sin(a * Math.PI) * st.air.h; const q = P(x, y, z); k ? ctx.lineTo(q[0], q[1]) : ctx.moveTo(q[0], q[1]); }
       ctx.stroke(); ctx.restore();
@@ -466,14 +507,22 @@
     text(ctx, label, 0, 2, ctx.font, C.cream, "center", "middle"); ctx.restore();
   }
   function cardBase(ctx, L, a) {
-    const R = colRect(L); ctx.save(); ctx.globalAlpha = a; rr(ctx, R.x + 6, R.y + 6, R.w - 12, R.h - 12, 14); ctx.fillStyle = "rgba(30,58,47,0.86)"; ctx.fill();
+    const R = colRect(L); ctx.save(); ctx.globalAlpha = a; rr(ctx, R.x + 6, R.y + 6, R.w - 12, R.h - 12, 14); ctx.fillStyle = fa(0.86); ctx.fill();
     ctx.fillStyle = C.orange; ctx.fillRect(R.x + 6, R.y + 6, R.w - 12, 5); return R;
+  }
+  // Holiday / primetime line on the intro and final cards, with the theme's art above it on the intro.
+  function themeKicker(ctx, L, cx, y, withArt) {
+    const T = S.theme; if (!T) return; const sq = L.sq, art = withArt && S.art.hero;
+    if (art) { const h = sq ? 62 : 104, w = h * art.width / art.height; ctx.drawImage(art, cx - w / 2, y - h - (sq ? 16 : 24), w, h); }
+    const lab = T.label.toUpperCase() + (T.tagline && T.tagline !== "Primetime" ? "  ·  " + T.tagline.toUpperCase() : T.tagline ? "  ·  PRIMETIME" : "");
+    text(ctx, lab, cx, y, fitFont(ctx, lab, colRect(L).w - 80, sq ? 15 : 24, "bold", SANS), C.orange, "center", "middle");
   }
   function drawIntro(ctx, L, D, a, hl) {
     const R = cardBase(ctx, L, a), cx = R.x + R.w / 2, cy = R.y + R.h / 2, sq = L.sq;
+    themeKicker(ctx, L, cx, cy - (sq ? 90 : 134), true);
     text(ctx, `${D.away} at ${D.home}`, cx, cy - (sq ? 40 : 60), `bold ${sq ? 52 : 84}px ${SERIF}`, C.cream, "center", "middle");
     text(ctx, `Official pregame: ${D.home} ${(100 * D.official_home_win_probability).toFixed(1)}% to win` + (D.official_pregame_spread != null ? ` · spread ${D.official_pregame_spread}` : ""), cx, cy + (sq ? 16 : 24), fitFont(ctx, "x".repeat(60), R.w - 40, sq ? 18 : 26, "normal", SANS), C.orange, "center", "middle");
-    text(ctx, hl ? "HIGHLIGHTS · one representative simulated game" : "FULL REPLAY · one representative simulated game", cx, cy + (sq ? 52 : 74), `${sq ? 14 : 20}px ${SANS}`, "rgba(243,241,231,0.75)", "center", "middle");
+    text(ctx, hl ? "HIGHLIGHTS · one representative simulated game" : "FULL REPLAY · one representative simulated game", cx, cy + (sq ? 52 : 74), `${sq ? 14 : 20}px ${SANS}`, ca(0.75), "center", "middle");
     ctx.restore();
   }
   function fmtOutcome(o) { const k = String(o || "").toUpperCase().replace(/[\s-]+/g, "_"); return OUTCOME[k] || String(o || "").replace(/_/g, " ").toLowerCase().replace(/^\w/, c => c.toUpperCase()); }
@@ -486,7 +535,7 @@
     const top = R.y + 34 + chip + (sq ? 30 : 50), cols = sq ? 2 : 4, cw = (R.w - 60) / cols, ch = sq ? 92 : 150;
     cells.forEach(([k, v], i) => {
       const x = R.x + 30 + (i % cols) * cw, y = top + Math.floor(i / cols) * (ch + 10);
-      rr(ctx, x + 6, y, cw - 12, ch, 10); ctx.fillStyle = "rgba(243,241,231,0.08)"; ctx.fill();
+      rr(ctx, x + 6, y, cw - 12, ch, 10); ctx.fillStyle = ca(0.08); ctx.fill();
       text(ctx, k, x + 22, y + (sq ? 22 : 32), `bold ${sq ? 12 : 16}px ${SANS}`, C.orange, "left", "middle");
       text(ctx, v, x + 22, y + ch * 0.64, fitFont(ctx, v, cw - 44, sq ? 34 : (i === 3 ? 36 : 64), "bold", i === 3 ? SERIF : MONO), C.cream, "left", "middle");
     });
@@ -502,22 +551,23 @@
     cols.concat(["T"]).forEach((c, i) => text(ctx, c === "T" ? "TOT" : (c >= 5 ? "OT" : "Q" + c), tx + lab + cw * (i + 0.5), y0, `bold ${sq ? 14 : 18}px ${SANS}`, C.orange, "center", "middle"));
     [D.away, D.home].forEach((team, r) => {
       const y = y0 + 22 + r * rh; const ch = rh - 14;
-      ctx.fillStyle = "rgba(243,241,231,0.08)"; rr(ctx, tx, y, tw, ch, 8); ctx.fill();
+      ctx.fillStyle = ca(0.08); rr(ctx, tx, y, tw, ch, 8); ctx.fill();
       teamChip(ctx, team, tx + 8, y + 6, ch - 12);
       text(ctx, team, tx + ch + 2, y + ch / 2, `bold ${sq ? 20 : 30}px ${SERIF}`, C.cream, "left", "middle");
       let tot = 0;
       cols.forEach((c, i) => { const v = c <= q ? ((qs[team] || {})[c] || 0) : null; if (v != null) tot += v;
-        text(ctx, v == null ? "–" : String(v), tx + lab + cw * (i + 0.5), y + ch / 2, `${sq ? 22 : 34}px ${MONO}`, v == null ? "rgba(243,241,231,0.35)" : C.cream, "center", "middle"); });
+        text(ctx, v == null ? "–" : String(v), tx + lab + cw * (i + 0.5), y + ch / 2, `${sq ? 22 : 34}px ${MONO}`, v == null ? ca(0.35) : C.cream, "center", "middle"); });
       text(ctx, String(tot), tx + lab + cw * (cols.length + 0.5), y + ch / 2, `bold ${sq ? 24 : 38}px ${MONO}`, C.orange, "center", "middle");
     });
     ctx.restore();
   }
   function drawFinal(ctx, L, st, a) {
     const R = cardBase(ctx, L, a), sq = L.sq, D = S.data, cx = R.x + R.w / 2, cy = R.y + R.h / 2;
+    themeKicker(ctx, L, cx, cy - (sq ? 104 : 160), false);
     text(ctx, "FINAL", cx, cy - (sq ? 70 : 110), `bold ${sq ? 22 : 30}px ${SANS}`, C.orange, "center", "middle");
     text(ctx, `${D.away} ${st.away}  –  ${D.home} ${st.home}`, cx, cy - (sq ? 20 : 30), `bold ${sq ? 50 : 88}px ${SERIF}`, C.cream, "center", "middle");
     text(ctx, `${+st.home > +st.away ? D.home : D.away} win this replay`, cx, cy + (sq ? 34 : 56), `${sq ? 20 : 30}px ${SANS}`, C.cream, "center", "middle");
-    text(ctx, "One representative simulated game · not a prediction", cx, cy + (sq ? 70 : 104), `${sq ? 14 : 20}px ${SANS}`, "rgba(243,241,231,0.7)", "center", "middle");
+    text(ctx, "One representative simulated game · not a prediction", cx, cy + (sq ? 70 : 104), `${sq ? 14 : 20}px ${SANS}`, ca(0.7), "center", "middle");
     ctx.restore();
   }
 
@@ -557,10 +607,15 @@
       phaseLabel: sy.nextSnap ? "NEXT SNAP" : (seg.type === "play" ? (sy.phase === "action" ? "LIVE" : "RESULT") : "") };
   }
 
-  function renderAt(t) {
-    const ctx = S.ctx, L = S.L, D = S.data;
-    const st = stateAt(t), seg = st.seg, p = st.animP;
-    const P = S.P;
+  // The part of a frame that is the same for every play: cream page, the field column with its stands,
+  // and the field itself. Drawn with the same commands in the same order as before, onto a full-size
+  // opaque canvas, then copied 1:1, so frames are unchanged.
+  function backdrop(L, P, owners) {
+    const key = owners ? owners.left + "|" + owners.right : "";
+    let cv = S.backdrops[key];
+    if (cv) return cv;
+    cv = document.createElement("canvas"); cv.width = L.W; cv.height = L.H;
+    const ctx = cv.getContext("2d", { alpha: false });
     ctx.fillStyle = C.cream; ctx.fillRect(0, 0, L.W, L.H);
     const g = ctx.createLinearGradient(0, 0, 0, L.H); g.addColorStop(0, C.cream); g.addColorStop(1, C.cream2); ctx.fillStyle = g; ctx.fillRect(0, 0, L.W, L.H);
     // field column (clipped strictly between side panels)
@@ -568,8 +623,21 @@
     ctx.save(); rr(ctx, R.x, R.y, R.w, R.h, 14); ctx.clip();
     ctx.fillStyle = C.forest2; ctx.fillRect(R.x, R.y, R.w, R.h);
     ctx.save(); ctx.globalAlpha = 0.12; for (let x = R.x; x < R.x + R.w; x += 12) for (let y = R.y + 6; y < L.field.top - 14; y += 12) { ctx.fillStyle = ((x + y) / 12) % 3 ? C.cream : C.orange; ctx.fillRect(x + ((y * 7) % 5), y, 5, 5); } ctx.restore();
+    if (owners) drawField(ctx, L, P, owners);
+    ctx.restore();
+    return (S.backdrops[key] = cv);
+  }
+
+  function renderAt(t) {
+    const ctx = S.ctx, L = S.L, D = S.data;
+    const st = stateAt(t), seg = st.seg, p = st.animP;
+    const P = S.P;
+    // Page background, stands and field never change during a quarter: painted once per end-zone
+    // arrangement (see backdrop) and copied onto each frame.
+    const R = colRect(L);
+    ctx.drawImage(backdrop(L, P, p ? p.owners : null), 0, 0);
+    ctx.save(); rr(ctx, R.x, R.y, R.w, R.h, 14); ctx.clip();
     if (p) {
-      drawField(ctx, L, P, p.owners);
       if (seg.type !== "final" && seg.type !== "quarter") {
         line3(ctx, P, [p.los, 0], [p.los, 53.333], C.los, 4);
         if (p.fdX != null && p.kind !== "punt" && p.kind !== "fg" && p.fdX > 0 && p.fdX < 100) line3(ctx, P, [p.fdX, 0], [p.fdX, 53.333], C.first, 4);
@@ -579,7 +647,7 @@
       drawGoalpost(ctx, P, 110);
     }
     if (!L.sq) { const lab = "Player positions are illustrative"; ctx.font = `14px ${SANS}`; const lw = ctx.measureText(lab).width + 18;
-      rr(ctx, R.x + R.w - lw - 10, R.y + 10, lw, 24, 6); ctx.fillStyle = "rgba(30,58,47,0.8)"; ctx.fill(); text(ctx, lab, R.x + R.w - lw - 1, R.y + 23, ctx.font, C.cream, "left", "middle"); }
+      rr(ctx, R.x + R.w - lw - 10, R.y + 10, lw, 24, 6); ctx.fillStyle = fa(0.8); ctx.fill(); text(ctx, lab, R.x + R.w - lw - 1, R.y + 23, ctx.font, C.cream, "left", "middle"); }
     ctx.restore();
     const lt = t - seg.start, dur = seg.end - seg.start, fade = clamp(Math.min(lt / 0.25, (dur - lt) / 0.25), 0, 1);
     if (seg.type === "intro") drawIntro(ctx, L, D, clamp((dur - lt) / 0.4, 0, 1), seg.highlight);
@@ -621,7 +689,10 @@
     const qScores = { [data.home]: {}, [data.away]: {} };
     ann.plays.forEach(p => { const q = +p.row.quarter; qScores[data.home][q] = (qScores[data.home][q] || 0) + (p.homeAfter - p.homeBefore); qScores[data.away][q] = (qScores[data.away][q] || 0) + (p.awayAfter - p.awayBefore); });
     const L = TL.layout(W, H);
-    S = { data, tl, ctx, L, P: TL.project(L), logos, idx: ann.idx, forms: {}, stats, qScores, allPlays: data.plays || [] };
+    const theme = data.theme && data.theme.video ? data.theme : null;
+    Object.assign(C, BASE, theme ? theme.video : {});
+    const art = { hero: theme ? await loadImg((theme.art || {}).hero) : null };
+    S = { data, tl, ctx, L, P: TL.project(L), logos, outlined: {}, idx: ann.idx, forms: {}, backdrops: {}, stats, qScores, allPlays: data.plays || [], theme, art };
     renderAt(0);
     return { mode: tl.mode, width: W, height: H, duration: tl.duration, missing_logos: missing, stats_sourced: stats.sourced,
       drive_summaries_sourced: !tl.drives.some(d => d.derived), field_bounds: TL.fieldBounds(L),

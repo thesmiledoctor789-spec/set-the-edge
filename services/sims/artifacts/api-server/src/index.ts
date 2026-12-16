@@ -1,5 +1,9 @@
 import app from "./app";
 import { logger } from "./lib/logger";
+// @ts-ignore plain JS service
+import { keepWarm, stayUp } from "./public-service.mjs";
+
+stayUp("public api");
 
 const rawPort = process.env["PORT"];
 
@@ -22,4 +26,6 @@ app.listen(port, (err) => {
   }
 
   logger.info({ port }, "Server listening");
+  // Read the published data before the first visitor asks, and keep it current.
+  keepWarm();
 });

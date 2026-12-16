@@ -21,7 +21,6 @@ def inputs():
 def test_final_then_immediate_review_succeeds(monkeypatch):
     """Exercise the actual Final writer and both review guards together."""
     from src import workflow_actions as stage
-    from src import shadow_store
     gid = "2026_10_NE_DET"
     game = pd.Series(dict(game_id=gid, home_team="DET", away_team="NE"))
     b = dict(bundle_id="published-before-final", season=2026, week=10,
@@ -58,8 +57,7 @@ def test_final_then_immediate_review_succeeds(monkeypatch):
     monkeypatch.setattr("src.simlab_availability.parsed_overrides", lambda *a: {})
     b["effects"] = SimpleNamespace(layer=SimpleNamespace(snapshot=lambda *a, **kw:
         pd.DataFrame(columns=["player_id", "player_name", "team", "unit", "is_out", "injury_status"])))
-    monkeypatch.setattr(shadow_store, "prepare", lambda *a: None)
-    monkeypatch.setattr(shadow_store, "append", lambda *a: None)
+    monkeypatch.setattr("src.publication_runtime.publish_now", lambda *a, **k: dict(published=False, message="test"))
     monkeypatch.setattr(db, "append_simulation", lambda *a, **kw: None)
     monkeypatch.setattr("src.simlab_market_clv.sync", lambda *a: None)
     snapshot = stage.run_stage(dict(id=999, game_id=gid, kind="final", payload={}), b,

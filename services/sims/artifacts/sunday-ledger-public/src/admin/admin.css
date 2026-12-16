@@ -10,6 +10,13 @@
 .adm-side a:hover{background:rgba(255,255,255,.06);color:#fbfcf7}
 .adm-side a.on{background:#fbfcf7;color:var(--sl-forest)}
 .adm-tabbar{background:var(--sl-forest)}
+/* Phones: the shell is exactly one screen tall, the header and tab bar are ordinary rows of it, and only the
+   page area between them scrolls. Nothing is position:fixed or sticky to the window, because iOS Safari (26 on)
+   can leave window-fixed bars floating mid-screen after the keyboard closes or while scrolling. */
+@media (max-width:1023.98px){
+  .adm.adm-shell{display:flex;flex-direction:column;height:100vh;height:100dvh;min-height:0;overflow:hidden}
+  .adm-shell>.adm-main{flex:1 1 auto;min-height:0;width:100%;overflow-y:auto;overflow-x:clip;-webkit-overflow-scrolling:touch;overscroll-behavior-y:contain}
+}
 .adm-tabbar a{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;padding:.45rem 0;color:#a9c0b3;font:500 .58rem 'DM Mono',monospace;text-transform:uppercase;letter-spacing:.05em}
 .adm-tabbar a.on{color:#fbfcf7}
 .adm-panel{background:var(--sl-panel);border:1px solid var(--sl-line);border-radius:11px}
@@ -35,16 +42,17 @@
 .adm-pill.run .adm-dot{animation:adm-pulse 1.1s ease-in-out infinite}
 @keyframes adm-pulse{50%{opacity:.25}}
 .adm-alert{border-radius:9px;padding:.6rem .75rem;font-size:.8rem;border:1px solid}
-.adm-alert.bad{background:var(--bad-bg);border-color:#e7c2b4;color:#7c2f1c}
-.adm-alert.warn{background:var(--warn-bg);border-color:#e6d2a6;color:#6f4c10}
-.adm-alert.ok{background:var(--ok-bg);border-color:#c3dbc6;color:#24583a}
+.adm-alert.bad{background:var(--bad-bg,#f6e2da);border-color:#e7c2b4;color:#7c2f1c}
+.adm-alert.warn{background:var(--warn-bg,#f6ecd6);border-color:#e6d2a6;color:#6f4c10}
+.adm-alert.ok{background:var(--ok-bg,#e3efe4);border-color:#c3dbc6;color:#24583a}
 .adm-final{background:repeating-linear-gradient(135deg,#c8643b 0 14px,#bd5a32 14px 28px);color:#fbfcf7;border-radius:11px}
 .adm-scroll{overflow-x:auto;-webkit-overflow-scrolling:touch}
 .adm-seg{display:inline-flex;border:1px solid var(--sl-line);border-radius:7px;overflow:hidden}
 .adm-seg button{padding:.2rem .5rem;font:500 .66rem 'DM Mono',monospace;color:var(--sl-muted);background:#fbfcf7}
 .adm-seg button.on{background:var(--sl-forest);color:#fbfcf7}
 .adm-seg button.on.out{background:var(--sl-rust)}
-.adm-flash{animation:adm-flash .35s ease both}
+/* Job notices sit outside .adm, so the alert colours above carry their own fallbacks. */
+.adm-flash{animation:adm-flash .35s ease both;font-size:.9rem;font-weight:600;padding:.75rem .9rem;box-shadow:0 6px 20px rgba(24,54,58,.22)}
 @keyframes adm-flash{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
 .adm-modal-bg{position:fixed;inset:0;background:rgba(24,54,58,.38);z-index:60;display:flex;align-items:flex-end;justify-content:center;animation:adm-fade .15s ease both}
 @media(min-width:640px){.adm-modal-bg{align-items:center}}

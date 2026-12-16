@@ -1,0 +1,77 @@
+{
+  "thanksgiving_eve": {
+    "label": "Thanksgiving Eve",
+    "midfield": true,
+    "tagline": "Pies are in the oven",
+    "treatment": "dusk",
+    "marker_note": "Pie slice marks the top edge in each table",
+    "art": {"hero": "oven.svg", "side": ["pie.svg"], "marker": "pie-slice.svg"},
+    "palette": {"page": "#2d1b33", "page2": "#5d3140", "card": "#fbf4e6", "ink": "#33202f", "head": "#4a2440", "mute": "#7c6672",
+      "faint": "#a8959c", "rule": "#e6d6c4", "rule_soft": "#efe3d3", "accent": "#c8643b", "ribbon": "#4a2440", "ribbon_ink": "#fbe9c9",
+      "state": "#f1e2cf", "good_bg": "#dbe6c8", "good_fg": "#3c5a1f", "some_bg": "#f6dfae", "some_fg": "#7a5206",
+      "none_bg": "#ece3d6", "none_fg": "#6b5a5f", "paper": "#fbf4e6", "steel": "#7c6672", "dark": "#33202f"},
+    "video": {"forest": "#4a2440", "forest2": "#331a2e", "cream": "#fbf4e6", "cream2": "#ecdcc6", "orange": "#c8643b", "ink": "#33202f", "mute": "#7c6672"}
+  },
+  "thanksgiving": {
+    "label": "Thanksgiving Day",
+    "midfield": true,
+    "tagline": "Six legs on the bird. Madden rules.",
+    "treatment": "harvest",
+    "marker_note": "Turkey leg goes to the top edge in each table",
+    "art": {"hero": "turkey.svg", "side": ["potatoes.svg", "pie.svg"], "marker": "drumstick.svg"},
+    "palette": {"page": "#8e2a2b", "page2": "#f6ead2", "card": "#fdf8ec", "ink": "#3a2414", "head": "#4a2c17", "mute": "#7d6a55",
+      "faint": "#a8977f", "rule": "#e7d9bf", "rule_soft": "#f0e6d0", "accent": "#8e2a2b", "ribbon": "#4a2c17", "ribbon_ink": "#fdf1d6",
+      "state": "#f3e7cc", "good_bg": "#dde6c3", "good_fg": "#3f5a1e", "some_bg": "#f6dfa6", "some_fg": "#7a5206",
+      "none_bg": "#eee4d0", "none_fg": "#6b5b49", "paper": "#fdf8ec", "steel": "#7d6a55", "dark": "#3a2414"},
+    "video": {"forest": "#4a2c17", "forest2": "#38200f", "cream": "#fdf6e6", "cream2": "#ecdcbd", "orange": "#d5762a", "ink": "#3a2414", "mute": "#7d6a55"}
+  },
+  "black_friday": {
+    "label": "Black Friday",
+    "midfield": true,
+    "tagline": "Doorbusters marked. All sales final.",
+    "treatment": "receipt",
+    "marker_note": "Sale tag marks the top edge in each table",
+    "art": {"hero": "cart.svg", "side": [], "marker": "tag.svg", "foot": "barcode.svg"},
+    "palette": {"page": "#141414", "page2": "#141414", "card": "#fbf8ef", "ink": "#1b1b1b", "head": "#111111", "mute": "#66635c",
+      "faint": "#9a968c", "rule": "#c9c4b6", "rule_soft": "#dedacd", "accent": "#d92b2b", "ribbon": "#111111", "ribbon_ink": "#ffd23f",
+      "state": "#ece8dc", "good_bg": "#d92b2b", "good_fg": "#ffffff", "some_bg": "#ffd23f", "some_fg": "#1b1b1b",
+      "bad_bg": "#1b1b1b", "bad_fg": "#fbf8ef", "none_bg": "#e4e0d4", "none_fg": "#66635c", "paper": "#fbf8ef", "steel": "#66635c", "dark": "#1b1b1b"},
+    "video": {"forest": "#141414", "forest2": "#0a0a0a", "cream": "#fbf8ef", "cream2": "#e4e0d4", "orange": "#e23b34", "ink": "#1b1b1b", "mute": "#66635c"}
+  },
+  "tnf": {
+    "label": "Thursday Night",
+    "tagline": "Primetime",
+    "treatment": "lights",
+    "marker_note": "Star marks the top edge in each table",
+    "art": {"hero": "lights.svg", "side": [], "marker": "star.svg"},
+    "palette": {"page": "#060c1a", "page2": "#0e2250", "card": "#0f1a33", "ink": "#eaf0fb", "head": "#ffffff", "mute": "#93a3c2",
+      "faint": "#6b7ba0", "rule": "#24335a", "rule_soft": "#1a2747", "accent": "#3fa9ff", "ribbon": "#16306a", "ribbon_ink": "#d6eaff",
+      "state": "#1a2747", "good_bg": "#12402b", "good_fg": "#7be3a4", "some_bg": "#4a3b0c", "some_fg": "#f3d36b",
+      "bad_bg": "#4a1d24", "bad_fg": "#ff9c93", "none_bg": "#232c44", "none_fg": "#9aa7c4", "logo": "transparent", "paper": "#0f1a33", "steel": "#4c5b7d", "dark": "#060c1a"},
+    "video": {"forest": "#0f2147", "forest2": "#0a1630", "cream": "#eef3fb", "cream2": "#cfd9ea", "orange": "#2f8cff", "ink": "#101a30", "mute": "#5d6b86"}
+  },
+  "snf": {
+    "label": "Sunday Night",
+    "tagline": "Primetime",
+    "treatment": "lights",
+    "marker_note": "Star marks the top edge in each table",
+    "art": {"hero": "lights.svg", "side": [], "marker": "star.svg"},
+    "palette": {"page": "#09090b", "page2": "#3a2c0c", "card": "#17161a", "ink": "#f4efe4", "head": "#ffffff", "mute": "#a69f92",
+      "faint": "#7a756b", "rule": "#2e2c33", "rule_soft": "#232228", "accent": "#e0b04a", "ribbon": "#2f2710", "ribbon_ink": "#f2d58a",
+      "state": "#232228", "good_bg": "#173d27", "good_fg": "#84dca6", "some_bg": "#4a3b0c", "some_fg": "#f3d36b",
+      "bad_bg": "#4a1f1b", "bad_fg": "#ff9f8f", "none_bg": "#2a292e", "none_fg": "#a69f92", "logo": "transparent", "paper": "#17161a", "steel": "#5a564d", "dark": "#09090b"},
+    "video": {"forest": "#17161a", "forest2": "#0b0b0d", "cream": "#f6f1e4", "cream2": "#dcd3bd", "orange": "#c9962f", "ink": "#1b1a17", "mute": "#6f695c"}
+  },
+  "mnf": {
+    "label": "Monday Night",
+    "tagline": "Primetime",
+    "treatment": "lights",
+    "marker_note": "Star marks the top edge in each table",
+    "art": {"hero": "lights.svg", "side": [], "marker": "star.svg"},
+    "palette": {"page": "#12070a", "page2": "#4d1218", "card": "#221014", "ink": "#f9ecea", "head": "#ffffff", "mute": "#c09a9a",
+      "faint": "#8f6d6f", "rule": "#3d1e24", "rule_soft": "#2e161b", "accent": "#ff5a3c", "ribbon": "#4a141c", "ribbon_ink": "#ffd0c2",
+      "state": "#2e161b", "good_bg": "#173d27", "good_fg": "#84dca6", "some_bg": "#4a3b0c", "some_fg": "#f3d36b",
+      "bad_bg": "#5c1a20", "bad_fg": "#ff8f86", "none_bg": "#33202a", "none_fg": "#c09a9a", "logo": "transparent", "paper": "#221014", "steel": "#6b4a4e", "dark": "#12070a"},
+    "video": {"forest": "#3a1118", "forest2": "#240a0f", "cream": "#fbf1ee", "cream2": "#e8d3ce", "orange": "#f0553a", "ink": "#2a1216", "mute": "#7d5e60"}
+  }
+}

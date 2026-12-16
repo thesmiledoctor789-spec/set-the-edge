@@ -111,8 +111,16 @@ def allocate(team, players, *, seed=482019, concentrations=None, qb_exit=None, t
         # Role-specific stick breaking preserves expected shares while widening
         # usage uncertainty. Legacy bundles take the exact unchanged RNG path.
         concentration = np.broadcast_to(concentration, (p,)).copy() * trade_scale
-    targets = multinomial_rows(attempts, players.target_share.to_numpy(), rng, concentration=concentration)
-    receptions = rng.binomial(targets, players.catch_rate.to_numpy(dtype=float)[None, :])
+    from src import situational_usage as usage_rules
+    # v1.5: shares are spread a little more evenly, and a catch is a little less likely because every
+    # attempt is handed to someone here while about one in twenty is really thrown at nobody.
+    # Older policies get the same numbers as before.
+    targets = multinomial_rows(attempts, usage_rules.flatten(players.target_share.to_numpy()), rng, concentration=concentration)
+    catch = players.catch_rate.to_numpy(dtype=float) * (usage_rules.TARGETED if usage_rules.volume_rules() else 1.)
+    from src.weather_effects import CATCH_RATE
+    if CATCH_RATE.get() != 1.:   # rain, snow or wind: every catch is a little less likely
+        catch = np.clip(catch * CATCH_RATE.get(), 0., 1.)
+    receptions = rng.binomial(targets, catch[None, :])
     minimum = np.maximum(team.passing_tds.to_numpy(dtype=int), (gross != 0).astype(int))
     maximum = attempts - team.interceptions.to_numpy(dtype=int)
     if (minimum > maximum).any():
@@ -130,7 +138,13 @@ def allocate(team, players, *, seed=482019, concentrations=None, qb_exit=None, t
         chosen = score.argmax(axis=1)
         rows = np.flatnonzero(need)
         receptions[rows, chosen[rows]] += 1
-    carry_p = np.broadcast_to(players.carry_share.to_numpy(dtype=float), (n, p)).copy()
+    carry_shares = players.carry_share.to_numpy(dtype=float)
+    if usage_rules.volume_rules():
+        # The quarterback's own share is set below from his scrambles and designed runs; flatten the rest.
+        others = ~players.position.eq("QB").to_numpy()
+        carry_shares = carry_shares.copy()
+        carry_shares[others] = usage_rules.flatten(carry_shares[others])
+    carry_p = np.broadcast_to(carry_shares, (n, p)).copy()
     # QB run volume responds to each draw's dropbacks plus designed-run tendency.
     dropbacks = attempts + team.sacks.to_numpy(dtype=int)
     qb_runs = players.iloc[qb].scramble_rate * dropbacks + players.iloc[qb].designed_run_share * carries
@@ -158,7 +172,7 @@ def allocate(team, players, *, seed=482019, concentrations=None, qb_exit=None, t
         non_scramble = carries-scrambles
         design_rate = float(players.iloc[qb].designed_run_share) + float(players.iloc[qb].get("kneel_share", 0.))
         designs = rng.binomial(non_scramble, np.clip(design_rate, 0, 1))
-        weights = players.carry_share.to_numpy(float).copy()
+        weights = carry_shares.copy()
         weights[players.position.eq("QB")] = 0
         if weights.sum() <= 0:
             raise ValueError("Two-part QB rushing needs an available non-QB carrier.")
@@ -179,8 +193,9 @@ def allocate(team, players, *, seed=482019, concentrations=None, qb_exit=None, t
     result["targets"], result["receptions"] = targets, receptions
     result["receiving_yards"] = integer_yards(gross, received_weights)
     result["rush_attempts"], result["rush_yards"] = allocated_carries, integer_yards(rush_yards, rush_weights)
-    result["receiving_tds"] = bounded_tds(team.passing_tds.to_numpy(), players.red_zone_target_share.to_numpy(), receptions, rng)
-    rush_td_weights = .7 * players.goal_line_carry_share.to_numpy() + .3 * players.red_zone_carry_share.to_numpy()
+    from src.situational_usage import td_weights
+    receiving_td_weights, rush_td_weights = td_weights(players)
+    result["receiving_tds"] = bounded_tds(team.passing_tds.to_numpy(), receiving_td_weights, receptions, rng)
     result["rush_tds"] = bounded_tds(team.rushing_tds.to_numpy(), rush_td_weights, allocated_carries, rng)
     result["pass_attempts"][:, qb], result["completions"][:, qb] = attempts, receptions.sum(axis=1)
     result["pass_yards"][:, qb] = np.rint(gross).astype(int)
@@ -225,7 +240,7 @@ def summarize_players(players, draws):
     output = output.copy()  # Consolidate metadata blocks before adding quantile columns.
     from src.situational_usage import COUNTS as SITUATION_COUNTS
     for col in ("snap_share_proxy", "route_participation_source", "targets_per_snap",
-                "situational_usage_status", "is_starting_qb",
+                "situational_usage_status", "is_starting_qb", "zone_rush_tds", "zone_rec_tds",
                 *(c+"_share" for c in SITUATION_COUNTS)):
         if col in players:
             output[col] = players[col]

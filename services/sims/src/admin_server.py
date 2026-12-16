@@ -64,8 +64,9 @@ def make_server():
 def main():
     # Explicit commands run without a browser session. Production's
     # supervisor has already started the same idempotent worker with its scheduler.
-    from src.workflow_worker import start as start_workflow
-    start_workflow(schedule_enabled=False)
+    if os.getenv("LEDGER_WORKER_EXTERNAL") != "1":
+        from src.workflow_worker import start as start_workflow
+        start_workflow(schedule_enabled=False)
     uvicorn.run(make_server(),host="0.0.0.0",port=int(os.environ.get("PORT","5000")),
                 access_log=False)
 

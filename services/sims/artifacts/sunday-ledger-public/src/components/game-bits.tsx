@@ -1,11 +1,18 @@
 import type { PublicGame } from '@workspace/sims-api-client-react';
 import { ct, fmt1, logoCode, num, pct, price, str, type Row } from '@/lib/ledger';
 
+/** ESPN's logos are 500px files (about 30 KB each); the page shows them at 20 to 52px, so a small copy is asked for. */
+const logoUrl = (team: string, px: number) => `https://a.espncdn.com/combiner/i?img=/i/teamlogos/nfl/500/${logoCode(team)}.png&h=${px}&w=${px}`;
 export function TeamLogo({ team, size = 37 }: { team: string; size?: number }) {
+  const full = `https://a.espncdn.com/i/teamlogos/nfl/500/${logoCode(team)}.png`;
   return (
-    <img src={`https://a.espncdn.com/i/teamlogos/nfl/500/${logoCode(team)}.png`} alt={`${team} logo`}
+    <img src={logoUrl(team, size > 48 ? 160 : 96)} alt={`${team} logo`} loading="lazy" decoding="async"
       width={size} height={size} style={{ width: size, height: size, objectFit: 'contain', flex: `0 0 ${size}px` }}
-      onError={(e) => { (e.currentTarget as HTMLImageElement).style.visibility = 'hidden'; }} />
+      onError={(e) => {
+        const img = e.currentTarget as HTMLImageElement;
+        // The small copy failed: try the original once, then leave the space empty.
+        if (img.src !== full) img.src = full; else img.style.visibility = 'hidden';
+      }} />
   );
 }
 

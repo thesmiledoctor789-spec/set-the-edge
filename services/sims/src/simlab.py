@@ -195,6 +195,11 @@ def simulate(bundle, game_id, inputs, *, check_kickoff=True, joint_sink=None, sh
         stat_rows = fit_stat_heads(None, stat_rows, fitted=bundle["stat_models"])
         stat_rows = adjust_live_stats(stat_rows, games, effects, overrides=overrides)
         prediction = apply_game_availability(base, games, effects, overrides=overrides)
+        # Rain, snow and wind the game model cannot see (src/weather_effects.py).
+        from src import weather_effects
+        weather_shift = weather_effects.current(weather)
+        prediction = weather_effects.adjust_projection(prediction, weather_shift)
+        stat_rows = weather_effects.adjust_stats(stat_rows, weather_shift)
         for side in ("home", "away"):
             stat_rows.loc[stat_rows.side.eq(side), "projected_points"] = prediction.iloc[0]["projected_"+side+"_score"]
         quote = (pd.Series(bundle["retro_quotes"][game_id]) if bundle.get("retro") else
@@ -208,21 +213,32 @@ def simulate(bundle, game_id, inputs, *, check_kickoff=True, joint_sink=None, sh
         draws = simulate_game(game_dict, stat_rows, bundle["residual_pool"],
                               draws=config.SIMULATION_DRAWS, seed=config.SIMULATION_SEED)
         summary = summarize(game_dict, stat_rows, draws)
+        # Picks and the projected score come from `draws`. Player numbers come from the same simulated
+        # games re-drawn toward the market's team scoring (src/prop_anchor.py).
+        from src import prop_anchor
+        from src.simulation import game_seed
+        player_draws, anchor = prop_anchor.apply(draws, game_dict["consensus_spread"], game_dict["consensus_total"],
+                                                 game_seed(str(game_id), config.SIMULATION_SEED),
+                                                 weather=weather_shift)
+        catch_token = weather_effects.CATCH_RATE.set((weather_shift or {}).get("catch_rate", 1.))
         players = []
         player_distributions = {}
         td_draws = {} if shadow_sink is None else shadow_sink
-        for side, other in ([] if bundle.get("retro") else (("home", "away"), ("away", "home"))):
-            team, opponent = game[side+"_team"], game[other+"_team"]
-            team_draws = draws[[side+"_"+s for s in STATS]].rename(columns=lambda c: c.removeprefix(side+"_"))
-            result, _, _ = project_team(bundle["players"], bundle["efficiency"], team_draws,
-                season=season, week=week, team=team, opponent=opponent,
-                qb_name=summary[side+"_qb_name"], cutoff=min(kickoff_time(game), utc_now()),
-                overrides=overrides, concentrations=bundle["concentrations"], phase8=True,
-                calibration=bundle["calibration"], distribution_sink=player_distributions,
-                joint_sink=None if joint_sink is None else joint_sink.setdefault("players", {}),
-                shadow_sink=td_draws)
-            result["team"] = team
-            players.extend(result.to_dict("records"))
+        try:
+            for side, other in ([] if bundle.get("retro") else (("home", "away"), ("away", "home"))):
+                team, opponent = game[side+"_team"], game[other+"_team"]
+                team_draws = player_draws[[side+"_"+s for s in STATS]].rename(columns=lambda c: c.removeprefix(side+"_"))
+                result, _, _ = project_team(bundle["players"], bundle["efficiency"], team_draws,
+                    season=season, week=week, team=team, opponent=opponent,
+                    qb_name=summary[side+"_qb_name"], cutoff=min(kickoff_time(game), utc_now()),
+                    overrides=overrides, concentrations=bundle["concentrations"], phase8=True,
+                    calibration=bundle["calibration"], distribution_sink=player_distributions,
+                    joint_sink=None if joint_sink is None else joint_sink.setdefault("players", {}),
+                    shadow_sink=td_draws)
+                result["team"] = team
+                players.extend(result.to_dict("records"))
+        finally:
+            weather_effects.CATCH_RATE.reset(catch_token)
         bins = []
         for side in ("home", "away"):
             counts = draws[side+"_points"].value_counts().sort_index()
@@ -239,9 +255,10 @@ def simulate(bundle, game_id, inputs, *, check_kickoff=True, joint_sink=None, sh
         from src.player_usage import _RETAINED_LEGACY_USAGE
         result["player_usage_policy"] = (
             "role-priors-v1" if _RETAINED_LEGACY_USAGE.get() else "individual-usage-v2")
-        from src.situational_usage import POLICY
-        if players and all(p.get("situational_usage_status") == POLICY for p in players):
-            result["player_usage_policy"] = POLICY
+        from src.situational_usage import POLICIES
+        statuses = {p.get("situational_usage_status") for p in players}
+        if players and len(statuses) == 1 and statuses <= set(POLICIES):
+            result["player_usage_policy"] = statuses.pop()
         from src.td_scorers import official_probabilities
         result["td_scorers"] = official_probabilities(players, td_draws)
         from src.simlab_leans import empirical
@@ -256,8 +273,13 @@ def simulate(bundle, game_id, inputs, *, check_kickoff=True, joint_sink=None, sh
         if not bundle.get("retro"):
             from src.simlab_availability import unit_report
             result["availability"] = unit_report(bundle, game, overrides)
+        if anchor is not None:
+            result["prop_anchor"] = anchor
+        if weather_shift is not None:
+            result["weather_effects"] = weather_shift
         if joint_sink is not None:
-            joint_sink["teams"] = draws.copy(deep=True)
+            # Row for row the games the players were handed out on.
+            joint_sink["teams"] = player_draws.copy(deep=True)
         return store.safe_json(result)
 
 

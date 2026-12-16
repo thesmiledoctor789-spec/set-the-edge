@@ -27,6 +27,9 @@ PLAYER |= {f"{s}_{q}" for s in ("passing_yards", "rushing_yards", "receiving_yar
                               "pass_yards", "rush_yards", "pass_attempts", "rush_attempts")
            for q in ("mean", "median", "p10", "p90")}
 PLAYER |= {"projected_snap_share","depth_rank","depth_chart_starter"}
+PLAYER_LINE = {"game_id","season","week","player_id","player_name","team","position","opponent","stat","line",
+    "median","probability","price","book","edge","over_probability","under_probability","over_price","over_book",
+    "under_price","under_book","over_edge","under_edge","books","check"}
 PROP = LEAF_PROP = {"game_id","season","week","home_team","away_team","team","opponent","kickoff",
     "player_id","player_name","position","role","stat","category","side","line","book","price",
     "probability","probability_edge","ev","strength","status","result","units","risk","tier",
@@ -88,6 +91,25 @@ def histogram(value):
     if not all(isinstance(v, (int, float)) and math.isfinite(v) for v in x+n):
         return {}
     return {"values": x, "counts": n}
+
+
+def ranked_props(game, result, quotes, *, locked=False):
+    """A sim's props against saved prices, as a publication lists them.
+
+    Shared by a full publication and the midweek props-only update (src/prop_topup.py).
+    """
+    from src.props_report import rank
+    reviewed = rank(game, result, quotes)
+    # A play that looks like an availability mismatch (edge over 30 points, or a
+    # player projected for under a quarter of the snaps) is a stale book line,
+    # not an edge. It is never published.
+    from src.official_props import suspect
+    snaps = {str(p.get("player_id")): float(p["projected_snap_share"]) for p in result.get("players", [])
+             if p.get("projected_snap_share") is not None}
+    reviewed = [p for p in reviewed if not suspect(p, snaps)]
+    for prop in reviewed:
+        prop.update(tier="Locked" if locked else "Unlocked",status="locked" if locked else "open")
+    return reviewed
 
 
 def snapshot(game, observation, *, record=None, pick=None, line_history=(), leans=(),
@@ -167,10 +189,15 @@ def snapshot(game, observation, *, record=None, pick=None, line_history=(), lean
         for side in ("away", "home") for stat in STATS
         if any(f"{side}_{stat}_{q}" in summary for q in ("mean", "median", "p10", "p90"))
     ]
-    from src.props_report import rank
-    reviewed_props = rank(game,result, observation.get("prop_quotes",[]))
-    for prop in reviewed_props:
-        prop.update(tier="Locked" if pick else "Unlocked",status="locked" if pick else "open")
+    reviewed_props = ranked_props(game, result, observation.get("prop_quotes",[]), locked=bool(pick))
+    # Every priced line per player, for the player pages. Never blocks a publication.
+    try:
+        from src.player_lines import build as build_lines
+        player_lines = [leaves(r, PLAYER_LINE) for r in build_lines(game, result, observation.get("prop_quotes",[]))]
+    except Exception:
+        import logging
+        logging.getLogger(__name__).exception("Player lines unavailable for %s", game.game_id)
+        player_lines = []
     return store.safe_json(dict(
         game_id=str(game.game_id), season=int(game.season), week=int(game.week),
         home_team=game.home_team, away_team=game.away_team,
@@ -181,6 +208,7 @@ def snapshot(game, observation, *, record=None, pick=None, line_history=(), lean
         players=[leaves(p, PLAYER) for p in result.get("players", [])],
         leans=[leaves(p, LEAN) for p in leans],
         props=[leaves(p,PROP) for p in reviewed_props],
+        player_lines=player_lines,
         lean_grades=[leaves(p, LEAN) for p in lean_grades],
         distributions={
             "spread": histogram(distribution.get("spread")),
@@ -395,7 +423,7 @@ def page_views():
             counts = json.loads(content)
             with store.connect() as conn:
                 for row in counts:
-                    if re.fullmatch(r"/(?:|last-week|props|record|about|game/[A-Za-z0-9_-]{1,80})", row["path"]):
+                    if re.fullmatch(r"/(?:|last-week|props|players|record|about|player/[A-Za-z0-9_-]{1,40}|game/[A-Za-z0-9_-]{1,80})", row["path"]):
                         conn.execute("INSERT INTO ledger_public_views(day,path,views) VALUES(%s,%s,%s) "
                                      "ON CONFLICT(day,path) DO UPDATE SET views=ledger_public_views.views+EXCLUDED.views",
                                      (row["day"], row["path"], min(int(row["views"]), 100000000)))

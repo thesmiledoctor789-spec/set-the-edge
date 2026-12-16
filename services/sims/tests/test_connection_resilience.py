@@ -90,15 +90,39 @@ def test_cold_polling_builds_same_view_only_once():
     assert len(calls) == 1
 
 
-def test_display_capacity_fails_fast_without_starting_more_work():
+def test_cold_view_waits_for_a_builder_slot_instead_of_failing():
+    """Right after a click the cache is cold and several views load at once."""
+    import threading
     service = AdminService(None)
     assert service.display_slots.acquire(False)
     assert service.display_slots.acquire(False)
+    threading.Timer(.2, service.display_slots.release).start()
     try:
-        with pytest.raises(RuntimeError, match="capacity"):
+        assert service.memo("cold", lambda: {"ok": True}) == {"ok": True}
+        assert not service.inflight
+    finally:
+        service.display_slots.release()
+
+
+def test_cold_view_wait_is_bounded_and_starts_no_extra_work():
+    service = AdminService(None)
+    service.cold_wait = .05
+    assert service.display_slots.acquire(False)
+    assert service.display_slots.acquire(False)
+    try:
+        with pytest.raises(RuntimeError, match="busy"):
             service.memo("cold", lambda: pytest.fail("Started an unbounded display builder"))
         assert not service.inflight
     finally:
         service.display_slots.release()
         service.display_slots.release()
     assert service.memo("cold", lambda: {"ok": True}) == {"ok": True}
+
+
+def test_queueing_a_job_keeps_unrelated_views_warm():
+    service = AdminService(None)
+    service.memo(("record", "b"), lambda: {"v": 1})
+    service.memo(("state", "b", 2026, 10), lambda: {"v": 1})
+    service.clear(queue_only=True)
+    assert service.memo(("record", "b"), lambda: pytest.fail("rebuilt an unrelated view")) == {"v": 1}
+    assert service.memo(("state", "b", 2026, 10), lambda: {"v": 2}) == {"v": 2}

@@ -8,6 +8,7 @@ import pandas as pd
 from src.odds import TEAM_NAMES, ODDS_COLUMNS
 from src.prediction_log import kickoff_time
 from src import config
+from src.books import allowed
 
 
 def number(value):
@@ -33,17 +34,25 @@ def normalize(events, schedules, at):
             raise RuntimeError("The Odds API returned an invalid kickoff.")
         if ko <= pd.Timestamp(at):
             continue
-        matches = [g for g in games if
-                   config.TEAM_ALIASES.get(g.home_team, g.home_team) == home and
-                   config.TEAM_ALIASES.get(g.away_team, g.away_team) == away and
-                   kickoff_time(g) is not None and
-                   abs((ko-pd.Timestamp(kickoff_time(g))).total_seconds())
+        pair = [g for g in games if
+                config.TEAM_ALIASES.get(g.home_team, g.home_team) == home and
+                config.TEAM_ALIASES.get(g.away_team, g.away_team) == away and
+                kickoff_time(g) is not None]
+        matches = [g for g in pair if abs((ko-pd.Timestamp(kickoff_time(g))).total_seconds())
                    <= config.ODDS_MATCH_TOLERANCE_HOURS*3600]
+        if not matches:
+            # The NFL moved the game to another slot (a flex) and the schedule
+            # has not caught up. Same teams, same home side, within six days is
+            # still this game; the book's time becomes its kickoff correction.
+            from src.kickoff_corrections import MAX_SHIFT
+            matches = [g for g in pair if abs(ko-pd.Timestamp(kickoff_time(g))) <= MAX_SHIFT]
         if len(matches) != 1:
             unmatched.append(str(event["id"]))
             continue
         game = matches[0]
         for book in event.get("bookmakers", []):
+            if not allowed(book.get("key")):
+                continue
             for market in book.get("markets", []):
                 kind = market.get("key")
                 if kind not in ("spreads", "totals", "h2h"):
@@ -61,16 +70,19 @@ def normalize(events, schedules, at):
                     continue
                 if kind == "totals" and (None in points or points[0] != points[1] or points[0] <= 0):
                     continue
+                prices = [number(outcomes[name].get("price")) for name in mapping]
+                if any(p is None or abs(p) < 100 for p in prices):
+                    if book.get("key") == "kalshi":
+                        continue  # an exchange can show an empty or one-sided book; skip it, keep the pull
+                    raise RuntimeError("The Odds API returned an invalid American price.")
                 for name, side in mapping.items():
                     outcome = outcomes[name]
                     price = number(outcome.get("price"))
-                    if price is None or abs(price) < 100:
-                        raise RuntimeError("The Odds API returned an invalid American price.")
                     rows.append(dict(game_id=game.game_id, event_id=event["id"], book=book["key"],
                                      market=kind, side=side,
                                      number=None if kind == "h2h" else number(outcome.get("point")),
                                      price=price, source_updated_at=None if pd.isna(updated) else updated.to_pydatetime(),
-                                     pulled_at=at))
+                                     pulled_at=at, commence_time=ko.isoformat()))
     keys = [(r["game_id"], r["book"], r["market"], r["side"]) for r in rows]
     if len(keys) != len(set(keys)):
         raise RuntimeError("The Odds API returned duplicate market quotes; nothing was imported.")

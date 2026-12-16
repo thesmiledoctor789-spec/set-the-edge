@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 220 130">
+  <g fill="none" stroke="__INK__" stroke-width="6" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M10 22 H34 L48 34"/>
+    <path d="M48 34 H170 L156 86 H62 Z" fill="__PAPER__"/>
+    <path d="M62 86 L56 104 H160"/>
+    <path d="M76 34 L82 86 M106 34 L108 86 M136 34 L134 86 M54 60 H163"/>
+  </g>
+  <circle cx="74" cy="116" r="9" fill="__INK__"/><circle cx="146" cy="116" r="9" fill="__INK__"/>
+  <g transform="translate(112 22) rotate(-18)">
+    <ellipse cx="0" cy="0" rx="38" ry="22" fill="#8a4a26"/>
+    <path d="M-16 0 H16 M-9 -6 V6 M0 -7 V7 M9 -6 V6" stroke="#fffaf0" stroke-width="3.4" stroke-linecap="round"/>
+    <path d="M-30 -13 C -24 -4 -24 4 -30 13 M30 -13 C 24 -4 24 4 30 13" stroke="#fffaf0" stroke-width="3" fill="none"/>
+  </g>
+  <g transform="translate(176 44) rotate(14)">
+    <path d="M0 0 H34 L46 14 L34 28 H0 Z" fill="__ACCENT__"/><circle cx="35" cy="14" r="4" fill="__PAPER__"/>
+    <circle cx="9" cy="9" r="3.2" fill="none" stroke="#fff" stroke-width="2.4"/><circle cx="21" cy="19" r="3.2" fill="none" stroke="#fff" stroke-width="2.4"/><path d="M22 7 L8 21" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/>
+  </g>
+</svg>

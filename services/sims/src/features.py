@@ -15,9 +15,14 @@ NUMERIC_FEATURES = (
        "home_rest", "away_rest", "rest_difference", "div_game", "neutral_site",
        "temperature", "wind", "dome")
 )
+if config.MARKET_PRIOR:
+    NUMERIC_FEATURES += ("market_prior_margin", "market_prior_total")
 CATEGORICAL_FEATURES = ("roof",)
 MODEL_FEATURES = NUMERIC_FEATURES + CATEGORICAL_FEATURES
 QB_NUMERIC_FEATURES = ("home_qb_delta", "away_qb_delta")
+# The total model reads the quarterback numbers without the thin-record pull
+# (qb_features.credible): the pull makes margins more accurate and totals less.
+QB_TOTAL_FEATURES = ("home_qb_delta_total", "away_qb_delta_total")
 
 
 def build_features(
@@ -53,6 +58,8 @@ def build_features(
             selected, on=["season", "week", f"{side}_team"],
             how="left", validate="many_to_one",
         )
+    from src.market_prior import add_market_prior
+    games = add_market_prior(games, schedules)
     for kind in ("overall", "pass", "rush"):
         games[f"net_diff_{kind}"] = games[f"home_net_{kind}"] - games[f"away_net_{kind}"]
     games["rest_difference"] = games["home_rest"] - games["away_rest"]

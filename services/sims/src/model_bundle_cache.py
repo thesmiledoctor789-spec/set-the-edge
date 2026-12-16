@@ -21,7 +21,10 @@ class ModelBundleCache:
                 bundle = _load_model_manifest(manifest)
                 # Failed downloads/validation never replace a good generation.
                 self._bundle = bundle
-            return self._bundle
+            # A kickoff moved since this generation loaded (a flex found by a
+            # later lines pull) applies without waiting for a new bundle.
+            from src.kickoff_corrections import apply_bundle
+            return apply_bundle(self._bundle)
 
 
 latest = ModelBundleCache()

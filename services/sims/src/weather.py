@@ -1,4 +1,4 @@
-"""Kickoff-specific Open-Meteo inputs; no new weather coefficients or effects."""
+"""Open-Meteo forecast for the hours a game is played; the effects live in src/weather_effects.py."""
 from __future__ import annotations
 
 import json
@@ -30,6 +30,9 @@ NEUTRAL_STADIUMS = {
     "croke": (53.360, -6.251), "corinthians": (-23.545, -46.474),
     "azteca": (19.303, -99.150),
 }
+
+
+GAME_HOURS = 4   # kickoff hour plus the next three
 
 
 def coordinates(game):
@@ -69,7 +72,8 @@ def defaults(game):
 @lru_cache(maxsize=128)
 def _hourly(lat, lon, cache_hour):
     query = urlencode(dict(latitude=lat, longitude=lon,
-                           hourly="temperature_2m,wind_speed_10m,precipitation,precipitation_probability",
+                           hourly="temperature_2m,wind_speed_10m,wind_gusts_10m,precipitation,"
+                                  "precipitation_probability,snowfall",
                            temperature_unit="fahrenheit", wind_speed_unit="mph",
                            timezone="UTC", forecast_days=16))
     with urlopen("https://api.open-meteo.com/v1/forecast?" + query, timeout=12) as response:
@@ -85,16 +89,28 @@ def forecast(game):
     if kickoff < times.min() or kickoff >= times.max() + pd.Timedelta(hours=1):
         raise ValueError("Kickoff is outside Open-Meteo's forecast range; enter weather manually")
     index = int(abs(times-pd.Timestamp(kickoff)).argmin())
-    temperature, wind = float(data["temperature_2m"][index]), float(data["wind_speed_10m"][index])
+    # The whole game, not the kickoff hour: wind that builds or rain that arrives in the second half counts.
+    hours = slice(index, min(index + GAME_HOURS, len(times)))
+
+    def window(key):
+        values = [float(v) for v in (data.get(key) or [])[hours] if v is not None]
+        return values or None
+    temperature = float(data["temperature_2m"][index])
+    winds, rains = window("wind_speed_10m"), window("precipitation") or [0.]
+    wind = sum(winds) / len(winds)
+    gusts, chances, snow = window("wind_gusts_10m"), window("precipitation_probability"), window("snowfall")
     roof = defaults(game)["roof"]
     indoor = roof in ("dome", "closed")
-    return dict(temperature=70. if indoor else temperature, wind=0. if indoor else wind,
-                precipitation=0. if indoor else float(data["precipitation"][index]),
-                precipitation_probability=float(data["precipitation_probability"][index]),
-                outside_temperature=temperature, outside_wind=wind,
+    return dict(temperature=70. if indoor else temperature, wind=0. if indoor else round(wind, 1),
+                # Average mm an hour across the game. This is the number the rain effects read.
+                precipitation=0. if indoor else round(sum(rains) / len(rains), 2),
+                precipitation_probability=max(chances) if chances else None,
+                outside_temperature=temperature, outside_wind=round(wind, 1),
+                kickoff_wind=float(data["wind_speed_10m"][index]), peak_wind=max(winds),
+                peak_gust=max(gusts) if gusts else None, snowfall=round(sum(snow), 2) if snow else None,
                 roof=roof, roof_type=game.get("roof_type", roof),
-                forecast_hour=times[index].isoformat(), latitude=lat, longitude=lon,
-                source=f"Open-Meteo kickoff forecast{' · Indoor model inputs' if indoor else ''}")
+                forecast_hour=times[index].isoformat(), forecast_hours=len(winds), latitude=lat, longitude=lon,
+                source=f"Open-Meteo game-window forecast{' · Indoor model inputs' if indoor else ''}")
 
 
 def kickoff_weather(game, schedules=None):

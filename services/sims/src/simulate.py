@@ -107,6 +107,8 @@ def simulate_upcoming(schedules, ratings, qbs, historical_features, history_pred
                           & schedules.game_type.eq("REG")].copy()
     if games.empty:
         raise DataUnavailableError(f"No games scheduled in {season} week {week}.")
+    from src.market_prior import add_market_prior
+    games = add_market_prior(games, schedules)
     now = utc_now()
     future = [
         g.game_id for g in games.itertuples(index=False)

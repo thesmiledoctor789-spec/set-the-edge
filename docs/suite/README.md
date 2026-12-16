@@ -16,11 +16,12 @@ until cutover. Nothing in this branch changes a live site.
 | Did It Hit? | `artifacts/did-it-hit` at `/did-it-hit/` | `artifacts/did-it-hit-api` at `/api/dih`, port 8090 | `lib/dih-db`, `lib/dih-api-*`, `lib/replit-auth-web` |
 | Sims | `services/sims/artifacts/sunday-ledger-public` | Python in `services/sims/src`, public reader in `services/sims/artifacts/api-server` | `services/sims/lib/*` |
 
-`services/sims` is Sunday Ledger's repo moved in whole. Its internal layout is
+`services/sims` is Sunday Ledger's repo moved in whole, taken from its active
+`core-rebuild` branch (the `main` branch there is an older build). Its internal layout is
 unchanged so every relative path in the Python pipeline still resolves; only the
 Node package names were prefixed (`@workspace/sims-*`). Read
 `services/sims/SIMS-RULES.md` before touching it: the model code is not ported,
-locks stay manual and immutable, and no schema push ever runs against its
+published picks and grades are append-only, and no schema push ever runs against its
 database.
 
 ## Databases stay separate until cutover
@@ -71,8 +72,8 @@ Sims
 - `pnpm install`, then `pnpm run typecheck`: all 13 app packages pass.
 - Did It Hit? API tests against a scratch database: 51 of 51 pass.
 - Did It Hit? site and API production builds succeed.
-- Sims public site and public reader build; reader tests 6 of 6 pass.
-- Sims Python tests: 777 pass, 13 fail, 19 skipped, identical to the same run
+- Sims public site and public reader build; reader tests 11 of 11 pass.
+- Sims Python tests: 905 pass, 10 fail, 19 skipped, identical to the same run
   in the original Sunday Ledger repo in the same environment.
 
 ## Large files left behind

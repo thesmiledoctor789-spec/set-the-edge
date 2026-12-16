@@ -53,11 +53,12 @@ def apply(players, policy):
         if not prior:
             continue  # QB adjustment deliberately not inferred from skill shares.
         target, carry = prior["target_share"]["multiplier"], prior["carry_share"]["multiplier"]
-        for col in result.columns:
+        for name in result.columns:
+            col = name.removeprefix("_absent_")
             if col in ("target_share", "air_yards_share", "red_zone_target_share") or col.endswith("_targets_share"):
-                result.at[idx, col] *= target
+                result.at[idx, name] *= target
             elif col in ("carry_share", "designed_run_share", "red_zone_carry_share", "goal_line_carry_share") or col.endswith("_carries_share"):
-                result.at[idx, col] *= carry
+                result.at[idx, name] *= carry
         result.at[idx, "snap_share"] *= prior["snap_share"]["multiplier"]
         result.at[idx, "trade_concentration_scale"] = min(prior[m]["concentration_scale"] for m in prior)
         result.at[idx, "trade_target_multiplier"] = target

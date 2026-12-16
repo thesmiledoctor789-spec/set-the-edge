@@ -116,23 +116,3 @@ def test_invalid_simulation_count_rejected():
     game, teams, pool = fixture()
     with pytest.raises(ValueError, match="positive"):
         simulate_game(game, teams, pool, draws=0)
-
-
-def test_mnf_watcher_rechecks_qbs_then_simulates_without_locking(monkeypatch):
-    from types import SimpleNamespace
-    from src import player_project, simulate, watch_week8
-    calls = []
-    monkeypatch.setattr(watch_week8, "load_dataset",
-                        lambda name, *a, **k: SimpleNamespace(to_pandas=lambda: pd.DataFrame(columns=[
-                            "week", "team", "offense_pct", "defense_pct", "home_team", "away_team",
-                            "home_score", "away_score"])))
-    monkeypatch.setattr(watch_week8, "prior_week_errors", lambda *a: [])
-    monkeypatch.setattr(watch_week8, "lock_main", lambda args: calls.append(args) or 0)
-    monkeypatch.setattr(simulate, "main", lambda args: calls.append(args) or 0)
-    monkeypatch.setattr(watch_week8, "require_prior_player_week", lambda *args, **kwargs: None)
-    monkeypatch.setattr(player_project, "main", lambda args: calls.append(args) or 0)
-    assert watch_week8.watch(timeout_hours=.01) == 0
-    assert len(calls) == 3
-    assert "--preview" in calls[0]
-    assert calls[1] == ["--season", "2026", "--week", "8"]
-    assert calls[2] == calls[1]

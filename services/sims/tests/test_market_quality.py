@@ -37,7 +37,7 @@ def test_total_distance_and_exclusion_log(caplog):
     q.update(market="totals", side="over")
     assert quote_check(q,46,AT)[0]
     q["number"] = 47.1
-    with caplog.at_level("INFO"):
+    with caplog.at_level("DEBUG"):
         assert qualifying([q],46,AT) == []
     assert "reason=outlier" in caplog.text
 

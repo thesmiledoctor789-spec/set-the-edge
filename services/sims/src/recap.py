@@ -11,7 +11,7 @@ import tempfile
 import pandas as pd
 from psycopg.types.json import Jsonb
 from src import simlab_store as store, official_record
-from src.props_report import segments
+from src.props_report import segments, summarize
 
 ROOT = Path(__file__).resolve().parents[1]
 SCOPES = {"thursday": 3, "sunday": 6, "monday": 0, "week": None}
@@ -33,6 +33,18 @@ def data(bundle, season, week, scope, *, conn=None, publications=None):
         return [p for g in games for p in g.get("official_prop_record", [])
                 if not (season == 2026 and int(g["week"]) == 8)]
     scoped_props = props(selected)
+    season_props = props(season_games)
+    lotto = ("first_td", "anytime_td", "last_td", "two_plus_td")
+    # The week's official props, in kickoff order, for the two prop cards.
+    prop_rows = sorted(({k: p.get(k) for k in ("player_name", "team", "opponent", "stat", "side", "line",
+                                                 "price", "role", "result", "units", "kickoff")}
+                        for p in scoped_props if p.get("stat") not in lotto and not p.get("category")),
+                       key=lambda p: (str(p.get("kickoff")), str(p.get("player_name"))))
+    # The week's top 10 TD plays (a separate list from the props since Nov 28 2026), for their own card.
+    td_rows = sorted(({k: p.get(k) for k in ("player_name", "team", "opponent", "stat", "price", "book",
+                                               "probability", "result", "units", "kickoff")}
+                      for g in selected for p in g.get("official_td_record", [])),
+                     key=lambda p: (str(p.get("kickoff")), str(p.get("player_name"))))
     rows = official_record.rows(selected)
     logos = {f.stem: "data:image/png;base64,"+base64.b64encode(f.read_bytes()).decode()
              for f in (ROOT/"assets/logos").glob("*.png")}
@@ -41,9 +53,46 @@ def data(bundle, season, week, scope, *, conn=None, publications=None):
         as_of=datetime.now(timezone.utc).isoformat(), games=rows,
         pending=sum(r["winner_result"] not in ("W", "L", "P") for r in rows),
         totals=official_record.totals(selected, scoped_props), segments=segments(scoped_props),
-        td_picks=[p for p in scoped_props if p.get("stat") in ("first_td","anytime_td","last_td","two_plus_td")],
-        season_totals=official_record.totals(season_games, props(season_games)), logos=logos,
+        prop_rows=prop_rows,
+        season_totals=official_record.totals(season_games, season_props),
+        season_segments=segments(season_props), td_rows=td_rows,
+        ledger=ledger(selected, scoped_props), season_ledger=ledger(season_games, season_props), logos=logos,
+        fonts={f.stem: "data:font/woff2;base64,"+base64.b64encode(f.read_bytes()).decode()
+               for f in (ROOT/"assets/fonts").glob("*.woff2")},
         mark="data:image/svg+xml;base64,"+base64.b64encode(marks[0].read_bytes()).decode() if marks else None))
+
+
+LOTTO = ("first_td", "anytime_td", "last_td", "two_plus_td")
+
+
+def ledger(games, props):
+    """The report-card rows (Dec 4 2026): player props first, then the top 10 TDs, then the game picks,
+    and a total line over all of them (record, units, ROI on units risked).
+
+    Player props are the official starter props. Backup props (picked through 2026 Week 12) are not
+    graded here at all. Top 10 TDs come from each game's official_td_record.
+    """
+    from src.official_record import accounting, eligible
+    picks = [r for r in props if r.get("role") == "Starter" and r.get("stat") not in LOTTO and not r.get("category")]
+    tds = [r for g in games for r in g.get("official_td_record", [])]
+    markets = [("props", "Player props", "flat 1u", picks), ("tds", "Top 10 TDs", "flat 1u", tds)]
+    for key, label, sub, market in (("ats", "Spread", "flat 1u", "spread"),
+                                    ("winners", "Winner", "2u / 1u / 0.5u by tag", "winner"),
+                                    ("ou", "Over/Under", "flat 1u", "total")):
+        markets.append((key, label, sub, [accounting(g["official"]["picks"][market], market)
+                                          for g in games if eligible(g) and market in g["official"]["picks"]]))
+    rows = [dict(key=key, label=label, sub=sub, **summarize(entries)) for key, label, sub, entries in markets]
+    return dict(rows=rows, total=summarize([e for *_, entries in markets for e in entries]))
+
+
+def cards(payload):
+    """How many cards a week's set has; mirrors recapKinds in the template.
+
+    Game picks, player props, week, season; plus the top 10 TDs when the week has any, plus backup
+    props for a week that had them (none after 2026 Week 12).
+    """
+    return (4 + bool(payload.get("td_rows"))
+            + any(p.get("role") == "Backup" for p in payload.get("prop_rows") or []))
 
 
 def build_id():
@@ -55,7 +104,7 @@ def build_id():
 
 def digest(payload):
     return hashlib.sha256(json.dumps({k:v for k,v in payload.items()
-        if k not in ("as_of", "logos", "mark")}, sort_keys=True).encode()).hexdigest()
+        if k not in ("as_of", "logos", "mark", "fonts")}, sort_keys=True).encode()).hexdigest()
 
 
 def validate_public_record(payload, current):
@@ -150,8 +199,9 @@ def generate_current(season, week, scope):
         identifier = uuid4().hex
         with tempfile.TemporaryDirectory(prefix="ledger-recap-") as temporary:
             files = render(payload, temporary)
-            if not files:
-                raise ValueError("Recap renderer produced no graphics")
+            expected = cards(payload)
+            if len(files) != expected:
+                raise ValueError(f"Recap renderer produced {len(files)} graphics; {expected} are expected")
             for f in files:
                 with Image.open(f) as image:
                     if image.size != (1080, 1350):
@@ -183,8 +233,8 @@ def after_grading(bundle):
         refresh_finals(bundle["season"])
         refresh_public_records()
         refresh()
-        for scope in SCOPES:
-            generate(bundle, bundle["season"], bundle["week"], scope)
+        # One set per week (see cards()). Day-by-day sets were duplicates.
+        generate(bundle, bundle["season"], bundle["week"], "week")
     except Exception as exc:
         logging.getLogger(__name__).exception("Recap generation failed")
         return str(exc)

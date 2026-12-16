@@ -4,7 +4,7 @@ import copy
 import pandas as pd
 from psycopg.types.json import Jsonb
 from src import simlab_store as store
-from src.publication_policy import number, market_probability, winner_thresholds
+from src.publication_policy import number, market_probability, winner_tag
 
 
 def outcome(value):
@@ -87,12 +87,10 @@ def evaluate(payload, status=None, published_at=None):
     market_home, probability_source = market_probability(line, payload.get("margin_sigma"))
     mp = (market_home if whome else 1-market_home) if market_home is not None else None
     wp = (probability if whome else 1-probability) if probability is not None else None
-    # Local CDF equivalents of the unchanged .5 / 3 point ATS tag thresholds.
+    # Winner confidence is the sim win % alone; the edge is shown, never tagged on.
     edge = wp-mp if wp is not None and mp is not None else None
-    lean_cut,strong_cut=winner_thresholds(mp,payload.get("margin_sigma"))
     picks["winner"].update(model=wp,market=mp,model_label=None,market_label=None,
-        value=edge, probability_source=probability_source,
-        tag="close" if edge is None or edge < lean_cut else "strong" if edge >= strong_cut else "lean")
+        value=edge, probability_source=probability_source, tag=winner_tag(wp))
     if payload.get("pick_contract"):
         # Current value follows the new forecast/quote, never the grading line.
         current_spread, current_total = number(line.get("spread")), number(line.get("total"))
@@ -180,7 +178,12 @@ def enrich(payload, conn, *, candidate=False):
         "SELECT player_id,payload FROM ledger_prop_finals WHERE season=%s AND week=%s",(p["season"],p["week"]))}
     game=pd.Series(dict(p,home_score=p["status"].get("home_score") if p["status"]["state"]=="Final" else None,
                              away_score=p["status"].get("away_score") if p["status"]["state"]=="Final" else None))
-    p["official_prop_record"]=settle(selected,finals,game)
+    from src.prop_clv import attach
+    p["official_prop_record"]=attach(conn,p["game_id"],settle(selected,finals,game))
+    from src.official_tds import frozen_rows as frozen_tds
+    tds=frozen_tds(conn,p)
+    p["official_tds"]=tds
+    p["official_td_record"]=attach(conn,p["game_id"],settle(tds,finals,game))
     return store.safe_json(p)
 
 
@@ -194,45 +197,7 @@ def refresh():
             if old.get("tier")=="Retro":
                 continue
             new=enrich(old,conn)
-            if any(new.get(k)!=old.get(k) for k in ("official","status","official_props","official_prop_record")):
+            if any(new.get(k)!=old.get(k) for k in ("official","status","official_props","official_prop_record","official_tds","official_td_record")):
                 new["system_update"]=True
                 conn.execute("INSERT INTO ledger_public_versions(game_id,payload) VALUES(%s,%s)",
                              (new["game_id"],Jsonb(new)))
-
-
-def guarded_publish(bundle,gid,inputs,review):
-    """Keep original locks immutable; a new reviewed public version is separate."""
-    from src import simlab
-    if gid not in {r["game_id"] for r in store.picks()}:
-        return simlab.execute_lock(bundle,gid,inputs,review,surface="web")
-    from src.admin_lock_authority import require, require_current_final
-    from src.simlab_market import lock_quotes
-    from src.picks import check_before_kickoff
-    from src.public_publish import snapshot, insert
-    require_current_final(bundle,gid,inputs)
-    current=simlab.lock_review(bundle,gid,inputs,publication=True)
-    if current["token"]!=review["token"] or current["identity"]!=review["identity"]:
-        raise ValueError("Inputs changed since QB confirmation. Review again.")
-    game=simlab.fixture(bundle,gid)
-    with store.connect() as conn:
-        conn.execute("SELECT pg_advisory_xact_lock(739201)")
-        require("web",conn)
-        pinned=conn.execute("SELECT * FROM ledger_simulations WHERE game_id=%s FOR SHARE",(gid,)).fetchone()
-        if not pinned or pinned["results"]["simmed_at"]!=current["result"]["simmed_at"]:
-            raise ValueError("The simulation changed. Review it again.")
-        triggers=conn.execute("SELECT count(*) AS n FROM pg_trigger WHERE tgrelid='ledger_picks'::regclass "
-                              "AND NOT tgisinternal AND tgenabled <> 'D'").fetchone()["n"]
-        if triggers<2: raise ValueError("Database immutability triggers are missing; refusing to publish.")
-        games=pd.DataFrame([game])
-        check_before_kickoff(games)
-        _,quotes=lock_quotes(bundle,games)
-        q=quotes.iloc[0]
-        observation=dict(results=pinned["results"],inputs=inputs,saved_at=pinned["results"]["simmed_at"],tier="Unlocked")
-        from src.simlab_leans import prop_quotes
-        observation["prop_quotes"]=prop_quotes(gid)
-        payload=snapshot(game,observation,line_history=[dict(timestamp=datetime.now(timezone.utc).isoformat(),
-                         spread=float(q["consensus_spread"]),total=float(q["consensus_total"]),
-                         home_moneyline=q.get("consensus_home_moneyline"),
-                         away_moneyline=q.get("consensus_away_moneyline"))])
-        insert(payload,conn,publication=True)
-    return 1

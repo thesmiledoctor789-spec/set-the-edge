@@ -2,6 +2,9 @@
 from src import simlab, simlab_store as db, workflow_store as queue
 
 
+LAST_BUNDLE = None  # The model this job process loaded, reused to publish its sims.
+
+
 def selected_period(payload):
     values = (payload.get("season"), payload.get("week"))
     if any(type(v) is not int for v in values) or not 1 <= values[1] <= 22:
@@ -10,11 +13,9 @@ def selected_period(payload):
 
 
 def execute(job):
-    if job["payload"].get("admin_action") == "publish_all_ready":
-        from src.admin_batch_publish import execute as publish_ready
-        return publish_ready(job)
     from src.publish_model import load_model
-    b = load_model()
+    global LAST_BUNDLE
+    b = LAST_BUNDLE = load_model()
     payload = job["payload"]
     action, gid = payload["admin_action"], job.get("game_id")
     if action == "simulate_week" and selected_period(payload) != (job["season"], job["week"]):
@@ -24,12 +25,12 @@ def execute(job):
     if (b["season"], b["week"]) != (job["season"], job["week"]):
         raise ValueError(f"No loaded bundle for {job['season']} Week {job['week']}; "
                          f"loaded {b['season']} Week {b['week']}. Run weekly refresh first.")
-    if action in {"simulate", "lock", "publish"} and payload["bundle_id"] != b["bundle_id"]:
-        raise ValueError("Bundle changed since this action was reviewed; review again.")
+    if action == "simulate" and payload["bundle_id"] != b["bundle_id"]:
+        raise ValueError("The model data was refreshed after this was queued; run it again.")
     if action == "simulate":
         result, baseline = simlab.run_and_save(b, gid, payload["inputs"])
         return dict(game_id=gid, simmed_at=result["simmed_at"], summary=result["summary"],
-                    official=result,inputs=result["inputs"],bundle_id=b["bundle_id"])
+                    official=result,inputs=result["inputs"],bundle_id=b["bundle_id"],publish_games=[gid])
     if action == "simulate_week":
         done, failed = [], []
         publications = {}
@@ -58,15 +59,19 @@ def execute(job):
                 publications[game.game_id] = dict(official=result,inputs=result["inputs"],summary=result["summary"],bundle_id=b["bundle_id"])
             except ValueError as exc:
                 failed.append(dict(game_id=game.game_id, message=str(exc)))
-        if failed:
-            raise ValueError(f"{len(done)} games saved; failures: {failed}")
-        if not done:
+        if not done and not failed:
             raise ValueError(f"No eligible unstarted games for {job['season']} Week {job['week']}; "
                              "no games simulated and no official publications or grades changed.")
+        if not done:
+            raise ValueError("No game could be simmed: " + "; ".join(f["message"] for f in failed))
+        # A game that needs attention never blocks the rest of the slate.
         message = f"Simmed {len(done)} games, {job['season']} Week {job['week']}"
+        if failed:
+            message += f"; {len(failed)} need attention: " + "; ".join(
+                f"{f['game_id'].split('_', 2)[2].replace('_', ' @ ')}: {f['message']}" for f in failed)
         queue.log(job["id"], message)
-        return dict(completed=done,official_by_game=publications,season=job["season"],
-                    week=job["week"],count=len(done),message=message)
+        return dict(completed=done,failed=failed,official_by_game=publications,season=job["season"],
+                    week=job["week"],count=len(done),message=message,publish_games=done)
     if action == "market":
         from src.simlab_market import refresh
         return refresh(b, reason="manual")
@@ -76,19 +81,8 @@ def execute(job):
         people = []
         for team in (game.home_team, game.away_team):
             people.extend(simlab.roster(b, team).assign(team=team).to_dict("records"))
-        return refresh(game, people, stage="manual", confirmed=payload.get("confirmed", False),
-                       shadow_run_id=payload.get("shadow_run_id"))
+        return refresh(game, people, stage="manual", confirmed=payload.get("confirmed", False))
     if action == "scores":
         from src.simlab_scores import refresh
         return refresh(b)
-    if action == "lock":
-        if not payload.get("confirmed"):
-            raise ValueError("Explicit QB/pick confirmation is required")
-        from src.admin_lock_authority import require_current_final
-        require_current_final(b, gid, payload["inputs"])
-        from src.official_public import guarded_publish
-        count = guarded_publish(b, gid, payload["inputs"], payload["review"])
-        return dict(locked=count)
-    if action == "publish":
-        raise ValueError("Use Publish pick (official), including QB confirmation and the current Final review.")
     raise ValueError("Unsupported admin background action")

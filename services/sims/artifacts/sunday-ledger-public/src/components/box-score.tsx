@@ -1,13 +1,14 @@
 import { useMemo, useState } from 'react';
 import { ChevronDown, ChevronRight } from 'lucide-react';
 import { fmt1, num, playerRows, type Row } from '@/lib/ledger';
+import { PlayerLink } from '@/components/player-link';
 
 /**
  * Projected box score shared by admin and public game pages. It only pivots the
  * player projection rows already produced by the sim; missing stats render as a dash.
  */
 type Q = { mean: number | null; p10: number | null; median: number | null; p90: number | null };
-type P = { name: string; team: string; pos: string; s: Record<string, Q> };
+type P = { name: string; team: string; pos: string; id?: string; s: Record<string, Q> };
 
 const ALIAS: Record<string, string[]> = {
   comp: ['completions', 'passing_completions', 'pass_completions'],
@@ -33,6 +34,11 @@ function pivot(rows: Row[]): P[] {
     p.s[r.stat] = { mean: r.mean, p10: r.p10, median: r.median, p90: r.p90 };
     m.set(k, p);
   }
+  // The player's id, when the sim row carries one, links his name to his page.
+  for (const r of rows) {
+    const p = m.get(`${String(r.team ?? '—')}|${String(r.player_name ?? '—')}`);
+    if (p && typeof r.player_id === 'string') p.id = r.player_id;
+  }
   return [...m.values()];
 }
 const get = (p: P, k: string): Q | null => { for (const a of ALIAS[k]) if (p.s[a]) return p.s[a]; return null; };
@@ -54,7 +60,7 @@ function Block({ title, rows, cols, wide }: { title: string; rows: P[]; cols: Co
           <thead><tr><th>Player</th>{cols.map((c) => <th key={c.h} className="!text-right">{c.h}</th>)}</tr></thead>
           <tbody>{rows.map((p) => (
             <tr key={p.name}>
-              <td className="!whitespace-normal">{p.name} <span className="text-[.6rem]" style={{ color: 'var(--sl-muted)' }}>{p.pos}</span></td>
+              <td className="!whitespace-normal"><PlayerLink id={p.id}>{p.name}</PlayerLink> <span className="text-[.6rem]" style={{ color: 'var(--sl-muted)' }}>{p.pos}</span></td>
               {cols.map((c) => (
                 <td key={c.h} className="!text-right">
                   {c.pair ? `${v(p, c.k)}/${v(p, c.pair)}` : v(p, c.k)}

@@ -141,10 +141,11 @@ test("pass and kicking airtime revisions are exact, coin intro precedes first pl
 });
 test("renderer draws 22 players in every phase (stub canvas)", async () => {
   const noop = new Proxy(function () {}, { get: (t, k) => k === "measureText" ? () => ({ width: 50 }) : (k === "createLinearGradient" ? () => ({ addColorStop() {} }) : (k === "font" ? "bold 20px x" : noop)), set: () => true, apply: () => noop });
-  const ctx = new Proxy({}, { get: (t, k) => k in t ? t[k] : (k === "measureText" ? () => ({ width: 50 }) : k === "createLinearGradient" ? () => ({ addColorStop() {} }) : () => {}), set: (t, k, v) => { t[k] = v; return true; } });
+  const ctx = new Proxy({}, { get: (t, k) => k in t ? t[k] : (k === "measureText" ? () => ({ width: 50 }) : k === "createLinearGradient" ? () => ({ addColorStop() {} }) : k === "getTransform" ? () => ({ isIdentity: true }) : () => {}), set: (t, k, v) => { t[k] = v; return true; } });
   void noop;
   const canvas = { getContext: () => ctx };
-  const win = { document: { getElementById: () => canvas }, Image: class { set src(v) { setTimeout(() => this.onerror && this.onerror(), 0); } } };
+  // createElement: the renderer paints its static backdrop and box shadows onto spare canvases.
+  const win = { document: { getElementById: () => canvas, createElement: () => ({ getContext: () => ctx }) }, Image: class { set src(v) { setTimeout(() => this.onerror && this.onerror(), 0); } } };
   win.window = win; win.SLTimeline = TL; win.Math = Math;
   vm.createContext(win); vm.runInContext(fs.readFileSync(path.join(__dirname, "renderer.js"), "utf8"), win);
   for (const mode of ["full", "highlight"]) {

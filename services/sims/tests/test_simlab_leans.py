@@ -139,9 +139,17 @@ def test_weather_past_skips_network_and_metadata_failure_isolated(monkeypatch):
 
 def test_prop_api_disabled_makes_no_calls(monkeypatch):
     from src import simlab_prop_market as props
-    monkeypatch.delenv("MARKET_PLAYER_PROPS_ENABLED", raising=False)
+    monkeypatch.setenv("MARKET_PLAYER_PROPS_ENABLED", "false")
     connect = Mock(side_effect=AssertionError("DB must not be reached"))
     monkeypatch.setattr(props.store, "connect", connect)
     with pytest.raises(ValueError, match="disabled"):
         props.refresh(game(), [])
     connect.assert_not_called()
+
+
+def test_props_are_on_by_default(monkeypatch):
+    from src import simlab_prop_market as props
+    monkeypatch.delenv("MARKET_PLAYER_PROPS_ENABLED", raising=False)
+    assert props.enabled()
+    monkeypatch.setenv("MARKET_PLAYER_PROPS_ENABLED", "false")
+    assert not props.enabled()

@@ -2,8 +2,8 @@ import { arr, fmt, num, obj, str, when, type Doc } from './lib';
 import { Empty, Panel, Pill } from './ui';
 
 /** Phase 14 views. Pure presentation of server rows; nothing here is computed into a pick. */
-const CATS = ['anytime_td', 'two_plus_td', 'first_td', 'last_td'] as const;
-const CAT_NAME: Record<string, string> = { anytime_td: 'Anytime TD', two_plus_td: '2+ TDs', first_td: 'First TD', last_td: 'Last TD' };
+const CATS = ['anytime_td', 'two_plus_td', 'last_td'] as const;
+const CAT_NAME: Record<string, string> = { anytime_td: 'Anytime TD', two_plus_td: '2+ TDs', last_td: 'Last TD' };
 const catName = (c: unknown) => CAT_NAME[str(c)] ?? str(c, '–').replace(/_/g, ' ');
 const pc = (v: unknown, d = 1) => { const n = num(v); return n === null ? '–' : `${(Math.abs(n) <= 1 ? n * 100 : n).toFixed(d)}%`; };
 const pr = (v: unknown) => { const n = num(v); return n === null ? '–' : n > 0 ? `+${n}` : String(n); };
@@ -46,7 +46,7 @@ export function TdLeans({ result, tdLeans }: { result: unknown; tdLeans: unknown
                     <thead><tr><th>Player</th><th>Team</th><th className="num">Sim prob</th></tr></thead>
                     <tbody>
                       {rows.map((p, i) => <tr key={i}><td>{str(p.player_name)}</td><td>{str(p.team)}</td><td className="num">{pc(p.probability)}</td></tr>)}
-                      {(c === 'first_td' || c === 'last_td') && num(other[c]) !== null && <tr><td style={muted}>Other / no TD</td><td></td><td className="num" style={muted}>{pc(other[c])}</td></tr>}
+                      {c === 'last_td' && num(other[c]) !== null && <tr><td style={muted}>Other / no TD</td><td></td><td className="num" style={muted}>{pc(other[c])}</td></tr>}
                     </tbody>
                   </table></div> : <div className="px-3 pb-2 text-[.74rem]" style={muted}>No rows.</div>}
                 </div>

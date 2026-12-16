@@ -1,12 +1,13 @@
 import { useState, type FormEvent, type ReactNode } from 'react';
 import { QueryClient, QueryClientProvider, useQueryClient } from '@tanstack/react-query';
 import { Link, Route, Switch, Router as WouterRouter, useLocation } from 'wouter';
-import { LayoutDashboard, CalendarRange, BookCheck, EyeOff, ShieldCheck, Radio, LogOut, Lock, Target, Images } from 'lucide-react';
+import { LayoutDashboard, BookCheck, Radio, LogOut, Lock, Target, Images } from 'lucide-react';
 import { useGetAdminSession, getGetAdminSessionQueryKey, useLoginAdmin, useLogoutAdmin } from '@workspace/sims-api-client-react';
 import { ErrorBoundary } from '@/components/error-boundary';
 import { FlashProvider, errStatus, errText, useAdminState, useFlash } from './lib';
 import { Pill } from './ui';
-import { OverviewPage, GamesPage, RecordPage, ShadowPage, DiagnosticsPage, OperationsPage } from './pages';
+import { RecordPage, OperationsPage } from './pages';
+import { WeekPage } from './week';
 import { AdminPropsPage, RecapsPage } from './phase15';
 import { AdminGamePage } from './game';
 
@@ -16,14 +17,11 @@ const adminClient = new QueryClient({
 });
 
 const NAV = [
-  { href: '/', label: 'Today', icon: LayoutDashboard },
-  { href: '/games', label: 'Games', icon: CalendarRange },
+  { href: '/', label: 'This week', short: 'Week', icon: LayoutDashboard },
   { href: '/props', label: 'Props', icon: Target },
   { href: '/record', label: 'Record', icon: BookCheck },
   { href: '/recaps', label: 'Recaps', icon: Images },
-  { href: '/shadow', label: 'Shadow', icon: EyeOff },
-  { href: '/diagnostics', label: 'Diagnostics', icon: ShieldCheck },
-  { href: '/operations', label: 'Operations', icon: Radio },
+  { href: '/operations', label: 'Operations', short: 'Ops', icon: Radio },
 ];
 
 function Brand() {
@@ -52,8 +50,8 @@ function Login() {
       <div className="hidden lg:flex adm-side flex-col justify-between p-10">
         <Brand />
         <div>
-          <p className="sl-serif text-[2.6rem] leading-[1.05] font-medium max-w-md" style={{ color: '#fbfcf7' }}>Picks are published on purpose, not by accident.</p>
-          <p className="mt-4 max-w-sm text-[.85rem]" style={{ color: '#bcd0c4' }}>Review projections, confirm quarterbacks, lock with provenance, then prepare the game-day post.</p>
+          <p className="sl-serif text-[2.6rem] leading-[1.05] font-medium max-w-md" style={{ color: '#fbfcf7' }}>Sim it. Publish it. Grade it.</p>
+          <p className="mt-4 max-w-sm text-[.85rem]" style={{ color: '#bcd0c4' }}>Every finished sim publishes on its own. Edit inputs and re-run when the news changes.</p>
         </div>
         <span className="sl-mono text-[.62rem] uppercase tracking-[.1em] opacity-60">Private sessions. Simulations and refreshes run as durable jobs.</span>
       </div>
@@ -81,31 +79,30 @@ function Shell({ children }: { children: ReactNode }) {
   const flash = useFlash();
   const logout = useLogoutAdmin();
   const { data: st } = useAdminState();
-  const active = (h: string) => (h === '/' ? loc === '/' : loc.startsWith(h) || (h === '/games' && loc.startsWith('/game/')));
+  const active = (h: string) => (h === '/' ? loc === '/' || loc.startsWith('/game') : loc.startsWith(h));
   const doLogout = () => logout.mutate(undefined, {
     onSettled: (_d, e) => { if (e) flash('bad', `Logout error: ${errText(e)}. Local cache cleared anyway.`); qc.clear(); qc.setQueryData(getGetAdminSessionQueryKey(), { authenticated: false }); },
   });
   return (
-    <div className="adm lg:grid lg:grid-cols-[13.5rem_1fr]">
+    <div className="adm adm-shell lg:grid lg:grid-cols-[13.5rem_1fr]">
       <aside className="adm-side hidden lg:flex flex-col gap-5 p-4 sticky top-0 h-[100dvh]">
         <Brand />
         <nav className="flex flex-col gap-0.5">
           {NAV.map((n) => <Link key={n.href} href={n.href} className={active(n.href) ? 'on' : ''} data-testid={`link-admin-${n.label.toLowerCase()}`}><n.icon size={15} className="shrink-0" /><span>{n.label}</span></Link>)}
         </nav>
         <div className="mt-auto flex flex-col gap-2 text-[.72rem]" style={{ color: '#bcd0c4' }}>
-          {st && <div className="flex items-center gap-2">Pick writer <Pill v={st.lock_owner} t={st.lock_owner === 'web' ? 'ok' : 'warn'} testid="status-lock-owner" /></div>}
           <button className="adm-btn sm !bg-transparent !text-[#e8efe6] !border-[#3c5a4d]" onClick={doLogout} disabled={logout.isPending} data-testid="button-logout"><LogOut size={12} />Sign out</button>
         </div>
       </aside>
-      <header className="lg:hidden sticky top-0 z-30 adm-side flex items-center justify-between px-3 h-12">
+      <header className="lg:hidden shrink-0 adm-side flex items-center justify-between px-3 h-12">
         <Brand />
         <button className="adm-btn sm !bg-transparent !text-[#e8efe6] !border-[#3c5a4d]" onClick={doLogout} data-testid="button-logout-mobile"><LogOut size={12} /></button>
       </header>
-      <main className="min-w-0 px-3 sm:px-5 py-4 pb-24 lg:pb-8 max-w-[1280px]">
+      <main className="adm-main min-w-0 px-3 sm:px-5 py-4 pb-8 max-w-[1280px]">
         <ErrorBoundary resetKey={loc}>{children}</ErrorBoundary>
       </main>
-      <nav className="lg:hidden fixed bottom-0 inset-x-0 z-30 adm-tabbar flex" style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}>
-        {NAV.map((n) => <Link key={n.href} href={n.href} className={active(n.href) ? 'on' : ''} data-testid={`tab-admin-${n.label.toLowerCase()}`}><n.icon size={17} />{n.label.slice(0, 8)}</Link>)}
+      <nav className="lg:hidden shrink-0 adm-tabbar flex" style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}>
+        {NAV.map((n) => <Link key={n.href} href={n.href} className={active(n.href) ? 'on' : ''} data-testid={`tab-admin-${n.label.toLowerCase()}`}><n.icon size={17} />{(n as { short?: string }).short ?? n.label}</Link>)}
       </nav>
     </div>
   );
@@ -136,14 +133,12 @@ function Gate() {
   return (
     <Shell>
       <Switch>
-        <Route path="/" component={OverviewPage} />
-        <Route path="/games" component={GamesPage} />
+        <Route path="/" component={WeekPage} />
+        <Route path="/games" component={WeekPage} />
         <Route path="/game/:id">{(p) => <AdminGamePage id={decodeURIComponent(p.id)} />}</Route>
         <Route path="/props" component={AdminPropsPage} />
         <Route path="/recaps" component={RecapsPage} />
         <Route path="/record" component={RecordPage} />
-        <Route path="/shadow" component={ShadowPage} />
-        <Route path="/diagnostics" component={DiagnosticsPage} />
         <Route path="/operations" component={OperationsPage} />
         <Route component={NotFound} />
       </Switch>

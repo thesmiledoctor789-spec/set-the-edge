@@ -37,12 +37,14 @@ def refresh_sources(season, *, injuries_only=False):
         print("Refreshing "+dataset, flush=True)
         fresh_source(dataset, season)
     if not injuries_only:
-        # New charting is optional; missing observations remain unavailable.
-        for dataset in ("ftn_charting", "participation"):
-            try:
-                load_dataset(dataset, season, refresh_current=True)
-            except Exception:
-                print(dataset+": source update unavailable; current charting coverage remains explicitly limited", flush=True)
+        # Pressure, time to throw and play charting for kits (src/context_refresh.py).
+        # Optional: a source that is down keeps its saved file and the rebuild goes on.
+        from src.context_refresh import refresh
+        refresh(season, force=True)
+        try:
+            load_dataset("participation", season, refresh_current=True)
+        except Exception:
+            print("participation: source update unavailable; current charting coverage remains explicitly limited", flush=True)
 
 
 def export_overrides(season, week):
@@ -113,6 +115,38 @@ def refresh_injuries(season, week, *, publish=True, bundle=None):
     return b
 
 
+def phase_failure(lines):
+    """The phase's own last error line, so the failed-run card states the cause."""
+    for line in reversed(lines):
+        # The pipeline reports its own cause, then exits through a generic wrapper.
+        if line.strip().startswith("PIPELINE ERROR:"):
+            return line.split(":", 1)[1].strip()
+    for line in reversed(lines):
+        text = line.strip()
+        head, _, detail = text.partition(": ")
+        # "package.SomeError: message" -> "message"
+        if detail and " " not in head and head.rsplit(".", 1)[-1].endswith(("Error", "Exception")):
+            return detail.strip()
+    return ""
+
+
+def run_phase(command, phase):
+    """Stream the child's output to the job log while keeping its tail."""
+    import subprocess
+    from collections import deque
+    tail = deque(maxlen=60)
+    proc = subprocess.Popen(command, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+    for line in proc.stdout:
+        print(line.rstrip("\n"), flush=True)
+        tail.append(line)
+    code = proc.wait()
+    if code < 0:
+        raise RuntimeError(f"Weekly {phase} phase was killed (signal {-code}); previous bundle remains active")
+    if code:
+        cause = phase_failure(list(tail)) or f"exit code {code}; see the job log"
+        raise RuntimeError(f"Weekly {phase} phase failed: {cause}")
+
+
 def weekly(season, week):
     from src.workflow_actions import runtime_status
     memory = runtime_status().get("memory_limit_mb")
@@ -124,14 +158,13 @@ def weekly(season, week):
     from src.workflow_sources import restore_uploads
     restore_uploads()
     import json
-    import subprocess
     import sys
     # OS process exit releases native Arrow/Polars/NumPy heaps and model caches,
     # rather than carrying all prior phases into player fitting/bundle creation.
     for phase in ("sources", "pipeline", "players", "bundle"):
         print("Weekly phase: "+phase, flush=True)
-        subprocess.run([sys.executable, "-u", "-m", "src.workflow_refresh_phase",
-                        phase, str(season), str(week)], check=True)
+        run_phase([sys.executable, "-u", "-m", "src.workflow_refresh_phase",
+                   phase, str(season), str(week)], phase)
     return json.loads(Path("generated-artifacts/weekly-manifest.json").read_text())
 
 
@@ -140,5 +173,10 @@ def refresh_private_context(bundle):
     from src.engine_audit import run
     from src.workflow_sources import restore_uploads
     restore_uploads()
+    # The weekly rebuild runs early Tuesday, before the last games' pressure and
+    # charting numbers are posted, so every kit looks again (at most every few hours).
+    from src.context_refresh import refresh
+    sources = refresh(bundle["season"])
     print("Refreshing private sourced facts and coverage profiles", flush=True)
     run(bundle["season"], bundle["week"])
+    return sources

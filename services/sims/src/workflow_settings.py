@@ -15,8 +15,15 @@ def defaults():
                 monday_time=os.getenv("WORKFLOW_FINAL_CT", "18:00"),
                 game_day_hours=float(os.getenv("WORKFLOW_GAME_DAY_HOURS", "3")),
                 early_cutoff="11:00", early_kit_time="20:00", first_manual_approval=False,
-                freeze_hours=2., availability_change=.15, wind_change_mph=15.,
-                spread_flip_points=1.5, total_flip_points=2., winner_flip_probability=.06)
+                freeze_hours=2., availability_change=.15, wind_change_mph=5.,
+                # News re-sims (inactives, weather) and owner re-runs may publish this close to kickoff.
+                news_cutoff_minutes=float(os.getenv("NEWS_CUTOFF_MINUTES", "20")),
+                # The automatic injury and status watch (src/news_watch.py).
+                news_watch=os.getenv("NEWS_WATCH_ENABLED", "true").lower() != "false",
+                spread_flip_points=1.5, total_flip_points=2., winner_flip_probability=.06,
+                # True: the pick always follows the model's side of the current line.
+                # False: the older hold rule (news plus the flip edges above).
+                follow_model=True)
 
 
 def validate(value):
@@ -39,7 +46,11 @@ def validate(value):
         raise ValueError("Game-day lead time must be between 1 and 24 hours")
     if not isinstance(result["first_manual_approval"], bool):
         raise ValueError("Manual approval must be on or off")
-    for key, lo, hi in (("freeze_hours",0,24),("availability_change",.001,10),("wind_change_mph",1,100),
+    if not isinstance(result["follow_model"], bool):
+        raise ValueError("Follow model must be on or off")
+    if not isinstance(result["news_watch"], bool):
+        raise ValueError("News watch must be on or off")
+    for key, lo, hi in (("freeze_hours",0,24),("news_cutoff_minutes",0,180),("availability_change",.001,10),("wind_change_mph",1,100),
                         ("spread_flip_points",.01,20),("total_flip_points",.01,30),("winner_flip_probability",.001,1)):
         x=result[key]
         if isinstance(x,bool) or not isinstance(x,(float,int)) or not math.isfinite(x) or not lo <= x <= hi:

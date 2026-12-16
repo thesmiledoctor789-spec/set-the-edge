@@ -18,15 +18,18 @@ def execute(service, command):
     data = command.get("maintenance") or {}
     op, gid = data.get("operation"), command.get("game_id")
     b = service.models.get()
+    if op == "workload_preview":
+        # Read-only: the draft's carry/target split, straight from the sim's own preparation.
+        from src.workload_preview import preview
+        if not isinstance(data.get("inputs"), dict):
+            raise ValueError("Inputs are required")
+        return preview(b, gid, data["inputs"], lambda team: service.models.roster(b, team))
     if op not in {"scenarios", "source_audit", "score_conflicts"} and command.get("confirmed") is not True:
         raise ValueError("Confirm this action before continuing")
     if op == "resolve_stale_override":
         from src.stale_overrides import resolve
         result = resolve(b, data)
         return result
-    if op == "approve_first":
-        from src.publication_runtime import approve_first
-        return approve_first(b,gid,data.get("job_id"))
     if op == "source_audit":
         from src.workflow_sources import POINTER
         from replit.object_storage import Client

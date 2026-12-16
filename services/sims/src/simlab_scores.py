@@ -233,13 +233,6 @@ def refresh(bundle, automatic=False):
             conn.execute(
                 "UPDATE ledger_score_refresh SET last_refreshed_at=now(),last_error=NULL,summary=%s "
                 "WHERE season=%s", (Jsonb(summary), season))
-        # Separate private grading input. Failure cannot roll back official
-        # scores or silently turn an unavailable player stat into zero.
-        try:
-            from src.shadow_store import refresh_actuals
-            summary["shadow_player_rows"] = refresh_actuals(bundle)
-        except Exception:
-            summary["shadow_warning"] = "Shadow player stats unavailable; affected props remain pending."
         from src.recap import after_grading
         warning=after_grading(bundle)
         if warning:

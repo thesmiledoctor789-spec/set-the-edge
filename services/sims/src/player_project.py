@@ -32,7 +32,8 @@ def starting_qb_match(players, qb_name):
 
 
 def prepare_team(data, efficiency, *, season, week, team, opponent, qb_name,
-                 cutoff, historical=False, overrides=None, seed=None, identity_only=False):
+                 cutoff, historical=False, overrides=None, seed=None, identity_only=False,
+                 allocation_sink=None):
     players = data.snapshot(season, week, team, cutoff)
     skill_overrides = overrides
     if overrides is not None and not overrides.empty:
@@ -73,9 +74,12 @@ def prepare_team(data, efficiency, *, season, week, team, opponent, qb_name,
     players = individual_qb_rushing(players, data, season, week)
     for col in ("scramble_yards_per_carry", "designed_yards_per_carry"):
         players["_individual_" + col] = players[col]
+    if allocation_sink is not None:
+        # Read-only copy for the admin workload preview; the sim never passes it.
+        allocation_sink.append(players.copy())
     players, redistribution = redistribute(players)
-    from src.situational_usage import POLICY
-    if "situational_usage_status" in players and players.situational_usage_status.eq(POLICY).any():
+    from src.situational_usage import POLICIES
+    if "situational_usage_status" in players and players.situational_usage_status.isin(POLICIES).any():
         for row in ([] if overrides is None else overrides.to_dict("records")):
             shares = row.get("situational_shares")
             if isinstance(shares,dict):

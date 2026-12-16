@@ -6,12 +6,16 @@ import { OfficialCard } from '@/components/official-card';
 import { BoxScore } from '@/components/box-score';
 import { PublishedReplay } from '@/components/replay';
 import { setMeta } from '@/lib/ledger';
-import { useLedger } from '@/lib/official';
+import { useLedger, useGameDetail } from '@/lib/official';
 
 export default function GamePage() {
   const { id } = useParams<{ id: string }>();
   const q = useLedger();
-  const g = useMemo(() => q.data?.games.find((x) => x.game_id === decodeURIComponent(id ?? '')), [q.data, id]);
+  const gid = decodeURIComponent(id ?? '');
+  const g = useMemo(() => q.data?.games.find((x) => x.game_id === gid), [q.data, gid]);
+  // The card shows at once from the board data; player projections and the replay follow.
+  const d = useGameDetail(g ? gid : undefined);
+  const full = d.data?.game;
   useEffect(() => {
     if (g) setMeta(`${g.away_team} at ${g.home_team} · Sunday Ledger`, `Week ${g.week} ${g.season}: model picks for spread, total and winner.`);
     else setMeta('Game · Sunday Ledger', 'NFL model picks.');
@@ -27,9 +31,10 @@ export default function GamePage() {
       {back}
       <div className="max-w-2xl mx-auto flex flex-col gap-4">
         <OfficialCard g={g} detail />
-        <PublishedReplay game={g} />
+        {full && <PublishedReplay game={full} />}
         <Section title="Projected box score" aside="Sim medians">
-          <BoxScore players={g.players} summary={g.summary} away={g.away_team} home={g.home_team} idPrefix="public-box" />
+          {full ? <BoxScore players={full.players} summary={full.summary} away={g.away_team} home={g.home_team} idPrefix="public-box" />
+            : d.isError ? <ErrorState onRetry={() => d.refetch()} /> : <Skeleton />}
         </Section>
       </div>
     </>

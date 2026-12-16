@@ -6,26 +6,28 @@ const NAV = [
   { href: '/', label: 'Games' },
   { href: '/last-week', label: 'Last Week' },
   { href: '/props', label: 'Props' },
+  { href: '/players', label: 'Players' },
   { href: '/record', label: 'Record' },
-  { href: '/about', label: 'Methodology' },
+  { href: '/about', label: 'About' },
 ];
 
 export function Shell({ children }: { children: ReactNode }) {
   const [loc] = useLocation();
   return (
-    <div className="min-h-[100dvh] flex flex-col" style={{ background: 'var(--sl-paper)', color: 'var(--sl-ink)' }}>
+    <div className="sl-page min-h-[100dvh] flex flex-col" style={{ background: 'var(--sl-paper)', color: 'var(--sl-ink)' }}>
       <header className="sticky top-0 z-20 border-b backdrop-blur" style={{ borderColor: 'var(--sl-line)', background: 'rgba(243,245,237,.88)' }}>
-        <div className="mx-auto max-w-6xl px-4 h-14 flex items-center justify-between gap-3">
-          <Link href="/" className="flex items-center gap-2" data-testid="link-home">
+        {/* Phones: the name on one line, the tabs on a second line that fills the width. Wider screens: one row. */}
+        <div className="mx-auto max-w-6xl px-4 py-2 sm:py-0 sm:h-14 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1.5 sm:gap-3">
+          <Link href="/" className="flex items-center gap-2 shrink-0" data-testid="link-home">
             <img src={`${import.meta.env.BASE_URL}favicon.svg`} alt="" className="w-7 h-7" />
-            <span className="sl-serif text-[1.2rem] font-semibold" style={{ color: 'var(--sl-forest)' }}>Sunday Ledger</span>
+            <span className="sl-serif text-[1.2rem] font-semibold whitespace-nowrap" style={{ color: 'var(--sl-forest)' }}>Sunday Ledger</span>
           </Link>
-          <nav className="flex gap-1">
+          <nav className="sl-nav flex justify-between sm:justify-end gap-0.5 sm:gap-1 min-w-0 -mx-1 sm:mx-0">
             {NAV.map((n) => {
-              const active = n.href === '/' ? loc === '/' || loc.startsWith('/game') : loc.startsWith(n.href);
+              const active = n.href === '/' ? loc === '/' || loc.startsWith('/game') : (loc.startsWith(n.href) || (n.href === '/players' && loc.startsWith('/player/')));
               return (
                 <Link key={n.href} href={n.href} data-testid={`link-${n.label.toLowerCase()}`}
-                  className="px-2.5 py-1.5 rounded-full text-[.78rem] font-semibold transition-colors"
+                  className="shrink-0 whitespace-nowrap px-1.5 min-[400px]:px-2 sm:px-2.5 py-1.5 rounded-full text-[clamp(.66rem,3.25vw,.78rem)] font-semibold transition-colors"
                   style={active ? { background: 'var(--sl-forest)', color: '#fbfcf7' } : { color: 'var(--sl-muted)' }}>
                   {n.label}
                 </Link>

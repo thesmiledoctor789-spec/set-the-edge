@@ -1,72 +1,68 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Link } from 'wouter';
-import type { PublicGame } from '@workspace/sims-api-client-react';
 import { Empty, ErrorState, PageHead, Section, Skeleton } from '@/components/shell';
-import { PropRecord } from '@/components/prop-record';
-import { ResultChip, TagChip } from '@/components/official-card';
-import { grade, num, setMeta, str } from '@/lib/ledger';
-import { useLedger as useGetLedgerSafe, MARKETS, TAG_META, add, officialOf, pctText, recText, statusOfGame, t3, type T3, type Tag } from '@/lib/official';
+import { TagChip } from '@/components/official-card';
+import { setMeta } from '@/lib/ledger';
+import { isLotto, resultOf, type PropRow } from '@/lib/props';
+import { useLedger, officialOf, officialPropRecord, officialTdRecord, type Market, type Tag } from '@/lib/official';
 
-/** Week 8 pre-launch: existing grades, shown separately, never in official totals. */
-const winnerResult = (g: PublicGame): string | null => {
-  const gr = grade(g), home = num(gr?.home_score), away = num(gr?.away_score);
-  const prob = num(g.summary?.win_probability_home), margin = num(g.summary?.projected_margin);
-  if (home === null || away === null || (prob === null && margin === null)) return null;
-  if (home === away) return 'P';
-  const homeFav = prob !== null ? prob > 0.5 : (margin ?? 0) > 0;
-  return (home > away) === homeFav ? 'W' : 'L';
-};
-const norm = (r: unknown) => { const x = String(r ?? '').toLowerCase(); return x.startsWith('w') ? 'W' : x.startsWith('l') ? 'L' : x === 'p' || x === 'push' ? 'P' : null; };
-
-function Line({ k, t, big }: { k: string; t: T3; big?: boolean }) {
-  return (
-    <div data-testid={`stat-record-${k.toLowerCase().replace(/\W+/g, '-')}`}>
-      <span className="sl-label">{k}</span>
-      <span className={`sl-mono block ${big ? 'text-[1.6rem]' : 'text-[1rem]'}`} style={{ color: 'var(--sl-forest)' }}>{recText(t)}</span>
-      <span className="sl-mono text-[.62rem]" style={{ color: 'var(--sl-muted)' }}>{pctText(t)}{t.pending ? ` · ${t.pending} pending` : ''}</span>
-    </div>
-  );
+/** One line of the record: a kind of bet, its W-L, and what a unit on every play has returned. */
+type Row = { w: number; l: number; p: number; pending: number; units: number; risk: number; unpriced: number };
+const blank = (): Row => ({ w: 0, l: 0, p: 0, pending: 0, units: 0, risk: 0, unpriced: 0 });
+function count(t: Row, result: string | null, units: number | null, risk: number | null) {
+  if (result === 'W') t.w++; else if (result === 'L') t.l++; else if (result === 'P') t.p++; else { t.pending++; return; }
+  if (units === null || risk === null) t.unpriced++; else { t.units += units; t.risk += risk; }
 }
+const plays = (rows: PropRow[]) => { const t = blank(); for (const r of rows) count(t, resultOf(r), r.units, r.risk); return t; };
+const rec = (t: Row) => `${t.w}-${t.l}${t.p ? `-${t.p}` : ''}`;
+const hit = (t: Row) => (t.w + t.l ? `${((t.w / (t.w + t.l)) * 100).toFixed(1)}%` : '—');
+const graded = (t: Row) => t.w + t.l + t.p > 0;
+const up = (t: Row) => t.units > -0.005;
+const money = (t: Row) => (!graded(t) || t.unpriced ? '—' : `${up(t) ? '+' : '−'}${Math.abs(t.units).toFixed(2)}u`);
+const roi = (t: Row) => (!t.risk || t.unpriced ? '—' : `${up(t) ? '+' : '−'}${Math.abs((t.units / t.risk) * 100).toFixed(1)}%`);
+const tone = (t: Row) => (!graded(t) || t.unpriced ? 'var(--sl-muted)' : up(t) ? '#1d5a33' : '#9a4826');
+
+const GAME: { key: Market; label: string }[] = [{ key: 'winner', label: 'Moneyline' }, { key: 'spread', label: 'Spread' }, { key: 'total', label: 'Total' }];
+const TAGS: Tag[] = ['strong', 'lean', 'close'];
 
 export default function RecordPage() {
-  const q = useGetLedgerSafe();
+  const q = useLedger();
   const all = useMemo(() => q.data?.games ?? [], [q.data]);
   const seasons = useMemo(() => Array.from(new Set(all.map((g) => g.season))).sort((a, b) => b - a), [all]);
   const [season, setSeason] = useState('all');
   const [week, setWeek] = useState('all');
-  useEffect(() => { setMeta('Sunday Ledger · Record', 'Every pick published before kickoff, graded: winner, spread and total, with a breakdown by close, lean and strong.'); }, []);
+  useEffect(() => { setMeta('Sunday Ledger · Record', 'The graded record for every kind of bet the model posts: props, touchdowns, moneyline, spread and total, with profit and loss.'); }, []);
   const inSeason = all.filter((g) => season === 'all' || String(g.season) === season);
   const weeks = Array.from(new Set(inSeason.map((g) => g.week))).sort((a, b) => a - b);
   const scoped = inSeason.filter((g) => week === 'all' || String(g.week) === week);
-  const official = scoped.filter((g) => officialOf(g)).sort((a, b) => b.season - a.season || b.week - a.week || String(a.kickoff ?? '').localeCompare(String(b.kickoff ?? '')));
-  const wk8 = scoped.filter((g) => g.season === 2026 && g.week === 8 && !officialOf(g) && grade(g));
 
-  const totals: Record<string, T3> = { winner: t3(), spread: t3(), total: t3() };
-  const byTag: Record<Tag, Record<string, T3>> = { close: { winner: t3(), spread: t3(), total: t3() }, lean: { winner: t3(), spread: t3(), total: t3() }, strong: { winner: t3(), spread: t3(), total: t3() } };
-  const overall = t3();
-  const returns = Object.fromEntries(MARKETS.map(({key}) => [key, {units: 0, risk: 0, missing: 0}]));
-  for (const g of official) {
-    const o = officialOf(g)!;
-    for (const { key } of MARKETS) { const p = o.picks[key]; if (!p) continue; add(totals[key], p.result); add(byTag[p.tag][key], p.result); add(overall, p.result); }
-    for (const {key} of MARKETS) {
+  const game: Record<Market, Row> = { winner: blank(), spread: blank(), total: blank() };
+  const byTag = Object.fromEntries(TAGS.map((t) => [t, { winner: blank(), spread: blank(), total: blank() }])) as Record<Tag, Record<Market, Row>>;
+  for (const g of scoped) {
+    const o = officialOf(g);
+    if (!o) continue;
+    for (const { key } of GAME) {
       const p = o.picks[key];
-      if (!p || p.result === 'pending') continue;
-      if (p.units === null || p.risk === null) returns[key].missing++;
-      else { returns[key].units += p.units; returns[key].risk += p.risk; }
+      if (!p) continue;
+      const r = p.result === 'pending' ? null : p.result;
+      count(game[key], r, p.units, p.risk); count(byTag[p.tag][key], r, p.units, p.risk);
     }
   }
-  const w8 = { winner: t3(), spread: t3(), total: t3() };
-  for (const g of wk8) { add(w8.winner, winnerResult(g)); add(w8.spread, norm(str(grade(g)?.ats_result))); add(w8.total, norm(str(grade(g)?.ou_result))); }
-
+  const lines: { label: string; note: string; t: Row }[] = [
+    { label: 'Props', note: 'Top 10 a week', t: plays(scoped.flatMap(officialPropRecord).filter((r) => !isLotto(r.stat))) },
+    { label: 'TDs', note: 'Top 10 a week', t: plays(scoped.flatMap(officialTdRecord)) },
+    ...GAME.map(({ key, label }) => ({ label, note: 'Every game', t: game[key] })),
+  ];
   const sel = 'sl-mono rounded-full border px-3 py-1.5 text-[.72rem] bg-[var(--sl-panel)] border-[var(--sl-line)]';
+  const sum = (rows: Row[]) => rows.reduce((a, x) => ({ w: a.w + x.w, l: a.l + x.l, p: a.p + x.p, pending: a.pending + x.pending, units: a.units + x.units, risk: a.risk + x.risk, unpriced: a.unpriced + x.unpriced }), blank());
+
   return (
     <>
-      <PageHead kicker="Graded results" title="The record">Every pick published before kickoff counts: winner, spread and total, close calls included.</PageHead>
+      <PageHead kicker="Graded results" title="The record">Every pick posted before kickoff, graded. One unit on each prop and TD play.</PageHead>
       {q.isLoading ? <Skeleton /> : q.isError ? <ErrorState onRetry={() => q.refetch()} /> : !all.length ? (
         <Empty title="Nothing published yet">The record starts with the first pick published before kickoff.</Empty>
       ) : (
-        <>
-          <div className="flex gap-2 mb-4">
+        <div className="flex flex-col gap-4">
+          <div className="flex gap-2">
             <select className={sel} value={season} onChange={(e) => { setSeason(e.target.value); setWeek('all'); }} data-testid="select-season">
               <option value="all">All seasons</option>{seasons.map((s) => <option key={s} value={s}>{s}</option>)}
             </select>
@@ -75,67 +71,38 @@ export default function RecordPage() {
             </select>
           </div>
 
-          <div className="sl-card top p-5 mb-4" data-testid="card-official-record">
-            <div className="flex flex-wrap justify-between items-baseline gap-2 mb-4">
-              <h2 className="sl-serif text-[1.4rem] font-semibold" style={{ color: 'var(--sl-forest)' }}>Official record</h2>
-              <span className="sl-mono text-[.64rem]" style={{ color: 'var(--sl-muted)' }}>{official.length} games published before kickoff</span>
-            </div>
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-              <Line k="All picks" t={overall} big />
-              <Line k="Winner" t={totals.winner} big />
-              <Line k="Spread" t={totals.spread} big />
-              <Line k="Total" t={totals.total} big />
-            </div>
-            <div className="grid grid-cols-3 gap-3 mt-4 text-sm">
-              {MARKETS.map(({key, label}) => { const r = returns[key]; return <div key={key}>
-                <b>{label}</b>: {r.missing ? 'Accounting refresh pending' : r.risk ? `${r.units >= 0 ? '+' : ''}${r.units.toFixed(2)}u · ${(100*r.units/r.risk).toFixed(1)}% ROI` : 'pending'}
-              </div>; })}
-            </div>
-            <p className="mt-3 text-xs">Missing spread/total prices assume -110; missing winner prices use estimated entry-market moneylines. Winners risk Strong 2u / Lean 1u / Close 0.5u; spread/total risk 1u. Week 8 is excluded.</p>
+          <div className="sl-card top p-4" data-testid="card-record">
+            <table className="w-full" data-testid="table-record">
+              <thead><tr className="sl-mono text-[.6rem] uppercase tracking-[.08em]" style={{ color: 'var(--sl-muted)' }}>
+                <th className="text-left font-normal pb-2">Bet</th><th className="text-right font-normal pb-2 pl-3">Record</th>
+                <th className="text-right font-normal pb-2 pl-3">Hit</th><th className="text-right font-normal pb-2 pl-3">Profit</th><th className="text-right font-normal pb-2 pl-3 hidden min-[420px]:table-cell">ROI</th>
+              </tr></thead>
+              <tbody>{lines.map(({ label, note, t }) => (
+                <tr key={label} className="border-t" style={{ borderColor: 'var(--sl-line)' }} data-testid={`row-record-${label.toLowerCase()}`}>
+                  <td className="py-3 pr-2">
+                    <span className="sl-serif text-[1.15rem] font-semibold block leading-tight" style={{ color: 'var(--sl-forest)' }}>{label}</span>
+                    <span className="sl-mono text-[.6rem]" style={{ color: 'var(--sl-muted)' }}>{note}{t.pending ? ` · ${t.pending} pending` : ''}</span>
+                  </td>
+                  <td className="sl-mono text-right text-[1.05rem] pl-3 whitespace-nowrap" style={{ color: 'var(--sl-ink)' }}>{graded(t) ? rec(t) : '—'}</td>
+                  <td className="sl-mono text-right text-[.82rem] pl-3" style={{ color: 'var(--sl-muted)' }}>{hit(t)}</td>
+                  <td className="sl-mono text-right text-[1.05rem] font-semibold pl-3 whitespace-nowrap" style={{ color: tone(t) }}>{money(t)}</td>
+                  <td className="sl-mono text-right text-[.82rem] pl-3 hidden min-[420px]:table-cell" style={{ color: tone(t) }}>{roi(t)}</td>
+                </tr>
+              ))}</tbody>
+            </table>
           </div>
 
-          <Section title="By tag" aside="Same picks, split by how far model and market disagreed">
+          <Section title="By confidence" aside="Game picks">
             <div className="overflow-x-auto -mx-4 px-4"><table className="sl-table" data-testid="table-record-tags">
-              <thead><tr><th>Tag</th><th>Winner</th><th>Spread</th><th>Total</th><th>All</th></tr></thead>
-              <tbody>{(Object.keys(TAG_META) as Tag[]).map((t) => {
-                const a = t3(); for (const k of ['winner', 'spread', 'total']) { const x = byTag[t][k]; a.w += x.w; a.l += x.l; a.p += x.p; a.pending += x.pending; }
-                return <tr key={t}><td><TagChip tag={t} /></td>{['winner', 'spread', 'total'].map((k) => <td key={k}>{recText(byTag[t][k])} <span style={{ color: 'var(--sl-muted)' }}>{pctText(byTag[t][k])}</span></td>)}<td>{recText(a)} <span style={{ color: 'var(--sl-muted)' }}>{pctText(a)}</span></td></tr>;
+              <thead><tr><th>Tag</th>{GAME.map(({ key, label }) => <th key={key}>{label}</th>)}<th>All</th></tr></thead>
+              <tbody>{TAGS.map((t) => {
+                const cells = [...GAME.map(({ key }) => byTag[t][key]), sum(GAME.map(({ key }) => byTag[t][key]))];
+                return <tr key={t}><td><TagChip tag={t} /></td>{cells.map((c, i) => <td key={i}>{graded(c) ? rec(c) : '—'} <span style={{ color: 'var(--sl-muted)' }}>{graded(c) ? hit(c) : ''}</span></td>)}</tr>;
               })}</tbody>
             </table></div>
+            <p className="mt-3 text-[.7rem]" style={{ color: 'var(--sl-muted)' }}>Moneyline picks risk 2 units when Strong, 1 when Lean and half a unit when Close. Spread and total picks risk 1 unit.</p>
           </Section>
-
-          {wk8.length > 0 && (
-            <div className="mt-4 rounded-[13px] border border-dashed p-4" style={{ borderColor: '#cbd8cc', background: 'rgba(251,252,247,.65)' }} data-testid="card-week8-prelaunch">
-              <div className="flex flex-wrap justify-between items-baseline gap-2 mb-3">
-                <h2 className="sl-serif text-[1.1rem] font-semibold" style={{ color: 'var(--sl-ink)' }}>Week 8 · pre-launch, not published before kickoff</h2>
-                <span className="sl-mono text-[.62rem]" style={{ color: 'var(--sl-muted)' }}>Excluded from official totals · {wk8.length} games</span>
-              </div>
-              <div className="grid grid-cols-3 gap-4"><Line k="Winner" t={w8.winner} /><Line k="Spread" t={w8.spread} /><Line k="Total" t={w8.total} /></div>
-            </div>
-          )}
-
-          <div className="my-4"><PropRecord games={all} season={season} week={week} /></div>
-
-          <Section title="Game log" aside={`${official.length} official`}>
-            {official.length ? (
-              <div className="overflow-x-auto -mx-4 px-4"><table className="sl-table" data-testid="table-game-log">
-                <thead><tr><th>Wk</th><th>Game</th><th>Spread</th><th>Total</th><th>Winner</th><th>Final</th><th>Published</th></tr></thead>
-                <tbody>{official.map((g) => {
-                  const o = officialOf(g)!, st = statusOfGame(g);
-                  return (
-                    <tr key={g.game_id} data-testid={`row-game-${g.game_id}`}>
-                      <td>{g.season}·{g.week}</td>
-                      <td><Link href={`/game/${encodeURIComponent(g.game_id)}`} className="underline decoration-dotted" style={{ color: 'var(--sl-teal)' }}>{g.away_team} @ {g.home_team}</Link></td>
-                      {(['spread', 'total', 'winner'] as const).map((k) => { const p = o.picks[k]; return <td key={k}>{p ? <span className="inline-flex items-center gap-1.5"><i className="w-1.5 h-1.5 rounded-full" style={{ background: TAG_META[p.tag].dot }} />{p.pick} {p.result === 'pending' ? <span style={{ color: 'var(--sl-muted)' }}>pending</span> : <ResultChip r={p.result} />}</span> : '—'}</td>; })}
-                      <td>{st.state === 'Final' && st.away_score !== null ? `${st.away_score}-${st.home_score}${st.provisional ? ' (prov.)' : ''}` : st.state}</td>
-                      <td>{new Date(o.published_at).toLocaleString('en-US', { weekday: 'short', hour: 'numeric', minute: '2-digit', timeZone: 'America/Chicago' })} CT</td>
-                    </tr>
-                  );
-                })}</tbody>
-              </table></div>
-            ) : <div className="text-[.76rem]" style={{ color: 'var(--sl-muted)' }}>No picks were published before kickoff for this filter.</div>}
-          </Section>
-        </>
+        </div>
       )}
     </>
   );

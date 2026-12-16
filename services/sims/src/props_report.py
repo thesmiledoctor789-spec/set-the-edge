@@ -62,21 +62,42 @@ def rank(game, result, quotes, *, include_subthreshold=False):
     return list(best.values())
 
 
+def played_teams(finals):
+    """Teams whose final player stats have arrived (rows saved before this field have none)."""
+    return {f.get("team") for f in finals.values() if isinstance(f,dict) and f.get("team")}
+
+
 def settle(rows, finals, game):
     """Reuse existing TD grading and numeric over/under settlement, at saved price."""
     output=[]
     for saved in rows:
         row=dict(saved,result="",units=None,risk=None)
-        if number(game.get("home_score")) is not None and number(game.get("away_score")) is not None:
+        over=number(game.get("home_score")) is not None and number(game.get("away_score")) is not None
+        if over:
             row["status"]="final"
         if row.get("category") or row["stat"] in ("anytime_td","first_td","last_td","two_plus_td"):
             from src.td_settlement import grade
-            row.update(grade(game,dict(row,category=row.get("category",row["stat"]))))
+            category=row.get("category",row["stat"])
+            row.update(grade(game,dict(row,category=category)))
+            scored=number((finals.get(str(row["player_id"])) or {}).get("touchdowns"))
+            if not row["result"] and over and scored is not None and category in ("anytime_td","two_plus_td"):
+                # The play-by-play file is only rebuilt once a week. Until then his own
+                # stat line settles it, the way props settle: ESPN's box score minutes
+                # after the game, nflverse a few hours later. A player with no stat
+                # line stays pending; only the play-by-play and snaps can void him.
+                row["result"]="W" if scored>=(2 if category=="two_plus_td" else 1) else "L"
+                row["settlement_note"]="Graded from his final stat line"
         else:
-            actual=number(finals.get(str(row["player_id"]),{}).get(row["stat"]))
+            stats=finals.get(str(row["player_id"]))
+            actual=number((stats or {}).get(row["stat"]))
             if actual is not None:
                 diff=actual-row["line"]
                 row["result"]="P" if diff==0 else "W" if (diff>0)==(row["side"]=="over") else "L"
+            elif stats is None and row.get("status")=="final" and row.get("team") in played_teams(finals):
+                # The game is final and his team's stats are in, but he has no
+                # stat line: he did not play. Like a sportsbook, no action.
+                row["result"]="V"
+                row["settlement_note"]="Did not play: no action"
         price=number(row.get("price"))
         if row["result"] in ("W","L","P","V") and price is not None:
             row["risk"]=0 if row["result"]=="V" else 1

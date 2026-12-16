@@ -40,7 +40,7 @@ def candidate(gid,now):
     return dict(game_id=gid,season=2026,week=10,home_team="H",away_team="A",
                 kickoff=(now+timedelta(hours=4)).isoformat(),published_at=now.isoformat(),tier="Unlocked",
                 summary=dict(projected_margin=3,projected_total=42,win_probability_home=.6),
-                published_line=dict(spread=1,total=40,home_moneyline=-110,away_moneyline=-110),conditions={})
+                published_line=dict(timestamp=now.isoformat(),spread=1,total=40,home_moneyline=-110,away_moneyline=-110),conditions={})
 
 
 def test_append_only_first_line_and_freeze(sandbox):
@@ -51,8 +51,9 @@ def test_append_only_first_line_and_freeze(sandbox):
     public_publish.insert(new,sandbox,publication=True)
     rows=sandbox.execute("SELECT * FROM ledger_public_versions ORDER BY id").fetchall()
     assert len(rows)==2 and rows[0]==first
-    assert rows[1]["payload"]["published_pick"]["ats_pick"]=="H -1"
-    assert rows[1]["payload"]["official"]["picks"]["spread"]["value"]==-2
+    # Picks follow the model: margin 3 against a line of 5 is now the away side.
+    assert rows[1]["payload"]["published_pick"]["ats_pick"]=="A +5"
+    assert rows[1]["payload"]["official"]["picks"]["spread"]["value"]==2
     new["kickoff"]=(now+timedelta(hours=1)).isoformat()
     with pytest.raises(ValueError,match="frozen"):
         public_publish.insert(new,sandbox,publication=True)
@@ -81,15 +82,63 @@ def test_release_retry_is_idempotent_and_bad_game_isolated(sandbox,monkeypatch):
     assert "captured" in error["payload"]["message"]
 
 
-def test_manual_approval_only_releases_reviewed_first(sandbox,monkeypatch):
+def test_first_publication_needs_no_initial_stage_or_approval(sandbox,monkeypatch):
+    """Core flow: the earliest completed sim of any kind publishes; later ones update."""
     now=datetime.now(timezone.utc)
-    sandbox.execute("INSERT INTO ledger_workflow_jobs VALUES(7,'g','initial',2026,10,'done',%s,%s,'{}')",(now,Jsonb(dict(official=dict(simmed_at=now.isoformat())))))
-    monkeypatch.setattr(runtime,"candidate",lambda b,j:dict(candidate("g",now),source_job_id=j["id"],simulated_at=now.isoformat()))
+    sandbox.execute("INSERT INTO ledger_workflow_jobs VALUES(7,'g','news',2026,10,'done',%s,%s,'{}')",(now,Jsonb(dict(official=dict(simmed_at=now.isoformat())))))
+    monkeypatch.setattr(runtime,"candidate",lambda b,j:dict(candidate("g",now),source_job_id=j["id"],simulated_at=j["result"]["official"]["simmed_at"]))
     game=pd.Series(dict(game_id="g"));config={**defaults(),"first_manual_approval":True}
     runtime._publish_game(dict(season=2026,week=10),game,sandbox,config)
-    assert sandbox.execute("SELECT count(*) n FROM ledger_public_versions").fetchone()["n"]==0
-    sandbox.execute("INSERT INTO ledger_settings VALUES('first-approved:g','{\"job_id\":7}')")
     runtime._publish_game(dict(season=2026,week=10),game,sandbox,config)
+    assert sandbox.execute("SELECT count(*) n FROM ledger_public_versions").fetchone()["n"]==1
+    later=(now+timedelta(seconds=5)).isoformat()
+    sandbox.execute("INSERT INTO ledger_workflow_jobs VALUES(8,'g','final',2026,10,'done',%s,%s,'{}')",(now,Jsonb(dict(official=dict(simmed_at=later)))))
+    runtime._publish_game(dict(season=2026,week=10),game,sandbox,config)
+    rows=sandbox.execute("SELECT payload FROM ledger_public_versions ORDER BY id").fetchall()
+    assert [r["payload"]["source_job_id"] for r in rows]==[7,8]
+    # Same picks, graded at the first-published line.
+    assert rows[1]["payload"]["pick_contract"]["spread"]["first"]==rows[0]["payload"]["pick_contract"]["spread"]["first"]
+
+
+def test_first_publication_uses_newest_sim_not_the_early_week_one(sandbox,monkeypatch):
+    now=datetime.now(timezone.utc)
+    for i,(kind,ago) in enumerate((("initial",72),("final",1)),1):
+        at=now-timedelta(hours=ago)
+        sandbox.execute("INSERT INTO ledger_workflow_jobs VALUES(%s,'g',%s,2026,10,'done',%s,%s,'{}')",(i,kind,at,Jsonb(dict(official=dict(simmed_at=at.isoformat())))))
+    monkeypatch.setattr(runtime,"candidate",lambda b,j:dict(candidate("g",now),source_job_id=j["id"],simulated_at=j["result"]["official"]["simmed_at"]))
+    runtime._publish_game(dict(season=2026,week=10),pd.Series(dict(game_id="g")),sandbox,defaults())
+    rows=sandbox.execute("SELECT payload FROM ledger_public_versions ORDER BY id").fetchall()
+    assert [r["payload"]["source_job_id"] for r in rows]==[2]
+
+
+def test_first_publication_refuses_stale_lines(sandbox,monkeypatch):
+    now=datetime.now(timezone.utc)
+    sandbox.execute("INSERT INTO ledger_workflow_jobs VALUES(7,'g','final',2026,10,'done',%s,%s,'{}')",(now,Jsonb(dict(official=dict(simmed_at=now.isoformat())))))
+    def stale(b,j):
+        p=dict(candidate("g",now),source_job_id=j["id"],simulated_at=now.isoformat())
+        p["published_line"]["timestamp"]=(now-timedelta(hours=30)).isoformat()
+        return p
+    monkeypatch.setattr(runtime,"candidate",stale)
+    with pytest.raises(ValueError,match="hours old"):
+        runtime._publish_game(dict(season=2026,week=10),pd.Series(dict(game_id="g")),sandbox,defaults())
+    assert sandbox.execute("SELECT count(*) n FROM ledger_public_versions").fetchone()["n"]==0
+
+
+def test_publish_now_reports_outcome_and_never_raises(sandbox,monkeypatch):
+    now=datetime.now(timezone.utc)
+    monkeypatch.setattr("src.simlab.fixture",lambda b,g:pd.Series(dict(game_id=g)))
+    bundle=dict(season=2026,week=10)
+    assert runtime.publish_now(bundle,"g")["message"]=="Simulated; nothing new to publish"
+    sandbox.execute("INSERT INTO ledger_workflow_jobs VALUES(7,'g','news',2026,10,'done',%s,%s,'{}')",(now,Jsonb(dict(official=dict(simmed_at=now.isoformat())))))
+    monkeypatch.setattr(runtime,"candidate",lambda b,j:dict(candidate("g",now),source_job_id=j["id"],simulated_at=j["result"]["official"]["simmed_at"]))
+    first=runtime.publish_now(bundle,"g")
+    assert first["published"] and first["message"].startswith("Published: H -1")
+    assert runtime.publish_now(bundle,"g")["published"] is False
+    def broken(b,j): raise ValueError("Captured market timestamp missing")
+    sandbox.execute("INSERT INTO ledger_workflow_jobs VALUES(9,'g','news',2026,10,'done',%s,%s,'{}')",(now,Jsonb(dict(official=dict(simmed_at=(now+timedelta(seconds=9)).isoformat())))))
+    monkeypatch.setattr(runtime,"candidate",broken)
+    failed=runtime.publish_now(bundle,"g")
+    assert failed["published"] is False and "not published" in failed["message"]
     assert sandbox.execute("SELECT count(*) n FROM ledger_public_versions").fetchone()["n"]==1
 
 
@@ -104,7 +153,8 @@ def test_private_availability_evidence_survives_quote_only_version(sandbox):
     new=copy.deepcopy(p);new["conditions"]["unit_indices"]["H:RB"]=.5;new["summary"]["projected_margin"]=-3
     public_publish.insert(new,sandbox,publication=True)
     after=sandbox.execute("SELECT payload FROM ledger_public_versions ORDER BY id DESC LIMIT 1").fetchone()["payload"]
-    assert after["published_pick"]["ats_pick"]=="A +1"
+    # The line-only version already moved the pick to A +5; same side keeps that entry.
+    assert after["published_pick"]["ats_pick"]=="A +5"
     assert after["change_triggers"]==["Material starter availability change"]
     assert "unit_indices" not in after["conditions"]
     assert after["pick_contract"]["spread"]["first"]["side"]=="H"

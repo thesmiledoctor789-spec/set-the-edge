@@ -16,17 +16,34 @@ _RETAINED_LEGACY_USAGE = ContextVar("retained_legacy_usage", default=False)
 def retained_usage(official):
     """Reproduce pre-individual-usage Finals without relabeling their inputs."""
     policy = official.get("player_usage_policy", "role-priors-v1")
-    from src.situational_usage import POLICY, ENABLED
-    if policy not in ("role-priors-v1", "individual-usage-v2", POLICY):
+    from src.situational_usage import (POLICY, ABSENCE_POLICY, WORKLOAD_POLICY, SCORING_POLICY, VOLUME_POLICY, POLICIES,
+                                       ENABLED, SKIP_INJURY_ABSENCES, WORKLOAD_RULES, TD_WEIGHTS, VOLUME_RULES, TD_ZONES)
+    if policy not in ("role-priors-v1", "individual-usage-v2", *POLICIES):
         raise ValueError("Unknown retained official player usage policy: " + str(policy))
     legacy = policy == "role-priors-v1"
     token = _RETAINED_LEGACY_USAGE.set(legacy)
-    situation_token = ENABLED.set(policy == POLICY)
+    situation_token = ENABLED.set(policy in POLICIES)
+    absence_token = SKIP_INJURY_ABSENCES.set(policy in (ABSENCE_POLICY, WORKLOAD_POLICY, SCORING_POLICY, VOLUME_POLICY, POLICY))
+    rules_token = WORKLOAD_RULES.set(policy in (WORKLOAD_POLICY, SCORING_POLICY, VOLUME_POLICY, POLICY))
+    td_token = TD_WEIGHTS.set(policy in (SCORING_POLICY, VOLUME_POLICY, POLICY))
+    volume_token = VOLUME_RULES.set(policy in (VOLUME_POLICY, POLICY))
+    zone_token = TD_ZONES.set(policy == POLICY)
+    from src import prop_anchor
+    anchor_token = prop_anchor.SAVED.set(official.get("prop_anchor"))
+    from src import weather_effects
+    weather_token = weather_effects.SAVED.set(official.get("weather_effects"))
     try:
         yield
     finally:
         _RETAINED_LEGACY_USAGE.reset(token)
         ENABLED.reset(situation_token)
+        SKIP_INJURY_ABSENCES.reset(absence_token)
+        WORKLOAD_RULES.reset(rules_token)
+        TD_WEIGHTS.reset(td_token)
+        VOLUME_RULES.reset(volume_token)
+        TD_ZONES.reset(zone_token)
+        prop_anchor.SAVED.reset(anchor_token)
+        weather_effects.SAVED.reset(weather_token)
 import pandas as pd
 
 from src import config
@@ -342,7 +359,8 @@ class PlayerData:
             candidates = individual_usage(candidates)
             from src.situational_usage import ENABLED, apply
             if ENABLED.get():
-                candidates = apply(candidates, self.history, season, week)
+                candidates = apply(candidates, self.history, season, week,
+                                   rosters=self.rosters, injuries=self.injuries)
         candidates["usage_max_season"] = int(past.season.max()) if not past.empty else season - 1
         candidates["usage_max_week"] = int(past.loc[past.season.eq(season), "week"].max()) if past.season.eq(season).any() else 0
         from src.trade_ramp import apply as apply_trade_ramp

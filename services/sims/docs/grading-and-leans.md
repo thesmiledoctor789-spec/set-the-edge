@@ -57,15 +57,18 @@ points, Lean 10–<15, Strong 15+. The Record page's **Refresh Player Prop Resul
 loads nflverse player stats into a durable results cache. Missing players/stats
 remain pending, never assumed zero; ties at an integer line are pushes.
 
-### Optional API collection
+### API collection
 
-`MARKET_PLAYER_PROPS_ENABLED=false` by default. Enabling exposes a manual
-**Update Player Props** button; the normal game-market scheduler does **not**
-collect props.
+On by default (`MARKET_PLAYER_PROPS_ENABLED=false` turns it off). Every
+publishing stage (Initial, News / Re-run now, admin re-sims, Final, game day)
+pulls the game's props right before it publishes. Stage pulls for different
+games run back to back; the same game is never pulled twice within five
+minutes. The manual **Update Player Props** button keeps the five-minute guard.
 
-The Odds API event odds endpoint requests `player_pass_yds,player_rush_yds,
-player_reception_yds,player_receptions` for one US region. The documented cost is
-returned unique markets × regions: **up to four credits per game per pull**.
+The Odds API event odds endpoint requests the 15 prop markets listed in
+`src/simlab_prop_market.py` (yards, receptions, attempts, TD scorers and
+combos) for one US region. The documented cost is
+returned unique markets × regions: **up to fifteen credits per game per pull**.
 The response `x-requests-last` and remaining quota are recorded.
 
 The collector shares the market advisory lock and persisted five-minute

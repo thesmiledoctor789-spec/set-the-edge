@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { ChevronDown, ChevronRight, RotateCcw, X, AlertTriangle } from 'lucide-react';
 import { jobName } from './status';
-import { arr, errStatus, errText, fmt, isObj, jobActive, label, num, str, when, useRunCommand, type Doc } from './lib';
+import { arr, errStatus, errText, fmt, isObj, jobActive, label, num, obj, str, when, useRunCommand, type Doc } from './lib';
 
 export function Panel({ title, right, children, className = '', pad = true, testid }: { title?: ReactNode; right?: ReactNode; children: ReactNode; className?: string; pad?: boolean; testid?: string }) {
   return (
@@ -198,7 +198,14 @@ export function JobsList({ jobs, limit = 30, testid = 'jobs' }: { jobs: Doc[]; l
   const { run, isBusy } = useRunCommand();
   const [openId, setOpenId] = useState<unknown>(null);
   const [n, setN] = useState(limit);
-  if (!jobs.length) return <Empty title="No jobs yet">Queued work appears here the moment you trigger it.</Empty>;
+  const [showDismissed, setShowDismissed] = useState(false);
+  // A dismissed job keeps its status and gains payload.dismissed; it leaves the list at once.
+  const isDismissed = (j: Doc) => obj(j.payload).dismissed === true || j.dismissed === true || str(j.status) === 'dismissed';
+  const hidden = jobs.filter(isDismissed).length;
+  jobs = showDismissed ? jobs : jobs.filter((j) => !isDismissed(j));
+  // The newest finished run for a game is what the site shows; it cannot be dismissed.
+  const canDismiss = (j: Doc) => !jobActive(j) && !isDismissed(j) && !['done', 'needs_review'].includes(str(j.status).toLowerCase());
+  if (!jobs.length) return <Empty title={hidden ? 'Nothing left in the log' : 'No jobs yet'}>{hidden ? <button className="adm-btn sm" onClick={() => setShowDismissed(true)} data-testid="button-show-dismissed">Show {hidden} dismissed</button> : 'Queued work appears here the moment you trigger it.'}</Empty>;
   return (
     <div className="flex flex-col divide-y" style={{ borderColor: 'var(--sl-line)' }} data-testid={testid}>
       {jobs.slice(0, n).map((j) => {
@@ -216,9 +223,10 @@ export function JobsList({ jobs, limit = 30, testid = 'jobs' }: { jobs: Doc[]; l
               {(failed || tone(j.status) === 'warn') && id !== null && (
                 <button className="adm-btn sm" disabled={isBusy('retry')} onClick={() => run({ action: 'retry', job_id: id })} data-testid={`button-retry-${id}`}><RotateCcw size={12} />Retry</button>
               )}
-              {!jobActive(j) && id !== null && str(j.status) !== 'dismissed' && (
-                <button className="adm-btn sm" disabled={isBusy('dismiss')} onClick={() => run({ action: 'dismiss', job_id: id })} data-testid={`button-dismiss-${id}`}>Dismiss</button>
+              {id !== null && canDismiss(j) && (
+                <button className="adm-btn sm" disabled={isBusy('dismiss')} onClick={() => run({ action: 'dismiss', job_id: id }, 'Dismissed')} data-testid={`button-dismiss-${id}`}>Dismiss</button>
               )}
+              {isDismissed(j) && <span className="sl-mono text-[.66rem]" style={{ color: 'var(--sl-muted)' }}>dismissed</span>}
               <button className="adm-btn sm" onClick={() => setOpenId(open ? null : j.id)} data-testid={`button-logs-${str(j.id)}`}>{open ? 'Hide' : 'Details'}</button>
             </div>
             {jobActive(j) && <Progress v={j.progress} />}
@@ -242,6 +250,7 @@ export function JobsList({ jobs, limit = 30, testid = 'jobs' }: { jobs: Doc[]; l
         );
       })}
       {jobs.length > n && <button className="adm-btn sm mt-2 self-start" onClick={() => setN(n + 50)} data-testid={`${testid}-more`}>Older jobs ({jobs.length - n})</button>}
+      {hidden > 0 && <button className="adm-btn sm mt-2 self-start" onClick={() => setShowDismissed(!showDismissed)} data-testid={`${testid}-dismissed`}>{showDismissed ? 'Hide dismissed' : `Show ${hidden} dismissed`}</button>}
     </div>
   );
 }

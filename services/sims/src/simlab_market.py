@@ -13,7 +13,7 @@ from uuid import uuid4
 import pandas as pd
 from psycopg.types.json import Jsonb
 
-from src import simlab_store as store
+from src import books, simlab_store as store
 from src import simlab_market_data as data
 
 LOG = logging.getLogger(__name__)
@@ -62,7 +62,7 @@ def min_credits():
 
 def _fetch():
     return _request("sports/americanfootball_nfl/odds/", dict(
-        regions="us", markets="spreads,totals,h2h", oddsFormat="american", dateFormat="iso",
+        regions="us", bookmakers=books.REQUEST, markets="spreads,totals,h2h", oddsFormat="american", dateFormat="iso",
         commenceTimeFrom=datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")))
 
 
@@ -150,6 +150,18 @@ def refresh(bundle, reason="manual"):
                    quote_count=len(rows), game_count=len({r["game_id"] for r in rows}), unmatched=unmatched)
     LOG.info("Market pull: %s games, %s quotes, %s credits, %s remaining",
              summary["game_count"], len(rows), cost, after)
+    # The books list each game at its real start. A game the NFL moved after
+    # the schedule was built gets that time as its kickoff everywhere.
+    try:
+        from src import kickoff_corrections
+        moved = kickoff_corrections.from_rows(rows, bundle["schedules"])
+        if moved:
+            with store.connect() as conn:
+                kickoff_corrections.record(conn, bundle["season"], moved)
+            kickoff_corrections.apply_bundle(bundle)
+            summary["kickoff_corrections"] = moved
+    except Exception:
+        LOG.warning("Market pull saved; kickoff corrections will be retried on the next pull.")
     # Milestones are supplemental derived evidence; a metadata failure must
     # never report an already committed paid pull as failed or repeat it.
     try:

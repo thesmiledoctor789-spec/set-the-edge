@@ -158,7 +158,8 @@ def test_admin_builds_matching_views_once_and_retries_failed_view(bucket, monkey
     monkeypatch.setattr(simlab, "default_inputs", inputs)
     admin = ModelCache()
     assert admin.reload()
-    old = admin.get()
+    old = admin.get()                      # live at once after a restart; views fill in behind it
+    admin.warm_thread.join(5)
     assert not admin.reload()
     assert roster.call_count == 2 and inputs.call_count == 1
     bucket[2]("second")
@@ -226,7 +227,7 @@ def test_publication_and_workflow_keep_cadence_on_unchanged_bundle(monkeypatch):
     worker.start()
     with pytest.raises(StopLoop):
         targets["ledger-workflow"]()
-    assert waits == [5, 5]
+    assert waits == [worker.POLL_SECONDS] * 2
     schedule.assert_called_once_with(bundle)
     waits.clear()
     with pytest.raises(StopLoop):

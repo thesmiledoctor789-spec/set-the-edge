@@ -75,6 +75,42 @@ def checkpoint(pointer=STATE):
     return meta
 
 
+CALIBRATION = Path("data/processed/residual_calibration.csv")
+
+
+def deployed_calibration():
+    """The calibration file that shipped with this code, read before the restore."""
+    return CALIBRATION.read_bytes() if CALIBRATION.exists() else None
+
+
+def keep_deployed_calibration(deployed):
+    """The saved data archive must not replace the calibration the code needs.
+
+    The calibration file is tied to the code: a model change refits it and the new
+    file is committed. The archive is written after a weekly rebuild, so after a
+    model change it still held the file from before the change. Restoring it over
+    the deployed one made the next weekly rebuild stop with "No leakage-safe
+    calibration" (Week 13, Dec 1 2026). The archived file is kept only when it fits
+    the running code and the deployed one does not.
+    """
+    if deployed is None:
+        return
+    import io
+    import pandas as pd
+    from src.calibration import calibration_signature
+    def fits(raw):
+        try:
+            return bool(pd.read_csv(io.BytesIO(raw))["calibration_signature"].eq(calibration_signature()).any())
+        except Exception:
+            return False
+    restored = CALIBRATION.read_bytes() if CALIBRATION.exists() else None
+    if restored == deployed or (restored is not None and fits(restored) and not fits(deployed)):
+        return
+    CALIBRATION.parent.mkdir(parents=True, exist_ok=True)
+    CALIBRATION.write_bytes(deployed)
+    print("Calibration: kept the file deployed with this code over the archived one", flush=True)
+
+
 def ensure_runtime():
     """Restore once per ephemeral container, then use its replaceable cache."""
     marker = Path("generated-artifacts/workflow-resources/.restored")
@@ -83,6 +119,8 @@ def ensure_runtime():
     client = Client()
     # Exists is a metadata operation, not a stale-data fallback on download errors.
     pointer = STATE if client.exists(STATE) else SEED
+    deployed = deployed_calibration()
     restore(pointer)
+    keep_deployed_calibration(deployed)
     marker.parent.mkdir(parents=True, exist_ok=True)
     marker.touch()

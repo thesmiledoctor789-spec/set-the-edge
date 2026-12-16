@@ -24,6 +24,8 @@ def schedule(bundle, now=None):
     from src.data_loader import load_dataset
     from src.official_public import status_for
     schedules = load_dataset("schedules", bundle["season"], refresh_current=True).to_pandas()
+    from src.kickoff_corrections import apply_frame, load as kickoff_moves
+    apply_frame(schedules, kickoff_moves(bundle["season"]))
     future = schedules.apply(lambda row: (ko := kickoff_time(row)) is not None and ko > now, axis=1)
     remaining = schedules.loc[schedules.game_type.eq("REG") & future]
     if remaining.empty:
@@ -38,10 +40,14 @@ def schedule(bundle, now=None):
     if not ready:
         return
     base = f"weekly-first:{season}:{week}"
-    existing = [j for j in queue.jobs(season) if j["slot"].startswith(base)]
+    # Look the weekly job up directly. Scanning only recent jobs lost it on busy
+    # weeks and started a second full rebuild in the middle of game day.
+    existing = queue.slot_rows(base)
     if not any(j["status"] == "done" for j in existing):
         last = max(existing, key=lambda j:j["id"]) if existing else None
-        if not last or (last["status"]=="failed" and last["payload"].get("scheduled") and
+        # A rebuild started by hand shares this slot prefix, so a failed one is
+        # retried here too and a finished one is not rebuilt a second time.
+        if not last or (last["status"]=="failed" and
                         now-last["finished_at"] >= timedelta(hours=1)):
             queue.enqueue("weekly",season,week,payload={"scheduled":True},
                           slot=base+":"+now.strftime("%Y-%m-%dT%H"))
@@ -53,8 +59,7 @@ def schedule(bundle, now=None):
         queue.enqueue("injuries", season, week, slot="injuries:"+inj.isoformat())
     from src.workflow_settings import load as schedule_settings
     config = schedule_settings()
-    active = queue.jobs(season, week)
-    slots = {j["slot"] for j in active}
+    slots = queue.slots(season, week)
     for game in bundle["fixtures"].itertuples():
         ko = kickoff_time(game)
         if ko is None or now >= ko:
@@ -158,6 +163,11 @@ def execute(job):
             LOG.warning("Job finished; memory telemetry could not be retained")
 
 
+# How long a queued job can sit before the worker looks again. It was 5 seconds,
+# which is most of the gap between clicking and seeing the job start.
+POLL_SECONDS = 1
+
+
 def tick(lane="compute"):
     # Session advisory lock remains held for the entire child process. Multiple
     # web processes/VM restarts cannot concurrently fit or render.
@@ -220,18 +230,29 @@ def start(*, schedule_enabled=True):
                     try:
                         from src.publish_model import load_cached_model
                         from src.official_props import due
+                        from src.official_tds import due as td_due
                         from src.official_public import refresh
                         from src.publication_runtime import due as publish_picks
                         from src.publication_schedule import quote_updates
                         from src.workflow_settings import load as publication_settings
                         from src.live_scores import poll, confirm
+                        from src.prop_grading import auto as grade_props
+                        from src.prop_clv import run as prop_closing
+                        from src.prop_topup import run as prop_topup
+                        from src.news_watch import run as news_watch
                         bundle=load_cached_model()
-                        for label,step in (("Pick publication",lambda:publish_picks(bundle)),
+                        # First: a player ruled out or cleared queues his game's re-sim before anything else runs.
+                        for label,step in (("News watch",lambda:news_watch(bundle)),
+                                           ("Pick publication",lambda:publish_picks(bundle)),
                                            ("Market display",lambda:quote_updates(bundle,datetime.now(timezone.utc),publication_settings())),
+                                           ("Player line top-up",lambda:prop_topup(bundle)),
                                            ("Slate publication",lambda:due(bundle)),
+                                           ("TD slate publication",lambda:td_due(bundle)),
+                                           ("Prop closing prices",lambda:prop_closing(bundle)),
                                            ("Public records",refresh),
                                            ("Live scores",lambda:poll(bundle)),
-                                           ("Score confirmation",lambda:confirm(bundle))):
+                                           ("Score confirmation",lambda:confirm(bundle)),
+                                           ("Prop grading",lambda:grade_props(bundle))):
                             try:
                                 step()
                             except Exception:
@@ -246,21 +267,24 @@ def start(*, schedule_enabled=True):
                     tick(lane)
                 except Exception:
                     LOG.warning("%s worker unavailable; check Diagnostics.", lane)
-                threading.Event().wait(5)
+                threading.Event().wait(POLL_SECONDS)
         for lane in ("media", "operations"):
             threading.Thread(target=lane_loop, args=(lane,), daemon=True,
                              name="ledger-"+lane).start()
-        last_schedule = 0
+        # None, not 0: the monotonic clock starts near zero on a fresh machine, and "0" made the
+        # worker skip its first schedule check for five minutes after a restart there.
+        last_schedule = None
         while True:
             try:
-                if schedule_enabled and os.getenv("WORKFLOW_ENABLED", "false").lower() == "true" and time.monotonic()-last_schedule > 300:
+                if (schedule_enabled and os.getenv("WORKFLOW_ENABLED", "false").lower() == "true"
+                        and (last_schedule is None or time.monotonic()-last_schedule > 300)):
                     last_schedule = time.monotonic()
                     from src.publish_model import load_cached_model
                     schedule(load_cached_model())
                 tick()
             except Exception as exc:
                 LOG.warning("Workflow scheduling unavailable: %s",redact(str(exc)))
-            threading.Event().wait(5)
+            threading.Event().wait(POLL_SECONDS)
     _thread = threading.Thread(target=loop, name="ledger-workflow", daemon=True)
     _thread.start()
     return _thread

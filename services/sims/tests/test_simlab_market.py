@@ -31,7 +31,7 @@ def prop_setup(bundle, db, monkeypatch):
                (bundle["fixtures"].iloc[0].game_id,))
     db.commit()
     people = [dict(player_id="p", player_name="Player Name", team="DAL")]
-    payload = dict(id="e", bookmakers=[dict(key="book", title="Sportsbook", markets=[
+    payload = dict(id="e", bookmakers=[dict(key="draftkings", title="Sportsbook", markets=[
         dict(key="player_reception_yds", outcomes=[
             dict(description="Player Name", name="Over", point=49.5, price=-115),
             dict(description="Player Name", name="Under", point=49.5, price=-105)])])])
@@ -45,10 +45,11 @@ def test_prop_api_quota_and_one_event_pull(bundle, db, monkeypatch):
     monkeypatch.setattr(market, "_request", request)
     result = props.refresh(bundle["fixtures"].iloc[0], people, stage="final")
     assert result == dict(quotes=1, credits_used=4, remaining=96,
-                         markets_returned=["player_reception_yds"], shadow_rows=0)
+                         markets_returned=["player_reception_yds"])
     assert request.call_count == 2
     assert request.call_args_list[1].args[0].endswith("/events/e/odds/")
-    assert len(request.call_args_list[1].args[1]["markets"].split(",")) == 15
+    asked = request.call_args_list[1].args[1]["markets"].split(",")
+    assert len(asked) == 13 and "player_1st_td" not in asked and "player_last_td" not in asked  # never drawn or graded
     stored = db.execute("SELECT payload FROM ledger_prop_quotes").fetchone()["payload"]
     assert stored["player_id"] == "p" and stored["over_price"] == -115
     with pytest.raises(ValueError, match="five minutes"):
@@ -66,33 +67,6 @@ def test_prop_api_low_quota_refuses_paid_request(bundle, db, monkeypatch):
     assert db.execute("SELECT count(*) n FROM ledger_prop_quotes").fetchone()["n"] == 0
 
 
-def test_api_pull_attaches_private_probabilities_and_anytime(bundle, db, monkeypatch):
-    from src.shadow_picks import empirical
-    people, payload = prop_setup(bundle, db, monkeypatch)
-    payload["bookmakers"][0]["markets"].append(dict(key="player_anytime_td", outcomes=[
-        dict(description="Player Name", name="Yes", price=120)]))
-    draws = dict(receiving_yards=empirical([0, 50, 70]), anytime_td=empirical([0, 1, 1]))
-    run_payload = dict(roster=people, players={"p": draws}, official_players={"p": draws},
-                       engine_version="frozen", official_version="team", bundle_id="test")
-    db.execute("CREATE TEMP TABLE ledger_shadow_props(id serial,run_id bigint,game_id text,kickoff_at timestamptz,"
-               "entered_at timestamptz DEFAULT clock_timestamp(),entry_key text UNIQUE,payload jsonb)")
-    db.execute("INSERT INTO ledger_shadow_runs VALUES(1,%s,now()+interval '2 days',now(),%s)",
-               (bundle["fixtures"].iloc[0].game_id, Jsonb(run_payload)))
-    db.commit()
-    monkeypatch.setattr(market, "_request", Mock(side_effect=[
-        ({}, {"x-requests-remaining": "100"}, None),
-        (payload, {"x-requests-remaining": "98", "x-requests-last": "2"}, None)]))
-    result = props.refresh(bundle["fixtures"].iloc[0], people, stage="final")
-    assert result["shadow_rows"] == 6 and result["credits_used"] == 2
-    rows = db.execute("SELECT payload FROM ledger_shadow_props").fetchall()
-    assert {r["payload"]["quote_type"] for r in rows} == {"Book", "Consensus", "Best available"}
-    assert all(r["payload"]["source"] == "API" for r in rows)
-    for row in rows:
-        assert set(row["payload"]["forecasts"]) == {"Shadow PBP", "Player Layer"}
-        assert all(f["over_probability"] == pytest.approx(2/3) for f in row["payload"]["forecasts"].values())
-    assert db.execute("SELECT count(*) n FROM ledger_prop_quotes").fetchone()["n"] == 2
-
-
 def test_prop_api_failed_import_retains_billed_quota(bundle, db, monkeypatch):
     people, payload = prop_setup(bundle, db, monkeypatch)
     payload["bookmakers"][0]["markets"][0]["outcomes"][0]["price"] = 50
@@ -106,7 +80,7 @@ def test_prop_api_failed_import_retains_billed_quota(bundle, db, monkeypatch):
 
 
 def test_prop_roster_match_is_exact_and_ambiguous_names_ignored():
-    payload = dict(bookmakers=[dict(key="book", markets=[dict(key="player_receptions", outcomes=[
+    payload = dict(bookmakers=[dict(key="draftkings", markets=[dict(key="player_receptions", outcomes=[
         dict(name="Over", description="Same Name", point=3.5, price=-110),
         dict(name="Under", description="Same Name", point=3.5, price=-110)])])])
     people = [dict(player_id=p, player_name="Same Name", team="DAL") for p in ("a", "b")]
@@ -164,14 +138,14 @@ def bundle(db):
 def event(home=-3.5, total=45.5):
     return dict(id="e", home_team="Dallas Cowboys", away_team="Arizona Cardinals",
         commence_time="2099-11-01T17:00:00Z", bookmakers=[
-            dict(key="a", markets=[
+            dict(key="draftkings", markets=[
                 dict(key="spreads", last_update=datetime.now(timezone.utc).isoformat(), outcomes=[dict(name="Dallas Cowboys",point=home,price=-110),
                                              dict(name="Arizona Cardinals",point=-home,price=-105)]),
                 dict(key="totals", last_update=datetime.now(timezone.utc).isoformat(), outcomes=[dict(name="Over",point=total,price=-110),
                                             dict(name="Under",point=total,price=-110)]),
                 dict(key="h2h", outcomes=[dict(name="Dallas Cowboys",price=-175),
                                          dict(name="Arizona Cardinals",price=155)])]),
-            dict(key="b", markets=[
+            dict(key="fanduel", markets=[
                 dict(key="spreads", last_update=datetime.now(timezone.utc).isoformat(), outcomes=[dict(name="Dallas Cowboys",point=home+1,price=-105),
                                              dict(name="Arizona Cardinals",point=-home-1,price=-115)]),
                 dict(key="totals", last_update=datetime.now(timezone.utc).isoformat(), outcomes=[dict(name="Over",point=total+1,price=-105),
@@ -408,3 +382,60 @@ def test_scheduler_recovers_crash_without_duplicate_paid_pull(bundle, db, monkey
     scheduler.run_due(bundle, now)
     fetch.assert_not_called()
     assert db.execute("SELECT status FROM ledger_market_jobs").fetchone()["status"] == "success"
+
+
+def test_flexed_game_matches_and_records_kickoff_correction(bundle, monkeypatch, db):
+    """The NFL moved the game 3h25m after the schedule was built (Week 11, 2026)."""
+    from src import kickoff_corrections
+    from src.prediction_log import kickoff_time
+    moved = dict(event(), commence_time="2099-11-01T21:25:00Z")
+    probe, fetch = provider(monkeypatch, payload=[moved])
+    result = market.refresh(bundle)
+    assert result["game_count"] == 1 and result["unmatched"] == []
+    assert result["kickoff_corrections"] == {"2099_08_ARI_DAL": "2099-11-01T21:25:00+00:00"}
+    game = bundle["fixtures"].iloc[0]
+    assert (game.gameday, game.gametime) == ("2099-11-01", "16:25")
+    assert kickoff_time(game).isoformat() == "2099-11-01T21:25:00+00:00"
+    assert kickoff_corrections.load(2099)["2099_08_ARI_DAL"] == pd.Timestamp("2099-11-01T21:25:00Z")
+    q = market.quotes(bundle).iloc[0]
+    assert q.consensus_spread == 3 and q.consensus_total == 46
+    db.execute("DELETE FROM ledger_settings WHERE name='kickoff-corrections:2099'")
+    db.commit()
+
+
+def test_same_teams_weeks_apart_never_match(bundle, monkeypatch, db):
+    far = dict(event(), commence_time="2099-11-15T18:00:00Z")
+    provider(monkeypatch, payload=[far])
+    result = market.refresh(bundle)
+    assert result["game_count"] == 0 and result["unmatched"] == ["e"]
+
+
+def test_stage_props_are_not_held_by_another_games_request(bundle, db, monkeypatch):
+    people, payload = prop_setup(bundle, db, monkeypatch)
+    db.execute("INSERT INTO ledger_market_state(singleton,last_attempt_at) VALUES(1,now()) "
+               "ON CONFLICT(singleton) DO UPDATE SET last_attempt_at=now()")
+    db.commit()
+    request = Mock(side_effect=[([], {"x-requests-remaining": "100"}, None),
+                               (payload, {"x-requests-remaining": "96", "x-requests-last": "4"}, None)])
+    monkeypatch.setattr(market, "_request", request)
+    with pytest.raises(ValueError, match="five minutes"):
+        props.refresh(bundle["fixtures"].iloc[0], people, stage="manual", confirmed=True)
+    for stage in ("initial", "news"):
+        assert stage in props.STAGES
+    result = props.refresh(bundle["fixtures"].iloc[0], people, stage="initial")
+    assert result["quotes"] == 1
+    with pytest.raises(ValueError, match="five minutes"):
+        props.refresh(bundle["fixtures"].iloc[0], people, stage="news")
+
+
+def test_stage_lines_reuse_a_fresh_pull_during_the_cooldown(bundle, db, monkeypatch):
+    from src import workflow_actions
+    monkeypatch.setattr(workflow_actions.db, "connect", store.connect)
+    db.execute("INSERT INTO ledger_market_pulls(id,pulled_at,reason,status,payload) "
+               "VALUES('fresh',now()-interval '12 minutes','workflow initial','success','[]')")
+    db.commit()
+    busy = Mock(side_effect=RuntimeError("Market updates run at most once per 5 minutes. Try again in 40 seconds."))
+    monkeypatch.setattr(market, "refresh", busy)
+    assert workflow_actions.market(bundle, "workflow initial")["shared_recent_pull"]
+    with pytest.raises(RuntimeError, match="at most once"):
+        workflow_actions.market(bundle, "workflow final")

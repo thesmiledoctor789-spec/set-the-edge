@@ -2,14 +2,15 @@ import { Fragment, memo, useCallback, useEffect, useMemo, useRef, useState, type
 import { Link } from 'wouter';
 import { ArrowLeft, Play, Save, Search, ShieldCheck, Lock, Copy, Download, Check, Flag, DollarSign } from 'lucide-react';
 import { ResponsiveContainer, LineChart, Line, XAxis, YAxis, Tooltip, CartesianGrid, BarChart, Bar, Legend } from 'recharts';
-import { useQueryClient } from '@tanstack/react-query';
-import { useGetAdminGame, getGetAdminGameQueryKey, getAdminGame, getGetAdminAssetUrl, type AdminGame, type AdminCommandStage } from '@workspace/sims-api-client-react';
-import { arr, copyText, fmt, formatSpread, isObj, jobActive, label, num, obj, spreadText, str, totalText, when, winPct, useAdminState, useFlash, useRunCommand, type Doc } from './lib';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useGetAdminGame, getGetAdminGameQueryKey, getAdminGame, getGetAdminAssetUrl, commandAdmin, type AdminGame, type AdminCommandStage } from '@workspace/sims-api-client-react';
+import { arr, copyText, fmt, formatSpread, isObj, jobActive, label, num, obj, spreadText, str, totalText, when, winPct, useAdminState, useDownload, useFlash, useRunCommand, type Doc } from './lib';
 import { AutoTable, ConfirmButton, DocView, Empty, ErrorBox, JobsList, KV, Modal, PageHead, Panel, Pill, Skel, tone } from './ui';
 import { StageStrip } from './pages';
 import { Fold } from './ui';
 import { Scenarios } from './maintenance';
 import { STATUS_TONE, gameStatus } from './status';
+import { customFetch } from '../../../../lib/api-client-react/src/custom-fetch';
 import { ScoreLine } from './score-line';
 import { LeanCards, topLean } from '@/components/lean-cards';
 import { BoxScore } from '@/components/box-score';
@@ -62,19 +63,19 @@ export function AdminGamePage({ id }: { id: string }) {
   });
   const st = useAdminState();
   if (q.isLoading) return <div className="flex flex-col gap-3"><Skel h={50} /><Skel h={260} /><Skel h={180} /></div>;
-  if (q.isError || !q.data) return <div className="flex flex-col gap-3"><Back /><ErrorBox error={q.error} retry={() => q.refetch()} what={`game ${id}`} /></div>;
-  return <GameBody id={id} d={q.data} lockOwner={st.data?.lock_owner} stateGame={arr(st.data?.games).find((g) => str(g.game_id) === id)} />;
+  // Keep the last good page through a failed refresh; only a first load can show an error.
+  if (!q.data) return <div className="flex flex-col gap-3"><Back /><ErrorBox error={q.error} retry={() => q.refetch()} what={`game ${id}`} /></div>;
+  return <GameBody id={id} d={q.data} stateGame={arr(st.data?.games).find((g) => str(g.game_id) === id)} />;
 }
 
-function Back() { return <Link href="/games" className="adm-btn sm self-start" data-testid="link-back-games"><ArrowLeft size={12} />Games</Link>; }
+function Back() { return <Link href="/" className="adm-btn sm self-start" data-testid="link-back-games"><ArrowLeft size={12} />This week</Link>; }
 
 
-function GameBody({ id, d, lockOwner, stateGame }: { id: string; d: AdminGame; lockOwner?: string; stateGame?: Doc }) {
+function GameBody({ id, d, stateGame }: { id: string; d: AdminGame; stateGame?: Doc }) {
   const g = obj(d.game);
   const away = str(g.away_team ?? stateGame?.away_team);
   const home = str(g.home_team ?? stateGame?.home_team);
   const { run, isBusy } = useRunCommand();
-  const finalDue = !!stateGame?.final_due;
   const locked = !!(g.locked ?? stateGame?.locked);
 
   // Inputs form: initialized from server, re-synced only while clean, so polling never clobbers edits.
@@ -121,7 +122,9 @@ function GameBody({ id, d, lockOwner, stateGame }: { id: string; d: AdminGame; l
         const saved = await run({ action: 'save_inputs', game_id: id, inputs });
         if (!saved) return;
       }
-      const res = await run({ action, game_id: id, inputs });
+      const res = action === 'simulate'
+        ? await run({ action: 'stage', game_id: id, stage: 'news', confirmed: true }, 'Saved. Re-run queued; it publishes when it finishes.')
+        : await run({ action, game_id: id, inputs });
       if (res && version === editVersion.current) {
         // The acknowledged snapshot is already the form on screen. Do not
         // rebuild every roster control in an effect just to mark it clean.
@@ -137,18 +140,11 @@ function GameBody({ id, d, lockOwner, stateGame }: { id: string; d: AdminGame; l
     <div className="flex flex-col gap-4">
       <Back />
       <PageHead kicker={when(g.kickoff ?? stateGame?.kickoff)} title={<>{away} <span style={{ color: 'var(--sl-muted)' }}>@</span> {home}</>}
-        right={<><ScoreLine g={stateGame} away={away} home={home} testid="status-score" />{stateGame?.published_at ? <Pill v="Published (official)" t="lock" testid="status-locked" /> : <Pill v="Not published" />}{dirty && <Pill v="unsaved edits" t="warn" testid="status-dirty" />}</>} />
-      {finalDue && (
-        <div className="adm-final p-3 flex flex-wrap items-center gap-3 adm-flash" data-testid="banner-game-final-due">
-          <Flag size={16} /><b className="sl-serif text-[1.1rem] flex-1">Final stage is due.</b>
-          <button className="adm-btn !bg-[#fbfcf7] !text-[#7c2f1c] !border-transparent" disabled={isBusy('stage', id)} onClick={() => run({ action: 'stage', game_id: id, stage: 'final' })} data-testid="button-run-final">Run Final now</button>
-        </div>
-      )}
+        right={<><ScoreLine g={stateGame} away={away} home={home} testid="status-score" />{stateGame?.published_at ? <Pill v="Published" t="ok" testid="status-locked" /> : <Pill v="Not published" t="warn" />}{dirty && <Pill v="unsaved edits" t="warn" testid="status-dirty" />}</>} />
       {!!g.historical && <div className="adm-alert warn">Historical game — read-only. No current roster or inputs are substituted.</div>}
-      <GameFolds id={id} d={d} g={g} away={away} home={home} locked={locked} dirty={dirty} lockOwner={lockOwner} stateGame={stateGame}
+      <GameFolds id={id} d={d} g={g} away={away} home={home} locked={locked} dirty={dirty} stateGame={stateGame}
         inputs={() => <InputsTab d={d} form={form} edit={edit} away={away} home={home} dirty={dirty} onSave={save} isBusy={isBusy} id={id} reset={() => { editVersion.current++; lastSig.current = serverSig; setForm(toForm(obj(d.inputs))); setDirty(false); }} />}
-        scenarios={() => <Scenarios id={id} dirty={dirty} getVersion={() => editVersion.current} onApplied={applyServerInputs} />}
-        lock={() => <LockTab id={id} form={form} lockOwner={lockOwner} locked={locked} dirty={dirty} away={away} home={home} />} />
+        scenarios={() => <Scenarios id={id} dirty={dirty} getVersion={() => editVersion.current} onApplied={applyServerInputs} />} />
     </div>
   );
 }
@@ -163,43 +159,75 @@ function marketLine(d: AdminGame, g: Doc, stateGame?: Doc): { spread: number | n
 }
 const signed = (n: number) => `${n > 0 ? '+' : ''}${n.toFixed(1)}`;
 
-function GameFolds({ id, d, g, away, home, locked, dirty, lockOwner, stateGame, inputs, scenarios, lock }: {
-  id: string; d: AdminGame; g: Doc; away: string; home: string; locked: boolean; dirty: boolean; lockOwner?: string; stateGame?: Doc; inputs: () => ReactNode; scenarios: () => ReactNode; lock: () => ReactNode;
+type Step = 'inputs' | 'result' | 'post' | 'more';
+
+function GameFolds({ id, d, g, away, home, locked, dirty, stateGame, inputs, scenarios }: {
+  id: string; d: AdminGame; g: Doc; away: string; home: string; locked: boolean; dirty: boolean; stateGame?: Doc; inputs: () => ReactNode; scenarios: () => ReactNode;
 }) {
   const hist = !!g.historical;
   const sum = obj(obj(d.result).summary);
   const mkt = marketLine(d, g, stateGame);
-  const st = stateGame ? gameStatus(stateGame) : locked ? 'Published' : 'Scheduled';
+  const st = stateGame ? gameStatus(stateGame) : locked ? 'Published' : 'Not published';
   const summaryLine = d.result
-    ? `${away} ${fmt(sum.away_points_median)} - ${home} ${fmt(sum.home_points_median)} · ${home} win ${winPct(sum.win_probability_home)} · Spread model ${spreadText(sum.projected_margin, home, away)} / mkt ${formatSpread(home, away, mkt.spread, home)} · Total model ${totalText(sum.projected_total)} / mkt ${mkt.total === null ? 'n/a' : mkt.total.toFixed(1)}`
+    ? `${away} ${fmt(sum.away_points_median)} - ${home} ${fmt(sum.home_points_median)} · ${home} win ${winPct(sum.win_probability_home)} · Spread model ${spreadText(sum.projected_margin, home, away)} / mkt ${formatSpread(home, away, mkt.spread)} · Total model ${totalText(sum.projected_total)} / mkt ${mkt.total === null ? 'n/a' : mkt.total.toFixed(1)}`
     : 'Not simulated yet';
   const lean = topLean(d.leans);
+  // The page follows the order the work is done in: set inputs, check the sim, post. Everything
+  // else (roles, line history, raw quotes, logs) sits under More so the three steps stay short.
+  const steps: { key: Step; n?: number; label: string; note: string }[] = [
+    { key: 'inputs', n: 1, label: 'Set inputs', note: dirty ? 'Unsaved edits' : 'QBs, injuries, weather' },
+    { key: 'result', n: 2, label: 'Check the sim', note: d.result ? (lean ? `${str(lean.pick)} · ${str(lean.strength)}` : 'Simulated') : 'Not simulated yet' },
+    { key: 'post', n: 3, label: 'Post', note: d.kit ? 'Kit ready' : 'No kit yet' },
+    { key: 'more', label: 'More', note: 'Roles, lines, quotes, logs' },
+  ];
+  const [step, setStep] = useState<Step>(d.result ? 'result' : 'inputs');
   return (
-    <div className="flex flex-col gap-2" data-testid="game-folds">
-      <Fold id="summary" title="Summary" summary={summaryLine} right={<Pill v={st} t={STATUS_TONE[st]} testid="status-game" />}>{() => <ResultsTab d={d} part="summary" />}</Fold>
-      <Fold id="leans" title="Leans" summary={lean ? `${str(lean.pick)} · ${str(lean.strength)}` : 'No lean'}>{() => <><LeanCards leans={d.leans} idPrefix="admin-lean" /><TdLeans result={d.result} tdLeans={(d as unknown as Doc).td_leans} /></>}</Fold>
-      <Fold id="box" title="Projected box score" summary={d.result ? 'Passing, rushing, receiving' : 'Needs a sim'}>{() => <BoxScore players={obj(d.result).players} summary={obj(obj(d.result).summary)} away={away} home={home} idPrefix="admin-box" />}</Fold>
-      <Fold id="roles" title="Player roles" summary="Snap-share proxy, situational usage">{() => <PlayerRoles result={d.result} />}</Fold>
-      <Fold id="market" title="Market & line history" summary={`${arr(d.line_history).length} snapshots`}>{() => <MarketTab d={d} id={id} part="lines" />}</Fold>
-      <Fold id="props" title="Player props" summary={`${arr(d.props).length} quotes`}>{() => <fieldset disabled={hist}><MarketTab d={d} id={id} part="props" /></fieldset>}</Fold>
-      <Fold id="inputs" title="Inputs & injuries" summary={dirty ? 'Unsaved edits' : 'Quarterbacks, availability, weather'} tone={dirty ? 'open' : ''}>{() => <fieldset disabled={hist} className="flex flex-col gap-4">{inputs()}</fieldset>}</Fold>
-      <Fold id="scenarios" title="Scenarios & defaults" summary="Save, load, reset inputs">{() => <fieldset disabled={hist}>{scenarios()}</fieldset>}</Fold>
-      <Fold id="matchup" title="Matchup facts" summary="Changes vs baseline, availability, carries">{() => <ResultsTab d={d} part="matchup" />}</Fold>
-      <Fold id="lock" title="Publish pick (official)" summary={locked ? 'Published (official)' : lockOwner === 'web' ? 'Review, then publish' : 'Pick writer unavailable'}>{() => <fieldset disabled={hist}>{lock()}</fieldset>}</Fold>
-      <Fold id="kit" title="Post kit" summary={d.kit ? 'Kit ready' : 'No kit yet'}>{() => <KitTab d={d} id={id} />}</Fold>
-      <Fold id="shadow" title="Shadow (private)" tone="private" summary="Never public">{() => <fieldset disabled={hist}><MarketTab d={d} id={id} part="shadow" /></fieldset>}</Fold>
-      <Fold id="history" title="History & logs" summary={`${arr(d.jobs).length} runs`}>{() => <fieldset disabled={hist} className="flex flex-col gap-4"><WorkflowTab d={d} id={id} /></fieldset>}</Fold>
+    <div className="flex flex-col gap-3" data-testid="game-folds">
+      <div className="adm-panel px-3 py-2.5 flex flex-wrap items-center gap-x-3 gap-y-1" data-testid="strip-game-summary">
+        <Pill v={st} t={STATUS_TONE[st]} testid="status-game" />
+        <span className="sl-mono text-[.74rem] min-w-0" style={{ color: 'var(--sl-ink)' }}>{summaryLine}</span>
+      </div>
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2" role="tablist" data-testid="steps-game">
+        {steps.map((x) => (
+          <button key={x.key} type="button" role="tab" aria-selected={step === x.key} onClick={() => setStep(x.key)} data-testid={`step-${x.key}`}
+            className="adm-panel text-left px-3 py-2 transition-colors" style={step === x.key ? { background: 'var(--sl-forest)', color: '#fbfcf7', borderColor: 'var(--sl-forest)' } : undefined}>
+            <span className="flex items-center gap-2 sl-serif text-[1.02rem] font-semibold leading-tight">
+              {x.n && <span className="sl-mono text-[.66rem] rounded-full w-5 h-5 inline-flex items-center justify-center shrink-0" style={{ background: step === x.key ? 'rgba(255,255,255,.18)' : 'var(--sl-line)' }}>{x.n}</span>}{x.label}
+            </span>
+            <span className="block text-[.68rem] mt-0.5 truncate" style={{ opacity: 0.75 }}>{x.note}</span>
+          </button>
+        ))}
+      </div>
+      <div className="flex flex-col gap-2" key={step}>
+        {step === 'inputs' && <>
+          <Fold id="inputs" defaultOpen title="Inputs & injuries" summary={dirty ? 'Unsaved edits' : 'Quarterbacks, availability, weather'} tone={dirty ? 'open' : ''}>{() => <fieldset disabled={hist} className="flex flex-col gap-4">{inputs()}</fieldset>}</Fold>
+          <Fold id="scenarios" title="Scenarios & defaults" summary="Save, load, reset inputs">{() => <fieldset disabled={hist}>{scenarios()}</fieldset>}</Fold>
+        </>}
+        {step === 'result' && <>
+          <Fold id="summary" defaultOpen title="Summary" summary={d.result ? 'Scores, win chance, team stats' : 'Not simulated yet'}>{() => <ResultsTab d={d} part="summary" />}</Fold>
+          <Fold id="leans" defaultOpen title="Leans" summary={lean ? `${str(lean.pick)} · ${str(lean.strength)}` : 'No lean'}>{() => <><LeanCards leans={d.leans} idPrefix="admin-lean" /><TdLeans result={d.result} tdLeans={(d as unknown as Doc).td_leans} /></>}</Fold>
+          <Fold id="box" title="Projected box score" summary={d.result ? 'Passing, rushing, receiving' : 'Needs a sim'}>{() => <BoxScore players={obj(d.result).players} summary={obj(obj(d.result).summary)} away={away} home={home} idPrefix="admin-box" />}</Fold>
+        </>}
+        {step === 'post' && <Fold id="kit" defaultOpen title="Post kit" summary={d.kit ? 'Thread, game card, video, TD card, prop sheet' : 'No kit yet'}>{() => <KitTab d={d} id={id} />}</Fold>}
+        {step === 'more' && <>
+          <Fold id="roles" title="Player roles" summary="Snap-share proxy, situational usage">{() => <PlayerRoles result={d.result} />}</Fold>
+          <Fold id="market" title="Market & line history" summary={`${arr(d.line_history).length} snapshots`}>{() => <MarketTab d={d} id={id} part="lines" />}</Fold>
+          <Fold id="props" title="Player props" summary={`${arr(d.props).length} quotes`}>{() => <fieldset disabled={hist}><MarketTab d={d} id={id} part="props" /></fieldset>}</Fold>
+          <Fold id="matchup" title="Matchup facts" summary="Changes vs baseline, availability, carries">{() => <ResultsTab d={d} part="matchup" />}</Fold>
+          <Fold id="history" title="History & logs" summary={`${arr(d.jobs).length} runs`}>{() => <fieldset disabled={hist} className="flex flex-col gap-4"><WorkflowTab d={d} id={id} /></fieldset>}</Fold>
+        </>}
+      </div>
     </div>
   );
 }
 
-/* ---------------- Inputs ---------------- */
 function InputsTab({ d, form, edit, away, home, dirty, onSave, isBusy, id, reset }: {
   d: AdminGame; form: Form; edit: (fn: (f: Form) => Form) => void; away: string; home: string; dirty: boolean; onSave: (a: 'save_inputs' | 'simulate') => void; isBusy: (a: string, g?: string) => boolean; id: string; reset: () => void;
 }) {
   const roster = useMemo(() => arr(d.roster), [d.roster]);
   const teams = useMemo(() => [away, home].filter(Boolean), [away, home]);
   const qbsByTeam = (t: string) => roster.filter((r) => str(r.team) === t && unitOf(r) === 'QB').sort((a, b) => (num(b.expected_snap_share) ?? 0) - (num(a.expected_snap_share) ?? 0));
+  const workload = useWorkload(id, form, roster.length > 0 && !obj(d.game).historical);
   return (
     <>
       <div className="grid md:grid-cols-[1fr_1.2fr] gap-4">
@@ -234,12 +262,12 @@ function InputsTab({ d, form, edit, away, home, dirty, onSave, isBusy, id, reset
           </div>
         </Panel>
       </div>
-      <RosterEditor roster={roster} players={form.players} edit={edit} teams={teams} />
-      <div className="sticky bottom-16 lg:bottom-3 z-20 adm-panel p-2 flex flex-wrap items-center gap-2 shadow-md">
+      <RosterEditor roster={roster} players={form.players} edit={edit} teams={teams} workload={workload} />
+      <div className="sticky bottom-2 lg:bottom-3 z-20 adm-panel p-2 flex flex-wrap items-center gap-2 shadow-md">
         <span className="text-[.74rem] flex-1 min-w-[8rem]" style={{ color: 'var(--sl-muted)' }}>{dirty ? `${Object.keys(form.players).length} player overrides, unsaved` : 'Inputs match server'}</span>
         <button className="adm-btn" disabled={!dirty} onClick={reset} data-testid="button-reset-inputs">Discard</button>
         <button className="adm-btn" disabled={isBusy('save_inputs', id) || isBusy('simulate', id)} onClick={() => onSave('save_inputs')} data-testid="button-save-inputs"><Save size={13} />Save</button>
-        <button className="adm-btn teal" disabled={isBusy('save_inputs', id) || isBusy('simulate', id)} onClick={() => onSave('simulate')} data-testid="button-simulate"><Play size={13} />Save & Sim game</button>
+        <button className="adm-btn teal" disabled={isBusy('save_inputs', id) || isBusy('simulate', id)} onClick={() => onSave('simulate')} data-testid="button-simulate"><Play size={13} />Save & re-run (publishes)</button>
       </div>
     </>
   );
@@ -275,7 +303,96 @@ function SituEditor({ value, onChange, pid }: { value?: Record<string, number>; 
   );
 }
 
-const RosterEditor = memo(function RosterEditor({ roster, players, edit, teams }: { roster: Doc[]; players: Form['players']; edit: (fn: (f: Form) => Form) => void; teams: string[] }) {
+function PropSheetButton({ id }: { id: string }) {
+  const { download, busy } = useDownload();
+  const url = `/api/admin/games/${encodeURIComponent(id)}/prop-sheet.png`;
+  return <button className="adm-btn sm" disabled={busy === url} onClick={() => download(url, `${id}_prop_sheet.png`)} title="Passing, Rushing and Receiving props, top five by edge. Separate from the kit." data-testid="button-prop-sheet"><Download size={12} />Prop sheet</button>;
+}
+
+/** The prop sheet lines saved at Mark posted, with finals and units. Offered once the game is final; a game with no saved lines must name the price pull to rebuild from. */
+function PropRecapButton({ id }: { id: string }) {
+  const { download, busy } = useDownload();
+  const base = `/api/admin/games/${encodeURIComponent(id)}/prop-sheet-recap`;
+  const q = useQuery({ queryKey: ['admin-prop-sheet-recap', id], queryFn: () => customFetch(base), refetchInterval: 60_000, retry: false });
+  const doc = obj(q.data);
+  const pulls = Array.isArray(doc.pulls) ? doc.pulls.map((p) => str(p)) : [];
+  const [asOf, setAsOf] = useState('');
+  const final = doc.final === true;
+  const pick = asOf && pulls.includes(asOf) ? asOf : '';
+  const needsPull = final && !doc.kept;
+  const url = `${base}.png${!doc.kept && pick ? `?as_of=${encodeURIComponent(pick)}` : ''}`;
+  const title = !final ? 'Ready once the game is final.'
+    : doc.kept ? `Grades the prop sheet lines saved ${doc.posted ? 'when the kit was marked posted' : 'at the last prop sheet download (kit not marked posted)'}, ${when(doc.saved_at)} (odds from ${when(doc.odds_at)}).`
+    : pulls.length ? 'No lines were saved for this game. Choose the odds pull the posted sheet used (the Odds time in its footer).'
+    : 'No lines were saved for this game and no prop prices were pulled before kickoff.';
+  return <>
+    {needsPull && pulls.length > 0 && <select className="adm-in sm" value={pick} onChange={(e) => setAsOf(e.target.value)} title="Which price pull the posted sheet used (the time in its footer)" data-testid="select-prop-recap-pull">
+      <option value="">Choose odds pull</option>{pulls.map((p) => <option key={p} value={p}>Odds {when(p)}</option>)}</select>}
+    <button className="adm-btn sm" disabled={!final || (needsPull && !pick) || busy === url} onClick={() => download(url, `${id}_prop_sheet_recap.png`)} title={title} data-testid="button-prop-sheet-recap"><Download size={12} />Prop sheet recap</button>
+  </>;
+}
+
+function TdCardButton({ id }: { id: string }) {
+  const { download, busy } = useDownload();
+  const url = `/api/admin/games/${encodeURIComponent(id)}/td-card.png`;
+  return <button className="adm-btn sm" disabled={busy === url} onClick={() => download(url, `${id}_td_card.png`)} title="Anytime and 2+ TDs, top five by edge. Separate from the kit." data-testid="button-td-card"><Download size={12} />TD card</button>;
+}
+
+/* ---------- live workload split (carries / targets) ---------- */
+type LoadRow = { carries: number; targets: number; model_carries: number; model_targets: number; multiplier: number; out: boolean };
+type LoadGroup = { carries: number; targets: number; model_carries: number; model_targets: number; emptied: string[] };
+type Workload = { rows: Record<string, LoadRow>; groups: Record<string, LoadGroup>; errors: Record<string, string>; pending: boolean; failed: string | null };
+const SKILL_UNITS = new Set(['QB', 'RB', 'WR', 'TE']);
+const NO_WORKLOAD: Workload = { rows: {}, groups: {}, errors: {}, pending: true, failed: null };
+
+/** The split the sim would use for the unsaved draft, recomputed shortly after each edit. Read-only. */
+function useWorkload(id: string, form: Form, enabled: boolean): Workload {
+  const draft = useMemo(() => { const f = fromForm(form); return { qbs: f.qbs, players: f.players }; }, [form.qbs, form.players, form.qbsArray]); // eslint-disable-line react-hooks/exhaustive-deps
+  const sig = JSON.stringify(draft);
+  const [state, setState] = useState<Workload>(NO_WORKLOAD);
+  const seq = useRef(0);
+  useEffect(() => {
+    if (!enabled) return;
+    const mine = ++seq.current;
+    setState((s) => ({ ...s, pending: true }));
+    const timer = setTimeout(async () => {
+      try {
+        const res = obj(await commandAdmin({ action: 'maintenance', game_id: id, confirmed: true, maintenance: { operation: 'workload_preview', inputs: draft } }));
+        if (mine !== seq.current) return;
+        const rows: Workload['rows'] = {}; const groups: Workload['groups'] = {}; const errors: Workload['errors'] = {};
+        for (const [team, raw] of Object.entries(obj(res.teams))) {
+          const t = obj(raw);
+          if (t.error) errors[team] = str(t.error);
+          for (const p of arr(t.players)) rows[pkey(team, str(p.player_name))] = { carries: num(p.carries) ?? 0, targets: num(p.targets) ?? 0, model_carries: num(p.model_carries) ?? 0, model_targets: num(p.model_targets) ?? 0, multiplier: num(p.multiplier) ?? 1, out: !!p.out };
+          for (const gr of arr(t.groups)) groups[pkey(team, str(gr.unit))] = { carries: num(gr.carries) ?? 0, targets: num(gr.targets) ?? 0, model_carries: num(gr.model_carries) ?? 0, model_targets: num(gr.model_targets) ?? 0, emptied: (Array.isArray(gr.emptied) ? gr.emptied : []).map((x) => str(x)) };
+        }
+        setState({ rows, groups, errors, pending: false, failed: null });
+      } catch (e) {
+        if (mine === seq.current) setState((s) => ({ ...s, pending: false, failed: e instanceof Error ? e.message : String(e) }));
+      }
+    }, 350);
+    return () => clearTimeout(timer);
+  }, [id, sig, enabled]); // eslint-disable-line react-hooks/exhaustive-deps
+  return state;
+}
+
+const pct0 = (x: number) => `${(x * 100).toFixed(x > 0 && x < 0.095 ? 1 : 0)}%`;
+/** One player's share of the team's carries or targets, with the model's number when the edit moved it. */
+function ShareCell({ now, model, pending, testid }: { now: number; model: number; pending: boolean; testid: string }) {
+  const moved = Math.abs(now - model) >= 0.005;
+  const color = !moved ? 'var(--sl-forest)' : now > model ? '#1f6f5c' : '#a2542a';
+  return (
+    <td className="num" style={{ opacity: pending ? 0.45 : 1, minWidth: '6.5rem' }} data-testid={testid}>
+      <div className="flex items-center justify-end gap-1.5">
+        {moved && <span className="text-[.62rem]" style={{ color: 'var(--sl-muted)' }} title="Model split before your Share x edits">was {pct0(model)}</span>}
+        <b style={{ color }}>{pct0(now)}</b>
+      </div>
+      <div className="mt-0.5 h-1 rounded-full overflow-hidden" style={{ background: '#e6e8df' }}><div className="h-full rounded-full" style={{ width: `${Math.min(100, Math.max(0, now * 100))}%`, background: color }} /></div>
+    </td>
+  );
+}
+
+const RosterEditor = memo(function RosterEditor({ roster, players, edit, teams, workload }: { roster: Doc[]; players: Form['players']; edit: (fn: (f: Form) => Form) => void; teams: string[]; workload: Workload }) {
   const [team, setTeam] = useState(teams[0] ?? '');
   const [unit, setUnit] = useState<string>('ALL');
   const [qs, setQs] = useState('');
@@ -311,13 +428,29 @@ const RosterEditor = memo(function RosterEditor({ roster, players, edit, teams }
         </div>
       </div>
       {!groups.length && <div className="p-3"><Empty title="No players match">{roster.length ? 'Clear the search or unit filter.' : 'The roster for this game has not been loaded. Run the weekly pull.'}</Empty></div>}
+      <div className="px-3 py-2 text-[.72rem] border-b" style={{ borderColor: 'var(--sl-line)', color: 'var(--sl-muted)' }} data-testid="text-workload-help">
+        <b style={{ color: 'var(--sl-forest)' }}>Share x</b> multiplies a player's carries and targets. <b style={{ color: 'var(--sl-forest)' }}>Carries</b> and <b style={{ color: 'var(--sl-forest)' }}>Targets</b> show the share of the team each player ends up with, and update as you edit. Any Share x is accepted: an increase comes from the rest of the position group first, then from other positions.
+        {workload.failed && <span className="adm-neg"> Split preview is unavailable right now ({workload.failed}); edits still save.</span>}
+        {!!team && workload.errors[team] && <span className="adm-neg"> {team} split cannot be shown: {workload.errors[team]}</span>}
+      </div>
       {groups.map(([u, rows]) => {
         const lim = deep[u] || qs ? rows.length : DEPTH[u] ?? 4;
+        const grp = SKILL_UNITS.has(u) ? workload.groups[pkey(team, u)] : undefined;
+        const skill = !!grp;
+        const edited = rows.filter((r) => { const o = players[pkey(str(r.team), str(r.player_name))]; return !!o && o.status !== 'out' && o.share_multiplier !== 1; }).length;
         return (
           <div key={u} className="border-b last:border-0" style={{ borderColor: 'var(--sl-line)' }}>
-            <div className="px-3 pt-2 flex items-center gap-2"><b className="sl-mono text-[.72rem]" style={{ color: 'var(--sl-forest)' }}>{u}</b><span className="sl-mono text-[.62rem]" style={{ color: 'var(--sl-muted)' }}>{rows.length}</span></div>
+            <div className="px-3 pt-2 flex flex-wrap items-center gap-x-2 gap-y-1"><b className="sl-mono text-[.72rem]" style={{ color: 'var(--sl-forest)' }}>{u}</b><span className="sl-mono text-[.62rem]" style={{ color: 'var(--sl-muted)' }}>{rows.length}</span>
+              {grp && <span className="text-[.7rem]" style={{ color: 'var(--sl-muted)', opacity: workload.pending ? 0.45 : 1 }} data-testid={`text-group-split-${u}`}>
+                {u} group: <b style={{ color: 'var(--sl-forest)' }}>{pct0(grp.carries)}</b> of {team} carries{Math.abs(grp.carries - grp.model_carries) >= 0.005 ? ` (was ${pct0(grp.model_carries)})` : ''} · <b style={{ color: 'var(--sl-forest)' }}>{pct0(grp.targets)}</b> of targets{Math.abs(grp.targets - grp.model_targets) >= 0.005 ? ` (was ${pct0(grp.model_targets)})` : ''}
+              </span>}
+              {grp && edited > 0 && <button className="adm-btn sm" onClick={() => edit((f) => { const next = { ...f.players }; for (const r of rows) { const k = pkey(str(r.team), str(r.player_name)); if (next[k]) next[k] = { ...next[k], share_multiplier: 1 }; } return { ...f, players: next }; })} data-testid={`button-reset-shares-${u}`}>Reset {u} to model</button>}
+            </div>
+            {grp && grp.emptied.length > 0 && <div className="mx-3 mt-1 adm-alert warn !py-1.5 text-[.72rem]" data-testid={`alert-group-emptied-${u}`}>
+              These increases ask for more than the {u} group has: {grp.emptied.join(', ')} {grp.emptied.length === 1 ? 'drops' : 'drop'} to zero carries or zero targets, and the rest comes from other positions. Lower a Share x if that is not intended.
+            </div>}
             <div className="adm-scroll"><table className="sl-table">
-              <thead><tr><th>Player</th><th className="num">Snap</th><th>Quality</th><th>Injury</th><th>Avail</th><th>Tier</th><th className="num">Share x</th><th>Roles</th></tr></thead>
+              <thead><tr><th>Player</th><th className="num">Snap</th><th>Quality</th><th>Injury</th><th>Avail</th><th>Tier</th><th className="num">Share x</th>{skill && <><th className="num">Carries</th><th className="num">Targets</th></>}<th>Roles</th></tr></thead>
               <tbody>
                 {rows.slice(0, lim).map((r) => {
                   const k = pkey(str(r.team), str(r.player_name));
@@ -341,9 +474,12 @@ const RosterEditor = memo(function RosterEditor({ roster, players, edit, teams }
                         {TIERS.map((t) => <option key={t} value={t}>{t || 'auto'}</option>)}
                       </select></td>
                       <td className="num"><input className="adm-in sm w-16 text-right" type="number" step="0.05" min="0" value={o?.share_multiplier ?? 1} onChange={(e) => setP(r, { share_multiplier: Number(e.target.value) })} data-testid={`input-share-${pid}`} /></td>
+                      {skill && (() => { const w = workload.rows[k]; return w && !out
+                        ? <><ShareCell now={w.carries} model={w.model_carries} pending={workload.pending} testid={`text-carries-${pid}`} /><ShareCell now={w.targets} model={w.model_targets} pending={workload.pending} testid={`text-targets-${pid}`} /></>
+                        : <><td className="num" style={{ color: 'var(--sl-muted)' }}>–</td><td className="num" style={{ color: 'var(--sl-muted)' }}>–</td></>; })()}
                       <td><button className={`adm-btn sm ${nSitu ? 'teal' : ''}`} onClick={() => setOpenSitu(openSitu === pid ? null : pid)} aria-expanded={openSitu === pid} data-testid={`button-situ-${pid}`}>{nSitu ? `${nSitu} set` : 'Set'}</button></td>
                     </tr>
-                    {openSitu === pid && <tr><td colSpan={8} className="!whitespace-normal" style={{ background: '#f7f6ec' }}>
+                    {openSitu === pid && <tr><td colSpan={skill ? 10 : 8} className="!whitespace-normal" style={{ background: '#f7f6ec' }}>
                       <SituEditor value={o?.situational_shares} onChange={(ss) => setP(r, { situational_shares: ss })} pid={pid} />
                     </td></tr>}
                   </Fragment>);
@@ -429,34 +565,43 @@ function ResultsTab({ d, part }: { d: AdminGame; part: 'summary' | 'matchup' }) 
   );
   return (
     <>
-      <Panel title="Provenance">
-        <KV data={{ simmed_at: r.simmed_at, bundle_id: r.bundle_id, model_version: r.model_version }} testid="kv-provenance" />
-      </Panel>
-      <Panel title="Summary">
+      <Panel title="The sim" right={<span className="sl-mono text-[.66rem]" style={{ color: 'var(--sl-muted)' }}>{when(r.simmed_at)} · {fmt(sum.draws ?? 10000)} draws</span>}>
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-3 pb-3 border-b" style={{ borderColor: 'var(--sl-line)' }}>
+          <div><span className="sl-label">Median score</span><span className="sl-serif text-[1.3rem] font-semibold">{str(sum.away_team)} {fmt(sum.away_points_median)} – {str(sum.home_team)} {fmt(sum.home_points_median)}</span></div>
+          <div><span className="sl-label">{str(sum.home_team)} wins</span><span className="sl-serif text-[1.3rem] font-semibold">{winPct(sum.win_probability_home)}</span></div>
           <div><span className="sl-label">Model Spread</span><span className="sl-serif text-[1.3rem] font-semibold" data-testid="text-model-spread">{spreadText(sum.projected_margin, str(sum.home_team), str(sum.away_team))}</span></div>
           <div><span className="sl-label">Model Total</span><span className="sl-serif text-[1.3rem] font-semibold" data-testid="text-model-total">{totalText(sum.projected_total)}</span></div>
-          <div><span className="sl-label">Home Win</span><span className="sl-serif text-[1.3rem] font-semibold">{winPct(sum.win_probability_home)}</span></div>
-          <div><span className="sl-label">Median score</span><span className="sl-serif text-[1.3rem] font-semibold">{str(sum.away_team)} {fmt(sum.away_points_median)} – {str(sum.home_team)} {fmt(sum.home_points_median)}</span></div>
         </div>
-        <KV data={Object.fromEntries(Object.entries(sum).filter(([k]) => !['projected_margin', 'projected_total', 'win_probability_home', 'home_points_median', 'away_points_median', 'home_team', 'away_team'].includes(k)))} testid="kv-summary" />
+        {/* One line per team stat: the middle outcome, with the low and high ends beside it. */}
+        <table className="sl-table" style={{ width: "100%" }} data-testid="table-team-stats">
+          <thead><tr><th></th>{['away', 'home'].map((side) => <th key={side} className="text-right">{str(sum[`${side}_team`])} <span style={{ fontWeight: 400, opacity: 0.7 }}>(low to high)</span></th>)}</tr></thead>
+          <tbody>{TEAM_LINES.map(([key, name]) => (
+            <tr key={key}><td>{name}</td>{['away', 'home'].map((side) => {
+              const mid = num(sum[`${side}_${key}_median`] ?? sum[`${side}_${key}_mean`]), lo = num(sum[`${side}_${key}_p10`]), hi = num(sum[`${side}_${key}_p90`]);
+              return <td key={side} className="text-right sl-mono">{mid === null ? '—' : <><b>{fmt(mid)}</b>{lo !== null && hi !== null && <span style={{ color: 'var(--sl-muted)' }}> ({fmt(lo)} to {fmt(hi)})</span>}</>}</td>;
+            })}</tr>
+          ))}</tbody>
+        </table>
       </Panel>
       <Panel title="Team score distribution"><DistChart dist={r.distribution} /></Panel>
-      {teamStats.length > 0 && <Panel title="Team stats"><AutoTable rows={teamStats} testid="table-team-stats" /></Panel>}
-      {!teamStats.length && <Panel title="Team stats"><AutoTable rows={['away','home'].map(side => ({
-        Team:sum[`${side}_team`], Points:sum[`${side}_points_median`],
-        'Passing Yards':sum[`${side}_passing_yards_mean`], 'Rushing Yards':sum[`${side}_rushing_yards_mean`],
-        Plays:sum[`${side}_offensive_plays_mean`], 'Pass Attempts':sum[`${side}_pass_attempts_median`],
-        'Rush Attempts':sum[`${side}_rush_attempts_median`], Sacks:sum[`${side}_sacks_median`],
-      }))} testid="table-team-stats" /></Panel>}
       <Panel title="Players" right={<input className="adm-in sm w-40" placeholder="Filter name" value={qs} onChange={(e) => setQs(e.target.value)} data-testid="input-player-filter" />}>
         <AutoTable rows={players} testid="table-players" />
       </Panel>
-      {r.market !== undefined && <Panel title="Market at sim"><DocView doc={r.market} /></Panel>}
-      {r.inputs !== undefined && <Panel title="Inputs used by this sim"><DocView doc={r.inputs} /></Panel>}
+      <Fold id="sim-raw" title="Every number" summary="Full summary, market at sim, inputs used, bundle">{() => <div className="flex flex-col gap-3">
+        <Panel title="Provenance"><KV data={{ simmed_at: r.simmed_at, bundle_id: r.bundle_id, model_version: r.model_version }} testid="kv-provenance" /></Panel>
+        <Panel title="Full summary"><KV data={sum} testid="kv-summary" /></Panel>
+        {teamStats.length > 0 && <Panel title="Team stats"><AutoTable rows={teamStats} /></Panel>}
+        {r.market !== undefined && <Panel title="Market at sim"><DocView doc={r.market} /></Panel>}
+        {r.inputs !== undefined && <Panel title="Inputs used by this sim"><DocView doc={r.inputs} /></Panel>}
+      </div>}</Fold>
     </>
   );
 }
+
+const TEAM_LINES: [string, string][] = [
+  ['points', 'Points'], ['offensive_plays', 'Plays'], ['pass_attempts', 'Pass attempts'], ['passing_yards', 'Passing yards'], ['passing_tds', 'Passing TDs'],
+  ['interceptions', 'Interceptions'], ['sacks', 'Sacks taken'], ['rush_attempts', 'Rush attempts'], ['rushing_yards', 'Rushing yards'], ['rushing_tds', 'Rushing TDs'], ['field_goals', 'Field goals'],
+];
 
 /* ---------------- Market ---------------- */
 function LineChartPanel({ rows }: { rows: Doc[] }) {
@@ -506,7 +651,7 @@ function PropForm({ roster, shadow, onSubmit, busy }: { roster: Doc[]; shadow?: 
   );
 }
 
-function MarketTab({ d, id, part }: { d: AdminGame; id: string; part: 'lines' | 'props' | 'shadow' }) {
+function MarketTab({ d, id, part }: { d: AdminGame; id: string; part: 'lines' | 'props' }) {
   const { run, isBusy } = useRunCommand();
   return (
     <>
@@ -519,52 +664,6 @@ function MarketTab({ d, id, part }: { d: AdminGame; id: string; part: 'lines' | 
         <div className="mt-3 pt-3 border-t" style={{ borderColor: 'var(--sl-line)' }}><span className="sl-label">Manual prop (free)</span>
           <PropForm roster={arr(d.roster)} busy={isBusy('manual_prop', id)} onSubmit={(prop) => run({ action: 'manual_prop', game_id: id, prop })} /></div>
       </Panel>}
-      {part === 'shadow' && <Panel title="Private shadow" right={<Pill v="never public" t="warn" />}>
-        {arr(d.shadow).length ? <AutoTable rows={arr(d.shadow)} testid="table-shadow" /> : <span className="text-[.76rem]" style={{ color: 'var(--sl-muted)' }}>No shadow props for this game.</span>}
-        <div className="mt-3 pt-3 border-t" style={{ borderColor: 'var(--sl-line)' }}><span className="sl-label">Shadow prop</span>
-          <PropForm shadow roster={arr(d.roster)} busy={isBusy('shadow_prop', id)} onSubmit={(prop) => run({ action: 'shadow_prop', game_id: id, prop })} /></div>
-      </Panel>}
-    </>
-  );
-}
-
-/* ---------------- Publish pick (official) ---------------- */
-function LockTab({ id, form, lockOwner, locked, dirty, away, home }: { id: string; form: Form; lockOwner?: string; locked: boolean; dirty: boolean; away: string; home: string }) {
-  const { run, isBusy } = useRunCommand();
-  const [review, setReview] = useState<Doc | null>(null);
-  const [qbOk, setQbOk] = useState(false);
-  const canWrite = lockOwner === 'web';
-  const doReview = async () => {
-    const res = await run({ action: 'review_lock', game_id: id, inputs: fromForm(form) }, 'Publish review ready');
-    if (res && isObj((res as Doc).review)) { setReview((res as Doc).review as Doc); setQbOk(false); }
-  };
-  const rq = review ? obj(review.qbs) : {};
-  const qbLine = [away, home].map((t) => `${t}: ${str(rq[t] ?? form.qbs[t], 'model default')}`).join('   ');
-  return (
-    <>
-      {!canWrite && (
-        <div className="adm-alert warn" data-testid="status-lock-legacy">
-          <b>Pick writer is unavailable.</b> Only /admin can publish official picks. Reload and check Diagnostics before trying again.
-        </div>
-      )}
-      {locked && <div className="adm-alert ok">An internal lock is retained. Only a successful public publication counts. Before kickoff, you may review and publish a new version; the last pre-kickoff publication counts. The original lock stays unchanged.</div>}
-      {dirty && <div className="adm-alert warn">You have unsaved input edits. Review uses the inputs as currently shown, not what the server has saved.</div>}
-      <Panel title="Review before publishing (official)" right={<button className="adm-btn pri" disabled={isBusy('review_lock', id)} onClick={doReview} data-testid="button-review-lock"><ShieldCheck size={13} />Run review</button>}>
-        <p className="text-[.8rem]" style={{ color: 'var(--sl-muted)' }}>Review recomputes the pick against current inputs and line, then shows exactly what would be written. Nothing is published by reviewing. Publishing before kickoff makes the pick official.</p>
-      </Panel>
-      <Modal open={!!review} onClose={() => setReview(null)} title="Publish pick (official) review"
-        footer={<>
-          <button className="adm-btn" onClick={() => setReview(null)} data-testid="button-cancel-lock">Cancel</button>
-          <button className="adm-btn rust" disabled={!canWrite || !qbOk || isBusy('lock', id)} title={!canWrite ? 'Pick writer unavailable' : undefined}
-            onClick={async () => { if (!review) return; const r = await run({ action: 'lock', game_id: id, inputs: fromForm(form), review, confirmed: true }); if (r) setReview(null); }} data-testid="button-confirm-lock"><Lock size={13} />Publish pick (official)</button>
-        </>}>
-        {review && <DocView doc={review} testid="doc-review" />}
-        <label className="flex items-start gap-2 p-2 rounded-md" style={{ background: '#f6ecd6' }}>
-          <input type="checkbox" className="mt-1" checked={qbOk} onChange={(e) => setQbOk(e.target.checked)} data-testid="checkbox-qb-confirm" />
-          <span className="text-[.8rem]">I confirm the starting quarterbacks: <b className="sl-mono">{qbLine}</b></span>
-        </label>
-        {!canWrite && <div className="adm-alert warn text-[.76rem]">Publish pick (official) disabled: lock_owner is {str(lockOwner, 'unknown')}.</div>}
-      </Modal>
     </>
   );
 }
@@ -580,8 +679,8 @@ function KitTab({ d, id }: { d: AdminGame; id: string }) {
   const jobId = num(kitJob?.id);
   const kitDone = !!kitJob && tone(kitJob.status) === 'ok';
   const rawPosts = kit ? (kit.posts ?? kit.texts ?? kit.post) : null;
-  const posts: { label: string; text: string }[] = Array.isArray(rawPosts)
-    ? rawPosts.map((p, i) => (isObj(p) ? { label: str(p.label ?? p.kind ?? p.platform, `Post ${i + 1}`), text: str(p.text ?? p.body ?? p.content) } : { label: `Post ${i + 1}`, text: str(p) }))
+  const posts: { label: string; text: string; attach?: string }[] = Array.isArray(rawPosts)
+    ? rawPosts.map((p, i) => (isObj(p) ? { label: str(p.section ?? p.label ?? p.kind ?? p.platform, `Post ${i + 1}`), text: str(p.text ?? p.body ?? p.content), attach: p.attach ? str(p.attach) : undefined } : { label: `Post ${i + 1}`, text: str(p) }))
     : isObj(rawPosts) ? Object.entries(rawPosts).map(([k, v]) => ({ label: label(k), text: isObj(v) ? str(v.text) : str(v) })) : typeof rawPosts === 'string' ? [{ label: 'Post', text: rawPosts }] : [];
   const assets = Array.isArray(kit?.assets) ? (kit!.assets as unknown[]).map((a) => (isObj(a) ? a : { name: str(a) })) : [];
   const rest = kit ? Object.fromEntries(Object.entries(kit).filter(([k]) => !['posts', 'texts', 'post', 'assets'].includes(k))) : {};
@@ -589,25 +688,33 @@ function KitTab({ d, id }: { d: AdminGame; id: string }) {
     <>
       <Panel title="Game-day kit" right={<>
         <button className="adm-btn teal" disabled={isBusy('kit', id)} onClick={() => run({ action: 'kit', game_id: id })} data-testid="button-build-kit">{kit ? 'Rebuild kit' : 'Build kit'}</button>
-        <ConfirmButton className="adm-btn pri" disabled={jobId === null || !kitDone || isBusy('posted', id)} title="Mark as posted" body="Records that this kit went out publicly. Use only after the post is live." onConfirm={() => run({ action: 'posted', game_id: id, job_id: jobId ?? undefined, confirmed: true })} testid="button-mark-posted"><Check size={13} />Mark posted</ConfirmButton>
+        <ConfirmButton className="adm-btn pri" disabled={jobId === null || !kitDone || isBusy('posted', id)} title="Mark as posted" body="Records that this kit went out publicly, and saves the prop sheet lines as they are right now for the recap. Use only after the post is live." onConfirm={() => run({ action: 'posted', game_id: id, job_id: jobId ?? undefined, confirmed: true })} testid="button-mark-posted"><Check size={13} />Mark posted</ConfirmButton>
       </>}>
         {kitJob && <div className="flex items-center gap-2 mb-2 text-[.74rem]"><span className="sl-mono">kit job #{str(kitJob.id)}</span><Pill v={str(kitJob.status, 'unknown')} />{kitJob.error ? <span className="adm-neg">{fmt(kitJob.error)}</span> : null}</div>}
-        {!kit && <Empty title={kitJob ? 'Kit not ready' : 'No kit yet'}>{kitJob ? 'The kit job has no result yet.' : 'Build one after the final stage. Rendering runs as a background job.'}</Empty>}
+        {!kit && <Empty title={kitJob ? 'Kit not ready' : 'No kit yet'}>{kitJob ? 'The kit is still being built.' : 'Build one any time after the game is simmed. The video takes a while; the thread and card are ready first.'}</Empty>}
+        {posts.length > 1 && <div className="flex items-center gap-2 mb-2">
+          <span className="text-[.76rem] flex-1" style={{ color: 'var(--sl-muted)' }}>{posts.length} posts, in order. Post 1 goes out with the replay video; the game card rides on post 2.</span>
+          <button className="adm-btn sm" onClick={async () => { const ok = await copyText(posts.map((p) => p.text).join('\n\n')); if (ok) { setCopied(-1); setTimeout(() => setCopied(null), 1500); } else flash('bad', 'Clipboard unavailable; select the text manually.'); }} data-testid="button-copy-thread">
+            {copied === -1 ? <Check size={12} /> : <Copy size={12} />}{copied === -1 ? 'Copied' : 'Copy whole thread'}</button>
+        </div>}
         <div className="flex flex-col gap-3">
           {posts.map((p, i) => (
             <div key={i} className="sl-lean" data-testid={`card-post-${i}`}>
-              <div className="flex items-center gap-2 mb-1"><span className="sl-label !mb-0 flex-1">{p.label}</span>
+              <div className="flex items-center gap-2 mb-1"><span className="sl-label !mb-0 flex-1">{i + 1}. {p.label}{p.attach === 'video' ? ' · attach the replay video' : p.attach === 'card' ? ' · attach the game card' : ''}</span>
                 <span className={`sl-mono text-[.66rem] ${p.text.length > 280 ? 'adm-neg' : ''}`} data-testid={`text-count-${i}`}>{p.text.length} chars</span>
                 <button className="adm-btn sm" onClick={async () => { const ok = await copyText(p.text); if (ok) { setCopied(i); setTimeout(() => setCopied(null), 1500); } else flash('bad', 'Clipboard unavailable; select the text manually.'); }} data-testid={`button-copy-${i}`}>
                   {copied === i ? <Check size={12} /> : <Copy size={12} />}{copied === i ? 'Copied' : 'Copy'}</button></div>
               <p className="text-[.84rem] whitespace-pre-wrap">{p.text}</p>
+              {p.attach === 'card' && <a href={`/api/admin/games/${encodeURIComponent(id)}/card.png`} download className="block mt-2" title="Download the game card" data-testid="link-thread-card">
+                <img src={`/api/admin/games/${encodeURIComponent(id)}/card.png`} alt="Game card" loading="lazy" style={{ width: 150, borderRadius: 6, border: '1px solid var(--sl-line)' }} /></a>}
             </div>
           ))}
         </div>
         {Object.keys(rest).length > 0 && <div className="mt-3"><DocView doc={rest} /></div>}
       </Panel>
       <KitProjection kit={kit} />
-      <Panel title="Video & stills">
+      <Panel title="Files" right={<span className="flex flex-wrap justify-end gap-1.5"><TdCardButton id={id} /><PropSheetButton id={id} /><PropRecapButton id={id} /><a className="adm-btn sm" href={`/api/admin/games/${encodeURIComponent(id)}/card.png`} download data-testid="link-game-card"><Download size={12} />Game card only</a></span>}>
+        <p className="text-[.76rem] mb-2" style={{ color: 'var(--sl-muted)' }}>A kit is three files: the thread text, the game card image and the full replay video. The card can also be downloaded on its own at any time.</p>
         {jobId !== null && assets.length ? (
           <div className="flex flex-wrap gap-2">
             {assets.map((a, i) => (
@@ -629,22 +736,12 @@ function WorkflowTab({ d, id }: { d: AdminGame; id: string }) {
   const { run, isBusy } = useRunCommand();
   return (
     <>
-      <Panel title="Stages">
-        <StageStrip stages={d.stages} />
-        <div className="flex flex-wrap gap-2 mt-3">
-          {STAGES.map(({ s, l }) => s === 'news' ? (
-            <ConfirmButton key={s} className="adm-btn" disabled={isBusy('stage', id)} title="Run News stage" body="News stage reprocesses after late information and may change posted numbers. Confirm the news is real and sourced." onConfirm={() => run({ action: 'stage', game_id: id, stage: s, confirmed: true })} testid={`button-stage-${s}`}>{l}</ConfirmButton>
-          ) : (
-            <button key={s} className={`adm-btn ${s === 'final' ? 'pri' : ''}`} disabled={isBusy('stage', id)} onClick={() => run({ action: 'stage', game_id: id, stage: s })} data-testid={`button-stage-${s}`}>{l}</button>
-          ))}
-        </div>
-        {Object.keys(obj(d.stages)).length > 0 && <div className="mt-3"><DocView doc={d.stages} testid="doc-stages" /></div>}
+      <Panel title="Re-run">
+        <p className="text-[.8rem] mb-3" style={{ color: 'var(--sl-muted)' }}>Pulls fresh lines, sims with the saved inputs and publishes the update. Allowed until two hours before kickoff.</p>
+        <button className="adm-btn teal" disabled={isBusy('stage', id)} onClick={() => run({ action: 'stage', game_id: id, stage: 'news', confirmed: true }, 'Re-run queued; it publishes when it finishes.')} data-testid="button-rerun"><Play size={13} />Re-run now</button>
       </Panel>
       <Panel title="Publication timeline">
-        <p className="text-sm mb-3">First sim after the prior week ends · Tuesday 8 AM CT publication · retained entry line until an authorized flip.</p>
-        <AutoTable rows={arr(obj(d.publication_timeline).events).map(e => ({Event:str(e.event),Time:e.at ? when(e.at) : 'Awaiting source data',Status:str(e.status),Details:[...((Array.isArray(e.triggers) ? e.triggers : []).map(String)), ...['ats_pick','ou_pick','winner_pick'].map(k => str(obj(e.picks)[k])).filter(Boolean),str(e.message)].filter(Boolean).join(' · ')}))} testid="publication-timeline" />
-        {!!obj(d.publication_timeline).first_summary && <DocView doc={obj(d.publication_timeline).first_summary} />}
-        {!!obj(d.publication_timeline).first_job_id && <ConfirmButton className="adm-btn" disabled={!!obj(d.publication_timeline).already_published} title="Approve First candidate" body="Approve this saved First simulation for the Tuesday 8 AM publication. This does not lock a pick." onConfirm={() => run({action:'maintenance',game_id:id,confirmed:true,maintenance:{operation:'approve_first',job_id:obj(d.publication_timeline).first_job_id}})}>Approve First candidate</ConfirmButton>}
+        <AutoTable rows={arr(obj(d.publication_timeline).events).map(e => ({Event:str(e.event),Time:e.at ? when(e.at) : '',Status:str(e.status),Details:[...((Array.isArray(e.triggers) ? e.triggers : []).map(String)), ...['ats_pick','ou_pick','winner_pick'].map(k => str(obj(e.picks)[k])).filter(Boolean),str(e.message)].filter(Boolean).join(' · ')}))} testid="publication-timeline" />
       </Panel>
       <Panel title="Changes">{d.changes && Object.keys(obj(d.changes)).length ? <DocView doc={d.changes} /> : <span className="text-[.76rem]" style={{ color: 'var(--sl-muted)' }}>No changes reported.</span>}</Panel>
       <Panel title="Job history" right={arr(d.jobs).some(jobActive) ? <Pill v="live" t="run" /> : null}><JobsList jobs={arr(d.jobs)} testid="jobs-game" /></Panel>

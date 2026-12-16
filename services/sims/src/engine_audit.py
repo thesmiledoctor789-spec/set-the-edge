@@ -94,6 +94,20 @@ def inventory(p, season, week, computed):
     return pd.DataFrame(rows)
 
 
+def latest_complete_week(schedule):
+    """Last regular-season week in which every game has a final score.
+
+    The week in progress does not count. The old test used the newest week with
+    any play-by-play, so the current week's coverage profiles went empty as soon
+    as its Thursday game was played, and every kit after that failed.
+    """
+    if schedule.empty:
+        return 0
+    games = schedule.loc[schedule.game_type.eq("REG")] if "game_type" in schedule else schedule
+    done = (games.home_score.notna() & games.away_score.notna()).groupby(games.week).all()
+    return int(done[done].index.max()) if done.any() else 0
+
+
 def run(season=None, week=None):
     season = config.CURRENT_SEASON if season is None else season
     p = cached("pbp", season)
@@ -130,12 +144,12 @@ def run(season=None, week=None):
     teams = set(schedule.home_team) | set(schedule.away_team)
     priors, splits = coverage.build(teams) if season >= 2026 else (pd.DataFrame(), pd.DataFrame())
     from src.engine_coverage_current import profiles
-    # A newly uploaded season-to-date table is not a historical as-of source.
-    latest_pbp = cached("pbp", season)
-    latest_week = int(latest_pbp.loc[latest_pbp.season_type.eq("REG"), "week"].max())
+    # A newly uploaded season-to-date table is not a historical as-of source: it
+    # applies to the week in progress and later, never to a finished week.
     current_profiles, coverage_changes = (
         profiles(coverage.coverage_plays(2025), p, teams)
-        if season == 2026 and week > latest_week else (pd.DataFrame(), pd.DataFrame()))
+        if season == 2026 and week > latest_complete_week(cached("schedules", season))
+        else (pd.DataFrame(), pd.DataFrame()))
     frames = {"team_offense": offense, "quarterbacks": qbs, "team_defense": defense}
     inv = inventory(p, season, week, frames)
     if not current_profiles.empty:

@@ -8,6 +8,8 @@ export type PropRow = {
   probability_edge: number | null; ev: number | null; strength: string | null; status: string | null; result: string | null;
   units: number | null; risk: number | null; tier: string | null;
   qualified?: boolean | null; shadow_probability?: number | null;
+  /** Closing line value, set once after kickoff (src/prop_clv.py). */
+  closing_line?: number | null; clv_line?: number | null; clv_ev?: number | null; clv_price?: number | null; beat_close?: number | null; closing_minutes?: number | null;
 };
 export type GameWithProps = PublicGame & { props?: unknown[]; prop_record?: unknown[] };
 
@@ -30,9 +32,16 @@ export function toProp(r: unknown): PropRow | null {
     probability_edge: n(o.probability_edge), ev: n(o.ev), strength: s(o.strength), status: s(o.status), result: s(o.result),
     units: n(o.units), risk: n(o.risk), tier: s(o.tier),
     qualified: typeof o.qualified === 'boolean' ? o.qualified : null, shadow_probability: n(o.shadow_probability),
+    closing_line: n(o.closing_line), clv_line: n(o.clv_line), clv_ev: n(o.clv_ev), clv_price: n(o.clv_price), beat_close: n(o.beat_close), closing_minutes: n(o.closing_minutes),
   };
 }
-export const toProps = (v: unknown): PropRow[] => (Array.isArray(v) ? v.map(toProp).filter((x): x is PropRow => !!x) : []);
+// First TD is not a market the site shows; rows published before it was removed are dropped here.
+// An edge over 30 points is not an edge: the book still lists a player the model has out or limited.
+// New publications leave those rows out (public_publish); this hides the ones already published.
+export const MAX_TRUSTED_EDGE = 0.30;
+/** For reference lists only. Official picks are a frozen record and are never filtered. */
+export const plausible = (rows: PropRow[]): PropRow[] => rows.filter((r) => (r.probability_edge ?? 0) <= MAX_TRUSTED_EDGE);
+export const toProps = (v: unknown): PropRow[] => (Array.isArray(v) ? v.map(toProp).filter((x): x is PropRow => !!x && statKey(x.stat) !== 'first_td') : []);
 
 export const PROP_TYPES: { key: string; label: string; group: 'Passing' | 'Rushing' | 'Receiving' | 'TDs' }[] = [
   { key: 'pass_yds', label: 'Pass yds', group: 'Passing' },
@@ -47,7 +56,6 @@ export const PROP_TYPES: { key: string; label: string; group: 'Passing' | 'Rushi
   { key: 'rush_rec_yds', label: 'Rush+rec yds', group: 'Rushing' },
   { key: 'pass_rush_yds', label: 'Pass+rush yds', group: 'Passing' },
   { key: 'anytime_td', label: 'Anytime TD', group: 'TDs' },
-  { key: 'first_td', label: 'First TD', group: 'TDs' },
   { key: 'last_td', label: 'Last TD', group: 'TDs' },
   { key: 'two_plus_td', label: '2+ TD', group: 'TDs' },
 ];
@@ -108,7 +116,8 @@ export function statusOf(r: PropRow): 'open' | 'locked' | 'final' {
 export const resultOf = (r: PropRow): 'W' | 'L' | 'P' | null => {
   const x = (r.result ?? '').toLowerCase();
   if (x.startsWith('w')) return 'W'; if (x.startsWith('l')) return 'L';
-  if ((x.startsWith('p') && x !== 'pending') || x === 'void' || x === 'push') return 'P';
+  // Void (player did not play) is no action: shown like a push, never a win or a loss.
+  if ((x.startsWith('p') && x !== 'pending') || x === 'void' || x === 'v' || x === 'push') return 'P';
   return null;
 };
 
@@ -127,7 +136,9 @@ export function bestBook(rows: PropRow[]): PropRow[] {
 export const americanText = (p: number | null) => (p === null ? '—' : p > 0 ? `+${Math.round(p)}` : `${Math.round(p)}`);
 export const probText = (p: number | null) => (p === null ? '—' : `${(p <= 1 ? p * 100 : p).toFixed(1)}%`);
 export const edgeText = (p: number | null) => (p === null ? '—' : `${p >= 0 ? '+' : ''}${(Math.abs(p) <= 1 ? p * 100 : p).toFixed(1)} pts`);
-export const evText = (p: number | null) => (p === null ? '—' : `${p >= 0 ? '+' : ''}${(Math.abs(p) <= 1 ? p * 100 : p).toFixed(1)}%`);
+// EV is profit per unit staked, always a fraction: a +340 price at 49% is +1.15, shown as +115%.
+// (It used to be read as a percent already once it passed 1, so +115% showed as +1.1%.)
+export const evText = (p: number | null) => (p === null ? '—' : `${p >= 0 ? '+' : ''}${(p * 100).toFixed(Math.abs(p) >= 1 ? 0 : 1)}%`);
 export const lineText = (r: PropRow) => (isTd(r.stat) && r.line === null ? sideOf(r) : `${sideOf(r)} ${r.line ?? '—'}`);
 
 export type Seg = { label: string; w: number; l: number; p: number; pending: number; units: number; risk: number };
@@ -139,6 +150,18 @@ export function tallyProps(label: string, rows: PropRow[]): Seg {
     t.units += r.units ?? 0; t.risk += r.risk ?? 0;
   }
   return t;
+}
+/** Closing line value over props that have a closing price on file. */
+export function clvSummary(rows: PropRow[]) {
+  const seen = rows.filter((r) => r.beat_close !== null && r.beat_close !== undefined);
+  const avg = (v: number[]) => (v.length ? v.reduce((a, b) => a + b, 0) / v.length : null);
+  const ev = seen.map((r) => r.clv_ev).filter((v): v is number => typeof v === 'number');
+  return {
+    price: avg(seen.map((r) => r.clv_price).filter((v): v is number => typeof v === 'number')),
+    props: seen.length, beat: seen.filter((r) => (r.beat_close ?? 0) > 0).length, lost: seen.filter((r) => (r.beat_close ?? 0) < 0).length,
+    same: seen.filter((r) => r.beat_close === 0).length,
+    line: avg(seen.map((r) => r.clv_line).filter((v): v is number => typeof v === 'number')), ev: avg(ev), priced: ev.length,
+  };
 }
 export const hitRate = (t: Seg) => (t.w + t.l ? `${((t.w / (t.w + t.l)) * 100).toFixed(1)}%` : '—');
 export const roiText = (t: Seg) => (t.risk ? `${t.units >= 0 ? '+' : ''}${((t.units / t.risk) * 100).toFixed(1)}%` : '—');

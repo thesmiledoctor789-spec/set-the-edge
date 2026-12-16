@@ -90,11 +90,61 @@ def availability(players, data, season, week, *, historical=False, overrides=Non
                     result.loc[zero, "_unscaled_" + share] = seed
             for col in ALLOC_SHARES:
                 result.loc[match, col] *= override.share_multiplier
+    # A player who is out this week gives up only what he held counting the
+    # games he already missed. The shares of a long absence are already with
+    # his teammates; a returning player's full role applies only when he plays.
+    for col in ALLOC_SHARES:
+        if "_absent_" + col in result:
+            held = result["_absent_" + col].fillna(result[col])
+            result.loc[result.is_out, col] = held.loc[result.is_out]
+            result.loc[result.is_out, "_unscaled_" + col] = held.loc[result.is_out]
     result["injury_report_week"] = report_week
+    from src.situational_usage import WORKLOAD_RULES
+    if WORKLOAD_RULES.get():
+        result = thin_backfield(result)
+    return result
+
+
+def thin_backfield(players):
+    """Take an over-full backfield's extra carries from the bottom of the depth chart.
+
+    Each back's share comes from his own recent games, so a room where five backs
+    each had a turn adds up to more carries than there are. Scaling everyone down
+    alike under-projects the backs who actually play. The extra comes off the
+    deepest active backs first; each keeps ROOM_FLOOR of his share, and a back
+    whose Share x was raised by hand is never thinned.
+    """
+    from src.situational_usage import ROOM_FLOOR
+    base = "_unscaled_carry_share"
+    if base not in players or "depth_rank" not in players:
+        return players
+    result = players.copy()
+    active = ~result.is_out & result.share_multiplier.gt(0)
+    backs = active & result.position.isin(["RB", "FB"])
+    excess = float(result.loc[active, base].clip(lower=0).sum()) - 1.
+    if excess <= 1e-9 or backs.sum() < 2:
+        return result
+    order = result.loc[backs & result.share_multiplier.le(1)].sort_values(
+        ["depth_rank", base, "player_id"], ascending=[False, True, True]).index
+    carry_columns = [c for c in result.columns if c in (
+        "carry_share", "red_zone_carry_share", "goal_line_carry_share") or c.endswith("_carries_share")]
+    carry_columns += ["_unscaled_" + c for c in ("carry_share", "red_zone_carry_share", "goal_line_carry_share")
+                      if "_unscaled_" + c in result]
+    for index in order:
+        share = float(result.loc[index, base])
+        if excess <= 1e-9:
+            break
+        if share <= 0:
+            continue
+        cut = min(excess, (1 - ROOM_FLOOR) * share)
+        result.loc[index, carry_columns] = result.loc[index, carry_columns].astype(float) * ((share - cut) / share)
+        excess -= cut
     return result
 
 
 def redistribute(players):
+    from src.situational_usage import WORKLOAD_RULES
+    workload_rules = WORKLOAD_RULES.get()
     result, transfers = players.copy().reset_index(drop=True), []
     group = result.position.replace({"FB": "RB"})
     active = (~result.is_out & result.get("share_multiplier", pd.Series(1., index=result.index)).gt(0)).to_numpy()
@@ -118,6 +168,11 @@ def redistribute(players):
             for source in np.flatnonzero(~result.is_out.to_numpy() &
                     result.share_multiplier.ne(1).to_numpy()):
                 delta = base[source] - values[source]
+                if delta < 0 and "target" in share and workload_rules:
+                    # A raised workload takes carries from his position room. His
+                    # extra targets come from the whole team (normalization below),
+                    # not from the other backs' catches.
+                    continue
                 same = available & group.eq(group.iloc[source]).to_numpy()
                 same[source] = False
                 untouched = same & result.share_multiplier.eq(1).to_numpy()
@@ -130,13 +185,16 @@ def redistribute(players):
                     if weights.sum() <= 0:
                         weights[:] = 1
                     weights /= weights.sum()
-                    if delta < 0 and np.any(values[recipients] + delta * weights < -1e-12):
-                        raise ValueError("Share multiplier exceeds available same-position opportunities")
                     values[recipients] += delta * weights
                     for target, amount in zip(np.flatnonzero(recipients), delta * weights):
                         transfers.append(dict(player_out=result.iloc[source].player_name,
                                               recipient=result.iloc[target].player_name,
                                               share=share, amount=float(amount)))
+            # Edits are summed, so their order never matters. An increase larger
+            # than its recipients hold leaves them at zero; the rest comes from
+            # the whole team through the normalization below. It is never an
+            # error: the admin workload preview shows the resulting split.
+            values = values.clip(min=0)
         if values.sum() == 0:
             values = np.where(available & (group.eq("QB") if "carry" in share else group.ne("QB")), 1., 0.)
         values = values / max(values.sum(), 1e-12)

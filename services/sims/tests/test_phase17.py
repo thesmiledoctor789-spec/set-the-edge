@@ -27,11 +27,50 @@ def first(p=None):
     return transition(p or payload(),None,AT,defaults())
 
 
+def hold():
+    """The older hold rule: news plus edge before a pick changes."""
+    return {**defaults(),"follow_model":False}
+
+
+def test_pick_follows_model_without_news_or_edge():
+    # BAL @ CAR, Nov 22: published BAL +2.5 / Under 44.5, then the model moved to
+    # CAR by 2.8 and 44.6 with no news. The pick must move with it.
+    p=payload(game_id="2026_11_BAL_CAR",home_team="CAR",away_team="BAL",
+        summary=dict(projected_margin=2.2,projected_total=44.1,win_probability_home=.58),
+        published_line=dict(spread=2.5,total=44.5,home_price=-120,away_price=102,over_price=-105,under_price=-115,
+                            home_moneyline=-138,away_moneyline=118))
+    old=transition(p,None,AT,defaults())
+    assert old["published_pick"]["ats_pick"]=="BAL +2.5" and old["published_pick"]["ou_pick"]=="Under 44.5"
+    new=copy.deepcopy(p);new["summary"].update(projected_margin=2.8,projected_total=44.6,win_probability_home=.59)
+    r=transition(new,old,AT+timedelta(hours=1),defaults())
+    assert r["published_pick"]["ats_pick"]=="CAR -2.5" and r["published_pick"]["ou_pick"]=="Over 44.5"
+    assert r["published_pick"]["ats_price"]==-120 and r["published_pick"]["ou_price"]==-105
+    assert r["pick_contract"]["spread"]["was"]=="BAL +2.5"
+    assert r["pick_contract"]["spread"]["first"]["side"]=="BAL"
+    view=evaluate(r)["picks"]
+    assert view["spread"]["value"]==pytest.approx(.3) and view["total"]["value"]==pytest.approx(.1)
+    # The older rule would have held both.
+    kept=transition(new,old,AT+timedelta(hours=1),hold())
+    assert kept["published_pick"]["ats_pick"]=="BAL +2.5" and kept["published_pick"]["ou_pick"]=="Under 44.5"
+
+
+def test_line_move_alone_changes_pick_when_following_model():
+    old=first();new=payload();new["published_line"]["spread"]=-6
+    r=transition(new,old,AT+timedelta(hours=1),defaults())
+    assert r["published_pick"]["ats_pick"]=="JAX -6"
+
+
+def test_winner_follows_model_favorite():
+    old=first();new=payload();new["summary"]["win_probability_home"]=.51
+    r=transition(new,old,AT+timedelta(hours=1),defaults())
+    assert r["pick_contract"]["winner"]["side"]=="BAL"
+
+
 def test_original_entry_survives_line_cross_and_model_updates():
     old=first(); before=copy.deepcopy(old)
     new=payload();new["published_line"]["spread"]=-6
     new["summary"]["projected_margin"]=-9
-    latest=transition(new,old,AT+timedelta(hours=1),defaults())
+    latest=transition(new,old,AT+timedelta(hours=1),hold())
     assert old==before
     assert latest["published_pick"]["ats_pick"]=="BAL +10.5"
     view=evaluate(latest,dict(state="Final",home_score=10,away_score=33))["picks"]["spread"]
@@ -46,7 +85,7 @@ def test_spread_flip_requires_both_conditions(material,edge,flips):
     old=first();new=payload()
     new["summary"]["projected_margin"]=-10.5-edge
     if material:new["conditions"]["qbs"]["BAL"]="Backup"
-    result=transition(new,old,AT+timedelta(hours=1),defaults())
+    result=transition(new,old,AT+timedelta(hours=1),hold())
     assert (result["pick_contract"]["spread"]["side"]=="JAX")==flips
     if flips:
         c=result["pick_contract"]["spread"]
@@ -61,7 +100,7 @@ def test_total_flip_and_grade_entry(edge,flips):
     new["conditions"]["weather"]["roof"]="closed"
     new["published_line"]["total"]=41
     new["summary"]["projected_total"]=41-edge
-    r=transition(new,old,AT+timedelta(hours=2),defaults())
+    r=transition(new,old,AT+timedelta(hours=2),hold())
     assert r["published_pick"]["ou_pick"]==("Under 41" if flips else "Over 39.5")
 
 
@@ -71,7 +110,7 @@ def test_winner_flip_threshold(prob,flip):
     new["published_line"].update(home_moneyline=-110,away_moneyline=-110)
     new["summary"]["win_probability_home"]=prob
     new["conditions"]["qbs"]["BAL"]="Backup"
-    r=transition(new,old,AT+timedelta(hours=1),defaults())
+    r=transition(new,old,AT+timedelta(hours=1),hold())
     assert (r["pick_contract"]["winner"]["side"]=="BAL")==flip
     assert evaluate(r)["picks"]["winner"]["pick"]==r["pick_contract"]["winner"]["side"]
 
@@ -87,10 +126,10 @@ def test_freeze_exact_boundary_and_configuration():
 
 def test_prices_stay_at_first_or_flip_not_followup_publication():
     old=first();p=payload();p["published_line"]["home_price"]=-125
-    r=transition(p,old,AT+timedelta(hours=1),defaults())
+    r=transition(p,old,AT+timedelta(hours=1),hold())
     assert r["published_pick"]["ats_price"]==-110
     p["summary"]["projected_margin"]=-14;p["conditions"]["qbs"]["BAL"]="Backup"
-    r=transition(p,r,AT+timedelta(hours=2),defaults())
+    r=transition(p,r,AT+timedelta(hours=2),hold())
     assert r["published_pick"]["ats_price"]==-105
     assert r["pick_contract"]["spread"]["first"]["price"]==-110
 
@@ -126,12 +165,14 @@ def test_spread_implied_probability_is_labeled_and_uses_fit():
     assert market_probability(p["published_line"],None)[0] is None
 
 
-def test_tag_thresholds_probability_not_spread():
-    p=payload();p["published_line"].update(home_moneyline=-110,away_moneyline=-110)
-    p["summary"]["win_probability_home"]=.58
-    assert evaluate(p)["picks"]["winner"]["tag"]=="lean"
-    p["summary"]["win_probability_home"]=.60
-    assert evaluate(p)["picks"]["winner"]["tag"]=="strong"
+@pytest.mark.parametrize("home,tag",[(.52,"close"),(.594,"close"),(.596,"lean"),(.694,"lean"),
+    (.696,"strong"),(.76,"strong"),(.30,"strong"),(.45,"close")])
+def test_winner_tag_is_sim_win_percent_only(home,tag):
+    p=payload();p["summary"]["win_probability_home"]=home
+    # A heavy market favorite (no edge) and a pick'em price give the same tag.
+    for prices in ((-700,500),(-110,-110)):
+        p["published_line"].update(home_moneyline=prices[0],away_moneyline=prices[1])
+        assert evaluate(p)["picks"]["winner"]["tag"]==tag
 
 
 @pytest.mark.parametrize("score",[None,float("nan"),pd.NA])
@@ -160,9 +201,9 @@ def test_schedule_settings_validation():
 
 def test_flip_and_flip_back_preserve_original_first_clv():
     a=first();p=payload();p["conditions"]["qbs"]["BAL"]="Backup";p["summary"]["projected_margin"]=-14
-    b=transition(p,a,AT+timedelta(hours=1),defaults())
+    b=transition(p,a,AT+timedelta(hours=1),hold())
     p["conditions"]["qbs"]["BAL"]="QB A";p["summary"]["projected_margin"]=-6;p["published_line"]["spread"]=-9
-    c=transition(p,b,AT+timedelta(hours=2),defaults())
+    c=transition(p,b,AT+timedelta(hours=2),hold())
     assert c["published_pick"]["ats_pick"]=="BAL +9"
     assert c["pick_contract"]["spread"]["first"]==a["pick_contract"]["spread"]["first"]
     assert c["pick_contract"]["spread"]["was"]=="JAX -10.5"
