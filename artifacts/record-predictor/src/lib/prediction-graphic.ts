@@ -1,4 +1,4 @@
-import { BRAND_CREDIT, drawBrandLockup } from "@workspace/brand/canvas";
+import { BRAND_CREDIT, GRAPHIC_PALETTE as G, drawBrandLockup } from "@workspace/brand/canvas";
 import {
   buildBracket,
   computeDivisionStandings,
@@ -19,20 +19,20 @@ import {
  */
 
 const C = {
-  pageTop: "#14171d",
-  pageBottom: "#0b0d11",
-  card: "#171a21",
-  cardHead: "#1e222b",
-  line: "#272c36",
-  rowLine: "#20242d",
-  ink: "#f2f3f5",
-  soft: "#8b93a3",
-  faint: "#5d6575",
-  accent: "#ffc61a",
-  accentInk: "#141414",
-  accentTint: "rgba(255, 198, 26, 0.12)",
-  afc: "#e5484d",
-  nfc: "#4c8dff",
+  pageTop: G.pageTop,
+  pageBottom: G.pageBottom,
+  card: G.panel,
+  cardHead: G.panelHead,
+  line: G.line,
+  rowLine: G.rowLine,
+  ink: G.ink,
+  soft: G.soft,
+  faint: G.faint,
+  accent: G.accent,
+  accentInk: G.onAccent,
+  accentTint: "rgba(217, 101, 42, 0.12)",
+  afc: G.bad,
+  nfc: G.blue,
 };
 
 const DISPLAY = "Outfit, Inter, system-ui, sans-serif";
@@ -147,7 +147,7 @@ function drawLogo(ctx: CanvasRenderingContext2D, logos: Logos, abbr: string, cx:
 }
 
 function drawWordmark(ctx: CanvasRenderingContext2D, x: number, cy: number) {
-  drawBrandLockup(ctx, x, cy, 64, { ink: C.ink });
+  drawBrandLockup(ctx, x, cy, 64, { ink: G.onGreen });
   ctx.textAlign = "left";
 }
 
@@ -370,16 +370,16 @@ export function drawPredictionGraphic(canvas: HTMLCanvasElement, input: Predicti
   ctx.fillRect(0, 0, W, H);
 
   // Header
-  ctx.fillStyle = "#0a0b0e";
+  ctx.fillStyle = G.green;
   ctx.fillRect(0, 0, W, HEADER_H);
   ctx.fillStyle = C.accent;
   ctx.fillRect(0, HEADER_H - 4, W, 4);
   drawWordmark(ctx, PAD, HEADER_H / 2 - 2);
   ctx.textAlign = "right";
-  ctx.fillStyle = C.ink;
+  ctx.fillStyle = G.onGreen;
   ctx.font = `800 30px ${DISPLAY}`;
   ctx.fillText("NFL SEASON PREDICTOR", W - PAD, HEADER_H / 2 - 18);
-  ctx.fillStyle = C.accent;
+  ctx.fillStyle = G.accentOnGreen;
   ctx.font = `700 18px ${BODY}`;
   ctx.fillText(`MY ${season} PREDICTIONS`, W - PAD, HEADER_H / 2 + 18);
 
@@ -438,8 +438,8 @@ export function drawPredictionGraphic(canvas: HTMLCanvasElement, input: Predicti
   const bannerW = W - PAD * 2;
   roundRect(ctx, PAD, y, bannerW, CHAMP_H - 20, 14);
   const gold = ctx.createLinearGradient(PAD, 0, PAD + bannerW, 0);
-  gold.addColorStop(0, "rgba(255, 198, 26, 0.20)");
-  gold.addColorStop(1, "rgba(255, 198, 26, 0.06)");
+  gold.addColorStop(0, "rgba(217, 101, 42, 0.20)");
+  gold.addColorStop(1, "rgba(217, 101, 42, 0.06)");
   ctx.fillStyle = gold;
   ctx.fill();
   ctx.strokeStyle = C.accent;

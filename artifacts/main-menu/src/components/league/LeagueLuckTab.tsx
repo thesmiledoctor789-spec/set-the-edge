@@ -24,7 +24,7 @@ function Verdict({ label, team, headline, text, tone }: {
 export function LeagueLuckTab({ overview }: { overview: LeagueOverview }) {
   const report = useMemo(() => calculateLuck(overview), [overview]);
   const selectedTeamId = selectedTeamIdOf(overview);
-  const [theme, setTheme] = useState<LuckTheme>("gold");
+  const [theme, setTheme] = useState<LuckTheme>("settheedge");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const previewRef = useRef<HTMLCanvasElement>(null);

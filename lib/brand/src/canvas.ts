@@ -11,13 +11,43 @@
 export const BRAND_NAME = "Set the Edge";
 /** The wordmark is set as one word in two colors. */
 export const BRAND_WORDMARK = ["SetThe", "Edge"] as const;
-/** Credit line printed on graphics. Change here to switch to a web address. */
-export const BRAND_CREDIT = "@SetTheEdgeApp";
+/** Credit line printed on graphics: the suite's web address. */
+export const BRAND_CREDIT = "settheedge.app";
 
 export const BRAND_COLORS = {
   green: "#163F33",
   cream: "#FCF9F1",
   orange: "#D9652A",
+} as const;
+
+/**
+ * The palette for generated graphics: the site's cream page, green ink and
+ * orange accent. Graphics should take their colors from here so they stay in
+ * step with the site (lib/brand/src/theme.css).
+ */
+export const GRAPHIC_PALETTE = {
+  pageTop: "#FBF7EC",
+  page: "#F7F2E6",
+  pageBottom: "#F3EDDD",
+  panel: "#FFFCF5",
+  panelHead: "#EFE8D6",
+  chip: "#F0E9D8",
+  line: "#D9D0BA",
+  rowLine: "#E8E0CC",
+  ink: "#12302A",
+  soft: "#55675F",
+  faint: "#8A968F",
+  /** Header bands and solid fills. */
+  green: "#163F33",
+  onGreen: "#FCF9F1",
+  /** Orange dark enough for text on cream. */
+  accent: "#C8571F",
+  /** Orange light enough for text on green. */
+  accentOnGreen: "#EC8046",
+  onAccent: "#FCF9F1",
+  good: "#1F8A55",
+  bad: "#C7362F",
+  blue: "#1F5FBF",
 } as const;
 
 const WORDMARK_FONT = "Outfit, Inter, system-ui, sans-serif";

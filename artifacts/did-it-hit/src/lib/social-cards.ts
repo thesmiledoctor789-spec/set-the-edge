@@ -1,4 +1,4 @@
-import { BRAND_NAME, drawBrandAppIcon } from "@workspace/brand/canvas";
+import { BRAND_NAME, GRAPHIC_PALETTE as G, drawBrandAppIcon } from "@workspace/brand/canvas";
 import type { Bet, Metrics, TrendPoint } from "@workspace/dih-api-client-react";
 
 export type CardType = "picks" | "results" | "season";
@@ -50,8 +50,9 @@ export const W = 1080;
 export const H = 1350;
 
 const C = {
-  bg: "#0c0f17", panel: "#141925", line: "#262d3d", text: "#ece6d6", dim: "#8a91a1", faint: "#565d6e",
-  amber: "#f4c040", win: "#3fd08a", loss: "#ef5a4c", gray: "#8d93a0",
+  bg: G.page, panel: G.panel, line: G.line, text: G.ink, dim: G.soft, faint: G.faint,
+  /** The accent. Still called amber from the old dark look; it is the suite orange now. */
+  amber: G.accent, band: G.green, onBand: G.onGreen, win: G.good, loss: G.bad, gray: "#7C8780",
 };
 const MONO = '"JetBrains Mono", ui-monospace, Menlo, monospace';
 
@@ -240,20 +241,20 @@ function chrome(ctx: CanvasRenderingContext2D, d: SocialCardData, title: string,
   ctx.fillStyle = C.bg;
   ctx.fillRect(0, 0, W, H);
   // ledger grid
-  ctx.strokeStyle = "rgba(255,255,255,0.025)";
+  ctx.strokeStyle = "rgba(22,63,51,0.05)";
   ctx.lineWidth = 1;
   for (let x = 0; x <= W; x += 36) { ctx.beginPath(); ctx.moveTo(x + 0.5, 0); ctx.lineTo(x + 0.5, H); ctx.stroke(); }
   for (let y = 0; y <= H; y += 36) { ctx.beginPath(); ctx.moveTo(0, y + 0.5); ctx.lineTo(W, y + 0.5); ctx.stroke(); }
   // top band
-  ctx.fillStyle = C.amber;
+  ctx.fillStyle = C.band;
   ctx.fillRect(0, 0, W, 64);
   ctx.fillStyle = C.bg;
   for (let x = 12; x < W; x += 24) { ctx.beginPath(); ctx.arc(x, 64, 5, 0, Math.PI * 2); ctx.fill(); }
   ctx.font = `800 24px ${MONO}`;
   ctx.textBaseline = "middle";
   ctx.textAlign = "left";
-  drawBrandAppIcon(ctx, 60, 9, 44, { border: false });
-  ctx.fillStyle = C.bg;
+  drawBrandAppIcon(ctx, 60, 9, 44);
+  ctx.fillStyle = C.onBand;
   ctx.fillText(`${BRAND_NAME.toUpperCase()} \u00b7 DID IT HIT?`, 118, 33);
   ctx.textAlign = "right";
   ctx.font = `700 18px ${MONO}`;
@@ -320,7 +321,7 @@ function turkeyBall(ctx: CanvasRenderingContext2D, cx: number, baseY: number) {
   const by = baseY - 28;
   ctx.fillStyle = HOLIDAY.leather; ctx.strokeStyle = C.bg; ctx.lineWidth = 5;
   ctx.beginPath(); ctx.ellipse(cx, by, 50, 27, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-  ctx.strokeStyle = C.text; ctx.lineWidth = 3.5; ctx.lineCap = "round";
+  ctx.strokeStyle = C.onBand; ctx.lineWidth = 3.5; ctx.lineCap = "round";
   ctx.beginPath(); ctx.moveTo(cx - 18, by); ctx.lineTo(cx + 18, by);
   for (const dx of [-12, -4, 4, 12]) { ctx.moveTo(cx + dx, by - 6); ctx.lineTo(cx + dx, by + 6); }
   ctx.stroke();
@@ -331,15 +332,15 @@ function listChrome(ctx: CanvasRenderingContext2D, d: SocialCardData, H: number,
   const holiday = theme === "thanksgiving";
   const titleMax = holiday ? 700 : W - 120; // leave the top-right corner for the holiday art
   ctx.fillStyle = C.bg; ctx.fillRect(0, 0, W, H);
-  ctx.strokeStyle = "rgba(255,255,255,0.025)"; ctx.lineWidth = 1;
+  ctx.strokeStyle = "rgba(22,63,51,0.05)"; ctx.lineWidth = 1;
   for (let x = 0; x <= W; x += 36) { ctx.beginPath(); ctx.moveTo(x + 0.5, 0); ctx.lineTo(x + 0.5, H); ctx.stroke(); }
   for (let y = 0; y <= H; y += 36) { ctx.beginPath(); ctx.moveTo(0, y + 0.5); ctx.lineTo(W, y + 0.5); ctx.stroke(); }
-  ctx.fillStyle = holiday ? HOLIDAY.pumpkin : C.amber; ctx.fillRect(0, 0, W, 64);
+  ctx.fillStyle = holiday ? HOLIDAY.pumpkin : C.band; ctx.fillRect(0, 0, W, 64);
   ctx.fillStyle = C.bg;
   for (let x = 12; x < W; x += 24) { ctx.beginPath(); ctx.arc(x, 64, 5, 0, Math.PI * 2); ctx.fill(); }
   if (holiday) { turkeyBall(ctx, 905, 226); ctx.fillStyle = C.bg; }
   ctx.textBaseline = "middle"; ctx.textAlign = "left";
-  ctx.font = `800 24px ${MONO}`; drawBrandAppIcon(ctx, 60, 9, 44, { border: false }); ctx.fillStyle = C.bg;
+  ctx.font = `800 24px ${MONO}`; drawBrandAppIcon(ctx, 60, 9, 44); ctx.fillStyle = C.onBand;
   ctx.fillText(`${BRAND_NAME.toUpperCase()} \u00b7 ${holiday ? "DID IT HIT? \u00b7 THANKSGIVING WEEK" : "DID IT HIT?"}`, 118, 33);
   ctx.textAlign = "right"; ctx.font = `700 18px ${MONO}`;
   ctx.fillText(`NFL ${d.season} \u00b7 ${d.season_type.toUpperCase()}`, W - 60, 33);
@@ -364,7 +365,7 @@ function drawList(ctx: CanvasRenderingContext2D, type: "picks" | "results", rows
   ctx.textBaseline = "middle";
   rows.forEach((b, i) => {
     const y = L.top + i * L.rowH, mid = y + L.rowH / 2;
-    if (i % 2 === 1) { ctx.fillStyle = "rgba(255,255,255,0.035)"; ctx.fillRect(x0, y, x1 - x0, L.rowH); }
+    if (i % 2 === 1) { ctx.fillStyle = "rgba(22,63,51,0.045)"; ctx.fillRect(x0, y, x1 - x0, L.rowH); }
     const st = statusOf(b);
     const excluded = !!b.record_excluded;
     const dim = type === "results" && (st === "LOSS" || excluded);

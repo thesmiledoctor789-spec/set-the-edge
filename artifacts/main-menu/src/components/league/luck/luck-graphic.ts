@@ -1,4 +1,4 @@
-import { BRAND_CREDIT, BRAND_NAME, drawBrandLockup } from "@workspace/brand/canvas";
+import { BRAND_CREDIT, BRAND_NAME, GRAPHIC_PALETTE as G, drawBrandLockup } from "@workspace/brand/canvas";
 import { formatAllPlay, formatLuck, formatRecord, luckReason, type LuckReport, type LuckTeam } from "./luck";
 
 /**
@@ -8,9 +8,9 @@ import { formatAllPlay, formatLuck, formatRecord, luckReason, type LuckReport, t
 export type LuckTheme = "gold" | "parchment" | "settheedge";
 
 export const LUCK_THEMES: Array<{ id: LuckTheme; label: string }> = [
+  { id: "settheedge", label: BRAND_NAME },
   { id: "gold", label: "Black & Gold" },
   { id: "parchment", label: "Parchment" },
-  { id: "settheedge", label: BRAND_NAME },
 ];
 
 interface Palette {
@@ -54,10 +54,10 @@ const PALETTES: Record<LuckTheme, Palette> = {
     display: SERIF, label: SERIF, body: SERIF,
   },
   settheedge: {
-    page: ["#1B4A3C", "#0F2B23"], sheet: null, sheetEdge: "#2A5446",
-    ink: "#FCF9F1", soft: "#A9BDB3", accent: "#EC8046", title: "#FCF9F1",
-    tableBg: "#143629", tableInk: "#FCF9F1", tableSoft: "#C9D6CF", tableLine: "#2A5446",
-    headBg: "#0F2A22", headInk: "#A9BDB3", track: "#0F2A22", good: "#7BD3A8", bad: "#F2765F",
+    page: [G.pageTop, G.pageBottom], sheet: null, sheetEdge: G.line,
+    ink: G.ink, soft: G.soft, accent: G.accent, title: G.green,
+    tableBg: G.panel, tableInk: G.ink, tableSoft: G.soft, tableLine: G.rowLine,
+    headBg: G.green, headInk: G.onGreen, track: G.rowLine, good: G.good, bad: G.bad,
     display: SANS, label: SANS, body: SANS,
   },
 };

@@ -1,4 +1,4 @@
-import { BRAND_CREDIT, drawBrandLockup } from "@workspace/brand/canvas";
+import { BRAND_CREDIT, GRAPHIC_PALETTE as G, drawBrandLockup } from "@workspace/brand/canvas";
 import { getInitials } from "../PlayerHeadshot";
 import { formatDifference, type ExportRow, type RankingExport } from "./ranking-export";
 
@@ -20,8 +20,8 @@ export const chipHeight = (exp: RankingExport) => (exp.lens === "comparison" ? 1
 const TIER_PAD = 10;
 
 const C = {
-  bg: "#0e1117", panel: "#161b24", line: "#262e3b", ink: "#eef1f5", muted: "#8a94a6",
-  accent: "#e9b949", chip: "#1d2430", badge: "#2a3342", pos: { QB: "#e5735e", RB: "#5ec2a0", WR: "#6aa8e8", TE: "#e2a34f" } as Record<string, string>,
+  bg: G.page, panel: G.panel, line: G.line, ink: G.ink, muted: G.soft,
+  accent: G.accent, chip: G.chip, badge: "#E2D9C3", pos: { QB: G.bad, RB: G.good, WR: G.blue, TE: "#B8651A" } as Record<string, string>,
 };
 // Same sequence as TierBoard's tier colours.
 const TIER_COLORS = ["#ef4444", "#f97316", "#eab308", "#22c55e", "#3b82f6", "#6366f1", "#a855f7", "#ec4899"];
@@ -242,7 +242,7 @@ function drawList(ctx: CanvasRenderingContext2D, exp: RankingExport, seg: ListSe
     if (col.market !== null && col.diff !== null) {
       ctx.fillStyle = C.ink; ctx.font = "700 18px system-ui, sans-serif";
       ctx.fillText(row.marketRank !== null ? String(row.marketRank) : "—", col.market, mid);
-      ctx.fillStyle = row.difference === null ? C.muted : row.difference > 0 ? "#5ec2a0" : row.difference < 0 ? "#e5735e" : C.muted;
+      ctx.fillStyle = row.difference === null ? C.muted : row.difference > 0 ? G.good : row.difference < 0 ? G.bad : C.muted;
       ctx.font = "800 18px system-ui, sans-serif";
       ctx.fillText(formatDifference(row.difference), col.diff, mid);
     }

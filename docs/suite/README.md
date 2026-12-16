@@ -142,8 +142,9 @@ Every downloadable graphic carries the app icon and the Set the Edge name.
 
 - Suite graphics (luck report, rankings export, season predictor PNG, Did It
   Hit? social cards) draw the icon, wordmark and credit line from
-  `lib/brand/src/canvas.ts`. The credit line is `BRAND_CREDIT`
-  (`@SetTheEdgeApp`); change it there to print a web address instead.
+  `lib/brand/src/canvas.ts`, and their colors from `GRAPHIC_PALETTE` in the
+  same file (cream page, green bands, orange accent). The credit line is
+  `BRAND_CREDIT` (`settheedge.app`).
 - Sims graphics (recap, game, prop, TD cards, story video, broadcast replay)
   are changed in the Sunday Ledger repo and arrive here through
   `scripts/sync-sims.sh`. They still print `sundayledger.net`, because that is
@@ -151,5 +152,4 @@ Every downloadable graphic carries the app icon and the Set the Edge name.
 
 Not yet changed: product names in page titles and copy ("DraftIQu"), the
 social preview images (`opengraph.jpg`, Did It Hit?'s `og-image`), and the
-color schemes of the graphics themselves (apart from the luck report's brand
-theme, now "Set the Edge" green).
+web addresses in page metadata, which still point at the old domain.
