@@ -62,7 +62,7 @@ describe("Video recommendation action", () => {
     expect(button.className).toContain("min-h-12");
     expect(screen.getAllByText("Yahoo ADP")).toHaveLength(5);
     expect(screen.getAllByText("Overall Rank")).toHaveLength(5);
-    expect(screen.getAllByText("DraftIQu Value")).toHaveLength(5);
+    expect(screen.getAllByText("Set the Edge Value")).toHaveLength(5);
     expect(screen.getAllByText("Rec Score")).toHaveLength(5);
     expect(screen.getByText("N/A")).toBeTruthy();
     for (let rank = 1; rank <= 5; rank += 1) {

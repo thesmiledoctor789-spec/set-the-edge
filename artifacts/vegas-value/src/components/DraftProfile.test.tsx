@@ -33,7 +33,7 @@ import type { PlatformDataset, PlatformId } from "@/lib/market/marketModels";
 
 // No platform datasets wired: the board ranks players from their sportsbook
 // markets and fills missing stats from the base-pool default projection (the
-// stat-level fallback). DraftIQu ADP has been removed entirely.
+// stat-level fallback). Set the Edge ADP has been removed entirely.
 const datasets: Partial<Record<PlatformId, PlatformDataset>> = {};
 
 function renderProfile() {

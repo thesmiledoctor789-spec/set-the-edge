@@ -3,7 +3,7 @@
 // ADP and projections are INDEPENDENT datasets. A provider may supply one,
 // both, or neither for a given league format, and the resolver resolves
 // each independently — a user can legitimately draft with Sleeper ADP and
-// DraftIQu projections. Coupling them into a single "provider bundle"
+// Set the Edge projections. Coupling them into a single "provider bundle"
 // would have to be untangled the moment sources are mixed.
 import type { ProjectionStats } from "@/lib/projections/types";
 

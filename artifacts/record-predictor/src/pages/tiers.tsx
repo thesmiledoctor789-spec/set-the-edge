@@ -21,12 +21,12 @@ function PremiumAnalysisPrompt() {
   return (
     <section
       className="mx-auto mb-12 max-w-3xl"
-      aria-label="DraftIQu Premium"
+      aria-label="Set the Edge Premium"
       data-testid="record-predictor-premium-entry"
     >
       <UpgradePrompt
         title="Explore deeper season analysis"
-        description="Discover DraftIQu Premium and its focus on advanced analysis. Keep using the Season Record Predictor as you do today."
+        description="Discover Set the Edge Premium and its focus on advanced analysis. Keep using the Season Record Predictor as you do today."
         href="/premium"
         ctaLabel="Explore Premium"
         className="border-amber-400/20 bg-card/80 shadow-sm [&_h3]:text-sm [&_p]:text-xs [&_a]:mt-3 [&_a]:py-1.5"

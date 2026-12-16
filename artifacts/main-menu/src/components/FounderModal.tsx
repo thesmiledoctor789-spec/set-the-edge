@@ -35,7 +35,7 @@ export function FounderModal({ children }: { children: ReactNode }) {
                 </li>
                 <li className="flex items-center gap-2">
                   <span className="h-1.5 w-1.5 rounded-full bg-primary" />
-                  Never billed for a DraftIQu subscription
+                  Never billed for a Set the Edge subscription
                 </li>
                 <li className="flex items-center gap-2">
                   <span className="h-1.5 w-1.5 rounded-full bg-primary" />

@@ -4,7 +4,7 @@
 // Uses Int32Array index cursors for O(1) scan advancement (Fix #10).
 //
 // Key invariants:
-// - JOE personal: exact CSV prefix, then deterministic DraftIQu fallback.
+// - JOE personal: exact CSV prefix, then deterministic Set the Edge fallback.
 // - JOE ADP baseline: picks in ADP order, same roster constraints (Fix #2).
 // - Opponents: pick by market ADP with archetype-weighted scoring + balance gates.
 // - Hard caps (Fix #4): K=1, DST=1, QB=2, TE=3, RB=6, WR=7.
@@ -73,7 +73,7 @@ const STARTERS_NEEDED = {
 };
 
 // Fix #4: Hard position caps — never-waived upper bounds. The complete
-// DraftIQu pool has enough skill players for every bench spot, so backup K/DST
+// Set the Edge pool has enough skill players for every bench spot, so backup K/DST
 // picks are neither necessary nor legal in this 1-K, 1-DST format.
 const HARD_CAPS: Record<string, number> = {
   K: 1,

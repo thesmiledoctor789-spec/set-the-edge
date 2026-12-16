@@ -188,7 +188,7 @@ export function QuickPickPanel({
         className={cn(
           "font-bold",
           isEspn
-            ? "shadow-[0_0_12px_rgba(255,194,26,0.25)]"
+            ? "shadow-[0_0_12px_rgba(217,101,42,0.25)]"
             : "border-border/50 hover:bg-secondary",
         )}
       >

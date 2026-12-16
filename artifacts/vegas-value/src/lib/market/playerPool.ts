@@ -4,7 +4,7 @@
 // master list every platform's datasets and the sportsbook props are matched
 // against, and its default projection is the STAT-LEVEL fallback source when a
 // selected platform lacks a projection. It is NOT an ADP source and is never
-// exposed as a comparable platform (DraftIQu ADP has been removed entirely).
+// exposed as a comparable platform (Set the Edge ADP has been removed entirely).
 import { POOL_ROWS } from "@/lib/market/playerPoolData";
 import { buildDraftIQuProjection } from "@/lib/market/defaultProjection";
 import { makePlayerKey } from "@/lib/market/marketModels";

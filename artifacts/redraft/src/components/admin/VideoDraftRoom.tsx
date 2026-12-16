@@ -197,7 +197,7 @@ export function VideoDraftRoom({
             onDraft={handleDraft}
             disabled={false}
              marketLabel="Yahoo ADP"
-             rankLabel="DraftIQu Overall Rank"
+             rankLabel="Set the Edge Overall Rank"
              rankSource="draftiqu"
              showDraftiquValue={true}
              showTier={false}

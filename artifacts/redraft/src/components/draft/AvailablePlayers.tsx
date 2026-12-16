@@ -330,7 +330,7 @@ export function AvailablePlayers({
               <SortHeader label={rankLabel} k="rank" className="w-[70px]" />
               <SortHeader label={marketLabel} k="adp" className="w-[70px]" />
               {showDraftiquValue && (
-                <SortHeader label="DraftIQu Value" k="value" className="w-[82px]" />
+                <SortHeader label="Set the Edge Value" k="value" className="w-[82px]" />
               )}
               {showDecisionScore && (
                 <SortHeader label="Score" k="score" className="w-[60px]" />

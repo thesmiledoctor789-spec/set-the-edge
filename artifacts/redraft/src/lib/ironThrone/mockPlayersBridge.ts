@@ -1,4 +1,4 @@
-// Iron Throne bridge to the canonical DraftIQu player pool.
+// Iron Throne bridge to the canonical Set the Edge player pool.
 //
 // Keep this as a projection of the shared sources instead of duplicating rows:
 // additions and ADP/projection updates in the main draft engine must become

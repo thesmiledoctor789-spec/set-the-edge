@@ -5,7 +5,7 @@
  * that is not a "direct continuation" of the previous session.
  *
  * All values are stored under a single shared localStorage key so every
- * DraftIQu artifact (same origin, different base paths) shares attribution.
+ * Set the Edge artifact (same origin, different base paths) shares attribution.
  */
 
 import { sanitizeTelemetryUrl, sanitizeTelemetryValue } from "./privacy";

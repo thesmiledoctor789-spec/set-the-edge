@@ -48,18 +48,18 @@ export function FeatureLockedState({
     <div
       role={reason === "error" ? "alert" : "status"}
       className={[
-        "rounded-xl border border-amber-400/30 bg-black p-5 text-white",
+        "rounded-xl border border-primary/30 bg-card p-5 text-foreground",
         className,
       ]
         .filter(Boolean)
         .join(" ")}
     >
-      <h3 className="text-base font-bold text-amber-300">{content.title}</h3>
-      <p className="mt-1 text-sm text-white/70">{content.description}</p>
+      <h3 className="text-base font-bold text-primary">{content.title}</h3>
+      <p className="mt-1 text-sm text-muted-foreground">{content.description}</p>
       {reason === "login" ? (
         <a
           href="/sign-in"
-          className="mt-4 inline-flex rounded-lg border border-amber-400/50 px-4 py-2 text-sm font-bold text-amber-300 transition-colors hover:bg-amber-400/10"
+          className="mt-4 inline-flex rounded-lg border border-primary/50 px-4 py-2 text-sm font-bold text-primary transition-colors hover:bg-primary/10"
         >
           Sign in
         </a>

@@ -75,7 +75,7 @@ export function makeIronThronePowerRankingsResponse(): PowerRankingsResponse {
     configuration: {
       ...response.configuration,
       sosDefinition:
-        "Average persisted opponent season Points For for each completed unambiguous two-participant matchup; repeat opponents count per game. DraftIQu finalizes a fantasy scoring week at the later of Tuesday 02:00 America/Chicago after that week's final scheduled NFL game or six hours after the latest scheduled kickoff; this is a conservative DraftIQu policy cutoff, not a guaranteed final whistle and not a Sleeper completion flag.",
+        "Average persisted opponent season Points For for each completed unambiguous two-participant matchup; repeat opponents count per game. Set the Edge finalizes a fantasy scoring week at the later of Tuesday 02:00 America/Chicago after that week's final scheduled NFL game or six hours after the latest scheduled kickoff; this is a conservative Set the Edge policy cutoff, not a guaranteed final whistle and not a Sleeper completion flag.",
     },
     marketValues: makeMarketValuesMetadata({
       context: {

@@ -22,7 +22,7 @@ describe("retired route shell", () => {
   it("renders an accessible neutral unavailable state without the retired product name", () => {
     expect(html).toContain("<main>");
     expect(html).toContain("<h1>Page unavailable</h1>");
-    expect(html).toContain('<a href="/">Return to DraftIQu home</a>');
+    expect(html).toContain('<a href="/">Return to Set the Edge home</a>');
     expect(html).toContain('content="noindex, nofollow"');
     expect(html).not.toMatch(/rel="manifest"/);
     expect(html).not.toMatch(/maximum-scale/);

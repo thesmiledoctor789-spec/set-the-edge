@@ -101,7 +101,7 @@ export function CreateRankingDialog({ open, onOpenChange, onSuccess }: CreateRan
   );
   
   if (rawError && rawError.status === 409) {
-    errorMessage = "No compatible DraftIQu baseline snapshot is ready yet. Please try again shortly.";
+    errorMessage = "No compatible Set the Edge baseline snapshot is ready yet. Please try again shortly.";
   }
 
   const isAuthError = rawError && (rawError.status === 401 || rawError.status === 403);
@@ -112,7 +112,7 @@ export function CreateRankingDialog({ open, onOpenChange, onSuccess }: CreateRan
         <DialogHeader>
           <DialogTitle>Create Ranking Set</DialogTitle>
           <DialogDescription>
-            Create a new ranking set derived from the current DraftIQu market baseline.
+            Create a new ranking set derived from the current Set the Edge market baseline.
           </DialogDescription>
         </DialogHeader>
 

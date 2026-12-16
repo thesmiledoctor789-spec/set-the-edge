@@ -58,7 +58,7 @@ const DECAY: Record<string, { perRank: number; floor: number }> = {
 };
 
 /**
- * Deterministic DraftIQu projection for a player, scaled down from an elite
+ * Deterministic Set the Edge projection for a player, scaled down from an elite
  * reference season by positional rank (1 = best at the position).
  */
 export function buildDraftIQuProjection(

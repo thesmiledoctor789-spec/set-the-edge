@@ -8,7 +8,7 @@ export function founderWindowOpen(now: Date = new Date()): boolean {
 /** App version reported with feedback submissions. */
 export const APP_VERSION = "1.0.0";
 
-/** Marketing/auth URLs shared across all DraftIQu apps (absolute paths). */
+/** Marketing/auth URLs shared across all Set the Edge apps (absolute paths). */
 export const URLS = {
   home: "/",
   pricing: "/pricing",
@@ -33,9 +33,9 @@ export const PREMIUM_FEATURES = [
   "Every future premium tool",
 ] as const;
 
-/** Premium custom-rankings benefits (free users keep DraftIQu Market Rankings). */
+/** Premium custom-rankings benefits (free users keep Set the Edge Market Rankings). */
 export const CUSTOM_RANKINGS_BENEFITS = [
-  "Multiple custom Ranking Sets built from the DraftIQu market",
+  "Multiple custom Ranking Sets built from the Set the Edge market",
   "Drag-and-drop player ordering and Tier View editing",
   "Compare to Market and ranking modes",
   "Publish Changes with full Ranking History",

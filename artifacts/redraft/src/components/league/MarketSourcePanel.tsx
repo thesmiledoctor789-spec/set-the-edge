@@ -1,7 +1,7 @@
 // Market Source Panel — manual, INDEPENDENT selection of ADP source and
 // projection source (rule 2 of market resolution). When a linked league
 // exists its platform wins automatically; when nothing is selected the
-// resolver falls back to DraftIQu Default.
+// resolver falls back to Set the Edge Default.
 import { useMemo } from "react";
 import { Database } from "lucide-react";
 import type { League } from "@/lib/league";
@@ -89,7 +89,7 @@ export function MarketSourcePanel({
         <>
           <p className="text-sm text-muted-foreground">
             ADP and projections are independent, so mix sources however you
-            like. Unavailable sources fall back to DraftIQu Default.
+            like. Unavailable sources fall back to Set the Edge Default.
           </p>
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <label className="space-y-1 text-sm">

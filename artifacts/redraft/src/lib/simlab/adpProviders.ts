@@ -17,7 +17,7 @@ export interface AdpProvider {
 export const ADP_PROVIDERS: AdpProvider[] = [
   {
     id: "draftiqu-mock",
-    label: "DraftIQu Mock",
+    label: "Set the Edge Mock",
     available: true,
     getPlayerPool: () => MOCK_PLAYERS,
   },

@@ -66,7 +66,7 @@ describe("Premium Discovery Page", () => {
     mocks.entitlements = { isLoading: false, isError: false, isSignedIn: false, entitlements: null, refetch: vi.fn() };
     render(<Premium />);
     expect(screen.getByTestId("premium-intro")).toBeTruthy();
-    expect(screen.getByText("Go deeper with DraftIQu.")).toBeTruthy();
+    expect(screen.getByText("Go deeper with Set the Edge.")).toBeTruthy();
     expect(screen.getByTestId("button-create-free")).toBeTruthy();
     expect(screen.getByTestId("button-upgrade-premium")).toBeTruthy();
   });

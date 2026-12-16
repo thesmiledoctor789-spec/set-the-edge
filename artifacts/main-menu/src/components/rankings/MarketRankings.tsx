@@ -16,7 +16,7 @@ const FORMATS: { id: RankingScoringFormat; label: string }[] = [
 ];
 const POSITIONS = ["ALL", "QB", "RB", "WR", "TE"] as const;
 
-/** Read-only DraftIQu Market Rankings (Stats Guy market source). Free for all signed-in users. */
+/** Read-only Set the Edge Market Rankings (Stats Guy market source). Free for all signed-in users. */
 export function MarketRankings() {
   const [scoringFormat, setScoringFormat] = useState<RankingScoringFormat>("PPR");
   const [position, setPosition] = useState<(typeof POSITIONS)[number]>("ALL");
@@ -72,7 +72,7 @@ export function MarketRankings() {
           <AlertCircle className="h-4 w-4" />
           <AlertTitle>Market rankings unavailable</AlertTitle>
           <AlertDescription className="mt-2 flex flex-col gap-2">
-            <p>We couldn't load the DraftIQu market right now.</p>
+            <p>We couldn't load the Set the Edge market right now.</p>
             <div><Button size="sm" variant="outline" onClick={() => refetch()}>Retry</Button></div>
           </AlertDescription>
         </Alert>

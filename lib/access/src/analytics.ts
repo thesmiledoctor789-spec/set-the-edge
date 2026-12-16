@@ -1,5 +1,5 @@
 /**
- * Provider-agnostic analytics facade for DraftIQu.
+ * Provider-agnostic analytics facade for Set the Edge.
  *
  * Responsibilities:
  * - Maintain an anonymous visitor id (shared localStorage key across all

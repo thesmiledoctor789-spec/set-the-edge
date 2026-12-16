@@ -79,7 +79,7 @@ describe("Rankings List View", () => {
     auth.userId = "user-a";
     mockListRankingSets.mockReturnValue({ data: { sets: [] }, isLoading: false });
     render(<Rankings />);
-    expect(screen.getByText("You haven't created any rankings yet. Start by generating one from the DraftIQu baseline.")).toBeTruthy();
+    expect(screen.getByText("You haven't created any rankings yet. Start by generating one from the Set the Edge baseline.")).toBeTruthy();
   });
 
   it("13. API errors display correctly (List)", () => {
@@ -188,7 +188,7 @@ describe("Rankings List View", () => {
     fireEvent.click(screen.getByText("Create your first ranking"));
 
     await waitFor(() => {
-      expect(screen.getByText("No compatible DraftIQu baseline snapshot is ready yet. Please try again shortly.")).toBeTruthy();
+      expect(screen.getByText("No compatible Set the Edge baseline snapshot is ready yet. Please try again shortly.")).toBeTruthy();
     });
   });
 

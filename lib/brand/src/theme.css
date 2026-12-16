@@ -581,6 +581,15 @@
      near either edge of the viewport. Keep the submenu outside normal flow. */
   .brand-product-nav {
     position: relative;
+    gap: 0.125rem;
+  }
+
+  /* Seven links wrap to three rows on a phone at full size; tighter spacing
+     brings that down to two. */
+  .brand-product-nav__link,
+  .brand-product-nav__dropdown-trigger {
+    padding-inline: 0.5rem;
+    font-size: 0.8125rem;
   }
 
   .brand-product-nav__dropdown-group {
@@ -648,5 +657,21 @@
   .text-glow {
     /* The glow only worked on a dark page; on cream it reads as a smudge. */
     text-shadow: none;
+  }
+}
+
+@media (max-width: 379px) {
+  /* Small phones: keep the wordmark, sign-in link and sign-up button on one
+     row without the button running off the edge. */
+  .brand-header__inner {
+    gap: 0.5rem;
+  }
+
+  .brand-identity {
+    gap: 0.4rem;
+  }
+
+  .brand-identity .brand-wordmark {
+    font-size: 1rem;
   }
 }

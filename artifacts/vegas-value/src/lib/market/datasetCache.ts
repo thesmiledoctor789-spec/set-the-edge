@@ -44,6 +44,6 @@ export function writeCachedDataset(dataset: PlatformDataset): void {
 export function isStale(dataset: PlatformDataset | null): boolean {
   if (!dataset) return true;
   const t = Date.parse(dataset.lastUpdated);
-  if (Number.isNaN(t)) return false; // "static" (DraftIQu) never goes stale
+  if (Number.isNaN(t)) return false; // "static" (Set the Edge) never goes stale
   return Date.now() - t > STALE_AFTER_MS;
 }

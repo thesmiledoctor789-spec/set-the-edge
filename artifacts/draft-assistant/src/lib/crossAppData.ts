@@ -1,4 +1,4 @@
-// Read-only views over sibling DraftIQu apps' localStorage (same origin).
+// Read-only views over sibling Set the Edge apps' localStorage (same origin).
 //
 // These readers are intentionally defensive: they parse the *persisted*
 // shapes owned by the redraft and record-predictor artifacts and must never

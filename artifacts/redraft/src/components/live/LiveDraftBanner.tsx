@@ -256,7 +256,7 @@ export function LiveDraftBanner({ session }: { session: LiveDraftSession }) {
           <Info className="h-4 w-4 text-muted-foreground mt-0.5 shrink-0" />
           <p className="flex-1 text-xs text-muted-foreground leading-relaxed">
             ESPN does not provide live pick updates during drafts. Use Quick
-            Pick to keep DraftIQu synchronized.
+            Pick to keep Set the Edge synchronized.
           </p>
           <Button
             size="sm"

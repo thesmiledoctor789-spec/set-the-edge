@@ -98,8 +98,8 @@ export function EspnConnectPanel({ onImported }: EspnConnectPanelProps) {
       >
         Live pick updates are unavailable during ESPN drafts. Use{" "}
         <span className="text-foreground font-medium">Quick Pick</span> in the
-        draft room to record opponent picks and keep DraftIQu synchronized. If
-        ESPN later reports picks, DraftIQu reconciles any differences
+        draft room to record opponent picks and keep Set the Edge synchronized. If
+        ESPN later reports picks, Set the Edge reconciles any differences
         automatically.
       </p>
 

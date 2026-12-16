@@ -1,8 +1,8 @@
 // Iron Throne — Player pool builder.
 //
 // JOE's picks follow the CSV row order (My Overall Rank) exactly, then every
-// DraftIQu-only player is appended in a deterministic fallback order.
-// Opponents use DraftIQu market ADP over the same complete availability pool.
+// Set the Edge-only player is appended in a deterministic fallback order.
+// Opponents use Set the Edge market ADP over the same complete availability pool.
 // CSV-only unmatched rows remain available with a position+ADP projection.
 //
 // Fix #11: robust CSV parser handles BOM/CRLF, quoted commas, validates
@@ -249,7 +249,7 @@ function stablePlayerId(player: Pick<IronThronePlayer, "playerId" | "name" | "po
 
 /**
  * Shared deterministic market/fallback ordering:
- * earlier DraftIQu ADP, then higher full-PPR projection, then stable player id.
+ * earlier Set the Edge ADP, then higher full-PPR projection, then stable player id.
  */
 export function compareMarketOrder(a: IronThronePlayer, b: IronThronePlayer): number {
   return (

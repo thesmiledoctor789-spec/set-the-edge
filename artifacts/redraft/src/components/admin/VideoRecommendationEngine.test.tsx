@@ -63,7 +63,7 @@ function FixedRecommendationHarness({
   );
 }
 
-describe("Fixed DraftIQu recommendations", () => {
+describe("Fixed Set the Edge recommendations", () => {
   it("runs the real forecast and decision engine on Jynxzi's reopened first pick", async () => {
     render(<FixedRecommendationHarness draft={createFlockFixedDraft()} />);
     await waitFor(

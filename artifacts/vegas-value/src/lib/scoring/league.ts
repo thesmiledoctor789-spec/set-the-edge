@@ -66,7 +66,7 @@ export interface BuildLeagueOptions {
 
 /**
  * Build a League scoring object from a scoring format + TE-premium toggle.
- * Standard scoring coefficients (yardage/TD/turnover) are the DraftIQu
+ * Standard scoring coefficients (yardage/TD/turnover) are the Set the Edge
  * defaults; the reception coefficient is the ONLY value that varies by
  * format so a single selector drives the whole scoring change.
  */

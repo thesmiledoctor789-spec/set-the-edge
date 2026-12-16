@@ -15,7 +15,12 @@ import type { CorsOptions } from "cors";
  *  - anything listed in CORS_ALLOWED_ORIGINS (comma separated origins)
  *  - localhost, outside production
  */
-const PRODUCTION_ORIGINS = ["https://draftiqu.com", "https://www.draftiqu.com"];
+const PRODUCTION_ORIGINS = [
+  "https://settheedge.app",
+  "https://www.settheedge.app",
+  "https://draftiqu.com",
+  "https://www.draftiqu.com",
+];
 
 function splitList(value: string | undefined): string[] {
   return (value ?? "")

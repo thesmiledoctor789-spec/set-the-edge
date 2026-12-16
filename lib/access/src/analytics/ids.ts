@@ -2,7 +2,7 @@
  * Anonymous identity + session management.
  *
  * - Visitor id: a random UUID persisted in localStorage under a single shared
- *   key so every DraftIQu artifact (same origin) reuses it. This is NOT a
+ *   key so every Set the Edge artifact (same origin) reuses it. This is NOT a
  *   fingerprint — it carries no PII and can be cleared by the user.
  * - Session id: a random UUID in sessionStorage with a 30-minute inactivity
  *   rollover. A fresh session id is minted after 30 min of inactivity.

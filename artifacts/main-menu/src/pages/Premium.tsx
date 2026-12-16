@@ -11,7 +11,7 @@ const FREE_FEATURES = [
   "League Overview, Matchups and Rosters",
   "Basic Power Rankings",
   "Trades and Waivers history",
-  "DraftIQu Market Rankings (Stats Guy market)",
+  "Set the Edge Market Rankings (Stats Guy market)",
   "Redraft and Best Ball draft assistants",
   "Season Record Predictor",
 ];
@@ -162,7 +162,7 @@ export function Premium() {
       <div className="text-center mb-16">
         <PremiumBadge className="mb-6 scale-110" />
         <h1 className="font-display text-4xl font-extrabold tracking-tight sm:text-5xl">
-          Go deeper with DraftIQu.
+          Go deeper with Set the Edge.
         </h1>
         <p className="mt-4 text-lg text-muted-foreground max-w-2xl mx-auto">
           League IQ and the draft tools are free. Premium adds the custom rankings workspace today, with advanced League IQ analytics on the roadmap.
@@ -239,10 +239,10 @@ export function Premium() {
                 <Sparkles className="h-32 w-32 text-primary" />
               </div>
               <div className="relative z-10 mb-4 w-max self-center rounded-full bg-primary px-4 py-1 text-xs font-bold uppercase tracking-widest text-background">
-                DraftIQu Premium
+                Set the Edge Premium
               </div>
               <h3 className="font-display text-2xl font-bold">Premium</h3>
-              <p className="mt-2 text-sm text-muted-foreground">Your own rankings, built on the DraftIQu market.</p>
+              <p className="mt-2 text-sm text-muted-foreground">Your own rankings, built on the Set the Edge market.</p>
 
               <div className="mt-6 mb-8 flex flex-col">
                 <div className="flex items-baseline text-5xl font-extrabold">

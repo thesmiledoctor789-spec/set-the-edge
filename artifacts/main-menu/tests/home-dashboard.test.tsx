@@ -377,7 +377,7 @@ describe("personalized Home dashboard", () => {
     mocks.overviewResult = { data: overview, isLoading: false, error: null };
     render(<Dashboard explicitLeagueId={getExplicitLeagueId()} />);
 
-    expect(screen.getByText(/Week 2/).textContent).toMatch(/finalized by DraftIQu/i);
+    expect(screen.getByText(/Week 2/).textContent).toMatch(/finalized by Set the Edge/i);
     expect(screen.getByText(/^L$/)).toBeTruthy();
     expect(screen.getByText("75.20")).toBeTruthy();
     expect(screen.getByText("138.26")).toBeTruthy();

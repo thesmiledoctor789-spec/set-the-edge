@@ -10,7 +10,7 @@ import {
 import { buildPlayerPool, resolveMarketData } from "@/lib/market/marketDataProvider";
 import { defaultLeague } from "@/lib/league";
 
-// The default (DraftIQu) resolution — the pool every draft flows through.
+// The default (Set the Edge) resolution — the pool every draft flows through.
 // Use a league that configures K/DST so the bye-week guarantee is exercised
 // for those real players too.
 const pool = buildPlayerPool(

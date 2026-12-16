@@ -9,7 +9,7 @@ export function FAQ() {
           Frequently Asked Questions
         </h1>
         <p className="mt-4 text-lg text-muted-foreground">
-          Everything you need to know about DraftIQu and the founder program.
+          Everything you need to know about Set the Edge and the founder program.
         </p>
       </div>
 
@@ -31,7 +31,7 @@ export function FAQ() {
         <section className="rounded-2xl border border-primary/30 bg-primary/5 p-6 sm:p-8">
           <h3 className="text-xl font-bold text-foreground mb-3">What is a Founding Member?</h3>
           <p className="text-muted-foreground leading-relaxed">
-            As a thank you to our earliest supporters, anyone who creates a free account before August 17, 2026 automatically becomes a Founding Member. Founders receive lifetime Premium status and will never be billed for DraftIQu tools. Once the deadline passes, the offer closes for good.
+            As a thank you to our earliest supporters, anyone who creates a free account before August 17, 2026 automatically becomes a Founding Member. Founders receive lifetime Premium status and will never be billed for Set the Edge tools. Once the deadline passes, the offer closes for good.
           </p>
         </section>
 

@@ -34,7 +34,7 @@ interface FeedbackButtonProps {
 
 /**
  * Shared floating Feedback button + modal. Mounted once per app so every
- * DraftIQu tool (and future tools) inherits the same feedback entry point.
+ * Set the Edge tool (and future tools) inherits the same feedback entry point.
  * Signed-in submissions are attributed; logged-out visitors submit anonymously.
  */
 export function FeedbackButton({ buttonClassName, inlineOnMobile = false, withAuth = true }: FeedbackButtonProps = {}) {
@@ -202,7 +202,7 @@ function FeedbackCore({
             {status === "sent" ? (
               <div className="text-center">
                 <h2 className="font-display text-xl font-extrabold text-foreground">
-                  Thanks for helping improve DraftIQu.
+                  Thanks for helping improve Set the Edge.
                 </h2>
                 <p className="mt-2 text-sm text-muted-foreground">
                   Every suggestion helps shape future releases.

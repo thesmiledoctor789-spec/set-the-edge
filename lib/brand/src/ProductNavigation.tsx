@@ -12,7 +12,7 @@ export interface ProductNavigationProps extends HTMLAttributes<HTMLElement> {
 }
 
 /**
- * Shared global product navigation to unify DraftIQu suite.
+ * Shared global product navigation to unify Set the Edge suite.
  * Relies on simple cross-artifact href routing.
  */
 export function ProductNavigation({ activeProduct, className, ...props }: ProductNavigationProps) {

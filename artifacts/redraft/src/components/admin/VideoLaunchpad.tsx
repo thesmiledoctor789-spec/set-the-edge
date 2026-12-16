@@ -88,7 +88,7 @@ export function VideoLaunchpad({
             Video
           </h1>
           <p className="mx-auto max-w-2xl text-lg font-medium text-muted-foreground">
-            Redraft Jynxzi&apos;s team while DraftIQu rebuilds the picks between
+            Redraft Jynxzi&apos;s team while Set the Edge rebuilds the picks between
             each decision from the original Yahoo draft.
          </p>
        </div>

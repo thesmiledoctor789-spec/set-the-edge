@@ -27,6 +27,12 @@ export function Layout({ children }: { children: ReactNode }) {
     trackReferralLanding();
   }, []);
 
+  // Tab title: the suite name, plus the tool name inside a tool.
+  useEffect(() => {
+    const tool = location.startsWith("/leagues") ? "League IQ" : location.startsWith("/rankings") ? "Rankings" : null;
+    document.title = tool ? `Set The Edge - ${tool}` : "Set The Edge";
+  }, [location]);
+
   // Fire page_viewed on every route change.
   useEffect(() => {
     trackPageView(location);
@@ -62,7 +68,7 @@ export function Layout({ children }: { children: ReactNode }) {
     <div className="min-h-screen bg-background flex flex-col selection:bg-primary/30">
       <FounderCountdown variant="banner" />
       <BrandHeader variant={headerVariant}>
-        <Link href="/" className="brand-identity" title="DraftIQu home">
+        <Link href="/" className="brand-identity" title="Set the Edge home">
           <BrandIdentity
             variant={headerVariant}
           />
@@ -119,7 +125,7 @@ export function Layout({ children }: { children: ReactNode }) {
           <Link href="/faq" className="hover:text-foreground transition-colors">FAQ</Link>
         </div>
         <div className="mt-4 opacity-50">
-          © {new Date().getFullYear()} DraftIQu. All rights reserved.
+          © {new Date().getFullYear()} Set the Edge. All rights reserved.
         </div>
       </footer>
     </div>

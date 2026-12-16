@@ -89,7 +89,7 @@ export function Account() {
       <div className="flex items-center justify-between">
         <div>
           <h1 className="font-display text-3xl font-extrabold">Account</h1>
-          <p className="mt-1 text-sm text-muted-foreground">Manage your DraftIQu account and subscription.</p>
+          <p className="mt-1 text-sm text-muted-foreground">Manage your Set the Edge account and subscription.</p>
         </div>
         <button onClick={() => signOut({ redirectUrl: "/" })} data-testid="button-sign-out" className="flex items-center gap-2 rounded-lg border border-border/60 px-3 py-2 text-sm text-muted-foreground hover:text-foreground transition-colors">
           <LogOut className="h-4 w-4" /> Sign out
@@ -100,7 +100,7 @@ export function Account() {
         <div className="flex items-center gap-3">
           <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary/20 font-bold text-primary">{initial}</span>
           <div className="min-w-0">
-            <p className="font-semibold text-foreground">{user.fullName ?? "DraftIQu member"}</p>
+            <p className="font-semibold text-foreground">{user.fullName ?? "Set the Edge member"}</p>
             <p className="break-words text-sm text-muted-foreground">{user.primaryEmailAddress?.emailAddress}</p>
           </div>
           <User className="ml-auto h-5 w-5 shrink-0 text-muted-foreground" />
@@ -110,7 +110,7 @@ export function Account() {
       <section className="rounded-2xl border border-border/60 bg-secondary/10 p-5" data-testid="section-billing">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <h2 className="flex items-center gap-2 font-display text-lg font-bold">
-            <CreditCard className="h-5 w-5 text-primary" /> DraftIQu Premium
+            <CreditCard className="h-5 w-5 text-primary" /> Set the Edge Premium
           </h2>
           <span data-testid="text-current-plan" className="text-sm font-semibold uppercase tracking-wider text-primary">
             {isLoading ? (
@@ -150,7 +150,7 @@ export function Account() {
           <div className="mt-6 flex flex-col items-start gap-4">
             <FounderBadge />
             <p className="text-sm text-muted-foreground leading-relaxed">
-              Thank you for being a founding member of DraftIQu. You have lifetime Premium access and will never be billed for DraftIQu tools.
+              Thank you for being a founding member of Set the Edge. You have lifetime Premium access and will never be billed for Set the Edge tools.
             </p>
           </div>
         ) : pendingBilling ? (

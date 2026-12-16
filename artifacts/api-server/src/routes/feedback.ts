@@ -322,7 +322,7 @@ router.patch("/:id", requireAuth, requireAdmin, async (req, res) => {
 // ── Admin reply emails ──────────────────────────────────────────────────────
 
 const REPLY_INTRO =
-  "Thank you for the feedback! DraftIQu can only get better from people like you leaving real, actionable feedback.";
+  "Thank you for the feedback! Set the Edge can only get better from people like you leaving real, actionable feedback.";
 
 function escapeHtml(s: string): string {
   return s
@@ -340,17 +340,17 @@ function replyEmailHtml(replyMessage: string, originalMessage: string): string {
 <html>
   <body style="margin:0;padding:0;background-color:#0d0f12;font-family:Arial,Helvetica,sans-serif;">
     <div style="max-width:560px;margin:0 auto;padding:32px 24px;">
-      <p style="color:#f5b942;font-size:13px;font-weight:bold;letter-spacing:2px;text-transform:uppercase;margin:0 0 16px;">DraftIQu</p>
+      <p style="color:#EC8046;font-size:13px;font-weight:bold;letter-spacing:2px;text-transform:uppercase;margin:0 0 16px;">Set the Edge</p>
       <p style="color:#e8eaed;font-size:15px;line-height:1.6;margin:0 0 20px;">${escapeHtml(REPLY_INTRO)}</p>
       <div style="background-color:#16191e;border:1px solid #2a2e35;border-radius:12px;padding:20px;margin:0 0 20px;">
-        <p style="color:#9aa0a6;font-size:11px;font-weight:bold;letter-spacing:1.5px;text-transform:uppercase;margin:0 0 10px;">From the DraftIQu team</p>
+        <p style="color:#9aa0a6;font-size:11px;font-weight:bold;letter-spacing:1.5px;text-transform:uppercase;margin:0 0 10px;">From the Set the Edge team</p>
         <p style="color:#e8eaed;font-size:15px;line-height:1.6;margin:0;">${reply}</p>
       </div>
       <div style="border-left:3px solid #2a2e35;padding:4px 0 4px 14px;margin:0 0 24px;">
         <p style="color:#9aa0a6;font-size:11px;font-weight:bold;letter-spacing:1.5px;text-transform:uppercase;margin:0 0 6px;">Your feedback</p>
         <p style="color:#9aa0a6;font-size:13px;line-height:1.5;margin:0;">${original}</p>
       </div>
-      <p style="color:#5f6368;font-size:12px;margin:0;">— The DraftIQu team</p>
+      <p style="color:#5f6368;font-size:12px;margin:0;">— The Set the Edge team</p>
     </div>
   </body>
 </html>`;
@@ -387,7 +387,7 @@ router.post("/:id/reply", requireAuth, requireAdmin, async (req, res) => {
 
     const result = await getEmailProvider().send({
       to,
-      subject: "DraftIQu Feedback",
+      subject: "Set the Edge Feedback",
       html: replyEmailHtml(replyMessage, fb.message),
     });
     if (!result.ok) {

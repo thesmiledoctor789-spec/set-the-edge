@@ -92,12 +92,12 @@ function PremiumSetupPrompt() {
   return (
     <section
       className="w-full max-w-3xl"
-      aria-label="DraftIQu Premium"
+      aria-label="Set the Edge Premium"
       data-testid="redraft-premium-entry"
     >
       <UpgradePrompt
         title="Build your own rankings"
-        description="DraftIQu Premium adds a custom rankings workspace: your own ranking sets, tiers, history and exports. The draft tools stay free."
+        description="Set the Edge Premium adds a custom rankings workspace: your own ranking sets, tiers, history and exports. The draft tools stay free."
         href="/premium"
         ctaLabel="Explore Premium"
         className="border-amber-400/20 bg-card/80 shadow-sm [&_h3]:text-sm [&_p]:text-xs [&_a]:mt-3 [&_a]:py-1.5"

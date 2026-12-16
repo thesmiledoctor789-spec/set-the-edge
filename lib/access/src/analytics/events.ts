@@ -1,6 +1,6 @@
 /**
  * Canonical analytics event names. Using these constants keeps event names
- * consistent across every DraftIQu artifact and matches the server's allowed
+ * consistent across every Set the Edge artifact and matches the server's allowed
  * event pattern (`[a-z0-9_.:-]`).
  */
 export const AnalyticsEvents = {

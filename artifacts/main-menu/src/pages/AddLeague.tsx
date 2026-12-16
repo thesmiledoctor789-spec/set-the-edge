@@ -186,7 +186,7 @@ export function AddLeague() {
                     <Database className="h-6 w-6 text-yellow-500" />
                     <div className="text-left flex-1">
                       <div className="font-semibold text-lg">Local Redraft Library</div>
-                      <div className="text-sm text-muted-foreground font-normal">Read from your browser's existing DraftIQu saved leagues. (Does not modify local data)</div>
+                      <div className="text-sm text-muted-foreground font-normal">Read from your browser's existing Set the Edge saved leagues. (Does not modify local data)</div>
                     </div>
                   </div>
                 </Label>
@@ -254,7 +254,7 @@ export function AddLeague() {
         <Card>
           <CardHeader>
             <CardTitle>Select Local League</CardTitle>
-            <CardDescription>Choose a league from your browser's saved DraftIQu library.</CardDescription>
+            <CardDescription>Choose a league from your browser's saved Set the Edge library.</CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
             {localLeagues.length === 0 ? (
@@ -380,7 +380,7 @@ export function AddLeague() {
           <CardHeader>
             <CardTitle>Choose a Team Preference</CardTitle>
             <CardDescription>
-              Which team should DraftIQu highlight? This does not verify ownership.
+              Which team should Set the Edge highlight? This does not verify ownership.
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
@@ -451,7 +451,7 @@ export function AddLeague() {
             </div>
             <div>
               <h3 className="text-2xl font-bold mb-2">Import Successful!</h3>
-              <p className="text-muted-foreground">Your league has been added to DraftIQu.</p>
+              <p className="text-muted-foreground">Your league has been added to Set the Edge.</p>
             </div>
             <div className="flex gap-4 w-full justify-center">
               <Button variant="outline" onClick={() => setLocation("/leagues")}>Return to Leagues</Button>

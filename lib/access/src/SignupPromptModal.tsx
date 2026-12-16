@@ -43,12 +43,12 @@ export function SignupPromptModal({
       className="fixed inset-0 z-[100] flex items-center justify-center p-4"
       role="dialog"
       aria-modal="true"
-      aria-label="Save your DraftIQu setup"
+      aria-label="Save your Set the Edge setup"
     >
       <div className="absolute inset-0 bg-black/70 backdrop-blur-sm" onClick={onClose} />
       <div className="relative w-full max-w-md rounded-2xl border border-border/60 bg-background p-6 shadow-2xl">
         <h2 className="font-display text-xl font-extrabold text-foreground">
-          Save your DraftIQu setup
+          Save your Set the Edge setup
         </h2>
         <p className="mt-1.5 text-sm text-muted-foreground">
           Create a free account to save your league, rankings, and draft profile so you can

@@ -125,7 +125,7 @@ export function Navbar() {
         </>
       }
     >
-      <a href="/" className="brand-identity" title="DraftIQu home">
+      <a href="/" className="brand-identity" title="Set the Edge home">
         <BrandIdentity variant={headerVariant} wordmark="responsive" />
       </a>
 

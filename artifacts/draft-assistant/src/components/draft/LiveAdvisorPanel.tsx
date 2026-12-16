@@ -258,7 +258,7 @@ function TopBuildsPanel({
               transition={{ delay: i * 0.05 }}
               className={`rounded-2xl border p-4 flex flex-col gap-3
                 ${isTop
-                  ? "border-primary/30 bg-primary/5 shadow-[0_0_16px_rgba(255,194,26,0.06)]"
+                  ? "border-primary/30 bg-primary/5 shadow-[0_0_16px_rgba(217,101,42,0.08)]"
                   : "border-border/60 bg-background/60"}`}
             >
               <div className="flex items-center justify-between gap-3">

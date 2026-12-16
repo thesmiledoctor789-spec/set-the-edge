@@ -186,7 +186,7 @@ export function RankingsWorkspace() {
             </div>
             <h2 className="font-display text-xl font-semibold">Your rankings workspace</h2>
             <p className="mt-3 max-w-lg text-sm leading-relaxed text-muted-foreground">
-              You haven't created any rankings yet. Start by generating one from the DraftIQu baseline.
+              You haven't created any rankings yet. Start by generating one from the Set the Edge baseline.
             </p>
             <Button className="mt-8" onClick={openCreate}>
               <Plus className="mr-2 h-4 w-4" />

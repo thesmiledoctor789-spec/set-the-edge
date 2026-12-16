@@ -142,7 +142,7 @@ describe("buildIronThronePlayers", () => {
     expect(dataQuality.fallbackNames).toEqual([]);
   });
 
-  it("keeps a partial CSV as JOE's exact prefix and appends the full DraftIQu pool", () => {
+  it("keeps a partial CSV as JOE's exact prefix and appends the full Set the Edge pool", () => {
     const partialCsv = [
       "My Overall Rank,Player,Position,My Rank,ADP",
       "1,Sam Darnold,QB,1,209.5",
@@ -166,7 +166,7 @@ describe("buildIronThronePlayers", () => {
     });
   });
 
-  it("orders DraftIQu-only fallback players by ADP, projection, then stable id", () => {
+  it("orders Set the Edge-only fallback players by ADP, projection, then stable id", () => {
     const pool = buildIronThronePlayers([
       "My Overall Rank,Player,Position,My Rank,ADP",
       "1,Sam Darnold,QB,1,209.5",

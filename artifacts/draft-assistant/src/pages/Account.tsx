@@ -593,7 +593,7 @@ function FreePlanCard() {
           <div>
             <div className="flex items-center gap-2">
               <Sparkles className="w-4 h-4 text-primary" />
-              <p className="text-sm font-semibold text-foreground">DraftIQu Premium</p>
+              <p className="text-sm font-semibold text-foreground">Set the Edge Premium</p>
             </div>
             <p className="mt-1 text-xs text-muted-foreground/80">
               Build your own ranking sets with tiers, history and exports.

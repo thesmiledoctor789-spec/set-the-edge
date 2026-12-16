@@ -30,7 +30,7 @@ export function Playoffs() {
       <ScrollArea className="flex-1 w-full">
         <div className="p-4 md:p-8 max-w-5xl mx-auto flex flex-col">
           {!allRegularSeasonPicked && (
-            <Alert variant="default" className="mb-6 shrink-0 bg-warning/10 border-warning/50 text-warning-foreground">
+            <Alert variant="default" className="mb-6 shrink-0 bg-warning/10 border-warning/50 text-foreground">
               <Info className="h-4 w-4 text-warning" />
               <AlertTitle>Regular season not finished</AlertTitle>
               <AlertDescription className="text-xs opacity-80">

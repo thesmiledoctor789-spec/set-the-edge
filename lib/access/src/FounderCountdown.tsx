@@ -1,7 +1,7 @@
 /**
  * Compatibility export for hosts that still mount the former promotional
  * countdown. Founder eligibility remains enforced by the entitlement service,
- * but DraftIQu no longer uses countdown-based product-status messaging.
+ * but Set the Edge no longer uses countdown-based product-status messaging.
  */
 export function FounderCountdown({
   variant: _variant = "banner",

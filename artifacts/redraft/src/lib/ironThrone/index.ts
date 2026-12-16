@@ -350,11 +350,11 @@ export async function runIronThroneStudy(
       rounds: IRON_THRONE_ROUNDS,
       rosterConfig: IRON_THRONE_ROSTER,
       joeOrderingSource:
-        "Exact CSV My Overall Rank prefix, then DraftIQu-only players by ADP → higher full-PPR projection → stable player ID",
+        "Exact CSV My Overall Rank prefix, then Set the Edge-only players by ADP → higher full-PPR projection → stable player ID",
       opponentOrderingSource:
-        "Complete DraftIQu pool ordered by market ADP with 13 probabilistic archetypes",
+        "Complete Set the Edge pool ordered by market ADP with 13 probabilistic archetypes",
       projectionSource:
-        "Canonical DraftIQu full-PPR projections; fallback curve only for unmatched CSV-only names",
+        "Canonical Set the Edge full-PPR projections; fallback curve only for unmatched CSV-only names",
       equityModel: "MODEL DRAFT EQUITY — simulated frequencies, not historical true odds",
       trialsNote: `${simulationsPerSlot.toLocaleString()} trials per slot × 14 slots = ${(simulationsPerSlot * 14).toLocaleString()} total drafts`,
       auctionNote: `FAAB budget $${IRON_THRONE_FAAB_BUDGET}; tie-breaking is seeded-random per auction`,
@@ -780,9 +780,9 @@ function buildPartialResult(
       rounds: IRON_THRONE_ROUNDS,
       rosterConfig: IRON_THRONE_ROSTER,
       joeOrderingSource:
-        "Exact CSV My Overall Rank prefix, then deterministic DraftIQu fallback",
-      opponentOrderingSource: "Complete DraftIQu market ADP",
-      projectionSource: "Canonical DraftIQu projections",
+        "Exact CSV My Overall Rank prefix, then deterministic Set the Edge fallback",
+      opponentOrderingSource: "Complete Set the Edge market ADP",
+      projectionSource: "Canonical Set the Edge projections",
       equityModel: "MODEL DRAFT EQUITY",
       trialsNote: "Cancelled early",
       auctionNote: `FAAB budget $${IRON_THRONE_FAAB_BUDGET}`,

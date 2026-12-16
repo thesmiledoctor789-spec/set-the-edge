@@ -397,7 +397,7 @@ export function AdminFeedback() {
           >
             <h3 className="font-display text-lg font-bold text-foreground">Reply to feedback</h3>
             <p className="mt-1 text-xs text-muted-foreground">
-              Sends an email titled “DraftIQu Feedback” to{" "}
+              Sends an email titled “Set the Edge Feedback” to{" "}
               <span className="font-semibold text-foreground">{replyTo.email || replyTo.user_email}</span>
             </p>
 
@@ -408,7 +408,7 @@ export function AdminFeedback() {
 
             <div className="mt-4 rounded-lg border border-border/40 bg-secondary/20 p-3">
               <p className="text-xs text-muted-foreground italic">
-                Every reply opens with: “Thank you for the feedback! DraftIQu can only get better from
+                Every reply opens with: “Thank you for the feedback! Set the Edge can only get better from
                 people like you leaving real, actionable feedback.”
               </p>
             </div>

@@ -133,7 +133,7 @@ export function SleeperConnectPanel({ onImported }: SleeperConnectPanelProps) {
       </div>
       <p className="text-sm text-muted-foreground">
         Connect your Sleeper league to automatically sync picks as the draft
-        happens. DraftIQu will track player availability and update
+        happens. Set the Edge will track player availability and update
         recommendations in real time.
       </p>
 

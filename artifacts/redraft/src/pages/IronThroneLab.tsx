@@ -608,7 +608,7 @@ function SlotComparisons({ slots, bestSlot }: { slots: SlotResult[], bestSlot: n
       {data.map(s => {
         const isBest = s.slot === bestSlot;
         return (
-          <Card key={s.slot} className={`bg-slate-900 border ${isBest ? 'border-amber-500/50 shadow-[0_0_15px_rgba(245,158,11,0.1)]' : 'border-slate-800'}`}>
+          <Card key={s.slot} className={`bg-slate-900 border ${isBest ? 'border-amber-500/50 shadow-[0_0_15px_rgba(217,101,42,0.12)]' : 'border-slate-800'}`}>
             <CardContent className="p-4 flex flex-col items-center text-center space-y-2">
               <div className={`w-8 h-8 rounded-full flex items-center justify-center font-bold font-mono text-sm ${isBest ? 'bg-amber-500 text-slate-950' : 'bg-slate-800 text-slate-300'}`}>
                 {s.slot}
@@ -1030,11 +1030,11 @@ function DataQuality({
             <span className="font-mono text-slate-200">{quality.totalAvailablePlayers}</span>
           </div>
           <div className="flex justify-between items-center text-sm">
-            <span className="text-slate-400">DraftIQu Players Appended</span>
+            <span className="text-slate-400">Set the Edge Players Appended</span>
             <span className="font-mono text-sky-400">{quality.appendedDraftIQuPlayers}</span>
           </div>
           <div className="flex justify-between items-center text-sm">
-            <span className="text-slate-400">CSV Rows Matched to DraftIQu</span>
+            <span className="text-slate-400">CSV Rows Matched to Set the Edge</span>
             <span className="font-mono text-emerald-400">{quality.matchedToDraftIQu}</span>
           </div>
           <div className="flex justify-between items-center text-sm">
@@ -1050,7 +1050,7 @@ function DataQuality({
             </div>
           )}
           <div className="rounded-md border border-sky-900/40 bg-sky-950/20 p-3 text-xs leading-relaxed text-sky-200/80">
-            The CSV controls JOE&apos;s exact ranked prefix only. Every DraftIQu player missing from it remains available and is appended for JOE by market ADP, then higher full-PPR projection, then stable player ID. All managers draft from this same complete pool.
+            The CSV controls JOE&apos;s exact ranked prefix only. Every Set the Edge player missing from it remains available and is appended for JOE by market ADP, then higher full-PPR projection, then stable player ID. All managers draft from this same complete pool.
           </div>
         </CardContent>
       </Card>

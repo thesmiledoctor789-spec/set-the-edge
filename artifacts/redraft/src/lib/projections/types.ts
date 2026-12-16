@@ -18,7 +18,7 @@ export interface ProjectionStats {
 
 /**
  * A projection from a specific provider. `source` identifies the provider
- * (e.g. "DraftIQu Mock", "Sleeper", a Vegas-based model, a blend) so
+ * (e.g. "Set the Edge Mock", "Sleeper", a Vegas-based model, a blend) so
  * providers can be swapped without touching downstream consumers.
  */
 export interface ProjectionSource {

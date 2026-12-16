@@ -9,7 +9,7 @@
 // Priority for EACH source, independently:
 //   1. linked league platform (when its dataset exists for the format)
 //   2. the user's manual selection (when its dataset exists)
-//   3. DraftIQu Default
+//   3. Set the Edge Default
 //
 // Engines consume the resolved values without knowing where they came
 // from: the output of buildPlayerPool() is an ordinary PlayerSeed[] — the
@@ -50,7 +50,7 @@ function resolveFormat(ctx: MarketResolutionContext): LeagueFormat {
   return ctx.selection?.format ?? ctx.format;
 }
 
-/** Rule chain for one source; falls back to DraftIQu Default, which always
+/** Rule chain for one source; falls back to Set the Edge Default, which always
  *  exists. Each dataset kind resolves independently. */
 function resolveProviderChain(
   ctx: MarketResolutionContext,

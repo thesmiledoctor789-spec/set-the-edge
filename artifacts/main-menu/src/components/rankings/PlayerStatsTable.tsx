@@ -108,7 +108,7 @@ export function PlayerStatsTable({
               {leadColumns.map((c) => (
                 <th key={c.label} scope="col" className={`px-2 py-1.5 font-medium ${c.align === "right" ? "text-right" : "text-left"}`}>{c.label}</th>
               ))}
-              <th scope="col" className={`${groupBorder} px-2 py-1.5 text-right font-medium text-primary`} title="DraftIQu fantasy points">FPTS</th>
+              <th scope="col" className={`${groupBorder} px-2 py-1.5 text-right font-medium text-primary`} title="Set the Edge fantasy points">FPTS</th>
               {groups.map((g) =>
                 g.metrics.map((m, i) => (
                   <th key={`${g.id}-${m.key}`} scope="col" title={m.title} className={`px-1.5 py-1.5 text-right font-medium ${i === 0 ? groupBorder : ""}`}>

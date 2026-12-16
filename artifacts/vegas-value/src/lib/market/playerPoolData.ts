@@ -1,6 +1,6 @@
-// DraftIQu base player pool — 2026 consensus ADP snapshot. ROWS copied
-// verbatim from artifacts/redraft/src/lib/draft/mockPlayers.ts (the DraftIQu
-// ADP dataset) so Vegas Value's DraftIQu ADP + default projections match
+// Set the Edge base player pool — 2026 consensus ADP snapshot. ROWS copied
+// verbatim from artifacts/redraft/src/lib/draft/mockPlayers.ts (the Set the Edge
+// ADP dataset) so Vegas Value's Set the Edge ADP + default projections match
 // Redraft exactly. Do NOT edit rows here by hand — this is a copy of the
 // canonical pool.
 

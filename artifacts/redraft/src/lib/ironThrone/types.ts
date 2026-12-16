@@ -1,7 +1,7 @@
 // Iron Throne Study — shared type definitions.
 // 14-team full-PPR snake draft, 15 rounds: 1 QB, 2 RB, 3 WR, 1 TE, 1 FLEX, 1 K, 1 DST, 5 bench.
-// JOE uses the exact CSV row order, followed by a deterministic DraftIQu
-// fallback. Opponents use DraftIQu market ADP over the same complete pool.
+// JOE uses the exact CSV row order, followed by a deterministic Set the Edge
+// fallback. Opponents use Set the Edge market ADP over the same complete pool.
 
 // ── League config ────────────────────────────────────────────────────────────────
 
@@ -38,28 +38,28 @@ export interface RosterConfig {
 export type IronThroneRankingSource = "csv" | "draftiqu_fallback";
 export type IronThroneProjectionSource = "draftiqu" | "fallback_curve";
 
-/** A player entry derived from the union of JOE's CSV and DraftIQu's pool. */
+/** A player entry derived from the union of JOE's CSV and Set the Edge's pool. */
 export interface IronThronePlayer {
   /**
    * Effective 1-based JOE order. CSV rows keep their exact My Overall Rank;
-   * DraftIQu-only rows are appended after the CSV prefix.
+   * Set the Edge-only rows are appended after the CSV prefix.
    */
   csvRank: number;
   /** Whether JOE explicitly ranked this player or received the fallback order. */
   rankingSource: IronThroneRankingSource;
-  /** Display name from the CSV when ranked there, otherwise DraftIQu. */
+  /** Display name from the CSV when ranked there, otherwise Set the Edge. */
   name: string;
   /** Canonical roster position. */
   position: string; // QB/RB/WR/TE/K/DST
-  /** DraftIQu market ADP, or CSV ADP only for unmatched CSV-only players. */
+  /** Set the Edge market ADP, or CSV ADP only for unmatched CSV-only players. */
   adp: number;
-  /** DraftIQu playerId if matched, else null. */
+  /** Set the Edge playerId if matched, else null. */
   playerId: string | null;
-  /** Full-PPR fantasy point projection derived from DraftIQu pool or fallback curve. */
+  /** Full-PPR fantasy point projection derived from Set the Edge pool or fallback curve. */
   projection: number;
   /** Explicit projection provenance. */
   projectionSource: IronThroneProjectionSource;
-  /** True if projection came from fallback curve (no DraftIQu match). */
+  /** True if projection came from fallback curve (no Set the Edge match). */
   isFallback: boolean;
 }
 
@@ -319,11 +319,11 @@ export interface DataQuality {
   totalCsvPlayers: number;
   /** Complete de-duplicated availability pool used by every manager. */
   totalAvailablePlayers: number;
-  /** Canonical DraftIQu pool size before unioning CSV-only rows. */
+  /** Canonical Set the Edge pool size before unioning CSV-only rows. */
   totalDraftIQuPlayers: number;
-  /** DraftIQu players appended after JOE's exact CSV prefix. */
+  /** Set the Edge players appended after JOE's exact CSV prefix. */
   appendedDraftIQuPlayers: number;
-  /** CSV-ranked rows successfully linked to canonical DraftIQu players. */
+  /** CSV-ranked rows successfully linked to canonical Set the Edge players. */
   matchedToDraftIQu: number;
   /** CSV-only rows whose projection required the position/ADP curve. */
   fallbackProjectionCount: number;

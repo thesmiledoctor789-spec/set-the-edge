@@ -11,7 +11,7 @@ import { EMPTY_PROJECTION_STATS } from "./types";
 
 export const PROJECTION_ENGINE_VERSION = "1.0.0";
 
-export const MOCK_PROJECTION_SOURCE = "DraftIQu Mock";
+export const MOCK_PROJECTION_SOURCE = "Set the Edge Mock";
 
 /** Reference stat lines for an elite (rank-1) season at each position. */
 const REFERENCE_STATS: Record<string, Partial<ProjectionStats>> = {

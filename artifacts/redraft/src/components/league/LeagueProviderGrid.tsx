@@ -33,7 +33,7 @@ export const PROVIDERS: ProviderConfig[] = [
     id: "sleeper",
     name: "Sleeper — Live Sync",
     description:
-      "Connect your Sleeper league to automatically sync picks as the draft happens. DraftIQu will track player availability and update recommendations in real time.",
+      "Connect your Sleeper league to automatically sync picks as the draft happens. Set the Edge will track player availability and update recommendations in real time.",
     status: { label: "Live Sync Supported", tone: "positive" },
     comingSoon: false,
     logo: sleeperLogo,
@@ -47,7 +47,7 @@ export const PROVIDERS: ProviderConfig[] = [
     status: { label: "Live Picks Unavailable", tone: "neutral" },
     comingSoon: false,
     logo: espnLogo,
-    logoClass: "w-16 object-contain",
+    logoClass: "w-16 object-contain rounded-md bg-[#cc0000] px-2 py-1",
   },
   {
     id: "yahoo",
@@ -76,7 +76,7 @@ export const PROVIDERS: ProviderConfig[] = [
   {
     id: "mock",
     name: "Mock Draft",
-    description: "Practice against DraftIQu's simulated opponents.",
+    description: "Practice against Set the Edge's simulated opponents.",
     comingSoon: false,
     icon: <Swords className="h-6 w-6 mb-2" />,
   },
@@ -114,7 +114,7 @@ export function LeagueProviderGrid({ selectedProvider, onSelectProvider }: Leagu
               p.comingSoon
                 ? "opacity-70 cursor-not-allowed bg-card border-card-border"
                 : isSelected
-                  ? "border-primary bg-primary/5 shadow-[0_0_15px_rgba(255,194,26,0.15)] scale-[1.02]"
+                  ? "border-primary bg-primary/5 shadow-[0_0_15px_rgba(217,101,42,0.15)] scale-[1.02]"
                   : "border-card-border bg-card hover:border-primary/50 hover:bg-card/80"
             )}
           >

@@ -1,6 +1,6 @@
 /**
  * Retained as a compatibility export for applications that have not yet
- * removed the old badge slot. DraftIQu no longer presents a product-status
+ * removed the old badge slot. Set the Edge no longer presents a product-status
  * badge.
  */
 export function BetaBadge(_props: { className?: string }) {

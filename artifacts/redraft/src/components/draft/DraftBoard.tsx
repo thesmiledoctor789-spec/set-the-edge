@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { cn } from "@/lib/utils";
 import type {
   Draft,
   PickDecisionSnapshot,
@@ -594,12 +595,13 @@ export function DraftBoard({
   );
 }
 
-// Temporary inline Badge component since it wasn't imported initially.
-function Badge({ children, variant = "default", className = "" }: { children: React.ReactNode; variant?: "default" | "success"; className?: string }) {
+// Small local badge. Classes go through cn() so a caller's colors replace the
+// variant's instead of fighting them, and extra props (data-testid) reach the element.
+function Badge({ children, variant = "default", className = "", ...props }: { children: React.ReactNode; variant?: "default" | "success"; className?: string } & React.HTMLAttributes<HTMLDivElement>) {
   const base = "inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-semibold transition-colors focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2";
   const variants = {
     default: "border-transparent bg-primary text-primary-foreground hover:bg-primary/80",
     success: "border-transparent bg-success/20 text-success hover:bg-success/30",
   };
-  return <div className={`${base} ${variants[variant]} ${className}`}>{children}</div>;
+  return <div className={cn(base, variants[variant], className)} {...props}>{children}</div>;
 }

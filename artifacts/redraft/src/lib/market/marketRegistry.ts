@@ -1,7 +1,7 @@
 // Market Data Layer v1.0 — provider registry + dataset storage.
 //
 // Datasets are stored per (kind, provider, format) — ADP and projections
-// NEVER share a record. DraftIQu Default datasets are built in (synthesized
+// NEVER share a record. Set the Edge Default datasets are built in (synthesized
 // from the curated player pool + the mock projection engine) and always
 // available for every format; platform datasets exist only after an admin
 // CSV import, persisted in localStorage.
@@ -28,7 +28,7 @@ import { KICKER_PLAYERS, DST_PLAYERS } from "@/lib/draft/kdstSeed";
 export const MARKET_DATA_VERSION = "1.0.0";
 
 export const MARKET_PROVIDERS: MarketProviderMeta[] = [
-  { id: "draftiqu", label: "DraftIQu Default", builtIn: true },
+  { id: "draftiqu", label: "Set the Edge Default", builtIn: true },
   { id: "sleeper", label: "Sleeper", builtIn: false },
   { id: "espn", label: "ESPN", builtIn: false },
   { id: "yahoo", label: "Yahoo", builtIn: true },
@@ -92,7 +92,7 @@ function writeStore(store: StoredDatasets): void {
   localStorage.setItem(STORAGE_KEY, JSON.stringify(store));
 }
 
-// ── Built-in DraftIQu Default datasets ─────────────────────────────────────────
+// ── Built-in Set the Edge Default datasets ─────────────────────────────────────────
 
 const BUILT_IN_UPDATED = "built-in";
 
@@ -144,7 +144,7 @@ function seededAdp(
 ): AdpDataset | null {
   // The checked-in Sleeper fallback is generated specifically from adp_ppr.
   // Never relabel it as Standard/Half-PPR/Superflex; those formats require a
-  // matching synced/imported dataset or resolve honestly to DraftIQu Default.
+  // matching synced/imported dataset or resolve honestly to Set the Edge Default.
   if (
     (providerId === "sleeper" || providerId === "espn") &&
     format !== "Full PPR"
@@ -205,7 +205,7 @@ export function hasDataset(
 /** Replace (or create) a dataset — admin import path. */
 export function saveDataset(dataset: MarketDataset): void {
   if (dataset.providerId === "draftiqu") {
-    throw new Error("DraftIQu Default datasets are built in and read-only.");
+    throw new Error("Set the Edge Default datasets are built in and read-only.");
   }
   const store = readStore();
   store[datasetKey(dataset.kind, dataset.providerId, dataset.format)] =

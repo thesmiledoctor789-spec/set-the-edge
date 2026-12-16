@@ -19,7 +19,7 @@ const marketContext = {
   },
   projections: {
     providerId: "draftiqu",
-    providerLabel: "DraftIQu Default",
+    providerLabel: "Set the Edge Default",
     format: "Full PPR" as const,
     lastUpdated: "test",
   },

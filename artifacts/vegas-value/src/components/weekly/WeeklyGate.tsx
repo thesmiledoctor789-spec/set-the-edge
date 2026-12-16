@@ -1,7 +1,7 @@
 // PREMIUM gate for the weekly Vegas Value experience. App renders this panel
 // instead of the weekly board for non-premium users and withholds the weekly
 // fetch, so no live weekly data loads for free users. Uses the standard
-// DraftIQu gating:
+// Set the Edge gating:
 //   guest  → useAccountGate signup modal
 //   free   → UpgradeModal (with weekly-scoped feature bullets)
 //   premium → never sees this panel (App renders the board directly)

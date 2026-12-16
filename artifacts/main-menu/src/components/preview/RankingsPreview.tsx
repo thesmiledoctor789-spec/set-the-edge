@@ -22,7 +22,7 @@ type PreviewState =
   | { phase: "ready"; data: PreviewResponse };
 
 /**
- * Signed-out look at the top of the DraftIQu market board. Read-only and
+ * Signed-out look at the top of the Set the Edge market board. Read-only and
  * limited to the first players; the full board, filters and the custom
  * rankings workspace need an account.
  */

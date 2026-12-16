@@ -12,7 +12,7 @@ export default function BoardPopout() {
   const [draft, setDraft] = useState<Draft | null>(null);
 
   useEffect(() => {
-    document.title = "DraftIQu — Draft Board";
+    document.title = "Set The Edge - Redraft";
     return subscribeToBoard(setDraft);
   }, []);
 
@@ -42,7 +42,7 @@ export default function BoardPopout() {
             <LayoutGrid className="h-10 w-10 text-muted-foreground/40" />
             <p className="font-display text-lg font-bold text-foreground">Waiting for a draft…</p>
             <p className="max-w-sm text-sm text-muted-foreground">
-              Keep the DraftIQu draft room open in another window — the board
+              Keep the Set the Edge draft room open in another window — the board
               appears here automatically once a draft is running.
             </p>
           </div>

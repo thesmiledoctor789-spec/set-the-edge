@@ -232,19 +232,19 @@ function PremiumSection() {
         {entitled ? (
           <div className="rounded-xl border border-amber-400/30 bg-card p-5">
             <PremiumBadge />
-            <h3 className="mt-3 text-base font-bold">Take DraftIQu Further</h3>
+            <h3 className="mt-3 text-base font-bold">Take Set the Edge Further</h3>
             <p className="mt-1 text-sm text-muted-foreground">Your account includes Premium access, including the custom rankings workspace. Advanced League IQ analytics are on the roadmap.</p>
             <Link href="/account" className="mt-4 inline-flex font-semibold text-primary">View your account</Link>
           </div>
         ) : unresolved ? (
           <div className="rounded-xl border border-amber-400/30 bg-card p-5">
             <PremiumBadge />
-            <h3 className="mt-3 text-base font-bold">Take DraftIQu Further</h3>
+            <h3 className="mt-3 text-base font-bold">Take Set the Edge Further</h3>
             <p className="mt-1 text-sm text-muted-foreground">League IQ and the draft tools stay free. Premium adds the custom rankings workspace today.</p>
           </div>
         ) : <UpgradePrompt
           variant="card"
-          title="Take DraftIQu Further"
+          title="Take Set the Edge Further"
           description="League IQ and the draft tools stay free. Premium adds the custom rankings workspace today: multiple ranking sets, tiers, ranking history and exports. Advanced League IQ analytics are on the roadmap."
           href="/premium"
           ctaLabel="Explore Premium"

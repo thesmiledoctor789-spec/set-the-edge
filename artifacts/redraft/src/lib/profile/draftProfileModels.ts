@@ -1,7 +1,7 @@
 // User Draft Profile v2.0 — shared model types.
 //
 // A reusable, persistent profile of the USER's own player preferences,
-// consumed by every DraftIQu tool. It influences the Decision Engine's
+// consumed by every Set the Edge tool. It influences the Decision Engine's
 // User Preference component and the resolved projection seam only — it must
 // NEVER affect CPU drafting, simulations, or forecasts.
 //

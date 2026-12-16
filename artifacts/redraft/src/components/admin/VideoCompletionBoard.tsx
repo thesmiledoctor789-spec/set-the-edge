@@ -106,7 +106,7 @@ export function VideoCompletionBoard({
               </span>
             </div>
             <p className="mt-4 text-xs font-bold uppercase tracking-widest text-muted-foreground relative z-10" data-testid="video-grade-delta">
-              DraftIQu grade delta: {gradeDelta > 0 ? "+" : ""}{gradeDelta}
+              Set the Edge grade delta: {gradeDelta > 0 ? "+" : ""}{gradeDelta}
             </p>
           </div>
           {fixedGrade && <GradeBreakdown grade={fixedGrade} />}

@@ -159,7 +159,7 @@ export function PlayerDetailPanel({
 
           {/* Recommendation status + explanation */}
           {isRecommendation && topEvaluation && (
-            <Section title="DraftIQu's Pick" testid="detail-recommended">
+            <Section title="Set the Edge's Pick" testid="detail-recommended">
               <p className="text-sm flex items-center gap-2 text-primary font-bold">
                 <Sparkles className="w-4 h-4" /> Current recommendation
               </p>

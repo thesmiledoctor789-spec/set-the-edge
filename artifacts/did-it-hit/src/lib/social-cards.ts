@@ -1,4 +1,4 @@
-import { BRAND_NAME, GRAPHIC_PALETTE as G, drawBrandAppIcon } from "@workspace/brand/canvas";
+import { BRAND_CREDIT, BRAND_NAME, GRAPHIC_PALETTE as G, drawBrandAppIcon } from "@workspace/brand/canvas";
 import type { Bet, Metrics, TrendPoint } from "@workspace/dih-api-client-react";
 
 export type CardType = "picks" | "results" | "season";
@@ -296,7 +296,7 @@ function footer(ctx: CanvasRenderingContext2D, d: SocialCardData, stats: { label
   });
   ctx.font = `700 22px ${MONO}`;
   ctx.fillStyle = C.amber;
-  ctx.fillText(domainOf(d.site_url), 60, H - 40);
+  ctx.fillText(BRAND_CREDIT, 60, H - 40);
   ctx.textAlign = "right";
   ctx.fillStyle = C.faint;
   ctx.font = `500 16px ${MONO}`;
@@ -487,7 +487,7 @@ export function renderCard(canvas: HTMLCanvasElement, type: CardType, d: SocialC
     ctx.fillStyle = C.faint; ctx.font = `500 20px ${MONO}`;
     ctx.fillText(d.closing.samples ? `${d.closing.beaten} of ${d.closing.samples} picks with closing prices` : "no closing-line samples yet", 88 + clw + 24, cy + 92);
     sparkline(ctx, d.season_summary.trend, 60, cy + 130, W - 120, Math.min(260, 1290 - (cy + 130) - 30));
-    ctx.font = `700 22px ${MONO}`; ctx.fillStyle = C.amber; ctx.fillText(domainOf(d.site_url), 60, H - 40);
+    ctx.font = `700 22px ${MONO}`; ctx.fillStyle = C.amber; ctx.fillText(BRAND_CREDIT, 60, H - 40);
     ctx.textAlign = "right"; ctx.fillStyle = C.faint; ctx.font = `500 16px ${MONO}`; ctx.fillText("flat 1u \u00b7 priced sample only", W - 60, H - 40); ctx.textAlign = "left";
     return;
   }

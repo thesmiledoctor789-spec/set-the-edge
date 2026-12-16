@@ -19,7 +19,7 @@ export function isCustomRankingsQuery(query: { queryKey: readonly unknown[] }): 
 }
 
 /**
- * Free: DraftIQu Market Rankings. Premium: plus the custom ranking workspace.
+ * Free: Set the Edge Market Rankings. Premium: plus the custom ranking workspace.
  * Losing Premium unmounts custom UI and drops cached custom data client-side only
  * (server data is never deleted).
  */
@@ -82,7 +82,7 @@ export function RankingsExperience() {
           <header className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
             <div>
               <p className="mb-2 text-xs font-semibold uppercase tracking-widest text-primary">Player Rankings</p>
-              <h1 className="font-display text-3xl font-bold sm:text-4xl">DraftIQu Market Rankings</h1>
+              <h1 className="font-display text-3xl font-bold sm:text-4xl">Set the Edge Market Rankings</h1>
               <p className="mt-2 max-w-2xl text-muted-foreground">The current Stats Guy market, ranked and ready to use.</p>
             </div>
             {isLoading ? (

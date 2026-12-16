@@ -1,6 +1,6 @@
 // Beta-testing correction regression suite (spec section 16 items 4,6,7,8,9,21).
 // Covers: platform ADP comparison correctness (the Ja'Marr Chase / McBride
-// zero-bug), Sleeper + ESPN comparisons, Yahoo unavailable, DraftIQu removed
+// zero-bug), Sleeper + ESPN comparisons, Yahoo unavailable, Set the Edge removed
 // entirely, and the Draft Profile still using the VOR/scarcity metric.
 import { describe, expect, it } from "vitest";
 import { execSync } from "node:child_process";
@@ -154,13 +154,13 @@ describe("regression — Draft Profile still uses VOR/scarcity (separate metric)
   });
 });
 
-describe("regression — DraftIQu ADP completely removed", () => {
+describe("regression — Set the Edge ADP completely removed", () => {
   it("has no 'draftiqu' platform in the registry", () => {
     expect(PLATFORMS.some((p) => p.id === "draftiqu")).toBe(false);
   });
 
-  it("source tree has no 'draftiqu' PlatformId literal and no DraftIQu dataset builder", () => {
-    // grep-level guard. A DraftIQu *platform* means a "draftiqu" string
+  it("source tree has no 'draftiqu' PlatformId literal and no Set the Edge dataset builder", () => {
+    // grep-level guard. A Set the Edge *platform* means a "draftiqu" string
     // literal (used as a PlatformId key) or a buildDraftIQuDataset function.
     // The stat-fallback helper (buildDraftIQuProjection) and explanatory
     // comments are allowed — they carry no ADP/platform semantics.

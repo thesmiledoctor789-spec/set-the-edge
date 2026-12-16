@@ -10,10 +10,10 @@ import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContaine
 
 const POSITIONS = ["QB", "RB", "WR", "TE"] as const;
 const POSITION_COLORS: Record<string, string> = {
-  QB: "#8b5cf6",
-  RB: "#22c55e",
-  WR: "#60a5fa",
-  TE: "#f97316",
+  QB: "hsl(var(--pos-qb))",
+  RB: "hsl(var(--pos-rb))",
+  WR: "hsl(var(--pos-te))",
+  TE: "hsl(var(--pos-wr))",
 };
 
 const ALL_SEASONS = [

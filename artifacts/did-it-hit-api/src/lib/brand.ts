@@ -2,7 +2,7 @@
 export const brand = {
   name: "Did It Hit?",
   tagline: "Every pick. On the record.",
-  site_url: "https://didithit.net",
+  site_url: "https://settheedge.app/did-it-hit",
   timezone: "America/Chicago",
   phase: 3,
 };

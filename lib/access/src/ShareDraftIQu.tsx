@@ -1,9 +1,9 @@
 import { useState } from "react";
 import { track } from "./analytics";
 
-const SHARE_URL = "https://bestballdraftassistant.com/?ref=share";
+const SHARE_URL = "https://settheedge.app/?ref=share";
 
-const INVITE_TEXT = `I've been using DraftIQu for fantasy football — league insights, draft assistants, and season analysis in one place: ${SHARE_URL}`;
+const INVITE_TEXT = `I've been using Set the Edge for fantasy football — league insights, draft assistants, and season analysis in one place: ${SHARE_URL}`;
 
 /**
  * Share/copy actions are tracked for future referral analytics (no rewards yet).
@@ -33,7 +33,7 @@ export function ShareDraftIQu() {
 
   return (
     <section className="rounded-2xl border border-border/60 bg-secondary/20 p-6">
-      <h2 className="font-display text-lg font-extrabold text-foreground">Share DraftIQu</h2>
+      <h2 className="font-display text-lg font-extrabold text-foreground">Share Set the Edge</h2>
       <p className="mt-1.5 text-sm text-muted-foreground">
         Know someone who plays fantasy football? Send them a link.
       </p>

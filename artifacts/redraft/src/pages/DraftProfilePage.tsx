@@ -227,7 +227,7 @@ export default function DraftProfilePage() {
             </h1>
             <p className="text-sm sm:text-base text-muted-foreground mt-1">
               Your personal rankings, tiers, favorites, and fades. These feed
-              DraftIQu recommendations everywhere, but never CPU drafting.
+              Set the Edge recommendations everywhere, but never CPU drafting.
             </p>
           </div>
           <div

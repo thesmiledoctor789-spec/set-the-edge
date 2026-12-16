@@ -44,5 +44,5 @@ export function getEmailProvider(): EmailProvider {
 
 /** Sender identity. Override with EMAIL_FROM once a domain is verified in Resend. */
 export function getFromAddress(): string {
-  return process.env.EMAIL_FROM ?? "DraftIQu <onboarding@resend.dev>";
+  return process.env.EMAIL_FROM ?? "Set the Edge <onboarding@resend.dev>";
 }

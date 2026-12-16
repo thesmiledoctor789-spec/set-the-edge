@@ -31,5 +31,5 @@ export function validatePlayerHeadshotUrl(value: string | null | undefined): str
   }
 }
 
-// Player images remain owned and served by the external ESPN source; DraftIQu
+// Player images remain owned and served by the external ESPN source; Set the Edge
 // does not claim ownership. The API disables the provider by omitting its URLs.

@@ -5,7 +5,7 @@ import { resolve } from "node:path";
 
 const artifactRoot = resolve(import.meta.dirname, "..");
 const workspaceRoot = resolve(artifactRoot, "..", "..");
-const origin = "https://bestballdraftassistant.com";
+const origin = "https://settheedge.app";
 const artifacts = [
   { name: "main-menu", base: "/" },
   { name: "draft-assistant", base: "/best-ball/" },

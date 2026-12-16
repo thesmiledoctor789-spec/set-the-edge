@@ -18,9 +18,11 @@ export function sharePage({
   canonical: string;
   request: Request;
 }) {
-  const origin = brand.site_url;
-  const pageUrl = new URL(canonical, origin).toString();
-  const imageUrl = new URL("/og-image.png", origin).toString();
+  // The site lives under a path (/did-it-hit), so join by hand: new URL("/x", origin)
+  // would drop that path and point at the suite root.
+  const origin = brand.site_url.replace(/\/+$/, "");
+  const pageUrl = `${origin}/${canonical.replace(/^\/+/, "")}`;
+  const imageUrl = `${origin}/og-image.png`;
   const safeUrl = html(pageUrl);
   const safeTitle = html(title);
   const safeDescription = html(description);

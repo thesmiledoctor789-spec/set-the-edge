@@ -7,7 +7,7 @@ export function Rankings() {
   return (
     <LeagueAuthBoundary
       title="Sign in to Rankings"
-      description="Sign in to access DraftIQu Market Rankings and your player rankings workspace."
+      description="Sign in to access Set the Edge Market Rankings and your player rankings workspace."
       preview={<RankingsPreview />}
     >
       <RankingsExperience />

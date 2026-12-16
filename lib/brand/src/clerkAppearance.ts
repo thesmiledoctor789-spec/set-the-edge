@@ -59,7 +59,7 @@ export const clerkAppearance: BrandClerkAppearance = {
 
 /**
  * Merge host-specific Clerk options, variables, and elements without
- * accidentally discarding the shared DraftIQu defaults.
+ * accidentally discarding the shared Set the Edge defaults.
  */
 export function createClerkAppearance(
   overrides: BrandClerkAppearance = {},

@@ -148,7 +148,7 @@ describe("draft grade market context", () => {
           },
           projections: {
             providerId: "draftiqu",
-            providerLabel: "DraftIQu Default",
+            providerLabel: "Set the Edge Default",
             format: "Full PPR",
             lastUpdated: "test",
           },

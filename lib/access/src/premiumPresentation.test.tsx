@@ -12,11 +12,11 @@ describe("Premium promotional presentation", () => {
   it("supports neutral product copy while retaining the existing pricing destination", () => {
     const [heading, description, link] = contents({
       variant: "card",
-      title: "Get More From DraftIQu",
+      title: "Get More From Set the Edge",
       description: "Explore the current Premium options.",
       ctaLabel: "Explore Premium",
     });
-    expect(heading.props.children).toBe("Get More From DraftIQu");
+    expect(heading.props.children).toBe("Get More From Set the Edge");
     expect(description.props.children).toBe("Explore the current Premium options.");
     expect(link.props.children).toBe("Explore Premium");
     expect(link.props.href).toBe("/pricing");
@@ -31,7 +31,7 @@ describe("Premium promotional presentation", () => {
     const [, , link] = contents({
       href: "/premium",
       ctaLabel: "Explore Premium",
-      title: "Take DraftIQu Further",
+      title: "Take Set the Edge Further",
     });
     expect(link.props.href).toBe("/premium");
     expect(link.props.children).toBe("Explore Premium");

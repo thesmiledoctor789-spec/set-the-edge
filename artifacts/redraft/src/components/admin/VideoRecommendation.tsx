@@ -53,14 +53,14 @@ export function VideoRecommendation({
       <header className="relative z-10 flex items-center justify-between border-b border-border/50 bg-background/80 px-4 py-3 backdrop-blur-md">
         <span className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-widest text-primary">
           <span className="h-2 w-2 animate-pulse rounded-full bg-primary" />
-          DraftIQu Top 5
+          Set the Edge Top 5
         </span>
         <span className="text-[9px] font-bold uppercase tracking-wider text-muted-foreground">
           Shared Decision Engine
         </span>
       </header>
       <p className="relative z-10 border-b border-border/40 bg-background/50 px-4 py-1.5 text-[9px] font-semibold text-muted-foreground">
-        DraftIQu Rank is overall across every position.
+        Set the Edge Rank is overall across every position.
       </p>
 
       <div className="relative z-10 divide-y divide-border/40">
@@ -106,7 +106,7 @@ export function VideoRecommendation({
                   />
                   <Metric label="Yahoo ADP" value={displayAdp(evaluation.adp)} />
                   <Metric
-                    label="DraftIQu Value"
+                    label="Set the Edge Value"
                     value={evaluation.inputs.fantasyPoints.toFixed(1)}
                   />
                   <Metric

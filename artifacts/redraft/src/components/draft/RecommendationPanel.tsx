@@ -128,7 +128,7 @@ export function RecommendationPanel({
           <div className="flex items-center gap-2">
             <Sparkles className="w-4 h-4 text-primary" />
             <span className="text-xs uppercase tracking-wider font-bold text-primary">
-              DraftIQu Recommends
+              Set the Edge Recommends
             </span>
             {settings.showConfidence && (
               <span

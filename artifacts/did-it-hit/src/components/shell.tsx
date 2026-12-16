@@ -86,7 +86,7 @@ export function Shell({ children }: { children: ReactNode }) {
       : loc === "/today" ? "Open picks" : loc === "/methodology" ? "Methodology"
       : loc === "/admin" ? "Admin" : loc === "/creator" ? "Creator desk" : "Creator leaderboard";
     if (config?.name) {
-      document.title = `${page} — ${config.name}`;
+      document.title = `Set The Edge - ${config.name}`;
       const description = `${config.tagline} ${page}: transparent records using manually recorded prices and grading, with public edit histories.`;
       for (const [selector, value] of [
         ['meta[name="description"]', description], ['meta[property="og:title"]', document.title],

@@ -27,7 +27,7 @@ function App() {
   return (
     <div className="flex min-h-screen flex-col bg-background selection:bg-primary/30">
       <BrandHeader variant="tool">
-        <a href="/" className="brand-identity" title="DraftIQu home">
+        <a href="/" className="brand-identity" title="Set the Edge home">
           <BrandIdentity
             variant="tool"
             wordmark="responsive"
