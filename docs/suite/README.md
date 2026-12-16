@@ -33,14 +33,29 @@ immutable by design, so nothing may attach to the wrong one by accident.
 | --- | --- | --- |
 | `DATABASE_URL` | DraftIQu only | Unchanged |
 | `DIH_DATABASE_URL` | Did It Hit? API and `lib/dih-db` | Required. No fallback to `DATABASE_URL` |
-| `SIMS_DATABASE_URL` | Sims, through `services/sims/run-in-suite.sh` | The launcher maps it to the `DATABASE_URL` the Python code reads and refuses to start without it |
+| `SIMS_DATABASE_URL` | Sims, through `scripts/run-sims.sh` | The launcher maps it to the `DATABASE_URL` the Python code reads and refuses to start without it |
 
 Run Sims commands through the launcher:
 
 ```bash
-services/sims/run-in-suite.sh python -m src.admin_server
-services/sims/run-in-suite.sh python -m pytest tests
+scripts/run-sims.sh python -m src.admin_server
+scripts/run-sims.sh python -m pytest tests
 ```
+
+## Keeping Sims current
+
+Sunday Ledger is still developed in its own repo until cutover, so
+`services/sims` is never edited by hand. To refresh it:
+
+```bash
+git -C /path/to/sunday-ledger fetch origin core-rebuild
+scripts/sync-sims.sh /path/to/sunday-ledger
+pnpm install && pnpm run typecheck
+```
+
+`services/sims/UPSTREAM` records which Sunday Ledger commit the copy came from.
+Anything Sims needs changed for the suite goes in the sync script or outside
+`services/sims`, never as a hand edit inside it.
 
 ## What changed in the imported code
 

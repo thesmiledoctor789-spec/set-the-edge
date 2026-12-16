@@ -5,8 +5,8 @@
 # DATABASE_URL the Python service reads, and refuses to start without it so the
 # service can never attach to the main suite database by accident.
 #
-#   services/sims/run-in-suite.sh python -m src.admin_server
-#   services/sims/run-in-suite.sh python -m pytest tests
+#   scripts/run-sims.sh python -m src.admin_server
+#   scripts/run-sims.sh python -m pytest tests
 set -euo pipefail
 if [ -z "${SIMS_DATABASE_URL:-}" ] && [ "${SIMS_ALLOW_NO_DATABASE:-}" != "1" ]; then
   echo "SIMS_DATABASE_URL is not set. Sims never falls back to DATABASE_URL in the suite." >&2
@@ -18,5 +18,5 @@ if [ -n "${SIMS_DATABASE_URL:-}" ]; then
 else
   unset DATABASE_URL
 fi
-cd "$(dirname "$0")"
+cd "$(dirname "$0")/../services/sims"
 exec "$@"
