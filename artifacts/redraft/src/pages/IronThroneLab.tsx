@@ -422,11 +422,11 @@ export default function IronThroneLab() {
             {/* Main Tabs */}
             <Tabs defaultValue="slots" className="w-full">
               <TabsList className="bg-slate-900 border border-slate-800 p-1 w-full justify-start overflow-x-auto">
-                <TabsTrigger value="slots" className="data-[state=active]:bg-slate-800 data-[state=active]:text-amber-500">Draft Slots</TabsTrigger>
-                <TabsTrigger value="auction" className="data-[state=active]:bg-slate-800 data-[state=active]:text-amber-500">Blind Bidding</TabsTrigger>
-                <TabsTrigger value="rosters" className="data-[state=active]:bg-slate-800 data-[state=active]:text-amber-500">Round Paths</TabsTrigger>
-                <TabsTrigger value="sensitivity" className="data-[state=active]:bg-slate-800 data-[state=active]:text-amber-500">Sensitivity Analysis</TabsTrigger>
-                <TabsTrigger value="data" className="data-[state=active]:bg-slate-800 data-[state=active]:text-amber-500">Data & Caveats</TabsTrigger>
+                <TabsTrigger value="slots" className="data-[state=active]:bg-card data-[state=active]:text-primary data-[state=active]:shadow-sm">Draft Slots</TabsTrigger>
+                <TabsTrigger value="auction" className="data-[state=active]:bg-card data-[state=active]:text-primary data-[state=active]:shadow-sm">Blind Bidding</TabsTrigger>
+                <TabsTrigger value="rosters" className="data-[state=active]:bg-card data-[state=active]:text-primary data-[state=active]:shadow-sm">Round Paths</TabsTrigger>
+                <TabsTrigger value="sensitivity" className="data-[state=active]:bg-card data-[state=active]:text-primary data-[state=active]:shadow-sm">Sensitivity Analysis</TabsTrigger>
+                <TabsTrigger value="data" className="data-[state=active]:bg-card data-[state=active]:text-primary data-[state=active]:shadow-sm">Data & Caveats</TabsTrigger>
               </TabsList>
 
               <div className="mt-6">

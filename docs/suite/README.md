@@ -150,6 +150,17 @@ Every downloadable graphic carries the app icon and the Set the Edge name.
   `scripts/sync-sims.sh`. They still print `sundayledger.net`, because that is
   where Sims lives until it moves to `/sims`.
 
-Not yet changed: product names in page titles and copy ("DraftIQu"), the
-social preview images (`opengraph.jpg`, Did It Hit?'s `og-image`), and the
-web addresses in page metadata, which still point at the old domain.
+## Names, titles and domain
+
+- Browser tabs read `Set The Edge`, or `Set The Edge - <Tool>` inside a tool
+  (League IQ, Rankings, Best Ball, Redraft, Season Predictor, Did It Hit?,
+  Sims).
+- On-screen copy says "Set the Edge". "DraftIQu" remains only where it is an
+  identifier: Stripe product names in `artifacts/api-server/src/lib/billing.ts`,
+  browser storage keys, and internal variable names. Do not rename those
+  without a data migration.
+- The site address is `settheedge.app`: link previews, canonical links, share
+  links, the API's allowed origins, and Did It Hit?'s `site_url`.
+
+Not yet changed: the social preview images (`opengraph.jpg`, Did It Hit?'s
+`og-image`) still show the old artwork.
