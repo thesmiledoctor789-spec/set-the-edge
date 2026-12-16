@@ -56,7 +56,47 @@ export function applyFinalResults(picks: Record<string, string>, results: FinalR
   return { ...picks, ...Object.fromEntries(Object.entries(results).map(([id, result]) => [id, result.winner])) };
 }
 
+/**
+ * Finals from the suite's shared schedule (/api/shared/nfl/games). Same rules as
+ * the ESPN parser: this season's regular season only, status final, and exactly
+ * one scheduled game for that week and pair of teams.
+ */
+export function parseSharedResults(payload: unknown, schedule: ScheduledGame[] = SCHEDULE): FinalResults {
+  const games = (payload as { games?: Array<{ season?: number; seasonType?: string; week?: number; homeTeam?: string; awayTeam?: string; status?: string; homeScore?: number | null; awayScore?: number | null }> } | null)?.games;
+  if (!Array.isArray(games)) throw new Error('Shared schedule returned no games list');
+  const results: FinalResults = {};
+  for (const game of games) {
+    if (game.season !== SEASON_YEAR || game.seasonType !== 'regular' || game.status !== 'final') continue;
+    if (!game.homeTeam || !game.awayTeam || typeof game.week !== 'number') continue;
+    const { homeScore, awayScore } = game;
+    if (!Number.isInteger(homeScore) || !Number.isInteger(awayScore)) continue;
+    const homeAbbr = abbreviation(game.homeTeam);
+    const awayAbbr = abbreviation(game.awayTeam);
+    const matches = schedule.filter(g => g.week === game.week && g.home === homeAbbr && g.away === awayAbbr);
+    if (matches.length !== 1) continue;
+    results[matches[0].id] = { homeScore: homeScore as number, awayScore: awayScore as number, winner: homeScore === awayScore ? TIE : (homeScore as number) > (awayScore as number) ? homeAbbr : awayAbbr };
+  }
+  return results;
+}
+
+/** One request to the suite's own schedule. Null when it has nothing yet, so the caller can fall back. */
+async function fetchSharedResults(): Promise<FinalResults | null> {
+  try {
+    const response = await fetch(`/api/shared/nfl/games?season=${SEASON_YEAR}&seasonType=regular`, { signal: AbortSignal.timeout(15000) });
+    if (!response.ok) return null;
+    const payload = await response.json();
+    if (!Array.isArray(payload?.games) || payload.games.length === 0) return null;
+    return parseSharedResults(payload);
+  } catch {
+    return null;
+  }
+}
+
 export async function fetchFinalResults(now = Date.now()) {
+  // The shared schedule is the normal source. ESPN directly is the fallback for
+  // a deployment whose shared table has not been filled yet.
+  const shared = await fetchSharedResults();
+  if (shared) return { results: shared, error: null };
   const weeks = [...new Set(SCHEDULE.filter(g => Date.parse(g.date) <= now).map(g => g.week))];
   const responses = await Promise.allSettled(weeks.map(async week => {
     const url = `https://site.api.espn.com/apis/site/v2/sports/football/nfl/scoreboard?dates=${SEASON_YEAR}&seasontype=2&week=${week}&limit=1000`;

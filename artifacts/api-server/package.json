@@ -22,7 +22,8 @@
     "test:ranking-sets": "node --import tsx --test tests/ranking-sets*.test.ts tests/ranking-history-*.test.ts tests/rankings-*.test.ts tests/ranking-membership.test.ts tests/ranking-publication-membership-routes.test.ts",
     "rankings:cleanup-synthetic": "node --import tsx scripts/cleanup-rankings-synthetic-players.ts",
     "identity:populate": "node --import tsx scripts/populate-sleeper-identities.ts",
-    "update-adp": "node ./scripts/update-adp.mjs"
+    "update-adp": "node ./scripts/update-adp.mjs",
+    "test:shared-nfl": "node --import tsx --test tests/shared-nfl.test.ts"
   },
   "dependencies": {
     "@clerk/express": "^2.1.14",

@@ -31,3 +31,4 @@ export * from "./leagueTrades";
 export * from "./rankingSets";
 export * from "./rankingSetHistory";
 export * from "./rankingPublications";
+export * from "./nflGames";

@@ -7,6 +7,7 @@ import { initAppDb } from "./lib/initDb";
 import { startAdpScheduler } from "./lib/adpScheduler";
 import { startWinOddsScheduler } from "./lib/winOdds/scheduler";
 import { startPlayerPropsScheduler } from "./lib/playerProps/scheduler";
+import { startSharedNflScheduler } from "./lib/sharedNfl/refresh";
 
 const rawPort = process.env["PORT"];
 
@@ -139,4 +140,5 @@ app.listen(port, (err) => {
   startAdpScheduler();
   startWinOddsScheduler();
   startPlayerPropsScheduler();
+  startSharedNflScheduler();
 });
