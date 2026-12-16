@@ -195,11 +195,7 @@ function SuiteMark({ className }: { className?: string }) {
   return (
     <svg viewBox="0 0 40 40" fill="none" className={className} aria-hidden="true">
       <g transform="translate(5 0) skewX(-14)" fill="currentColor">
-        <rect x="3" y="9" width="15.5" height="5" />
-        <rect x="3" y="9" width="5" height="13.5" />
-        <rect x="3" y="17.5" width="15.5" height="5" />
-        <rect x="13.5" y="17.5" width="5" height="13.5" />
-        <rect x="3" y="26" width="15.5" height="5" />
+        <path d="M18.75 11.5H9.6a4.25 4.25 0 0 0 0 8.5h2.3a4.25 4.25 0 0 1 0 8.5H2.75" fill="none" stroke="currentColor" strokeWidth="5" />
         <rect x="21.5" y="9" width="15.5" height="5" fill="hsl(var(--primary))" />
         <rect x="21.5" y="17.5" width="13" height="5" />
         <rect x="21.5" y="26" width="15.5" height="5" />

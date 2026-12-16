@@ -1,4 +1,4 @@
-export { BrandLogo, BrandWordmark } from "./BrandLogo";
+export { BrandLogo, BrandPlayMark, BrandWordmark } from "./BrandLogo";
 export type { BrandLogoProps } from "./BrandLogo";
 export {
   BrandHeader,

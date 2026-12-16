@@ -127,10 +127,13 @@ orange accent, and the slanted "SE" mark with the SetTheEdge wordmark.
   than rewritten file by file. New code should use `bg-card`,
   `text-muted-foreground`, `text-primary` and friends.
 - **Logo** is `BrandLogo` / `BrandWordmark` in `lib/brand/src/BrandLogo.tsx`.
-- **Favicons and app icons**: `python3 scripts/brand/build-icons.py` writes
-  them into every app's `public/` folder and into `lib/brand/assets/se-mark.svg`.
-  Re-run it after changing the mark. It replaces the old
-  `lib/brand/scripts/generate-assets.mjs`.
+  `BrandPlayMark` in the same file is the X's and O's diagram.
+- **Icons**: `python3 scripts/brand/build-icons.py` writes them into every
+  app's `public/` folder and into `lib/brand/assets/se-mark.svg`. Browser tab
+  icons are the SE mark on a transparent background (green on light tabs,
+  cream on dark; orange in the PNG fallbacks). Home-screen icons are the X's
+  and O's on solid green, because phones need an opaque icon. Re-run the
+  script after changing either mark.
 - **Sims** is not restyled here; it still runs from the Sunday Ledger repo.
 
 Not yet changed: product names in page titles and copy ("DraftIQu"), the
