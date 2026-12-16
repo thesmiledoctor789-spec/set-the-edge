@@ -74,3 +74,13 @@ Sims
 - Sims public site and public reader build; reader tests 6 of 6 pass.
 - Sims Python tests: 777 pass, 13 fail, 19 skipped, identical to the same run
   in the original Sunday Ledger repo in the same environment.
+
+## Large files left behind
+
+Two Git LFS files from the DraftIQu repo are not in this repo:
+`artifacts/bbm-explorer/bbm_data.db` (268 MB) and
+`attached_assets/bbm_data.csv_1774925002852.gz` (71 MB). Only the old Streamlit
+experiment in `artifacts/bbm-explorer` reads them, and it is not part of the
+product. They are still in the DraftIQu repo. Older commits in this repo's
+history still point at them, so checking out a commit from before the merge
+with Git LFS enabled will report them missing.

@@ -1,2 +1,0 @@
-artifacts/bbm-explorer/bbm_data.db filter=lfs diff=lfs merge=lfs -text
-attached_assets/bbm_data.csv_1774925002852.gz filter=lfs diff=lfs merge=lfs -text
