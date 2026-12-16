@@ -10,6 +10,7 @@ export {
 } from "./BrandHeader";
 export {
   clerkAppearance,
+  clerkLocalization,
   brandClerkAppearance,
   createClerkAppearance,
   type BrandClerkAppearance,

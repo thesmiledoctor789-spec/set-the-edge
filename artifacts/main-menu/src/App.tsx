@@ -3,7 +3,7 @@ import { ClerkProvider, useAuth } from "@clerk/react";
 import { publishableKeyFromHost } from "@clerk/react/internal";
 import { shadcn } from "@clerk/themes";
 import { Switch, Route } from "wouter";
-import { createClerkAppearance } from "@workspace/brand";
+import { createClerkAppearance, clerkLocalization } from "@workspace/brand";
 import { useEffect, useRef } from "react";
 
 import { Layout } from "./components/Layout";
@@ -84,6 +84,7 @@ function App() {
       publishableKey={clerkPubKey!}
       proxyUrl={clerkProxyUrl}
       appearance={clerkAppearance}
+      localization={clerkLocalization}
       signInUrl="/sign-in"
       signUpUrl="/sign-up"
     >

@@ -7,7 +7,7 @@ import {
 } from "@tanstack/react-query";
 import { ClerkProvider, useClerk } from "@clerk/react";
 import { FeedbackButton, resolveClerkNavigation } from "@workspace/access";
-import { createClerkAppearance } from "@workspace/brand";
+import { createClerkAppearance, clerkLocalization } from "@workspace/brand";
 import { publishableKeyFromHost } from "@clerk/react/internal";
 import { shadcn } from "@clerk/themes";
 import { DraftProfileSync } from "./DraftProfileSync";
@@ -116,6 +116,7 @@ export function AppProviders({ children }: { children: ReactNode }) {
       publishableKey={clerkPubKey!}
       proxyUrl={clerkProxyUrl}
       appearance={clerkAppearance}
+      localization={clerkLocalization}
       signInUrl="/sign-in"
       signUpUrl="/sign-up"
       routerPush={(to) => clerkNavigate(to, setLocation)}

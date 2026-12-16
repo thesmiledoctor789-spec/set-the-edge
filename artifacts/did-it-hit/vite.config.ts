@@ -30,7 +30,7 @@ const escapeHtml = (value: string) => value.replace(/[&<>"']/g, (character) => (
   '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
 }[character]!));
 const manifest = JSON.stringify({
-  name: brandName,
+  name: `Set The Edge - ${brandName}`,
   short_name: brandName,
   icons: [
     { src: `${process.env.BASE_PATH ?? '/'}icon-192.png`, sizes: '192x192', type: 'image/png' },

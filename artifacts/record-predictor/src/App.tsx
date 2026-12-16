@@ -7,7 +7,7 @@ import { Route, Switch, Router as WouterRouter, useLocation } from 'wouter';
 import { ClerkProvider, useClerk } from '@clerk/react';
 import { publishableKeyFromHost } from '@clerk/react/internal';
 import { shadcn } from '@clerk/themes';
-import { createClerkAppearance } from '@workspace/brand';
+import { createClerkAppearance, clerkLocalization } from '@workspace/brand';
 import {
   AnalyticsEvents,
   identify,
@@ -155,6 +155,7 @@ function AppRoutes() {
       publishableKey={clerkPubKey!}
       proxyUrl={clerkProxyUrl}
       appearance={clerkAppearance}
+      localization={clerkLocalization}
       signInUrl="/sign-in"
       signUpUrl="/sign-up"
       routerPush={(to) => clerkNavigate(to, setLocation)}

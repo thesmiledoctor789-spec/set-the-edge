@@ -114,8 +114,12 @@ export function histogram(d: unknown): { value: number; p: number }[] | null {
   return values.map((v, i) => ({ value: num(v) ?? 0, p: (num(counts[i]) ?? 0) / total }));
 }
 
-export function setMeta(title: string, description: string) {
-  document.title = title;
+// The tab always reads as the suite name plus this tool. The page-specific title
+// passed in is kept as a parameter so callers do not change, but is not shown.
+const TAB_TITLE = 'Set The Edge - Sims';
+
+export function setMeta(_title: string, description: string) {
+  document.title = TAB_TITLE;
   let m = document.querySelector('meta[name="description"]');
   if (!m) {
     m = document.createElement('meta');

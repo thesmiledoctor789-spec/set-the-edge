@@ -81,3 +81,21 @@ export function createClerkAppearance(
 
 /** Explicit alias for callers that prefer the package-qualified name. */
 export const brandClerkAppearance = clerkAppearance;
+/**
+ * Wording for the sign-in and sign-up forms. Without this, the forms show the
+ * application's internal name ("Sign in to set-the-edge").
+ */
+export const clerkLocalization = {
+  signIn: {
+    start: {
+      title: "Sign in to Set the Edge",
+      titleCombined: "Continue to Set the Edge",
+    },
+  },
+  signUp: {
+    start: {
+      title: "Create your Set the Edge account",
+      titleCombined: "Create your Set the Edge account",
+    },
+  },
+} as const;
