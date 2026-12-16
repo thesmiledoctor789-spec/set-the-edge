@@ -15,7 +15,7 @@ export interface BrandIdentityProps {
   variant?: BrandHeaderVariant;
   /**
    * Render the wordmark. `"responsive"` and `hideOnMobile` hide it at narrow
-   * widths while retaining the canonical DI mark.
+   * widths while retaining the canonical SE mark.
    */
   wordmark?: BrandWordmarkOption;
   hideOnMobile?: boolean;
@@ -25,7 +25,7 @@ export interface BrandIdentityProps {
 }
 
 /**
- * Canonical DI mark + wordmark identity used by all DraftIQu header variants.
+ * Canonical SE mark + wordmark identity used by all Set the Edge header variants.
  *
  * This is deliberately a presentational component. Navigation and account
  * controls remain owned by each host application and can sit beside it.
@@ -49,7 +49,7 @@ export function BrandIdentity({
     .join(" ");
 
   return (
-    <span className={identityClassName} aria-label="DraftIQu">
+    <span className={identityClassName} aria-label="Set the Edge">
       <BrandLogo className="brand-identity__logo" aria-hidden="true" />
       {showWordmark ? (
         <BrandWordmark

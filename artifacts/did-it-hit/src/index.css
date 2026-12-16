@@ -70,7 +70,7 @@
   --radius-xl: calc(var(--radius) + 4px);
 }
 
-/* LIGHT MODE */
+/* LIGHT MODE — the default. Matches the Set the Edge palette in lib/brand/src/theme.css. */
 :root {
   --button-outline: rgba(0, 0, 0, 0.1);
   --badge-outline: rgba(0, 0, 0, 0.05);
@@ -82,43 +82,43 @@
   --elevate-1: rgba(0, 0, 0, 0.03);
   --elevate-2: rgba(0, 0, 0, 0.08);
 
-  --background: 40 22% 95%;
-  --foreground: 222 30% 12%;
-  --border: 36 14% 82%;
-  --card: 40 30% 98%;
-  --card-foreground: 222 30% 12%;
-  --card-border: 36 14% 84%;
-  --sidebar: 40 20% 93%;
-  --sidebar-foreground: 222 30% 12%;
-  --sidebar-border: 36 14% 82%;
-  --sidebar-primary: 38 92% 42%;
-  --sidebar-primary-foreground: 40 30% 98%;
-  --sidebar-accent: 38 40% 88%;
-  --sidebar-accent-foreground: 222 30% 12%;
-  --sidebar-ring: 38 92% 42%;
-  --popover: 40 30% 98%;
-  --popover-foreground: 222 30% 12%;
-  --popover-border: 36 14% 80%;
-  --primary: 36 92% 40%;
-  --primary-foreground: 40 40% 98%;
-  --secondary: 38 18% 89%;
-  --secondary-foreground: 222 30% 14%;
-  --muted: 38 16% 90%;
-  --muted-foreground: 222 10% 40%;
-  --accent: 38 50% 88%;
-  --accent-foreground: 222 30% 12%;
+  --background: 42 52% 94%;
+  --foreground: 163 45% 13%;
+  --border: 42 26% 80%;
+  --card: 44 60% 97%;
+  --card-foreground: 163 45% 13%;
+  --card-border: 42 26% 82%;
+  --sidebar: 42 40% 91%;
+  --sidebar-foreground: 163 45% 13%;
+  --sidebar-border: 42 26% 80%;
+  --sidebar-primary: 20 73% 45%;
+  --sidebar-primary-foreground: 44 60% 98%;
+  --sidebar-accent: 42 38% 88%;
+  --sidebar-accent-foreground: 163 45% 13%;
+  --sidebar-ring: 20 73% 45%;
+  --popover: 44 60% 97%;
+  --popover-foreground: 163 45% 13%;
+  --popover-border: 42 26% 78%;
+  --primary: 20 73% 45%;
+  --primary-foreground: 44 60% 98%;
+  --secondary: 42 38% 88%;
+  --secondary-foreground: 163 45% 13%;
+  --muted: 42 38% 89%;
+  --muted-foreground: 160 10% 34%;
+  --accent: 26 60% 88%;
+  --accent-foreground: 163 45% 13%;
   --destructive: 0 68% 44%;
   --destructive-foreground: 40 40% 98%;
-  --input: 36 12% 76%;
-  --ring: 36 92% 40%;
-  --chart-1: 36 92% 40%;
+  --input: 42 22% 74%;
+  --ring: 20 73% 45%;
+  --chart-1: 20 73% 45%;
   --chart-2: 152 60% 32%;
   --chart-3: 0 68% 44%;
   --chart-4: 210 30% 45%;
   --chart-5: 222 10% 55%;
   --win: 150 64% 30%;
   --loss: 2 70% 46%;
-  --grid: 36 14% 86%;
+  --grid: 42 26% 84%;
 
   --app-font-sans: 'Bricolage Grotesque', system-ui, sans-serif;
   --app-font-serif: 'Instrument Serif', Georgia, serif;
@@ -216,15 +216,15 @@
   --sidebar: 222 30% 9%;
   --sidebar-foreground: 40 24% 90%;
   --sidebar-border: 222 20% 16%;
-  --sidebar-primary: 44 96% 58%;
+  --sidebar-primary: 19 78% 55%;
   --sidebar-primary-foreground: 222 32% 8%;
   --sidebar-accent: 222 22% 15%;
   --sidebar-accent-foreground: 40 24% 90%;
-  --sidebar-ring: 44 96% 58%;
+  --sidebar-ring: 19 78% 55%;
   --popover: 222 28% 11%;
   --popover-foreground: 40 24% 90%;
   --popover-border: 222 20% 20%;
-  --primary: 44 96% 58%;
+  --primary: 19 78% 55%;
   --primary-foreground: 222 32% 8%;
   --secondary: 222 22% 15%;
   --secondary-foreground: 40 24% 90%;
@@ -235,8 +235,8 @@
   --destructive: 2 72% 56%;
   --destructive-foreground: 40 24% 96%;
   --input: 222 18% 24%;
-  --ring: 44 96% 58%;
-  --chart-1: 44 96% 58%;
+  --ring: 19 78% 55%;
+  --chart-1: 19 78% 55%;
   --chart-2: 148 58% 50%;
   --chart-3: 2 80% 62%;
   --chart-4: 210 40% 65%;

@@ -112,3 +112,28 @@ experiment in `artifacts/bbm-explorer` reads them, and it is not part of the
 product. They are still in the DraftIQu repo. Older commits in this repo's
 history still point at them, so checking out a commit from before the merge
 with Git LFS enabled will report them missing.
+
+## Shared look
+
+One palette and one logo across the suite: cream background, deep green text,
+orange accent, and the slanted "SE" mark with the SetTheEdge wordmark.
+
+- **Colors** live in `lib/brand/src/theme.css` (`--brand-*` tokens). Home, Best
+  Ball, Redraft and Analysis all read them. Did It Hit? keeps its own
+  stylesheet (`artifacts/did-it-hit/src/index.css`) with the same values; it
+  now opens in light mode, and its dark-mode switch still works.
+- **Older dark-page classes** (`bg-slate-900`, `text-amber-500`, pale `-400`
+  tints) are re-aimed in one `@theme` block near the top of `theme.css` rather
+  than rewritten file by file. New code should use `bg-card`,
+  `text-muted-foreground`, `text-primary` and friends.
+- **Logo** is `BrandLogo` / `BrandWordmark` in `lib/brand/src/BrandLogo.tsx`.
+- **Favicons and app icons**: `python3 scripts/brand/build-icons.py` writes
+  them into every app's `public/` folder and into `lib/brand/assets/se-mark.svg`.
+  Re-run it after changing the mark. It replaces the old
+  `lib/brand/scripts/generate-assets.mjs`.
+- **Sims** is not restyled here; it still runs from the Sunday Ledger repo.
+
+Not yet changed: product names in page titles and copy ("DraftIQu"), the
+social preview images (`opengraph.jpg`, Did It Hit?'s `og-image`), and the
+downloadable graphics (luck, rankings export, record predictor PNG), which
+still draw the old dark style and DI mark.

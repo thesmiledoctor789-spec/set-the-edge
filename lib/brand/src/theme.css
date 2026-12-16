@@ -1,7 +1,70 @@
-/* DraftIQu shared brand theme — single source of color, typography & base styling.
+/* Set the Edge shared brand theme — single source of color, typography & base styling.
    Import in each app AFTER `@import "tailwindcss";` */
 
 @custom-variant dark (&:is(.dark *));
+
+/* Light-page palette remap.
+   The tools were written for a dark page: slate-900 panels, slate-300 text,
+   pale -300/-400 status tints. Rather than rewrite several hundred class names,
+   the palette steps those classes point at are re-aimed here so they read
+   correctly on cream. Slate is flipped end to end (950 = lightest surface,
+   100 = darkest ink); amber, the old accent, becomes the brand orange; pale
+   tints become their deep equivalents, and deep tinted panels become pale.
+   New code should use the semantic tokens (bg-card, text-muted-foreground,
+   text-primary) instead of these palette classes. */
+@theme {
+  --color-slate-950: hsl(44 60% 97%);
+  --color-slate-900: hsl(43 45% 92%);
+  --color-slate-800: hsl(42 26% 80%);
+  --color-slate-700: hsl(42 20% 70%);
+  --color-slate-600: hsl(160 8% 50%);
+  --color-slate-500: hsl(160 10% 38%);
+  --color-slate-400: hsl(160 10% 34%);
+  --color-slate-300: hsl(163 25% 22%);
+  --color-slate-200: hsl(163 35% 17%);
+  --color-slate-100: hsl(163 45% 13%);
+  --color-slate-50: hsl(163 45% 13%);
+
+  --color-amber-300: hsl(20 73% 40%);
+  --color-amber-400: hsl(20 73% 42%);
+  --color-amber-500: hsl(20 73% 45%);
+  --color-amber-800: hsl(22 60% 78%);
+  --color-amber-900: hsl(24 62% 86%);
+  --color-amber-950: hsl(26 66% 93%);
+
+  --color-yellow-100: #713f12;
+  --color-yellow-200: #713f12;
+  --color-yellow-300: #854d0e;
+  --color-yellow-400: #a16207;
+
+  --color-emerald-300: #047857;
+  --color-emerald-400: #047857;
+  --color-emerald-500: #059669;
+  --color-emerald-800: hsl(152 40% 76%);
+  --color-emerald-900: hsl(152 42% 84%);
+  --color-emerald-950: hsl(150 44% 92%);
+  --color-green-300: #15803d;
+  --color-green-400: #15803d;
+
+  --color-sky-200: #075985;
+  --color-sky-400: #0369a1;
+  --color-sky-900: hsl(200 60% 84%);
+  --color-sky-950: hsl(200 64% 93%);
+  --color-blue-400: #1d4ed8;
+
+  --color-rose-400: #be123c;
+  --color-rose-900: hsl(350 70% 86%);
+  --color-rose-950: hsl(350 76% 95%);
+  --color-red-300: #b91c1c;
+  --color-red-400: #b91c1c;
+
+  --color-orange-400: #c2410c;
+  --color-violet-400: #6d28d9;
+  --color-purple-400: #7e22ce;
+  --color-pink-400: #be185d;
+  --color-indigo-400: #4338ca;
+}
+
 
 @theme inline {
   --color-background: hsl(var(--background));
@@ -57,19 +120,22 @@
 }
 
 :root {
-  /* DraftIQu dark theme — canonical near-black surfaces + yellow accent. */
-  --brand-background: 220 6% 7%;
-  --brand-foreground: 0 0% 96%;
-  --brand-card: 220 6% 10%;
-  --brand-border: 220 6% 17%;
-  --brand-secondary: 220 6% 14%;
-  --brand-muted-foreground: 220 6% 58%;
-  --brand-accent: 45 100% 55%;
-  --brand-accent-foreground: 220 6% 8%;
+  /* Set the Edge light theme — cream surfaces, deep green ink, orange accent.
+     Taken from the logo: green #163F33, orange #C8571F, cream #F7F2E6. */
+  --brand-background: 42 52% 94%;
+  --brand-foreground: 163 45% 13%;
+  --brand-card: 44 60% 97%;
+  --brand-border: 42 26% 80%;
+  --brand-secondary: 42 38% 88%;
+  --brand-muted-foreground: 160 10% 34%;
+  --brand-green: 163 48% 17%;
+  --brand-accent: 20 73% 45%;
+  --brand-accent-foreground: 44 60% 98%;
   --brand-radius: 0.75rem;
-  --brand-logo-surface: 0 0% 6.6667%;
-  --brand-logo-foreground: 0 0% 100%;
-  --brand-logo-accent: var(--brand-accent);
+  --brand-logo-surface: var(--brand-green);
+  --brand-logo-foreground: 44 60% 97%;
+  --brand-logo-ink: var(--brand-green);
+  --brand-logo-accent: 19 70% 50%;
 
   --background: var(--brand-background);
   --foreground: var(--brand-foreground);
@@ -101,22 +167,23 @@
   --accent: var(--brand-accent);
   --accent-foreground: var(--brand-accent-foreground);
 
-  --success: 142 71% 45%;        /* Green for positive stats */
-  --success-foreground: 144 100% 11%;
+  /* Status colors are darkened for a light page so text in them stays legible. */
+  --success: 150 64% 28%;
+  --success-foreground: 0 0% 100%;
 
-  --warning: 38 92% 50%;         /* Amber */
-  --warning-foreground: 48 100% 11%;
+  --warning: 32 92% 36%;
+  --warning-foreground: 0 0% 100%;
 
-  --destructive: 0 84% 60%;      /* Red */
-  --destructive-foreground: 0 0% 96%;
+  --destructive: 2 70% 44%;
+  --destructive-foreground: 0 0% 100%;
 
-  /* Underdog Fantasy Position Colors */
-  --pos-qb: 265 83% 66%;        /* Purple — #8b5cf6 */
-  --pos-rb: 142 71% 45%;        /* Green — #22c55e */
-  --pos-wr: 25 95% 53%;         /* Orange — #f97316 */
-  --pos-te: 213 93% 67%;        /* Blue — #60a5fa */
-  --pos-k: 330 75% 63%;         /* Pink — kickers */
-  --pos-dst: 190 70% 50%;       /* Teal — team defenses */
+  /* Position colors, darkened from the Underdog set to read on cream. */
+  --pos-qb: 265 62% 50%;        /* Purple */
+  --pos-rb: 146 66% 30%;        /* Green */
+  --pos-wr: 24 90% 44%;         /* Orange */
+  --pos-te: 213 78% 46%;        /* Blue */
+  --pos-k: 330 62% 46%;         /* Pink — kickers */
+  --pos-dst: 190 76% 32%;       /* Teal — team defenses */
 
   --radius: var(--brand-radius);
 }
@@ -547,8 +614,8 @@
   body {
     @apply font-sans antialiased bg-background text-foreground;
     background-image:
-      radial-gradient(circle at 50% 0%, hsl(45 100% 55% / 0.05) 0%, transparent 50%),
-      radial-gradient(circle at 100% 100%, hsl(45 100% 55% / 0.03) 0%, transparent 50%);
+      radial-gradient(circle at 50% 0%, hsl(var(--brand-accent) / 0.06) 0%, transparent 50%),
+      radial-gradient(circle at 100% 100%, hsl(var(--brand-green) / 0.05) 0%, transparent 50%);
     background-attachment: fixed;
   }
 
@@ -575,10 +642,11 @@
 /* Utility for glassmorphism panels */
 @layer utilities {
   .glass-panel {
-    @apply bg-card/80 backdrop-blur-md border border-card-border shadow-xl shadow-black/20;
+    @apply bg-card/80 backdrop-blur-md border border-card-border shadow-lg shadow-black/5;
   }
 
   .text-glow {
-    text-shadow: 0 0 20px currentColor;
+    /* The glow only worked on a dark page; on cream it reads as a smudge. */
+    text-shadow: none;
   }
 }

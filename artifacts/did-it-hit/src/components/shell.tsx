@@ -104,6 +104,10 @@ export function Shell({ children }: { children: ReactNode }) {
     <div className="min-h-[100dvh] pb-20 md:pb-0">
       <header className="sticky top-0 z-40 border-b bg-background/85 backdrop-blur-md">
         <div className="mx-auto flex h-14 max-w-6xl items-center gap-4 px-4">
+          <a href="/" aria-label="Set the Edge home" title="Set the Edge" className="shrink-0" data-testid="link-suite-home">
+            <SuiteMark className="h-7 w-7" />
+          </a>
+          <span aria-hidden="true" className="h-6 w-px shrink-0 bg-border" />
           <Link href="/" className="group flex min-w-0 items-baseline gap-2" data-testid="link-home">
             <span className="display truncate text-xl font-extrabold">{config?.name ?? "\u00a0"}</span>
             <span className="h-1.5 w-1.5 shrink-0 translate-y-[-2px] rounded-full bg-primary transition-transform group-hover:scale-150" />
@@ -183,5 +187,23 @@ export function Shell({ children }: { children: ReactNode }) {
         })}
       </nav>
     </div>
+  );
+}
+
+/** The Set the Edge "SE" mark. Same drawing as BrandLogo in lib/brand. */
+function SuiteMark({ className }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 40 40" fill="none" className={className} aria-hidden="true">
+      <g transform="translate(5 0) skewX(-14)" fill="currentColor">
+        <rect x="3" y="9" width="15.5" height="5" />
+        <rect x="3" y="9" width="5" height="13.5" />
+        <rect x="3" y="17.5" width="15.5" height="5" />
+        <rect x="13.5" y="17.5" width="5" height="13.5" />
+        <rect x="3" y="26" width="15.5" height="5" />
+        <rect x="21.5" y="9" width="15.5" height="5" fill="hsl(var(--primary))" />
+        <rect x="21.5" y="17.5" width="13" height="5" />
+        <rect x="21.5" y="26" width="15.5" height="5" />
+      </g>
+    </svg>
   );
 }

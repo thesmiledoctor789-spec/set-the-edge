@@ -36,8 +36,8 @@ const manifest = JSON.stringify({
     { src: `${process.env.BASE_PATH ?? '/'}icon-192.png`, sizes: '192x192', type: 'image/png' },
     { src: `${process.env.BASE_PATH ?? '/'}icon-512.png`, sizes: '512x512', type: 'image/png' },
   ],
-  theme_color: '#0c0f17',
-  background_color: '#0c0f17',
+  theme_color: '#163F33',
+  background_color: '#F7F2E6',
   display: 'standalone',
 }, null, 2);
 

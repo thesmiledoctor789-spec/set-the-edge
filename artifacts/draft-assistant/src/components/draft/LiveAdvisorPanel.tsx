@@ -809,7 +809,7 @@ export function LiveAdvisorPanel() {
           </div>
           <button
             onClick={() => setTargetBuild(data.committedTarget)}
-            className="text-[10px] font-bold uppercase tracking-wider text-yellow-200 hover:text-white border border-yellow-500/40 hover:border-yellow-500/60 rounded-md px-2 py-1 shrink-0"
+            className="text-[10px] font-bold uppercase tracking-wider text-yellow-200 hover:text-yellow-100 border border-yellow-500/40 hover:border-yellow-500/60 rounded-md px-2 py-1 shrink-0"
             data-testid="btn-accept-retarget"
           >
             OK

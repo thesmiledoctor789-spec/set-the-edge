@@ -12,7 +12,7 @@ const Ctx = createContext<Prefs | null>(null);
 const DEFAULT_TZ = "America/Chicago";
 
 export function PrefsProvider({ children }: { children: ReactNode }) {
-  const [theme, setTheme] = useState<Theme>(() => (localStorage.getItem("receipts.theme") === "light" ? "light" : "dark"));
+  const [theme, setTheme] = useState<Theme>(() => (localStorage.getItem("receipts.theme") === "dark" ? "dark" : "light"));
   const [timezone, setTimezone] = useState<string>(() => localStorage.getItem("receipts.tz") || DEFAULT_TZ);
 
   useEffect(() => {

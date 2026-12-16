@@ -91,7 +91,7 @@ test("production HTML keeps BASE_URL for every icon and manifest link", () => {
 
 test("copied favicon SVGs match the canonical brand mark", () => {
   const canonical = readFileSync(
-    resolve(workspaceRoot, "lib", "brand", "assets", "di-mark.svg"),
+    resolve(workspaceRoot, "lib", "brand", "assets", "se-mark.svg"),
     "utf8",
   ).trimEnd();
 

@@ -1,15 +1,25 @@
 import type { SVGProps } from "react";
 
-export type BrandLogoProps = Omit<SVGProps<SVGSVGElement>, "viewBox">;
+export type BrandLogoProps = Omit<SVGProps<SVGSVGElement>, "viewBox"> & {
+  /**
+   * "mark" draws the SE monogram on a transparent background, for light
+   * pages. "badge" draws it on the green rounded square used for favicons and
+   * app icons, for places where the surrounding color is unknown.
+   */
+  variant?: "mark" | "badge";
+};
 
 /**
- * The canonical DraftIQu DI mark.
- *
- * The component intentionally keeps accepting the original `className`-only
- * API. Additional SVG attributes are supported so a host can add accessible
- * labelling or sizing without recreating the mark.
+ * The Set the Edge "SE" monogram: a block S beside three speed bars that read
+ * as an E, slanted forward. Drawn from rectangles so it needs no font and stays
+ * crisp at favicon size. public/favicon.svg in each app is the badge variant.
  */
-export function BrandLogo({ className, ...props }: BrandLogoProps) {
+export function BrandLogo({ className, variant = "mark", ...props }: BrandLogoProps) {
+  const badge = variant === "badge";
+  const ink = badge
+    ? "hsl(var(--brand-logo-foreground, 44 60% 97%))"
+    : "hsl(var(--brand-logo-ink, 163 48% 17%))";
+  const accent = "hsl(var(--brand-logo-accent, 19 70% 50%))";
   return (
     <svg
       viewBox="0 0 40 40"
@@ -18,30 +28,21 @@ export function BrandLogo({ className, ...props }: BrandLogoProps) {
       xmlns="http://www.w3.org/2000/svg"
       {...props}
     >
-      <rect
-        width="40"
-        height="40"
-        rx="9"
-        fill="hsl(var(--brand-logo-surface, 220 6% 7%))"
-      />
-      {/* Tightening is applied via dx on the second glyph instead of
-          letter-spacing: SVG adds letter-spacing after the last glyph too,
-          which skews text-anchor="middle" centering. */}
-      <text
-        x="20"
-        y="20"
-        textAnchor="middle"
-        dominantBaseline="central"
-        fontFamily="'Outfit', sans-serif"
-        fontWeight="900"
-        fontStyle="italic"
-        fontSize="21"
-      >
-        <tspan fill="hsl(var(--brand-logo-foreground, 0 0% 96%))">D</tspan>
-        <tspan dx="-1" fill="hsl(var(--brand-logo-accent, 45 100% 55%))">
-          I
-        </tspan>
-      </text>
+      {badge ? (
+        <rect width="40" height="40" rx="9" fill="hsl(var(--brand-logo-surface, 163 48% 17%))" />
+      ) : null}
+      <g transform="translate(5 0) skewX(-14)">
+        {/* S */}
+        <rect x="3" y="9" width="15.5" height="5" fill={ink} />
+        <rect x="3" y="9" width="5" height="13.5" fill={ink} />
+        <rect x="3" y="17.5" width="15.5" height="5" fill={ink} />
+        <rect x="13.5" y="17.5" width="5" height="13.5" fill={ink} />
+        <rect x="3" y="26" width="15.5" height="5" fill={ink} />
+        {/* E */}
+        <rect x="21.5" y="9" width="15.5" height="5" fill={accent} />
+        <rect x="21.5" y="17.5" width="13" height="5" fill={ink} />
+        <rect x="21.5" y="26" width="15.5" height="5" fill={ink} />
+      </g>
     </svg>
   );
 }
@@ -49,20 +50,8 @@ export function BrandLogo({ className, ...props }: BrandLogoProps) {
 export function BrandWordmark({ className }: { className?: string }) {
   return (
     <span className={["brand-wordmark", className].filter(Boolean).join(" ")}>
-      <span style={{ fontStyle: "italic" }}>Draft</span>
-      <span style={{ fontStyle: "italic", color: "hsl(var(--primary))" }}>IQ</span>
-      <sub
-        style={{
-          fontStyle: "italic",
-          color: "hsl(var(--primary))",
-          fontSize: "0.55em",
-          fontWeight: 800,
-          marginLeft: "-0.02em",
-          bottom: 0,
-        }}
-      >
-        u
-      </sub>
+      <span style={{ fontStyle: "italic", color: "hsl(var(--brand-green, 163 48% 17%))" }}>SetThe</span>
+      <span style={{ fontStyle: "italic", color: "hsl(var(--brand-logo-accent, 19 70% 50%))" }}>Edge</span>
     </span>
   );
 }

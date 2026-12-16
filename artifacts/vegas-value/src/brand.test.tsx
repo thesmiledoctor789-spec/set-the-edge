@@ -48,15 +48,15 @@ describe("shared brand headers", () => {
       expect(header?.className).toContain(`brand-header--${variant}`);
       expect(identity?.className).toContain(`brand-identity--${variant}`);
 
-      // The identity is the canonical DI mark and DraftIQu wordmark, rather
+      // The identity is the canonical SE mark and SetTheEdge wordmark, rather
       // than a host-provided replacement or a mocked brand component.
       expect(mark).not.toBeNull();
       expect(mark?.getAttribute("viewBox")).toBe("0 0 40 40");
       expect(mark?.getAttribute("aria-hidden")).toBe("true");
       expect(wordmark).not.toBeNull();
-      expect(screen.getByText("Draft")).not.toBeNull();
-      expect(screen.getByText("IQ")).not.toBeNull();
-      expect(screen.getByText("u")).not.toBeNull();
+      expect(screen.getByText("SetThe")).not.toBeNull();
+      expect(screen.getByText("Edge")).not.toBeNull();
+      expect(identity?.getAttribute("aria-label")).toBe("Set the Edge");
 
       expect(screen.getByTestId("beta-slot").textContent).toBe("Beta");
       expect(secondaryLink.getAttribute("href")).toBe("/secondary");
