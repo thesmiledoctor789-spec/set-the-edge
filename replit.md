@@ -4,6 +4,22 @@
 
 pnpm workspace monorepo using TypeScript. Each package manages its own dependencies.
 
+## Running on Replit
+
+- **Dependencies**: Install workspace packages with `pnpm install`.
+- **Database schema**: Push the DraftIQu PostgreSQL schema with `pnpm --filter @workspace/db run push-force` (uses Replit's built-in `DATABASE_URL`).
+- **DraftIQu services (managed artifact workflows)**:
+  - `artifacts/api-server: API Server` — shared Express backend mounted at `/api` (port 8080, health check at `/api/healthz`)
+  - `artifacts/main-menu: web` — main DraftIQu site at `/`
+  - `artifacts/draft-assistant: web` — Best Ball Draft Assistant at `/best-ball/`
+  - `artifacts/redraft: web` — Redraft Draft Assistant at `/redraft/`
+  - `artifacts/record-predictor: web` — Season Record Predictor at `/record-predictor/`
+- **Authentication**: Replit-managed Clerk (`CLERK_PUBLISHABLE_KEY`, `CLERK_SECRET_KEY`, `VITE_CLERK_PUBLISHABLE_KEY`) is provisioned automatically.
+- **Optional services / secrets**:
+  - **Stripe**: Connect the Stripe integration to enable Premium billing and webhook sync (the API server runs with billing disabled until connected).
+  - **Live odds feeds**: Add `ODDS_API_KEY` and/or `SPORTSGAMEODDS_API_KEY` as Replit Secrets to enable scheduled win-odds and player-prop refreshes.
+  - **Did It Hit?**: `artifacts/did-it-hit-api` requires its own `DIH_DATABASE_URL` secret (never pointed at `DATABASE_URL`).
+
 ## Suite layout (Set the Edge)
 
 This repo now also contains Did It Hit? (`artifacts/did-it-hit`, `artifacts/did-it-hit-api`, `lib/dih-*`) and Sims, formerly Sunday Ledger (`services/sims`). Start at `docs/suite/README.md`.

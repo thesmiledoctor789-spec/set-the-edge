@@ -17,27 +17,6 @@ env = { "CI" = "true" }
 [workflows]
 runButton = "Project"
 
-[[workflows.workflow]]
-name = "Project"
-mode = "parallel"
-author = "agent"
-
-[[workflows.workflow.tasks]]
-task = "workflow.run"
-args = "BBM Explorer: Streamlit"
-
-[[workflows.workflow]]
-name = "BBM Explorer: Streamlit"
-author = "agent"
-
-[workflows.workflow.metadata]
-outputType = "webview"
-
-[[workflows.workflow.tasks]]
-task = "shell.exec"
-args = "cd artifacts/bbm-explorer && streamlit run bbm_roster_explorer.py --server.port 5000 --server.headless true --server.enableCORS false --server.enableXsrfProtection false --server.baseUrlPath /bbm-explorer"
-waitForPort = 5000
-
 [agent]
 stack = "PNPM_WORKSPACE"
 expertMode = true
