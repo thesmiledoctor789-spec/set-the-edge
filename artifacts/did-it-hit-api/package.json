@@ -12,6 +12,8 @@
     "test": "tsx --test ./src/lib/*.test.ts"
   },
   "dependencies": {
+    "@clerk/express": "^2.1.14",
+    "@clerk/shared": "^4.10.1",
     "@google-cloud/storage": "^8.4.0",
     "@workspace/dih-api-zod": "workspace:*",
     "@workspace/dih-db": "workspace:*",

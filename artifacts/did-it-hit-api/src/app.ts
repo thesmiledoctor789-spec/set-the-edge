@@ -3,6 +3,7 @@ import cookieParser from "cookie-parser";
 import pinoHttp from "pino-http";
 import router from "./routes";
 import { authMiddleware } from "./middlewares/authMiddleware";
+import { suiteAuthMiddleware } from "./lib/suite-auth";
 import { logger } from "./lib/logger";
 import { InputError } from "./lib/season";
 import type { Request, Response, NextFunction } from "express";
@@ -33,6 +34,7 @@ app.use(
 app.use(cookieParser());
 app.use(express.json({ limit: "256kb" }));
 app.use(express.urlencoded({ extended: true }));
+app.use(suiteAuthMiddleware());
 app.use(authMiddleware);
 
 app.use("/api/dih", router);

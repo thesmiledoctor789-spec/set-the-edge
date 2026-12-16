@@ -1,4 +1,5 @@
 import { useState, type FormEvent, type ReactNode } from "react";
+import { suiteSignInHref, useSuiteSession } from "@/lib/suite-session";
 import { useQueryClient } from "@tanstack/react-query";
 import { KeyRound, LogOut, PenLine, ShieldAlert } from "lucide-react";
 import { Link } from "wouter";
@@ -18,13 +19,24 @@ import { VerificationPanel } from "@/components/admin/verification-panel";
 import { invalidateAll, invalidateSession } from "@/lib/admin";
 import { errMsg } from "@/lib/format";
 
+/** The other way in: the Set the Edge account whose verified email is the site admin's. */
+function SuiteAdminHint() {
+  const suite = useSuiteSession();
+  if (!suite.data?.enabled) return null;
+  if (suite.data.signedIn) {
+    return <p className="text-xs text-muted-foreground" data-testid="text-suite-not-admin">Signed in to Set the Edge as {suite.data.email}, which is not the admin account. Use the admin password instead.</p>;
+  }
+  return <p className="text-xs text-muted-foreground">Or <a href={suiteSignInHref()} className="font-semibold text-primary hover:underline" data-testid="link-admin-suite-signin">sign in with your Set the Edge admin account</a>.</p>;
+}
+
 export default function Admin({ initialTab }: { initialTab?: Tab } = {}) {
   const { data, isLoading, isError, error, refetch } = useGetAdminSession({ query: { queryKey: getGetAdminSessionQueryKey(), refetchInterval: 30_000 } });
   if (isLoading) return <div className="mx-auto max-w-sm space-y-3" data-testid="state-loading"><Skeleton className="h-8 w-40" /><Skeleton className="h-40 w-full" /></div>;
   if (isError || !data) return <ErrorState title="Admin session unavailable" message={errMsg(error)} onRetry={() => refetch()} />;
+  // The suite admin account is enough by itself, even where no admin password is set.
+  if (data.authenticated) return <Console initialTab={initialTab} />;
   if (!data.configured) return <NotConfigured />;
-  if (!data.authenticated) return <Login />;
-  return <Console initialTab={initialTab} />;
+  return <Login />;
 }
 
 function Gate({ children }: { children: ReactNode }) {
@@ -85,6 +97,7 @@ function Login() {
           <Input type="password" autoComplete="current-password" autoFocus value={pw} onChange={(e) => setPw(e.target.value)} placeholder="Admin password" data-testid="input-password" />
           {error && <p className="text-sm text-loss" data-testid="text-login-error">{error}</p>}
           <Button type="submit" className="w-full" disabled={login.isPending} data-testid="button-login">{login.isPending ? "Checking..." : "Sign in"}</Button>
+          <SuiteAdminHint />
         </div>
       </form>
     </Gate>

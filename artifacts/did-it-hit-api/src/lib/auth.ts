@@ -2,6 +2,7 @@ import { createHash, createHmac, randomBytes, timingSafeEqual } from "node:crypt
 import { Router, type Request, type Response, type NextFunction } from "express";
 import { pool } from "@workspace/dih-db";
 import { LoginAdminBody } from "@workspace/dih-api-zod";
+import { isSuiteAdmin, suiteUser } from "./suite-auth";
 
 const cookieName = "receipts_admin";
 const attempts = new Map<string, { count: number; until: number }>();
@@ -19,12 +20,18 @@ export function sameOrigin(req: Request, res: Response, next: NextFunction) {
   }
   next();
 }
-export async function authenticated(req: Request) {
+/** The original password session. */
+async function passwordSession(req: Request) {
   if (!configured()) return false;
   const token: unknown = req.cookies?.[cookieName];
   if (typeof token !== "string" || !/^[a-f0-9]{64}$/.test(token)) return false;
   const found = await pool.query("SELECT 1 FROM admin_sessions WHERE token_hash=$1 AND expires_at>now()", [tokenHash(token)]);
   return found.rowCount === 1;
+}
+/** Admin by either route: the password session, or the suite account whose verified email is ADMIN_EMAIL. */
+export async function authenticated(req: Request) {
+  if (await passwordSession(req)) return true;
+  return isSuiteAdmin(await suiteUser(req));
 }
 export async function requireAdmin(req: Request, res: Response, next: NextFunction) {
   if (!await authenticated(req)) { res.status(401).json({ error: "Sign in as an administrator to make changes." }); return; }

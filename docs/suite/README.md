@@ -164,3 +164,39 @@ Every downloadable graphic carries the app icon and the Set the Edge name.
 
 Not yet changed: the social preview images (`opengraph.jpg`, Did It Hit?'s
 `og-image`) still show the old artwork.
+
+## Shared football data (`/api/shared/nfl`)
+
+One copy of the schedule, results, game lines and player identities for every
+tool. Read-only and public; nothing under it calls a provider.
+
+| Endpoint | Returns | Kept fresh by |
+|---|---|---|
+| `GET /api/shared/nfl/games?season=&seasonType=&week=` | Schedule and results (`nfl_games`) | `lib/sharedNfl/refresh.ts`: full pass twice a day, live weeks every 5 minutes, from ESPN's scoreboard |
+| `GET /api/shared/nfl/lines?week=&season=&weekType=` | Moneyline, spread and total per book, plus the median | The existing weekly odds puller (`weekly_odds_lines`); still the only paid odds calls |
+| `GET /api/shared/nfl/players/resolve?name=&team=` | The canonical player and every provider id known for them | The existing canonical player, alias and provider-id tables |
+
+- Team codes are the 32 in `artifacts/api-server/src/lib/sharedNfl/teams.ts`;
+  provider spellings (WAS, JAC, LA …) fold to them.
+- `SHARED_NFL_SYNC=off` stops the schedule puller.
+- Using it today: the season predictor (results). Next: Did It Hit? game
+  matching and Sims, which still call The Odds API themselves, and Sims and
+  Did It Hit? player ids, which are not in the provider-id table yet.
+- `nfl_games` is a new table: after pulling, run
+  `pnpm --filter @workspace/db run push-force` in development. Publish
+  migrates production.
+
+## One sign-in
+
+Did It Hit? accepts the suite's Clerk account as well as its original logins
+(`artifacts/did-it-hit-api/src/lib/suite-auth.ts`):
+
+- **Admin**: the suite account whose verified primary email equals
+  `ADMIN_EMAIL`, the same rule as the main site's admin pages. The admin
+  password still works.
+- **Creators**: a suite account whose verified primary email is on the
+  creator's allowlist. The Replit login still works.
+- It fails closed: no Clerk keys, an outage or an unverified email reads as
+  signed out. `DIH_SUITE_LOGIN=off` turns it off.
+- Not yet done: retiring the password and Replit logins (cutover), and Sims
+  admin, which stays on its own login until Sims moves in.

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { ChevronDown } from "lucide-react";
 import { SIMS_URL, isExternalSuiteLink } from "@workspace/brand/links";
+import { suiteSignInHref, useSuiteSession } from "@/lib/suite-session";
 
 /**
  * The suite's navigation row, shown above Did It Hit?'s own header so every
@@ -39,6 +40,7 @@ export function SuiteBar() {
       document.removeEventListener("keydown", close);
     };
   }, [open]);
+  const suite = useSuiteSession();
   const simsExternal = isExternalSuiteLink(SIMS_URL) ? { target: "_blank", rel: "noopener noreferrer" } : {};
 
   return (
@@ -68,6 +70,11 @@ export function SuiteBar() {
           <a href="/record-predictor/" className={LINK}>Analysis</a>
           <a href={SIMS_URL} className={LINK} {...simsExternal}>Sims</a>
           <span aria-current="page" className="rounded-md bg-secondary px-2.5 py-1.5 text-[13px] font-semibold text-foreground">Did It Hit?</span>
+          {suite.data?.signedIn ? (
+            <a href="/account" className={LINK} title={suite.data.email ?? undefined} data-testid="link-suite-account">Account</a>
+          ) : suite.data?.enabled ? (
+            <a href={suiteSignInHref()} className={LINK} data-testid="link-suite-signin">Sign in</a>
+          ) : null}
         </nav>
       </div>
     </div>

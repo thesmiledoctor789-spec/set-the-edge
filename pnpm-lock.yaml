@@ -473,6 +473,12 @@ importers:
 
   artifacts/did-it-hit-api:
     dependencies:
+      '@clerk/express':
+        specifier: ^2.1.14
+        version: 2.1.14(express@5.3.0)
+      '@clerk/shared':
+        specifier: ^4.10.1
+        version: 4.10.1(react-dom@19.1.0(react@19.1.0))(react@19.1.0)
       '@google-cloud/storage':
         specifier: ^8.4.0
         version: 8.4.0

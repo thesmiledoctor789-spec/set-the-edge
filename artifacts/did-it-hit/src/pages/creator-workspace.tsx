@@ -2,6 +2,7 @@ import { useMemo, useState, useEffect } from "react";
 import { Link, useLocation, useSearch } from "wouter";
 import { ArrowUpRight, Clock, Hourglass, LogIn, LogOut, ShieldAlert, UserCog } from "lucide-react";
 import { useAuth } from "@workspace/replit-auth-web";
+import { suiteSignInHref, useSuiteSession } from "@/lib/suite-session";
 import { getGetAdminSessionQueryKey, useGetAdminSession, getGetCreatorWorkspaceQueryKey, getListCreatorsQueryKey, useGetCreatorWorkspace, useListCreators, type Bet } from "@workspace/dih-api-client-react";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -18,9 +19,13 @@ export default function CreatorWorkspacePage() {
   const { user, isLoading, isAuthenticated, login, logout } = useAuth();
   const admin = useGetAdminSession({ query: { queryKey: getGetAdminSessionQueryKey() } });
   const [, setLocation] = useLocation();
+  const suite = useSuiteSession();
   const adminIn = !!admin.data?.authenticated;
-  if (isLoading || (admin.isLoading && !isAuthenticated)) return <WorkspaceSkeleton />;
-  if (!isAuthenticated && !adminIn) return <SignIn onLogin={login} />;
+  // Signed in through a Set the Edge account (the server decides what that account may do).
+  const suiteIn = !isAuthenticated && !!suite.data?.signedIn;
+  if (isLoading || ((admin.isLoading || suite.isLoading) && !isAuthenticated)) return <WorkspaceSkeleton />;
+  if (!isAuthenticated && !adminIn && !suiteIn) return <SignIn onLogin={login} suiteEnabled={!!suite.data?.enabled} />;
+  if (suiteIn && !adminIn) return <Workspace email={suite.data?.email ?? null} onLogout={() => { window.location.href = "/account"; }} logoutLabel="Account" />;
   // Password-admin without OIDC: "log out" returns to the admin console instead of the OIDC logout.
   return <Workspace email={user?.email ?? null} onLogout={isAuthenticated ? logout : () => setLocation("/admin")} logoutLabel={isAuthenticated ? "Log out" : "Admin console"} />;
 }
@@ -152,7 +157,7 @@ function MyPicks({ picks }: { picks: Bet[] }) {
   );
 }
 
-function SignIn({ onLogin }: { onLogin: () => void }) {
+function SignIn({ onLogin, suiteEnabled }: { onLogin: () => void; suiteEnabled: boolean }) {
   return (
     <div className="rise mx-auto max-w-md py-6 sm:py-12">
       <div className="overflow-hidden rounded-md border bg-card" data-testid="panel-creator-signin">
@@ -161,7 +166,10 @@ function SignIn({ onLogin }: { onLogin: () => void }) {
         <div className="space-y-4 p-6">
           <h1 className="display text-3xl font-extrabold leading-tight">Post it before it plays.</h1>
           <p className="text-sm text-muted-foreground">Trusted creators log in to post picks. The server stamps the time, holds the pick privately until your release, and publishes it at kickoff at the latest. No edits after posting.</p>
-          <Button className="h-11 w-full" onClick={onLogin} data-testid="button-creator-login"><LogIn className="mr-2 h-4 w-4" /> Log in</Button>
+          {suiteEnabled && (
+            <Button asChild className="h-11 w-full"><a href={suiteSignInHref()} data-testid="button-creator-suite-login"><LogIn className="mr-2 h-4 w-4" /> Sign in with Set the Edge</a></Button>
+          )}
+          <Button variant={suiteEnabled ? "outline" : "default"} className="h-11 w-full" onClick={onLogin} data-testid="button-creator-login"><LogIn className="mr-2 h-4 w-4" /> {suiteEnabled ? "Log in with Replit" : "Log in"}</Button>
           <p className="text-[11px] text-muted-foreground">Access is by invitation. Use the email the site admin added to your profile. Site admin? <Link href="/admin" className="text-primary hover:underline" data-testid="link-admin-signin">Sign in to admin</Link>, then return here.</p>
         </div>
       </div>
