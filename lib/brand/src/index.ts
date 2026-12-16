@@ -18,3 +18,4 @@ export {
   ProductNavigation,
   type ProductNavigationProps
 } from "./ProductNavigation";
+export { SIMS_URL, DID_IT_HIT_URL, isExternalSuiteLink } from "./suiteLinks";

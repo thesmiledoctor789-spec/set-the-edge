@@ -20,6 +20,17 @@ describe("ProductNavigation", () => {
     cleanup();
   });
 
+  it("links to the other suite tools, opening Sims in a new tab while it lives on its own site", () => {
+    render(<ProductNavigation />);
+    const sims = screen.getByRole("link", { name: "Sims", exact: true });
+    expect(sims.getAttribute("href")).toBe("https://sundayledger.net/");
+    expect(sims.getAttribute("target")).toBe("_blank");
+    expect(sims.getAttribute("rel")).toBe("noopener noreferrer");
+    const didItHit = screen.getByRole("link", { name: "Did It Hit?", exact: true });
+    expect(didItHit.getAttribute("href")).toBe("/did-it-hit/");
+    expect(didItHit.getAttribute("target")).toBeNull();
+  });
+
   it("renders correctly and manages dropdown accessibility", async () => {
     render(<ProductNavigation />);
 

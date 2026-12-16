@@ -42,6 +42,18 @@ scripts/run-sims.sh python -m src.admin_server
 scripts/run-sims.sh python -m pytest tests
 ```
 
+## Where Sims runs for now
+
+Sims stays on its existing Sunday Ledger deployment at sundayledger.net until
+the season ends. The suite links to it from the shared navigation
+(`SIMS_URL` in `lib/brand/src/suiteLinks.ts`) and opens it in a new tab.
+
+The end state is Sims at `/sims` inside this deployment. Replit routes this
+repo's apps by path, and Sims assumes it owns the top of a domain in about 45
+places, so mounting it means editing its site, web server and admin. That is
+planned for after cutover, when Sunday Ledger's code stops moving, and should
+be made in the Sunday Ledger repo so the sync script still reproduces it.
+
 ## Keeping Sims current
 
 Sunday Ledger is still developed in its own repo until cutover, so

@@ -1,5 +1,6 @@
 import React, { useState, useRef, useEffect, useId } from "react";
 import type { HTMLAttributes } from "react";
+import { DID_IT_HIT_URL, SIMS_URL, isExternalSuiteLink } from "./suiteLinks";
 
 export interface ProductNavigationProps extends HTMLAttributes<HTMLElement> {
   /**
@@ -125,6 +126,16 @@ export function ProductNavigation({ activeProduct, className, ...props }: Produc
         aria-current={activeProduct === 'analysis' ? "page" : undefined}
       >
         Analysis
+      </a>
+      <a
+        href={SIMS_URL}
+        className="brand-product-nav__link"
+        {...(isExternalSuiteLink(SIMS_URL) ? { target: "_blank", rel: "noopener noreferrer" } : {})}
+      >
+        Sims
+      </a>
+      <a href={DID_IT_HIT_URL} className="brand-product-nav__link">
+        Did It Hit?
       </a>
     </nav>
   );
