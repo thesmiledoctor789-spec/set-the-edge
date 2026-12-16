@@ -5,7 +5,8 @@
   "type": "module",
   "exports": {
     ".": "./src/index.ts",
-    "./theme.css": "./src/theme.css"
+    "./theme.css": "./src/theme.css",
+    "./canvas": "./src/canvas.ts"
   },
   "scripts": {
     "typecheck": "tsc -p tsconfig.json --noEmit"

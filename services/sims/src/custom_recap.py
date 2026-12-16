@@ -100,7 +100,7 @@ def payload(season, week, ids, title=None, *, publications=None):
              for f in (ROOT / "assets/logos").glob("*.png") if f.stem in teams}
     fonts = {f.stem: "data:font/woff2;base64," + base64.b64encode(f.read_bytes()).decode()
              for f in (ROOT / "assets/fonts").glob("*.woff2")}
-    marks = list((ROOT / "artifacts/sunday-ledger-public/public").glob("*favicon*.svg"))
+    marks = list((ROOT / "artifacts/sunday-ledger-public/public").glob("set-the-edge-icon.svg"))
     title = (title or "").strip()[:40] or f"Week {week} recap"
     return dict(season=season, week=week, title=title, sections=sections, record=record(chosen),
                 shown=len(chosen), graded=len(everything), logos=logos, fonts=fonts,

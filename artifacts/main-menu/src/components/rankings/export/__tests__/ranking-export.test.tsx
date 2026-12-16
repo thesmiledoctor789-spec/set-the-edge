@@ -157,7 +157,7 @@ describe("PNG renderer", () => {
     const res = await renderRankingImages(buildRankingExport(input()), id => (id === "uuid-gibbs" ? "https://a.espncdn.com/g.png" : null), { createCanvas: m.createCanvas, loadImage: async () => img });
     expect(res.blobs).toHaveLength(1);
     expect(res.missingHeadshots).toBe(4);
-    expect(m.texts).toEqual(expect.arrayContaining(["DraftIQu", "WORKING RANKINGS", "Jahmyr Gibbs", "BR", "JC"]));
+    expect(m.texts).toEqual(expect.arrayContaining(["SetThe", "Edge", "WORKING RANKINGS", "Jahmyr Gibbs", "BR", "JC"]));
     expect(m.drawn).toContain(img);
     expect(m.texts.join("|")).not.toMatch(/uuid-|55\.5|\$/);
   });

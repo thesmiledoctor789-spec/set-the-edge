@@ -108,7 +108,7 @@ ${kit.vars}${kit.css}
 <div class="head"><span class="when">${esc(kickoff(g.kickoff))}</span><span class="state">${state}</span></div>
 <div class="teams">${team(g.away_team, summary.away_projected_score, status.away_score, false)}<span class="at">AT</span>${team(g.home_team, summary.home_projected_score, status.home_score, true)}</div>
 <div class="picks"><h2>Model picks</h2>${row('spread', 'Spread')}${row('total', 'Total')}${row('winner', 'Winner')}</div>
-<div class="foot"><span class="sims">10,000 full-game simulations · sundayledger.net</span><span class="brand">${data.mark ? `<img src="${esc(data.mark)}" alt="">` : ''}Sunday Ledger</span></div>
+<div class="foot"><span class="sims">10,000 full-game simulations · sundayledger.net</span><span class="brand">${data.mark ? `<img src="${esc(data.mark)}" alt="">` : ''}Set the Edge</span></div>
 </div></body></html>`;
 }
 

@@ -13,7 +13,7 @@ import { SCHEDULE } from "@/data/season2026";
 import { predictionGraphicBlob } from "@/lib/prediction-graphic";
 
 const SEASON = SCHEDULE.length ? new Date(SCHEDULE[0].date).getFullYear() : 2026;
-const FILE_NAME = `draftiqu-season-prediction-${SEASON}.png`;
+const FILE_NAME = `set-the-edge-season-prediction-${SEASON}.png`;
 
 function download(blob: Blob, name: string) {
   const url = URL.createObjectURL(blob);

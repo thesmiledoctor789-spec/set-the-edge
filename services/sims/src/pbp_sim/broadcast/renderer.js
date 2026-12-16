@@ -97,12 +97,19 @@
     ctx.quadraticCurveTo(x + 18.81 * k, y + 13.16 * k, x + 50.84 * k, y + 18.81 * k);
     ctx.quadraticCurveTo(x + 45.19 * k, y + 50.84 * k, x + 13.16 * k, y + 45.19 * k); ctx.closePath(); void q;
   }
+  // The Set the Edge app icon: cream X's and O's and an orange route arrow on a green square with an
+  // orange edge (the edge keeps it visible on the dark footer). Same drawing as
+  // artifacts/sunday-ledger-public/public/set-the-edge-icon.svg.
   function drawMark(ctx, x, y, s) {
-    const k = s / 64; ctx.save();
-    rr(ctx, x, y, s, s, 14 * k); ctx.fillStyle = C.forest; ctx.fill();
-    markPath(ctx, x, y, s); ctx.fillStyle = C.cream; ctx.fill();
-    ctx.strokeStyle = C.orange; ctx.lineWidth = Math.max(1, 3.6 * k); ctx.lineCap = "round";
-    [[24.63, 37.16, 39.37, 26.84], [25.08, 32.57, 29.09, 38.31], [29.99, 29.13, 34.01, 34.87], [34.91, 25.69, 38.92, 31.43]].forEach(a => { ctx.beginPath(); ctx.moveTo(x + a[0] * k, y + a[1] * k); ctx.lineTo(x + a[2] * k, y + a[3] * k); ctx.stroke(); });
+    const k = s / 40, GREEN = "#163F33", CREAM = "#FCF9F1", ORANGE = "#D9652A"; ctx.save(); ctx.translate(x, y);
+    rr(ctx, 0, 0, s, s, 9 * k); ctx.fillStyle = GREEN; ctx.fill();
+    rr(ctx, 0.8 * k, 0.8 * k, s - 1.6 * k, s - 1.6 * k, 8.2 * k); ctx.strokeStyle = ORANGE; ctx.lineWidth = 1.6 * k; ctx.stroke();
+    ctx.translate(4.5 * k, 4.5 * k); ctx.scale(0.775 * k, 0.775 * k); ctx.lineCap = "round"; ctx.lineJoin = "round";
+    ctx.strokeStyle = CREAM; ctx.lineWidth = 2.7;
+    [[6.5, 18.5], [14.5, 10.5], [25, 6.5]].forEach(c => { ctx.beginPath(); ctx.moveTo(c[0] - 2.7, c[1] - 2.7); ctx.lineTo(c[0] + 2.7, c[1] + 2.7); ctx.moveTo(c[0] + 2.7, c[1] - 2.7); ctx.lineTo(c[0] - 2.7, c[1] + 2.7); ctx.stroke(); });
+    [[8.5, 29], [17, 22.5], [26, 18]].forEach(c => { ctx.beginPath(); ctx.arc(c[0], c[1], 3.1, 0, Math.PI * 2); ctx.stroke(); });
+    ctx.strokeStyle = ORANGE; ctx.lineWidth = 3.2; ctx.beginPath(); ctx.moveTo(13, 36.5); ctx.quadraticCurveTo(31, 35.5, 34, 14); ctx.stroke();
+    ctx.fillStyle = ORANGE; ctx.beginPath(); ctx.moveTo(34.2, 5.5); ctx.lineTo(39.2, 15.1); ctx.lineTo(28, 13.7); ctx.closePath(); ctx.fill();
     ctx.restore();
   }
   function drawMarkFlat(ctx, cx, cy, s, a) { ctx.save(); ctx.globalAlpha = a; ctx.translate(cx, cy); ctx.scale(1, 0.55); markPath(ctx, -s / 2, -s / 2, s); ctx.fillStyle = C.cream; ctx.fill(); ctx.restore(); }
@@ -450,8 +457,8 @@
     const y = L.footer.y, h = L.H - y; ctx.fillStyle = C.forest; ctx.fillRect(0, y, L.W, h);
     ctx.fillStyle = C.orange; ctx.fillRect(0, y, L.W, 3);
     const s = Math.min(48, h - 18); drawMark(ctx, 18, y + (h - s) / 2 + 1, s);
-    text(ctx, "Sunday Ledger", 18 + s + 12, y + h / 2 + 2, `bold ${L.sq ? 24 : 32}px ${SERIF}`, C.cream, "left", "middle");
-    if (S.theme) { const lab = S.theme.label.toUpperCase(), f = `bold ${L.sq ? 12 : 16}px ${SANS}`; ctx.font = `bold ${L.sq ? 24 : 32}px ${SERIF}`; const x = 18 + s + 12 + ctx.measureText("Sunday Ledger").width + 16;
+    text(ctx, "Set the Edge", 18 + s + 12, y + h / 2 + 2, `bold ${L.sq ? 24 : 32}px ${SERIF}`, C.cream, "left", "middle");
+    if (S.theme) { const lab = S.theme.label.toUpperCase(), f = `bold ${L.sq ? 12 : 16}px ${SANS}`; ctx.font = `bold ${L.sq ? 24 : 32}px ${SERIF}`; const x = 18 + s + 12 + ctx.measureText("Set the Edge").width + 16;
       ctx.font = f; const w = ctx.measureText(lab).width + 22, bh = L.sq ? 22 : 28; rr(ctx, x, y + (h - bh) / 2 + 1, w, bh, bh / 2); ctx.fillStyle = C.orange; ctx.fill(); text(ctx, lab, x + w / 2, y + h / 2 + 2, f, C.cream, "center", "middle"); }
     text(ctx, "One representative simulated game · a replay, not a forecast", L.W - 22, y + h * (L.sq ? 0.38 : 0.36), `${L.sq ? 15 : 21}px ${SANS}`, C.cream, "right", "middle");
     text(ctx, "Win prob: display-only in-game model · start = official pregame", L.W - 22, y + h * (L.sq ? 0.74 : 0.72), `${L.sq ? 12 : 15}px ${SANS}`, ca(0.62), "right", "middle");

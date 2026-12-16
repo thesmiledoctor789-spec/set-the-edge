@@ -1,3 +1,4 @@
+import { BRAND_NAME, drawBrandAppIcon } from "@workspace/brand/canvas";
 import type { Bet, Metrics, TrendPoint } from "@workspace/dih-api-client-react";
 
 export type CardType = "picks" | "results" | "season";
@@ -251,7 +252,9 @@ function chrome(ctx: CanvasRenderingContext2D, d: SocialCardData, title: string,
   ctx.font = `800 24px ${MONO}`;
   ctx.textBaseline = "middle";
   ctx.textAlign = "left";
-  ctx.fillText("DID IT HIT?", 60, 33);
+  drawBrandAppIcon(ctx, 60, 9, 44, { border: false });
+  ctx.fillStyle = C.bg;
+  ctx.fillText(`${BRAND_NAME.toUpperCase()} \u00b7 DID IT HIT?`, 118, 33);
   ctx.textAlign = "right";
   ctx.font = `700 18px ${MONO}`;
   ctx.fillText(`NFL ${d.season} \u00b7 ${d.season_type.toUpperCase()}`, W - 60, 33);
@@ -336,7 +339,8 @@ function listChrome(ctx: CanvasRenderingContext2D, d: SocialCardData, H: number,
   for (let x = 12; x < W; x += 24) { ctx.beginPath(); ctx.arc(x, 64, 5, 0, Math.PI * 2); ctx.fill(); }
   if (holiday) { turkeyBall(ctx, 905, 226); ctx.fillStyle = C.bg; }
   ctx.textBaseline = "middle"; ctx.textAlign = "left";
-  ctx.font = `800 24px ${MONO}`; ctx.fillText(holiday ? "DID IT HIT? \u00b7 THANKSGIVING WEEK" : "DID IT HIT?", 60, 33);
+  ctx.font = `800 24px ${MONO}`; drawBrandAppIcon(ctx, 60, 9, 44, { border: false }); ctx.fillStyle = C.bg;
+  ctx.fillText(`${BRAND_NAME.toUpperCase()} \u00b7 ${holiday ? "DID IT HIT? \u00b7 THANKSGIVING WEEK" : "DID IT HIT?"}`, 118, 33);
   ctx.textAlign = "right"; ctx.font = `700 18px ${MONO}`;
   ctx.fillText(`NFL ${d.season} \u00b7 ${d.season_type.toUpperCase()}`, W - 60, 33);
   ctx.textAlign = "left"; ctx.textBaseline = "alphabetic";

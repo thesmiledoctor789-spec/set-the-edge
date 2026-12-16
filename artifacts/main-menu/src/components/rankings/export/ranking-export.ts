@@ -213,5 +213,5 @@ export function buildExportCsv(exp: RankingExport) {
 
 export function exportFileBase(exp: RankingExport) {
   const slug = `${exp.setName}-${exp.title}`.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 80);
-  return `draftiqu-${slug || "rankings"}-working`;
+  return `set-the-edge-${slug || "rankings"}-working`;
 }

@@ -84,6 +84,6 @@ ${kit.vars}${kit.css}
 <div class="head"><div><h1>${esc(heading)}</h1><div class="sub">${sub ? esc(sub) : `${esc(g.away_team)} at ${esc(g.home_team)}${kick.length ? ' · ' + esc(kick.join(' · ')) + ' CT' : ''}`}</div></div>
 <div class="match">${aside}${logo(g.away_team, 'big')}<span class="at">AT</span>${logo(g.home_team, 'big')}</div></div>
 <div class="body">${sections.map(section).join('')}</div>
-<div class="foot"><span class="fineline">${kit.foot}<span class="fine">${lines.map(esc).join('<br>')}</span></span><span class="brand">${data.mark ? `<img src="${esc(data.mark)}" alt="">` : ''}Sunday Ledger</span></div>
+<div class="foot"><span class="fineline">${kit.foot}<span class="fine">${lines.map(esc).join('<br>')}</span></span><span class="brand">${data.mark ? `<img src="${esc(data.mark)}" alt="">` : ''}Set the Edge</span></div>
 </div></body></html>`;
 }

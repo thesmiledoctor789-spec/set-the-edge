@@ -75,6 +75,7 @@
     "zod": "catalog:"
   },
   "dependencies": {
+    "@workspace/brand": "workspace:*",
     "@workspace/replit-auth-web": "workspace:*",
     "simple-icons": "^16.37.0"
   }

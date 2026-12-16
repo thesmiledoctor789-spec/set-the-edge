@@ -148,7 +148,7 @@ function shell(data, width, height, { kicker, title, totals, body, note, page, p
 <div class="tot">${totals}</div>
 <div class="bd">${body}</div>
 ${note ? `<div class="note">${esc(note)}</div>` : ''}
-<div class="ft"><div class="d">${esc(FOOT)}</div><div class="b">${data.mark ? `<img src="${esc(data.mark)}" alt="">` : ''}Sunday Ledger</div></div>
+<div class="ft"><div class="d">${esc(FOOT)}</div><div class="b">${data.mark ? `<img src="${esc(data.mark)}" alt="">` : ''}Set the Edge</div></div>
 </div></body></html>`;
 }
 const tile = (k, v, x) => `<div class="t"><div class="k">${esc(k)}</div><div class="v">${esc(v)}</div><div class="x">${esc(x ?? '')}</div></div>`;

@@ -16,20 +16,27 @@ FONT="/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"
 def font(size):return ImageFont.truetype(FONT,size)
 
 
-def mark(draw,x,y,size=72):
-    """Exact quadratic football path and lace coordinates from supplied favicon."""
-    s=size/64
-    draw.rounded_rectangle((x,y,x+size,y+size),radius=14*s,fill="#1E3A2F")
-    points=[]
-    for a,b,c in [((13.16,45.19),(18.81,13.16),(50.84,18.81)),
-                  ((50.84,18.81),(45.19,50.84),(13.16,45.19))]:
-        for t in np.linspace(0,1,36):
-            p=(1-t)**2*np.array(a)+2*(1-t)*t*np.array(b)+t*t*np.array(c)
-            points.append((x+p[0]*s,y+p[1]*s))
-    draw.polygon(points,fill="#F3F1E7")
-    for a,b in [((24.63,37.16),(39.37,26.84)),((25.08,32.57),(29.09,38.31)),
-                ((29.99,29.13),(34.01,34.87)),((34.91,25.69),(38.92,31.43))]:
-        draw.line((x+a[0]*s,y+a[1]*s,x+b[0]*s,y+b[1]*s),fill="#C8643B",width=max(1,round(3.6*s)))
+def mark(image,x,y,size=72):
+    """The Set the Edge app icon: cream X's and O's and an orange route arrow on green.
+
+    Same drawing as artifacts/sunday-ledger-public/public/set-the-edge-icon.svg. Drawn at
+    four times the size and scaled down so the edges are smooth, then pasted onto the frame.
+    """
+    q=4;n=size*q;icon=Image.new("RGBA",(n,n),(0,0,0,0));d=ImageDraw.Draw(icon);k=n/40
+    d.rounded_rectangle((0,0,n-1,n-1),radius=9*k,fill="#163F33")
+    u=lambda v:(4.5+.775*v)*k;w=.775*k
+    def stroke(points,color,width):
+        d.line([(u(px),u(py)) for px,py in points],fill=color,width=round(width*w),joint="curve")
+        for px,py in (points[0],points[-1]):
+            r=width*w/2;d.ellipse((u(px)-r,u(py)-r,u(px)+r,u(py)+r),fill=color)
+    for cx,cy in ((6.5,18.5),(14.5,10.5),(25,6.5)):
+        stroke([(cx-2.7,cy-2.7),(cx+2.7,cy+2.7)],"#FCF9F1",2.7);stroke([(cx+2.7,cy-2.7),(cx-2.7,cy+2.7)],"#FCF9F1",2.7)
+    for cx,cy in ((8.5,29),(17,22.5),(26,18)):
+        r=3.1+1.35;d.ellipse((u(cx-r),u(cy-r),u(cx+r),u(cy+r)),outline="#FCF9F1",width=round(2.7*w))
+    curve=[((1-t)**2*13+2*(1-t)*t*31+t*t*34,(1-t)**2*36.5+2*(1-t)*t*35.5+t*t*14) for t in np.linspace(0,1,40)]
+    stroke(curve,"#D9652A",3.2)
+    d.polygon([(u(34.2),u(5.5)),(u(39.2),u(15.1)),(u(28),u(13.7))],fill="#D9652A")
+    icon=icon.resize((size,size),Image.LANCZOS);image.paste(icon,(x,y),icon)
 
 
 TEAM_COLORS={"ARI":"#97233F","ATL":"#A71930","BAL":"#241773","BUF":"#00338D","CAR":"#0085CA",
@@ -76,8 +83,8 @@ def panel(story):
 
 def frame(story,row,progress,elapsed,duration):
     image=Image.new("RGB",(WIDTH,HEIGHT),"#F3F1E7");d=ImageDraw.Draw(image)
-    mark(d,44,30)
-    d.text((136,42),"SUNDAY LEDGER",font=font(34),fill="#1E3A2F")
+    mark(image,44,30)
+    d.text((136,42),"SET THE EDGE",font=font(34),fill="#1E3A2F")
     d.text((44,112),"One representative simulated game",font=font(27),fill="#1E3A2F")
     d.rounded_rectangle((40,160,1040,300),radius=18,fill="#1E3A2F")
     d.text((74,174),f"{story['away']}  {row['away_score']}     —     {story['home']}  {row['home_score']}",

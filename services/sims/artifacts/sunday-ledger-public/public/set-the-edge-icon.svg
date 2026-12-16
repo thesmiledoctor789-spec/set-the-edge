@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40" fill="none">
+  <!-- Set the Edge app icon. Same drawing as the suite's home-screen icon
+       (set-the-edge repo: scripts/brand/build-icons.py). Embedded in every card. -->
+  <rect width="40" height="40" rx="9" fill="#163F33"/>
+  <g transform="translate(4.5 4.5) scale(.775)">
+    <g stroke="#FCF9F1" stroke-width="2.7" stroke-linecap="round">
+      <path d="M3.8 15.8l5.4 5.4M9.2 15.8l-5.4 5.4"/>
+      <path d="M11.8 7.8l5.4 5.4M17.2 7.8l-5.4 5.4"/>
+      <path d="M22.3 3.8l5.4 5.4M27.7 3.8l-5.4 5.4"/>
+      <circle cx="8.5" cy="29" r="3.1"/><circle cx="17" cy="22.5" r="3.1"/><circle cx="26" cy="18" r="3.1"/>
+    </g>
+    <path d="M13 36.5Q31 35.5 34 14" stroke="#D9652A" stroke-width="3.2" stroke-linecap="round"/>
+    <path d="M34.2 5.5l5 9.6-11.2-1.4z" fill="#D9652A"/>
+  </g>
+</svg>

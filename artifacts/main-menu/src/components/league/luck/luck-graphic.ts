@@ -1,15 +1,16 @@
+import { BRAND_CREDIT, BRAND_NAME, drawBrandLockup } from "@workspace/brand/canvas";
 import { formatAllPlay, formatLuck, formatRecord, luckReason, type LuckReport, type LuckTeam } from "./luck";
 
 /**
  * Shareable luck report, drawn on a plain canvas so it downloads as a PNG
  * with no extra libraries. Three looks; the layout is the same for each.
  */
-export type LuckTheme = "gold" | "parchment" | "draftiqu";
+export type LuckTheme = "gold" | "parchment" | "settheedge";
 
 export const LUCK_THEMES: Array<{ id: LuckTheme; label: string }> = [
   { id: "gold", label: "Black & Gold" },
   { id: "parchment", label: "Parchment" },
-  { id: "draftiqu", label: "DraftIQu" },
+  { id: "settheedge", label: BRAND_NAME },
 ];
 
 interface Palette {
@@ -52,11 +53,11 @@ const PALETTES: Record<LuckTheme, Palette> = {
     headBg: "#0e0c0a", headInk: "#d4b06a", track: "#1c1814", good: "#d4b06a", bad: "#c8503f",
     display: SERIF, label: SERIF, body: SERIF,
   },
-  draftiqu: {
-    page: ["#161b24", "#0e1117"], sheet: null, sheetEdge: "#262e3b",
-    ink: "#eef1f5", soft: "#8a94a6", accent: "#e9b949", title: "#eef1f5",
-    tableBg: "#161b24", tableInk: "#eef1f5", tableSoft: "#b6bfcd", tableLine: "#262e3b",
-    headBg: "#1d2430", headInk: "#8a94a6", track: "#0e1117", good: "#5ec2a0", bad: "#e5735e",
+  settheedge: {
+    page: ["#1B4A3C", "#0F2B23"], sheet: null, sheetEdge: "#2A5446",
+    ink: "#FCF9F1", soft: "#A9BDB3", accent: "#EC8046", title: "#FCF9F1",
+    tableBg: "#143629", tableInk: "#FCF9F1", tableSoft: "#C9D6CF", tableLine: "#2A5446",
+    headBg: "#0F2A22", headInk: "#A9BDB3", track: "#0F2A22", good: "#7BD3A8", bad: "#F2765F",
     display: SANS, label: SANS, body: SANS,
   },
 };
@@ -66,7 +67,7 @@ const PAD = 56;
 const ROW_H = 58;
 
 export function luckGraphicHeight(report: LuckReport): number {
-  return 330 + 150 + 64 + report.teams.length * ROW_H + 40 + 210 + 90;
+  return 330 + 150 + 64 + report.teams.length * ROW_H + 40 + 210 + 124;
 }
 
 function fit(ctx: CanvasRenderingContext2D, text: string, max: number): string {
@@ -261,10 +262,10 @@ export function drawLuckGraphic(canvas: HTMLCanvasElement, { leagueName, report,
   ctx.fillStyle = p.soft;
   ctx.font = `italic 500 19px ${p.body}`;
   ctx.fillText("All-play: record vs. every team, every week · XW: wins earned by scoring · Luck = wins − XW", PAD, y + 34);
-  ctx.textAlign = "right";
   ctx.fillStyle = p.accent;
   ctx.font = `700 20px ${SANS}`;
-  ctx.fillText("draftiqu.com", W - PAD, y + 64);
+  ctx.fillText(BRAND_CREDIT, PAD, y + 71);
+  drawBrandLockup(ctx, W - PAD, y + 64, 38, { ink: p.ink, align: "right" });
 }
 
 export async function luckGraphicBlob(input: LuckGraphicInput): Promise<Blob> {

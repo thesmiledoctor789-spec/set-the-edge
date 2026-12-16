@@ -48,7 +48,7 @@ def data(bundle, season, week, scope, *, conn=None, publications=None):
     rows = official_record.rows(selected)
     logos = {f.stem: "data:image/png;base64,"+base64.b64encode(f.read_bytes()).decode()
              for f in (ROOT/"assets/logos").glob("*.png")}
-    marks = list((ROOT/"artifacts/sunday-ledger-public/public").glob("*favicon*.svg"))
+    marks = list((ROOT/"artifacts/sunday-ledger-public/public").glob("set-the-edge-icon.svg"))
     return store.safe_json(dict(season=season, week=week, scope=scope,
         as_of=datetime.now(timezone.utc).isoformat(), games=rows,
         pending=sum(r["winner_result"] not in ("W", "L", "P") for r in rows),

@@ -1,3 +1,4 @@
+import { BRAND_CREDIT, drawBrandLockup } from "@workspace/brand/canvas";
 import {
   buildBracket,
   computeDivisionStandings,
@@ -146,35 +147,8 @@ function drawLogo(ctx: CanvasRenderingContext2D, logos: Logos, abbr: string, cx:
 }
 
 function drawWordmark(ctx: CanvasRenderingContext2D, x: number, cy: number) {
-  // DI mark
-  const mark = 64;
-  roundRect(ctx, x, cy - mark / 2, mark, mark, 14);
-  ctx.fillStyle = "#111111";
-  ctx.fill();
-  ctx.strokeStyle = C.line;
-  ctx.lineWidth = 2;
-  ctx.stroke();
+  drawBrandLockup(ctx, x, cy, 64, { ink: C.ink });
   ctx.textAlign = "left";
-  ctx.font = `italic 800 34px ${DISPLAY}`;
-  const dW = ctx.measureText("D").width;
-  const iW = ctx.measureText("I").width;
-  const markX = x + (mark - (dW + iW - 2)) / 2;
-  ctx.fillStyle = C.ink;
-  ctx.fillText("D", markX, cy + 1);
-  ctx.fillStyle = C.accent;
-  ctx.fillText("I", markX + dW - 2, cy + 1);
-
-  // DraftIQu wordmark
-  let tx = x + mark + 18;
-  ctx.font = `italic 800 44px ${DISPLAY}`;
-  ctx.fillStyle = C.ink;
-  ctx.fillText("Draft", tx, cy + 1);
-  tx += ctx.measureText("Draft").width;
-  ctx.fillStyle = C.accent;
-  ctx.fillText("IQ", tx, cy + 1);
-  tx += ctx.measureText("IQ").width;
-  ctx.font = `italic 800 25px ${DISPLAY}`;
-  ctx.fillText("u", tx, cy + 13);
 }
 
 function drawSectionTitle(ctx: CanvasRenderingContext2D, title: string, y: number) {
@@ -508,7 +482,7 @@ export function drawPredictionGraphic(canvas: HTMLCanvasElement, input: Predicti
   ctx.textAlign = "right";
   ctx.fillStyle = C.accent;
   ctx.font = `800 18px ${DISPLAY}`;
-  ctx.fillText("draftiqu.com", W - PAD, footY);
+  ctx.fillText(BRAND_CREDIT, W - PAD, footY);
 }
 
 async function ensureFonts() {

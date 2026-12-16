@@ -136,7 +136,20 @@ orange accent, and the slanted "SE" mark with the SetTheEdge wordmark.
   script after changing either mark.
 - **Sims** is not restyled here; it still runs from the Sunday Ledger repo.
 
+## Generated graphics
+
+Every downloadable graphic carries the app icon and the Set the Edge name.
+
+- Suite graphics (luck report, rankings export, season predictor PNG, Did It
+  Hit? social cards) draw the icon, wordmark and credit line from
+  `lib/brand/src/canvas.ts`. The credit line is `BRAND_CREDIT`
+  (`@SetTheEdgeApp`); change it there to print a web address instead.
+- Sims graphics (recap, game, prop, TD cards, story video, broadcast replay)
+  are changed in the Sunday Ledger repo and arrive here through
+  `scripts/sync-sims.sh`. They still print `sundayledger.net`, because that is
+  where Sims lives until it moves to `/sims`.
+
 Not yet changed: product names in page titles and copy ("DraftIQu"), the
 social preview images (`opengraph.jpg`, Did It Hit?'s `og-image`), and the
-downloadable graphics (luck, rankings export, record predictor PNG), which
-still draw the old dark style and DI mark.
+color schemes of the graphics themselves (apart from the luck report's brand
+theme, now "Set the Edge" green).

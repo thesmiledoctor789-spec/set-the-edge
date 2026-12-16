@@ -94,7 +94,7 @@ def payload(season, week, *, day=None):
     teams = {r["team"] for part in groups for r in part["rows"]}
     logos = {f.stem: "data:image/png;base64," + base64.b64encode(f.read_bytes()).decode()
              for f in (ROOT / "assets/logos").glob("*.png") if f.stem in teams}
-    marks = list((ROOT / "artifacts/sunday-ledger-public/public").glob("*favicon*.svg"))
+    marks = list((ROOT / "artifacts/sunday-ledger-public/public").glob("set-the-edge-icon.svg"))
     fonts = {f.stem: "data:font/woff2;base64," + base64.b64encode(f.read_bytes()).decode()
              for f in (ROOT / "assets/fonts").glob("*.woff2")}
     return dict(season=int(season), week=int(week), day=day, games=len(inputs), missing=missing, players=count,

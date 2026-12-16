@@ -104,7 +104,7 @@ ${kit.vars}
 <div class="deck">The ${esc(data.players)} likeliest scorers, model against the best price.</div></div>
 <div class="key under"><span class="rule"><span class="ink" style="width:62%"></span><span class="tick" style="left:46%"></span></span><p><span>Line: model chance</span><span>Tick: price</span></p></div></div>
 <div class="body">${groups.map(section).join('')}</div>
-<div class="foot"><span class="fine">${fine.map(esc).join('<br>')}</span><span class="brand">${data.mark ? `<img src="${esc(data.mark)}" alt="">` : ''}Sunday Ledger</span></div>
+<div class="foot"><span class="fine">${fine.map(esc).join('<br>')}</span><span class="brand">${data.mark ? `<img src="${esc(data.mark)}" alt="">` : ''}Set the Edge</span></div>
 </div></body></html>`;
 }
 

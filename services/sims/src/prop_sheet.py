@@ -132,7 +132,7 @@ def payload(game_id):
         LOG.exception("Prop sheet drawn but not kept for its recap")
     logos = {f.stem: "data:image/png;base64," + base64.b64encode(f.read_bytes()).decode()
              for f in (ROOT / "assets/logos").glob("*.png") if f.stem in (game["home_team"], game["away_team"])}
-    marks = list((ROOT / "artifacts/sunday-ledger-public/public").glob("*favicon*.svg"))
+    marks = list((ROOT / "artifacts/sunday-ledger-public/public").glob("set-the-edge-icon.svg"))
     fonts = {f.stem: "data:font/woff2;base64," + base64.b64encode(f.read_bytes()).decode()
              for f in (ROOT / "assets/fonts").glob("*.woff2")}
     return dict(game=store.safe_json(game), sections=[p for p in parts if p["rows"]],

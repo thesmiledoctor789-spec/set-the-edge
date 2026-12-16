@@ -186,7 +186,7 @@ def payload(game_id, as_of=None):
     teams = (game["home_team"], game["away_team"])
     logos = {f.stem: "data:image/png;base64," + base64.b64encode(f.read_bytes()).decode()
              for f in (ROOT / "assets/logos").glob("*.png") if f.stem in teams}
-    marks = list((ROOT / "artifacts/sunday-ledger-public/public").glob("*favicon*.svg"))
+    marks = list((ROOT / "artifacts/sunday-ledger-public/public").glob("set-the-edge-icon.svg"))
     fonts = {f.stem: "data:font/woff2;base64," + base64.b64encode(f.read_bytes()).decode()
              for f in (ROOT / "assets/fonts").glob("*.woff2")}
     return dict(game=store.safe_json(game), sections=tables, record=total, odds_at=sheet.get("odds_at"),

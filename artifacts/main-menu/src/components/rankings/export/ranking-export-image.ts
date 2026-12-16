@@ -1,3 +1,4 @@
+import { BRAND_CREDIT, drawBrandLockup } from "@workspace/brand/canvas";
 import { getInitials } from "../PlayerHeadshot";
 import { formatDifference, type ExportRow, type RankingExport } from "./ranking-export";
 
@@ -155,12 +156,11 @@ function headshot(ctx: CanvasRenderingContext2D, img: ImageSource, name: string,
 function drawHeader(ctx: CanvasRenderingContext2D, exp: RankingExport, logo: ImageSource, part: string | null) {
   ctx.fillStyle = C.accent;
   ctx.fillRect(0, 0, IMG_W, 6);
-  if (logo) ctx.drawImage(logo, PAD, 34, 40, 40);
+  // The app icon is drawn from paths, so it shows even when images are skipped.
+  void logo;
+  drawBrandLockup(ctx, PAD, 54, 40, { ink: C.ink });
   ctx.textAlign = "left";
   ctx.textBaseline = "alphabetic";
-  ctx.fillStyle = C.ink;
-  ctx.font = "800 26px system-ui, sans-serif";
-  ctx.fillText("DraftIQu", PAD + (logo ? 52 : 0), 64);
   ctx.textAlign = "right";
   ctx.fillStyle = C.accent;
   ctx.font = "700 15px system-ui, sans-serif";
@@ -184,7 +184,7 @@ function drawFooter(ctx: CanvasRenderingContext2D, height: number) {
   ctx.textBaseline = "alphabetic";
   ctx.fillText("Working rankings — not a published snapshot", PAD, height - 26);
   ctx.textAlign = "right";
-  ctx.fillText("draftiqu", IMG_W - PAD, height - 26);
+  ctx.fillText(BRAND_CREDIT, IMG_W - PAD, height - 26);
 }
 
 function rankLabel(row: ExportRow, lens: RankingExport["lens"]) {

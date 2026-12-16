@@ -64,7 +64,7 @@ ${kit.vars}
 <div class="head"><div><h1>${esc(data.title)}</h1><div class="sub">Week ${esc(data.week)} · ${all ? 'every graded play' : `${data.shown} of ${data.graded} graded plays`}</div></div>
 <div class="total"><b>${esc(data.record.text)}</b><span class="${total > 0 ? 'up' : total < 0 ? 'down' : ''}">${units(total) || '0.00u'}</span></div></div>
 <div class="body">${data.sections.map(section).join('')}</div>
-<div class="foot"><span class="fine">Graded at the published line and price.<br>${all ? 'The full week.' : 'Selected plays.'} Full record at sundayledger.net</span><span class="brand">${data.mark ? `<img src="${esc(data.mark)}" alt="">` : ''}Sunday Ledger</span></div>
+<div class="foot"><span class="fine">Graded at the published line and price.<br>${all ? 'The full week.' : 'Selected plays.'} Full record at sundayledger.net</span><span class="brand">${data.mark ? `<img src="${esc(data.mark)}" alt="">` : ''}Set the Edge</span></div>
 </div></body></html>`;
 }
 
