@@ -57,7 +57,7 @@ export function FAQ() {
         <section className="rounded-2xl border border-border/50 bg-secondary/10 p-6 sm:p-8">
           <h3 className="text-xl font-bold text-foreground mb-3">How does the Trade Calculator pick a winner?</h3>
           <p className="text-muted-foreground leading-relaxed">
-            Each side is credited with its players&apos; value above what a free agent would give, so two average players do not add up to one star. Sides within 8% of each other are called even. Premium members can switch from market values to their own rankings: the top player on your board gets the top value, the second gets the second, and so on.
+            Each side is credited with its players&apos; value above what a free agent would give, so two average players do not add up to one star. Sides within 8% of each other are called even. Premium members can switch from market values to their own rankings: your rankings are applied position by position, so the player you rank as RB13 is given the value of the market&apos;s RB13.
           </p>
         </section>
         <section className="rounded-2xl border border-border/50 bg-secondary/10 p-6 sm:p-8">

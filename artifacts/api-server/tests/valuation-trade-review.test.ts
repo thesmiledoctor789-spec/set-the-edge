@@ -74,3 +74,11 @@ test("weeks that are not final are ignored, and no final weeks means too early",
   assert.equal(early.status, "TOO_EARLY");
   assert.equal(early.weeksCounted, 0);
 });
+
+test("a week the sync judged final counts even when the raw state says otherwise", () => {
+  const league = overview(10, "UNKNOWN") as unknown as { matchups: Array<Record<string, unknown>> };
+  for (const matchup of league.matchups) matchup.effectiveFinalization = { completionState: "COMPLETE", structurallyValid: true, sameSeason: true };
+  const [review] = reviewTrades(league as never);
+  assert.equal(review.status, "GRADED");
+  assert.equal(review.weeksCounted, 5);
+});

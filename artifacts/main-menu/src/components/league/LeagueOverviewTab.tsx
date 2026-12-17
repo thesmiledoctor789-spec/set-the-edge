@@ -1,5 +1,6 @@
 import { RankOverTime, TeamValueBars, TeamValueTable } from "./TeamInsights";
 import { useMemo } from "react";
+import { Link } from "wouter";
 import type { LeagueOverview, LeagueOverviewMatchup } from "@workspace/api-client-react";
 import { Button } from "@/components/ui/button";
 import { formatRecord, formatPoints, getMatchupOutcome } from "./LeagueHelpers";
@@ -23,19 +24,21 @@ function Stat({ label, value, tone }: { label: string; value: string; tone?: str
   );
 }
 
-function MatchupLine({ matchup, teamId, label }: { matchup: LeagueOverviewMatchup; teamId: string; label: string }) {
+function MatchupLine({ matchup, teamId, label, href }: { matchup: LeagueOverviewMatchup; teamId: string; label: string; href: string }) {
   const me = matchup.participants.find(participant => participant.teamId === teamId);
   const opponent = matchup.participants.find(participant => participant.teamId !== teamId);
   const outcome = getMatchupOutcome(matchup, teamId);
   const badge = outcome === "W" ? "bg-emerald-500/15 text-emerald-500" : outcome === "L" ? "bg-rose-500/15 text-rose-500" : "bg-muted/50 text-muted-foreground";
   return (
-    <li className="flex items-center gap-3 py-2.5 text-sm">
+    <li>
+      <Link href={href} className="flex h-11 items-center gap-3 rounded-md px-1 text-sm hover:bg-muted/40 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary" data-testid={`your-game-week-${matchup.week}`}>
       <span className="w-16 shrink-0 text-xs font-semibold uppercase tracking-wider text-muted-foreground">{label}</span>
       <span className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-[11px] font-bold ${badge}`}>{outcome ?? "–"}</span>
       <span className="min-w-0 flex-1 truncate text-foreground">vs {opponent?.teamName || "TBD"}</span>
       {outcome === null && !(me?.score || opponent?.score)
         ? <span className="shrink-0 text-muted-foreground">Upcoming</span>
         : <span className="shrink-0 tabular-nums text-foreground">{formatPoints(me?.score)} – {formatPoints(opponent?.score)}</span>}
+      </Link>
     </li>
   );
 }
@@ -64,7 +67,8 @@ export function LeagueOverviewTab({ overview, onChangeTeam, onViewRoster, onView
     ? matchups.filter(matchup => matchup.participants.some(participant => participant.teamId === selectedTeamId)).sort((a, b) => a.week - b.week)
     : [];
   const current = observedWeek !== null ? mine.find(matchup => matchup.week === observedWeek) : undefined;
-  const recent = mine.filter(matchup => observedWeek === null || matchup.week < observedWeek).reverse().slice(0, 3);
+  const recent = mine.filter(matchup => observedWeek === null || matchup.week < observedWeek).reverse();
+  const gameHref = (week: number) => `/leagues/${league.id}/matchups?week=${week}`;
 
   return (
     <div className="space-y-6">
@@ -104,9 +108,9 @@ export function LeagueOverviewTab({ overview, onChangeTeam, onViewRoster, onView
         {selectedTeamId && (current || recent.length > 0) && (
           <Panel className="p-5 sm:p-6">
             <h3 className="font-display text-lg font-bold text-foreground">Your games</h3>
-            <ul className="mt-2 divide-y divide-border/40">
-              {current && <MatchupLine matchup={current} teamId={selectedTeamId} label={`Wk ${current.week}`} />}
-              {recent.map(matchup => <MatchupLine key={matchup.id} matchup={matchup} teamId={selectedTeamId} label={`Wk ${matchup.week}`} />)}
+            <ul className="mt-2 max-h-[11.25rem] divide-y divide-border/40 overflow-y-auto pr-1" data-testid="your-games">
+              {current && <MatchupLine matchup={current} teamId={selectedTeamId} label={`Wk ${current.week}`} href={gameHref(current.week)} />}
+              {recent.map(matchup => <MatchupLine key={matchup.id} matchup={matchup} teamId={selectedTeamId} label={`Wk ${matchup.week}`} href={gameHref(matchup.week)} />)}
             </ul>
           </Panel>
         )}

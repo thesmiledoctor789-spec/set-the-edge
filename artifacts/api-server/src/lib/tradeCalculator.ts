@@ -371,7 +371,7 @@ export async function getTradeEvaluation(userId: string, leagueId: string, input
       leagueNote = "Player stat lines are not available yet, so values are market values without this league's scoring applied.";
     }
   }
-  if (rankedIds && values) values = applyUserRanking(values, rankedIds);
+  if (rankedIds && values) values = applyUserRanking(values, rankedIds, market.positions);
   const result = calculateTrade(overview, values, input, configuredTradeWeights(), market.positions);
   return {
     ...result,

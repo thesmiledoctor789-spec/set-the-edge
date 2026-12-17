@@ -12,6 +12,11 @@ import { suiteSignInHref, useSuiteSession } from "@/lib/suite-session";
  */
 const LINK = "rounded-md px-2.5 py-1.5 text-[13px] font-semibold text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground";
 
+/** Set by the main site header once signed in, so this bar does not blink while it checks. */
+function accountHint(): boolean {
+  try { return window.localStorage.getItem("ste.account-hint") != null; } catch { return false; }
+}
+
 export function SuiteMark({ className }: { className?: string }) {
   return (
     <svg viewBox="0 0 40 40" fill="none" className={className} aria-hidden="true">
@@ -71,8 +76,8 @@ export function SuiteBar() {
           <a href="/record-predictor/" className={LINK}>Analysis</a>
           <a href={SIMS_URL} className={LINK} {...simsExternal}>Sims</a>
           <span aria-current="page" className="rounded-md bg-secondary px-2.5 py-1.5 text-[13px] font-semibold text-foreground">Did It Hit?</span>
-          {suite.data?.signedIn ? (
-            <a href="/account" className={LINK} title={suite.data.email ?? undefined} data-testid="link-suite-account">Account</a>
+          {suite.data?.signedIn || (!suite.data && accountHint()) ? (
+            <a href="/account" className={LINK} title={suite.data?.email ?? undefined} data-testid="link-suite-account">Account</a>
           ) : suite.data?.enabled ? (
             <a href={suiteSignInHref()} className={LINK} data-testid="link-suite-signin">Sign in</a>
           ) : null}

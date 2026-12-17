@@ -11,7 +11,7 @@ export interface LeaguePlayerRef {
   displayName?: string | null; position?: string | null; nflTeam?: string | null;
 }
 
-interface PlayersContext { open: (player: LeaguePlayerRef) => void; sleeper: boolean }
+interface PlayersContext { open: (player: LeaguePlayerRef) => void; sleeper: boolean; ranks: ReadonlyMap<string, string> }
 const Context = createContext<PlayersContext | null>(null);
 
 /** Headshot, falling back to initials when there is no photo or it fails to load. */
@@ -20,16 +20,42 @@ export function PlayerAvatar({ player, size = 32 }: { player: LeaguePlayerRef; s
   const espn = usePlayerHeadshot(player.canonicalPlayerId ?? "");
   const sleeper = context?.sleeper && player.providerPlayerId && /^\d+$/.test(player.providerPlayerId)
     ? `https://sleepercdn.com/content/nfl/players/thumb/${player.providerPlayerId}.jpg` : null;
-  const sources = useMemo(() => [espn, sleeper].filter((url): url is string => !!url), [espn, sleeper]);
+  // Team defenses show the NFL team's logo.
+  const team = (player.nflTeam || player.providerPlayerId || "").toLowerCase();
+  const logo = isDefense(player.position) && /^[a-z]{2,3}$/.test(team) ? `https://a.espncdn.com/i/teamlogos/nfl/500/${team === "was" ? "wsh" : team}.png` : null;
+  const sources = useMemo(() => (logo ? [logo] : [espn, sleeper]).filter((url): url is string => !!url), [logo, espn, sleeper]);
   const [failed, setFailed] = useState(0);
   useEffect(() => setFailed(0), [sources]);
   const src = sources[failed];
   const initials = (player.displayName ?? "?").split(/\s+/).map((part) => part[0]).slice(0, 2).join("").toUpperCase();
   return (
     <span className="inline-flex shrink-0 items-center justify-center overflow-hidden rounded-full border border-border/60 bg-muted text-[10px] font-bold text-muted-foreground" style={{ width: size, height: size }} aria-hidden="true">
-      {src ? <img src={src} alt="" loading="lazy" className="h-full w-full object-cover object-top" onError={() => setFailed((n) => n + 1)} /> : initials}
+      {src ? <img src={src} alt="" loading="lazy" className={logo ? "h-full w-full object-contain p-0.5" : "h-full w-full object-cover object-top"} onError={() => setFailed((n) => n + 1)} /> : initials}
     </span>
   );
+}
+
+const isDefense = (position?: string | null) => ["DEF", "DST", "D/ST"].includes((position ?? "").toUpperCase());
+const TAG_COLOR: Record<string, string> = { QB: "#e8628f", RB: "#3fc3ae", WR: "#5ea9ee", TE: "#f0a55a" };
+
+/** Positional rank on the market board, e.g. RB13, in the position's colour. Nothing when the player is unranked. */
+export function RankTag({ player }: { player: LeaguePlayerRef }) {
+  const label = useContext(Context)?.ranks.get(player.canonicalPlayerId ?? "");
+  if (!label) return null;
+  const color = TAG_COLOR[label.replace(/\d+$/, "")] ?? "#8a94a0";
+  return <span className="shrink-0 rounded px-1.5 py-0.5 text-[10px] font-bold tabular-nums text-[#10231c]" style={{ background: color }} data-testid="rank-tag">{label}</span>;
+}
+
+/** Positional ranks from the ranked market board: canonical player id to a label such as "WR7". */
+export function positionRanks(players: ReadonlyArray<{ canonicalPlayerId: string; position: string }>): Map<string, string> {
+  const counts = new Map<string, number>();
+  const out = new Map<string, string>();
+  for (const player of players) {
+    const next = (counts.get(player.position) ?? 0) + 1;
+    counts.set(player.position, next);
+    out.set(player.canonicalPlayerId, `${player.position}${next}`);
+  }
+  return out;
 }
 
 /** A player's name as a button that opens his season log and value chart. Plain text outside a league page. */
@@ -133,7 +159,15 @@ function PlayerDialog({ player, overview, onClose }: { player: LeaguePlayerRef; 
 /** Wrap a league page so player names open the detail dialog and avatars can load photos. */
 export function LeaguePlayers({ overview, children }: { overview: LeagueOverview; children: ReactNode }) {
   const [player, setPlayer] = useState<LeaguePlayerRef | null>(null);
-  const value = useMemo(() => ({ open: setPlayer, sleeper: overview.league.provider === "sleeper" }), [overview.league.provider]);
+  const [ranks, setRanks] = useState<ReadonlyMap<string, string>>(new Map());
+  useEffect(() => {
+    let current = true;
+    void customFetch<{ players?: Array<{ canonicalPlayerId: string; position: string }> }>("/api/rankings/baseline?mode=DRAFT&scoringFormat=PPR", { method: "GET" })
+      .then((board) => { if (current && Array.isArray(board?.players)) setRanks(positionRanks(board.players)); })
+      .catch(() => undefined);
+    return () => { current = false; };
+  }, []);
+  const value = useMemo(() => ({ open: setPlayer, sleeper: overview.league.provider === "sleeper", ranks }), [overview.league.provider, ranks]);
   return (
     <Context.Provider value={value}>
       <PlayerHeadshotsQueryProvider>

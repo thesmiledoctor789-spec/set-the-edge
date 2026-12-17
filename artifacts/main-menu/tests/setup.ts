@@ -20,3 +20,7 @@ if (typeof window !== "undefined") {
 }
 
 void vi;
+// Charts measure their container with ResizeObserver, which jsdom does not provide.
+if (typeof globalThis.ResizeObserver === "undefined") {
+  globalThis.ResizeObserver = class { observe() {} unobserve() {} disconnect() {} } as unknown as typeof ResizeObserver;
+}

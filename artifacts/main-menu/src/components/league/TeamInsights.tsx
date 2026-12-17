@@ -1,11 +1,11 @@
 import { Fragment, useMemo, useState } from "react";
 import { ChevronDown } from "lucide-react";
-import { Bar, BarChart, CartesianGrid, Legend, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { Bar, BarChart, CartesianGrid, Cell, Legend, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import type { LeagueOverview } from "@workspace/api-client-react";
 import { money, playerValue } from "./LeaguePlayerValue";
-import { PlayerAvatar, PlayerName } from "./LeaguePlayers";
+import { PlayerAvatar, PlayerName, RankTag } from "./LeaguePlayers";
 import { Panel, PillSelect, YouBadge, selectedTeamIdOf } from "./LeagueUi";
-import { POSITION_COLOR, VALUE_POSITIONS, rankTone, standingsByWeek, teamValues, type TeamValue } from "./teamValues";
+import { POSITION_COLOR, POSITION_COLOR_LIGHT, VALUE_POSITIONS, bestLineup, rankTone, standingsByWeek, teamValues, type TeamValue, type ValuePosition } from "./teamValues";
 
 const AXIS = { fontSize: 11, fill: "hsl(var(--muted-foreground))" };
 const TOOLTIP = { background: "hsl(var(--card))", border: "1px solid hsl(var(--border))", borderRadius: 12, fontSize: 12 };
@@ -51,7 +51,7 @@ function RosterByPosition({ team }: { team: TeamValue }) {
               <li key={player.id} className="flex items-center gap-2 text-sm">
                 <PlayerAvatar player={player} size={24} />
                 <PlayerName player={player} className="min-w-0 flex-1 truncate text-foreground" />
-                <span className="shrink-0 tabular-nums text-muted-foreground">{money(playerValue(player))}</span>
+                <RankTag player={player} /><span className="w-12 shrink-0 text-right tabular-nums text-muted-foreground">{money(playerValue(player))}</span>
               </li>
             ))}
           </ul>
@@ -165,7 +165,7 @@ export function TeamComparison({ overview }: { overview: LeagueOverview }) {
   const options = teams.map((team) => <option key={team.teamId} value={team.teamId}>{team.name}</option>);
   const positions = left && right ? VALUE_POSITIONS.map((position) => ({ name: position, a: Math.round(left.byPosition[position]), b: Math.round(right.byPosition[position]) })) : [];
   const split = left && right ? [{ name: "Starters", a: Math.round(left.starters), b: Math.round(right.starters) }, { name: "Bench", a: Math.round(left.bench), b: Math.round(right.bench) }] : [];
-  const chart = (data: Array<{ name: string; a: number; b: number }>, testId: string) => (
+  const chart = (data: Array<{ name: string; a: number; b: number }>, testId: string, byPosition = false) => (
     <div className="h-56" data-testid={testId}>
       <ResponsiveContainer width="100%" height="100%">
         <BarChart data={data} margin={{ top: 8, right: 8, bottom: 0, left: -8 }}>
@@ -173,8 +173,12 @@ export function TeamComparison({ overview }: { overview: LeagueOverview }) {
           <XAxis dataKey="name" tick={AXIS} tickLine={false} axisLine={false} />
           <YAxis tick={AXIS} tickLine={false} axisLine={false} tickFormatter={(value: number) => (value >= 1000 ? `${Math.round(value / 1000)}k` : String(value))} />
           <Tooltip contentStyle={TOOLTIP} formatter={(value: number) => value.toLocaleString()} cursor={{ fill: "hsl(var(--muted) / 0.4)" }} />
-          <Bar dataKey="a" name={left?.name} fill={LINE_COLORS[0]} radius={[4, 4, 0, 0]} isAnimationActive={false} />
-          <Bar dataKey="b" name={right?.name} fill={LINE_COLORS[1]} radius={[4, 4, 0, 0]} isAnimationActive={false} />
+          <Bar dataKey="a" name={left?.name} fill={LINE_COLORS[0]} radius={[4, 4, 0, 0]} isAnimationActive={false}>
+            {byPosition && data.map((row) => <Cell key={row.name} fill={POSITION_COLOR[row.name as ValuePosition]} />)}
+          </Bar>
+          <Bar dataKey="b" name={right?.name} fill={byPosition ? "#b9c2cc" : LINE_COLORS[1]} radius={[4, 4, 0, 0]} isAnimationActive={false}>
+            {byPosition && data.map((row) => <Cell key={row.name} fill={POSITION_COLOR_LIGHT[row.name as ValuePosition]} />)}
+          </Bar>
         </BarChart>
       </ResponsiveContainer>
     </div>
@@ -201,7 +205,7 @@ export function TeamComparison({ overview }: { overview: LeagueOverview }) {
             ))}
           </div>
           <div className="grid gap-4 md:grid-cols-2">
-            <Panel className="p-5"><h4 className="mb-1 text-sm font-semibold text-foreground">Value by position</h4>{chart(positions, "compare-positions")}</Panel>
+            <Panel className="p-5"><h4 className="mb-1 text-sm font-semibold text-foreground">Value by position</h4>{chart(positions, "compare-positions", true)}<p className="mt-1 text-center text-xs text-muted-foreground">{left.name} in full colour, {right.name} lighter</p></Panel>
             <Panel className="p-5"><h4 className="mb-1 text-sm font-semibold text-foreground">Starters and bench</h4>{chart(split, "compare-split")}</Panel>
           </div>
           {a !== b && <RankOverTime overview={overview} teamIds={[a, b]} />}
@@ -218,7 +222,7 @@ export function TeamComparison({ overview }: { overview: LeagueOverview }) {
                           <li key={player.id} className="flex items-center gap-2 text-sm">
                             <PlayerAvatar player={player} size={22} />
                             <PlayerName player={player} className="min-w-0 flex-1 truncate text-foreground" />
-                            <span className="shrink-0 tabular-nums text-muted-foreground">{money(playerValue(player))}</span>
+                            <RankTag player={player} /><span className="w-12 shrink-0 text-right tabular-nums text-muted-foreground">{money(playerValue(player))}</span>
                           </li>
                         ))}
                       </ul>

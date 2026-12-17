@@ -21,7 +21,8 @@ const overview = {
 describe("league team values", () => {
   it("totals each roster by position and by starters and bench, and ranks teams", () => {
     const [first, second] = teamValues(overview);
-    expect([first.name, first.total, first.starters, first.bench]).toEqual(["Bravo", 6500, 5500, 1000]);
+    // Starters are the most valuable lineup the league's settings allow, not whoever was set that week.
+    expect([first.name, first.total, first.starters, first.bench]).toEqual(["Bravo", 6500, 6500, 0]);
     expect([second.name, second.total, second.byPosition.RB]).toEqual(["Alpha", 5500, 4000]); // the kicker is not counted
     expect([first.rank, second.rank]).toEqual([1, 2]);
     expect([second.positionRank.RB, second.positionRank.QB, first.positionRank.TE]).toEqual([1, 2, 1]);
@@ -48,7 +49,22 @@ describe("league team values", () => {
   });
 });
 
-import { swingGames, winChance } from "@/components/league/teamValues";
+import { bestLineup, isFinalMatchup, swingGames, winChance } from "@/components/league/teamValues";
+
+describe("best lineup by value", () => {
+  it("fills dedicated spots, then flex, then superflex, and leaves the rest on the bench", () => {
+    const roster = [player("q1", "QB", 900, false), player("q2", "QB", 800, false), player("r1", "RB", 700, false), player("r2", "RB", 600, false), player("r3", "RB", 500, false), player("w1", "WR", 400, false), player("t1", "TE", 300, false), player("t2", "TE", 450, false)] as never;
+    const lineup = bestLineup(roster, { qbSlots: 1, rbSlots: 2, wrSlots: 1, teSlots: 1, flexSlots: 1, superflex: false });
+    expect([...lineup].sort()).toEqual(["q1", "r1", "r2", "r3", "t2", "w1"]);
+    expect(bestLineup(roster, { qbSlots: 1, rbSlots: 2, wrSlots: 1, teSlots: 1, flexSlots: 1, superflex: true }).has("q2")).toBe(true);
+  });
+
+  it("counts a week as final by the sync's judgement, not the raw state", () => {
+    expect(isFinalMatchup({ completionState: "UNKNOWN", effectiveFinalization: { completionState: "COMPLETE", structurallyValid: true, sameSeason: true } })).toBe(true);
+    expect(isFinalMatchup({ completionState: "COMPLETE", effectiveFinalization: { completionState: "IN_PROGRESS" } })).toBe(false);
+    expect(isFinalMatchup({ completionState: "COMPLETE" })).toBe(true);
+  });
+});
 
 describe("matchup helpers", () => {
   const weeks = (scores: Record<string, number[]>) => ({

@@ -57,14 +57,16 @@ test("a trade is judged on value above a free agent, so two-for-one deals are no
   assert.equal(evaluateOnBoard(board, ["rb10"], ["wr10"]).verdict, "EVEN");
 });
 
-test("my rankings: the Nth player on the user's board gets the Nth highest value", () => {
+test("my rankings: a player takes the value of the same positional rank on the market", () => {
   const board = buildBoard({ ...market(), settings: DEFAULT_SETTINGS });
-  const mine = buildBoard({ ...market(), settings: DEFAULT_SETTINGS, rankedIds: ["te5", "rb0", "not-on-board"] });
-  assert.equal(value(mine, "te5"), value(board, "rb0"));
-  assert.equal(value(mine, "rb0"), value(board, "wr0"));
+  // The user has rb5 as their RB1, rb0 as their RB2, and te3 as their TE1.
+  const mine = buildBoard({ ...market(), settings: DEFAULT_SETTINGS, rankedIds: ["rb5", "te3", "rb0", "not-on-board"] });
+  assert.equal(value(mine, "rb5"), value(board, "rb0"));
+  assert.equal(value(mine, "rb0"), value(board, "rb1"));
+  assert.equal(value(mine, "te3"), value(board, "te0"), "a tight end is priced against tight ends, not the whole board");
   assert.equal(value(mine, "wr7"), value(board, "wr7"), "unranked players keep their value");
-  assert.equal(mine.players[0].id, "te5");
-  assert.equal(evaluateOnBoard(mine, ["te5"], ["rb0"]).verdict, "EVEN");
-  assert.equal(evaluateOnBoard(board, ["te5"], ["rb0"]).verdict, "FAVORS_B");
-  assert.deepEqual([...applyUserRanking(new Map([["a", 10], ["b", 30]]), ["a"])], [["a", 30], ["b", 30]]);
+  assert.equal(evaluateOnBoard(mine, ["rb5"], ["rb0"]).verdict, "EVEN");
+  assert.equal(evaluateOnBoard(board, ["rb5"], ["rb0"]).verdict, "FAVORS_B");
+  const out = applyUserRanking(new Map([["a", 10], ["b", 30], ["c", 99]]), ["a", "c"], new Map([["a", "RB"], ["b", "RB"]]));
+  assert.deepEqual([...out], [["a", 30], ["b", 30], ["c", 99]]);
 });

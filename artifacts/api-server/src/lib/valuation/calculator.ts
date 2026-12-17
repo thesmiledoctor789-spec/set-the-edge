@@ -2,15 +2,15 @@
  * The standalone trade calculator: any league setup, no synced league needed.
  *
  * Values are the market board re-priced for the settings the user picks. With
- * "my rankings" (premium) the same values are handed out in the user's own
- * order: the Nth player on their board is worth what the Nth most valuable is.
+ * "my rankings" (premium) the same values are handed out by the user's own
+ * positional order: their RB13 is worth what the market's RB13 is worth.
  */
 import { pool } from "@workspace/db";
 import { getUserEntitlements } from "../entitlements";
 import { getRankingsBaseline } from "../rankings";
 import { parseRankingsQuery } from "../rankingsBaseline";
 import { loadSeasonStats, matchStatLines } from "../sharedNfl/playerStats.js";
-import { SCORING_PRESETS, evaluateTrade, freeAgentValue, valuesFromRanking, type LeagueShape, type ScoringPreset, type ScoringRules } from "./engine.js";
+import { SCORING_PRESETS, evaluateTrade, freeAgentValue, type LeagueShape, type ScoringPreset, type ScoringRules } from "./engine.js";
 import { adjustLeagueValues, marketBaseline } from "./leagueValues.js";
 
 export interface CalculatorSettings {
@@ -43,11 +43,30 @@ export const settingsShape = (s: CalculatorSettings): LeagueShape =>
 export const settingsRules = (s: CalculatorSettings): ScoringRules =>
   ({ ...SCORING_PRESETS[s.scoring], recBonus: s.tePremium > 0 ? { TE: s.tePremium } : {} });
 
-/** Hand the values out in the user's order. Players they have not ranked keep their own value. */
-export function applyUserRanking(values: ReadonlyMap<string, number>, rankedIds: readonly string[]): Map<string, number> {
-  const ranked = rankedIds.filter((id) => values.has(id));
-  const descending = [...values.values()].sort((a, b) => b - a);
-  return new Map([...values, ...valuesFromRanking(ranked, descending)]);
+/**
+ * Re-price players by the user's own rankings, position by position: their RB13 is worth what the
+ * market's RB13 is worth. Players they have not ranked, or with no known position, keep their value.
+ */
+export function applyUserRanking(values: ReadonlyMap<string, number>, rankedIds: readonly string[], positions: ReadonlyMap<string, string>): Map<string, number> {
+  const out = new Map(values);
+  const marketByPosition = new Map<string, number[]>();
+  for (const [id, value] of values) {
+    const position = positions.get(id);
+    if (!position) continue;
+    const list = marketByPosition.get(position) ?? [];
+    list.push(value); marketByPosition.set(position, list);
+  }
+  for (const list of marketByPosition.values()) list.sort((a, b) => b - a);
+  const seen = new Map<string, number>();
+  for (const id of rankedIds) {
+    const position = positions.get(id);
+    if (!position || !values.has(id)) continue;
+    const index = seen.get(position) ?? 0;
+    seen.set(position, index + 1);
+    const value = marketByPosition.get(position)?.[index];
+    if (value != null) out.set(id, value);
+  }
+  return out;
 }
 
 export class CalculatorError extends Error {
@@ -102,7 +121,7 @@ export function buildBoard(input: {
     positions: new Map(priced.map((p) => [p.canonicalPlayerId, p.position])),
     statLines, league: { shape: settingsShape(input.settings), rules: settingsRules(input.settings) }, baseline: marketBaseline("non_sf_redraft"),
   }).values;
-  if (input.rankedIds) values = applyUserRanking(values, input.rankedIds);
+  if (input.rankedIds) values = applyUserRanking(values, input.rankedIds, new Map(priced.map((p) => [p.canonicalPlayerId, p.position])));
   const players = priced.map((p) => ({ id: p.canonicalPlayerId, name: p.playerName, position: p.position, team: p.team, value: values.get(p.canonicalPlayerId) ?? 0 }))
     .sort((a, b) => b.value - a.value || (a.id < b.id ? -1 : 1));
   return { settings: input.settings, players, freeAgentValue: freeAgentValue(players.map((p) => p.value), settingsShape(input.settings)), valuesAsOf: input.valuesAsOf ?? null };

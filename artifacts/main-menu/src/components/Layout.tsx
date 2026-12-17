@@ -1,4 +1,4 @@
-import { ReactNode, useEffect } from "react";
+import { ReactNode, useEffect, useMemo } from "react";
 import { Link, useLocation } from "wouter";
 import { useAuth, useUser } from "@clerk/react";
 import { User } from "lucide-react";
@@ -15,6 +15,9 @@ import {
   resolveAccountState,
   useEntitlements,
 } from "@workspace/access";
+
+/** Shared with the Did It Hit? header (same site, same storage). Holds the account initial only. */
+export const ACCOUNT_HINT_KEY = "ste.account-hint";
 
 export function Layout({ children }: { children: ReactNode }) {
   const [location] = useLocation();
@@ -54,7 +57,11 @@ export function Layout({ children }: { children: ReactNode }) {
     if (userId) identify(userId);
   }, [userId]);
 
-  const { user, isSignedIn } = useUser();
+  const { user, isSignedIn: clerkSignedIn, isLoaded: clerkLoaded } = useUser();
+  // Every tool is its own page load, and the sign-in check takes a moment each time. Remember the
+  // last known state so the header shows the account right away, not Sign in for a beat.
+  const remembered = useMemo(() => { try { return window.localStorage.getItem(ACCOUNT_HINT_KEY); } catch { return null; } }, []);
+  const isSignedIn = clerkLoaded ? !!clerkSignedIn : remembered != null;
   const initial = isSignedIn
     ? (user?.firstName?.[0] ?? user?.primaryEmailAddress?.emailAddress?.[0] ?? "?").toUpperCase()
     : null;
@@ -64,6 +71,14 @@ export function Layout({ children }: { children: ReactNode }) {
     : location.startsWith("/rankings") ? "rankings"
     : location.startsWith("/trade-calculator") ? "trade-calculator"
     : "none";
+  const shownInitial = clerkLoaded ? initial : remembered || initial;
+  useEffect(() => {
+    if (!clerkLoaded) return;
+    try {
+      if (clerkSignedIn) window.localStorage.setItem(ACCOUNT_HINT_KEY, String(initial ?? ""));
+      else window.localStorage.removeItem(ACCOUNT_HINT_KEY);
+    } catch { /* private mode: the header just falls back to the brief flash */ }
+  }, [clerkLoaded, clerkSignedIn, initial]);
 
   return (
     <div className="min-h-screen bg-background flex flex-col selection:bg-primary/30">
@@ -84,7 +99,7 @@ export function Layout({ children }: { children: ReactNode }) {
             <>
               <a href="/account" className="brand-nav__link gap-2">
                 <span className="flex h-6 w-6 items-center justify-center rounded-full bg-primary/20 text-[11px] font-bold text-primary">
-                  {initial}
+                  {shownInitial}
                 </span>
                 <span className="hidden sm:inline">Account</span>
               </a>

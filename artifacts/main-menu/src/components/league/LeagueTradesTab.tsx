@@ -4,6 +4,7 @@ import { useEvaluateLeagueTrade, type LeagueTradeEvaluation, type LeagueTradeEva
 import type { LeagueOverview, LeagueOverviewRosterPlayer, LeagueTrade, LeagueTradeAsset } from "@workspace/api-client-react";
 import { money, playerValue } from "./LeaguePlayerValue";
 import { ValuesSource } from "@/components/trade/ValuesSource";
+import { PlayerAvatar, PlayerName, RankTag } from "./LeaguePlayers";
 import { TradeReviewSummary, useTradeReviews, type TradeReviewResult } from "./TradeReview";
 import { EmptyState, Panel, PillSelect, PremiumAside, TabHeader, YouBadge, selectedTeamIdOf, shortDate } from "./LeagueUi";
 
@@ -154,7 +155,7 @@ export function TradeCalculator({ overview }: { overview: LeagueOverview }) {
                         return (
                           <button key={id} type="button" onClick={() => toggle(side, id)} aria-label={`Remove ${player?.displayName ?? "player"}`}
                             className={`inline-flex items-center gap-1 rounded-full px-3 py-1 text-sm font-medium focus:outline-none focus-visible:ring-2 focus-visible:ring-primary ${player ? "bg-primary/15 text-primary hover:bg-primary/25" : "bg-warning/15 text-warning"}`}>
-                            {player?.displayName ?? "No longer on roster"} <X className="h-3.5 w-3.5" aria-hidden="true" />
+                            {player && <PlayerAvatar player={player} size={20} />}{player?.displayName ?? "No longer on roster"} <X className="h-3.5 w-3.5" aria-hidden="true" />
                           </button>
                         );
                       })}
@@ -173,7 +174,8 @@ export function TradeCalculator({ overview }: { overview: LeagueOverview }) {
                               className={`flex w-full items-center gap-3 px-1 py-2 text-left text-sm transition-colors hover:bg-muted/30 focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary disabled:opacity-40 ${on ? "text-primary" : "text-foreground"}`}>
                               <span className="w-8 shrink-0 text-[11px] font-semibold uppercase text-muted-foreground">{player.position ?? "-"}</span>
                               <span className="min-w-0 flex-1 truncate font-medium">{player.displayName ?? "Unknown player"}</span>
-                              <span className="shrink-0 tabular-nums text-muted-foreground">{money(playerValue(player))}</span>
+                              <RankTag player={player} />
+                              <span className="w-14 shrink-0 text-right tabular-nums text-muted-foreground">{money(playerValue(player))}</span>
                               {on ? <X className="h-4 w-4 shrink-0" aria-hidden="true" /> : <Plus className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />}
                             </button>
                           </li>
@@ -233,7 +235,11 @@ function TradeCard({ trade, overview, review }: { trade: LeagueTrade; overview: 
                 {team.received.length === 0 && <li className="text-sm text-muted-foreground">Nothing</li>}
                 {team.received.map((asset, assetIndex) => (
                   <li key={assetIndex} className="flex items-baseline justify-between gap-3 text-sm">
-                    <span className="min-w-0 truncate text-foreground">{assetLabel(asset)}{asset.kind !== "DRAFT_PICK" && asset.position ? <span className="text-xs text-muted-foreground"> {asset.position}</span> : null}</span>
+                    <span className="flex min-w-0 items-center gap-2 text-foreground">
+                      {asset.kind !== "DRAFT_PICK" && <PlayerAvatar player={asset} size={24} />}
+                      <span className="min-w-0 truncate">{asset.kind === "DRAFT_PICK" ? assetLabel(asset) : <PlayerName player={asset} />}{asset.kind !== "DRAFT_PICK" && asset.position ? <span className="text-xs text-muted-foreground"> {asset.position}</span> : null}</span>
+                      {asset.kind !== "DRAFT_PICK" && <RankTag player={asset} />}
+                    </span>
                     {asset.kind !== "DRAFT_PICK" && <span className="shrink-0 tabular-nums text-muted-foreground">{money(playerValue(asset))}</span>}
                   </li>
                 ))}

@@ -218,13 +218,14 @@ export function BackgroundLeagueSync() {
     : null;
   if (!message) return null;
   return (
-    <div className="mx-auto flex w-full max-w-6xl items-center gap-2 px-4 pt-3 text-xs text-muted-foreground" data-testid="status-league-background-sync" role="status">
+    // Floats over the page's top padding so the content below never jumps when it appears.
+    <div className="relative mx-auto h-0 w-full max-w-6xl"><div className="absolute left-4 top-2 flex items-center gap-2 text-xs text-muted-foreground" data-testid="status-league-background-sync" role="status">
       {(runningSleeper || runningMarket) && !failed && !warning && <span aria-hidden="true" className="h-1.5 w-1.5 animate-pulse rounded-full bg-primary" />}
       {warning ? <span role="alert">{message}</span> : <span>{message}</span>}
       {(warning || failed) && (
         <button type="button" data-testid="button-retry-background-sync" className="font-medium text-foreground underline underline-offset-2"
           disabled={admission.isPending} onClick={retry}>Retry</button>
       )}
-    </div>
+    </div></div>
   );
 }

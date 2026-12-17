@@ -3,7 +3,19 @@ import { playerValue } from "./LeaguePlayerValue";
 
 export const VALUE_POSITIONS = ["QB", "RB", "WR", "TE"] as const;
 export type ValuePosition = (typeof VALUE_POSITIONS)[number];
-export const POSITION_COLOR: Record<ValuePosition, string> = { QB: "hsl(var(--pos-qb))", RB: "hsl(var(--pos-rb))", WR: "hsl(var(--pos-wr))", TE: "hsl(var(--pos-te))" };
+/** Chart colours by position: pink quarterbacks, teal backs, blue receivers, orange tight ends. */
+export const POSITION_COLOR: Record<ValuePosition, string> = { QB: "#e8628f", RB: "#3fc3ae", WR: "#5ea9ee", TE: "#f0a55a" };
+/** The same hues, lighter, for the second team in a comparison. */
+export const POSITION_COLOR_LIGHT: Record<ValuePosition, string> = { QB: "#f5b3c9", RB: "#a5e3d9", WR: "#b4d6f7", TE: "#f8d4b0" };
+
+type MatchupLike = { completionState?: string | null; effectiveFinalization?: { completionState?: string | null; structurallyValid?: boolean; sameSeason?: boolean } | null };
+/** A matchup counts once the sync has judged it final. The raw state alone is not reliable. */
+export function isFinalMatchup(matchup: MatchupLike): boolean {
+  const effective = matchup.effectiveFinalization;
+  return effective
+    ? effective.completionState === "COMPLETE" && effective.structurallyValid !== false && effective.sameSeason !== false
+    : matchup.completionState === "COMPLETE";
+}
 
 export interface TeamValue {
   teamId: string; name: string; manager: string | null;
@@ -14,23 +26,47 @@ export interface TeamValue {
   players: Record<ValuePosition, LeagueOverviewRosterPlayer[]>;
 }
 
-const isStarter = (player: LeagueOverviewRosterPlayer) => player.lineupStatus === "STARTER" && !["IR", "TAXI"].includes(player.rosterStatus);
+type Slots = { qbSlots?: number | null; rbSlots?: number | null; wrSlots?: number | null; teSlots?: number | null; flexSlots?: number | null; superflex?: boolean | null };
+
+/**
+ * The most valuable lineup a roster can field under the league's settings: dedicated spots first,
+ * then flex (RB, WR or TE), then a superflex spot. Returns the ids of the players who start.
+ */
+export function bestLineup(players: readonly LeagueOverviewRosterPlayer[], slots: Slots | null | undefined): Set<string> {
+  const pool = players.filter((player) => !["IR", "TAXI"].includes(player.rosterStatus) && VALUE_POSITIONS.includes((player.position ?? "").toUpperCase() as ValuePosition))
+    .sort((a, b) => (playerValue(b) ?? 0) - (playerValue(a) ?? 0));
+  const picked = new Set<string>();
+  const take = (count: number, positions: readonly string[]) => {
+    for (const player of pool) {
+      if (count <= 0) break;
+      if (picked.has(player.id) || !positions.includes((player.position ?? "").toUpperCase())) continue;
+      picked.add(player.id); count -= 1;
+    }
+  };
+  const n = (value: number | null | undefined, fallback: number) => (typeof value === "number" && value >= 0 ? value : fallback);
+  take(n(slots?.qbSlots, 1), ["QB"]); take(n(slots?.rbSlots, 2), ["RB"]); take(n(slots?.wrSlots, 2), ["WR"]); take(n(slots?.teSlots, 1), ["TE"]);
+  take(n(slots?.flexSlots, 1), ["RB", "WR", "TE"]);
+  if (slots?.superflex) take(1, ["QB", "RB", "WR", "TE"]);
+  return picked;
+}
+
 const emptyNumbers = (): Record<ValuePosition, number> => ({ QB: 0, RB: 0, WR: 0, TE: 0 });
 
 /** Every team's roster value, split by position and by starters and bench, ranked high to low. */
-export function teamValues(overview: Pick<LeagueOverview, "rosters" | "teams">): TeamValue[] {
+export function teamValues(overview: Pick<LeagueOverview, "rosters" | "teams"> & { league?: { settings?: Slots | null } }): TeamValue[] {
   const teams = overview.rosters.map((roster): TeamValue => {
     const team = overview.teams.find((candidate) => candidate.id === roster.teamId);
     const byPosition = emptyNumbers();
     const players: TeamValue["players"] = { QB: [], RB: [], WR: [], TE: [] };
     let starters = 0, bench = 0;
+    const lineup = bestLineup(roster.players, overview.league?.settings);
     for (const player of roster.players) {
       const position = (player.position ?? "").toUpperCase() as ValuePosition;
       if (!VALUE_POSITIONS.includes(position)) continue;
       const value = playerValue(player) ?? 0;
       byPosition[position] += value;
       players[position].push(player);
-      if (isStarter(player)) starters += value; else bench += value;
+      if (lineup.has(player.id)) starters += value; else bench += value;
     }
     for (const position of VALUE_POSITIONS) players[position].sort((a, b) => (playerValue(b) ?? 0) - (playerValue(a) ?? 0));
     return { teamId: roster.teamId, name: team?.name || "Unknown team", manager: team?.managerName ?? null, total: starters + bench, starters, bench, byPosition, positionRank: emptyNumbers(), rank: 0, players };
@@ -49,7 +85,7 @@ export interface WeekStanding { week: number; ranks: Record<string, number> }
 export function standingsByWeek(overview: Pick<LeagueOverview, "matchups" | "teams">): WeekStanding[] {
   const weeks = new Map<number, Array<{ teamId: string; points: number; won: number }>>();
   for (const matchup of overview.matchups ?? []) {
-    if (matchup.completionState !== "COMPLETE") continue;
+    if (!isFinalMatchup(matchup)) continue;
     const sides = (matchup.participants ?? []).filter((side) => side.teamId).map((side) => ({ teamId: side.teamId as string, points: Number(side.score ?? side.points ?? 0) }));
     if (sides.length !== 2) continue;
     const [a, b] = sides;
@@ -86,7 +122,7 @@ export interface SwingGame { week: number; opponent: string; points: number; opp
 export function swingGames(overview: Pick<LeagueOverview, "matchups" | "teams">, teamId: string): SwingGame[] {
   const byWeek = new Map<number, Array<{ teamId: string; points: number; opponentId: string; opponentPoints: number }>>();
   for (const matchup of overview.matchups ?? []) {
-    if (matchup.completionState !== "COMPLETE") continue;
+    if (!isFinalMatchup(matchup)) continue;
     const sides = (matchup.participants ?? []).filter((side) => side.teamId).map((side) => ({ teamId: side.teamId as string, points: Number(side.score ?? side.points ?? 0) }));
     if (sides.length !== 2) continue;
     const list = byWeek.get(matchup.week) ?? [];
@@ -121,7 +157,7 @@ function phi(z: number): number {
  */
 export function winChance(overview: Pick<LeagueOverview, "matchups">, teamA: string, teamB: string, week: number): number | null {
   const scores = (teamId: string) => (overview.matchups ?? [])
-    .filter((matchup) => matchup.completionState === "COMPLETE" && matchup.week < week)
+    .filter((matchup) => isFinalMatchup(matchup) && matchup.week < week)
     .flatMap((matchup) => (matchup.participants ?? []).filter((side) => side.teamId === teamId).map((side) => Number(side.score ?? side.points ?? 0)));
   const stats = (values: number[]) => {
     const mean = values.reduce((sum, value) => sum + value, 0) / values.length;

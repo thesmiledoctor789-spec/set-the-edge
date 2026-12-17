@@ -54,7 +54,10 @@ export function weeklyLineups(matchups: Overview["matchups"]): { weeks: WeekLine
   const positions = new Map<string, Position>();
   const names = new Map<string, string>();
   for (const matchup of matchups) {
-    if (matchup.completionState !== "COMPLETE") continue;
+    // The sync's judgement of the week, not the raw provider state, decides whether a week counts.
+    const effective = (matchup as { effectiveFinalization?: { completionState?: string; structurallyValid?: boolean; sameSeason?: boolean } }).effectiveFinalization;
+    const final = effective ? effective.completionState === "COMPLETE" && effective.structurallyValid !== false && effective.sameSeason !== false : matchup.completionState === "COMPLETE";
+    if (!final) continue;
     for (const participant of matchup.participants) {
       if (!participant.teamId || !participant.lineup?.length) continue;
       const points: Record<string, number> = {};

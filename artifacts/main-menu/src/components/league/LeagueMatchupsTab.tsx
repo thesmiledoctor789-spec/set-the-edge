@@ -4,16 +4,11 @@ import { Calendar, ChevronDown, ChevronLeft, ChevronRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { EmptyState, Panel, PillSelect, TabHeader, YouBadge, selectedTeamIdOf } from "./LeagueUi";
 import { PlayerAvatar, PlayerName } from "./LeaguePlayers";
-import { winChance } from "./teamValues";
+import { isFinalMatchup } from "./teamValues";
 
 const points = (value: number | null | undefined) => (value == null || !Number.isFinite(value) ? "-" : value.toFixed(2));
 
-function isFinal(matchup: LeagueOverviewMatchup) {
-  const effective = matchup.effectiveFinalization;
-  return effective
-    ? effective.completionState === "COMPLETE" && effective.structurallyValid && effective.sameSeason
-    : matchup.completionState === "COMPLETE";
-}
+const isFinal = (matchup: LeagueOverviewMatchup) => isFinalMatchup(matchup);
 
 function Lineup({ participant }: { participant: LeagueOverviewMatchupParticipant }) {
   const lineup = participant.lineup ?? [];
@@ -47,8 +42,6 @@ function FocusMatchup({ matchup, overview, selectedTeamId, label }: { matchup: L
   if (!left || !right) return null;
   const final = isFinal(matchup);
   const nameOf = (side: LeagueOverviewMatchupParticipant) => overview.teams.find(team => team.id === side.teamId)?.name || side.teamName || "Unknown team";
-  const chance = left.teamId && right.teamId ? winChance(overview, left.teamId, right.teamId, matchup.week) : null;
-  const leftPct = chance == null ? null : Math.round(chance * 100);
   const starters = (side: LeagueOverviewMatchupParticipant) => (side.lineup ?? []).filter(player => player.lineupStatus === "STARTER");
   const bench = (side: LeagueOverviewMatchupParticipant) => (side.lineup ?? []).filter(player => player.lineupStatus !== "STARTER");
   const rows = (a: ReturnType<typeof starters>, b: ReturnType<typeof starters>, muted: boolean) => Array.from({ length: Math.max(a.length, b.length) }, (_, index) => {
@@ -82,14 +75,6 @@ function FocusMatchup({ matchup, overview, selectedTeamId, label }: { matchup: L
             <p className="font-display text-4xl font-black tabular-nums text-foreground">{points(right.score)}</p>
           </div>
         </div>
-        {leftPct != null && (
-          <div className="mt-4" data-testid="win-chance">
-            <div className="flex h-2.5 overflow-hidden rounded-full bg-muted">
-              <span className="bg-primary" style={{ width: `${leftPct}%` }} /><span className="flex-1 bg-[hsl(var(--brand-green))]" />
-            </div>
-            <p className="mt-1.5 flex justify-between text-xs font-semibold tabular-nums text-muted-foreground"><span>{leftPct}%</span><span>{final ? "Win chance going in" : "Win chance"}</span><span>{100 - leftPct}%</span></p>
-          </div>
-        )}
       </div>
       {hasLineups && (
         <div className="border-t border-border/50 px-5 py-3 sm:px-6">
@@ -166,7 +151,9 @@ function MatchupCard({ matchup, overview, selectedTeamId, onSelect, active, labe
 export function LeagueMatchupsTab({ overview }: { overview: LeagueOverview }) {
   const { matchups, observedWeek, league } = overview;
   const weeks = [...new Set((matchups ?? []).map(matchup => matchup.week).filter(week => Number.isInteger(week) && week > 0))].sort((a, b) => a - b);
-  const defaultWeek = observedWeek != null && weeks.includes(observedWeek) ? observedWeek : weeks.at(-1);
+  // A link such as /matchups?week=9 opens on that week.
+  const linkedWeek = typeof window === "undefined" ? NaN : Number(new URLSearchParams(window.location.search).get("week"));
+  const defaultWeek = weeks.includes(linkedWeek) ? linkedWeek : observedWeek != null && weeks.includes(observedWeek) ? observedWeek : weeks.at(-1);
   const [choice, setChoice] = useState<{ leagueId: string; week: number } | null>(null);
   const selectedWeek = choice?.leagueId === league.id && weeks.includes(choice.week) ? choice.week : defaultWeek;
   const selectedTeamId = selectedTeamIdOf(overview);
@@ -180,18 +167,16 @@ export function LeagueMatchupsTab({ overview }: { overview: LeagueOverview }) {
   const selectWeek = (week: number) => setChoice({ leagueId: league.id, week });
   const visible = matchups.filter(matchup => matchup.week === selectedWeek);
   const mine = (matchup: LeagueOverviewMatchup) => !!selectedTeamId && matchup.participants.some(participant => participant.teamId === selectedTeamId);
-  // Spotlight: the closest game of the week among the others, by score once played and by win chance before.
+  // Matchup of the Week: the closest game among the others once scores are in.
   const closeness = (matchup: LeagueOverviewMatchup) => {
     const [a, b] = matchup.participants;
     if (!a || !b) return Number.POSITIVE_INFINITY;
-    if ((a.score ?? 0) > 0 || (b.score ?? 0) > 0) return Math.abs((a.score ?? 0) - (b.score ?? 0));
-    const chance = a.teamId && b.teamId ? winChance(overview, a.teamId, b.teamId, matchup.week) : null;
-    return chance == null ? 1000 : Math.abs(chance - 0.5) * 100;
+    return (a.score ?? 0) > 0 || (b.score ?? 0) > 0 ? Math.abs((a.score ?? 0) - (b.score ?? 0)) : 1000;
   };
   const others = visible.filter(matchup => !mine(matchup));
   const spotlight = others.length > 1 ? [...others].sort((a, b) => closeness(a) - closeness(b))[0] : null;
   const ordered = [...visible.filter(mine), ...(spotlight ? [spotlight] : []), ...others.filter(matchup => matchup !== spotlight)];
-  const labelOf = (matchup: LeagueOverviewMatchup) => (mine(matchup) ? "Your matchup" : matchup === spotlight ? "Spotlight" : null);
+  const labelOf = (matchup: LeagueOverviewMatchup) => (mine(matchup) ? "Your matchup" : matchup === spotlight ? "Matchup of the Week" : null);
   const focus = ordered.find(matchup => matchup.id === focusId) ?? ordered[0] ?? null;
 
   return (
