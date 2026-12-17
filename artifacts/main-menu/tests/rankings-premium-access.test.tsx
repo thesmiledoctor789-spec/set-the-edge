@@ -62,7 +62,7 @@ describe("Rankings premium access", () => {
     render(<Rankings />);
     expect(screen.getByTestId("market-rankings")).toBeTruthy();
     expect(screen.getByText("Bijan Robinson")).toBeTruthy();
-    expect(screen.getByText(/PPR settings do not change these rankings/)).toBeTruthy();
+    expect(screen.queryByText(/PPR settings do not change these rankings/)).toBeNull();
     expect(screen.getByTestId("headshot-a").textContent).toContain("BR");
     expect(state.headshots).toHaveBeenCalledOnce();
     expect(state.baseline).toHaveBeenCalledWith({ mode: "DRAFT", scoringFormat: "PPR" });

@@ -17,8 +17,9 @@ const CATEGORIES = [
   { category: "offense:rushing", sort: "rushing.rushingYards:desc" },
   { category: "offense:receiving", sort: "receiving.receivingYards:desc" },
 ] as const;
-const PAGE_SIZE = 250;
-const MAX_PAGES = 6;
+// A page of 250 players is several megabytes; small pages stay quick and well inside the timeout.
+const PAGE_SIZE = 50;
+const MAX_PAGES = 14;
 
 export interface PlayerSeasonStats {
   athleteId: string; displayName: string; position: Position; team: string | null; stats: StatLine;
@@ -72,23 +73,27 @@ export function parseStatsPage(payload: unknown): { players: PlayerSeasonStats[]
 
 type Fetcher = (url: string) => Promise<unknown>;
 const fetchJson: Fetcher = async (url) => {
-  const response = await fetch(url, { signal: AbortSignal.timeout(20_000), headers: { accept: "application/json" } });
+  const response = await fetch(url, { signal: AbortSignal.timeout(45_000), headers: { accept: "application/json" } });
   if (!response.ok) throw new Error(`ESPN statistics responded ${response.status}`);
   return response.json();
 };
 
+async function fetchCategory(season: number, group: (typeof CATEGORIES)[number], fetcher: Fetcher): Promise<PlayerSeasonStats[]> {
+  const out: PlayerSeasonStats[] = [];
+  for (let page = 1, pages = 1; page <= pages && page <= MAX_PAGES; page += 1) {
+    const query = new URLSearchParams({ region: "us", lang: "en", contentorigin: "espn", isqualified: "false", page: String(page), limit: String(PAGE_SIZE), category: group.category, sort: group.sort, season: String(season), seasontype: "2" });
+    const parsed = parseStatsPage(await fetcher(`${FEED}?${query}`));
+    pages = parsed.pages;
+    out.push(...parsed.players);
+  }
+  return out;
+}
+
 /** Every skill player with a stat line this season. Each player appears once. */
 export async function fetchSeasonStats(season: number, fetcher: Fetcher = fetchJson): Promise<PlayerSeasonStats[]> {
   const byId = new Map<string, PlayerSeasonStats>();
-  for (const { category, sort } of CATEGORIES) {
-    for (let page = 1, pages = 1; page <= pages && page <= MAX_PAGES; page += 1) {
-      const query = new URLSearchParams({ region: "us", lang: "en", contentorigin: "espn", isqualified: "false", page: String(page), limit: String(PAGE_SIZE), category, sort, season: String(season), seasontype: "2" });
-      const parsed = parseStatsPage(await fetcher(`${FEED}?${query}`));
-      pages = parsed.pages;
-      // Every row carries the player's whole line, so the first copy seen is complete.
-      for (const player of parsed.players) if (!byId.has(player.athleteId)) byId.set(player.athleteId, player);
-    }
-  }
+  // Every row carries the player's whole line, so the first copy seen is complete.
+  for (const group of CATEGORIES) for (const player of await fetchCategory(season, group, fetcher)) if (!byId.has(player.athleteId)) byId.set(player.athleteId, player);
   return [...byId.values()];
 }
 
@@ -106,10 +111,40 @@ export async function saveSeasonStats(season: number, players: readonly PlayerSe
   return players.length;
 }
 
-export async function refreshSeasonStats(season: number, fetcher?: Fetcher): Promise<number> {
-  const saved = await saveSeasonStats(season, await fetchSeasonStats(season, fetcher));
-  logger.info({ season, players: saved }, "[shared-nfl] player season stats refreshed");
-  return saved;
+export interface StatsRefreshState { at: string; ok: boolean; players: number; error: string | null; running: boolean }
+let lastRefresh: StatsRefreshState | null = null;
+export const statsRefreshState = (): StatsRefreshState | null => lastRefresh;
+
+let running: Promise<number> | null = null;
+/** Pull and store one season. Each category is saved as it arrives, so one failed request does not lose the rest. */
+export function refreshSeasonStats(season: number, fetcher: Fetcher = fetchJson): Promise<number> {
+  running ??= (async () => {
+    const seen = new Set<string>();
+    lastRefresh = { at: new Date().toISOString(), ok: false, players: 0, error: null, running: true };
+    try {
+      for (const group of CATEGORIES) {
+        const players = (await fetchCategory(season, group, fetcher)).filter((player) => !seen.has(player.athleteId));
+        await saveSeasonStats(season, players);
+        for (const player of players) seen.add(player.athleteId);
+        lastRefresh = { ...lastRefresh, players: seen.size };
+      }
+      lastRefresh = { ...lastRefresh, ok: seen.size > 0, running: false, error: seen.size ? null : "The feed returned no players." };
+      logger.info({ season, players: seen.size }, "[shared-nfl] player season stats refreshed");
+    } catch (err) {
+      lastRefresh = { ...lastRefresh, running: false, ok: false, error: String((err as Error)?.message ?? err).slice(0, 200) };
+      logger.warn({ err, season, saved: seen.size }, "[shared-nfl] player season stats refresh failed");
+    }
+    return seen.size;
+  })().finally(() => { running = null; });
+  return running;
+}
+
+/** Start a pull if nothing is stored and none was tried in the last ten minutes. Never waits for it. */
+export function refreshSeasonStatsIfEmpty(season: number): void {
+  // Never from a test run, and never when the shared sync is switched off.
+  if (process.env.SHARED_NFL_SYNC === "off" || process.env.NODE_TEST_CONTEXT) return;
+  if (running || (lastRefresh && Date.now() - Date.parse(lastRefresh.at) < 10 * 60_000)) return;
+  void refreshSeasonStats(season);
 }
 
 /** "Amon-Ra St. Brown" and "Amon Ra St Brown Jr." compare equal. */
@@ -161,6 +196,7 @@ export async function loadSeasonStats(season: number, client: Pick<typeof pool, 
     const rows = result?.rows ?? [];
     const players = rows.filter((row) => isPosition(row.position) && row.stats && typeof row.stats.games === "number")
       .map((row) => ({ athleteId: row.provider_player_id, displayName: row.display_name, position: row.position as Position, team: row.team, stats: row.stats }));
+    if (!players.length) refreshSeasonStatsIfEmpty(season);
     return { season: rows[0]?.season ?? null, players };
   } catch {
     // No table yet, or a database that cannot answer: values simply stay unadjusted.

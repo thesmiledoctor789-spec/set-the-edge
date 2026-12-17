@@ -20,6 +20,7 @@ import {
 import { logger } from "../lib/logger.js";
 import { normalizeAlias } from "../lib/playerIdentity.js";
 import { seasonForDate } from "../lib/sharedNfl/espnSchedule.js";
+import { refreshSeasonStatsIfEmpty, statsRefreshState } from "../lib/sharedNfl/playerStats.js";
 import { canonicalTeam } from "../lib/sharedNfl/teams.js";
 
 const router: IRouter = Router();
@@ -214,15 +215,20 @@ router.get("/players/resolve", async (req, res) => {
   }
 });
 
-// How many stat lines are stored per season and when they were last refreshed. Counts only, no player data.
+// How many stat lines are stored and how the last pull went. Counts only, no player data.
+// An empty store starts a pull, so opening this after a deploy is enough to fill it.
 router.get("/player-stats/status", async (_req, res) => {
+  let seasons: Array<{ season: number; players: number; updatedAt: Date }> = [];
+  let tableReady = true;
   try {
     const result = await pool.query<{ season: number; players: string; updated_at: Date }>(
       "SELECT season, count(*) AS players, max(updated_at) AS updated_at FROM nfl_player_season_stats GROUP BY season ORDER BY season DESC LIMIT 3");
-    res.json({ seasons: result.rows.map((row) => ({ season: row.season, players: Number(row.players), updatedAt: row.updated_at })) });
+    seasons = result.rows.map((row) => ({ season: row.season, players: Number(row.players), updatedAt: row.updated_at }));
   } catch {
-    res.json({ seasons: [] });
+    tableReady = false;
   }
+  if (!seasons.length) refreshSeasonStatsIfEmpty(seasonForDate());
+  res.json({ tableReady, seasons, lastRefresh: statsRefreshState() });
 });
 
 export default router;

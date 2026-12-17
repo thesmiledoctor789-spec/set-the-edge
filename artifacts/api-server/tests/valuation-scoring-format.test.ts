@@ -3,7 +3,7 @@ import test from "node:test";
 
 process.env.DATABASE_URL ??= "postgres://unused:unused@localhost:5432/unused";
 const { applyScoringFormat } = await import("../src/lib/valuation/rankingAdjust");
-const { parseStatsPage, fetchSeasonStats, matchStatLines, nameKey } = await import("../src/lib/sharedNfl/playerStats");
+const { parseStatsPage, fetchSeasonStats, matchStatLines, nameKey, refreshSeasonStats, statsRefreshState } = await import("../src/lib/sharedNfl/playerStats");
 
 const names = {
   general: ["gamesPlayed", "fumblesForced", "fumblesRecovered", "fumblesTouchdowns"],
@@ -108,4 +108,21 @@ test("without stat lines the board is left alone and says so", () => {
   const out = applyScoringFormat(b, new Map(), null);
   assert.deepEqual(out.players, b.players);
   assert.match(out.warnings[0], /not available yet/);
+});
+
+test("a pull reports how it went, and a failed request keeps what was already read", async () => {
+  const one = athlete("9", "Jordan Love", "QB", { general: [10, null, null, 0], passing: [232, 368, 63, 2838, 7.7, 283.8, 81, 20, 7] });
+  const sizes: string[] = [];
+  const count = await refreshSeasonStats(2026, async (url) => {
+    const params = new URL(url).searchParams;
+    sizes.push(params.get("limit")!);
+    if (params.get("category") === "offense:rushing") throw new Error("ESPN statistics responded 503");
+    return page([one]);
+  });
+  assert.equal(count, 1);
+  assert.deepEqual(sizes, ["50", "50"]);
+  const state = statsRefreshState()!;
+  assert.deepEqual([state.ok, state.running, state.players, state.error], [false, false, 1, "ESPN statistics responded 503"]);
+  await refreshSeasonStats(2026, async () => page([one]));
+  assert.deepEqual([statsRefreshState()!.ok, statsRefreshState()!.error], [true, null]);
 });

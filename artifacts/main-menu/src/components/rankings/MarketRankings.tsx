@@ -59,10 +59,7 @@ export function MarketRankings() {
         </div>
       </div>
 
-      <div className="text-xs text-muted-foreground">
-        <p>Source: Stats Guy market{asOf ? ` · updated ${asOf}` : ""}{data?.status === "STALE" ? " · refresh pending" : ""}</p>
-        <p>All scoring selections currently use the same 1QB redraft market; PPR settings do not change these rankings.</p>
-      </div>
+      {asOf && <p className="text-xs text-muted-foreground" data-testid="market-as-of">Updated {asOf}</p>}
 
       {isError && data && <p role="alert" className="text-xs text-warning">Could not refresh StatsGuy market rankings. Showing the last successful snapshot.</p>}
       {isLoading && !data ? (

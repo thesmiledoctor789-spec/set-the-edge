@@ -114,7 +114,7 @@ export function startSharedNflScheduler(): void {
   void ensureSharedNflSchema();
   setTimeout(() => void full(), 15_000);
   // Player stat lines move once a week; a daily pull is plenty.
-  const stats = () => void refreshSeasonStats(seasonForDate()).catch((err) => logger.warn({ err }, "[shared-nfl] player season stats refresh failed"));
+  const stats = () => void refreshSeasonStats(seasonForDate());
   setTimeout(stats, 45_000);
   setInterval(stats, 24 * 3_600_000).unref?.();
   setInterval(() => void full(), FULL_INTERVAL_MS).unref?.();
