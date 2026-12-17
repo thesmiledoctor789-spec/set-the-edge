@@ -28,6 +28,7 @@ import { getBackgroundLeagueStatus, requestBackgroundLeagueSync } from "../lib/b
 import { getLeagueOverview } from "../lib/leagueOverview";
 import { getPowerRankings } from "../lib/powerRankings";
 import { getTradeEvaluation } from "../lib/tradeCalculator";
+import { getLeagueTradeReviews } from "../lib/valuation/tradeReview";
 import {
   getMarketValueMetadata,
   syncMarketValues,
@@ -229,6 +230,19 @@ router.post(
       return;
     }
     res.json(await getTradeEvaluation(userId, params.data.leagueId, body.data));
+  }),
+);
+
+// Who won each completed trade so far, from the lineups and scores already synced.
+router.get(
+  "/:leagueId/trade-reviews",
+  withAuth(async (userId, req, res) => {
+    const leagueId = typeof req.params.leagueId === "string" ? req.params.leagueId : "";
+    if (!leagueId || leagueId.length > 100) {
+      res.status(400).json({ error: "Invalid league", code: "INVALID_REQUEST" });
+      return;
+    }
+    res.json(await getLeagueTradeReviews(userId, leagueId));
   }),
 );
 
