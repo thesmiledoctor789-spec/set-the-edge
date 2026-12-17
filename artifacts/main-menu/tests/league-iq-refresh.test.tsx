@@ -110,7 +110,8 @@ describe("luck", () => {
     expect(within(screen.getByTestId("luck-row-A")).getByText("You")).toBeTruthy();
     expect(screen.getByText("Luckiest")).toBeTruthy();
     expect(screen.getByTestId("download-luck-graphic")).toBeTruthy();
-    expect(screen.getAllByRole("radio")).toHaveLength(8);
+    // The graphic is drawn off-screen in the site theme: no preview and no theme picker on the page.
+    expect(screen.queryAllByRole("radio")).toHaveLength(0);
   });
 
   it("explains itself before any games are final", () => {

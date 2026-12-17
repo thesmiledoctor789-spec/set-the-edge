@@ -104,6 +104,13 @@ export function LeagueLuckTab({ overview }: { overview: LeagueOverview }) {
       <TabHeader
         title="Luck"
         subtitle={<>Who's winning more or less than their scoring deserves{report.lastWeek != null ? `, through Week ${report.lastWeek}` : ""}.</>}
+        actions={<>
+          <button type="button" onClick={() => void download()} disabled={busy} aria-label="Download luck report" title="Download image" data-testid="download-luck-graphic"
+            className="rounded-full p-2 text-muted-foreground hover:bg-muted hover:text-foreground focus:outline-none focus-visible:ring-2 focus-visible:ring-primary disabled:opacity-50">
+            {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Download className="h-4 w-4" />}
+          </button>
+          {error && <span role="alert" className="text-sm text-destructive">{error}</span>}
+        </>}
       />
 
       <div className="grid gap-4 md:grid-cols-3">
@@ -166,31 +173,6 @@ export function LeagueLuckTab({ overview }: { overview: LeagueOverview }) {
         </div>
       </Panel>
 
-      <Panel className="p-5">
-        <div className="flex flex-col gap-4 lg:flex-row lg:items-start">
-          <div className="lg:w-72 lg:shrink-0">
-            <h3 className="font-display text-lg font-bold text-foreground">Share it</h3>
-            <p className="mt-1 text-sm text-muted-foreground">Download a graphic for the group chat.</p>
-            <div role="radiogroup" aria-label="Graphic style" className="mt-4 flex flex-wrap gap-2">
-              {LUCK_THEMES.map(option => (
-                <button key={option.id} type="button" role="radio" aria-checked={theme === option.id}
-                  onClick={() => setTheme(option.id)}
-                  className={`rounded-full border px-3.5 py-1.5 text-sm font-medium transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-primary ${theme === option.id ? "border-primary bg-primary text-primary-foreground" : "border-border text-muted-foreground hover:border-primary/50 hover:text-foreground"}`}>
-                  {option.label}
-                </button>
-              ))}
-            </div>
-            <Button className="mt-4 gap-2" onClick={() => void download()} disabled={busy} data-testid="download-luck-graphic">
-              {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Download className="h-4 w-4" />}
-              Download image
-            </Button>
-            {error && <p role="alert" className="mt-2 text-sm text-destructive">{error}</p>}
-          </div>
-          <div className="min-w-0 flex-1">
-            <canvas ref={previewRef} aria-label="Luck report preview" className="mx-auto block h-auto w-full max-w-md rounded-xl border border-border/60" />
-          </div>
-        </div>
-      </Panel>
     </div>
   );
 }

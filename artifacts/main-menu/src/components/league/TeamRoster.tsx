@@ -1,7 +1,7 @@
 import type { LeagueOverviewRoster, LeagueOverviewRosterPlayer, LeagueTeam } from "@workspace/api-client-react";
 import { LeaguePlayerValue, money } from "./LeaguePlayerValue";
 import { Panel } from "./LeagueUi";
-import { PlayerAvatar, PlayerName } from "./LeaguePlayers";
+import { PlayerAvatar, PlayerName, RankTag } from "./LeaguePlayers";
 
 interface TeamRosterProps {
   roster: LeagueOverviewRoster;
@@ -17,6 +17,7 @@ function PlayerLine({ player, slot }: { player: LeagueOverviewRosterPlayer; slot
         <PlayerName player={player} className="block max-w-full truncate font-medium text-foreground" />
         <span className="block text-xs text-muted-foreground">{[player.position, player.nflTeam].filter(Boolean).join(" · ") || "-"}</span>
       </span>
+      <RankTag player={player} />
       <span className="w-16 shrink-0 text-right text-muted-foreground"><LeaguePlayerValue player={player} /></span>
       <span className="w-14 shrink-0 text-right tabular-nums text-foreground">{player.points == null || !Number.isFinite(player.points) ? "-" : player.points.toFixed(1)}</span>
     </li>
