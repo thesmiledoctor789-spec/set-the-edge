@@ -66,6 +66,24 @@ export function FAQ() {
             In a synced league, each finished two-team trade is graded on what happened after it. Only weeks a player started for his new team count, and each week is measured against the replacement level at his position in your league, so a quarterback is judged against other available quarterbacks rather than on raw points. Draft picks are shown but not graded.
           </p>
         </section>
+        <section className="rounded-2xl border border-border/50 bg-secondary/10 p-6 sm:p-8">
+          <h3 className="text-xl font-bold text-foreground mb-3">How do League Hub power rankings work?</h3>
+          <p className="text-muted-foreground leading-relaxed">
+            Each team gets a score from three parts: record (40%), the strength of its best starting lineup by player value (30%) and points scored (30%). Open any team to see its roster by position. Roster value charts add up player values for quarterbacks, running backs, receivers and tight ends, and the numbered pills show where each position group ranks in the league. Standings by week shows each team&apos;s place after every finished week, ordered by wins and then points scored.
+          </p>
+        </section>
+        <section className="rounded-2xl border border-border/50 bg-secondary/10 p-6 sm:p-8">
+          <h3 className="text-xl font-bold text-foreground mb-3">What does Luck measure?</h3>
+          <p className="text-muted-foreground leading-relaxed">
+            Luck is real wins minus deserved wins. Deserved wins come from how a team&apos;s score each week compares with every other team&apos;s score that week, so a team that keeps scoring in the top half but loses anyway shows as unlucky. Open a team to see the games behind the number: losses with a top-half score and wins with a bottom-half score.
+          </p>
+        </section>
+        <section className="rounded-2xl border border-border/50 bg-secondary/10 p-6 sm:p-8">
+          <h3 className="text-xl font-bold text-foreground mb-3">Where does the matchup win chance come from?</h3>
+          <p className="text-muted-foreground leading-relaxed">
+            It compares how the two teams have scored in the weeks already played: their averages and how much each swings week to week. It appears once both teams have three finished games. For a finished matchup it shows the chance going in, not a replay of the game.
+          </p>
+        </section>
       </div>
 
       <div className="mt-16 text-center">

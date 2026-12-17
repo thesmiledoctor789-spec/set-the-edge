@@ -65,8 +65,8 @@ describe("Phase 10A Matchups - persisted Iron Throne data", () => {
       expect(card.textContent).toContain(matchup.participants[1]!.score!.toFixed(2));
       expect(card.textContent).not.toContain("undefined");
     }
-    expect(screen.getByText(/TDs Are For Chumps/)).toBeTruthy();
-    expect(screen.getByText(/Joe Pickem/)).toBeTruthy();
+    expect(screen.getAllByText(/TDs Are For Chumps/).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/Joe Pickem/).length).toBeGreaterThan(0);
   });
 
   it("does not infer a winner from unequal scores when effective finalization is UNKNOWN", () => {

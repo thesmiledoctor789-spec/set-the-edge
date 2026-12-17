@@ -47,3 +47,32 @@ describe("league team values", () => {
     ]);
   });
 });
+
+import { swingGames, winChance } from "@/components/league/teamValues";
+
+describe("matchup helpers", () => {
+  const weeks = (scores: Record<string, number[]>) => ({
+    teams: Object.keys(scores).map((id) => ({ id, name: id })),
+    matchups: scores.A.flatMap((_, i) => [
+      { week: i + 1, completionState: "COMPLETE", participants: [{ teamId: "A", score: scores.A[i] }, { teamId: "B", score: scores.B[i] }] },
+      { week: i + 1, completionState: "COMPLETE", participants: [{ teamId: "C", score: scores.C[i] }, { teamId: "D", score: scores.D[i] }] },
+    ]),
+  }) as never;
+
+  it("gives the higher-scoring team the better win chance, from earlier weeks only", () => {
+    const league = weeks({ A: [130, 125, 135, 60], B: [100, 95, 105, 200], C: [110, 110, 110, 110], D: [110, 111, 109, 110] });
+    expect(winChance(league, "A", "B", 3)).toBeNull(); // two games each is not enough
+    const chance = winChance(league, "A", "B", 4)!;
+    expect(chance).toBeGreaterThan(0.9);
+    expect(winChance(league, "B", "A", 4)! + chance).toBeCloseTo(1, 5);
+    expect(winChance(league, "C", "D", 4)!).toBeCloseTo(0.5, 1);
+  });
+
+  it("finds losses with a top-half score and wins with a bottom-half score", () => {
+    const league = weeks({ A: [120, 80, 100], B: [130, 70, 90], C: [90, 110, 95], D: [60, 100, 85] });
+    // Week 1: A scored 2nd of 4 and lost. Week 2: A scored 3rd of 4 and won. Week 3: A was top and won.
+    expect(swingGames(league, "A").map((g) => [g.week, g.kind, g.leagueRank])).toEqual([[1, "TOUGH_LOSS", 2], [2, "LUCKY_WIN", 3]]);
+    // D scored second-best in week 2 but drew the top scorer.
+    expect(swingGames(league, "D").map((g) => [g.week, g.kind, g.leagueRank])).toEqual([[2, "TOUGH_LOSS", 2]]);
+  });
+});

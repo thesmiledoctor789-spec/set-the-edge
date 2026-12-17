@@ -81,7 +81,7 @@ export interface SwingGame { week: number; opponent: string; points: number; opp
 
 /**
  * Games a team's result did not match its week: losses while scoring in the top half of the league,
- * and wins while scoring in the bottom half. Most lopsided first.
+ * and wins while scoring in the bottom half, in week order.
  */
 export function swingGames(overview: Pick<LeagueOverview, "matchups" | "teams">, teamId: string): SwingGame[] {
   const byWeek = new Map<number, Array<{ teamId: string; points: number; opponentId: string; opponentPoints: number }>>();
@@ -104,5 +104,32 @@ export function swingGames(overview: Pick<LeagueOverview, "matchups" | "teams">,
     if (won === topHalf) continue;
     out.push({ week, opponent: nameOf(game.opponentId), points: game.points, opponentPoints: game.opponentPoints, leagueRank, teams: games.length, kind: won ? "LUCKY_WIN" : "TOUGH_LOSS" });
   }
-  return out.sort((a, b) => (a.kind === "TOUGH_LOSS" ? a.leagueRank : a.teams - a.leagueRank) - (b.kind === "TOUGH_LOSS" ? b.leagueRank : b.teams - b.leagueRank) || a.week - b.week);
+  return out.sort((a, b) => a.week - b.week);
+}
+
+/** Standard normal cumulative distribution (Abramowitz and Stegun 7.1.26). */
+function phi(z: number): number {
+  const x = Math.abs(z) / Math.SQRT2;
+  const k = 1 / (1 + 0.3275911 * x);
+  const erf = 1 - (((((1.061405429 * k - 1.453152027) * k) + 1.421413741) * k - 0.284496736) * k + 0.254829592) * k * Math.exp(-x * x);
+  return z >= 0 ? 0.5 * (1 + erf) : 0.5 * (1 - erf);
+}
+
+/**
+ * Chance the first team outscores the second, from how each has scored in finished weeks before `week`.
+ * Null until both teams have three finished games.
+ */
+export function winChance(overview: Pick<LeagueOverview, "matchups">, teamA: string, teamB: string, week: number): number | null {
+  const scores = (teamId: string) => (overview.matchups ?? [])
+    .filter((matchup) => matchup.completionState === "COMPLETE" && matchup.week < week)
+    .flatMap((matchup) => (matchup.participants ?? []).filter((side) => side.teamId === teamId).map((side) => Number(side.score ?? side.points ?? 0)));
+  const stats = (values: number[]) => {
+    const mean = values.reduce((sum, value) => sum + value, 0) / values.length;
+    const variance = values.reduce((sum, value) => sum + (value - mean) ** 2, 0) / Math.max(1, values.length - 1);
+    return { mean, sd: Math.max(10, Math.sqrt(variance)) };
+  };
+  const [a, b] = [scores(teamA), scores(teamB)];
+  if (a.length < 3 || b.length < 3) return null;
+  const [sa, sb] = [stats(a), stats(b)];
+  return phi((sa.mean - sb.mean) / Math.sqrt(sa.sd ** 2 + sb.sd ** 2));
 }
