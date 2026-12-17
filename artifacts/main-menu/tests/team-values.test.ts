@@ -101,3 +101,17 @@ describe("game log", () => {
     expect(withByeWeek([{ week: 1 }, { week: 4 }])).toHaveLength(2);
   });
 });
+
+import { powerRankingsByWeek } from "@/components/league/teamValues";
+describe("power rankings by week", () => {
+  it("ranks by record, lineup strength and points, week by week", () => {
+    const game = (week: number, a: [string, number], b: [string, number]) => ({ week, completionState: "COMPLETE", participants: [{ teamId: a[0], score: a[1], lineup: [] }, { teamId: b[0], score: b[1], lineup: [] }] });
+    const league = { teams: ["A", "B", "C", "D"].map((id) => ({ id, name: id })), matchups: [game(1, ["A", 120], ["B", 100]), game(1, ["C", 90], ["D", 80]), game(2, ["A", 70], ["D", 150]), game(2, ["B", 140], ["C", 60])] } as never;
+    const weeks = powerRankingsByWeek(league);
+    expect(weeks.map((w) => w.week)).toEqual([1, 2]);
+    // Week 1: A and C both won; A scored more.
+    expect(weeks[0].ranks).toEqual({ A: 1, C: 2, B: 3, D: 4 });
+    // After week 2 all but C are 1-1; B (240) and D (230) lead on points, A (190) next, C (0-... 1-1 with 150) last.
+    expect([weeks[1].ranks.B, weeks[1].ranks.D, weeks[1].ranks.A, weeks[1].ranks.C]).toEqual([1, 2, 3, 4]);
+  });
+});

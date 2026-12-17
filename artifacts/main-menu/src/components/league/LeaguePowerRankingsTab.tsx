@@ -137,7 +137,7 @@ export function LeaguePowerRankingsTab({ overview }: { overview: LeagueOverview 
         <ValuesSource value={source} onChange={setSource} />
       </div>
       <TeamValueTable overview={overview} />
-      <RankOverTime overview={overview} />
+      <RankOverTime overview={overview} mode="power" />
       <TeamComparison overview={overview} />
       <PremiumAside testId="power-rankings-premium-entry" title="Advanced Power Rankings - Coming Soon"
         description="History and deeper league analytics are planned for Premium. These rankings stay free." />

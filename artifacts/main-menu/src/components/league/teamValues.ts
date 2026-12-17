@@ -169,3 +169,47 @@ export function winChance(overview: Pick<LeagueOverview, "matchups">, teamA: str
   const [sa, sb] = [stats(a), stats(b)];
   return phi((sa.mean - sb.mean) / Math.sqrt(sa.sd ** 2 + sb.sd ** 2));
 }
+
+/**
+ * Power rankings after every finished week, with the same recipe as the live table: record 40%,
+ * strength of the best starting lineup 30%, points scored 30%, each scaled between the league's
+ * lowest and highest. Lineup strength uses that week's roster priced at the values on hand.
+ */
+export function powerRankingsByWeek(overview: Pick<LeagueOverview, "matchups" | "teams"> & { league?: { settings?: Slots | null } }): WeekStanding[] {
+  const weeks = new Map<number, Array<{ teamId: string; points: number; won: number; strength: number }>>();
+  for (const matchup of overview.matchups ?? []) {
+    if (!isFinalMatchup(matchup)) continue;
+    const sides = (matchup.participants ?? []).filter((side) => side.teamId);
+    if (sides.length !== 2) continue;
+    const scores = sides.map((side) => Number(side.score ?? side.points ?? 0));
+    const list = weeks.get(matchup.week) ?? [];
+    sides.forEach((side, index) => {
+      const roster = (side.lineup ?? []).map((entry) => ({ ...entry, id: entry.providerPlayerId, rosterStatus: "BENCH", marketValueStatus: "UNAVAILABLE" })) as unknown as LeagueOverviewRosterPlayer[];
+      const starters = bestLineup(roster, overview.league?.settings);
+      const strength = roster.filter((player) => starters.has(player.id)).reduce((sum, player) => sum + (playerValue(player) ?? 0), 0);
+      list.push({ teamId: side.teamId as string, points: scores[index], won: scores[index] > scores[1 - index] ? 1 : scores[index] === scores[1 - index] ? 0.5 : 0, strength });
+    });
+    weeks.set(matchup.week, list);
+  }
+  const totals = new Map(overview.teams.map((team) => [team.id, { wins: 0, games: 0, points: 0, strength: 0 }]));
+  const scale = (values: number[]) => {
+    const [min, max] = [Math.min(...values), Math.max(...values)];
+    return (value: number) => (max === min ? 50 : ((value - min) / (max - min)) * 100);
+  };
+  const out: WeekStanding[] = [];
+  for (const week of [...weeks.keys()].sort((a, b) => a - b)) {
+    for (const result of weeks.get(week)!) {
+      const total = totals.get(result.teamId) ?? { wins: 0, games: 0, points: 0, strength: 0 };
+      total.wins += result.won; total.games += 1; total.points += result.points; total.strength = result.strength;
+      totals.set(result.teamId, total);
+    }
+    const rows = [...totals].filter(([, total]) => total.games > 0);
+    const record = scale(rows.map(([, total]) => total.wins / total.games));
+    const points = scale(rows.map(([, total]) => total.points));
+    const strength = scale(rows.map(([, total]) => total.strength));
+    const order = rows.map(([teamId, total]) => [teamId, 0.4 * record(total.wins / total.games) + 0.3 * strength(total.strength) + 0.3 * points(total.points)] as const)
+      .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
+    out.push({ week, ranks: Object.fromEntries(order.map(([teamId], index) => [teamId, index + 1])) });
+  }
+  return out;
+}

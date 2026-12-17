@@ -1,11 +1,12 @@
-import { Fragment, useMemo, useState } from "react";
-import { ChevronDown } from "lucide-react";
+import { Fragment, useMemo, useRef, useState } from "react";
+import { ChevronDown, Download } from "lucide-react";
+import { downloadCharts } from "./chart-download";
 import { Bar, BarChart, CartesianGrid, Cell, Legend, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import type { LeagueOverview } from "@workspace/api-client-react";
 import { money, playerValue } from "./LeaguePlayerValue";
 import { PlayerAvatar, PlayerName, RankTag, useLeagueSource } from "./LeaguePlayers";
 import { Panel, PillSelect, YouBadge, selectedTeamIdOf } from "./LeagueUi";
-import { POSITION_COLOR, POSITION_COLOR_LIGHT, VALUE_POSITIONS, bestLineup, rankTone, standingsByWeek, teamValues, type TeamValue, type ValuePosition } from "./teamValues";
+import { POSITION_COLOR, POSITION_COLOR_LIGHT, VALUE_POSITIONS, powerRankingsByWeek, rankTone, standingsByWeek, teamValues, type TeamValue, type ValuePosition } from "./teamValues";
 
 const AXIS = { fontSize: 11, fill: "hsl(var(--muted-foreground))" };
 const TOOLTIP = { background: "hsl(var(--card))", border: "1px solid hsl(var(--border))", borderRadius: 12, fontSize: 12 };
@@ -60,6 +61,17 @@ function RosterByPosition({ team }: { team: TeamValue }) {
         </div>
       ))}
     </div>
+  );
+}
+
+const fileSlug = (text: string) => text.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "") || "league";
+
+function DownloadButton({ label, onClick }: { label: string; onClick: () => void | Promise<void> }) {
+  return (
+    <button type="button" aria-label={label} title="Download image" onClick={() => void onClick()} data-testid="download-chart"
+      className="rounded-full p-1.5 text-muted-foreground hover:bg-muted hover:text-foreground focus:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+      <Download className="h-4 w-4" />
+    </button>
   );
 }
 
@@ -123,8 +135,11 @@ export function TeamRosterBreakdown({ overview, teamId }: { overview: LeagueOver
 const LINE_COLORS = ["#1f5c4a", "#c8551f", "#2563eb", "#9333ea", "#0891b2", "#ca8a04", "#be123c", "#4d7c0f", "#7c3aed", "#0f766e", "#b45309", "#475569", "#db2777", "#059669"];
 
 /** Standings place after each week. Pass teamIds to show only those teams. */
-export function RankOverTime({ overview, teamIds, title = "Standings by week" }: { overview: LeagueOverview; teamIds?: string[]; title?: string }) {
-  const weeks = useMemo(() => standingsByWeek(overview), [overview]);
+export function RankOverTime({ overview, teamIds, mode = "standings", title = mode === "power" ? "Power rankings by week" : "Standings by week" }: { overview: LeagueOverview; teamIds?: string[]; mode?: "standings" | "power"; title?: string }) {
+  const { stamp } = useLeagueSource();
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const weeks = useMemo(() => (mode === "power" ? powerRankingsByWeek(overview) : standingsByWeek(overview)), [overview, mode, stamp]);
+  const chartRef = useRef<HTMLDivElement>(null);
   const mine = selectedTeamIdOf(overview);
   const [focus, setFocus] = useState<string | null>(null);
   if (weeks.length < 2) return null;
@@ -133,8 +148,12 @@ export function RankOverTime({ overview, teamIds, title = "Standings by week" }:
   const highlighted = focus ?? (teamIds ? null : mine);
   return (
     <Panel className="p-5 sm:p-6">
-      <h3 className="font-display text-lg font-bold text-foreground">{title}</h3>
-      <div className="h-72" data-testid="rank-over-time">
+      <div className="flex items-center justify-between gap-3">
+        <h3 className="font-display text-lg font-bold text-foreground">{title}</h3>
+        <DownloadButton label={`Download ${title.toLowerCase()}`} onClick={() => downloadCharts({ title, subtitle: overview.league.name, parts: [{ element: chartRef.current }],
+          legend: teams.map((team, index) => ({ label: team.name, color: LINE_COLORS[index % LINE_COLORS.length] })), fileName: `${fileSlug(overview.league.name)}-${mode === "power" ? "power-rankings" : "standings"}-by-week.png` })} />
+      </div>
+      <div className="h-72" data-testid="rank-over-time" ref={chartRef}>
         <ResponsiveContainer width="100%" height="100%">
           <LineChart data={data} margin={{ top: 12, right: 12, bottom: 0, left: -18 }}>
             <CartesianGrid stroke="hsl(var(--border))" strokeDasharray="3 3" vertical={false} />
@@ -173,8 +192,10 @@ export function TeamComparison({ overview }: { overview: LeagueOverview }) {
   const options = teams.map((team) => <option key={team.teamId} value={team.teamId}>{team.name}</option>);
   const positions = left && right ? VALUE_POSITIONS.map((position) => ({ name: position, a: Math.round(left.byPosition[position]), b: Math.round(right.byPosition[position]) })) : [];
   const split = left && right ? [{ name: "Starters", a: Math.round(left.starters), b: Math.round(right.starters) }, { name: "Bench", a: Math.round(left.bench), b: Math.round(right.bench) }] : [];
+  const positionsRef = useRef<HTMLDivElement>(null);
+  const splitRef = useRef<HTMLDivElement>(null);
   const chart = (data: Array<{ name: string; a: number; b: number }>, testId: string, byPosition = false) => (
-    <div className="h-56" data-testid={testId}>
+    <div className="h-56" data-testid={testId} ref={byPosition ? positionsRef : splitRef}>
       <ResponsiveContainer width="100%" height="100%">
         <BarChart data={data} margin={{ top: 8, right: 8, bottom: 0, left: -8 }}>
           <CartesianGrid stroke="hsl(var(--border))" strokeDasharray="3 3" vertical={false} />
@@ -184,7 +205,7 @@ export function TeamComparison({ overview }: { overview: LeagueOverview }) {
           <Bar dataKey="a" name={left?.name} fill={LINE_COLORS[0]} radius={[4, 4, 0, 0]} isAnimationActive={false}>
             {byPosition && data.map((row) => <Cell key={row.name} fill={POSITION_COLOR[row.name as ValuePosition]} />)}
           </Bar>
-          <Bar dataKey="b" name={right?.name} fill={byPosition ? "#b9c2cc" : LINE_COLORS[1]} radius={[4, 4, 0, 0]} isAnimationActive={false}>
+          <Bar dataKey="b" name={right?.name} fill="#9cc7b8" radius={[4, 4, 0, 0]} isAnimationActive={false}>
             {byPosition && data.map((row) => <Cell key={row.name} fill={POSITION_COLOR_LIGHT[row.name as ValuePosition]} />)}
           </Bar>
         </BarChart>
@@ -196,6 +217,9 @@ export function TeamComparison({ overview }: { overview: LeagueOverview }) {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h3 className="font-display text-xl font-bold text-foreground">Compare teams</h3>
         <div className="flex flex-wrap items-center gap-2">
+          {left && right && <DownloadButton label="Download team comparison" onClick={() => downloadCharts({ title: `${left.name} vs ${right.name}`, subtitle: overview.league.name,
+            parts: [{ element: positionsRef.current, heading: "Value by position" }, { element: splitRef.current, heading: "Starters and bench" }],
+            legend: [{ label: `${left.name} (full colour)`, color: LINE_COLORS[0] }, { label: `${right.name} (lighter)`, color: "#9cc7b8" }], fileName: `${fileSlug(overview.league.name)}-team-comparison.png` })} />}
           <PillSelect label="First team" value={a} onChange={setA} testId="compare-a">{options}</PillSelect>
           <span className="text-xs text-muted-foreground">vs</span>
           <PillSelect label="Second team" value={b} onChange={setB} testId="compare-b">{options}</PillSelect>
@@ -216,7 +240,7 @@ export function TeamComparison({ overview }: { overview: LeagueOverview }) {
             <Panel className="p-5"><h4 className="mb-1 text-sm font-semibold text-foreground">Value by position</h4>{chart(positions, "compare-positions", true)}<p className="mt-1 text-center text-xs text-muted-foreground">{left.name} in full colour, {right.name} lighter</p></Panel>
             <Panel className="p-5"><h4 className="mb-1 text-sm font-semibold text-foreground">Starters and bench</h4>{chart(split, "compare-split")}</Panel>
           </div>
-          {a !== b && <RankOverTime overview={overview} teamIds={[a, b]} />}
+          {a !== b && <RankOverTime overview={overview} teamIds={[a, b]} mode="power" />}
           <div className="grid gap-4 md:grid-cols-2">
             {[left, right].map((team) => (
               <Panel key={team.teamId} className="p-4">
