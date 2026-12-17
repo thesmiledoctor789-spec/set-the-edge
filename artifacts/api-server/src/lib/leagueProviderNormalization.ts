@@ -86,7 +86,19 @@ export interface SleeperLeague {
 export interface SleeperUser {
   user_id?: string;
   display_name?: string | null;
-  metadata?: { team_name?: string | null };
+  avatar?: string | null;
+  metadata?: { team_name?: string | null; avatar?: string | null };
+}
+
+/**
+ * The photo a manager set for this league, falling back to their Sleeper profile photo.
+ * Only Sleeper's own image hosts are accepted.
+ */
+export function sleeperTeamPhoto(owner: SleeperUser | undefined): string | null {
+  const league = owner?.metadata?.avatar;
+  if (typeof league === "string" && /^https:\/\/sleepercdn\.com\/[\w\-./]+$/.test(league)) return league;
+  const profile = owner?.avatar;
+  return typeof profile === "string" && /^[a-z0-9]{8,64}$/i.test(profile) ? `https://sleepercdn.com/avatars/thumbs/${profile}` : null;
 }
 
 export interface SleeperRoster {
@@ -270,6 +282,7 @@ export function buildSleeperFactsFromCore(
       providerTeamId: rosterId,
       name: displayName,
       managerName,
+      avatarUrl: sleeperTeamPhoto(owner),
     };
   });
   return {

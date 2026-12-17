@@ -63,3 +63,11 @@ export const nflPlayerSeasonStatsTable = pgTable(
   },
   (table) => [primaryKey({ columns: [table.season, table.provider, table.providerPlayerId] })],
 );
+
+/** League team photos (the picture a manager set for that league). Created at API start. */
+export const leagueTeamPhotosTable = pgTable("league_team_photos", {
+  teamId: text("team_id").primaryKey(),
+  leagueId: text("league_id").notNull(),
+  photoUrl: text("photo_url").notNull(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+});

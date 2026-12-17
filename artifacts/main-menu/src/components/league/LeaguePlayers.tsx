@@ -13,8 +13,9 @@ export interface LeaguePlayerRef {
 }
 
 export interface AvailablePlayer { canonicalPlayerId: string; providerPlayerId: string | null; displayName: string; position: string; nflTeam: string | null; value: number; rank: string }
-export interface HubValues { valuedBy: "MARKET" | "MY_RANKINGS"; values: Record<string, number>; ranks: Record<string, string>; available: Record<string, AvailablePlayer[]> }
+export interface HubValues { valuedBy: "MARKET" | "MY_RANKINGS"; values: Record<string, number>; ranks: Record<string, string>; available: Record<string, AvailablePlayer[]>; teamPhotos?: Record<string, string> }
 interface PlayersContext {
+  teamPhotos: Record<string, string>;
   open: (player: LeaguePlayerRef) => void; sleeper: boolean; ranks: ReadonlyMap<string, string>;
   available: Record<string, AvailablePlayer[]>;
   /** "" prices by the market; a ranking set id prices by the user's own rankings. One setting for the whole league page. */
@@ -238,7 +239,7 @@ function PlayerDialog({ player, overview, onClose }: { player: LeaguePlayerRef; 
 export function LeaguePlayers({ overview, hub, source, onSourceChange, children }: { overview: LeagueOverview; hub: HubValues | null; source: string; onSourceChange: (rankingSetId: string) => void; children: ReactNode }) {
   const [player, setPlayer] = useState<LeaguePlayerRef | null>(null);
   const ranks = useMemo(() => new Map(Object.entries(hub?.ranks ?? {})), [hub]);
-  const value = useMemo(() => ({ open: setPlayer, sleeper: overview.league.provider === "sleeper", ranks, available: hub?.available ?? {}, source, setSource: onSourceChange }),
+  const value = useMemo(() => ({ open: setPlayer, sleeper: overview.league.provider === "sleeper", ranks, available: hub?.available ?? {}, teamPhotos: hub?.teamPhotos ?? {}, source, setSource: onSourceChange }),
     [overview.league.provider, ranks, hub, source, onSourceChange]);
   return (
     <Context.Provider value={value}>
@@ -275,4 +276,16 @@ export function useLeagueSource(): { source: string; setSource: (id: string) => 
   const context = useContext(Context);
   // stamp changes whenever the values change, for memoised totals that read them.
   return { source: context?.source ?? "", setSource: context?.setSource ?? (() => undefined), available: context?.available ?? {}, stamp: context?.ranks };
+}
+
+/** A league team's photo, or its initial when there is none. */
+export function TeamAvatar({ teamId, name, size = 32 }: { teamId: string | null | undefined; name: string; size?: number }) {
+  const src = useContext(Context)?.teamPhotos[teamId ?? ""];
+  const [failed, setFailed] = useState(false);
+  useEffect(() => setFailed(false), [src]);
+  return (
+    <span className="inline-flex shrink-0 items-center justify-center overflow-hidden rounded-full border border-border/60 bg-muted text-xs font-bold text-muted-foreground" style={{ width: size, height: size }} aria-hidden="true">
+      {src && !failed ? <img src={src} alt="" loading="lazy" className="h-full w-full object-cover" onError={() => setFailed(true)} /> : (name.trim()[0] ?? "?").toUpperCase()}
+    </span>
+  );
 }

@@ -40,6 +40,8 @@ export interface TeamFacts {
   providerTeamId: string | null;
   name: string;
   managerName: string | null;
+  /** The team's photo in this league, when the provider has one. */
+  avatarUrl?: string | null;
 }
 
 export interface LeagueFacts {

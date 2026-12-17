@@ -3,7 +3,7 @@ import type { LeagueOverview, LeagueOverviewMatchup, LeagueOverviewMatchupPartic
 import { Calendar, ChevronDown, ChevronLeft, ChevronRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { EmptyState, Panel, PillSelect, TabHeader, YouBadge, selectedTeamIdOf } from "./LeagueUi";
-import { PlayerAvatar, PlayerName } from "./LeaguePlayers";
+import { PlayerAvatar, PlayerName, TeamAvatar } from "./LeaguePlayers";
 import { isFinalMatchup } from "./teamValues";
 
 const points = (value: number | null | undefined) => (value == null || !Number.isFinite(value) ? "-" : value.toFixed(2));
@@ -66,12 +66,12 @@ function FocusMatchup({ matchup, overview, selectedTeamId, label }: { matchup: L
         <p className="mb-3 text-[11px] font-semibold uppercase tracking-wider text-primary">{[label, final ? "Final" : null].filter(Boolean).join(" · ") || `Week ${matchup.week}`}</p>
         <div className="grid grid-cols-[1fr_auto_1fr] items-end gap-3">
           <div className="min-w-0">
-            <p className="flex items-center gap-2 truncate font-display text-lg font-bold text-foreground"><span className="truncate">{nameOf(left)}</span>{left.teamId === selectedTeamId && <YouBadge />}</p>
+            <p className="flex items-center gap-2 truncate font-display text-lg font-bold text-foreground"><TeamAvatar teamId={left.teamId} name={nameOf(left)} size={40} /><span className="truncate">{nameOf(left)}</span>{left.teamId === selectedTeamId && <YouBadge />}</p>
             <p className="font-display text-4xl font-black tabular-nums text-foreground">{points(left.score)}</p>
           </div>
           <span className="pb-2 text-xs font-semibold uppercase text-muted-foreground">vs</span>
           <div className="min-w-0 text-right">
-            <p className="flex items-center justify-end gap-2 truncate font-display text-lg font-bold text-foreground">{right.teamId === selectedTeamId && <YouBadge />}<span className="truncate">{nameOf(right)}</span></p>
+            <p className="flex items-center justify-end gap-2 truncate font-display text-lg font-bold text-foreground">{right.teamId === selectedTeamId && <YouBadge />}<span className="truncate">{nameOf(right)}</span><TeamAvatar teamId={right.teamId} name={nameOf(right)} size={40} /></p>
             <p className="font-display text-4xl font-black tabular-nums text-foreground">{points(right.score)}</p>
           </div>
         </div>

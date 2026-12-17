@@ -4,6 +4,7 @@
  */
 import { pool } from "@workspace/db";
 import { leaguePricing } from "./tradeCalculator";
+import { teamPhotos } from "./sharedNfl/teamPhotos";
 
 export interface AvailablePlayer { canonicalPlayerId: string; providerPlayerId: string | null; displayName: string; position: string; nflTeam: string | null; value: number; rank: string }
 export interface LeagueHubValues {
@@ -11,6 +12,8 @@ export interface LeagueHubValues {
   values: Record<string, number>;
   ranks: Record<string, string>;
   available: Record<string, AvailablePlayer[]>;
+  /** teamId to that team's photo in this league. */
+  teamPhotos: Record<string, string>;
 }
 
 const POSITIONS = ["QB", "RB", "WR", "TE"];
@@ -66,6 +69,6 @@ export async function getLeagueHubValues(userId: string, leagueId: string, ranki
   return {
     valuedBy: rankedIds && values ? "MY_RANKINGS" : "MARKET",
     values: Object.fromEntries([...priced].map(([id, value]) => [id, Math.round(value)])),
-    ranks: Object.fromEntries(ranks), available,
+    ranks: Object.fromEntries(ranks), available, teamPhotos: await teamPhotos(leagueId),
   };
 }

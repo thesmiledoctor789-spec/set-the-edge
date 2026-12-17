@@ -5,7 +5,7 @@ import type { LeagueOverview, LeagueOverviewRosterPlayer, LeagueTrade, LeagueTra
 import { money, playerValue } from "./LeaguePlayerValue";
 import { ValuesSource } from "@/components/trade/ValuesSource";
 import { downloadCanvasImage, drawTradeGraphic, slug } from "./trade-graphic";
-import { PlayerAvatar, PlayerName, RankTag, useLeagueSource } from "./LeaguePlayers";
+import { PlayerAvatar, PlayerName, RankTag, TeamAvatar, useLeagueSource } from "./LeaguePlayers";
 import { TradeReviewSummary, useTradeReviews, type TradeReviewResult } from "./TradeReview";
 import { EmptyState, Panel, PillSelect, PremiumAside, TabHeader, YouBadge, selectedTeamIdOf, shortDate } from "./LeagueUi";
 
@@ -319,6 +319,7 @@ function TradeCard({ trade, overview, review }: { trade: LeagueTrade; overview: 
           {trade.teams.map((team, index) => (
             <div key={`${team.providerTeamId}:${index}`} className="min-w-0">
               <p className="flex items-center gap-2 font-semibold text-foreground">
+                <TeamAvatar teamId={team.teamId} name={team.teamName || "?"} size={28} />
                 <span className="truncate">{team.teamName || overview.teams.find(candidate => candidate.id === team.teamId)?.name || "Unknown team"}</span>
                 {team.teamId === userTeamId && <YouBadge />}
               </p>

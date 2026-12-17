@@ -1,3 +1,4 @@
+import { saveTeamPhoto } from "./sharedNfl/teamPhotos";
 import { createHash, randomUUID } from "node:crypto";
 import type { PoolClient, QueryResultRow } from "pg";
 import { pool } from "@workspace/db";
@@ -881,6 +882,8 @@ async function persistPayload(
                      updated_at = NOW()`,
       [teamId, league.id, team.providerTeamId, team.teamKey, team.name, team.managerName],
     );
+    // Photos live in their own table and are saved on a separate connection, so they can never fail a sync.
+    if (team.avatarUrl) void saveTeamPhoto(teamId, league.id, team.avatarUrl);
     const row = await client.query<{ id: string }>(
       `SELECT id FROM league_teams
         WHERE league_id = $1 AND provider_team_id = $2`,

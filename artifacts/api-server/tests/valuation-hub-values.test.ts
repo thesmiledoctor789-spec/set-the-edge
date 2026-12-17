@@ -17,3 +17,12 @@ test("top available skips rostered players and unpriced ones", () => {
   assert.deepEqual(free.get("WR"), ["b"]);
   assert.deepEqual(free.get("QB"), []);
 });
+
+test("a league team's photo comes only from Sleeper's image host", async () => {
+  const { sleeperTeamPhoto } = await import("../src/lib/leagueProviderNormalization");
+  assert.equal(sleeperTeamPhoto({ avatar: "abc123def456", metadata: { avatar: "https://sleepercdn.com/uploads/9f8e7d.jpg" } }), "https://sleepercdn.com/uploads/9f8e7d.jpg");
+  assert.equal(sleeperTeamPhoto({ avatar: "abc123def456", metadata: {} }), "https://sleepercdn.com/avatars/thumbs/abc123def456");
+  assert.equal(sleeperTeamPhoto({ avatar: null, metadata: { avatar: "https://evil.example/x.png" } }), null);
+  assert.equal(sleeperTeamPhoto({ avatar: "../../etc", metadata: { avatar: "javascript:alert(1)" } }), null);
+  assert.equal(sleeperTeamPhoto(undefined), null);
+});
