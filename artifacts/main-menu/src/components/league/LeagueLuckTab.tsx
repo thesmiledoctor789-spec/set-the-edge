@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { Fragment, useEffect, useMemo, useRef, useState } from "react";
+import { swingGames } from "./teamValues";
 import type { LeagueOverview } from "@workspace/api-client-react";
 import { Clover, Download, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -21,10 +22,34 @@ function Verdict({ label, team, headline, text, tone }: {
   );
 }
 
+function SwingGames({ overview, teamId }: { overview: LeagueOverview; teamId: string }) {
+  const games = swingGames(overview, teamId);
+  const group = (kind: "TOUGH_LOSS" | "LUCKY_WIN", title: string) => {
+    const list = games.filter((game) => game.kind === kind);
+    return (
+      <div className="min-w-0">
+        <p className="mb-1.5 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">{title}</p>
+        {list.length === 0 ? <p className="text-sm text-muted-foreground">None</p> : (
+          <ul className="space-y-1 text-sm">
+            {list.map((game) => (
+              <li key={game.week} className="flex items-baseline justify-between gap-3">
+                <span className="min-w-0 truncate text-foreground"><span className="text-muted-foreground">Wk {game.week}</span> vs {game.opponent}</span>
+                <span className="shrink-0 tabular-nums text-muted-foreground">{game.points.toFixed(1)} to {game.opponentPoints.toFixed(1)} · #{game.leagueRank} score of {game.teams}</span>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+    );
+  };
+  return <div className="sticky left-0 grid max-w-[calc(100vw-4.5rem)] gap-5 md:max-w-none md:grid-cols-2" data-testid={`luck-detail-${teamId}`}>{group("TOUGH_LOSS", "Lost with a top-half score")}{group("LUCKY_WIN", "Won with a bottom-half score")}</div>;
+}
+
 export function LeagueLuckTab({ overview }: { overview: LeagueOverview }) {
   const report = useMemo(() => calculateLuck(overview), [overview]);
   const selectedTeamId = selectedTeamIdOf(overview);
   const [theme, setTheme] = useState<LuckTheme>("settheedge");
+  const [open, setOpen] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const previewRef = useRef<HTMLCanvasElement>(null);
@@ -78,7 +103,7 @@ export function LeagueLuckTab({ overview }: { overview: LeagueOverview }) {
     <div className="space-y-6" data-testid="league-luck">
       <TabHeader
         title="Luck"
-        subtitle={<>Who's winning more - or less - than their scoring deserves{report.lastWeek != null ? `, through Week ${report.lastWeek}` : ""}.</>}
+        subtitle={<>Who's winning more or less than their scoring deserves{report.lastWeek != null ? `, through Week ${report.lastWeek}` : ""}.</>}
       />
 
       <div className="grid gap-4 md:grid-cols-3">
@@ -110,7 +135,8 @@ export function LeagueLuckTab({ overview }: { overview: LeagueOverview }) {
                 const mine = team.teamId === selectedTeamId;
                 const width = `${(Math.abs(team.luck) / maxLuck) * 50}%`;
                 return (
-                  <tr key={team.teamId} data-testid={`luck-row-${team.teamId}`} className={mine ? "bg-primary/[0.06]" : "hover:bg-muted/20"}>
+                  <Fragment key={team.teamId}>
+                  <tr data-testid={`luck-row-${team.teamId}`} aria-expanded={open === team.teamId} onClick={() => setOpen(open === team.teamId ? null : team.teamId)} className={`cursor-pointer ${mine ? "bg-primary/[0.06]" : "hover:bg-muted/20"}`}>
                     <td className="px-4 py-3">
                       <span className="flex items-center gap-2 font-semibold text-foreground">
                         <span className="max-w-[9rem] truncate sm:max-w-[16rem]">{team.teamName}</span>
@@ -131,14 +157,13 @@ export function LeagueLuckTab({ overview }: { overview: LeagueOverview }) {
                       </span>
                     </td>
                   </tr>
+                  {open === team.teamId && <tr><td colSpan={5} className="whitespace-normal bg-muted/20 px-4 py-4"><SwingGames overview={overview} teamId={team.teamId} /></td></tr>}
+                  </Fragment>
                 );
               })}
             </tbody>
           </table>
         </div>
-        <p className="border-t border-border/40 px-4 py-3 text-xs text-muted-foreground">
-          Luck is real wins minus deserved wins. League average is {report.averagePerWeek?.toFixed(1) ?? "-"} points a week.
-        </p>
       </Panel>
 
       <Panel className="p-5">

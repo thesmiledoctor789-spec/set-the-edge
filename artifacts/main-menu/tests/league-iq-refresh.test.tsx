@@ -109,7 +109,7 @@ describe("luck", () => {
     expect(within(screen.getByTestId("luck-row-A")).getByText("You")).toBeTruthy();
     expect(screen.getByText("Luckiest")).toBeTruthy();
     expect(screen.getByTestId("download-luck-graphic")).toBeTruthy();
-    expect(screen.getAllByRole("radio")).toHaveLength(3);
+    expect(screen.getAllByRole("radio")).toHaveLength(8);
   });
 
   it("explains itself before any games are final", () => {

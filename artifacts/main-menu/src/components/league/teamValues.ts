@@ -76,3 +76,33 @@ export function rankTone(rank: number, teams: number): "good" | "mid" | "bad" {
   if (rank <= Math.ceil(teams / 3)) return "good";
   return rank > teams - Math.ceil(teams / 3) ? "bad" : "mid";
 }
+
+export interface SwingGame { week: number; opponent: string; points: number; opponentPoints: number; leagueRank: number; teams: number; kind: "TOUGH_LOSS" | "LUCKY_WIN" }
+
+/**
+ * Games a team's result did not match its week: losses while scoring in the top half of the league,
+ * and wins while scoring in the bottom half. Most lopsided first.
+ */
+export function swingGames(overview: Pick<LeagueOverview, "matchups" | "teams">, teamId: string): SwingGame[] {
+  const byWeek = new Map<number, Array<{ teamId: string; points: number; opponentId: string; opponentPoints: number }>>();
+  for (const matchup of overview.matchups ?? []) {
+    if (matchup.completionState !== "COMPLETE") continue;
+    const sides = (matchup.participants ?? []).filter((side) => side.teamId).map((side) => ({ teamId: side.teamId as string, points: Number(side.score ?? side.points ?? 0) }));
+    if (sides.length !== 2) continue;
+    const list = byWeek.get(matchup.week) ?? [];
+    list.push({ ...sides[0], opponentId: sides[1].teamId, opponentPoints: sides[1].points }, { ...sides[1], opponentId: sides[0].teamId, opponentPoints: sides[0].points });
+    byWeek.set(matchup.week, list);
+  }
+  const nameOf = (id: string) => overview.teams.find((team) => team.id === id)?.name ?? "Unknown team";
+  const out: SwingGame[] = [];
+  for (const [week, games] of byWeek) {
+    const game = games.find((entry) => entry.teamId === teamId);
+    if (!game || game.points === game.opponentPoints) continue;
+    const leagueRank = games.filter((entry) => entry.points > game.points).length + 1;
+    const topHalf = leagueRank <= games.length / 2;
+    const won = game.points > game.opponentPoints;
+    if (won === topHalf) continue;
+    out.push({ week, opponent: nameOf(game.opponentId), points: game.points, opponentPoints: game.opponentPoints, leagueRank, teams: games.length, kind: won ? "LUCKY_WIN" : "TOUGH_LOSS" });
+  }
+  return out.sort((a, b) => (a.kind === "TOUGH_LOSS" ? a.leagueRank : a.teams - a.leagueRank) - (b.kind === "TOUGH_LOSS" ? b.leagueRank : b.teams - b.leagueRank) || a.week - b.week);
+}

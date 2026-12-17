@@ -5,12 +5,17 @@ import { formatAllPlay, formatLuck, formatRecord, luckReason, type LuckReport, t
  * Shareable luck report, drawn on a plain canvas so it downloads as a PNG
  * with no extra libraries. Three looks; the layout is the same for each.
  */
-export type LuckTheme = "gold" | "parchment" | "settheedge";
+export type LuckTheme = "gold" | "parchment" | "settheedge" | "midnight" | "gridiron" | "newsprint" | "sunset" | "ice";
 
 export const LUCK_THEMES: Array<{ id: LuckTheme; label: string }> = [
   { id: "settheedge", label: BRAND_NAME },
   { id: "gold", label: "Black & Gold" },
   { id: "parchment", label: "Parchment" },
+  { id: "midnight", label: "Midnight" },
+  { id: "gridiron", label: "Gridiron" },
+  { id: "newsprint", label: "Newsprint" },
+  { id: "sunset", label: "Sunset" },
+  { id: "ice", label: "Ice" },
 ];
 
 interface Palette {
@@ -60,14 +65,58 @@ const PALETTES: Record<LuckTheme, Palette> = {
     headBg: G.green, headInk: G.onGreen, track: G.rowLine, good: G.good, bad: G.bad,
     display: SANS, label: SANS, body: SANS,
   },
+  midnight: {
+    page: ["#16233f", "#070b16"], sheet: null, sheetEdge: "#31456f",
+    ink: "#eef3ff", soft: "#9fb0d3", accent: "#6fb1ff", title: "#ffffff",
+    tableBg: "rgba(0,0,0,0)", tableInk: "#eef3ff", tableSoft: "#b4c2df", tableLine: "#22304f",
+    headBg: "#6fb1ff", headInk: "#07122a", track: "#1a2743", good: "#5fd3a2", bad: "#ff7a7a",
+    display: SANS, label: SANS, body: SANS,
+  },
+  gridiron: {
+    page: ["#1f6b3a", "#0c3319"], sheet: null, sheetEdge: "#ffffff",
+    ink: "#ffffff", soft: "#cfe6d5", accent: "#ffd84a", title: "#ffffff",
+    tableBg: "rgba(0,0,0,0)", tableInk: "#ffffff", tableSoft: "#d5ead9", tableLine: "#2f7d49",
+    headBg: "#ffffff", headInk: "#0c3319", track: "#145229", good: "#ffd84a", bad: "#ff9d8a",
+    display: SANS, label: SANS, body: SANS,
+  },
+  newsprint: {
+    page: ["#fbfaf6", "#ece9e0"], sheet: null, sheetEdge: "#111111",
+    ink: "#111111", soft: "#55524a", accent: "#b3261e", title: "#111111",
+    tableBg: "rgba(0,0,0,0)", tableInk: "#111111", tableSoft: "#4a473f", tableLine: "#d3cfc3",
+    headBg: "#111111", headInk: "#fbfaf6", track: "#dedacd", good: "#1c6b3c", bad: "#b3261e",
+    display: SERIF, label: SERIF, body: SERIF,
+  },
+  sunset: {
+    page: ["#4a1d5c", "#160a26"], sheet: null, sheetEdge: "#ff9f5a",
+    ink: "#fff3e6", soft: "#d9b8d6", accent: "#ff9f5a", title: "#ffb877",
+    tableBg: "rgba(0,0,0,0)", tableInk: "#fff3e6", tableSoft: "#dcc3da", tableLine: "#4b2a5e",
+    headBg: "#ff9f5a", headInk: "#2a0f33", track: "#32183f", good: "#ffd166", bad: "#ff6b8b",
+    display: SANS, label: SANS, body: SANS,
+  },
+  ice: {
+    page: ["#f4faff", "#d9ebf7"], sheet: null, sheetEdge: "#8fb8d6",
+    ink: "#0e2a40", soft: "#4a6b83", accent: "#1273b8", title: "#0e2a40",
+    tableBg: "#ffffff", tableInk: "#0e2a40", tableSoft: "#4a6b83", tableLine: "#dce9f2",
+    headBg: "#0e2a40", headInk: "#f4faff", track: "#e3eef6", good: "#1273b8", bad: "#d1495b",
+    display: SANS, label: SANS, body: SANS,
+  },
 };
+
+/** Shrink the font until the text fits; only cut it off if it still does not fit at the smallest size. */
+function fitText(ctx: CanvasRenderingContext2D, text: string, max: number, size: number, min: number, font: (px: number) => string): string {
+  for (let px = size; px >= min; px -= 1) {
+    ctx.font = font(px);
+    if (ctx.measureText(text).width <= max) return text;
+  }
+  return fit(ctx, text, max);
+}
 
 export const LUCK_IMG_W = 1080;
 const PAD = 56;
 const ROW_H = 58;
 
 export function luckGraphicHeight(report: LuckReport): number {
-  return 330 + 150 + 64 + report.teams.length * ROW_H + 40 + 210 + 124;
+  return 330 + 64 + report.teams.length * ROW_H + 36 + 170 + 100;
 }
 
 function fit(ctx: CanvasRenderingContext2D, text: string, max: number): string {
@@ -146,28 +195,7 @@ export function drawLuckGraphic(canvas: HTMLCanvasElement, { leagueName, report,
   ctx.fillStyle = p.accent;
   ctx.fillText(pill, cx, 281);
 
-  // League numbers
   let y = 330;
-  const stats: Array<[string, string, string]> = [
-    ["LEAGUE AVERAGE", report.averagePerWeek != null ? report.averagePerWeek.toFixed(1) : "-", "POINTS PER WEEK"],
-    ["AVERAGE PF", report.averagePointsFor != null ? Math.round(report.averagePointsFor).toLocaleString() : "-", "PER TEAM"],
-    ["MOST WEEKLY HIGHS", report.mostWeeklyHighs ? report.mostWeeklyHighs.teamName.toUpperCase() : "-",
-      report.mostWeeklyHighs ? `${report.mostWeeklyHighs.weeklyHighs} TOP SCORE${report.mostWeeklyHighs.weeklyHighs === 1 ? "" : "S"}` : ""],
-  ];
-  const colW = (W - PAD * 2) / 3;
-  stats.forEach(([label, value, sub], index) => {
-    const x = PAD + colW * index + colW / 2;
-    ctx.fillStyle = p.soft;
-    ctx.font = `700 19px ${p.label}`;
-    ctx.fillText(label, x, y + 26);
-    ctx.fillStyle = p.ink;
-    ctx.font = `900 ${value.length > 9 ? 36 : 50}px ${p.display}`;
-    ctx.fillText(fit(ctx, value, colW - 24), x, y + 84);
-    ctx.fillStyle = p.soft;
-    ctx.font = `600 17px ${p.label}`;
-    ctx.fillText(sub, x, y + 114);
-  });
-  y += 150;
 
   // Table
   const tableX = PAD;
@@ -177,7 +205,7 @@ export function drawLuckGraphic(canvas: HTMLCanvasElement, { leagueName, report,
     ctx.fillStyle = p.tableBg;
     ctx.fillRect(tableX - 12, y - 8, tableW + 24, tableH + 16);
   }
-  const cols = { team: tableX + 16, record: tableX + 370, allPlay: tableX + 500, xw: tableX + 620, barX: tableX + 690, barW: 190, num: tableX + tableW - 14 };
+  const cols = { team: tableX + 16, record: tableX + 560, xw: tableX + 690, barX: tableX + 770, barW: 110, num: tableX + tableW - 14 };
   ctx.fillStyle = p.headBg;
   ctx.fillRect(tableX, y, tableW, 54);
   ctx.fillStyle = p.headInk;
@@ -186,9 +214,8 @@ export function drawLuckGraphic(canvas: HTMLCanvasElement, { leagueName, report,
   ctx.fillText("TEAM", cols.team, y + 36);
   ctx.textAlign = "center";
   ctx.fillText("RECORD", cols.record, y + 36);
-  ctx.fillText("ALL-PLAY", cols.allPlay, y + 36);
-  ctx.fillText("XW", cols.xw, y + 36);
-  ctx.fillText("LUCK", cols.barX + cols.barW / 2 + 40, y + 36);
+  ctx.fillText("DESERVED", cols.xw, y + 36);
+  ctx.fillText("LUCK", cols.barX + cols.barW / 2 + 34, y + 36);
   y += 64;
 
   const maxLuck = Math.max(1, ...report.teams.map(team => Math.abs(team.luck)));
@@ -196,14 +223,12 @@ export function drawLuckGraphic(canvas: HTMLCanvasElement, { leagueName, report,
     const mid = y + index * ROW_H + ROW_H / 2;
     ctx.fillStyle = p.tableInk;
     ctx.textAlign = "left";
-    ctx.font = `700 27px ${p.body}`;
-    ctx.fillText(fit(ctx, team.teamName, 280), cols.team, mid + 9);
+    ctx.fillText(fitText(ctx, team.teamName, 470, 27, 18, (px) => `700 ${px}px ${p.body}`), cols.team, mid + 9);
     ctx.textAlign = "center";
-    ctx.fillStyle = p.good;
+    ctx.font = `700 27px ${p.body}`;
     ctx.fillText(formatRecord(team), cols.record, mid + 9);
     ctx.fillStyle = p.tableSoft;
     ctx.font = `600 25px ${p.body}`;
-    ctx.fillText(formatAllPlay(team), cols.allPlay, mid + 9);
     ctx.fillText(team.expectedWins.toFixed(1), cols.xw, mid + 9);
 
     ctx.fillStyle = p.track;
@@ -223,49 +248,42 @@ export function drawLuckGraphic(canvas: HTMLCanvasElement, { leagueName, report,
     ctx.fillStyle = p.tableLine;
     ctx.fillRect(tableX, y + (index + 1) * ROW_H - 1, tableW, 1);
   });
-  y += report.teams.length * ROW_H + 40;
+  y += report.teams.length * ROW_H + 36;
 
   // Verdicts
   const cards: Array<{ label: string; team: LuckTeam | null; headline: string; text: string; tone: string }> = [
     { label: "LUCKIEST", team: report.luckiest, tone: p.good,
       headline: report.luckiest ? `${report.luckiest.teamName} ${formatLuck(report.luckiest.luck)}` : "-",
       text: report.luckiest ? luckReason(report.luckiest, report) : "" },
-    { label: "BEST TEAM", team: report.best, tone: p.accent,
-      headline: report.best ? `${report.best.teamName} ${formatAllPlay(report.best)}` : "-",
-      text: report.best ? `Best all-play record. Above the weekly median ${report.best.weeksAboveMedian} of ${report.best.games} weeks.` : "" },
     { label: "UNLUCKIEST", team: report.unluckiest, tone: p.bad,
       headline: report.unluckiest ? `${report.unluckiest.teamName} ${formatLuck(report.unluckiest.luck)}` : "-",
       text: report.unluckiest ? luckReason(report.unluckiest, report) : "" },
   ];
   const gap = 18;
-  const cardW = (W - PAD * 2 - gap * 2) / 3;
+  const cardW = (W - PAD * 2 - gap) / 2;
   cards.forEach((card, index) => {
     const x = PAD + index * (cardW + gap);
     ctx.strokeStyle = card.tone;
     ctx.lineWidth = 2;
-    ctx.strokeRect(x, y, cardW, 190);
+    ctx.strokeRect(x, y, cardW, 150);
     ctx.textAlign = "center";
-    ctx.fillStyle = card.tone === p.accent ? p.soft : card.tone;
+    ctx.fillStyle = card.tone;
     ctx.font = `700 18px ${p.label}`;
     ctx.fillText(card.label, x + cardW / 2, y + 36);
     ctx.fillStyle = p.ink;
-    ctx.font = `900 30px ${p.display}`;
-    ctx.fillText(fit(ctx, card.headline.toUpperCase(), cardW - 24), x + cardW / 2, y + 80);
+    ctx.fillText(fitText(ctx, card.headline.toUpperCase(), cardW - 32, 32, 18, (px) => `900 ${px}px ${p.display}`), x + cardW / 2, y + 80);
     ctx.fillStyle = p.soft;
     ctx.font = `500 20px ${p.body}`;
-    wrap(ctx, card.text, cardW - 32, 3).forEach((line, i) => ctx.fillText(line, x + cardW / 2, y + 116 + i * 26));
+    wrap(ctx, card.text, cardW - 32, 2).forEach((line, i) => ctx.fillText(line, x + cardW / 2, y + 112 + i * 24));
   });
-  y += 210;
+  y += 170;
 
   // Footer
   ctx.textAlign = "left";
-  ctx.fillStyle = p.soft;
-  ctx.font = `italic 500 19px ${p.body}`;
-  ctx.fillText("All-play: record vs. every team, every week · XW: wins earned by scoring · Luck = wins − XW", PAD, y + 34);
   ctx.fillStyle = p.accent;
   ctx.font = `700 20px ${SANS}`;
-  ctx.fillText(BRAND_CREDIT, PAD, y + 71);
-  drawBrandLockup(ctx, W - PAD, y + 64, 38, { ink: p.ink, align: "right" });
+  ctx.fillText(BRAND_CREDIT, PAD, y + 50);
+  drawBrandLockup(ctx, W - PAD, y + 44, 38, { ink: p.ink, align: "right" });
 }
 
 export async function luckGraphicBlob(input: LuckGraphicInput): Promise<Blob> {
