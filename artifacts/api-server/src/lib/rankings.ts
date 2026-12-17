@@ -1,3 +1,5 @@
+import { applyScoringFormat } from "./valuation/rankingAdjust";
+import { loadSeasonStats, matchStatLines } from "./sharedNfl/playerStats";
 import { pool } from "@workspace/db";
 import { projectMarketSnapshotIdentities, readMarketPlayers } from "./marketValues";
 import {
@@ -40,5 +42,10 @@ export async function getRankingsBaseline(query: RankingsQuery, client: Pick<typ
   const identities = await client.query<RankingIdentity>(
       "SELECT provider_player_id, canonical_player_id FROM player_provider_ids WHERE provider = 'sleeper' AND is_active = true",
     );
-  return buildRankingsBaseline({ query, snapshot, canonicalPlayers: canonical.rows, rows: await projectMarketSnapshotIdentities(client, values), identities: identities.rows });
+  const board = buildRankingsBaseline({ query, snapshot, canonicalPlayers: canonical.rows, rows: await projectMarketSnapshotIdentities(client, values), identities: identities.rows });
+  if (query.scoringFormat === "PPR") return applyScoringFormat(board, new Map(), null);
+  // Read on the shared pool, never on `client`: inside a caller's transaction a missing stats table would abort it.
+  const stats = await loadSeasonStats(query.season);
+  const lines = matchStatLines(board.players.map((player) => ({ id: player.canonicalPlayerId, name: player.playerName, position: player.position })), stats.players);
+  return applyScoringFormat(board, lines, stats.season);
 }

@@ -571,14 +571,15 @@ export function validateGlobalDataset(dataset: { values: ExternalMarketValue[]; 
   }
 }
 /** Read-only provider-neutral adapter used by the locked Power Rankings engine. */
-export async function getPersistedMarketValuesForPowerRankings(userId: string, leagueId: string, overview: Awaited<ReturnType<typeof getLeagueOverview>>): Promise<{ values: ReadonlyMap<string, number> | undefined; positions: ReadonlyMap<string, string>; metadata: MarketValueMetadata }> {
+export async function getPersistedMarketValuesForPowerRankings(userId: string, leagueId: string, overview: Awaited<ReturnType<typeof getLeagueOverview>>): Promise<{ values: ReadonlyMap<string, number> | undefined; providerValues?: ReadonlyMap<string, number>; positions: ReadonlyMap<string, string>; metadata: MarketValueMetadata }> {
   const metadata = await getMarketValueMetadata(userId, leagueId, { overview });
   if (!metadata.context || !metadata.snapshotId) return { values: undefined, positions: new Map(), metadata };
   const rows = await readMarketPlayers(pool, metadata.snapshotId, metadata.context.format);
   // Only identities accepted by the same calculation adapter may enter the
   // replacement pool. Canonical metadata supplies positions beyond the league rosters.
   const projected = await projectMarketSnapshotIdentities(pool, rows);
-  const values = adaptPersistedMarketValueRows(projected, metadata.context).values;
+  const adapted = adaptPersistedMarketValueRows(projected, metadata.context);
+  const values = adapted.values;
   const positions = new Map<string, string>();
   for (const row of projected) {
     const id = row.canonical_player_id;
@@ -588,5 +589,6 @@ export async function getPersistedMarketValuesForPowerRankings(userId: string, l
       if (typeof position === "string" && position.trim()) positions.set(id, position.trim().toUpperCase());
     }
   }
-  return { values, positions, metadata };
+  // providerValues are the same quotes before the flat tight-end premium multiplier.
+  return { values, providerValues: adapted.providerValues, positions, metadata };
 }

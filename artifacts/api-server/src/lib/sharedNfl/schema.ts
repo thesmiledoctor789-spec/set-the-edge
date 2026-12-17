@@ -29,6 +29,18 @@ CREATE TABLE IF NOT EXISTS nfl_games (
 CREATE INDEX IF NOT EXISTS idx_nfl_games_season_week ON nfl_games USING btree (season, season_type, week);
 CREATE INDEX IF NOT EXISTS idx_nfl_games_kickoff ON nfl_games USING btree (kickoff);
 CREATE UNIQUE INDEX IF NOT EXISTS uq_nfl_games_provider_event ON nfl_games USING btree (provider, provider_event_id);
+CREATE TABLE IF NOT EXISTS nfl_player_season_stats (
+  season integer NOT NULL,
+  provider text DEFAULT 'espn' NOT NULL,
+  provider_player_id text NOT NULL,
+  display_name text NOT NULL,
+  position text NOT NULL,
+  team text,
+  games integer DEFAULT 0 NOT NULL,
+  stats jsonb NOT NULL,
+  updated_at timestamp with time zone DEFAULT now() NOT NULL,
+  PRIMARY KEY (season, provider, provider_player_id)
+);
 `;
 
 let ensured: Promise<boolean> | null = null;
@@ -39,7 +51,7 @@ export function ensureSharedNflSchema(): Promise<boolean> {
     .query(NFL_GAMES_DDL)
     .then(() => true)
     .catch((err) => {
-      logger.error({ err }, "[shared-nfl] could not create the nfl_games table");
+      logger.error({ err }, "[shared-nfl] could not create the shared NFL tables");
       ensured = null;
       return false;
     });

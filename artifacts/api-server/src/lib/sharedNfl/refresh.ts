@@ -6,6 +6,7 @@
  *    progress or recently kicked off and not yet final.
  * A failed week is logged and retried on the next pass; it never blocks the others.
  */
+import { refreshSeasonStats } from "./playerStats.js";
 import { and, eq, gte, lte, ne, sql } from "drizzle-orm";
 import { db, nflGamesTable, type InsertNflGame } from "@workspace/db";
 import { logger } from "../logger.js";
@@ -112,6 +113,10 @@ export function startSharedNflScheduler(): void {
   // Create the table right away so the read endpoints work before the first pull finishes.
   void ensureSharedNflSchema();
   setTimeout(() => void full(), 15_000);
+  // Player stat lines move once a week; a daily pull is plenty.
+  const stats = () => void refreshSeasonStats(seasonForDate()).catch((err) => logger.warn({ err }, "[shared-nfl] player season stats refresh failed"));
+  setTimeout(stats, 45_000);
+  setInterval(stats, 24 * 3_600_000).unref?.();
   setInterval(() => void full(), FULL_INTERVAL_MS).unref?.();
   setInterval(() => void live(), LIVE_INTERVAL_MS).unref?.();
   logger.info({ fullHours: FULL_INTERVAL_MS / 3_600_000, liveMinutes: LIVE_INTERVAL_MS / 60_000 }, "[shared-nfl] scheduler started");

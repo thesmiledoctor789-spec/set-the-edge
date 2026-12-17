@@ -1,5 +1,6 @@
 import { getLeagueOverview } from "./leagueOverview";
 import { getPersistedMarketValuesForPowerRankings } from "./marketValues";
+import { leagueAdjustedValues } from "./valuation/leagueValues";
 import { optimizeStartingLineup } from "./powerRankingsOptimizer";
 import { LeagueDomainError } from "./leagueFoundation";
 
@@ -352,13 +353,29 @@ export function calculateTrade(
 export async function getTradeEvaluation(userId: string, leagueId: string, input: TradeInput) {
   const overview = await getLeagueOverview(userId, leagueId);
   const market = await getPersistedMarketValuesForPowerRankings(userId, leagueId, overview);
-  const result = calculateTrade(overview, market.values, input, configuredTradeWeights(), market.positions);
+  // Redraft leagues: re-price the market for this league's scoring, size and lineup, starting from the
+  // quotes without the flat tight-end multiplier, so a TE premium is earned through replacement value.
+  // Dynasty leagues keep the existing values for now.
+  let values = market.values;
+  let leagueNote: string | null = null;
+  const context = market.metadata.context;
+  if (market.providerValues && context && !context.isDynasty) {
+    const league = await leagueAdjustedValues({ marketValues: market.providerValues, positions: market.positions, settings: overview.league.settings, format: context.format, season: context.season });
+    if (league.adjusted > 0) {
+      values = league.values;
+      leagueNote = `Values are market values re-priced for this league's scoring, size and starting lineup, by each player's points over a replacement player (${league.statsSeason} stat lines).`;
+    } else {
+      leagueNote = "Player stat lines are not available yet, so values are market values without this league's scoring applied.";
+    }
+  }
+  const result = calculateTrade(overview, values, input, configuredTradeWeights(), market.positions);
   return {
     ...result,
+    leagueAdjusted: values !== market.values,
     source: { ...result.source, snapshotId: market.metadata.snapshotId,
       tePremium: market.metadata.context?.tep ?? null,
       providerValueAsOf: market.metadata.providerValueAsOf, isStale: market.metadata.isStale },
-    warnings: [...result.warnings, ...market.metadata.warnings,
+    warnings: [...(leagueNote ? [leagueNote] : []), ...result.warnings, ...market.metadata.warnings,
       ...(market.metadata.isStale ? ["Market values are stale; this evaluation uses the last compatible snapshot."] : [])],
   };
 }

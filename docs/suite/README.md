@@ -200,3 +200,34 @@ Did It Hit? accepts the suite's Clerk account as well as its original logins
   signed out. `DIH_SUITE_LOGIN=off` turns it off.
 - Not yet done: retiring the password and Replit logins (cutover), and Sims
   admin, which stays on its own login until Sims moves in.
+
+## League-aware values and trade grading
+
+Market values come in as one list with no scoring split. The suite treats that
+list as PPR values in a 12-team, one-quarterback league (the superflex list as
+the same league with a superflex spot) and re-prices it from there.
+
+- **Stat lines.** `artifacts/api-server/src/lib/sharedNfl/playerStats.ts` pulls
+  season totals for skill players from ESPN once a day into
+  `nfl_player_season_stats` (created at API start, like `nfl_games`). Players
+  are matched to ours by name and position; a name shared by two players at one
+  position is left unmatched. Fewer than 4 games is treated as no stat line.
+- **The equation** (`lib/valuation/engine.ts`). Points per game under a
+  scoring -> the replacement level at each position, found by filling every
+  team's lineup (dedicated spots, flex, superflex, then a share of the bench)
+  -> a player's edge over replacement. His value is multiplied by
+  `(edge in this league + 3) / (edge in the market's league + 3)`, held between
+  0.5 and 1.75. No position is moved as a block: a TE premium only helps tight
+  ends who out-catch the replacement tight end.
+- **Rankings.** Half-PPR and standard boards are the PPR board re-scored this
+  way (`lib/valuation/rankingAdjust.ts`). PPR is the market list as is.
+- **League trade calculator.** Redraft leagues use values re-priced for the
+  league's scoring settings, size and starting lineup
+  (`lib/valuation/leagueValues.ts`), starting from quotes without the old flat
+  1.149 tight-end multiplier. Dynasty leagues are unchanged for now.
+- **Completed trades.** `GET /api/leagues/:id/trade-reviews` grades each
+  two-team trade by the points each received player scored in weeks he started
+  for his new team, over the league's replacement at his position. Draft picks
+  are listed but not graded.
+- Players with no stat line move with the typical player at their position.
+- The market value credit line must stay wherever these values are shown.

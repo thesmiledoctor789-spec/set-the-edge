@@ -1,4 +1,4 @@
-import { pgTable, text, integer, timestamp, index, uniqueIndex } from "drizzle-orm/pg-core";
+import { pgTable, text, integer, timestamp, index, uniqueIndex, jsonb, primaryKey } from "drizzle-orm/pg-core";
 
 /**
  * SHARED NFL schedule and results, one row per game.
@@ -42,3 +42,24 @@ export const nflGamesTable = pgTable(
 
 export type NflGame = typeof nflGamesTable.$inferSelect;
 export type InsertNflGame = typeof nflGamesTable.$inferInsert;
+
+/**
+ * SHARED season stat lines for skill players (games, yards, catches, touchdowns),
+ * refreshed daily. Used to re-score market values for a league's own scoring.
+ * Created at API start by artifacts/api-server/src/lib/sharedNfl/schema.ts.
+ */
+export const nflPlayerSeasonStatsTable = pgTable(
+  "nfl_player_season_stats",
+  {
+    season: integer("season").notNull(),
+    provider: text("provider").notNull().default("espn"),
+    providerPlayerId: text("provider_player_id").notNull(),
+    displayName: text("display_name").notNull(),
+    position: text("position").notNull(),
+    team: text("team"),
+    games: integer("games").notNull().default(0),
+    stats: jsonb("stats").notNull(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [primaryKey({ columns: [table.season, table.provider, table.providerPlayerId] })],
+);
