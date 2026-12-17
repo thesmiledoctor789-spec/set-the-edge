@@ -166,12 +166,11 @@ export function TradeCalculator({ overview }: { overview: LeagueOverview }) {
             const picked = gives[side];
             return (
               <div key={side} className="min-w-0 rounded-xl border border-border/50 bg-background/40 p-4">
-                <label htmlFor={`trade-team-${side}`} className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">{side === "A" ? "Team one" : "Team two"}</label>
-                <select id={`trade-team-${side}`} aria-label={`Select Team ${side}`} value={selected} onChange={event => changeTeam(side, event.target.value)}
-                  className="mt-1 h-10 w-full rounded-lg border border-border bg-card px-3 text-sm font-medium text-foreground focus:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+                <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">{side === "A" ? "Team one" : "Team two"}</p>
+                <PillSelect label={`Select Team ${side}`} value={selected} onChange={value => changeTeam(side, value)} testId={`trade-team-${side}`} className="mt-1 block w-full [&>button]:h-10 [&>button]:max-w-none">
                   <option value="">Choose a team</option>
                   {teams.filter(team => team.id !== teamIds[other]).map(team => <option key={team.id} value={team.id}>{team.name}</option>)}
-                </select>
+                </PillSelect>
 
                 {!selected && (() => {
                   const everyone = teams.filter(team => team.id !== teamIds[other]).flatMap(team => rosterOf(team.id).map(player => ({ player, team })))

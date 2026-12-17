@@ -1,4 +1,5 @@
-import type { ReactNode } from "react";
+import { Children, isValidElement, useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
+import { ChevronDown } from "lucide-react";
 import { UpgradePrompt, useEntitlements } from "@workspace/access";
 
 /** Shared building blocks so every League Hub tab looks and reads the same. */
@@ -34,14 +35,70 @@ export function YouBadge() {
 }
 
 /** Native select styled to match the rest of the page. */
-export function PillSelect({ label, value, onChange, children, testId }: {
-  label: string; value: string; onChange: (value: string) => void; children: ReactNode; testId?: string;
+interface PillOption { value: string; label: string }
+function optionsOf(children: ReactNode): PillOption[] {
+  const out: PillOption[] = [];
+  const walk = (node: ReactNode) => Children.forEach(node, (child) => {
+    if (!isValidElement(child)) return;
+    const props = child.props as { value?: unknown; children?: ReactNode };
+    if (child.type === "option") out.push({ value: String(props.value ?? ""), label: Children.toArray(props.children).join("") });
+    else walk(props.children);
+  });
+  walk(children);
+  return out;
+}
+
+/**
+ * A pill-shaped dropdown whose list is rounded too. Options are passed as <option> children.
+ * The browser's own select stays in the page, hidden, so forms and tests keep working with it.
+ */
+export function PillSelect({ label, value, onChange, children, testId, className = "" }: {
+  label: string; value: string; onChange: (value: string) => void; children: ReactNode; testId?: string; className?: string;
 }) {
+  const options = optionsOf(children);
+  const [open, setOpen] = useState(false);
+  const [active, setActive] = useState(0);
+  const root = useRef<HTMLDivElement>(null);
+  const current = options.find((option) => option.value === value);
+  useEffect(() => {
+    if (!open) return;
+    const close = (event: MouseEvent) => { if (!root.current?.contains(event.target as Node)) setOpen(false); };
+    document.addEventListener("mousedown", close);
+    return () => document.removeEventListener("mousedown", close);
+  }, [open]);
+  const show = () => { setActive(Math.max(0, options.findIndex((option) => option.value === value))); setOpen(true); };
+  const pick = (option: PillOption | undefined) => { if (option) onChange(option.value); setOpen(false); };
+  const onKey = (event: KeyboardEvent<HTMLButtonElement>) => {
+    if (event.key === "Escape") { setOpen(false); return; }
+    if (!open) { if (["ArrowDown", "ArrowUp", "Enter", " "].includes(event.key)) { event.preventDefault(); show(); } return; }
+    if (event.key === "ArrowDown") { event.preventDefault(); setActive((index) => Math.min(options.length - 1, index + 1)); }
+    else if (event.key === "ArrowUp") { event.preventDefault(); setActive((index) => Math.max(0, index - 1)); }
+    else if (event.key === "Enter" || event.key === " ") { event.preventDefault(); pick(options[active]); }
+    else if (event.key === "Tab") setOpen(false);
+  };
   return (
-    <select aria-label={label} data-testid={testId} value={value} onChange={event => onChange(event.target.value)}
-      className="h-9 max-w-[11rem] truncate rounded-full border border-border bg-card px-3.5 text-sm font-medium text-foreground transition-colors hover:border-primary/50 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary">
-      {children}
-    </select>
+    <div ref={root} className={`relative inline-block max-w-full ${className}`}>
+      <select aria-label={label} aria-hidden="true" tabIndex={-1} data-testid={testId} value={value} onChange={event => onChange(event.target.value)} className="sr-only">
+        {children}
+      </select>
+      <button type="button" aria-haspopup="listbox" aria-expanded={open} onClick={() => (open ? setOpen(false) : show())} onKeyDown={onKey}
+        className="flex h-9 w-full max-w-[13rem] items-center gap-2 rounded-full border border-border bg-card pl-3.5 pr-2.5 text-sm font-medium text-foreground transition-colors hover:border-primary/50 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+        <span className="sr-only">{label}: </span>
+        <span className="min-w-0 flex-1 truncate text-left">{current?.label ?? ""}</span>
+        <ChevronDown aria-hidden="true" className={`h-4 w-4 shrink-0 text-muted-foreground transition-transform ${open ? "rotate-180" : ""}`} />
+      </button>
+      {open && (
+        <ul role="listbox" aria-label={`${label} options`} className="absolute right-0 z-40 mt-1.5 max-h-72 min-w-full overflow-y-auto rounded-2xl border border-border bg-card p-1 shadow-xl">
+          {options.map((option, index) => (
+            <li key={option.value} role="option" aria-selected={option.value === value}
+              onMouseEnter={() => setActive(index)} onMouseDown={(event) => { event.preventDefault(); pick(option); }}
+              className={`cursor-pointer whitespace-nowrap rounded-xl px-3 py-2 text-sm ${index === active ? "bg-muted text-foreground" : "text-foreground"} ${option.value === value ? "font-semibold text-primary" : ""}`}>
+              {option.label}
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
   );
 }
 

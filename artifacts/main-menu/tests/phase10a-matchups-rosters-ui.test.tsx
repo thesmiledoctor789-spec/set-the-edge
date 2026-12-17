@@ -24,7 +24,7 @@ it("shared roster/trade/waiver value display uses the league TE premium rather t
 });
 
 function chooseWeek(week: number) {
-  const selector = screen.getByRole("combobox", { name: /week/i });
+  const selector = screen.getByTestId("select-matchup-week");
   fireEvent.change(selector, { target: { value: String(week) } });
 }
 
@@ -42,7 +42,7 @@ describe("Phase 10A Matchups - persisted Iron Throne data", () => {
   it("starts on the observed week and only offers persisted previous/current weeks", () => {
     render(<LeagueMatchupsTab overview={ironThroneOverview} />);
 
-    const selector = screen.getByRole("combobox", { name: /week/i });
+    const selector = screen.getByTestId("select-matchup-week");
     expect((selector as HTMLSelectElement).value).toBe("2");
     expect(
       within(selector).queryByRole("option", { name: /week 3/i }),

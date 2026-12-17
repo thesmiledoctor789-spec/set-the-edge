@@ -11,6 +11,7 @@ const mocks = vi.hoisted(() => ({
 
 vi.mock("@clerk/react", () => ({ useAuth: () => mocks.auth }));
 vi.mock("@workspace/api-client-react", () => ({
+  customFetch: async () => ({}),
   getListRankingSetsQueryKey: () => ["/api/rankings/sets"],
   useListRankingSets: () => ({ data: undefined }),
   getGetPowerRankingsQueryKey: (id: string) => [`/api/leagues/${id}/power-rankings`],

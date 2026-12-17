@@ -19,6 +19,7 @@ vi.mock("@clerk/react", () => ({
 }));
 
 vi.mock("@workspace/api-client-react", () => ({
+  customFetch: async () => ({}),
   getListRankingSetsQueryKey: () => ["/api/rankings/sets"],
   useListRankingSets: () => ({ data: undefined }),
   getListLeaguesQueryKey: () => ["/api/leagues"],
