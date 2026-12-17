@@ -23,7 +23,8 @@
     "rankings:cleanup-synthetic": "node --import tsx scripts/cleanup-rankings-synthetic-players.ts",
     "identity:populate": "node --import tsx scripts/populate-sleeper-identities.ts",
     "update-adp": "node ./scripts/update-adp.mjs",
-    "test:shared-nfl": "node --import tsx --test tests/shared-nfl.test.ts"
+    "test:shared-nfl": "node --import tsx --test tests/shared-nfl.test.ts",
+    "test:valuation": "node --import tsx --test tests/valuation-*.test.ts"
   },
   "dependencies": {
     "@clerk/express": "^2.1.14",
