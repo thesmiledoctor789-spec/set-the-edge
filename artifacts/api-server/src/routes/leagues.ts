@@ -1,3 +1,4 @@
+import { getWeekPreview } from "../lib/weekPreview";
 import { getLeagueHubValues } from "../lib/leagueHubValues";
 import { CalculatorError } from "../lib/valuation/calculator";
 import { Router, type Request, type Response } from "express";
@@ -243,6 +244,20 @@ router.post(
 );
 
 // Who won each completed trade so far, from the lineups and scores already synced.
+// A week before it is played: projected lineups, totals and win chance for each matchup.
+router.get("/:leagueId/week-preview", async (req, res): Promise<void> => {
+  const userId = authenticatedClerkUserId(req);
+  if (!userId) { res.status(401).json({ error: "Authentication is required", code: "UNAUTHORIZED" }); return; }
+  const week = Number(req.query.week);
+  if (!Number.isInteger(week) || week < 1 || week > 18) { res.status(400).json({ error: "Invalid week", code: "INVALID_REQUEST" }); return; }
+  try {
+    res.setHeader("Cache-Control", "private, max-age=300");
+    res.json(await getWeekPreview(userId, String(req.params.leagueId), week));
+  } catch {
+    res.status(404).json({ error: "Week preview is unavailable", code: "UNAVAILABLE" });
+  }
+});
+
 router.get("/:leagueId/values", async (req, res): Promise<void> => {
   const userId = authenticatedClerkUserId(req);
   if (!userId) { res.status(401).json({ error: "Authentication is required", code: "UNAUTHORIZED" }); return; }
