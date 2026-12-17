@@ -4,7 +4,7 @@ import { useEvaluateLeagueTrade, type LeagueTradeEvaluation, type LeagueTradeEva
 import type { LeagueOverview, LeagueOverviewRosterPlayer, LeagueTrade, LeagueTradeAsset } from "@workspace/api-client-react";
 import { money, playerValue } from "./LeaguePlayerValue";
 import { ValuesSource } from "@/components/trade/ValuesSource";
-import { PlayerAvatar, PlayerName, RankTag } from "./LeaguePlayers";
+import { PlayerAvatar, PlayerName, RankTag, useLeagueSource } from "./LeaguePlayers";
 import { TradeReviewSummary, useTradeReviews, type TradeReviewResult } from "./TradeReview";
 import { EmptyState, Panel, PillSelect, PremiumAside, TabHeader, YouBadge, selectedTeamIdOf, shortDate } from "./LeagueUi";
 
@@ -61,7 +61,7 @@ export function TradeCalculator({ overview }: { overview: LeagueOverview }) {
   const [gives, setGives] = useState<Record<Side, string[]>>({ A: [], B: [] });
   const [search, setSearch] = useState<Record<Side, string>>({ A: "", B: "" });
   const { mutateAsync } = useEvaluateLeagueTrade();
-  const [rankingSetId, setRankingSetId] = useState("");
+  const { source: rankingSetId, setSource: setRankingSetId } = useLeagueSource();
   const [response, setResponse] = useState<{ key: string; data?: LeagueTradeEvaluation; error?: string; pending?: boolean } | null>(null);
   const generationRef = useRef(0);
 

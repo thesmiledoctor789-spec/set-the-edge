@@ -4,6 +4,7 @@ import { customFetch, type LeagueOverview } from "@workspace/api-client-react";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { PlayerHeadshotsQueryProvider } from "@/components/rankings/PlayerHeadshotsQueryProvider";
 import { usePlayerHeadshot } from "@/components/rankings/player-headshots";
+import { setLeagueValues } from "./LeaguePlayerValue";
 
 /** The few fields every league page has for a player. */
 export interface LeaguePlayerRef {
@@ -11,7 +12,14 @@ export interface LeaguePlayerRef {
   displayName?: string | null; position?: string | null; nflTeam?: string | null;
 }
 
-interface PlayersContext { open: (player: LeaguePlayerRef) => void; sleeper: boolean; ranks: ReadonlyMap<string, string> }
+export interface AvailablePlayer { canonicalPlayerId: string; providerPlayerId: string | null; displayName: string; position: string; nflTeam: string | null; value: number; rank: string }
+export interface HubValues { valuedBy: "MARKET" | "MY_RANKINGS"; values: Record<string, number>; ranks: Record<string, string>; available: Record<string, AvailablePlayer[]> }
+interface PlayersContext {
+  open: (player: LeaguePlayerRef) => void; sleeper: boolean; ranks: ReadonlyMap<string, string>;
+  available: Record<string, AvailablePlayer[]>;
+  /** "" prices by the market; a ranking set id prices by the user's own rankings. One setting for the whole league page. */
+  source: string; setSource: (rankingSetId: string) => void;
+}
 const Context = createContext<PlayersContext | null>(null);
 
 /** Headshot, falling back to initials when there is no photo or it fails to load. */
@@ -157,17 +165,11 @@ function PlayerDialog({ player, overview, onClose }: { player: LeaguePlayerRef; 
 }
 
 /** Wrap a league page so player names open the detail dialog and avatars can load photos. */
-export function LeaguePlayers({ overview, children }: { overview: LeagueOverview; children: ReactNode }) {
+export function LeaguePlayers({ overview, hub, source, onSourceChange, children }: { overview: LeagueOverview; hub: HubValues | null; source: string; onSourceChange: (rankingSetId: string) => void; children: ReactNode }) {
   const [player, setPlayer] = useState<LeaguePlayerRef | null>(null);
-  const [ranks, setRanks] = useState<ReadonlyMap<string, string>>(new Map());
-  useEffect(() => {
-    let current = true;
-    void customFetch<{ players?: Array<{ canonicalPlayerId: string; position: string }> }>("/api/rankings/baseline?mode=DRAFT&scoringFormat=PPR", { method: "GET" })
-      .then((board) => { if (current && Array.isArray(board?.players)) setRanks(positionRanks(board.players)); })
-      .catch(() => undefined);
-    return () => { current = false; };
-  }, []);
-  const value = useMemo(() => ({ open: setPlayer, sleeper: overview.league.provider === "sleeper", ranks }), [overview.league.provider, ranks]);
+  const ranks = useMemo(() => new Map(Object.entries(hub?.ranks ?? {})), [hub]);
+  const value = useMemo(() => ({ open: setPlayer, sleeper: overview.league.provider === "sleeper", ranks, available: hub?.available ?? {}, source, setSource: onSourceChange }),
+    [overview.league.provider, ranks, hub, source, onSourceChange]);
   return (
     <Context.Provider value={value}>
       <PlayerHeadshotsQueryProvider>
@@ -176,4 +178,31 @@ export function LeaguePlayers({ overview, children }: { overview: LeagueOverview
       </PlayerHeadshotsQueryProvider>
     </Context.Provider>
   );
+}
+
+/** Fetch the league's values and make them the values every league component shows. */
+export function useLeagueHubValues(leagueId: string | undefined, enabled: boolean): { hub: HubValues | null; source: string; setSource: (id: string) => void } {
+  const [source, setSource] = useState("");
+  const [state, setState] = useState<{ key: string; hub: HubValues } | null>(null);
+  const key = `${leagueId}|${source}`;
+  useEffect(() => {
+    if (!leagueId || !enabled) return;
+    let current = true;
+    void customFetch<HubValues>(`/api/leagues/${encodeURIComponent(leagueId)}/values${source ? `?rankingSetId=${encodeURIComponent(source)}` : ""}`, { method: "GET" })
+      .then((hub) => { if (current && hub && typeof hub.values === "object") setState({ key, hub }); })
+      .catch(() => { if (current && source) setSource(""); });
+    return () => { current = false; };
+  }, [leagueId, enabled, source, key]);
+  const hub = state && state.key.startsWith(`${leagueId}|`) ? state.hub : null;
+  // Set during render so every child reads the same values on this pass.
+  setLeagueValues(hub ? new Map(Object.entries(hub.values)) : null);
+  useEffect(() => () => setLeagueValues(null), []);
+  return { hub, source, setSource };
+}
+
+/** The Market / My rankings switch and the unrostered players, for components inside a league page. */
+export function useLeagueSource(): { source: string; setSource: (id: string) => void; available: Record<string, AvailablePlayer[]>; stamp: unknown } {
+  const context = useContext(Context);
+  // stamp changes whenever the values change, for memoised totals that read them.
+  return { source: context?.source ?? "", setSource: context?.setSource ?? (() => undefined), available: context?.available ?? {}, stamp: context?.ranks };
 }

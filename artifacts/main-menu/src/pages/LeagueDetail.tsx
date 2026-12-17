@@ -1,4 +1,4 @@
-import { LeaguePlayers } from "@/components/league/LeaguePlayers";
+import { LeaguePlayers, useLeagueHubValues } from "@/components/league/LeaguePlayers";
 import React from "react";
 import { useLocation, useRoute } from "wouter";
 import { 
@@ -265,6 +265,7 @@ export function LeagueDetail() {
     }
   };
 
+  const hubValues = useLeagueHubValues(id, Boolean(isLoaded && userId && league));
   // A league that has gone stale refreshes itself quietly: no banner, no click.
   const autoSyncRef = useRef<{ leagueId: string; at: number } | null>(null);
   const staleNow = Boolean(league?.provider === "sleeper" && league?.sync?.isStale);
@@ -461,7 +462,7 @@ export function LeagueDetail() {
         </p>
       )}
 
-      <LeaguePlayers overview={overview!}>
+      <LeaguePlayers overview={overview!} hub={hubValues.hub} source={hubValues.source} onSourceChange={hubValues.setSource}>
       <Tabs
         value={activeTab}
         onValueChange={handleTabChange}

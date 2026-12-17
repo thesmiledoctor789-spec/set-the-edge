@@ -6,7 +6,9 @@ import {
 } from "@workspace/api-client-react";
 import { Fragment, useState } from "react";
 import { useAuth } from "@clerk/react";
-import { RankOverTime, TeamComparison, TeamRosterBreakdown } from "./TeamInsights";
+import { RankOverTime, TeamComparison, TeamRosterBreakdown, TeamValueTable } from "./TeamInsights";
+import { useLeagueSource } from "./LeaguePlayers";
+import { ValuesSource } from "@/components/trade/ValuesSource";
 import { BarChart3 } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Button } from "@/components/ui/button";
@@ -35,6 +37,7 @@ function Meter({ value }: { value: number | null | undefined }) {
 
 export function LeaguePowerRankingsTab({ overview }: { overview: LeagueOverview }) {
   const [open, setOpen] = useState<string | null>(null);
+  const { source, setSource } = useLeagueSource();
   const leagueId = overview?.league?.id ?? "";
   const { userId, isLoaded } = useAuth();
   const { data, isLoading, error, refetch } = useGetPowerRankings(leagueId, {
@@ -129,6 +132,11 @@ export function LeaguePowerRankingsTab({ overview }: { overview: LeagueOverview 
           </table>
         </div>
       </Panel>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h3 className="font-display text-xl font-bold text-foreground">Rosters and values</h3>
+        <ValuesSource value={source} onChange={setSource} />
+      </div>
+      <TeamValueTable overview={overview} />
       <RankOverTime overview={overview} />
       <TeamComparison overview={overview} />
       <PremiumAside testId="power-rankings-premium-entry" title="Advanced Power Rankings - Coming Soon"

@@ -351,7 +351,11 @@ export function calculateTrade(
   };
 }
 
-export async function getTradeEvaluation(userId: string, leagueId: string, input: TradeInput, rankingSetId?: string | null) {
+/**
+ * The values every League Hub tool prices with: market values re-priced for the league (redraft),
+ * then, when a premium user asks, re-ordered by their own rankings position by position.
+ */
+export async function leaguePricing(userId: string, leagueId: string, rankingSetId?: string | null) {
   // Checked first so a locked or missing ranking set fails before any pricing work.
   const rankedIds = await rankingOrderFor(userId, rankingSetId);
   const overview = await getLeagueOverview(userId, leagueId);
@@ -372,6 +376,11 @@ export async function getTradeEvaluation(userId: string, leagueId: string, input
     }
   }
   if (rankedIds && values) values = applyUserRanking(values, rankedIds, market.positions);
+  return { overview, market, values, leagueNote, rankedIds };
+}
+
+export async function getTradeEvaluation(userId: string, leagueId: string, input: TradeInput, rankingSetId?: string | null) {
+  const { overview, market, values, leagueNote, rankedIds } = await leaguePricing(userId, leagueId, rankingSetId);
   const result = calculateTrade(overview, values, input, configuredTradeWeights(), market.positions);
   return {
     ...result,

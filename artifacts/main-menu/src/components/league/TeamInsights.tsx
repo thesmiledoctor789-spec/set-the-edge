@@ -3,7 +3,7 @@ import { ChevronDown } from "lucide-react";
 import { Bar, BarChart, CartesianGrid, Cell, Legend, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import type { LeagueOverview } from "@workspace/api-client-react";
 import { money, playerValue } from "./LeaguePlayerValue";
-import { PlayerAvatar, PlayerName, RankTag } from "./LeaguePlayers";
+import { PlayerAvatar, PlayerName, RankTag, useLeagueSource } from "./LeaguePlayers";
 import { Panel, PillSelect, YouBadge, selectedTeamIdOf } from "./LeagueUi";
 import { POSITION_COLOR, POSITION_COLOR_LIGHT, VALUE_POSITIONS, bestLineup, rankTone, standingsByWeek, teamValues, type TeamValue, type ValuePosition } from "./teamValues";
 
@@ -14,7 +14,9 @@ const short = (name: string) => (name.length > 16 ? `${name.slice(0, 15)}…` : 
 
 /** Stacked bars: every team's roster value by position. */
 export function TeamValueBars({ overview }: { overview: LeagueOverview }) {
-  const teams = useMemo(() => teamValues(overview), [overview]);
+  const { stamp } = useLeagueSource();
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const teams = useMemo(() => teamValues(overview), [overview, stamp]);
   if (!teams.some((team) => team.total > 0)) return null;
   const data = teams.map((team) => ({ name: short(team.name), ...team.byPosition }));
   return (
@@ -63,7 +65,9 @@ function RosterByPosition({ team }: { team: TeamValue }) {
 
 /** One row per team: total value and where each position group ranks. Rows open to show the roster. */
 export function TeamValueTable({ overview }: { overview: LeagueOverview }) {
-  const teams = useMemo(() => teamValues(overview), [overview]);
+  const { stamp } = useLeagueSource();
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const teams = useMemo(() => teamValues(overview), [overview, stamp]);
   const mine = selectedTeamIdOf(overview);
   const [open, setOpen] = useState<string | null>(null);
   if (!teams.length) return null;
@@ -110,7 +114,9 @@ export function TeamValueTable({ overview }: { overview: LeagueOverview }) {
 
 /** A team's roster by position, for use inside another table's expanded row. */
 export function TeamRosterBreakdown({ overview, teamId }: { overview: LeagueOverview; teamId: string }) {
-  const team = useMemo(() => teamValues(overview).find((candidate) => candidate.teamId === teamId), [overview, teamId]);
+  const { stamp } = useLeagueSource();
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const team = useMemo(() => teamValues(overview).find((candidate) => candidate.teamId === teamId), [overview, teamId, stamp]);
   return team ? <RosterByPosition team={team} /> : null;
 }
 
@@ -156,7 +162,9 @@ export function RankOverTime({ overview, teamIds, title = "Standings by week" }:
 
 /** Two teams side by side: value by position, starters and bench, standings by week, and both rosters. */
 export function TeamComparison({ overview }: { overview: LeagueOverview }) {
-  const teams = useMemo(() => teamValues(overview), [overview]);
+  const { stamp } = useLeagueSource();
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const teams = useMemo(() => teamValues(overview), [overview, stamp]);
   const mine = selectedTeamIdOf(overview);
   const [a, setA] = useState(() => teams.find((team) => team.teamId === mine)?.teamId ?? teams[0]?.teamId ?? "");
   const [b, setB] = useState(() => teams.find((team) => team.teamId !== (teams.find((t) => t.teamId === mine)?.teamId ?? teams[0]?.teamId))?.teamId ?? "");

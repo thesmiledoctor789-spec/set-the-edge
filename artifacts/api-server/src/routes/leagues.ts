@@ -1,3 +1,4 @@
+import { getLeagueHubValues } from "../lib/leagueHubValues";
 import { CalculatorError } from "../lib/valuation/calculator";
 import { Router, type Request, type Response } from "express";
 import { getAuth } from "@clerk/express";
@@ -242,6 +243,17 @@ router.post(
 );
 
 // Who won each completed trade so far, from the lineups and scores already synced.
+router.get("/:leagueId/values", async (req, res): Promise<void> => {
+  const userId = authenticatedClerkUserId(req);
+  if (!userId) { res.status(401).json({ error: "Authentication is required", code: "UNAUTHORIZED" }); return; }
+  try {
+    res.json(await getLeagueHubValues(userId, String(req.params.leagueId), typeof req.query.rankingSetId === "string" ? req.query.rankingSetId : null));
+  } catch (error) {
+    if (error instanceof CalculatorError) { res.status(error.status).json({ error: error.message, code: error.code }); return; }
+    res.status(404).json({ error: "League values are unavailable", code: "UNAVAILABLE" });
+  }
+});
+
 router.get(
   "/:leagueId/trade-reviews",
   withAuth(async (userId, req, res) => {
