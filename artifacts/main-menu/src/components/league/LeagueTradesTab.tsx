@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from "react";
-import { ArrowRightLeft, Plus, X } from "lucide-react";
+import { ArrowRightLeft, Download, Plus, X } from "lucide-react";
 import { useEvaluateLeagueTrade, type LeagueTradeEvaluation, type LeagueTradeEvaluationTeam } from "@workspace/api-client-react";
 import type { LeagueOverview, LeagueOverviewRosterPlayer, LeagueTrade, LeagueTradeAsset } from "@workspace/api-client-react";
 import { money, playerValue } from "./LeaguePlayerValue";
 import { ValuesSource } from "@/components/trade/ValuesSource";
+import { downloadCanvasImage, drawTradeGraphic, slug } from "./trade-graphic";
 import { PlayerAvatar, PlayerName, RankTag, useLeagueSource } from "./LeaguePlayers";
 import { TradeReviewSummary, useTradeReviews, type TradeReviewResult } from "./TradeReview";
 import { EmptyState, Panel, PillSelect, PremiumAside, TabHeader, YouBadge, selectedTeamIdOf, shortDate } from "./LeagueUi";
@@ -118,6 +119,32 @@ export function TradeCalculator({ overview }: { overview: LeagueOverview }) {
   const result = visible?.data;
   const call = result ? verdict(result, nameOf) : null;
 
+  /** Add a player and, if that side has no team yet, set it to his team. */
+  const addFrom = (side: Side, teamId: string, playerId: string) => {
+    if (teamIds[side] !== teamId) {
+      setTeamIds(current => ({ ...current, [side]: teamId }));
+      setGives(current => ({ ...current, [side]: [playerId] }));
+      setSearch(current => ({ ...current, [side]: "" }));
+    } else if (!gives[side].includes(playerId)) toggle(side, playerId);
+  };
+  const valueOfIds = (teamId: string, ids: string[]) => rosterOf(teamId).filter(player => ids.includes(player.canonicalPlayerId ?? "")).reduce((sum, player) => sum + (playerValue(player) ?? 0), 0);
+  /**
+   * Players who would even the trade out when one side is ahead by more than 10%. With both teams set
+   * they come from the roster of the side giving less; with no second team, from any other roster.
+   */
+  const evenOut = (() => {
+    const [a, b] = [valueOfIds(teamIds.A, gives.A), valueOfIds(teamIds.B, gives.B)];
+    const bigger = Math.max(a, b);
+    if (bigger <= 0 || Math.abs(a - b) / bigger <= 0.1) return null;
+    const side: Side = a < b ? "A" : "B";       // the side giving less adds a player
+    const gap = Math.abs(a - b);
+    const pools = teamIds[side] ? [teamIds[side]] : teams.map(team => team.id).filter(id => id !== teamIds[side === "A" ? "B" : "A"]);
+    const options = pools.flatMap(teamId => rosterOf(teamId).map(player => ({ player, teamId })))
+      .filter(({ player }) => player.canonicalPlayerId && !gives[side].includes(player.canonicalPlayerId) && (playerValue(player) ?? 0) >= gap * 0.6 && (playerValue(player) ?? 0) <= gap * 1.3)
+      .sort((x, y) => Math.abs((playerValue(x.player) ?? 0) - gap) - Math.abs((playerValue(y.player) ?? 0) - gap)).slice(0, 4);
+    return options.length ? { side, gap, options } : null;
+  })();
+
   return (
     <Panel className="p-5 sm:p-6" >
       <div data-testid="trade-calculator" className="space-y-5">
@@ -146,6 +173,30 @@ export function TradeCalculator({ overview }: { overview: LeagueOverview }) {
                   {teams.filter(team => team.id !== teamIds[other]).map(team => <option key={team.id} value={team.id}>{team.name}</option>)}
                 </select>
 
+                {!selected && (() => {
+                  const everyone = teams.filter(team => team.id !== teamIds[other]).flatMap(team => rosterOf(team.id).map(player => ({ player, team })))
+                    .filter(({ player }) => player.canonicalPlayerId && (!query || `${player.displayName ?? ""} ${player.position ?? ""}`.toLowerCase().includes(query)))
+                    .sort((x, y) => (playerValue(y.player) ?? -1) - (playerValue(x.player) ?? -1)).slice(0, 30);
+                  return (
+                    <>
+                      <input type="search" aria-label={`Search any player for Team ${side}`} value={search[side]} placeholder="Or search any player"
+                        onChange={event => setSearch(current => ({ ...current, [side]: event.target.value }))}
+                        className="mt-3 h-9 w-full rounded-lg border border-border bg-card px-3 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus-visible:ring-2 focus-visible:ring-primary" />
+                      <ul className="mt-2 max-h-64 divide-y divide-border/30 overflow-y-auto" data-testid={`trade-any-player-${side}`}>
+                        {everyone.map(({ player, team }) => (
+                          <li key={player.id}>
+                            <button type="button" onClick={() => addFrom(side, team.id, player.canonicalPlayerId!)} className="flex w-full items-center gap-2 px-1 py-2 text-left text-sm hover:bg-muted/40 focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary">
+                              <PlayerAvatar player={player} size={24} />
+                              <span className="min-w-0 flex-1 truncate"><span className="font-medium text-foreground">{player.displayName ?? "Unknown player"}</span> <span className="text-xs text-muted-foreground">{team.name}</span></span>
+                              <RankTag player={player} />
+                              <span className="w-14 shrink-0 text-right tabular-nums text-muted-foreground">{money(playerValue(player))}</span>
+                            </button>
+                          </li>
+                        ))}
+                      </ul>
+                    </>
+                  );
+                })()}
                 {selected && (
                   <>
                     <div className="mt-3 flex min-h-[2rem] flex-wrap gap-1.5" aria-label={`Team ${side} gives`}>
@@ -190,6 +241,25 @@ export function TradeCalculator({ overview }: { overview: LeagueOverview }) {
           })}
         </div>
 
+        {evenOut && !missing && (
+          <div className="rounded-xl border border-border/50 bg-background/40 p-4" data-testid="trade-even-out">
+            <p className="text-sm font-semibold text-foreground">
+              {teamIds[evenOut.side] ? `${nameOf(teamIds[evenOut.side])} is giving ${money(evenOut.gap)} less.` : `Worth about ${money(evenOut.gap)}:`} <span className="font-normal text-muted-foreground">Add one of these to even it out.</span>
+            </p>
+            <div className="mt-2 flex flex-wrap gap-2">
+              {evenOut.options.map(({ player, teamId }) => (
+                <button key={player.id} type="button" onClick={() => addFrom(evenOut.side, teamId, player.canonicalPlayerId!)}
+                  className="inline-flex items-center gap-2 rounded-full border border-border bg-card py-1 pl-1 pr-3 text-sm hover:border-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+                  <PlayerAvatar player={player} size={24} />
+                  <span className="font-medium text-foreground">{player.displayName}</span>
+                  {!teamIds[evenOut.side] && <span className="text-xs text-muted-foreground">{nameOf(teamId)}</span>}
+                  <RankTag player={player} />
+                  <span className="tabular-nums text-muted-foreground">{money(playerValue(player))}</span>
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
         {missing && <p role="alert" data-testid="warning-trade-removed-assets" className="text-sm text-warning">A player you picked isn't on that roster anymore. Remove them to grade this trade.</p>}
         {ready && (!visible || visible.pending) && <p role="status" className="text-sm text-muted-foreground">Grading trade…</p>}
         {visible?.error && (
@@ -216,12 +286,35 @@ function TradeCard({ trade, overview, review }: { trade: LeagueTrade; overview: 
   const own = !!userTeamId && trade.teams.some(team => team.teamId === userTeamId);
   const complete = trade.status?.toUpperCase() === "COMPLETE";
   const when = [trade.week != null ? `Week ${trade.week}` : null, shortDate(trade.occurredAt)].filter(Boolean).join(" · ");
+  const [graded, setGraded] = useState(true);
+  const faab = (team: LeagueTrade["teams"][number]) => ({ received: Number((team as { faabReceived?: number }).faabReceived ?? 0) });
+  const download = () => {
+    // Value on the day of the trade when that day is on record, today's value otherwise.
+    const reviewTeam = (teamId: string | null | undefined) => review?.teams.find(candidate => candidate.teamId === teamId);
+    const historic = trade.teams.every(team => reviewTeam(team.teamId)?.valueThen != null);
+    const sides = trade.teams.map(team => {
+      const then = new Map((reviewTeam(team.teamId)?.players ?? []).map(player => [player.providerPlayerId, player.valueThen ?? null]));
+      const players = team.received.filter(asset => asset.kind !== "DRAFT_PICK").map(asset => ({ name: assetLabel(asset), position: asset.position ?? null, value: historic ? then.get(asset.providerPlayerId ?? "") ?? null : playerValue(asset) }));
+      const extras = [...team.received.filter(asset => asset.kind === "DRAFT_PICK").map(assetLabel), ...(faab(team).received ? [`$${faab(team).received} FAAB`] : [])];
+      return { teamName: team.teamName || overview.teams.find(candidate => candidate.id === team.teamId)?.name || "Unknown team", players, extras, total: players.length && players.every(player => player.value != null) ? players.reduce((sum, player) => sum + (player.value ?? 0), 0) : players.length ? null : 0 };
+    });
+    void downloadCanvasImage(canvas => drawTradeGraphic(canvas, { leagueName: overview.league.name, when: when || "Trade", sides, grade: graded, valueLabel: historic ? "Market value when the trade was made" : "Market value today" }),
+      `${slug(overview.league.name)}-trade-${trade.week != null ? `week-${trade.week}` : trade.id}.png`).catch(() => undefined);
+  };
   return (
     <Panel className={`p-5 ${own ? "border-primary/60 ring-1 ring-primary/20" : ""}`}>
       <article data-testid={`trade-${trade.id}`}>
         <div className="mb-3 flex items-center justify-between text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
           <span>{when || "Trade"}</span>
-          {!complete && <span className="text-warning">Pending</span>}
+          <span className="flex items-center gap-3">
+            {!complete && <span className="text-warning">Pending</span>}
+            {complete && (
+              <>
+                <label className="flex cursor-pointer items-center gap-1.5 normal-case tracking-normal"><input type="checkbox" checked={graded} onChange={event => setGraded(event.target.checked)} className="h-3.5 w-3.5 accent-[hsl(var(--primary))]" data-testid={`trade-graphic-grade-${trade.id}`} />Grade</label>
+                <button type="button" onClick={download} aria-label="Download trade graphic" title="Download graphic" data-testid={`trade-graphic-${trade.id}`} className="rounded-full p-1.5 text-muted-foreground hover:bg-muted hover:text-foreground focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"><Download className="h-4 w-4" /></button>
+              </>
+            )}
+          </span>
         </div>
         <div className={`grid gap-4 ${trade.teams.length >= 3 ? "md:grid-cols-3" : "md:grid-cols-2"}`}>
           {trade.teams.map((team, index) => (
@@ -243,6 +336,7 @@ function TradeCard({ trade, overview, review }: { trade: LeagueTrade; overview: 
                     {asset.kind !== "DRAFT_PICK" && <span className="shrink-0 tabular-nums text-muted-foreground">{money(playerValue(asset))}</span>}
                   </li>
                 ))}
+                {!!faab(team).received && <li className="flex items-baseline justify-between gap-3 text-sm"><span className="text-foreground">FAAB</span><span className="tabular-nums text-muted-foreground">${faab(team).received}</span></li>}
               </ul>
             </div>
           ))}

@@ -15,12 +15,16 @@ type Overview = Awaited<ReturnType<typeof getLeagueOverview>>;
 export interface TradeReviewPlayer {
   providerPlayerId: string; displayName: string | null; position: string | null;
   weeksRostered: number; weeksStarted: number; startedPoints: number; overReplacement: number;
+  /** Market value on the day of the trade, when a value from that day is on record. */
+  valueThen?: number | null;
 }
 export interface TradeReviewTeam {
   teamId: string; teamName: string | null;
   startedPoints: number; overReplacement: number; players: TradeReviewPlayer[];
   /** Draft picks in the deal. They are listed, not graded. */
   picksReceived: number;
+  /** Total market value received on the day of the trade; null when any player has no value on record. */
+  valueThen?: number | null;
 }
 export interface TradeReview {
   tradeId: string; occurredAt: string | null; week: number | null;
@@ -144,10 +148,56 @@ async function firstKickoffs(season: number): Promise<Map<number, Date>> {
   }
 }
 
+type SnapshotRow = { id: string; retrieved_at: Date | string };
+/** The newest stored market list at or before a moment, or null when the trade is older than our records. */
+export function snapshotAt(snapshots: readonly SnapshotRow[], occurredAt: string | null): string | null {
+  if (!occurredAt) return null;
+  const at = Date.parse(occurredAt);
+  let chosen: string | null = null;
+  for (const snapshot of snapshots) {
+    if (new Date(snapshot.retrieved_at).getTime() <= at + 36 * 3_600_000) chosen = snapshot.id; else break;
+  }
+  return chosen;
+}
+
+/** Attach each player's market value on the day of the trade. Reviews are returned unchanged if history cannot be read. */
+export async function withTradeTimeValues(reviews: TradeReview[]): Promise<TradeReview[]> {
+  try {
+    const snapshots = (await pool.query<SnapshotRow>("SELECT id, retrieved_at FROM global_market_snapshots ORDER BY retrieved_at")).rows;
+    const wanted = new Map<string, Set<string>>();
+    const chosen = new Map<string, string>();
+    for (const review of reviews) {
+      const snapshotId = snapshotAt(snapshots, review.occurredAt);
+      if (!snapshotId) continue;
+      chosen.set(review.tradeId, snapshotId);
+      const ids = wanted.get(snapshotId) ?? new Set<string>();
+      for (const team of review.teams) for (const player of team.players) ids.add(player.providerPlayerId);
+      wanted.set(snapshotId, ids);
+    }
+    const values = new Map<string, number>();
+    for (const [snapshotId, ids] of wanted) {
+      const rows = await pool.query<{ provider_player_id: string; value: string | null }>(
+        "SELECT provider_player_id, values->>'non_sf_redraft' AS value FROM global_market_players WHERE snapshot_id = $1 AND provider_player_id = ANY($2::text[])", [snapshotId, [...ids]]);
+      for (const row of rows.rows) if (row.value != null && Number.isFinite(Number(row.value))) values.set(`${snapshotId}|${row.provider_player_id}`, Math.round(Number(row.value)));
+    }
+    return reviews.map((review) => {
+      const snapshotId = chosen.get(review.tradeId);
+      if (!snapshotId) return review;
+      const teams = review.teams.map((team) => {
+        const players = team.players.map((player) => ({ ...player, valueThen: values.get(`${snapshotId}|${player.providerPlayerId}`) ?? null }));
+        return { ...team, players, valueThen: players.length && players.every((player) => player.valueThen != null) ? players.reduce((sum, player) => sum + (player.valueThen ?? 0), 0) : null };
+      });
+      return { ...review, teams };
+    });
+  } catch {
+    return reviews;
+  }
+}
+
 export async function getLeagueTradeReviews(userId: string, leagueId: string): Promise<{ leagueId: string; reviews: TradeReview[] }> {
   // getLeagueOverview authorizes the user for this league before anything is read.
   const overview = await getLeagueOverview(userId, leagueId);
   const season = Number(overview.league.season);
   const kickoffs = Number.isInteger(season) ? await firstKickoffs(season) : new Map<number, Date>();
-  return { leagueId, reviews: reviewTrades(overview, kickoffs) };
+  return { leagueId, reviews: await withTradeTimeValues(reviewTrades(overview, kickoffs)) };
 }

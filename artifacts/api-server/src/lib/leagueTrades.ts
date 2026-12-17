@@ -21,6 +21,9 @@ export type LeagueTradeTeam = {
   teamName: string | null;
   sent: LeagueTradeAsset[];
   received: LeagueTradeAsset[];
+  /** Waiver budget (FAAB) dollars that changed hands in the trade. */
+  faabSent?: number;
+  faabReceived?: number;
 };
 
 export type LeagueTrade = {
@@ -229,8 +232,14 @@ export function projectLeagueTrades(
       }
     }
     if (teams.size === 0) warnings.push("This trade had no usable participating teams");
-    if (Array.isArray(transaction.waiver_budget) && transaction.waiver_budget.length > 0) {
-      warnings.push("This trade also includes budget transfers, which are not displayed in this player/pick history.");
+    for (const raw of Array.isArray(transaction.waiver_budget) ? transaction.waiver_budget : []) {
+      const transfer = record(raw);
+      const [sender, receiver, amount] = [providerId(transfer?.sender), providerId(transfer?.receiver), Number(transfer?.amount)];
+      if (!sender || !receiver || !Number.isFinite(amount) || amount <= 0) continue;
+      const from = appendTeam(teams, sender, teamMap);
+      const to = appendTeam(teams, receiver, teamMap);
+      from.faabSent = (from.faabSent ?? 0) + amount;
+      to.faabReceived = (to.faabReceived ?? 0) + amount;
     }
     if (
       Object.keys(record(transaction.adds) ?? {}).length === 0 &&

@@ -4,11 +4,11 @@ import { customFetch } from "@workspace/api-client-react";
 /** Mirrors TradeReview in artifacts/api-server/src/lib/valuation/tradeReview.ts. */
 export interface TradeReviewPlayer {
   providerPlayerId: string; displayName: string | null; position: string | null;
-  weeksRostered: number; weeksStarted: number; startedPoints: number; overReplacement: number;
+  weeksRostered: number; weeksStarted: number; startedPoints: number; overReplacement: number; valueThen?: number | null;
 }
 export interface TradeReviewTeam {
   teamId: string; teamName: string | null; startedPoints: number; overReplacement: number;
-  players: TradeReviewPlayer[]; picksReceived: number;
+  players: TradeReviewPlayer[]; picksReceived: number; valueThen?: number | null;
 }
 export interface TradeReviewResult {
   tradeId: string; fromWeek: number | null; weeksCounted: number;
