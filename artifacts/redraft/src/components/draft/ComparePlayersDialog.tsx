@@ -183,8 +183,8 @@ function buildRows(
     return {
       key,
       label,
-      a: va !== undefined ? fmt(va) : "—",
-      b: vb !== undefined ? fmt(vb) : "—",
+      a: va !== undefined ? fmt(va) : "-",
+      b: vb !== undefined ? fmt(vb) : "-",
       winner,
     };
   };

@@ -14,7 +14,7 @@ function mockFetch(rows: unknown): typeof fetch {
     }) as Response) as unknown as typeof fetch;
 }
 
-describe("sleeper adapter — absent-field handling", () => {
+describe("sleeper adapter - absent-field handling", () => {
   it("only sets stat fields the feed actually returned (absent ≠ zero)", async () => {
     const rows = [
       {

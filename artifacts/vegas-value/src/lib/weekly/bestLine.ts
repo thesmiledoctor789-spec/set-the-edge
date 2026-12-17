@@ -28,7 +28,7 @@ export function compareOdds(a: number, b: number): number {
 
 /** Format American odds with an explicit sign (+150 / -110). null → "—". */
 export function formatOdds(odds: number | null | undefined): string {
-  if (odds == null || Number.isNaN(odds)) return "—";
+  if (odds == null || Number.isNaN(odds)) return "-";
   return odds > 0 ? `+${odds}` : `${odds}`;
 }
 
@@ -38,7 +38,7 @@ export function formatLine(
   line: number | null | undefined,
   { signed = false }: { signed?: boolean } = {},
 ): string {
-  if (line == null || Number.isNaN(line)) return "—";
+  if (line == null || Number.isNaN(line)) return "-";
   if (signed && line > 0) return `+${line}`;
   return `${line}`;
 }

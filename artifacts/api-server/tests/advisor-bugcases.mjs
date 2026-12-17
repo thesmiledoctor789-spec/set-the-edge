@@ -25,12 +25,12 @@ function assert(cond, msg) {
 
 (async () => {
   // ── Case 1: Empty draft headline = 16.67% ─────────────────────────────────
-  console.log("Case 1 — empty draft headline = 16.67%");
+  console.log("Case 1 - empty draft headline = 16.67%");
   const empty = await call({ picks: [], currentRound: 1, totalRounds: 18, mode: "auto" });
   assert(Math.abs(empty.currentAdvanceRate - 16.67) < 0.01, `currentAdvanceRate=${empty.currentAdvanceRate} (expected 16.67)`);
 
   // ── Case 2: WR-TE-QB-WR pick 5 → RB Best (NOT QB/TE) ─────────────────────
-  console.log("Case 2 — WR-TE-QB-WR pick 5 → RB ranks best (or no Best on thin sample)");
+  console.log("Case 2 - WR-TE-QB-WR pick 5 → RB ranks best (or no Best on thin sample)");
   const wrteqbwr = await call({
     picks: [
       { position: "WR", round: 1 },
@@ -52,13 +52,13 @@ function assert(cond, msg) {
   assert(top.reason && typeof top.reason === "string", `top option has reason string: "${top.reason}"`);
 
   // ── Case 3: RB R1 → build target stays 2-4-9-3 at R2 ──────────────────────
-  console.log("Case 3 — RB-R1: build target stays 2-4-9-3 at R2");
+  console.log("Case 3 - RB-R1: build target stays 2-4-9-3 at R2");
   const r1 = await call({ picks: [{ position: "RB", round: 1 }], currentRound: 2, totalRounds: 18, mode: "auto" });
   const r1Target = r1.committedTarget;
   assert(r1Target === "2-4-9-3", `R2 committedTarget=${r1Target} (expected 2-4-9-3)`);
 
   // ── R1 → R2 consistency: client now carries the locked target forward ────
-  console.log("R1 → R2 consistency — locked target defended after taking RB");
+  console.log("R1 → R2 consistency - locked target defended after taking RB");
   const r2 = await call({
     picks: [{ position: "RB", round: 1 }],
     currentRound: 2,
@@ -72,7 +72,7 @@ function assert(cond, msg) {
   // ── Manual hard-filter invariant ──────────────────────────────────────────
   // qbPlan=1QB after already drafting one QB → QB must be excluded entirely
   // (not back-filled from unconstrained recommendedBuild AR).
-  console.log("Manual hard-filter — qbPlan=1QB after a QB is drafted excludes QB");
+  console.log("Manual hard-filter - qbPlan=1QB after a QB is drafted excludes QB");
   const onlyOneQb = await call({
     picks: [
       { position: "WR", round: 1 },
@@ -89,7 +89,7 @@ function assert(cond, msg) {
   assert(onlyOneQb.nextPickOptions.length > 0, `at least one non-QB option emitted`);
 
   // ── Manual mode: QB plan + range constraint (feasible cohort) ────────────
-  console.log("Manual — qbPlan=2QB + qb2ByRound=12 (feasible cohort)");
+  console.log("Manual - qbPlan=2QB + qb2ByRound=12 (feasible cohort)");
   const manual = await call({
     picks: [{ position: "WR", round: 1 }, { position: "QB", round: 6 }],
     currentRound: 7,
@@ -105,7 +105,7 @@ function assert(cond, msg) {
   }
 
   // ── Plan: Late QB excludes QB before R9 ───────────────────────────────────
-  console.log("Manual — qbPlan=late excludes QB before R9");
+  console.log("Manual - qbPlan=late excludes QB before R9");
   const lateQb = await call({
     picks: [
       { position: "WR", round: 1 }, { position: "RB", round: 2 },
@@ -118,7 +118,7 @@ function assert(cond, msg) {
     `Late QB at R5: QB option absent`);
 
   // ── Plan: Punt QB excludes QB before R13 ──────────────────────────────────
-  console.log("Manual — qbPlan=punt excludes QB before R13");
+  console.log("Manual - qbPlan=punt excludes QB before R13");
   const puntQb = await call({
     picks: Array.from({ length: 9 }, (_, i) => ({ position: "WR", round: i + 1 })),
     currentRound: 10, totalRounds: 18, mode: "manual",
@@ -128,7 +128,7 @@ function assert(cond, msg) {
     `Punt QB at R10: QB option absent`);
 
   // ── Plan: Zero RB excludes RB before R5 ───────────────────────────────────
-  console.log("Manual — rbPlan=zero excludes RB before R5");
+  console.log("Manual - rbPlan=zero excludes RB before R5");
   const zeroRb = await call({
     picks: [
       { position: "WR", round: 1 }, { position: "WR", round: 2 }, { position: "WR", round: 3 },
@@ -140,7 +140,7 @@ function assert(cond, msg) {
     `Zero RB at R4: RB option absent`);
 
   // ── Plan: TE plans (elite firstByR3, late earliestR10) ────────────────────
-  console.log("Manual — tePlan=late excludes TE before R10");
+  console.log("Manual - tePlan=late excludes TE before R10");
   const lateTe = await call({
     picks: Array.from({ length: 4 }, (_, i) => ({ position: "WR", round: i + 1 })),
     currentRound: 5, totalRounds: 18, mode: "manual",
@@ -149,7 +149,7 @@ function assert(cond, msg) {
   assert(!lateTe.nextPickOptions.find(o => o.position === "TE"),
     `Late TE at R5: TE option absent`);
 
-  console.log("Manual — tePlan=elite warns if first TE deadline (R3) passed");
+  console.log("Manual - tePlan=elite warns if first TE deadline (R3) passed");
   const eliteTeLate = await call({
     picks: [
       { position: "WR", round: 1 }, { position: "RB", round: 2 },
@@ -162,7 +162,7 @@ function assert(cond, msg) {
     `Elite TE warning surfaced: ${JSON.stringify(eliteTeLate.manualWarning)}`);
 
   // ── Combo: Hero RB + Elite TE + Late QB compose ───────────────────────────
-  console.log("Manual — combo Hero RB + Elite TE + Late QB at R1");
+  console.log("Manual - combo Hero RB + Elite TE + Late QB at R1");
   const combo = await call({
     picks: [], currentRound: 1, totalRounds: 18, mode: "manual",
     manualConstraints: { rbPlan: "hero", tePlan: "elite", qbPlan: "late" },
@@ -177,7 +177,7 @@ function assert(cond, msg) {
   }
 
   // ── Plan: WR Heavy enforces floor 8 in target build ───────────────────────
-  console.log("Manual — wrPlan=heavy enforces WR >= 8 in target");
+  console.log("Manual - wrPlan=heavy enforces WR >= 8 in target");
   const wrHeavy = await call({
     picks: [], currentRound: 1, totalRounds: 18, mode: "manual",
     manualConstraints: { wrPlan: "heavy" },
@@ -190,7 +190,7 @@ function assert(cond, msg) {
   }
 
   // ── Retarget: targetBuild is unreachable from current picks ──────────────
-  console.log("Retarget — unreachable targetBuild forces retargeted=true");
+  console.log("Retarget - unreachable targetBuild forces retargeted=true");
   const retarget = await call({
     picks: [
       { position: "QB", round: 1 },
@@ -213,7 +213,7 @@ function assert(cond, msg) {
   }
 
   // ── Manual infeasible: constraints empty the cohort → manualWarning ──────
-  console.log("Manual — infeasible constraints (floor QB=10) produce manualWarning + unconstrained fallback");
+  console.log("Manual - infeasible constraints (floor QB=10) produce manualWarning + unconstrained fallback");
   const infeasible = await call({
     picks: [{ position: "WR", round: 1 }],
     currentRound: 2,
@@ -233,7 +233,7 @@ function assert(cond, msg) {
   // ── Task #33 Case A: every position stays visible in auto mode ────────────
   // The old pace guardrail hard-excluded off-pace positions (e.g. a 2nd TE).
   // Auto mode must now always surface all four positions, even at a low AR.
-  console.log("Task33 A — auto mode keeps all four positions visible (WR-TE @ R3)");
+  console.log("Task33 A - auto mode keeps all four positions visible (WR-TE @ R3)");
   const allVisible = await call({
     picks: [{ position: "WR", round: 1 }, { position: "TE", round: 2 }],
     currentRound: 3, totalRounds: 18, mode: "auto",
@@ -248,7 +248,7 @@ function assert(cond, msg) {
   // ── Task #33 Case B: off-meta extra QB/TE never ranks Best ────────────────
   // After WR-TE-QB-WR-QB-WR, a 3rd QB must not be the Best option — the honest
   // consistent-headline score reflects the lower AR of 3+ QB rosters.
-  console.log("Task33 B — extra QB does not rank Best (WR-TE-QB-WR-QB-WR @ R7)");
+  console.log("Task33 B - extra QB does not rank Best (WR-TE-QB-WR-QB-WR @ R7)");
   const extraQb = await call({
     picks: [
       { position: "WR", round: 1 }, { position: "TE", round: 2 },
@@ -264,7 +264,7 @@ function assert(cond, msg) {
   // The RB option's advertised AR at R7 must equal the headline AR shown after
   // actually committing RB at R7 (queried as the R8 state). This is the
   // discontinuity the consistent-headline scoring eliminates.
-  console.log("Task33 C — option AR equals post-pick headline AR (continuity)");
+  console.log("Task33 C - option AR equals post-pick headline AR (continuity)");
   const rbOption = extraQb.nextPickOptions.find(o => o.position === "RB");
   const afterRb = await call({
     picks: [
@@ -285,7 +285,7 @@ function assert(cond, msg) {
   // build flipped Best to TE (locked path scored over a survivor-biased cohort).
   // Locking the build auto already recommended must leave every option's AR and
   // the Best pick unchanged.
-  console.log("Lock invariance — locking the recommended build keeps Best stable");
+  console.log("Lock invariance - locking the recommended build keeps Best stable");
   const lockPicks = [
     { position: "WR", round: 1 }, { position: "TE", round: 2 }, { position: "WR", round: 3 },
   ];
@@ -308,7 +308,7 @@ function assert(cond, msg) {
 
   // ── Per-pick confidence signal ───────────────────────────────────────────
   // Early picks rest on huge cohorts → every option should read "high".
-  console.log("Confidence A — early picks read high (WR-RB @ R3)");
+  console.log("Confidence A - early picks read high (WR-RB @ R3)");
   const earlyConf = await call({
     picks: [{ position: "WR", round: 1 }, { position: "RB", round: 2 }],
     currentRound: 3, totalRounds: 18, mode: "auto",
@@ -321,7 +321,7 @@ function assert(cond, msg) {
   // When the build cohort is too thin to trust per-position rates, every
   // option must be flagged "low" — even ones whose raw sampleSize is large
   // (a population-fallback artifact would otherwise mislead as "high").
-  console.log("Confidence B — sampleTooSmall forces all options low");
+  console.log("Confidence B - sampleTooSmall forces all options low");
   const thinConf = await call({
     picks: [
       { position: "WR", round: 1 }, { position: "TE", round: 2 },
@@ -337,18 +337,18 @@ function assert(cond, msg) {
       `all options low when sampleTooSmall (got ${thinConf.nextPickOptions.map(o => o.confidence).join(",")})`,
     );
   } else {
-    console.log("  (skipped — scenario not sampleTooSmall in current data)");
+    console.log("  (skipped - scenario not sampleTooSmall in current data)");
   }
 
   // autoLocked is exposed and stays false while multiple builds remain viable.
-  console.log("AutoLock — false while >1 build viable");
+  console.log("AutoLock - false while >1 build viable");
   assert(
     typeof earlyConf.autoLocked === "boolean" && earlyConf.autoLocked === false,
     `autoLocked is false early (got ${earlyConf.autoLocked})`,
   );
 
   // ── Malformed inputs handled gracefully (no 5xx) ─────────────────────────
-  console.log("Malformed inputs — server responds without crashing");
+  console.log("Malformed inputs - server responds without crashing");
   const malformedCases = [
     { label: "currentRound negative",   body: { picks: [], currentRound: -3,    totalRounds: 18, mode: "auto" } },
     { label: "currentRound string",     body: { picks: [], currentRound: "abc", totalRounds: 18, mode: "auto" } },

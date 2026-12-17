@@ -69,7 +69,7 @@ export function calculateTrade(
     count + roster.players.filter(p => active(p) && p.canonicalPlayerId === id).length, 0) !== 1))
     fail("A selected asset is not uniquely owned across league rosters.");
   const warnings: string[] = [];
-  if (!values) warnings.push("Compatible selected-format Stats Guy Fantasy market snapshot unavailable; market-linked values, raw impact and roster fit cannot be calculated. No independent numerical League IQ value source is available.");
+  if (!values) warnings.push("Compatible selected-format Stats Guy Fantasy market snapshot unavailable; market-linked values, raw impact and roster fit cannot be calculated. No independent numerical League Hub value source is available.");
   if (overview.teams.length !== overview.league.settings.teamCount)
     warnings.push("The synchronized team population is incomplete; team roster context may not represent the full league.");
   if (overview.rosters.length !== overview.teams.length)
@@ -99,11 +99,11 @@ export function calculateTrade(
     warnings.push(`${missing.length} active players on the selected rosters lack usable identities or selected-format values; roster fit is unavailable.`);
     for (const p of missing) {
       const label = p.displayName ?? p.providerPlayerId ?? p.id;
-      if (!idOf(p)) warnings.push(`${label}: identity unavailable — no canonical player association; roster fit cannot use this player.`);
-      else if (!values) warnings.push(`${label}: market snapshot unavailable — no compatible selected-format quote can be checked.`);
+      if (!idOf(p)) warnings.push(`${label}: identity unavailable - no canonical player association; roster fit cannot use this player.`);
+      else if (!values) warnings.push(`${label}: market snapshot unavailable - no compatible selected-format quote can be checked.`);
       else if (p.marketValueStatus === "EXCLUDED_POSITION") continue;
       else if (p.marketValueStatus === "NON_FACTOR") continue;
-      else warnings.push(`${label}: value unavailable — canonical identity ${idOf(p)} is known, but no compatible selected-format market quote is available${p.marketValueStatus && p.marketValueStatus !== "VALUE" ? ` (status: ${p.marketValueStatus})` : ""}.`);
+      else warnings.push(`${label}: value unavailable - canonical identity ${idOf(p)} is known, but no compatible selected-format market quote is available${p.marketValueStatus && p.marketValueStatus !== "VALUE" ? ` (status: ${p.marketValueStatus})` : ""}.`);
     }
   }
   for (const p of [...sentA, ...sentB]) {
@@ -197,8 +197,8 @@ export function calculateTrade(
        usableQuote(v) && v > value(player)! && poolPositions.get(id) === position(player)).length + 1,
     tier: null as number | null,
   }));
-  warnings.push("Custom League IQ ranking-set tiers are not linked to this league's selected-format market snapshot; trade tiers are unavailable rather than inferred.");
-  warnings.push("Overall quote rank compares valued IDs in this entire compatible market snapshot (not an official League IQ ranking-set rank); positional market ranks use available canonical market positions.");
+  warnings.push("Custom League Hub ranking-set tiers are not linked to this league's selected-format market snapshot; trade tiers are unavailable rather than inferred.");
+  warnings.push("Overall quote rank compares valued IDs in this entire compatible market snapshot (not an official League Hub ranking-set rank); positional market ranks use available canonical market positions.");
   const rawA = values && [...sentA, ...sentB].every(p => value(p) !== null) ?
     sentB.reduce((sum, p) => sum + value(p)!, 0) - sentA.reduce((sum, p) => sum + value(p)!, 0) : null;
   const canFit = !!values && !selectedRosterDuplicates && !missing.length &&

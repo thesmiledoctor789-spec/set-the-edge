@@ -43,7 +43,7 @@ function adp(key: string, position: string, value: number): AdpEntry {
 // difference = platformPositionRank − vegasPositionRank
 //   Bijan  +1 (value), Gibbs −1 (overpriced), CMC +1 (value),
 //   Taylor +1 (value), Cook −2 (overpriced).
-describe("comparison — spec section-2 RB example (signed direction)", () => {
+describe("comparison - spec section-2 RB example (signed direction)", () => {
   const adpEntries: AdpEntry[] = [
     adp("gibbs", "RB", 1), // Sleeper RB1
     adp("bijan", "RB", 2), // Sleeper RB2
@@ -71,7 +71,7 @@ describe("comparison — spec section-2 RB example (signed direction)", () => {
   }
 });
 
-describe("comparison — sign convention + zero-bug guardrails", () => {
+describe("comparison - sign convention + zero-bug guardrails", () => {
   const adpEntries: AdpEntry[] = [
     adp("a", "RB", 1),
     adp("b", "RB", 2),
@@ -128,7 +128,7 @@ describe("comparison — sign convention + zero-bug guardrails", () => {
   });
 });
 
-describe("comparison — disagreement tiers", () => {
+describe("comparison - disagreement tiers", () => {
   it("classifies default tiers 0-2 / 3-5 / 6-10 / >10", () => {
     expect(classifyTier(0)).toBe("minimal");
     expect(classifyTier(2)).toBe("minimal");

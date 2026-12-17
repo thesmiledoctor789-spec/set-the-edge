@@ -134,7 +134,7 @@ function MyPicks({ picks }: { picks: Bet[] }) {
                   <div className="min-w-0">
                     <div className="truncate text-sm font-semibold">{b.selection}</div>
                     <div className="num mt-0.5 text-[11px] text-muted-foreground">
-                      {b.event_name ?? "\u2014"} · taken {odds(b.odds_taken ?? b.verified_odds)}{b.taken_book ? ` @ ${b.taken_book}` : ""} · {b.units ?? 1}u
+                      {b.event_name ?? ", "} · taken {odds(b.odds_taken ?? b.verified_odds)}{b.taken_book ? ` @ ${b.taken_book}` : ""} · {b.units ?? 1}u
                       {b.price_verification && <span className="mt-1 block">Verified: {odds(b.verified_odds)}{b.verified_book ? ` @ ${b.verified_book}` : ""} · {b.price_verification}</span>}
                     </div>
                     <div className="num mt-0.5 text-[11px] text-muted-foreground">posted {fmtDate(b.posted_at, timezone)}</div>

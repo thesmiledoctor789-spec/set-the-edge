@@ -653,7 +653,7 @@ function fallbackPick(
   for (let i = 0; i < players.length; i++) {
     if (available[i]) return i;
   }
-  throw new Error("Iron Throne draft exhausted — no players available");
+  throw new Error("Iron Throne draft exhausted - no players available");
 }
 
 function fallbackPickFromCursor(
@@ -694,7 +694,7 @@ function fallbackPickFromCursor(
   for (let i = 0; i < players.length; i++) {
     if (available[i]) return i;
   }
-  throw new Error("Iron Throne draft exhausted — no players available");
+  throw new Error("Iron Throne draft exhausted - no players available");
 }
 
 // ── Projection computation ────────────────────────────────────────────────────

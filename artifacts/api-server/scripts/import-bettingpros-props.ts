@@ -32,7 +32,7 @@ async function main() {
     `inserted=${built.lines.length} unmatched=${built.unmatched.length}`,
   );
   for (const u of built.unmatched) {
-    console.log(`  unmatched: ${u.rawName} (${u.market}) — ${u.reason}`);
+    console.log(`  unmatched: ${u.rawName} (${u.market}) - ${u.reason}`);
   }
   // The BettingPros import supersedes the earlier workbook rows at the same
   // admin_upload tier: drop season admin_upload rows NOT touched by this

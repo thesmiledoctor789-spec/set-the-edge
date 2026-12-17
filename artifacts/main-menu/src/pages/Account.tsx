@@ -239,7 +239,7 @@ export function Account() {
         ) : (
           <div className="mt-6">
             <p className="text-sm text-muted-foreground mb-5 leading-relaxed">
-              Advanced League IQ capabilities are Coming Soon and are not available yet. A Premium subscription begins paid billing immediately with no free trial.
+              Advanced League Hub capabilities are Coming Soon and are not available yet. A Premium subscription begins paid billing immediately with no free trial.
             </p>
             <Link
               href="/premium"

@@ -29,7 +29,7 @@ export function Layout({ children }: { children: ReactNode }) {
 
   // Tab title: the suite name, plus the tool name inside a tool.
   useEffect(() => {
-    const tool = location.startsWith("/leagues") ? "League IQ" : location.startsWith("/rankings") ? "Rankings" : location.startsWith("/trade-calculator") ? "Trade Calculator" : null;
+    const tool = location.startsWith("/leagues") ? "League Hub" : location.startsWith("/rankings") ? "Rankings" : location.startsWith("/trade-calculator") ? "Trade Calculator" : null;
     document.title = tool ? `Set The Edge - ${tool}` : "Set The Edge";
   }, [location]);
 
@@ -82,7 +82,7 @@ export function Layout({ children }: { children: ReactNode }) {
 
           {isSignedIn ? (
             <>
-              <a href="/account" className="brand-nav__link">
+              <a href="/account" className="brand-nav__link gap-2">
                 <span className="flex h-6 w-6 items-center justify-center rounded-full bg-primary/20 text-[11px] font-bold text-primary">
                   {initial}
                 </span>

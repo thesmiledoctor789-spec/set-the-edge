@@ -4,7 +4,7 @@ import { Calendar, ChevronDown, ChevronLeft, ChevronRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { EmptyState, Panel, PillSelect, TabHeader, YouBadge, selectedTeamIdOf } from "./LeagueUi";
 
-const points = (value: number | null | undefined) => (value == null || !Number.isFinite(value) ? "—" : value.toFixed(2));
+const points = (value: number | null | undefined) => (value == null || !Number.isFinite(value) ? "-" : value.toFixed(2));
 
 function isFinal(matchup: LeagueOverviewMatchup) {
   const effective = matchup.effectiveFinalization;
@@ -20,7 +20,7 @@ function Lineup({ participant }: { participant: LeagueOverviewMatchupParticipant
   if (lineup.length === 0) return <p className="text-sm text-muted-foreground">Lineup not available for this week.</p>;
   const rows = (players: typeof lineup, muted: boolean) => players.map((player, index) => (
     <li key={`${player.providerPlayerId}:${index}`} className={`flex items-center gap-3 py-1.5 text-sm ${muted ? "text-muted-foreground" : "text-foreground"}`}>
-      <span className="w-8 shrink-0 text-[11px] font-semibold uppercase text-muted-foreground">{player.position || "—"}</span>
+      <span className="w-8 shrink-0 text-[11px] font-semibold uppercase text-muted-foreground">{player.position || "-"}</span>
       <span className="min-w-0 flex-1 truncate">{player.displayName || "Unknown player"}</span>
       <span className="shrink-0 tabular-nums">{points(player.points)}</span>
     </li>
@@ -77,7 +77,7 @@ function MatchupCard({ matchup, overview, selectedTeamId }: { matchup: LeagueOve
                 </span>
                 {result && <span className="sr-only">{result === "W" ? "Winner" : result === "L" ? "Loser" : "Tie"}</span>}
                 <span className={`shrink-0 font-display text-xl tabular-nums ${result === "W" ? "font-black text-foreground" : result === "L" ? "font-semibold text-muted-foreground" : "font-bold text-foreground"}`}>
-                  {final || hasScores ? points(participant.score) : "—"}
+                  {final || hasScores ? points(participant.score) : "-"}
                 </span>
               </div>
             );

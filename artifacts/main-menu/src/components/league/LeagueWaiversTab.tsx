@@ -121,7 +121,7 @@ export function LeagueWaiversTab({ overview }: { overview: LeagueOverview }) {
           ))}
         </div>
       )}
-      <PremiumAside testId="waivers-premium-entry" title="Advanced Waiver Analysis — Coming Soon"
+      <PremiumAside testId="waivers-premium-entry" title="Advanced Waiver Analysis - Coming Soon"
         description="Deeper waiver analysis is planned for Premium. Everything on this page stays free." />
     </div>
   );

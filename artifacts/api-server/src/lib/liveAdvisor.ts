@@ -441,7 +441,7 @@ function buildRecommendedBuild(
     remaining,
     guidance: parts.length > 0
       ? `Draft ${parts.join(", ")} to hit your ${best.build} target.`
-      : "You've hit the target — keep selecting the best available players.",
+      : "You've hit the target - keep selecting the best available players.",
     isOnTrack,
   };
 }
@@ -475,7 +475,7 @@ function buildFromComp(
     remaining,
     guidance: parts.length > 0
       ? `Draft ${parts.join(", ")} to hit your ${best.build} target.`
-      : "You've hit the target — keep selecting the best available players.",
+      : "You've hit the target - keep selecting the best available players.",
     isOnTrack,
   };
 }
@@ -546,7 +546,7 @@ function buildTopAchievableBuilds(
       remaining,
       guidance: parts.length > 0
         ? `Draft ${parts.join(", ")} to hit your ${best.QB}-${best.RB}-${best.WR}-${best.TE} target.`
-        : "You've hit the target — keep selecting the best available players.",
+        : "You've hit the target - keep selecting the best available players.",
       isOnTrack,
     };
   });
@@ -800,12 +800,12 @@ function buildOptionReason(args: {
   hypotheticalCounts: Record<Position, number>;
 }): string {
   const { pos, isBest, isTowardTarget, targetBuild, sampleTooSmall, qbPlan, rbPlan, wrPlan, tePlan, hypotheticalCounts } = args;
-  if (sampleTooSmall) return "Small sample — pick by target build, not per-position rate.";
+  if (sampleTooSmall) return "Small sample - pick by target build, not per-position rate.";
   if (pos === "QB") {
     if (qbPlan === "2QB"   && hypotheticalCounts.QB <= 2) return "Following your 2-QB plan.";
-    if (qbPlan === "1QB")  return "Skips your 1-QB plan — only take if you're changing strategy.";
+    if (qbPlan === "1QB")  return "Skips your 1-QB plan - only take if you're changing strategy.";
     if (qbPlan === "early" && hypotheticalCounts.QB === 1) return "Anchors your early-QB plan.";
-    if (qbPlan === "late")  return "Late-QB plan — only take if value is strong.";
+    if (qbPlan === "late")  return "Late-QB plan - only take if value is strong.";
   }
   if (pos === "RB") {
     if (rbPlan === "zero" && hypotheticalCounts.RB <= 2) return "Selective under your zero-RB plan.";
@@ -818,11 +818,11 @@ function buildOptionReason(args: {
   }
   if (pos === "TE") {
     if (tePlan === "elite" && hypotheticalCounts.TE === 1) return "Locks in your elite-TE anchor.";
-    if (tePlan === "late")  return "Late-TE plan — only take if value is strong.";
+    if (tePlan === "late")  return "Late-TE plan - only take if value is strong.";
   }
   if (isTowardTarget && targetBuild) return `Best move toward your ${targetBuild} target.`;
   if (isBest)                          return "Highest expected playoff odds among available positions.";
-  return "Reasonable alternative — slightly behind the best option.";
+  return "Reasonable alternative - slightly behind the best option.";
 }
 
 // ─── Personalized advance rate ────────────────────────────────────────────────
@@ -956,7 +956,7 @@ export function computeLiveAdvisor(
       topCompsForBuild = filteredTop;
       fallbackComps    = filteredFb;
     } else {
-      manualWarning = "Your manual constraints don't match any historical builds at this point — showing unconstrained recommendations.";
+      manualWarning = "Your manual constraints don't match any historical builds at this point - showing unconstrained recommendations.";
       manualFallbackActive = true;
     }
   }
@@ -1126,7 +1126,7 @@ export function computeLiveAdvisor(
     // or 2nd TE) are kept honest by the consistent-headline scoring below, which
     // scores them over the same broadened cohort the post-pick headline uses
     // rather than a survivor-biased early-stacking pool.
-    let optTopBuild   = "—";
+    let optTopBuild   = "-";
     let optTopBuildAR = 0;
     let compositionNeeded: Record<Position, number> = { QB: 0, RB: 0, WR: 0, TE: 0 };
     let optExpectedAR = 0;

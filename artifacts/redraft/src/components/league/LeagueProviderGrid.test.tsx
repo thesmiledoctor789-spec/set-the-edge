@@ -15,7 +15,7 @@ describe("LeagueProviderGrid provider copy", () => {
   it("Sleeper card states live sync is supported", () => {
     renderGrid();
     expect(screen.getByTestId("provider-name-sleeper").textContent).toBe(
-      "Sleeper — Live Sync",
+      "Sleeper - Live Sync",
     );
     expect(screen.getByTestId("provider-desc-sleeper").textContent).toContain(
       "automatically sync picks as the draft happens",
@@ -28,7 +28,7 @@ describe("LeagueProviderGrid provider copy", () => {
   it("ESPN card states live picks are unavailable (not an error)", () => {
     renderGrid();
     expect(screen.getByTestId("provider-name-espn").textContent).toBe(
-      "ESPN — Draft Sync",
+      "ESPN - Draft Sync",
     );
     expect(screen.getByTestId("provider-desc-espn").textContent).toContain(
       "does not provide live pick-by-pick data",

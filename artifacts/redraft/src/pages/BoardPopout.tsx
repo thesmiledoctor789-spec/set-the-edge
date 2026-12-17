@@ -29,7 +29,7 @@ export default function BoardPopout() {
           </span>
         </div>
         <span className="hidden shrink-0 text-xs text-muted-foreground sm:inline">
-          Live view — picks appear as they happen
+          Live view - picks appear as they happen
         </span>
       </BrandHeader>
       <main className="flex-1 min-h-0 p-4">
@@ -42,7 +42,7 @@ export default function BoardPopout() {
             <LayoutGrid className="h-10 w-10 text-muted-foreground/40" />
             <p className="font-display text-lg font-bold text-foreground">Waiting for a draft…</p>
             <p className="max-w-sm text-sm text-muted-foreground">
-              Keep the Set the Edge draft room open in another window — the board
+              Keep the Set the Edge draft room open in another window - the board
               appears here automatically once a draft is running.
             </p>
           </div>

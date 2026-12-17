@@ -84,7 +84,7 @@ export function EspnConnectPanel({ onImported }: EspnConnectPanelProps) {
     >
       <div className="flex items-center gap-2">
         <PlugZap className="h-5 w-5 text-[#dd0000]" />
-        <h3 className="font-display text-lg font-bold">ESPN — Draft Sync</h3>
+        <h3 className="font-display text-lg font-bold">ESPN - Draft Sync</h3>
       </div>
       <p className="text-sm text-muted-foreground">
         Connect your ESPN league to import league settings, teams, draft order,

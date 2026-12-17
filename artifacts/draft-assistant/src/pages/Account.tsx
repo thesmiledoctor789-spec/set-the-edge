@@ -2,12 +2,7 @@ import { useState, useEffect, useMemo, useCallback } from "react";
 import { useUser, useClerk, useAuth } from "@clerk/react";
 import { useLocation } from "wouter";
 import { motion, AnimatePresence } from "framer-motion";
-import {
-  User, Mail, Lock, ChevronRight, LogIn,
-  CloudUpload, BarChart2, Users, TrendingUp, RefreshCw, MessageSquare, Trash2,
-  CreditCard, Sparkles, Check, ExternalLink, CheckCircle2,
-  ClipboardList, Trophy, ArrowUpRight, Star, ThumbsDown, Pencil,
-} from "lucide-react";
+import { User, Mail, Lock, ChevronRight, LogIn, CloudUpload, BarChart2, Users, TrendingUp, RefreshCw, MessageSquare, Trash2, CreditCard, Crown, Check, ExternalLink, CheckCircle2, ClipboardList, Trophy, ArrowUpRight, Star, ThumbsDown, Pencil } from "lucide-react";
 import {
   readRedraftLeagues, readRedraftProfiles, readRedraftArchivedDrafts, readSeasonPredictions,
   type RedraftLeagueSummary, type RedraftProfileSummary, type RedraftTemplateSummary,
@@ -531,10 +526,10 @@ function formatCurrency(amountMinor: number, currency: string): string {
 }
 
 function formatDate(input: string | number | null | undefined): string {
-  if (input == null) return "—";
+  if (input == null) return "-";
   // Numbers are Unix seconds (Stripe convention); strings are ISO 8601.
   const d = typeof input === "number" ? new Date(input * 1000) : new Date(input);
-  if (isNaN(d.getTime())) return "—";
+  if (isNaN(d.getTime())) return "-";
   return d.toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" });
 }
 
@@ -592,7 +587,7 @@ function FreePlanCard() {
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
             <div className="flex items-center gap-2">
-              <Sparkles className="w-4 h-4 text-primary" />
+              <Crown className="w-4 h-4 text-primary" />
               <p className="text-sm font-semibold text-foreground">Set the Edge Premium</p>
             </div>
             <p className="mt-1 text-xs text-muted-foreground/80">
@@ -965,7 +960,7 @@ function DraftProfilesSection() {
                       )}
                     </div>
                     <p className="text-[11px] text-muted-foreground/50 mt-0.5">
-                      {lg.size ? `${lg.size} teams` : "—"}
+                      {lg.size ? `${lg.size} teams` : "-"}
                       {lg.scoring ? ` · ${lg.scoring}` : ""}
                       {lg.updatedAt ? ` · updated ${new Date(lg.updatedAt).toLocaleDateString()}` : ""}
                     </p>
@@ -1042,7 +1037,7 @@ function DraftProfilesSection() {
                     )}
                   </div>
                   <p className="text-[11px] text-muted-foreground/50 mt-0.5">
-                    {d.size ? `${d.size} teams` : "—"}
+                    {d.size ? `${d.size} teams` : "-"}
                     {d.scoring ? ` · ${d.scoring}` : ""}
                     {d.pickCount != null && d.totalPicks ? ` · ${d.pickCount}/${d.totalPicks} picks` : ""}
                     {d.createdAt ? ` · ${new Date(d.createdAt).toLocaleDateString()}` : ""}
@@ -1099,7 +1094,7 @@ function PredictionsSection() {
             </div>
             <div className="rounded-xl bg-secondary/40 p-3 text-center">
               <p className="text-lg font-bold font-display text-primary flex items-center justify-center gap-1">
-                {summary.championPick ? (<><Trophy className="w-4 h-4" />{summary.championPick}</>) : "—"}
+                {summary.championPick ? (<><Trophy className="w-4 h-4" />{summary.championPick}</>) : "-"}
               </p>
               <p className="text-[10px] text-muted-foreground/50 uppercase tracking-wider mt-0.5">SB pick</p>
             </div>

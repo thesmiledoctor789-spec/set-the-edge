@@ -305,7 +305,7 @@ export function computeBookAvailability(
     } else if (seasonSource === "workbook") {
       note = `Season lines via workbook (${rowCount} rows).`;
     } else {
-      note = `${book.title} — unavailable until markets appear.`;
+      note = `${book.title} - unavailable until markets appear.`;
     }
 
     return {

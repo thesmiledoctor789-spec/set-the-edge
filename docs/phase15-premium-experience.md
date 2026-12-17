@@ -29,11 +29,11 @@ The shared legacy `BetaBadge` export returns null for compatibility.
 
 ## 3. Landing Premium section
 
-“Take DraftIQu Further” remains below League IQ, Draft Tools, and Analysis.
+“Take DraftIQu Further” remains below League Hub, Draft Tools, and Analysis.
 Guest/free discovery links to `/premium`. Entitled members see account access,
 not an upgrade solicitation. Loading/unknown status does not assert a free plan.
 
-## 4. League IQ surfaces
+## 4. League Hub surfaces
 
 Power Rankings, Trades, and Waivers have restrained contextual prompts after
 their existing content. Trade/waiver copy explicitly distinguishes future
@@ -77,7 +77,7 @@ delay, countdown, forced action, or sales overlay was added.
 ## 10. Free access and enforcement
 
 No feature-registry tier, backend guard, entitlement API, or Stripe behavior was
-changed. Existing Premium gates remain intact. Existing free League IQ and tool
+changed. Existing Premium gates remain intact. Existing free League Hub and tool
 workflows remain accessible.
 
 ## 11. Vegas Value

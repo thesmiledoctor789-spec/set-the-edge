@@ -37,7 +37,7 @@ const props: PropsPlayer[] = [
   // Bijan intentionally OMITTED from props → no markets.
 ];
 
-describe("board — player-level fallback prohibited", () => {
+describe("board - player-level fallback prohibited", () => {
   it("excludes players with NO markets from Vegas rankings", () => {
     const { players, noMarketPlayers } = buildVegasValueBoard({
       props,

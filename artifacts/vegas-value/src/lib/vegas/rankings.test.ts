@@ -25,7 +25,7 @@ function proj(
   };
 }
 
-describe("rankings — Vegas Projection Rank is PURE fantasy points", () => {
+describe("rankings - Vegas Projection Rank is PURE fantasy points", () => {
   it("higher Vegas FP ALWAYS produces a better (lower) Vegas rank", () => {
     const league = buildLeague({ scoring: "Half PPR", size: 12 });
     const projections: VegasProjection[] = [
@@ -159,7 +159,7 @@ describe("rankings — Vegas Projection Rank is PURE fantasy points", () => {
   });
 });
 
-describe("rankings — Vegas Draft Value (VOR) is a SEPARATE metric", () => {
+describe("rankings - Vegas Draft Value (VOR) is a SEPARATE metric", () => {
   it("draft-value rank uses VOR/scarcity, distinct from pure Vegas rank", () => {
     // 1-team league: 1 QB, 1 RB, no flex. QBs shallow-but-high; RBs deep.
     const league = buildLeague({

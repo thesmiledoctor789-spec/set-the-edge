@@ -54,7 +54,7 @@ app.post(
       const sig = Array.isArray(signature) ? signature[0] : signature;
       if (!Buffer.isBuffer(req.body)) {
         logger.error(
-          "STRIPE WEBHOOK ERROR: req.body is not a Buffer — webhook route must be registered before express.json()",
+          "STRIPE WEBHOOK ERROR: req.body is not a Buffer - webhook route must be registered before express.json()",
         );
         return res.status(500).json({ error: "Webhook processing error" });
       }

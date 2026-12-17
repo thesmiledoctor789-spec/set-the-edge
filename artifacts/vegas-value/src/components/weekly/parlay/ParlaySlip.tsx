@@ -264,7 +264,7 @@ export function ParlaySlip({
               <span className="text-muted-foreground">Potential Profit</span>
               <span className="font-mono font-bold tabular-nums" data-testid="parlay-profit">
                 {wagerResult.profit == null
-                  ? "—"
+                  ? "-"
                   : `$${wagerResult.profit.toFixed(2)}`}
               </span>
             </div>
@@ -272,7 +272,7 @@ export function ParlaySlip({
               <span className="text-muted-foreground">Potential Payout</span>
               <span className="font-mono font-bold tabular-nums" data-testid="parlay-payout">
                 {wagerResult.payout == null
-                  ? "—"
+                  ? "-"
                   : `$${wagerResult.payout.toFixed(2)}`}
               </span>
             </div>

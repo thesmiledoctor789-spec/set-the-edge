@@ -56,20 +56,20 @@ export function PlayerRow({ entry, tierName, disabled, canMoveUp, canMoveDown, o
   const safeName = entry.playerName?.trim() || "Unknown player";
 
   const userRank = typeof entry.rank === "number" && Number.isFinite(entry.rank) && !Number.isNaN(entry.rank) ? entry.rank : null;
-  const rankDisplay = userRank !== null ? userRank : "—";
+  const rankDisplay = userRank !== null ? userRank : "-";
 
   const mRank = entry.marketRank;
   const marketRank = typeof mRank === "number" && Number.isFinite(mRank) && !Number.isNaN(mRank) ? mRank : null;
 
   const diff = marketDifference(entry, comparisonBasis, posRank);
-  const diffDisplay = diff === null ? "—" : diff === 0 ? "—" : diff > 0 ? `+${diff}` : `${diff}`;
+  const diffDisplay = diff === null ? "-" : diff === 0 ? "-" : diff > 0 ? `+${diff}` : `${diff}`;
   const diffColor = diff === null || diff === 0 ? "text-muted-foreground" : diff > 0 ? "text-emerald-500" : "text-destructive";
   const marketLabel = comparisonBasis === "position"
-    ? (entry.position && entry.marketPositionRank ? `${entry.position}${entry.marketPositionRank}` : "—")
-    : (marketRank !== null ? `#${marketRank}` : "—");
-  const differenceTitle = !entry.tierId ? "Untiered — not scored as a trade target"
+    ? (entry.position && entry.marketPositionRank ? `${entry.position}${entry.marketPositionRank}` : "-")
+    : (marketRank !== null ? `#${marketRank}` : "-");
+  const differenceTitle = !entry.tierId ? "Untiered - not scored as a trade target"
     : comparisonBasis === "position" ? `You: ${posRank} · Market: ${marketLabel}` : "Difference";
-  const marketBadge = comparisonBasis === "position" && marketLabel !== "—"
+  const marketBadge = comparisonBasis === "position" && marketLabel !== "-"
     ? <span className={`inline-flex rounded-sm border px-1.5 py-0.5 text-[10px] font-bold tracking-wider ${positionClass}`}>{marketLabel}</span>
     : marketLabel;
 
@@ -99,10 +99,10 @@ export function PlayerRow({ entry, tierName, disabled, canMoveUp, canMoveDown, o
           <div className="mt-0.5 flex flex-col gap-0.5">
             <div className="flex items-center gap-1.5 text-[10px]">
               <span className={`inline-flex items-center rounded-sm border px-1.5 py-0.5 font-bold tracking-wider ${positionClass}`}>
-                {posRank !== "—" ? posRank : entry.position || "UNK"}
+                {posRank !== "-" ? posRank : entry.position || "UNK"}
               </span>
               <span className="text-muted-foreground font-medium uppercase tracking-wider">
-                {entry.team || "—"}
+                {entry.team || "-"}
               </span>
             </div>
             {compareMode && (
@@ -160,7 +160,7 @@ export function PlayerRow({ entry, tierName, disabled, canMoveUp, canMoveDown, o
             {entry.position || "UNK"}
           </span>
           <span className="text-muted-foreground font-medium uppercase tracking-wider">
-            {entry.team || "—"}
+            {entry.team || "-"}
           </span>
         </div>
         {compareMode && (
@@ -174,18 +174,18 @@ export function PlayerRow({ entry, tierName, disabled, canMoveUp, canMoveDown, o
 
       <div className="ml-auto flex shrink-0 items-center gap-2 sm:gap-4">
         <div className="flex w-10 sm:w-12 items-center justify-end">
-          {posRank !== "—" ? (
+          {posRank !== "-" ? (
             <span className={`inline-flex items-center rounded-sm border px-1.5 py-0.5 text-[10px] font-bold tracking-wider ${positionClass}`}>
               {posRank}
             </span>
           ) : (
-            <span className="font-display text-sm font-bold text-muted-foreground">—</span>
+            <span className="font-display text-sm font-bold text-muted-foreground">-</span>
           )}
         </div>
 
         <div className="flex w-8 sm:w-10 items-center justify-center min-w-0">
-          <span className="font-display text-sm font-bold text-muted-foreground truncate max-w-full" title={tierName || "—"}>
-            {tierName || "—"}
+          <span className="font-display text-sm font-bold text-muted-foreground truncate max-w-full" title={tierName || "-"}>
+            {tierName || "-"}
           </span>
         </div>
 

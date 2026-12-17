@@ -2,9 +2,9 @@
 
 /** Human "X ago" string from an ISO timestamp (or "—" if invalid/null). */
 export function timeAgo(iso: string | null | undefined, now = Date.now()): string {
-  if (!iso) return "—";
+  if (!iso) return "-";
   const t = Date.parse(iso);
-  if (Number.isNaN(t)) return "—";
+  if (Number.isNaN(t)) return "-";
   const secs = Math.max(0, Math.round((now - t) / 1000));
   if (secs < 60) return "just now";
   const mins = Math.round(secs / 60);

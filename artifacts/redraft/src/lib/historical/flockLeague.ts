@@ -346,7 +346,7 @@ export function validateFlockFixture(): FlockFixtureValidation {
       .filter(([, count]) => count > 1)
       .map(([name]) => name),
     unresolvedNames: FLOCK_DRAFT_PICKS.filter((pick) => pick.unresolvedName).map(
-      (pick) => `${pick.pickNumber} — ${pick.playerName}`,
+      (pick) => `${pick.pickNumber} - ${pick.playerName}`,
     ),
   };
   if (

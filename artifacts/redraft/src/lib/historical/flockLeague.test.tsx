@@ -38,7 +38,7 @@ describe("Flock League historical fixture", () => {
       missingPicks: [],
       duplicatePicks: [],
       duplicatePlayers: [],
-      unresolvedNames: ["15.11 — N. Schmidt"],
+      unresolvedNames: ["15.11 - N. Schmidt"],
     });
     expect(FLOCK_DRAFT_PICKS[0]).toMatchObject({
       pickNumber: "1.01",

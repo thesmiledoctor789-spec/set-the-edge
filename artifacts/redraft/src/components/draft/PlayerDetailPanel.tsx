@@ -31,7 +31,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { GitCompareArrows, Sparkles, Star, TrendingDown } from "lucide-react";
+import { GitCompareArrows, Lightbulb, Star, TrendingDown } from "lucide-react";
 import {
   AnalyticsEvents,
   UpgradeModal,
@@ -161,7 +161,7 @@ export function PlayerDetailPanel({
           {isRecommendation && topEvaluation && (
             <Section title="Set the Edge's Pick" testid="detail-recommended">
               <p className="text-sm flex items-center gap-2 text-primary font-bold">
-                <Sparkles className="w-4 h-4" /> Current recommendation
+                <Lightbulb className="w-4 h-4" /> Current recommendation
               </p>
               <ReasonList evaluation={topEvaluation} />
             </Section>
@@ -225,7 +225,7 @@ export function PlayerDetailPanel({
                 <div className="grid grid-cols-2 gap-x-4 gap-y-1">
                   <Stat
                     label="Avg simulated pick"
-                    value={forecast.avgPick?.toFixed(1) ?? "—"}
+                    value={forecast.avgPick?.toFixed(1) ?? "-"}
                   />
                   <Stat
                     label="Range"
@@ -233,7 +233,7 @@ export function PlayerDetailPanel({
                       forecast.earliestPick != null &&
                       forecast.latestPick != null
                         ? `${forecast.earliestPick}–${forecast.latestPick}`
-                        : "—"
+                        : "-"
                     }
                   />
                   <Stat
@@ -241,7 +241,7 @@ export function PlayerDetailPanel({
                     value={
                       forecast.diffFromAdp != null
                         ? `${forecast.diffFromAdp > 0 ? "+" : ""}${forecast.diffFromAdp.toFixed(1)}`
-                        : "—"
+                        : "-"
                     }
                   />
                 </div>
@@ -263,16 +263,16 @@ export function PlayerDetailPanel({
               />
               <Stat
                 label="Projected points"
-                value={value ? value.fantasyPoints.toFixed(1) : "—"}
+                value={value ? value.fantasyPoints.toFixed(1) : "-"}
               />
               <Stat
                 label="Overall rank"
-                value={value ? `#${value.overallRank}` : "—"}
+                value={value ? `#${value.overallRank}` : "-"}
               />
               <Stat
                 label="Position rank"
                 value={
-                  value ? `${player.position}${value.positionalRank}` : "—"
+                  value ? `${player.position}${value.positionalRank}` : "-"
                 }
               />
             </div>
@@ -345,7 +345,7 @@ export function PlayerDetailPanel({
                   Your Rank
                 </span>
                 <p className="font-mono font-bold" data-testid="detail-rank">
-                  {userRank ?? "—"}
+                  {userRank ?? "-"}
                 </p>
               </div>
               <div>

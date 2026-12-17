@@ -155,15 +155,15 @@ export function buildRankingExport(input: BuildExportInput): RankingExport {
 }
 
 export function formatDifference(diff: number | null) {
-  if (diff === null) return "—";
+  if (diff === null) return "-";
   return diff > 0 ? `+${diff}` : String(diff);
 }
 
 function lineFor(row: ExportRow, lens: ExportLens) {
-  const who = `${row.playerName}${row.team ? ` — ${row.team}` : ""}`;
-  if (lens === "market") return `${row.marketRank !== null ? `${row.marketRank}.` : "—"} ${who}${row.marketRank === null ? " (no market rank)" : ""}`;
+  const who = `${row.playerName}${row.team ? ` - ${row.team}` : ""}`;
+  if (lens === "market") return `${row.marketRank !== null ? `${row.marketRank}.` : "-"} ${who}${row.marketRank === null ? " (no market rank)" : ""}`;
   if (lens === "comparison") {
-    return `${row.rank}. ${who} · Market ${row.marketRank ?? "—"}${row.marketRank !== null ? ` (${formatDifference(row.difference)})` : ""}`;
+    return `${row.rank}. ${who} · Market ${row.marketRank ?? "-"}${row.marketRank !== null ? ` (${formatDifference(row.difference)})` : ""}`;
   }
   return `${row.rank}. ${who}`;
 }
@@ -177,7 +177,7 @@ export function buildExportText(exp: RankingExport) {
       body.push("", g.name);
       if (g.rows.length === 0) body.push(g.total > 0 ? "(no matching players)" : g.unassigned ? "(no unassigned players)" : "(empty tier)");
       for (const r of g.rows) {
-        const who = `${r.playerName}${r.team ? ` — ${r.team}` : ""}`;
+        const who = `${r.playerName}${r.team ? ` - ${r.team}` : ""}`;
         body.push(exp.lens === "my" ? who : lineFor(r, exp.lens));
       }
     }

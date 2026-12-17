@@ -214,7 +214,7 @@ export function BookStatusStrip({ status, loading }: BookStatusStripProps) {
         >
           <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
           <span>
-            Workbook data — live sportsbook season props unavailable
+            Workbook data - live sportsbook season props unavailable
             {status?.providerNote ? ` (${status.providerNote})` : ""}
           </span>
         </div>

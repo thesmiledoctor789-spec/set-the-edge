@@ -1,4 +1,4 @@
-# Phase 18 — Security, Premium, and League IQ audit
+# Phase 18 — Security, Premium, and League Hub audit
 
 ## Scope and conclusion
 
@@ -31,8 +31,8 @@ The existing `tests/league-http.test.ts` explicitly covers bidirectional cross-u
 ## Gate 6 — Premium and entitlements
 
 - Shared pricing remains **USD $12/month, $60/year** (`lib/access/src/constants.ts:22-25`). `artifacts/main-menu/src/pages/Premium.tsx:244-250` displays the **$5/month annual equivalent**. Checkout configuration and actual price validation are server-owned; fresh selected billing tests reject spoofed/mismatched/stale/missing/ambiguous prices.
-- Premium UI validates the server's USD amounts against advertised pricing before checkout (`Premium.tsx:82-113`). Its purchase disclosure explicitly states immediate paid billing, **no free trial**, and unavailable advanced League IQ capabilities (`:276-279`).
-- `lib/access/src/features.ts:15-72` keeps the specified basic League IQ features and the three standalone tools Free. All eight advanced registry entries are `COMING_SOON`, planned Premium; resolution never grants those entries, including to Premium/Founder users (`:82-99`).
+- Premium UI validates the server's USD amounts against advertised pricing before checkout (`Premium.tsx:82-113`). Its purchase disclosure explicitly states immediate paid billing, **no free trial**, and unavailable advanced League Hub capabilities (`:276-279`).
+- `lib/access/src/features.ts:15-72` keeps the specified basic League Hub features and the three standalone tools Free. All eight advanced registry entries are `COMING_SOON`, planned Premium; resolution never grants those entries, including to Premium/Founder users (`:82-99`).
 - Seven marketing rows group the eight upcoming entries, combining exports and graphics. Every row is explicitly marked Coming Soon (`Premium.tsx:19-27,259-273`); no new fake analysis is exposed.
 - Founder precedence remains ahead of subscription resolution (`src/lib/entitlements.ts:172-185,224-245`). Existing Founder grants persist; new eligibility is based on verified Clerk account creation time, with the existing stored-first-seen fallback (`:44-58,73-98`). Founder checkout is rejected server-side. Fresh tests cover Founder purchase prevention and Founder/lifetime UI.
 - Entitlement cache keys include the current Clerk identity and suppress access during missing auth/loading/errors (`lib/access/src/useEntitlements.ts:33-98`). Premium status comes from the server, not URL parameters or local storage.
@@ -44,9 +44,9 @@ The reusable server `requireFeature` / `requireEntitlement` middleware is **not 
 
 The registry classifies Live Draft Sync, Projection Editing, Player Compare, and PDF Export as Premium, while existing standalone tool interactions retain their prior account/guest behavior. For example, `lib/access/src/useAccountGate.tsx:38-65` is intentionally a **soft account gate**, not a paid authorization gate.
 
-Consequently, this audit establishes **unspoofable server account entitlement state**, Free League IQ accessibility, and denial of unavailable advanced features; it does **not** claim a newly enforced paid boundary around those legacy tool operations. Do not add or redesign those gates during this release audit: the request explicitly locks the standalone tools unchanged. Any future paid API must attach server enforcement when its policy is approved. This policy/enforcement distinction is existing scope, not a newly demonstrated cross-account or entitlement-escalation vulnerability.
+Consequently, this audit establishes **unspoofable server account entitlement state**, Free League Hub accessibility, and denial of unavailable advanced features; it does **not** claim a newly enforced paid boundary around those legacy tool operations. Do not add or redesign those gates during this release audit: the request explicitly locks the standalone tools unchanged. Any future paid API must attach server enforcement when its policy is approved. This policy/enforcement distinction is existing scope, not a newly demonstrated cross-account or entitlement-escalation vulnerability.
 
-## Gate 7 — League IQ
+## Gate 7 — League Hub
 
 | Area | Current evidence and outcome |
 |---|---|

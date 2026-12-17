@@ -14,7 +14,7 @@ describe("PlayerRow", () => {
   it("does not score untiered players as targets", () => {
     render(<PlayerRow entry={{ ...mockEntry, tierId: null, marketRank: 200 }}
       posRank="RB1" compareMode isMarketSort />);
-    expect(screen.getAllByTitle("Untiered — not scored as a trade target")[0].textContent).toBe("—");
+    expect(screen.getAllByTitle("Untiered - not scored as a trade target")[0].textContent).toBe("-");
   });
   const mockEntry = {
     canonicalPlayerId: "1",

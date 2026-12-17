@@ -294,7 +294,7 @@ export class LiveDraftSession {
     }
     for (const pick of result.placeholders) {
       this.pushFeed(
-        `Pick ${pick.overallPick}: ${pick.playerName} (${pick.position}) isn't in the player pool — added as a placeholder so sync keeps moving.`,
+        `Pick ${pick.overallPick}: ${pick.playerName} (${pick.position}) isn't in the player pool - added as a placeholder so sync keeps moving.`,
         "pick",
       );
     }

@@ -260,7 +260,7 @@ describe("Rankings List View", () => {
 
     fireEvent.click(screen.getByRole("switch", { name: /Compare to Market/ }));
     expect(screen.getAllByText("#3")).toBeTruthy(); // visible now (multiple because responsive layout creates copies)
-    expect(screen.getAllByText("—").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("-").length).toBeGreaterThan(0);
   });
 
   it("11. Missing headshots display a graceful fallback", () => {

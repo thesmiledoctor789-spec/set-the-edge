@@ -275,7 +275,7 @@ function bestOfPos(draft: Draft, pos: string): Player {
   return draft.availablePlayers.find((p) => p.position.toUpperCase() === pos)!;
 }
 
-describe("candidate scoring — K/DST never win an open FLEX", () => {
+describe("candidate scoring - K/DST never win an open FLEX", () => {
   it("an open FLEX gives K/DST zero flexScore (only RB/WR/TE flex)", () => {
     // League with a FLEX but no K/DST slots configured on the roster we test;
     // still include K/DST in the pool so we can score them.
@@ -321,7 +321,7 @@ describe("candidate scoring — K/DST never win an open FLEX", () => {
   });
 });
 
-describe("candidate scoring — open K slot surfaces kickers", () => {
+describe("candidate scoring - open K slot surfaces kickers", () => {
   it("an unfilled K slot gives kickers real needScore/starterScore", () => {
     const league = parseLeague({
       name: "KNeed",

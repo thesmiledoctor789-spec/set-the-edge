@@ -127,9 +127,9 @@ export function initFilterEngine(): void {
     loadSeasonFile(key);
   }
   if (loadedSeasons.size === 0) {
-    console.warn("[filterEngine] No filter data files found — filter endpoints will return empty results. Run scripts/process-bbm-filter-data.mjs to generate them.");
+    console.warn("[filterEngine] No filter data files found - filter endpoints will return empty results. Run scripts/process-bbm-filter-data.mjs to generate them.");
   } else {
-    console.log(`[filterEngine] Ready — ${loadedSeasons.size} season(s) loaded`);
+    console.log(`[filterEngine] Ready - ${loadedSeasons.size} season(s) loaded`);
   }
 }
 
@@ -357,7 +357,7 @@ export function hypotheticalCondition(
 
 export function selfTest(): void {
   const loaded = getLoadedSeasonKeys();
-  if (loaded.length === 0) { console.log("[filterEngine:test] No data loaded — skipping."); return; }
+  if (loaded.length === 0) { console.log("[filterEngine:test] No data loaded - skipping."); return; }
 
   const full = applyFilters([]);
   console.log(`[filterEngine:test] Full population: ${full.count.toLocaleString()} teams, ${full.advanceRate.toFixed(2)}% AR`);

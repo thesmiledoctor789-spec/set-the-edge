@@ -3,7 +3,7 @@ import { track } from "./analytics";
 
 const SHARE_URL = "https://settheedge.app/?ref=share";
 
-const INVITE_TEXT = `I've been using Set the Edge for fantasy football — league insights, draft assistants, and season analysis in one place: ${SHARE_URL}`;
+const INVITE_TEXT = `I've been using Set the Edge for fantasy football - league insights, draft assistants, and season analysis in one place: ${SHARE_URL}`;
 
 /**
  * Share/copy actions are tracked for future referral analytics (no rewards yet).

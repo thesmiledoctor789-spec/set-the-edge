@@ -109,7 +109,7 @@ export default function BetPage() {
       )}
       {bet.record_excluded && (
         <div className="rise rounded-md border bg-muted/30 p-4 text-sm" data-testid="banner-no-bet">
-          <div className="font-semibold">No bet — excluded from the record</div>
+          <div className="font-semibold">No bet - excluded from the record</div>
           <p className="text-muted-foreground">{bet.matching_flags?.find(f=>f.startsWith("admin excluded: "))?.replace("admin excluded: ","") ?? "This pick is excluded."} It counts toward neither wins/losses nor monetary results. The original hand grade is retained below for reference.</p>
         </div>
       )}

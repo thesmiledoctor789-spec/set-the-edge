@@ -78,7 +78,7 @@ export function LeagueLuckTab({ overview }: { overview: LeagueOverview }) {
     <div className="space-y-6" data-testid="league-luck">
       <TabHeader
         title="Luck"
-        subtitle={<>Who's winning more — or less — than their scoring deserves{report.lastWeek != null ? `, through Week ${report.lastWeek}` : ""}.</>}
+        subtitle={<>Who's winning more - or less - than their scoring deserves{report.lastWeek != null ? `, through Week ${report.lastWeek}` : ""}.</>}
       />
 
       <div className="grid gap-4 md:grid-cols-3">
@@ -137,7 +137,7 @@ export function LeagueLuckTab({ overview }: { overview: LeagueOverview }) {
           </table>
         </div>
         <p className="border-t border-border/40 px-4 py-3 text-xs text-muted-foreground">
-          Luck is real wins minus deserved wins. League average is {report.averagePerWeek?.toFixed(1) ?? "—"} points a week.
+          Luck is real wins minus deserved wins. League average is {report.averagePerWeek?.toFixed(1) ?? "-"} points a week.
         </p>
       </Panel>
 

@@ -1,7 +1,7 @@
 # Global StatsGuy market sync
 
 The `/players` bulk endpoint is admitted once per **UTC calendar day** across
-all League IQ users, leagues, and formats. The existing session advisory lock
+all League Hub users, leagues, and formats. The existing session advisory lock
 `pg_try_advisory_lock(hashtext('statsguy:players'))` is shared with older
 deployments. Eligibility is checked again while holding that lock. A successful
 legacy bulk request made today also blocks the first global request; compatible
@@ -42,7 +42,7 @@ sync isolation. Pure tests cover the UTC day boundary and failure backoff.
 
 ## Verification and publishing gate — 2026-09-29
 
-Fresh complete League IQ regression runs: 512 backend tests, 47 standalone
+Fresh complete League Hub regression runs: 512 backend tests, 47 standalone
 advisor cases, 417 frontend Vitest tests, 17 frontend Node tests, and 123 shared
 access tests: **1,116 passing, zero failures/skips**. Initial fixture regressions
 were corrected for the new global queries/status hook and the complete backend

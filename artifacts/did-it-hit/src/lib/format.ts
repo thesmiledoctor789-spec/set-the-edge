@@ -54,7 +54,7 @@ export function pct(n: number, digits = 1, withSign = false) {
 }
 
 export function odds(n: number | null | undefined) {
-  if (n === null || n === undefined || !Number.isFinite(n)) return "\u2014";
+  if (n === null || n === undefined || !Number.isFinite(n)) return ", ";
   return n > 0 ? `+${Math.round(n)}` : `${Math.round(n)}`.replace("-", "\u2212");
 }
 
@@ -68,7 +68,7 @@ export function plClass(n: number | null | undefined) {
 }
 
 export function fmtDate(iso: string | null | undefined, tz: string, withTime = true) {
-  if (!iso) return "\u2014";
+  if (!iso) return ", ";
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return iso;
   try {

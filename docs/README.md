@@ -9,7 +9,7 @@ docs and tooling link to them.
 
 | Topic | File |
 |---|---|
-| League IQ data model and import | `league-foundation.md`, `league-sync-phase4.md`, `league-hub-phase5a.md` |
+| League Hub data model and import | `league-foundation.md`, `league-sync-phase4.md`, `league-hub-phase5a.md` |
 | Power Rankings | `phase5b-power-rankings.md` |
 | Market values (Stats Guy), attribution rules | `phase5f-statsguy.md`, `global-statsguy-market-sync.md` |
 | FantasyCalc usage terms | `fantasycalc-api-verification.md`, `phase5c-fantasycalc.md` |

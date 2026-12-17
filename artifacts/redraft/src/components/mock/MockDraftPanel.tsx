@@ -65,7 +65,7 @@ export function MockDraftPanel({ onStart }: MockDraftPanelProps) {
         <h3 className="font-display text-lg font-bold">Start a Mock Draft</h3>
       </div>
       <p className="text-sm text-muted-foreground">
-        Practice against simulated drafters — no league setup needed. The
+        Practice against simulated drafters - no league setup needed. The
         finished draft lands in your Draft Archive automatically.
       </p>
 

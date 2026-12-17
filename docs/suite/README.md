@@ -12,7 +12,7 @@ until cutover. Nothing in this branch changes a live site.
 
 | Tool | Front end | Back end | Libraries |
 | --- | --- | --- | --- |
-| DraftIQu (draft tools, League IQ, Rankings) | `artifacts/main-menu`, `draft-assistant`, `redraft`, `record-predictor` | `artifacts/api-server` at `/api` | `lib/db`, `lib/api-*`, `lib/brand`, `lib/access` |
+| DraftIQu (draft tools, League Hub, Rankings) | `artifacts/main-menu`, `draft-assistant`, `redraft`, `record-predictor` | `artifacts/api-server` at `/api` | `lib/db`, `lib/api-*`, `lib/brand`, `lib/access` |
 | Did It Hit? | `artifacts/did-it-hit` at `/did-it-hit/` | `artifacts/did-it-hit-api` at `/api/dih`, port 8090 | `lib/dih-db`, `lib/dih-api-*`, `lib/replit-auth-web` |
 | Sims | `services/sims/artifacts/sunday-ledger-public` | Python in `services/sims/src`, public reader in `services/sims/artifacts/api-server` | `services/sims/lib/*` |
 
@@ -153,7 +153,7 @@ Every downloadable graphic carries the app icon and the Set the Edge name.
 ## Names, titles and domain
 
 - Browser tabs read `Set The Edge`, or `Set The Edge - <Tool>` inside a tool
-  (League IQ, Rankings, Best Ball, Redraft, Season Predictor, Did It Hit?,
+  (League Hub, Rankings, Best Ball, Redraft, Season Predictor, Did It Hit?,
   Sims).
 - On-screen copy says "Set the Edge". "DraftIQu" remains only where it is an
   identifier: Stripe product names in `artifacts/api-server/src/lib/billing.ts`,
@@ -238,7 +238,7 @@ the same league with a superflex spot) and re-prices it from there.
   user picks; `GET /api/trade-calculator/players` returns the values and
   `POST /api/trade-calculator/evaluate` gives the same verdict server-side.
 - The Market / My rankings switch (`components/trade/ValuesSource.tsx`) is on
-  both the standalone and the League IQ calculator. My rankings is premium and
+  both the standalone and the League Hub calculator. My rankings is premium and
   is enforced on the server (`rankingOrderFor`): the Nth player on the user's
   ranking set gets the Nth highest value; unranked players keep theirs.
 - Main pages carry no method notes. The explanation lives in the FAQ. The

@@ -4,7 +4,7 @@ import { pgTable, text, integer, timestamp, index, uniqueIndex, jsonb, primaryKe
  * SHARED NFL schedule and results, one row per game.
  *
  * This is the suite's single copy of "what games exist, when they kick off,
- * and how they ended". Every tool (League IQ, the season predictor, Did It
+ * and how they ended". Every tool (League Hub, the season predictor, Did It
  * Hit?, Sims) should read it through /api/shared/nfl/games instead of calling
  * a schedule provider itself.
  *

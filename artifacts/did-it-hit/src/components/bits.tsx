@@ -104,7 +104,7 @@ export function isAwaitingLine(b: Pick<Bet, "line_status" | "verified_odds">) {
 
 export function PL({ value, className, suffix = "u" }: { value: number | null | undefined; className?: string; suffix?: string }) {
   if (value === null || value === undefined) {
-    return <span className={cn("num font-semibold text-muted-foreground", className)} title="Profit needs a verified price" data-testid="text-pl-unavailable">{"\u2014"}</span>;
+    return <span className={cn("num font-semibold text-muted-foreground", className)} title="Profit needs a verified price" data-testid="text-pl-unavailable">{", "}</span>;
   }
   return (
     <span className={cn("num font-semibold", plClass(value), className)}>

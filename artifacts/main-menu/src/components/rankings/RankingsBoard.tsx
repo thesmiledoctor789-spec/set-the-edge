@@ -361,7 +361,7 @@ export function RankingsBoard({ setId, onStatus, publicationSlot }: RankingsBoar
       {view === "list" && picked !== null && pickedVisible && (
         <div role="status" data-testid="ranking-move-banner"
           className="sticky top-2 z-20 flex items-center justify-between gap-3 rounded-lg border border-primary/50 bg-primary/15 px-3 py-2 text-sm text-foreground shadow-sm backdrop-blur">
-          <span>Moving <strong>{pickedName}</strong> — click the player whose spot they should take.</span>
+          <span>Moving <strong>{pickedName}</strong> - click the player whose spot they should take.</span>
           <Button type="button" size="sm" variant="ghost" className="h-7 shrink-0" onClick={() => setPicked(null)}>Cancel</Button>
         </div>
       )}
@@ -412,7 +412,7 @@ export function RankingsBoard({ setId, onStatus, publicationSlot }: RankingsBoar
                   const tierLabel = tierIdx >= 0 ? tierList![tierIdx].name : "Unassigned";
                   const tierTotal = showSeparator ? order.entries.filter(e => (e.tierId ?? null) === (entry.tierId ?? null)).length : 0;
                   const row = <PlayerRow key={id} entry={entry} tierName={order.tiers?.find(t => t.id === entry.tierId)?.name}
-                    posRank={posRanks[id] || "—"}
+                    posRank={posRanks[id] || "-"}
                     comparisonBasis={comparisonBasis}
                     compareMode={compareMode}
                     isMarketSort={isMarketSort}

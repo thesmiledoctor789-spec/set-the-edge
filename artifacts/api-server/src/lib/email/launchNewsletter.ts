@@ -22,10 +22,10 @@ export const LAUNCH_HTML = `<!DOCTYPE html>
               Set the Edge brings your league insights, draft tools, and season analysis together in one place:
             </p>
             <ul style="font-size:15px;line-height:1.8;margin:0 0 20px;padding-left:20px;">
-              <li><strong>League IQ</strong> — power rankings, matchups, rosters, trades, and waivers for your league.</li>
-              <li><strong>Redraft Draft Assistant</strong> — draft-room guidance built around your league settings.</li>
-              <li><strong>Best Ball Draft Assistant</strong> — pick-by-pick recommendations tuned for best ball formats.</li>
-              <li><strong>Season Record Predictor</strong> — projected records and playoff odds for every NFL team.</li>
+              <li><strong>League Hub</strong> - power rankings, matchups, rosters, trades, and waivers for your league.</li>
+              <li><strong>Redraft Draft Assistant</strong> - draft-room guidance built around your league settings.</li>
+              <li><strong>Best Ball Draft Assistant</strong> - pick-by-pick recommendations tuned for best ball formats.</li>
+              <li><strong>Season Record Predictor</strong> - projected records and playoff odds for every NFL team.</li>
             </ul>
             <p style="font-size:15px;line-height:1.6;margin:0 0 16px;">
               Explore the tools, follow your leagues, and send us feedback whenever you have an idea or run into an issue.

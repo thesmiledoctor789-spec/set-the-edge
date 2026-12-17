@@ -16,10 +16,10 @@ afterEach(cleanup);
 it("shared roster/trade/waiver value display uses the league TE premium rather than the raw provider quote", () => {
   const player = { marketValueStatus: "VALUE" as const, providerMarketValue: 100, marketValue: 114.9, draftIquMarketValue: 114.9 };
   const { rerender } = render(<LeaguePlayerValue player={player} />);
-  expect(screen.getByText("$114.9")).toBeTruthy();
-  expect(screen.queryByText("$100")).toBeNull();
+  expect(screen.getByText("115")).toBeTruthy();
+  expect(screen.queryByText("100")).toBeNull();
   rerender(<LeaguePlayerValue player={{ ...player, marketValue: 0, draftIquMarketValue: 0 }} />);
-  expect(screen.getByText("$0")).toBeTruthy();
+  expect(screen.getByText("0")).toBeTruthy();
   expect(player.providerMarketValue).toBe(100);
 });
 
@@ -38,7 +38,7 @@ function chooseRosterTeam(teamName: string) {
   fireEvent.click(screen.getByRole("option", { name: new RegExp(teamName, "i") }));
 }
 
-describe("Phase 10A Matchups — persisted Iron Throne data", () => {
+describe("Phase 10A Matchups - persisted Iron Throne data", () => {
   it("starts on the observed week and only offers persisted previous/current weeks", () => {
     render(<LeagueMatchupsTab overview={ironThroneOverview} />);
 
@@ -88,7 +88,7 @@ describe("Phase 10A Matchups — persisted Iron Throne data", () => {
 
 });
 
-describe("Phase 10A Rosters — persisted players and market-value semantics", () => {
+describe("Phase 10A Rosters - persisted players and market-value semantics", () => {
   it("starts with the selected team and shows real player identity without manager/account identifiers", () => {
     render(<LeagueRostersTab overview={ironThroneOverview} />);
 

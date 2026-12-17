@@ -248,7 +248,7 @@ export function HistoricalRosterLab({ draft }: { draft: Draft }) {
             Original Jynxzi
           </p>
           <p className="mt-1 text-xl font-extrabold">
-            #{originalUserMetric?.rank ?? "—"}{" "}
+            #{originalUserMetric?.rank ?? "-"}{" "}
             <span className="text-sm font-medium text-muted-foreground">
               · {Math.round(originalUserMetric?.points ?? 0)} pts
             </span>
@@ -259,7 +259,7 @@ export function HistoricalRosterLab({ draft }: { draft: Draft }) {
             Scenario Jynxzi
           </p>
           <p className="mt-1 text-xl font-extrabold">
-            #{scenarioUserMetric?.rank ?? "—"}{" "}
+            #{scenarioUserMetric?.rank ?? "-"}{" "}
             <span className="text-sm font-medium text-muted-foreground">
               · {Math.round(scenarioUserMetric?.points ?? 0)} pts
             </span>
@@ -331,7 +331,7 @@ export function HistoricalRosterLab({ draft }: { draft: Draft }) {
                       #{original.rank} · {Math.round(original.points)}
                     </td>
                     <td className="px-3 py-2 text-right tabular-nums">
-                      #{changed?.rank ?? "—"} · {Math.round(changed?.points ?? 0)}
+                      #{changed?.rank ?? "-"} · {Math.round(changed?.points ?? 0)}
                     </td>
                   </tr>
                 );

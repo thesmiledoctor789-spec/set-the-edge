@@ -23,7 +23,7 @@ export interface DashboardSummaryProps {
 }
 
 const number = (value: number | null | undefined) =>
-  value != null && Number.isFinite(value) ? value.toFixed(2) : "—";
+  value != null && Number.isFinite(value) ? value.toFixed(2) : "-";
 
 const date = (value: string | null | undefined) => {
   if (!value) return "unavailable";
@@ -130,13 +130,13 @@ function TradeSummary({ trade, overview }: { trade: LeagueTrade; overview: Leagu
           `Team ${team.providerTeamId}`;
         return (
           <p key={`${team.providerTeamId}:${index}`} className="break-words text-xs">
-            <strong>{name}</strong> — {complete ? "received" : "reported receiving"}:{" "}
+            <strong>{name}</strong> - {complete ? "received" : "reported receiving"}:{" "}
             {assets(team.received)};{" "}
             {complete ? "sent" : "reported sending"}: {assets(team.sent)}
           </p>
         );
       })}
-      {trade.teams.length > 2 && <p className="text-xs text-muted-foreground">+{trade.teams.length - 2} more teams — see Trades</p>}
+      {trade.teams.length > 2 && <p className="text-xs text-muted-foreground">+{trade.teams.length - 2} more teams - see Trades</p>}
     </section>
   );
 }
@@ -166,13 +166,13 @@ function WaiverSummary({
           `Team ${team.providerTeamId}`;
         return (
           <p key={`${team.providerTeamId}:${index}`} className="break-words text-xs">
-            <strong>{name}</strong> — {complete ? "added" : "requested add"}:{" "}
+            <strong>{name}</strong> - {complete ? "added" : "requested add"}:{" "}
             {assets(team.added)};{" "}
             {complete ? "dropped" : "requested drop"}: {assets(team.dropped)}
           </p>
         );
       })}
-      {transaction.teams.length > 2 && <p className="text-xs text-muted-foreground">+{transaction.teams.length - 2} more teams — see Waivers</p>}
+      {transaction.teams.length > 2 && <p className="text-xs text-muted-foreground">+{transaction.teams.length - 2} more teams - see Waivers</p>}
     </section>
   );
 }
@@ -222,7 +222,7 @@ export function DashboardSummary({
     <div className="min-w-0 space-y-5">
       {league.sync?.isStale && (
         <div role="status" className="rounded-lg border border-warning/50 bg-warning/10 px-4 py-3 text-sm text-warning">
-          Stale league data — this summary shows the last accepted saved overview.
+          Stale league data - this summary shows the last accepted saved overview.
         </div>
       )}
       <div className="grid min-w-0 grid-cols-1 gap-4 md:grid-cols-3">
@@ -231,11 +231,11 @@ export function DashboardSummary({
           <CardContent className="space-y-3">
             <p className="break-words font-semibold">{selectedTeam?.name || "No team selected"}</p>
             {standing ? (
-              <div><p className="text-xs text-muted-foreground">Saved league record</p><p className="font-mono font-semibold">{standing.wins ?? "—"}-{standing.losses ?? "—"}-{standing.ties ?? "—"}</p></div>
-            ) : <p className="text-sm text-muted-foreground">{teamId ? "Saved record unavailable." : "Select a team in League IQ."}</p>}
+              <div><p className="text-xs text-muted-foreground">Saved league record</p><p className="font-mono font-semibold">{standing.wins ?? "-"}-{standing.losses ?? "-"}-{standing.ties ?? "-"}</p></div>
+            ) : <p className="text-sm text-muted-foreground">{teamId ? "Saved record unavailable." : "Select a team in League Hub."}</p>}
             {rankingsLoading && !rankings ? <Skeleton className="h-14 w-full" /> : rankingReady ? (
               <div className="flex flex-wrap items-end gap-x-6 gap-y-2"><div><p className="text-xs text-muted-foreground">Current ranking</p><p className="text-3xl font-bold">#{ranking!.rank}</p></div><div><p className="text-xs text-muted-foreground">Power Score</p><p className="font-mono text-xl font-semibold">{number(ranking!.powerScore)}</p></div></div>
-            ) : <p className="text-sm text-muted-foreground">Power ranking unavailable — calculation is not READY with a valid rank and score.</p>}
+            ) : <p className="text-sm text-muted-foreground">Power ranking unavailable - calculation is not READY with a valid rank and score.</p>}
             {rankingsFetching && rankings && <p role="status" className="text-xs text-muted-foreground">Refreshing rankings; retained response remains displayed.</p>}
             {!!rankingsError && <div role="alert" className="text-xs text-destructive">Could not refresh rankings. {rankings ? "Showing the retained response where usable." : "No ranking response is available."}<Button variant="outline" size="sm" onClick={retryRankings} disabled={rankingsFetching} className="mt-2 w-full"><RefreshCw className={`mr-2 h-3 w-3 ${rankingsFetching ? "animate-spin" : ""}`} />Retry rankings</Button></div>}
             <div className="border-t pt-2 text-[11px] text-muted-foreground">
@@ -251,7 +251,7 @@ export function DashboardSummary({
           <CardContent className="space-y-3">
             {featured && teamId ? <><p className="text-xs text-muted-foreground">Week {featured.week} · {featured === observed ? "current observed" : featured === upcoming ? "upcoming saved" : "most recent saved fallback"} · {finalized(featured, overview) ? "finalized by Set the Edge" : "result pending"}</p><MatchupRows matchup={featured} overview={overview} teamId={teamId} /></> : <p className="text-sm text-muted-foreground">{teamId ? "No persisted matchup available." : "Select a team to view its matchup."}</p>}
             <p className="text-[11px] text-muted-foreground">Scores are persisted matchup scores; missing scores remain unavailable.</p>
-            {recentFinal && teamId && <div className="border-t pt-2 text-xs"><strong>Recent finalized:</strong> Week {recentFinal.week} · {ownOutcome(recentFinal, overview, teamId)} · {recentFinal.participants.map(participant => `${participant.teamName || "Unresolved team"} ${number(participant.score)}`).join(" — ")}</div>}
+            {recentFinal && teamId && <div className="border-t pt-2 text-xs"><strong>Recent finalized:</strong> Week {recentFinal.week} · {ownOutcome(recentFinal, overview, teamId)} · {recentFinal.participants.map(participant => `${participant.teamName || "Unresolved team"} ${number(participant.score)}`).join(" - ")}</div>}
           </CardContent>
           <CardFooter><Link className="text-xs font-medium text-primary hover:underline" href={`/leagues/${league.id}/matchups`}>View Matchups</Link></CardFooter>
         </Card>

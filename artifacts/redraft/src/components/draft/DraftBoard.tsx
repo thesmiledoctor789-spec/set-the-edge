@@ -255,7 +255,7 @@ export function DraftBoard({
               <div className="flex flex-col">
                 <span className="text-xs text-muted-foreground uppercase tracking-wider font-bold">On The Clock</span>
                 <span className={`text-xl font-display font-bold ${isUserTurn ? 'text-primary' : 'text-foreground'}`}>
-                  {currentTeam?.name ?? "—"}
+                  {currentTeam?.name ?? "-"}
                   {isUserTurn && <span className="ml-2 text-sm bg-primary/20 text-primary px-2 py-0.5 rounded-full uppercase tracking-wider">Your Turn</span>}
                 </span>
               </div>

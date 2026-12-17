@@ -11,7 +11,7 @@ premium paywall is included.
 The root route is a shared product landing page for guests and signed-in users:
 
 1. DraftIQu hero with season-long positioning and clear entry actions.
-2. Flagship League IQ presentation covering Overview, Power Rankings, Matchups,
+2. Flagship League Hub presentation covering Overview, Power Rankings, Matchups,
    Rosters, Trades, and Waivers.
 3. Two secondary Draft Tools: Redraft and Best Ball.
 4. Analysis: Season Record Predictor.
@@ -22,15 +22,15 @@ There are no invented performance statistics, testimonials, or real-looking
 fictional league records. Signed-in calls to action lead to My Leagues rather
 than asking the user to create another account.
 
-## 2. League IQ branding
+## 2. League Hub branding
 
-Visible League Hub product labels become League IQ. Internal identifiers,
+Visible League Hub product labels become League Hub. Internal identifiers,
 services, database tables, and `/leagues` API/application routes are preserved.
 My Leagues remains the saved-league library.
 
 ## 3. Navigation
 
-Shared product navigation exposes Home, League IQ, Draft Tools, and Analysis
+Shared product navigation exposes Home, League Hub, Draft Tools, and Analysis
 across the main application and supporting tools. Existing account controls and
 tool-specific controls remain available. Cross-product links use existing
 artifact routes rather than adding navigation layers or duplicate products.
@@ -38,7 +38,7 @@ artifact routes rather than adding navigation layers or duplicate products.
 ## 4. Draft Tools
 
 Redraft Draft Assistant and Best Ball Draft Assistant receive equal secondary
-presentation below League IQ. Their setup, draft state, synchronization, and
+presentation below League Hub. Their setup, draft state, synchronization, and
 recommendation logic are unchanged.
 
 ## 5. Analysis
@@ -54,7 +54,7 @@ Promotions appear only in approved, non-blocking contexts:
 
 - The landing page.
 - Draft entry/setup experiences, not active draft rooms.
-- A contextual League IQ analytics location.
+- A contextual League Hub analytics location.
 - Season Record Predictor analysis.
 - Existing account upgrade/plan entry.
 
@@ -82,7 +82,7 @@ decision. They are not advertised or exposed as an active product.
 
 The existing dashboard components and their data logic remain reusable rather
 than being discarded. They no longer replace the landing page for signed-in
-users. My Leagues continues to own saved-league entry; League IQ continues to
+users. My Leagues continues to own saved-league entry; League Hub continues to
 provide team selection, freshness, synchronization, and detailed analytics.
 
 Visiting Home does not select a league, change a saved team, or create a new
@@ -93,7 +93,7 @@ global remembered-league state.
 Targeted checks only; the previous 317-test production audit was not repeated.
 
 - Main application UI tests, including landing structure, preserved dashboard
-  logic, League IQ labels, library, power rankings, and navigation behavior.
+  logic, League Hub labels, library, power rankings, and navigation behavior.
 - Static contract tests for auth routes, brand assets, landing-page section
   order, and hero coverage.
 - Shared Premium promotion tests covering neutral product copy, the preserved
@@ -103,7 +103,7 @@ Targeted checks only; the previous 317-test production audit was not repeated.
 
 Browser pass on desktop 1280x900 and mobile 390x844 with a real existing
 member and an anonymous visitor: landing sections, calls to action, product
-routes, saved-league entry into League IQ with the saved team unchanged, and
+routes, saved-league entry into League Hub with the saved team unchanged, and
 the retired entry all behaved as intended. Two issues found there were fixed and
 re-verified:
 
@@ -123,7 +123,7 @@ A review pass produced four further corrections:
 - Retired-product suppression moved from the admin screens into the admin API
   responses, with tests for the response predicates and nested routes.
 - Landing copy now describes the trade and waiver history the product actually
-  provides, and the League IQ promotion is hidden for Premium and Founder
+  provides, and the League Hub promotion is hidden for Premium and Founder
   members.
 
 Final narrow-screen check: Best Ball at 320px and 360px has no document overflow;
@@ -145,7 +145,7 @@ activation changes, or publishing actions were performed for this phase.
 
 ## 11. Product decisions
 
-- League IQ is the flagship; supporting tools do not receive equal prominence.
+- League Hub is the flagship; supporting tools do not receive equal prominence.
 - The root is the same product experience regardless of authentication.
 - Premium promotes advanced capabilities without defining a new feature list.
 - Existing pricing is retained.

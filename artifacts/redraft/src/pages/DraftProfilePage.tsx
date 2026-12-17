@@ -641,7 +641,7 @@ export default function DraftProfilePage() {
                         ) : delta < 0 ? (
                           <span className="text-destructive">▼{-delta}</span>
                         ) : (
-                          "—"
+                          "-"
                         )}
                       </span>
                     </div>

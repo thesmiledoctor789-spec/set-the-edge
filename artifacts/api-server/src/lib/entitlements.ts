@@ -330,7 +330,12 @@ export interface UserEntitlements extends Entitlements {
 export async function getUserEntitlements(
   clerkUserId: string,
 ): Promise<UserEntitlements> {
-  const entitlements = await getEntitlements(clerkUserId);
+  let entitlements = await getEntitlements(clerkUserId);
+  // The site admin always has premium, so features can be tested without a subscription or a database edit.
+  if (!entitlements.isPremium) {
+    const { isAdminUser } = await import("./adminAuth");
+    if (await isAdminUser(clerkUserId).catch(() => false)) entitlements = { ...entitlements, plan: "premium", isPremium: true };
+  }
   return {
     ...entitlements,
     premium: entitlements.isPremium,

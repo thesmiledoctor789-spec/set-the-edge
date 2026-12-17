@@ -66,7 +66,7 @@ describe("formatAmerican", () => {
   it("adds an explicit sign and dashes for null/NaN", () => {
     expect(formatAmerican(150)).toBe("+150");
     expect(formatAmerican(-110)).toBe("-110");
-    expect(formatAmerican(null)).toBe("—");
-    expect(formatAmerican(NaN)).toBe("—");
+    expect(formatAmerican(null)).toBe("-");
+    expect(formatAmerican(NaN)).toBe("-");
   });
 });

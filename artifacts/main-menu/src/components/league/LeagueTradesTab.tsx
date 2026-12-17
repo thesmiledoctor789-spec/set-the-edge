@@ -48,7 +48,7 @@ function ResultSide({ team, name }: { team: LeagueTradeEvaluationTeam; name: str
       <div className="mt-1 flex items-baseline justify-between text-sm">
         <span className="text-muted-foreground">Net</span>
         <span className={`font-display text-lg font-bold tabular-nums ${net == null ? "text-muted-foreground" : net >= 0 ? "text-emerald-500" : "text-rose-500"}`}>
-          {net == null ? "—" : `${net >= 0 ? "+" : "−"}${money(Math.abs(net))}`}
+          {net == null ? "-" : `${net >= 0 ? "+" : "−"}${money(Math.abs(net))}`}
         </span>
       </div>
     </div>
@@ -171,7 +171,7 @@ export function TradeCalculator({ overview }: { overview: LeagueOverview }) {
                             <button type="button" disabled={!id || (!on && picked.length >= MAX_PLAYERS_PER_SIDE)} aria-pressed={on}
                               onClick={() => id && toggle(side, id)}
                               className={`flex w-full items-center gap-3 px-1 py-2 text-left text-sm transition-colors hover:bg-muted/30 focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary disabled:opacity-40 ${on ? "text-primary" : "text-foreground"}`}>
-                              <span className="w-8 shrink-0 text-[11px] font-semibold uppercase text-muted-foreground">{player.position ?? "—"}</span>
+                              <span className="w-8 shrink-0 text-[11px] font-semibold uppercase text-muted-foreground">{player.position ?? "-"}</span>
                               <span className="min-w-0 flex-1 truncate font-medium">{player.displayName ?? "Unknown player"}</span>
                               <span className="shrink-0 tabular-nums text-muted-foreground">{money(playerValue(player))}</span>
                               {on ? <X className="h-4 w-4 shrink-0" aria-hidden="true" /> : <Plus className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />}
@@ -288,7 +288,7 @@ export function LeagueTradesTab({ overview }: { overview: LeagueOverview }) {
       ) : (
         <div className="space-y-3">{shown.map(trade => <TradeCard key={trade.id} trade={trade} overview={overview} review={reviews.get(trade.id)} />)}</div>
       )}
-      <PremiumAside testId="trades-premium-entry" title="Advanced Trade Analysis — Coming Soon"
+      <PremiumAside testId="trades-premium-entry" title="Advanced Trade Analysis - Coming Soon"
         description="Deeper trade analysis is planned for Premium. Everything on this page stays free." />
     </div>
   );

@@ -75,7 +75,7 @@ function adpDataset(
 
 const league = buildLeague({ scoring: "Full PPR", size: 12 });
 
-describe("regression — platform ADP comparison correctness", () => {
+describe("regression - platform ADP comparison correctness", () => {
   it("computes the correct signed diff and never shows a spurious 0 (Chase-style)", () => {
     // Vegas WR order: A,B,C,D (WR1..WR4).
     // Sleeper ADP order: B,A,C,D → A is Sleeper WR2 but Vegas WR1.
@@ -136,7 +136,7 @@ describe("regression — platform ADP comparison correctness", () => {
   });
 });
 
-describe("regression — Draft Profile still uses VOR/scarcity (separate metric)", () => {
+describe("regression - Draft Profile still uses VOR/scarcity (separate metric)", () => {
   it("draft-value ranks are present and independent of pure Vegas ranks", () => {
     const datasets = { sleeper: adpDataset("sleeper", [0, 1, 2, 3]) };
     const { players } = buildVegasValueBoard({
@@ -154,7 +154,7 @@ describe("regression — Draft Profile still uses VOR/scarcity (separate metric)
   });
 });
 
-describe("regression — Set the Edge ADP completely removed", () => {
+describe("regression - Set the Edge ADP completely removed", () => {
   it("has no 'draftiqu' platform in the registry", () => {
     expect(PLATFORMS.some((p) => p.id === "draftiqu")).toBe(false);
   });

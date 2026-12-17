@@ -326,7 +326,7 @@ test("missing identity names the affected roster player without preventing avail
   assert.equal(result.teamA.raw, -7);
   assert.equal(result.teamA.rosterFit, null);
   assert.equal(result.teamA.overall, null);
-  assert.match(result.warnings.join(" "), /a-qb: identity unavailable — no canonical player association/);
+  assert.match(result.warnings.join(" "), /a-qb: identity unavailable - no canonical player association/);
   assert.equal(result.weights.raw, 0.75);
   assert.equal(result.weights.fit, 0.25);
 });
@@ -337,7 +337,7 @@ test("known identity without a quote is a value gap, not an identity gap", () =>
   const result = evaluate(context, ["a-rb3"], ["b-wr3"]);
   assert.equal(result.teamA.raw, -7);
   assert.equal(result.teamA.rosterFit, null);
-  assert.match(result.warnings.join(" "), /a-qb: value unavailable — canonical identity a-qb is known/);
+  assert.match(result.warnings.join(" "), /a-qb: value unavailable - canonical identity a-qb is known/);
   assert.doesNotMatch(result.warnings.join(" "), /a-qb: identity unavailable/);
   assert.equal(result.teamA.gives[0]?.value, 85);
 });
@@ -378,7 +378,7 @@ test("absent compatible market snapshot is distinct from an individual player's 
     { teamAId: "a", teamBId: "b", teamAGives: ["a-rb3"], teamBGives: ["b-wr3"] });
   assert.equal(result.teamA.raw, null);
   assert.equal(result.teamA.rosterFit, null);
-  assert.match(result.warnings.join(" "), /market snapshot unavailable.*No independent numerical League IQ value source/);
+  assert.match(result.warnings.join(" "), /market snapshot unavailable.*No independent numerical League Hub value source/);
   assert.match(result.warnings.join(" "), /a-rb3: market snapshot unavailable/);
   assert.doesNotMatch(result.warnings.join(" "), /a-rb3: value unavailable/);
 });

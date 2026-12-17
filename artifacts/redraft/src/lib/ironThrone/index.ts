@@ -355,7 +355,7 @@ export async function runIronThroneStudy(
         "Complete Set the Edge pool ordered by market ADP with 13 probabilistic archetypes",
       projectionSource:
         "Canonical Set the Edge full-PPR projections; fallback curve only for unmatched CSV-only names",
-      equityModel: "MODEL DRAFT EQUITY — simulated frequencies, not historical true odds",
+      equityModel: "MODEL DRAFT EQUITY - simulated frequencies, not historical true odds",
       trialsNote: `${simulationsPerSlot.toLocaleString()} trials per slot × 14 slots = ${(simulationsPerSlot * 14).toLocaleString()} total drafts`,
       auctionNote: `FAAB budget $${IRON_THRONE_FAAB_BUDGET}; tie-breaking is seeded-random per auction`,
       tieBreakNote: "Auction tie-breaking is random (seeded), not JOE-first; $150 bid may not guarantee slot 1",
@@ -428,7 +428,7 @@ function buildSensitivityScenarioDefs(players: ReturnType<typeof buildIronThrone
   return [
     {
       name: "Baseline",
-      description: "Identical to main simulation — used as baseline for sensitivity delta",
+      description: "Identical to main simulation - used as baseline for sensitivity delta",
       slot: 5,
       modifiers: {},
     },
@@ -655,7 +655,7 @@ export function buildRecommendationObject(
 
   // Derived summary — no hardcoded claims
   const summary = [
-    `Iron Throne Study v${MODEL_VERSION} — Model Draft Equity (${simulationsPerSlot.toLocaleString()} trials/slot, ${confidence} confidence):`,
+    `Iron Throne Study v${MODEL_VERSION} - Model Draft Equity (${simulationsPerSlot.toLocaleString()} trials/slot, ${confidence} confidence):`,
     ``,
     `Best slot by model equity: Slot ${bestSlot} (${(bestChamp * 100).toFixed(1)}% championship).`,
     sweetSpotSlots.length > 1
@@ -666,7 +666,7 @@ export function buildRecommendationObject(
     `JOE's personal order vs. ADP baseline: avg ${avgPersonalEdgePp.toFixed(2)}pp ranking edge.`,
     `Best alternative slot: ${bestAlternativeSlot} (${((sortedByChamp[0]?.modelChampionshipPct ?? 0) * 100).toFixed(1)}% championship).`,
     ``,
-    `Blind FAAB — draft-only analysis (mixed env, $${IRON_THRONE_FAAB_BUDGET} budget):`,
+    `Blind FAAB - draft-only analysis (mixed env, $${IRON_THRONE_FAAB_BUDGET} budget):`,
     `  Draft-only optimum: $${draftOnlyOptimalBid}; one-step marginal-gain heuristic: $${recommendedEfficiencyBid}.`,
     `  At the heuristic bid: expected slot ${expectedSlotAtKnee.toFixed(1)}, p(slot 1) ${(p1AtKnee * 100).toFixed(1)}%, expected model equity ${(expectedChampAtKnee * 100).toFixed(1)}%.`,
     `  Retained-FAAB waiver value is not modeled, so no full-season optimal bid is claimed.`,

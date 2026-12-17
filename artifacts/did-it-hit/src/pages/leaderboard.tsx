@@ -175,7 +175,7 @@ function LeaderRow({ r, rank, basis }: { r: CreatorRecord; rank: number | null; 
   const m = { ...r.metrics, profit: prof(r, basis), roi: roiOf(r, basis) };
   const sizedNote = r.metrics.sized_profit != null && Math.abs(r.metrics.sized_profit - r.metrics.profit) > 0.005;
   const hasPrice = m.priced_settled > 0;
-  const rk = rank == null ? "\u2014" : String(rank).padStart(2, "0");
+  const rk = rank == null ? ", " : String(rank).padStart(2, "0");
   return (
     <Link
       href={`/creators/${r.creator.slug}`}
@@ -184,7 +184,7 @@ function LeaderRow({ r, rank, basis }: { r: CreatorRecord; rank: number | null; 
     >
       <div className="num hidden text-lg font-bold text-muted-foreground lg:block">{rk}</div>
       <div className="flex min-w-0 items-center gap-3">
-        <span className="num w-6 text-sm font-bold text-muted-foreground lg:hidden">{rank ?? "\u2014"}</span>
+        <span className="num w-6 text-sm font-bold text-muted-foreground lg:hidden">{rank ?? ", "}</span>
         <CreatorAvatar creator={r.creator} />
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-2">
@@ -192,7 +192,7 @@ function LeaderRow({ r, rank, basis }: { r: CreatorRecord; rank: number | null; 
             {r.creator.is_demo && <DemoTag />}
           </div>
           <div className="num truncate text-xs text-muted-foreground">
-            {r.creator.handle ? `@${r.creator.handle.replace(/^@/, "")}` : r.creator.slug} · avg {m.priced_bets ? odds(m.avg_odds) : "\u2014"}
+            {r.creator.handle ? `@${r.creator.handle.replace(/^@/, "")}` : r.creator.slug} · avg {m.priced_bets ? odds(m.avg_odds) : ", "}
           </div>
         </div>
         <div className="text-right lg:hidden">

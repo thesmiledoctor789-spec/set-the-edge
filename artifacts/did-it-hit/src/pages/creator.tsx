@@ -170,7 +170,7 @@ export default function CreatorPage() {
           <div className="mt-5 grid grid-cols-3 gap-4 border-t pt-4 sm:grid-cols-6">
             <Stat label="Picks" value={m.bets} />
             <Stat label="Hit rate" value={pct(m.hit_rate)} />
-            <Stat label="Avg price" value={m.priced_bets ? odds(m.avg_odds) : "\u2014"} />
+            <Stat label="Avg price" value={m.priced_bets ? odds(m.avg_odds) : ", "} />
             <Stat label="Open" value={m.pending} />
             <Stat label="Awaiting line" value={m.awaiting_lines} />
             <Stat label="Void" value={m.voids} />

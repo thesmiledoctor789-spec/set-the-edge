@@ -13,10 +13,10 @@ function PlayerLine({ player, slot }: { player: LeagueOverviewRosterPlayer; slot
       <span className="w-10 shrink-0 rounded-md bg-muted/50 py-0.5 text-center text-[10px] font-bold uppercase text-muted-foreground">{slot}</span>
       <span className="min-w-0 flex-1">
         <span className="block truncate font-medium text-foreground">{player.displayName || "Unknown player"}</span>
-        <span className="block text-xs text-muted-foreground">{[player.position, player.nflTeam].filter(Boolean).join(" · ") || "—"}</span>
+        <span className="block text-xs text-muted-foreground">{[player.position, player.nflTeam].filter(Boolean).join(" · ") || "-"}</span>
       </span>
       <span className="w-16 shrink-0 text-right text-muted-foreground"><LeaguePlayerValue player={player} /></span>
-      <span className="w-14 shrink-0 text-right tabular-nums text-foreground">{player.points == null || !Number.isFinite(player.points) ? "—" : player.points.toFixed(1)}</span>
+      <span className="w-14 shrink-0 text-right tabular-nums text-foreground">{player.points == null || !Number.isFinite(player.points) ? "-" : player.points.toFixed(1)}</span>
     </li>
   );
 }

@@ -105,7 +105,7 @@ describe("nickname fallback matching (general, no player special-casing)", () =>
   });
 });
 
-describe("Kenneth Gainwell regression — full sync flow over the real pool", () => {
+describe("Kenneth Gainwell regression - full sync flow over the real pool", () => {
   const gainwell = MOCK_PLAYERS.find((p) => p.name === "Kenneth Gainwell")!;
 
   it("applies a Sleeper 'Kenny Gainwell' pick exactly once: removed from the pool, in history, no placeholder", () => {

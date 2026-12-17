@@ -29,27 +29,24 @@ export function optionalAuth(req: any, _res: any, next: any) {
  * our DB or the request body — both are client-influenced) to match
  * ADMIN_EMAIL. Must run after requireAuth.
  */
-export async function requireAdmin(req: any, res: any, next: any) {
+/** True when the user's verified primary email is ADMIN_EMAIL. Cached; false on any lookup failure. */
+export async function isAdminUser(userId: string): Promise<boolean> {
   const adminEmail = process.env.ADMIN_EMAIL;
-  if (!adminEmail) return res.status(403).json({ error: "Admin not configured" });
+  if (!adminEmail || !userId) return false;
+  const cached = adminCache.get(userId);
+  if (cached && cached.expires > Date.now()) return cached.isAdmin;
+  const user = await clerkClient.users.getUser(userId);
+  const primary = user.emailAddresses.find((e) => e.id === user.primaryEmailAddressId);
+  const verified = primary && primary.verification?.status === "verified" ? primary.emailAddress : null;
+  const isAdmin = !!verified && verified.toLowerCase() === adminEmail.toLowerCase();
+  adminCache.set(userId, { isAdmin, expires: Date.now() + ADMIN_CACHE_TTL_MS });
+  return isAdmin;
+}
+
+export async function requireAdmin(req: any, res: any, next: any) {
+  if (!process.env.ADMIN_EMAIL) return res.status(403).json({ error: "Admin not configured" });
   try {
-    const cached = adminCache.get(req.userId);
-    let isAdmin: boolean;
-    if (cached && cached.expires > Date.now()) {
-      isAdmin = cached.isAdmin;
-    } else {
-      const user = await clerkClient.users.getUser(req.userId);
-      const primary = user.emailAddresses.find(
-        (e) => e.id === user.primaryEmailAddressId,
-      );
-      const verified =
-        primary && primary.verification?.status === "verified"
-          ? primary.emailAddress
-          : null;
-      isAdmin = !!verified && verified.toLowerCase() === adminEmail.toLowerCase();
-      adminCache.set(req.userId, { isAdmin, expires: Date.now() + ADMIN_CACHE_TTL_MS });
-    }
-    if (!isAdmin) return res.status(403).json({ error: "Forbidden" });
+    if (!(await isAdminUser(req.userId))) return res.status(403).json({ error: "Forbidden" });
     return next();
   } catch {
     return res.status(500).json({ error: "Admin check failed" });

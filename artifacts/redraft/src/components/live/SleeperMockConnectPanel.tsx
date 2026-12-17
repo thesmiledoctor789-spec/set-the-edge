@@ -142,7 +142,7 @@ export function SleeperMockConnectPanel({ onImported }: SleeperMockConnectPanelP
           </div>
           <p className="text-xs text-muted-foreground">
             Mock lobbies are anonymous, so we can't detect which slot is
-            yours — pick your draft slot on the setup screen (it defaults to
+            yours - pick your draft slot on the setup screen (it defaults to
             slot 1).
           </p>
           {info.kDefSlots > 0 && (

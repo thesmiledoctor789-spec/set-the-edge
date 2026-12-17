@@ -7,7 +7,7 @@ import type { PlayerPreference } from "@/lib/profile/draftProfileModels";
 import { MOCK_PLAYERS } from "@/lib/draft/mockPlayers";
 import { useCompleteRankMap } from "@/lib/profile/draftProfileStore";
 import { Button } from "@/components/ui/button";
-import { GripVertical, ListPlus, Sparkles, X } from "lucide-react";
+import { GripVertical, ListPlus, Lightbulb, X } from "lucide-react";
 
 export interface QueueEntry {
   player: Player;
@@ -103,7 +103,7 @@ export function DraftQueue({
                 </span>
                 {pref?.favorite && <span className="ml-1.5 text-xs">⭐</span>}
                 {isRecommendation && (
-                  <Sparkles
+                  <Lightbulb
                     className="inline-block w-3.5 h-3.5 ml-1.5 text-primary"
                     data-testid={`queue-rec-${player.playerId}`}
                   />

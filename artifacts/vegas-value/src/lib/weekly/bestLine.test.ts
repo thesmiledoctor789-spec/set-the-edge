@@ -12,15 +12,15 @@ describe("odds/line formatting", () => {
   it("formats American odds with explicit sign", () => {
     expect(formatOdds(150)).toBe("+150");
     expect(formatOdds(-110)).toBe("-110");
-    expect(formatOdds(null)).toBe("—");
-    expect(formatOdds(undefined)).toBe("—");
+    expect(formatOdds(null)).toBe("-");
+    expect(formatOdds(undefined)).toBe("-");
   });
 
   it("formats lines, optionally signed for spreads", () => {
     expect(formatLine(47.5)).toBe("47.5");
     expect(formatLine(3.5, { signed: true })).toBe("+3.5");
     expect(formatLine(-3.5, { signed: true })).toBe("-3.5");
-    expect(formatLine(null)).toBe("—");
+    expect(formatLine(null)).toBe("-");
   });
 
   it("higher American odds is better", () => {

@@ -82,7 +82,7 @@ describe("My Leagues library", () => {
     });
   });
 
-  it("links unselected teams to League IQ without choosing or storing a team", () => {
+  it("links unselected teams to League Hub without choosing or storing a team", () => {
     showLeagues([makeLeague({ selectedTeam: null })]);
     const storage = vi.spyOn(Storage.prototype, "setItem");
     render(<Leagues />);

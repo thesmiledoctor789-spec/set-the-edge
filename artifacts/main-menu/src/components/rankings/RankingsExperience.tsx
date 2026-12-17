@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { UpgradeModal, useEntitlements, CUSTOM_RANKINGS_BENEFITS } from "@workspace/access";
 import { getListRankingSetsQueryKey } from "@workspace/api-client-react";
-import { AlertCircle, Lock, Sparkles } from "lucide-react";
+import { AlertCircle, Lock, ListOrdered } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { MarketRankings } from "./MarketRankings";
@@ -89,7 +89,7 @@ export function RankingsExperience() {
               <Skeleton className="h-9 w-48" />
             ) : !canCustomize && !isError ? (
               <Button variant="outline" onClick={() => setUpgradeOpen(true)} data-testid="button-customize-rankings">
-                <Sparkles className="mr-2 h-4 w-4" /> Build your own rankings
+                <ListOrdered className="mr-2 h-4 w-4" /> Build your own rankings
               </Button>
             ) : null}
           </header>

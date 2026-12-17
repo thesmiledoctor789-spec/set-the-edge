@@ -69,7 +69,7 @@ export function QuickPickPanel({
     if (!query.trim()) return [] as { player: Player; label: string }[];
     return searchPlayers(draft.draftedPlayers, query, 8).map((player) => ({
       player,
-      label: draftedPickLabel.get(player.playerId) ?? "—",
+      label: draftedPickLabel.get(player.playerId) ?? "-",
     }));
   }, [query, draft.draftedPlayers, draftedPickLabel]);
 
@@ -218,7 +218,7 @@ export function QuickPickPanel({
               >
                 {draft.draftComplete
                   ? "Draft complete"
-                  : `Pick ${clockLabel} — ${currentTeam?.name ?? "—"}`}
+                  : `Pick ${clockLabel} - ${currentTeam?.name ?? "-"}`}
               </span>
             </div>
             <button

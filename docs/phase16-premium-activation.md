@@ -54,11 +54,11 @@ Unlimited basic leagues, league import/sync, basic League Overview, basic Power 
 
 ## 8. Premium features actually gated
 
-**No newly listed advanced League IQ capability was found as an independently implemented feature that could honestly be activated in this phase.**
+**No newly listed advanced League Hub capability was found as an independently implemented feature that could honestly be activated in this phase.**
 
 Existing Premium classifications/protections for Live Draft Sync, Projection Editing, Player Compare, and PDF Export were left unchanged. The retired Vegas Value registry entry remains preserved but is not offered in the UI.
 
-No entire League IQ tab, existing calculation, basic history view, or Stats Guy methodology was moved behind a new paid gate.
+No entire League Hub tab, existing calculation, basic history view, or Stats Guy methodology was moved behind a new paid gate.
 
 ## 9. Premium features registered but Coming Soon
 
@@ -97,11 +97,11 @@ Existing lifetime Founder access, recognition, and grant rules remain intact. Fo
 
 Responsive Free/Premium comparison cards, monthly/annual toggle, exact USD pricing, annual equivalent, account-aware actions, and explicit Coming Soon labels.
 
-A prominent pre-purchase notice says the listed advanced League IQ features are not available yet and paid billing starts immediately without a trial. `/pricing` uses the same page to avoid conflicting pricing.
+A prominent pre-purchase notice says the listed advanced League Hub features are not available yet and paid billing starts immediately without a trial. `/pricing` uses the same page to avoid conflicting pricing.
 
 Desktop screenshot and 390px browser checks passed. Premium and Account showed no horizontal overflow in the tested mobile viewport.
 
-## 13. League IQ gating summary
+## 13. League Hub gating summary
 
 Home, Power Rankings, Trades, and Waivers distinguish free basics from upcoming advanced capabilities using the existing presentation components. The registry remains the source of truth. No parallel entitlement system, new service, queue, or cache infrastructure was introduced.
 
@@ -183,7 +183,7 @@ Non-blocking warning: the main-menu bundle exceeds Vite's 500 KB chunk advisory.
 1. Obtain explicit approval for live billing and any publishing. Neither was performed here.
 2. Verify/activate the live Stripe product and exact $12/month and $60/year USD prices. The IDs above are verified test-mode prices, not a live launch configuration.
 3. Verify the production signed webhook, live portal configuration, published return origin, and production Clerk authentication round trip.
-4. Review immediate billing for an explicitly Coming Soon League IQ roadmap; the disclosure must remain until the features actually exist.
+4. Review immediate billing for an explicitly Coming Soon League Hub roadmap; the disclosure must remain until the features actually exist.
 5. Confirm customer-facing business/support, cancellation/refund, tax, and payment settings.
 6. Redact auth-related query parameters from analytics capture/storage/logging before launch.
 7. Recommended additional automation: a Stripe test-clock billing-boundary renewal/payment-failure check.

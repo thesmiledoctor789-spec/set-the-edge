@@ -74,7 +74,7 @@ afterEach(() => {
   refreshWeeklySpy.mockClear();
 });
 
-describe("App — weekly-only public contract", () => {
+describe("App - weekly-only public contract", () => {
   it("has no public mode switch or season-only tabs/market strip", () => {
     render(<App />);
     expect(screen.queryByTestId("mode-season")).toBeNull();
@@ -92,7 +92,7 @@ describe("App — weekly-only public contract", () => {
   });
 });
 
-describe("App — weekly gating", () => {
+describe("App - weekly gating", () => {
   it("free signed-in users see WeeklyGate and do not fetch", () => {
     entitlements = { ...entitlements, isSignedIn: true };
     render(<App />);

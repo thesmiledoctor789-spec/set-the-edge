@@ -403,7 +403,7 @@ describe("League detail rendered states", () => {
     expect(screen.getByText(/The last sync only partly finished/).classList.contains("text-warning")).toBe(true);
   });
 
-  it("keeps stale-data warning text readable on the dark translucent warning background", () => {
+  it("shows no stale-data banner for a stale league", () => {
     mocks.getLeagueOverview.mockReturnValue({
       data: {
         ...sleeperLeagueOverview,
@@ -416,9 +416,8 @@ describe("League detail rendered states", () => {
       error: null,
     });
     render(<LeagueDetail />);
-    const warning = screen.getByText("This league may be out of date. Hit Sync Now to refresh it.");
-    expect(warning.classList.contains("text-warning")).toBe(true);
-    expect(warning.classList.contains("text-warning-foreground")).toBe(false);
+    // A stale league refreshes itself; there is no banner asking the user to do it.
+    expect(screen.queryByText(/may be out of date/)).toBeNull();
   });
 
   it("renders failed sync status while preserving existing league data", () => {
@@ -576,10 +575,10 @@ describe("League detail rendered states", () => {
 
     fireEvent.click(screen.getByRole("combobox", { name: "League" }));
     expect(
-      screen.getByRole("option", { name: /Another League.*2024.*sleeper/i }),
+      screen.getByRole("option", { name: "Another League" }),
     ).toBeTruthy();
     fireEvent.click(
-      screen.getByRole("option", { name: /Another League.*2024.*sleeper/i }),
+      screen.getByRole("option", { name: "Another League" }),
     );
 
     expect(mocks.setLocation).toHaveBeenCalledWith("/leagues/league-2");

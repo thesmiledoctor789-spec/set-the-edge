@@ -730,7 +730,7 @@ test("computeBookAvailability marks FanDuel unavailable when it has no live rows
   assert.equal(fd.lastUpdated, null);
   assert.equal(fd.seasonSource, null);
   assert.equal(fd.seasonSourceIsLive, false);
-  assert.match(fd.note, /FanDuel — unavailable until markets appear/);
+  assert.match(fd.note, /FanDuel - unavailable until markets appear/);
   // The live books report available + seasonSource sportsgameodds (live).
   const dk = books.find((b) => b.key === "draftkings");
   assert.equal(dk.available, true);
@@ -1191,7 +1191,7 @@ test("SGO: unmatched provider player is still stored and recorded, never dropped
   assert.ok(built.lines.every((l) => l.providerPlayerId === "ZZ_NOBODY_9_NFL"));
 });
 
-test("SGO: duplicate prevention — over/under of same player/market/book collapse to one row", async () => {
+test("SGO: duplicate prevention - over/under of same player/market/book collapse to one row", async () => {
   const { parseSeasonPlayerProps } = await sgoP;
   const out = parseSeasonPlayerProps([sgoSeasonEvent()]);
   // One row per (player, market, book): 4 books => 4 rows, not 8 (over+under).
@@ -1202,7 +1202,7 @@ test("SGO: duplicate prevention — over/under of same player/market/book collap
 
 // ── Source precedence + live-source semantics with SGO ───────────────────────
 
-test("SGO: source precedence — sportsgameodds outranks odds_api, admin, seed", async () => {
+test("SGO: source precedence - sportsgameodds outranks odds_api, admin, seed", async () => {
   const { selectSourceTier } = await consensusP;
   const b = (sportsbook, source) => ({ sportsbook, line: 1, overOdds: null, underOdds: null, lastUpdated: "2026-08-17T05:00:00Z", source });
   const sel = selectSourceTier([

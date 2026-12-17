@@ -140,10 +140,10 @@ export async function commitImport(input:ImportInput){
         (creator_id,league,sport_key,season,season_type,week,posted_at,player_name,bet_type,market_key,side,selection,
          line_status,result,reference_result,settlement_source,settled_at,locked,import_key,import_batch_id)
         VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,'pending_lookup',$13,$14,'manual import',$15,true,$16,$17) RETURNING id`,
-        [creator.id,v.league,config.sport_key,v.season,v.season_type,Number(v.week),r.posted_at_utc,v.player,v.bet_type,v.market_key,v.side,`${v.player} anytime TD — Yes`,result,v.reference_result,result==="pending"?null:new Date(),key,batch.id])).rows[0];
+        [creator.id,v.league,config.sport_key,v.season,v.season_type,Number(v.week),r.posted_at_utc,v.player,v.bet_type,v.market_key,v.side,`${v.player} anytime TD - Yes`,result,v.reference_result,result==="pending"?null:new Date(),key,batch.id])).rows[0];
       await client.query(`UPDATE bets SET units=$2,odds_taken=$3,taken_book=$4,event_name=$5,line_point=$6,entry_origin='imported',selection=$7 WHERE id=$1`,
         [pick.id,Number(v.units||1),v.odds_taken?Number(v.odds_taken):null,v.book||null,v.game||null,v.line?Number(v.line):null,
-          v.market_key==="player_anytime_td"?`${v.player} anytime TD — Yes`:[v.player||v.game,v.market_key,v.side,v.line].filter(Boolean).join(" ")]);
+          v.market_key==="player_anytime_td"?`${v.player} anytime TD - Yes`:[v.player||v.game,v.market_key,v.side,v.line].filter(Boolean).join(" ")]);
       await audit(client,pick.id,"imported",null,{batch_id:batch.id,file_name:input.file_name,row:r.row_number,reference_result:v.reference_result,posted_at:r.posted_at_utc},
         "CSV manual import; game and odds unmatched. Reference grade preserved; excluded from units/ROI until line verification.");
       ids.push(pick.id);

@@ -349,7 +349,7 @@ export function AdminEmail() {
                 <tr key={u.clerk_user_id} className="border-b border-border/30 text-foreground">
                   <td className="py-2 pr-4">{u.email}</td>
                   <td className="py-2 pr-4">
-                    {[u.first_name, u.last_name].filter(Boolean).join(" ") || "—"}
+                    {[u.first_name, u.last_name].filter(Boolean).join(" ") || "-"}
                   </td>
                   <td className="py-2 pr-4 capitalize">
                     {u.plan}
@@ -359,7 +359,7 @@ export function AdminEmail() {
                       </span>
                     )}
                   </td>
-                  <td className="py-2 pr-4">{u.is_founder ? "Yes" : "—"}</td>
+                  <td className="py-2 pr-4">{u.is_founder ? "Yes" : "-"}</td>
                   <td className="py-2 pr-4">{new Date(u.first_seen_at).toLocaleDateString()}</td>
                   <td className="py-2 pr-4">{new Date(u.last_seen_at).toLocaleDateString()}</td>
                   <td className="py-2 whitespace-nowrap">

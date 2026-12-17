@@ -123,7 +123,7 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-describe("WeeklyView — discrepancy click navigation (spec item 23)", () => {
+describe("WeeklyView - discrepancy click navigation (spec item 23)", () => {
   it("clicking a game-market discrepancy expands + highlights the right market", async () => {
     mockRoutedFetch();
     render(<WeeklyView board={LIVE_BOARD} loading={false} error={null} />);

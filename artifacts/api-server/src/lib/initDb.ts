@@ -148,7 +148,7 @@ export async function initAppDb(): Promise<void> {
         created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
       );
 
-      -- WEEKLY NFL betting odds (Milestone 2 — the weekly board). A SEPARATE,
+      -- WEEKLY NFL betting odds (Milestone 2 - the weekly board). A SEPARATE,
       -- properly-scoped store from player_prop_lines: weekly rows carry
       -- scope='weekly' and NEVER enter any season-long projection/consensus.
       -- One row per (provider event id, market key, side, player id, book) so a

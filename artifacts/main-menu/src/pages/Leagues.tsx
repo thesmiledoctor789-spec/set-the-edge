@@ -91,7 +91,7 @@ export function Leagues() {
           </div>
           <h3 className="text-xl font-semibold mb-2">No leagues yet</h3>
           <p className="text-muted-foreground mb-6 max-w-md mx-auto">
-              Add your Sleeper league or import one from your local Redraft library. Then choose your team and follow your season in League IQ.
+              Add your Sleeper league or import one from your local Redraft library. Then choose your team and follow your season in League Hub.
           </p>
           <Button asChild size="lg"><Link href="/leagues/add"><Plus aria-hidden="true" className="h-4 w-4" />Import Your First League</Link></Button>
         </div>

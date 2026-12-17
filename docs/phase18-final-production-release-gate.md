@@ -79,7 +79,7 @@ consolidated `phase13-production-additive-reference.sql`. These are not separate
 ordered migrations to replay together.
 
 **Production is structurally ready for the reviewed additive migration, not yet
-structurally ready to run League IQ.** Apply only through the separately
+structurally ready to run League Hub.** Apply only through the separately
 authorized managed Publish migration flow, after obtaining a fresh diff.
 `docs/phase18-pending-production-schema.sql` is a review snapshot, not an
 instruction to execute it manually. Nothing was applied.
@@ -252,11 +252,11 @@ Details: `docs/phase18-historical-telemetry-audit.md`.
   existing false Coming Soon flags formerly omitted by the account validator.
 - No Redraft, Best Ball or Record Predictor policy/calculation changes.
 
-## 8. League IQ
+## 8. League Hub
 
 The real existing authorized development member completed:
 
-Home → My Leagues → League IQ → Overview → Power Rankings → Matchups → Rosters
+Home → My Leagues → League Hub → Overview → Power Rankings → Matchups → Rosters
 → Trades → Waivers → Home → Premium → Account.
 
 Real saved leagues, saved team, retained roster/matchup/transaction data and
@@ -295,10 +295,10 @@ is consistent with a development HMR-context transient; no persistent Predictor
 defect was reproduced.
 No Predictor source was changed.
 
-A fresh 390px Home screenshot renders its navigation, CTAs and League IQ
+A fresh 390px Home screenshot renders its navigation, CTAs and League Hub
 hierarchy without page clipping. Mobile browser measurements found equal
 document/body viewport and scroll widths on the tested Home, League gate,
-Premium, Best Ball, Predictor, My Leagues, six League IQ tabs and Account.
+Premium, Best Ball, Predictor, My Leagues, six League Hub tabs and Account.
 Internal League tab/table scrolling remains intentional.
 
 Redraft mobile browser interaction timed out during development reconnect

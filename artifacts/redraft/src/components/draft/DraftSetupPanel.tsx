@@ -531,7 +531,7 @@ export function DraftSetupPanel({
             <h3 className="font-display font-bold text-lg">Traded Picks</h3>
             <p className="text-sm text-muted-foreground">
               Record picks that changed hands, e.g. "I don't have my 4th-round
-              pick." The pick stays at its original spot in the draft order —
+              pick." The pick stays at its original spot in the draft order -
               the receiving team makes the selection.
             </p>
           </div>

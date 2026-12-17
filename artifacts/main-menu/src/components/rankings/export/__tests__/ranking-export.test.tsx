@@ -82,15 +82,15 @@ describe("export data model", () => {
     expect(exp.rows.map(r => r.playerName)).toEqual(sortEntries(canonical, "market", true).map(x => x.playerName));
     const achane = exp.rows.find(r => r.playerName === "De'Von Achane")!;
     expect(achane.marketRank).toBeNull();
-    expect(buildExportText(exp)).toContain("— De'Von Achane — MIA (no market rank)");
+    expect(buildExportText(exp)).toContain("- De'Von Achane - MIA (no market rank)");
   });
 
   it("comparison lens includes my rank, market rank and difference", () => {
     const exp = buildRankingExport(input({ lens: "comparison", compareMode: true }));
     const text = buildExportText(exp);
-    expect(text).toContain("1. Jahmyr Gibbs — DET · Market 2 (+1)");
-    expect(text).toContain("2. Bijan Robinson — ATL · Market 1 (-1)");
-    expect(text).toContain("4. De'Von Achane — MIA · Market —");
+    expect(text).toContain("1. Jahmyr Gibbs - DET · Market 2 (+1)");
+    expect(text).toContain("2. Bijan Robinson - ATL · Market 1 (-1)");
+    expect(text).toContain("4. De'Von Achane - MIA · Market -");
     const csv = buildExportCsv(exp).split("\r\n");
     expect(csv[0]).toContain('"Difference"');
     expect(csv[4]).toMatch(/,$/); // null market rank + difference stay empty
@@ -103,7 +103,7 @@ describe("export data model", () => {
     const text = buildExportText(exp);
     expect(text.indexOf("Elite Plus")).toBeLessThan(text.indexOf("Custom S"));
     expect(text).toContain("Ghost\n(empty tier)");
-    expect(text).toContain("Custom S\nJahmyr Gibbs — DET\nBijan Robinson — ATL");
+    expect(text).toContain("Custom S\nJahmyr Gibbs - DET\nBijan Robinson - ATL");
   });
 
   it("CSV escapes formula injection and quotes; omits IDs and dollar values", () => {
@@ -225,7 +225,7 @@ describe("PNG renderer", () => {
     const m = mockCanvas();
     await renderRankingImages(buildRankingExport(input({ view: "tiers", lens: "comparison", compareMode: true })), () => null, { createCanvas: m.createCanvas });
     expect(m.texts).toContain("My 1  ·  Mkt 2  ·  Diff +1");
-    expect(m.texts).toContain("My 4  ·  Mkt —  ·  Diff —");
+    expect(m.texts).toContain("My 4  ·  Mkt -  ·  Diff -");
   });
 
   it("list comparison columns are labelled and well separated", async () => {

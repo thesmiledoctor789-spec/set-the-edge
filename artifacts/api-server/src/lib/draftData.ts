@@ -283,10 +283,10 @@ export function generateInsights(
   // Round 1: show key first-pick advice
   if (round === 1 && total === 0) {
     insights.push(
-      `BBM IV: WR round 1 = ${rd1WRRate}% advance, RB = ${rd1RBRate}%, TE = ${rd1TERate}% — WR-first is historically the best opening`
+      `BBM IV: WR round 1 = ${rd1WRRate}% advance, RB = ${rd1RBRate}%, TE = ${rd1TERate}% - WR-first is historically the best opening`
     );
     insights.push(
-      `Target mid-round QBs (rounds 6-10) — ${midRate}% advance vs ${earlyRate}% for rounds 1-5`
+      `Target mid-round QBs (rounds 6-10) - ${midRate}% advance vs ${earlyRate}% for rounds 1-5`
     );
     return insights;
   }
@@ -294,55 +294,55 @@ export function generateInsights(
   // Early draft (rounds 1-3): quick guidance
   if (round <= 3) {
     if (combo.WR > combo.RB) {
-      insights.push(`WR-heavy start is on track — BBM IV's highest-advance builds are WR-dominant`);
+      insights.push(`WR-heavy start is on track - BBM IV's highest-advance builds are WR-dominant`);
     } else if (combo.RB > combo.WR) {
-      insights.push(`RB-heavy start — consider pivoting to WR soon (WR-first = ${rd1WRRate}% vs RB-first = ${rd1RBRate}%)`);
+      insights.push(`RB-heavy start - consider pivoting to WR soon (WR-first = ${rd1WRRate}% vs RB-first = ${rd1RBRate}%)`);
     }
     insights.push(
-      `Avoid early QBs — rounds 6-10 QBs drive ${midRate}% advance rates vs ${earlyRate}% for rounds 1-5`
+      `Avoid early QBs - rounds 6-10 QBs drive ${midRate}% advance rates vs ${earlyRate}% for rounds 1-5`
     );
   }
 
   // QB timing insight — based on real BBM IV data
   if (combo.QB === 0 && round >= 5) {
     insights.push(
-      `No QB yet — round 6-10 is the sweet spot (${midRate}% advance). Avoid QB round 11+ (${lateRate}%)`
+      `No QB yet - round 6-10 is the sweet spot (${midRate}% advance). Avoid QB round 11+ (${lateRate}%)`
     );
   } else if (combo.QB === 0 && round >= 3) {
     insights.push(
-      `Target your first QB in rounds 6-10 — BBM IV shows ${midRate}% advance vs ${earlyRate}% for early-round QBs`
+      `Target your first QB in rounds 6-10 - BBM IV shows ${midRate}% advance vs ${earlyRate}% for early-round QBs`
     );
   } else if (combo.QB === 1 && round <= 10) {
     insights.push(
-      `1 QB — consider a 2nd in rounds 6-10 (${midRate}%) before QBs run thin. Late-round QBs drop to ${lateRate}%`
+      `1 QB - consider a 2nd in rounds 6-10 (${midRate}%) before QBs run thin. Late-round QBs drop to ${lateRate}%`
     );
   } else if (combo.QB >= 2) {
-    insights.push(`2+ QB build — strong depth matches the highest-advance compositions in real BBM IV data`);
+    insights.push(`2+ QB build - strong depth matches the highest-advance compositions in real BBM IV data`);
   }
 
   // WR% advice
   if (wrPct < 0.35 && remaining > 5 && total >= 4) {
-    insights.push("WR% is below 35% — BBM IV's top advance rates are dominated by WR-heavy roster builds");
+    insights.push("WR% is below 35% - BBM IV's top advance rates are dominated by WR-heavy roster builds");
   }
 
   // Heavy RB warning
   if (combo.RB >= 6 && combo.WR < 5) {
-    insights.push(`RB-heavy build (${combo.RB} RBs, ${combo.WR} WRs) — BBM IV data shows WR volume outperforms heavy RB investment`);
+    insights.push(`RB-heavy build (${combo.RB} RBs, ${combo.WR} WRs) - BBM IV data shows WR volume outperforms heavy RB investment`);
   }
 
   // TE surplus
   if (combo.TE >= 3) {
-    insights.push(`3+ TEs is costly — late-round TEs rarely outscore WRs or QBs in best ball formats`);
+    insights.push(`3+ TEs is costly - late-round TEs rarely outscore WRs or QBs in best ball formats`);
   }
 
   // Advance rate context
   if (advanceRate >= 29) {
     insights.push(
-      `${advanceRate}% projected — above the ${bbmData.overallAdvanceRate}% BBM IV baseline. Composition is strong`
+      `${advanceRate}% projected - above the ${bbmData.overallAdvanceRate}% BBM IV baseline. Composition is strong`
     );
   } else if (advanceRate < 21 && total >= 6) {
     insights.push(
-      `${advanceRate}% is below the ${bbmData.overallAdvanceRate}% BBM IV average — pivot to higher-upside positions`
+      `${advanceRate}% is below the ${bbmData.overallAdvanceRate}% BBM IV average - pivot to higher-upside positions`
     );
   }
 
@@ -413,23 +413,23 @@ function getPositionReason(pos: Position, combo: PositionCombo): string {
 
   const reasons: Record<Position, string[]> = {
     QB: [
-      `QB${combo.QB} — rounds 6-10 QBs drive ${midQBRate}% advance rates in BBM IV`,
+      `QB${combo.QB} - rounds 6-10 QBs drive ${midQBRate}% advance rates in BBM IV`,
       "2-QB build aligns with highest-advance compositions in real BBM data",
       "3-QB builds provide weekly upside via the best scorer rule",
     ],
     RB: [
-      `RB${combo.RB} — RB floor anchors lineup consistency`,
+      `RB${combo.RB} - RB floor anchors lineup consistency`,
       "Adding RB depth hedges against injury variance in a long season",
-      "Balanced roster — RB helps stabilize weekly scores",
+      "Balanced roster - RB helps stabilize weekly scores",
     ],
     WR: [
-      `WR${combo.WR} — WR-first in R1 yields ${round1WR}% vs RB-first ${round1RB}% in BBM IV`,
-      "WR volume drives best ball advance rates — stack wide receivers",
+      `WR${combo.WR} - WR-first in R1 yields ${round1WR}% vs RB-first ${round1RB}% in BBM IV`,
+      "WR volume drives best ball advance rates - stack wide receivers",
       "WR-heavy builds dominate in BBM IV's top advance-rate compositions",
     ],
     TE: [
-      `TE${combo.TE} — securing legal lineup spot`,
-      "Bye week TE insurance — 2 TEs is typical for top BBM teams",
+      `TE${combo.TE} - securing legal lineup spot`,
+      "Bye week TE insurance - 2 TEs is typical for top BBM teams",
       "Elite TE can be a massive weekly scoring advantage",
     ],
   };

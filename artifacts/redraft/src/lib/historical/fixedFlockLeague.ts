@@ -27,7 +27,7 @@ import {
 } from "./flockFixedRosterPolicy";
 
 export const FLOCK_FIXED_LEAGUE_ID = "admin-flock-league-fixed";
-export const FLOCK_FIXED_LEAGUE_NAME = "Flock League — Fixed";
+export const FLOCK_FIXED_LEAGUE_NAME = "Flock League - Fixed";
 export const JYNXZI_TEAM_ID = "team-5";
 export const JYNXZI_DRAFT_SLOT = 5;
 

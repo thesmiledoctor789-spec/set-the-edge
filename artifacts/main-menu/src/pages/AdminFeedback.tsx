@@ -422,7 +422,7 @@ export function AdminFeedback() {
               rows={5}
               maxLength={5000}
               autoFocus
-              placeholder="e.g. Great catch — this has been fixed and is live now."
+              placeholder="e.g. Great catch - this has been fixed and is live now."
               data-testid="feedback-reply-text"
               className="mt-1 w-full resize-y rounded-lg border border-border/60 bg-background px-3 py-2 text-sm text-foreground outline-none focus:border-primary"
             />

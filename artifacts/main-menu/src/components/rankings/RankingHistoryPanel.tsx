@@ -186,7 +186,7 @@ export function RankingHistoryPanel({ setId, open, onOpenChange, expectedRevisio
                       <div className="flex items-center gap-3 px-3 py-1">
                         <span className="w-7 text-right font-display font-bold tabular-nums text-muted-foreground">{e.rank}</span>
                         <span className="flex-1 truncate font-medium">{e.playerName}</span>
-                        <span className="text-[11px] text-muted-foreground">{e.position ?? "—"} · {e.team ?? "—"}</span>
+                        <span className="text-[11px] text-muted-foreground">{e.position ?? "-"} · {e.team ?? "-"}</span>
                       </div>
                       {e.note && <p className="px-3 pb-1 pl-[3.25rem] text-[11px] italic text-muted-foreground">{e.note}</p>}
                     </li>

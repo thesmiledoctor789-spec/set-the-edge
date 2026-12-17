@@ -149,9 +149,9 @@ export function drawLuckGraphic(canvas: HTMLCanvasElement, { leagueName, report,
   // League numbers
   let y = 330;
   const stats: Array<[string, string, string]> = [
-    ["LEAGUE AVERAGE", report.averagePerWeek != null ? report.averagePerWeek.toFixed(1) : "—", "POINTS PER WEEK"],
-    ["AVERAGE PF", report.averagePointsFor != null ? Math.round(report.averagePointsFor).toLocaleString() : "—", "PER TEAM"],
-    ["MOST WEEKLY HIGHS", report.mostWeeklyHighs ? report.mostWeeklyHighs.teamName.toUpperCase() : "—",
+    ["LEAGUE AVERAGE", report.averagePerWeek != null ? report.averagePerWeek.toFixed(1) : "-", "POINTS PER WEEK"],
+    ["AVERAGE PF", report.averagePointsFor != null ? Math.round(report.averagePointsFor).toLocaleString() : "-", "PER TEAM"],
+    ["MOST WEEKLY HIGHS", report.mostWeeklyHighs ? report.mostWeeklyHighs.teamName.toUpperCase() : "-",
       report.mostWeeklyHighs ? `${report.mostWeeklyHighs.weeklyHighs} TOP SCORE${report.mostWeeklyHighs.weeklyHighs === 1 ? "" : "S"}` : ""],
   ];
   const colW = (W - PAD * 2) / 3;
@@ -228,13 +228,13 @@ export function drawLuckGraphic(canvas: HTMLCanvasElement, { leagueName, report,
   // Verdicts
   const cards: Array<{ label: string; team: LuckTeam | null; headline: string; text: string; tone: string }> = [
     { label: "LUCKIEST", team: report.luckiest, tone: p.good,
-      headline: report.luckiest ? `${report.luckiest.teamName} ${formatLuck(report.luckiest.luck)}` : "—",
+      headline: report.luckiest ? `${report.luckiest.teamName} ${formatLuck(report.luckiest.luck)}` : "-",
       text: report.luckiest ? luckReason(report.luckiest, report) : "" },
     { label: "BEST TEAM", team: report.best, tone: p.accent,
-      headline: report.best ? `${report.best.teamName} ${formatAllPlay(report.best)}` : "—",
+      headline: report.best ? `${report.best.teamName} ${formatAllPlay(report.best)}` : "-",
       text: report.best ? `Best all-play record. Above the weekly median ${report.best.weeksAboveMedian} of ${report.best.games} weeks.` : "" },
     { label: "UNLUCKIEST", team: report.unluckiest, tone: p.bad,
-      headline: report.unluckiest ? `${report.unluckiest.teamName} ${formatLuck(report.unluckiest.luck)}` : "—",
+      headline: report.unluckiest ? `${report.unluckiest.teamName} ${formatLuck(report.unluckiest.luck)}` : "-",
       text: report.unluckiest ? luckReason(report.unluckiest, report) : "" },
   ];
   const gap = 18;

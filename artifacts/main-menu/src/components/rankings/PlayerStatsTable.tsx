@@ -59,7 +59,7 @@ export function availableGroups(statsList: Array<PlayerRawFantasyStats | null>):
 
 export function statValue(stats: PlayerRawFantasyStats | null, key: StatKey): string {
   const value = stats ? stats[key] : null;
-  return value === null || value === undefined ? "—" : String(value);
+  return value === null || value === undefined ? "-" : String(value);
 }
 
 export interface StatsRow {
@@ -125,7 +125,7 @@ export function PlayerStatsTable({
                   <td key={i} className={`px-2 py-1.5 whitespace-nowrap ${leadColumns[i]?.align === "right" ? "text-right" : ""}`}>{cell}</td>
                 ))}
                 <td className={`${groupBorder} px-2 py-1.5 text-right font-display text-sm font-bold ${row.fantasyPoints === null ? "text-muted-foreground" : "text-primary"}`}>
-                  {row.fantasyPoints ?? "—"}
+                  {row.fantasyPoints ?? "-"}
                 </td>
                 {groups.map((g) =>
                   g.metrics.map((m, i) => (
@@ -156,7 +156,7 @@ export function PlayerStatsTable({
               <div className="shrink-0 text-right">
                 <div className="text-[9px] font-semibold uppercase tracking-wider text-muted-foreground">FPTS</div>
                 <div className={`font-display text-lg font-bold leading-none tabular-nums ${row.fantasyPoints === null ? "text-muted-foreground" : "text-primary"}`}>
-                  {row.fantasyPoints ?? "—"}
+                  {row.fantasyPoints ?? "-"}
                 </div>
               </div>
             </div>

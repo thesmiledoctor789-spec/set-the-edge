@@ -1,7 +1,7 @@
 import { useCallback, useState } from "react";
 import { useAuth } from "@clerk/react";
 import { Link } from "wouter";
-import { Check, Loader2, Sparkles, AlertCircle } from "lucide-react";
+import { Check, Loader2, Crown, AlertCircle } from "lucide-react";
 import { useEntitlements, PremiumBadge, FounderBadge, PRICING, URLS, CUSTOM_RANKINGS_BENEFITS } from "@workspace/access";
 import { track } from "@workspace/access";
 import { hasNonTerminalSubscription, useBillingReturn } from "../hooks/useBillingReturn";
@@ -165,7 +165,7 @@ export function Premium() {
           Go deeper with Set the Edge.
         </h1>
         <p className="mt-4 text-lg text-muted-foreground max-w-2xl mx-auto">
-          League IQ and the draft tools are free. Premium adds the custom rankings workspace today, with advanced League IQ analytics on the roadmap.
+          League Hub and the draft tools are free. Premium adds the custom rankings workspace today, with advanced League Hub analytics on the roadmap.
         </p>
       </div>
 
@@ -236,7 +236,7 @@ export function Premium() {
             {/* Premium Tier */}
             <div className="relative rounded-3xl border-2 border-primary bg-secondary/20 p-8 shadow-lg flex flex-col">
               <div className="absolute top-0 right-0 p-8 opacity-10 pointer-events-none">
-                <Sparkles className="h-32 w-32 text-primary" />
+                <Crown className="h-32 w-32 text-primary" />
               </div>
               <div className="relative z-10 mb-4 w-max self-center rounded-full bg-primary px-4 py-1 text-xs font-bold uppercase tracking-widest text-background">
                 Set the Edge Premium

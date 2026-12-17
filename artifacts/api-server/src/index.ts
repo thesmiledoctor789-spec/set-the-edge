@@ -31,7 +31,7 @@ if (Number.isNaN(port) || port <= 0) {
 async function initStripe() {
   const databaseUrl = process.env.DATABASE_URL;
   if (!databaseUrl) {
-    logger.warn("DATABASE_URL missing — skipping Stripe init");
+    logger.warn("DATABASE_URL missing - skipping Stripe init");
     return;
   }
   try {
@@ -84,7 +84,7 @@ async function initStripe() {
           mismatch = rows[0].total > 0 && rows[0].matching === 0;
         }
         if (mismatch) {
-          logger.warn({ mode, prev }, "Stripe key mode changed — resetting sync cursors and stale mirrored data");
+          logger.warn({ mode, prev }, "Stripe key mode changed - resetting sync cursors and stale mirrored data");
           await client.query(`DELETE FROM stripe._sync_status`);
           for (const table of [
             "prices", "products", "plans", "customers", "subscriptions",
@@ -124,7 +124,7 @@ async function initStripe() {
       .then(() => logger.info("Stripe data synced"))
       .catch((err) => logger.error({ err }, "Error syncing Stripe data"));
   } catch (err) {
-    logger.error({ err }, "Failed to initialize Stripe — billing disabled until restart");
+    logger.error({ err }, "Failed to initialize Stripe - billing disabled until restart");
   }
 }
 

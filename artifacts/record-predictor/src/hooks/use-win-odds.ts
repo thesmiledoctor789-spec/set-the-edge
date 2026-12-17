@@ -46,7 +46,7 @@ function groupByTeam(rows: SeasonWinOdds[]): Record<string, TeamOdds> {
 }
 
 export function formatAmerican(odds: number | null | undefined): string {
-  if (odds == null) return '—';
+  if (odds == null) return '-';
   return odds > 0 ? `+${odds}` : `${odds}`;
 }
 

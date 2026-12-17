@@ -15,12 +15,12 @@ const pct = (weight: number) => `${Math.round(weight * 100)}%`;
 
 function record(team: PowerRankingTeam) {
   const { wins, losses, ties } = team.record ?? {};
-  if (wins == null || losses == null) return "—";
+  if (wins == null || losses == null) return "-";
   return `${wins}-${losses}${ties ? `-${ties}` : ""}`;
 }
 
 function Meter({ value }: { value: number | null | undefined }) {
-  if (value == null || !Number.isFinite(value)) return <span className="text-muted-foreground">—</span>;
+  if (value == null || !Number.isFinite(value)) return <span className="text-muted-foreground">-</span>;
   return (
     <span className="flex items-center justify-end gap-2">
       <span aria-hidden="true" className="hidden h-1.5 w-20 overflow-hidden rounded-full bg-muted/50 sm:block">
@@ -71,12 +71,11 @@ export function LeaguePowerRankingsTab({ overview }: { overview: LeagueOverview 
     <div className="space-y-6" data-testid="power-rankings">
       <TabHeader
         title="Power Rankings"
-        subtitle={`Record ${pct(weights.record)} · Starter strength ${pct(weights.startingRosterValue)} · Points for ${pct(weights.pointsFor)}`}
       />
 
       {!ranked && (
         <p role="status" className="rounded-xl border border-warning/40 bg-warning/10 px-4 py-3 text-sm text-warning">
-          Rankings aren't ready yet — we're still missing some data for this league. Try syncing again in a bit.
+          Rankings aren't ready yet - we're still missing some data for this league. Try syncing again in a bit.
         </p>
       )}
 
@@ -101,7 +100,7 @@ export function LeaguePowerRankingsTab({ overview }: { overview: LeagueOverview 
                   <tr key={team.teamId} data-testid={`row-team-${team.teamId}`} className={mine ? "bg-primary/[0.06]" : "hover:bg-muted/20"}>
                     <td className="px-4 py-3 text-center">
                       <span className={`inline-flex h-8 w-8 items-center justify-center rounded-full font-display text-base font-bold tabular-nums ${top ? "bg-primary/15 text-primary" : "text-muted-foreground"}`}>
-                        {ranked && team.rank != null ? team.rank : "—"}
+                        {ranked && team.rank != null ? team.rank : "-"}
                       </span>
                     </td>
                     <td className="px-3 py-3">
@@ -113,9 +112,9 @@ export function LeaguePowerRankingsTab({ overview }: { overview: LeagueOverview 
                     </td>
                     <td className="px-3 py-3 text-right tabular-nums text-foreground">{record(team)}</td>
                     <td className="px-3 py-3"><Meter value={team.startingRosterValueScore} /></td>
-                    <td className="px-3 py-3 text-right tabular-nums text-muted-foreground">{team.pointsFor == null ? "—" : team.pointsFor.toFixed(1)}</td>
+                    <td className="px-3 py-3 text-right tabular-nums text-muted-foreground">{team.pointsFor == null ? "-" : team.pointsFor.toFixed(1)}</td>
                     <td className="px-4 py-3 text-right font-display text-base font-bold tabular-nums text-foreground">
-                      {ranked && team.powerScore != null ? team.powerScore.toFixed(1) : "—"}
+                      {ranked && team.powerScore != null ? team.powerScore.toFixed(1) : "-"}
                     </td>
                   </tr>
                 );
@@ -124,7 +123,7 @@ export function LeaguePowerRankingsTab({ overview }: { overview: LeagueOverview 
           </table>
         </div>
       </Panel>
-      <PremiumAside testId="power-rankings-premium-entry" title="Advanced Power Rankings — Coming Soon"
+      <PremiumAside testId="power-rankings-premium-entry" title="Advanced Power Rankings - Coming Soon"
         description="History and deeper league analytics are planned for Premium. These rankings stay free." />
     </div>
   );

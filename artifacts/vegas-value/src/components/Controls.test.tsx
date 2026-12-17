@@ -42,7 +42,7 @@ afterEach(cleanup);
 
 const DAY = 24 * 60 * 60 * 1000;
 
-describe("Controls — freshness display", () => {
+describe("Controls - freshness display", () => {
   it("seed data: shows sample badge, suppresses stale warning even when old", () => {
     // Fixed sample date 14 days ago — would be 'stale' if flagged.
     const old = new Date(Date.now() - 14 * DAY).toISOString();

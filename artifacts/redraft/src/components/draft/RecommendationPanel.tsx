@@ -28,7 +28,7 @@ import {
   lineupRoleLabel,
   topReasons,
 } from "@/lib/room/presentation";
-import { ChevronDown, Hourglass, SkipForward, Sparkles } from "lucide-react";
+import { ChevronDown, Hourglass, SkipForward, Lightbulb } from "lucide-react";
 
 const pct = (x: number) => `${Math.round(x * 100)}%`;
 
@@ -101,7 +101,7 @@ export function RecommendationPanel({
         className="w-full bg-background border border-border/50 rounded-xl glass-panel shadow-sm p-6 flex items-center gap-3"
         data-testid="recommendation-loading"
       >
-        <Sparkles className="w-5 h-5 text-primary animate-pulse" />
+        <Lightbulb className="w-5 h-5 text-primary animate-pulse" />
         <span className="text-muted-foreground font-medium">
           Forecasting the market and evaluating your options...
         </span>
@@ -126,7 +126,7 @@ export function RecommendationPanel({
         {/* Primary recommendation */}
         <div className="xl:col-span-5 flex flex-col gap-3">
           <div className="flex items-center gap-2">
-            <Sparkles className="w-4 h-4 text-primary" />
+            <Lightbulb className="w-4 h-4 text-primary" />
             <span className="text-xs uppercase tracking-wider font-bold text-primary">
               Set the Edge Recommends
             </span>
@@ -296,7 +296,7 @@ function FullAnalysis({
         <Stat
           label="Avg simulated pick"
           value={
-            forecast?.avgPick != null ? forecast.avgPick.toFixed(1) : "—"
+            forecast?.avgPick != null ? forecast.avgPick.toFixed(1) : "-"
           }
         />
         <Stat label="Overall rank" value={`#${e.inputs.overallRank}`} />

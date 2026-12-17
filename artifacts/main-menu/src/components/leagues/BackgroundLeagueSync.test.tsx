@@ -43,7 +43,7 @@ const response = (sleeper: "RUNNING" | "SUCCESS" | "FAILED" | "PARTIAL" | null,
     snapshotId, syncDate: snapshotId ? "2026-01-01" : null } as BackgroundSyncResponse["market"],
 });
 
-describe("persistent League IQ background synchronization", () => {
+describe("persistent League Hub background synchronization", () => {
   let client: QueryClient;
   let invalidate: ReturnType<typeof vi.spyOn>;
   const view = () => render(<QueryClientProvider client={client}><StrictMode><BackgroundLeagueSync /></StrictMode></QueryClientProvider>);

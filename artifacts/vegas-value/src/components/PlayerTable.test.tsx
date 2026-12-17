@@ -48,7 +48,7 @@ const board: BoardPlayer[] = [
 
 afterEach(cleanup);
 
-describe("PlayerTable — rendering + interaction", () => {
+describe("PlayerTable - rendering + interaction", () => {
   it("renders one row per player with the focus ADP column", () => {
     render(
       <PlayerTable

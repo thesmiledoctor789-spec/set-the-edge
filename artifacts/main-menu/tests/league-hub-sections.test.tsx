@@ -315,7 +315,7 @@ describe("League selector", () => {
     expect(refetch).toHaveBeenCalledOnce();
   });
 
-  it("loads account-scoped leagues and includes provider context in each option", () => {
+  it("loads account-scoped leagues and shows only the league name in each option", () => {
     const onValueChange = vi.fn();
     render(
       <LeagueSelector
@@ -331,8 +331,8 @@ describe("League selector", () => {
     ]);
     fireEvent.click(screen.getByRole("combobox", { name: "League" }));
 
-    expect(screen.getByRole("option", { name: /Read Layer League.*2025.*sleeper/i })).toBeTruthy();
-    const localOption = screen.getByRole("option", { name: /Local Archive.*2024.*local/i });
+    expect(screen.getByRole("option", { name: "Read Layer League" })).toBeTruthy();
+    const localOption = screen.getByRole("option", { name: "Local Archive" });
     expect(localOption).toBeTruthy();
     fireEvent.click(localOption);
     expect(onValueChange).toHaveBeenCalledWith("league-2");

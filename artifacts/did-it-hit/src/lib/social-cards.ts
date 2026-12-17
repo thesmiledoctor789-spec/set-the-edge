@@ -155,9 +155,9 @@ export function resultsSubtitle(w: Metrics) {
 
 export function cardTitle(type: CardType, d: SocialCardData) {
   const post = d.season_type === "postseason" ? " (Postseason)" : "";
-  if (type === "picks") return `${d.creator.name} \u2014 NFL TD Watch \u00b7 Week ${d.week}${post}`;
-  if (type === "results") return `${d.creator.name} \u2014 Did It Hit? \u00b7 Week ${d.week}${post}`;
-  return `Did It Hit? \u2014 ${d.creator.name} ${d.season} NFL${post}`;
+  if (type === "picks") return `${d.creator.name}, NFL TD Watch \u00b7 Week ${d.week}${post}`;
+  if (type === "results") return `${d.creator.name}, Did It Hit? \u00b7 Week ${d.week}${post}`;
+  return `Did It Hit?, ${d.creator.name} ${d.season} NFL${post}`;
 }
 
 /* ---------------- caption ---------------- */

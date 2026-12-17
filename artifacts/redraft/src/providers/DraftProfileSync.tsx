@@ -34,7 +34,7 @@ export interface DraftProfileSyncStatus {
 
 const GUEST_STATUS: DraftProfileSyncStatus = {
   state: "guest",
-  label: "Guest only — sign in to sync",
+  label: "Guest only - sign in to sync",
 };
 
 const DraftProfileSyncContext =
@@ -195,7 +195,7 @@ export function DraftProfileSync({ children }: { children: ReactNode }) {
           return;
         setStatus({
           state: "error",
-          label: "Saved on this device — account sync will retry",
+          label: "Saved on this device - account sync will retry",
         });
       });
     };

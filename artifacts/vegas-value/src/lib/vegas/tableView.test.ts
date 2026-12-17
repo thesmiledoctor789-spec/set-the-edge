@@ -59,7 +59,7 @@ const rows: BoardPlayer[] = [
   row("Delta RB", "RB", "DAL", 4, 3, 180, cmp(null, null)), // no adp
 ];
 
-describe("tableView — filtering", () => {
+describe("tableView - filtering", () => {
   it("filters by position", () => {
     const out = filterRows(rows, { position: "RB", search: "" });
     expect(out.map((r) => r.name)).toEqual(["Alpha RB", "Delta RB"]);
@@ -79,7 +79,7 @@ describe("tableView — filtering", () => {
   });
 });
 
-describe("tableView — sorting", () => {
+describe("tableView - sorting", () => {
   it("vegasRank ascending", () => {
     expect(sortRows(rows, "vegasRank", "sleeper").map((r) => r.overallRank)).toEqual([
       1, 2, 3, 4,

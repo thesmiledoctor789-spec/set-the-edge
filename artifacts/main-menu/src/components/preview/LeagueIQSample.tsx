@@ -1,7 +1,7 @@
 import { ArrowDown, ArrowUp, Minus } from "lucide-react";
 
 /**
- * Illustrative League IQ sample for signed-out visitors.
+ * Illustrative League Hub sample for signed-out visitors.
  *
  * Every team and number here is invented for demonstration and is labelled
  * as a sample in the UI. No real league or provider data is shown.
@@ -55,11 +55,11 @@ export function LeagueIQSample() {
   return (
     <section
       className="mx-auto w-full max-w-5xl px-4 pb-16"
-      aria-label="League IQ sample"
+      aria-label="League Hub sample"
       data-testid="league-iq-sample"
     >
       <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
-        <h2 className="font-display text-xl font-bold">What League IQ looks like</h2>
+        <h2 className="font-display text-xl font-bold">What League Hub looks like</h2>
         <span className="rounded-full border border-border/60 bg-secondary/40 px-3 py-1 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
           Sample league · illustrative data
         </span>

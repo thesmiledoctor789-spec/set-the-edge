@@ -211,7 +211,7 @@ async function loadRefreshDbSpy() {
                     // globalThis.__nowForDelete when a test sets it; a row is only
                     // deleted when it is BOTH in-scope AND older than that cutoff.
                     // Out-of-scope rows (other events / archived weeks) are NEVER
-                    // touched — proving we never blanket-wipe per season.
+                    // touched - proving we never blanket-wipe per season.
                     const preds = flatten(pending.where);
                     const eqPreds = preds.filter(p=>p.__op==="eq");
                     const inPred = preds.find(p=>p.__op==="inArray");

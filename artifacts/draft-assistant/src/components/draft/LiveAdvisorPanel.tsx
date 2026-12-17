@@ -8,11 +8,7 @@ import type {
   LiveAdvisorRecommendedBuild,
   LiveAdvisorLockedExclusion,
 } from "@/hooks/use-draft-api";
-import {
-  ArrowUpRight, ArrowDownRight, Minus,
-  Target, Layers, AlertTriangle, TrendingUp, CheckCircle2,
-  Zap, BarChart3, Shuffle, Sparkles, RefreshCw, Sliders, Lock,
-} from "lucide-react";
+import { ArrowUpRight, ArrowDownRight, Minus, Target, Layers, AlertTriangle, TrendingUp, CheckCircle2, Zap, BarChart3, Shuffle, Lightbulb, RefreshCw, Sliders, Lock } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 
 const POSITIONS = ["QB", "RB", "WR", "TE"] as const;
@@ -134,7 +130,7 @@ function PickOptionCard({ opt, isBest }: { opt: LiveAdvisorNextPickOption; isBes
       </div>
 
       {/* Top build path */}
-      {opt.topBuild !== "—" && (
+      {opt.topBuild !== "-" && (
         <div className="flex items-center gap-2 bg-background/80 rounded-xl px-3 py-2 border border-border/60">
           <TrendingUp className="w-3.5 h-3.5 text-primary shrink-0" />
           <div className="flex flex-col min-w-0">
@@ -758,7 +754,7 @@ export function LiveAdvisorPanel() {
                 ? "bg-background text-foreground shadow-sm border border-border/60"
                 : "text-muted-foreground hover:text-foreground/70"}`}
           >
-            <Sparkles className="w-3 h-3" />
+            <Lightbulb className="w-3 h-3" />
             Auto
           </button>
           <button
@@ -855,7 +851,7 @@ export function LiveAdvisorPanel() {
                 className="rounded-xl border border-primary/30 bg-primary/5 px-3 py-2.5 flex items-start gap-2"
                 data-testid="note-lottery-followed"
               >
-                <Sparkles className="w-4 h-4 text-primary shrink-0 mt-0.5" />
+                <Lightbulb className="w-4 h-4 text-primary shrink-0 mt-0.5" />
                 <p className="text-[11px] text-foreground/80 leading-snug">
                   You're following a <span className="font-bold text-primary">lottery ticket</span>: only one build
                   (<span className="font-semibold text-foreground">{lottery.build}</span>, {lottery.advanceRate.toFixed(1)}%)
@@ -865,7 +861,7 @@ export function LiveAdvisorPanel() {
             ) : showLottery ? (
               <div className="rounded-xl border border-primary/30 bg-primary/5 px-3 py-2.5 flex items-center justify-between" data-testid="card-lottery-build">
                 <div className="flex items-center gap-2">
-                  <Sparkles className="w-4 h-4 text-primary" />
+                  <Lightbulb className="w-4 h-4 text-primary" />
                   <div>
                     <p className="text-[10px] text-primary uppercase tracking-widest font-bold">Lottery ticket</p>
                     <p className="text-sm font-display font-black text-foreground">{lottery.build}</p>
@@ -964,12 +960,12 @@ export function LiveAdvisorPanel() {
                           ? <span className="text-destructive font-semibold"> ({bestOption.delta.toFixed(1)}% vs average)</span>
                           : <span className="text-muted-foreground"> (at average)</span>
                       }
-                      {bestOption.topBuild !== "—" && (
+                      {bestOption.topBuild !== "-" && (
                         <> → leads to <span className="font-bold text-primary">{bestOption.topBuild}</span></>
                       )}
                     </p>
                   </div>
-                  {bestOption.topBuild !== "—" && (
+                  {bestOption.topBuild !== "-" && (
                     targetBuild === bestOption.topBuild ? (
                       <button
                         onClick={handleUnlockTarget}

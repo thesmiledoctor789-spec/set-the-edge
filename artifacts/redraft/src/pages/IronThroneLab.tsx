@@ -42,12 +42,12 @@ import defaultStudyResult from "@/lib/ironThrone/defaultStudyResult.json";
 import { IronThroneWorkerClient } from "@/lib/ironThrone/workerClient";
 
 function fmt(n: number | null | undefined, digits = 1): string {
-  if (n === null || n === undefined) return "—";
+  if (n === null || n === undefined) return "-";
   return n.toFixed(digits);
 }
 
 function fmtPct(n: number | null | undefined, digits = 1): string {
-  if (n === null || n === undefined) return "—";
+  if (n === null || n === undefined) return "-";
   return (n * 100).toFixed(digits) + "%";
 }
 
@@ -565,7 +565,7 @@ function RecommendationCard({
             <div className="space-y-3">
               <div className="flex justify-between items-end">
                 <span className="text-slate-500 text-sm">Expected Slot</span>
-                <span className="font-mono text-lg text-slate-200">{assumptionAdjusted?.expectedSlot.toFixed(1) ?? "—"}</span>
+                <span className="font-mono text-lg text-slate-200">{assumptionAdjusted?.expectedSlot.toFixed(1) ?? "-"}</span>
               </div>
               <div className="flex justify-between items-end">
                 <span className="text-slate-500 text-sm">Slot 1 Probability</span>
@@ -580,7 +580,7 @@ function RecommendationCard({
         </div>
         <div className="mt-6 rounded-md border border-slate-800 bg-slate-950/70 p-4">
           <p className="text-sm leading-relaxed text-slate-300">
-            The ${rec.draftOnlyOptimalBid} draft-only bid maps to expected slot {draftOnlyResult?.expectedSlot.toFixed(1) ?? "—"} and {fmtPct(draftOnlyResult?.expectedChampionship)} model draft equity.
+            The ${rec.draftOnlyOptimalBid} draft-only bid maps to expected slot {draftOnlyResult?.expectedSlot.toFixed(1) ?? "-"} and {fmtPct(draftOnlyResult?.expectedChampionship)} model draft equity.
             {" "}Under your current retained-FAAB hurdle, ${assumptionAdjusted?.bid ?? 0} preserves ${assumptionAdjusted?.faabRemaining ?? budget} and gives up {fmtPct(
               Math.max(
                 0,

@@ -34,7 +34,7 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-describe("DiscrepancyPanel — collapsed default + lazy fetch", () => {
+describe("DiscrepancyPanel - collapsed default + lazy fetch", () => {
   it("is collapsed by default and does NOT fetch until expanded", async () => {
     const fetchMock = mockFetch(DISCREPANCY_RESPONSE);
     render(<DiscrepancyPanel onNavigate={() => {}} />);
@@ -58,7 +58,7 @@ describe("DiscrepancyPanel — collapsed default + lazy fetch", () => {
   });
 });
 
-describe("DiscrepancyPanel — card content (neutral language, no zeros)", () => {
+describe("DiscrepancyPanel - card content (neutral language, no zeros)", () => {
   it("renders consensus/range/best-price/book-count/score/stale badge", async () => {
     mockFetch(DISCREPANCY_RESPONSE);
     render(<DiscrepancyPanel onNavigate={() => {}} />);
@@ -115,7 +115,7 @@ describe("DiscrepancyPanel — card content (neutral language, no zeros)", () =>
   });
 });
 
-describe("DiscrepancyPanel — filters (spec item 22)", () => {
+describe("DiscrepancyPanel - filters (spec item 22)", () => {
   it("changing category/type/book re-requests server-side with new params", async () => {
     const fetchMock = mockFetch(DISCREPANCY_RESPONSE);
     render(<DiscrepancyPanel onNavigate={() => {}} />);
@@ -145,7 +145,7 @@ describe("DiscrepancyPanel — filters (spec item 22)", () => {
   });
 });
 
-describe("DiscrepancyPanel — honest empty/status states", () => {
+describe("DiscrepancyPanel - honest empty/status states", () => {
   it("shows an empty state when no items are ranked (min two-book rule)", async () => {
     mockFetch(EMPTY_DISCREPANCY_RESPONSE);
     render(<DiscrepancyPanel onNavigate={() => {}} />);
@@ -169,7 +169,7 @@ describe("DiscrepancyPanel — honest empty/status states", () => {
   });
 });
 
-describe("DiscrepancyPanel — click navigates (spec item 23)", () => {
+describe("DiscrepancyPanel - click navigates (spec item 23)", () => {
   it("emits the correct nav target for a clicked player-prop card", async () => {
     mockFetch(DISCREPANCY_RESPONSE);
     const onNavigate = vi.fn();

@@ -322,7 +322,7 @@ describe("OPPONENT_ARCHETYPES", () => {
 
 // ── Draft simulation — legal roster ──────────────────────────────────────────
 
-describe("simulateDraft — legal JOE roster", () => {
+describe("simulateDraft - legal JOE roster", () => {
   const { players } = buildIronThronePlayers(DEFAULT_IRON_THRONE_CSV);
   const archetypes = Array.from({ length: 14 }, (_, i) => OPPONENT_ARCHETYPES[i % 13]);
   const rng = (pick: number) => buildPickPrng(42, 0, pick);
@@ -529,7 +529,7 @@ describe("computeRankingDiscrepancies", () => {
 
 // ── Full study result fields ──────────────────────────────────────────────────
 
-describe("runIronThroneStudy — required result fields", () => {
+describe("runIronThroneStudy - required result fields", () => {
   let result: IronThroneStudyResult;
 
   beforeAll(async () => {
@@ -714,7 +714,7 @@ describe("IRON_THRONE_BIDS", () => {
 
 // ── Fix #1: FAAB budget is $150 ───────────────────────────────────────────────
 
-describe("Fix #1 — FAAB budget $150", () => {
+describe("Fix #1 - FAAB budget $150", () => {
   it("IRON_THRONE_FAAB_BUDGET is 150", () => {
     expect(IRON_THRONE_FAAB_BUDGET).toBe(150);
   });
@@ -747,7 +747,7 @@ describe("Fix #1 — FAAB budget $150", () => {
 
 // ── Fix #2: personal vs ADP ordering ─────────────────────────────────────────
 
-describe("Fix #2 — personal order vs ADP order roster difference", () => {
+describe("Fix #2 - personal order vs ADP order roster difference", () => {
   const { players, sortedOrders } = buildIronThronePlayers(DEFAULT_IRON_THRONE_CSV);
 
   it("personal and ADP runs differ in mechanism: personal uses csvRank, ADP uses adp", () => {
@@ -800,7 +800,7 @@ describe("Fix #2 — personal order vs ADP order roster difference", () => {
 
 // ── Fix #3: archetype assignment per slot ─────────────────────────────────────
 
-describe("Fix #3 — assignArchetypesForSlot correctness", () => {
+describe("Fix #3 - assignArchetypesForSlot correctness", () => {
   it("returns array of length 14", () => {
     for (let slot = 1; slot <= 14; slot++) {
       expect(assignArchetypesForSlot(slot).length).toBe(14);
@@ -837,7 +837,7 @@ describe("Fix #3 — assignArchetypesForSlot correctness", () => {
 
 // ── Fix #4: hard caps and hoarding ───────────────────────────────────────────
 
-describe("Fix #4 — hard position caps across multiple seeds", () => {
+describe("Fix #4 - hard position caps across multiple seeds", () => {
   const { players, sortedOrders } = buildIronThronePlayers(DEFAULT_IRON_THRONE_CSV);
 
   it("every team drafts exactly 1 K across 10 seeds × all slots", () => {
@@ -903,7 +903,7 @@ describe("Fix #4 — hard position caps across multiple seeds", () => {
 
 // ── Fix #5: rosterStrength = starter + depth×bench ───────────────────────────
 
-describe("Fix #5 — computeRosterStrength (starter + depth fraction)", () => {
+describe("Fix #5 - computeRosterStrength (starter + depth fraction)", () => {
   const { players } = buildIronThronePlayers(DEFAULT_IRON_THRONE_CSV);
 
   it("rosterStrength is less than total projection (depth fraction < 1)", () => {
@@ -940,7 +940,7 @@ describe("Fix #5 — computeRosterStrength (starter + depth fraction)", () => {
 
 // ── Fix #6: deterministic projection samples (no Math.random) ─────────────────
 
-describe("Fix #6 — deterministic reservoir (no Math.random)", () => {
+describe("Fix #6 - deterministic reservoir (no Math.random)", () => {
   it("two accumulators with same trials produce identical samples", async () => {
     const opts = {
       simulationsPerSlot: 30,
@@ -963,7 +963,7 @@ describe("Fix #6 — deterministic reservoir (no Math.random)", () => {
 
 // ── Fix #7: topEarlyPicks round + position; representativeRoster is modal ──────
 
-describe("Fix #7 — topEarlyPicks has round + position; representativeRoster is modal", () => {
+describe("Fix #7 - topEarlyPicks has round + position; representativeRoster is modal", () => {
   let result: IronThroneStudyResult;
 
   beforeAll(async () => {
@@ -1021,7 +1021,7 @@ describe("Fix #7 — topEarlyPicks has round + position; representativeRoster is
 
 // ── Fix #8: positionCounts are averages; slotDelta is second-pass ─────────────
 
-describe("Fix #8 — positionCounts are per-trial averages; slotDelta second pass", () => {
+describe("Fix #8 - positionCounts are per-trial averages; slotDelta second pass", () => {
   let result: IronThroneStudyResult;
 
   beforeAll(async () => {
@@ -1069,7 +1069,7 @@ describe("Fix #8 — positionCounts are per-trial averages; slotDelta second pas
 
 // ── Fix #9: sensitivity scenarios use SimulationModifiers; deltaVsBaseline ───
 
-describe("Fix #9 — sensitivity uses modifiers; deltaVsBaseline = scenario - paired base", () => {
+describe("Fix #9 - sensitivity uses modifiers; deltaVsBaseline = scenario - paired base", () => {
   let result: IronThroneStudyResult;
 
   beforeAll(async () => {
@@ -1114,7 +1114,7 @@ describe("Fix #9 — sensitivity uses modifiers; deltaVsBaseline = scenario - pa
 
 // ── Fix #10: sortedOrders pre-computed; passed to simulateDraft ───────────────
 
-describe("Fix #10 — sortedOrders pre-computation", () => {
+describe("Fix #10 - sortedOrders pre-computation", () => {
   it("buildIronThronePlayers returns sortedOrders with byAdpIdx and byJoeIdx", () => {
     const pool = buildIronThronePlayers(DEFAULT_IRON_THRONE_CSV);
     expect(pool.sortedOrders).toBeDefined();
@@ -1153,7 +1153,7 @@ describe("Fix #10 — sortedOrders pre-computation", () => {
 
 // ── Fix #11: CSV parser robustness ────────────────────────────────────────────
 
-describe("Fix #11 — CSV parser robustness", () => {
+describe("Fix #11 - CSV parser robustness", () => {
   it("strips UTF-8 BOM from CSV", () => {
     const csv = "\uFEFF" + DEFAULT_IRON_THRONE_CSV;
     expect(() => parseIronThroneCsv(csv)).not.toThrow();
@@ -1210,7 +1210,7 @@ describe("Fix #11 — CSV parser robustness", () => {
 
 // ── Fix #12: structured recommendation object ─────────────────────────────────
 
-describe("Fix #12 — structured IronThroneRecommendation object", () => {
+describe("Fix #12 - structured IronThroneRecommendation object", () => {
   let result: IronThroneStudyResult;
 
   beforeAll(async () => {
@@ -1312,7 +1312,7 @@ describe("Fix #12 — structured IronThroneRecommendation object", () => {
 
 // ── avgRosterStrength (Fix #5 field on SlotResult) ───────────────────────────
 
-describe("Fix #5 — avgRosterStrength in SlotResult", () => {
+describe("Fix #5 - avgRosterStrength in SlotResult", () => {
   let result: IronThroneStudyResult;
 
   beforeAll(async () => {

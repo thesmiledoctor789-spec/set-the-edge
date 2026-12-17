@@ -79,7 +79,7 @@ const propsPlayer: PropsPlayer = {
 
 afterEach(cleanup);
 
-describe("PlayerDetail — complete final stat table", () => {
+describe("PlayerDetail - complete final stat table", () => {
   it("renders every RB scoring stat with its source tag", () => {
     render(
       <PlayerDetail
@@ -113,7 +113,7 @@ describe("PlayerDetail — complete final stat table", () => {
     // Unavailable stat shows "Unavailable" and a dash value (not 0).
     const recYds = screen.getByTestId("stat-row-receivingYards");
     expect(within(recYds).getByText(/Unavailable/i)).toBeTruthy();
-    expect(within(recYds).getByText("—")).toBeTruthy();
+    expect(within(recYds).getByText("-")).toBeTruthy();
   });
 
   it("shows coverage as X/Y stats", () => {

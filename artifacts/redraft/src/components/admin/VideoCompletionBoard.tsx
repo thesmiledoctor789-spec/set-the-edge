@@ -69,7 +69,7 @@ export function VideoCompletionBoard({
           wordmark="responsive"
         />
         <p className="text-xs font-bold uppercase tracking-[0.22em] text-primary">
-          Flock League — Fixed
+          Flock League - Fixed
         </p>
         <h1 className="text-3xl sm:text-5xl font-display font-extrabold uppercase tracking-tight text-foreground" data-testid="video-complete-title">Jynxzi&apos;s Redraft Is Complete</h1>
         <p className="text-base sm:text-xl text-muted-foreground font-medium">Original Flock League vs. Fixed</p>

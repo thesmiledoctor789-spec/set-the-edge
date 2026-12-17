@@ -59,7 +59,7 @@ export function LeagueSelector({ value, onValueChange, className }: LeagueSelect
       <SelectContent>
         {leagues.map((league) => (
           <SelectItem key={league.id} value={league.id}>
-            {league.name} ({league.season} · {league.provider})
+            {league.name}
           </SelectItem>
         ))}
       </SelectContent>

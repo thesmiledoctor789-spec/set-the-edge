@@ -74,16 +74,16 @@ or production Clerk validation.
 ## Gates 8 and 11 — static route/hierarchy evidence
 
 - Root App declares `/`, `/premium`, `/leagues`, `/leagues/add`, league detail,
-  and all five detailed League IQ subroutes.
-- All League IQ entry/detail routes use `LeagueAuthBoundary`, which waits for
+  and all five detailed League Hub subroutes.
+- All League Hub entry/detail routes use `LeagueAuthBoundary`, which waits for
   auth, shows the signed-out prompt, preserves the intended destination, and
   remounts private form state when account identity changes.
 - Best Ball, Redraft, and Record Predictor have separate artifact mounts with
   matching production static directories and SPA rewrites.
-- Home ordering is Hero → League IQ → Draft Tools → Analysis → Premium.
-  League IQ has the Flagship Product marker and six capability cards; Redraft
+- Home ordering is Hero → League Hub → Draft Tools → Analysis → Premium.
+  League Hub has the Flagship Product marker and six capability cards; Redraft
   precedes Best Ball; Record Predictor is the analysis card.
-- Hero and League IQ CTAs point to `/leagues` or signup with that destination;
+- Hero and League Hub CTAs point to `/leagues` or signup with that destination;
   tool links point to their registered base paths; Premium discovery points to
   `/premium`, or `/account` for an entitled member.
 - Coming Soon League analytics are explicitly described as unavailable.

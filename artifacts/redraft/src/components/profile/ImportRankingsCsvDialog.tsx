@@ -94,7 +94,7 @@ export function ImportRankingsCsvDialog({ onApply }: Props) {
           </DialogTitle>
           <DialogDescription>
             Upload a .csv or paste your rankings. Sets your ranking order for the
-            players you name — everyone else keeps their current order. This
+            players you name - everyone else keeps their current order. This
             persists like manual reordering and drives live recommendations.
           </DialogDescription>
         </DialogHeader>

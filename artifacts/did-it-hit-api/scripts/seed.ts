@@ -53,27 +53,27 @@ try {
         const id=await createPick({...event,creator_id:creator.id,result,
           posted_at:new Date(+new Date(event.commence_time)-4*3600_000).toISOString(),
           reason:"Fictional sample result for demonstrating the manual ledger.",
-          notes:"DEMO — fictional pick, matchup/date and result. Manually recorded prices; not API-verified."},true);
+          notes:"DEMO - fictional pick, matchup/date and result. Manually recorded prices; not API-verified."},true);
         await pool.query("UPDATE bets SET settled_at=commence_time+interval '3 hours' WHERE id=$1",[id]);
       }
       // An open 2026 postseason pick in January 2027 proves that season is
       // not simply commence_time's calendar year.
       await createPick({creator_id:creator.id,league:"NFL",season:"2026",season_type:"postseason",
-        event_name:"NFL postseason — sample matchup",commence_time:"2027-01-17T21:30:00Z",
+        event_name:"NFL postseason - sample matchup",commence_time:"2027-01-17T21:30:00Z",
         posted_at:"2026-10-26T12:00:00Z",bet_type:"future",market_key:"outrights",
         selection:p===0?"Kansas City to advance":"Buffalo to advance",verified_odds:p===0?160:185,
-        notes:"DEMO — fictional open postseason pick, not a real scheduled matchup."},true);
+        notes:"DEMO - fictional open postseason pick, not a real scheduled matchup."},true);
       const today="2026-10-26";
       await createPick({creator_id:creator.id,league:"NBA",season:"2026-27",season_type:"regular",
         event_name:"Boston vs. Miami",commence_time:`${today}T23:30:00Z`,posted_at:`${today}T12:00:00Z`,
         bet_type:"spread",market_key:"spreads",selection:"Boston -4.5",line_point:-4.5,verified_odds:-110,
-        notes:"DEMO — fictional open pick illustrating overlapping selections."},true);
+        notes:"DEMO - fictional open pick illustrating overlapping selections."},true);
       if (p===0) {
         const legs=[events[9]!,events[8]!].map(l=>({...l,result:"win" as const}));
         const first=legs[1]!;
         const parlay:BetInput={...first,creator_id:creator.id,posted_at:"2026-10-19T12:00:00Z",
           bet_type:"parlay",market_key:"parlay",selection:"Two-leg cross-league parlay",verified_odds:227.27,
-          legs,reason:"Fictional manual sample parlay.",notes:"DEMO — fictional parlay. Manual leg prices, no API verification."};
+          legs,reason:"Fictional manual sample parlay.",notes:"DEMO - fictional parlay. Manual leg prices, no API verification."};
         const id=await createPick(parlay,true);
         await pool.query("UPDATE bets SET settled_at=commence_time+interval '3 hours' WHERE id=$1 OR parent_bet_id=$1",[id]);
       }

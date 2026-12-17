@@ -111,7 +111,7 @@ function PlayerHistoryChart({ setId, playerId }: { setId: string, playerId: stri
                 <td className="px-4 py-2 font-medium">{h.publicationDate}</td>
                 <td className="px-4 py-2 text-right">{h.overallRank}</td>
                 <td className="px-4 py-2 text-right">
-                  {h.overallMovement === null ? "—" : (
+                  {h.overallMovement === null ? "-" : (
                     <span className={h.overallMovement > 0 ? "text-emerald-500" : h.overallMovement < 0 ? "text-destructive" : "text-muted-foreground"}>
                       {h.overallMovement > 0 ? `+${h.overallMovement}` : h.overallMovement}
                     </span>
@@ -123,7 +123,7 @@ function PlayerHistoryChart({ setId, playerId }: { setId: string, playerId: stri
                      <Badge variant="outline" style={{ borderColor: h.tier.color, color: h.tier.color }}>
                        {h.tier.name}
                      </Badge>
-                  ) : "—"}
+                  ) : "-"}
                 </td>
               </tr>
             ))}
@@ -136,7 +136,7 @@ function PlayerHistoryChart({ setId, playerId }: { setId: string, playerId: stri
 
 function gameDateLabel(date: string): string {
   const parsed = new Date(date);
-  if (!Number.isFinite(parsed.getTime())) return "—";
+  if (!Number.isFinite(parsed.getTime())) return "-";
   return parsed.toLocaleDateString(undefined, { month: "short", day: "numeric", timeZone: "UTC" });
 }
 
@@ -211,7 +211,7 @@ function PlayerDetailsContent({
   const marketRank = typeof mRank === "number" && Number.isFinite(mRank) && !Number.isNaN(mRank) ? mRank : null;
   
   const diff = marketRank !== null && userRank !== null ? marketRank - userRank : null;
-  const diffDisplay = diff === null ? "—" : diff === 0 ? "—" : diff > 0 ? `+${diff}` : `${diff}`;
+  const diffDisplay = diff === null ? "-" : diff === 0 ? "-" : diff > 0 ? `+${diff}` : `${diff}`;
   const diffColor = diff === null || diff === 0 ? "text-muted-foreground" : diff > 0 ? "text-emerald-500" : "text-destructive";
 
   const {
@@ -262,11 +262,11 @@ function PlayerDetailsContent({
     testId: `season-${item.season}`,
     lead: [
       <span className="font-medium">{item.season}</span>,
-      <span className="whitespace-normal break-words">{item.team ?? "—"}</span>,
-      item.gamesPlayed ?? "—",
+      <span className="whitespace-normal break-words">{item.team ?? "-"}</span>,
+      item.gamesPlayed ?? "-",
     ],
-    cardTitle: <><span>{item.season}</span> <span className="font-normal text-muted-foreground">{item.team ?? "—"}</span></>,
-    cardMeta: <span>{item.gamesPlayed ?? "—"} G</span>,
+    cardTitle: <><span>{item.season}</span> <span className="font-normal text-muted-foreground">{item.team ?? "-"}</span></>,
+    cardMeta: <span>{item.gamesPlayed ?? "-"} G</span>,
     fantasyPoints: item.fantasyPoints,
     stats: item.stats,
   })), [careerSeasons]);
@@ -343,7 +343,7 @@ function PlayerDetailsContent({
           <div className="flex flex-wrap items-center gap-4 mt-3">
             <div className="flex flex-col">
               <span className="text-[10px] text-muted-foreground uppercase font-bold tracking-wider">Overall</span>
-              <span className="font-display font-bold text-lg leading-none text-foreground">{userRank ?? "—"}</span>
+              <span className="font-display font-bold text-lg leading-none text-foreground">{userRank ?? "-"}</span>
             </div>
             <div className="flex flex-col">
               <span className="text-[10px] text-muted-foreground uppercase font-bold tracking-wider">Positional</span>
@@ -351,13 +351,13 @@ function PlayerDetailsContent({
             </div>
             <div className="flex flex-col">
               <span className="text-[10px] text-muted-foreground uppercase font-bold tracking-wider">Tier</span>
-              <span className="font-display font-bold text-lg leading-none text-foreground truncate max-w-[100px]" title={tierName}>{tierName || "—"}</span>
+              <span className="font-display font-bold text-lg leading-none text-foreground truncate max-w-[100px]" title={tierName}>{tierName || "-"}</span>
             </div>
             {compareMode && (
               <>
                 <div className="flex flex-col">
                   <span className="text-[10px] text-muted-foreground uppercase font-bold tracking-wider">Market</span>
-                  <span className="font-display font-bold text-lg leading-none text-foreground">{marketRank ?? "—"}</span>
+                  <span className="font-display font-bold text-lg leading-none text-foreground">{marketRank ?? "-"}</span>
                 </div>
                 <div className="flex flex-col">
                   <span className="text-[10px] text-muted-foreground uppercase font-bold tracking-wider">Diff</span>
@@ -448,7 +448,7 @@ function PlayerDetailsContent({
                  </div>
                   <div>
                     <p className="text-xs text-muted-foreground font-medium uppercase tracking-wider">Overall rank</p>
-                    <p className="font-semibold">{userRank ?? "—"}</p>
+                    <p className="font-semibold">{userRank ?? "-"}</p>
                   </div>
                   <div>
                     <p className="text-xs text-muted-foreground font-medium uppercase tracking-wider">Positional rank</p>
@@ -638,7 +638,7 @@ export function PlayerOverlay({ setId, season, scoringFormat, openPlayerIds, act
              season={season}
              scoringFormat={scoringFormat}
              entry={activeEntry} 
-             posRank={posRanks[activeEntry.canonicalPlayerId] || "—"} 
+             posRank={posRanks[activeEntry.canonicalPlayerId] || "-"} 
              tierName={tiers.find(t => t.id === activeEntry.tierId)?.name}
              compareMode={compareMode}
            />

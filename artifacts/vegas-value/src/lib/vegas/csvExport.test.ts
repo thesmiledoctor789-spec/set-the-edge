@@ -177,7 +177,7 @@ function boardPlayer(
   };
 }
 
-describe("csvExport — header + Redraft import compatibility", () => {
+describe("csvExport - header + Redraft import compatibility", () => {
   const board: BoardPlayer[] = [
     boardPlayer("Bijan Robinson", "RB", "ATL", 1, 1),
     boardPlayer("Ja'Marr Chase", "WR", "CIN", 2, 1),

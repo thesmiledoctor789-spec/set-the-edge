@@ -493,7 +493,7 @@ describe("PlayerOverlay ESPN historical statistics", () => {
     expect(completedRow.textContent).toContain("18");
     const upcoming = within(logs).getByTestId("row-game-future");
     expect(upcoming.textContent).toContain("Upcoming");
-    expect(upcoming.textContent).toContain("—");
+    expect(upcoming.textContent).toContain("-");
     expect(upcoming.textContent).not.toMatch(/\b0\b/);
     expect(upcoming.textContent).not.toContain("Invalid Date");
     const upcomingCard = within(logs).getByTestId("card-game-future");
@@ -536,13 +536,13 @@ describe("PlayerOverlay ESPN historical statistics", () => {
     expect(within(career).getByTestId("row-season-2023").textContent).toContain("NYJ/BUF");
     expect(within(career).getByTestId("card-season-2023").textContent).toContain("NYJ/BUF");
     const missing = within(career).getByTestId("row-season-2022").textContent ?? "";
-    expect(missing).toContain("—");
+    expect(missing).toContain("-");
     const zeroCells = Array.from(within(career).getByTestId("row-season-2021").querySelectorAll("td")).map((td) => td.textContent);
     // G, FPTS and rushing TD are genuine zeros and must render as "0", not blanks.
     expect(zeroCells[2]).toBe("0");
     expect(zeroCells[3]).toBe("0");
     expect(zeroCells.filter((c) => c === "0").length).toBeGreaterThanOrEqual(3);
-    expect(zeroCells).not.toContain("—");
+    expect(zeroCells).not.toContain("-");
     expect(career.textContent).not.toContain("2024");
   });
 

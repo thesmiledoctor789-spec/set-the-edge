@@ -1,4 +1,4 @@
-# League IQ release-readiness verdict
+# League Hub release-readiness verdict
 
 > Superseded for the current candidate by the global StatsGuy synchronization
 > change. See global-statsguy-market-sync.md: publishing is held until the
@@ -39,7 +39,7 @@ trade arithmetic, lineup/replacement analysis, and server entitlements.
 Isolated provider integration tests forbid network pulls while cached trade
 evaluation operates during cooldown and after refresh failure.
 
-The authenticated real-member browser pass verified saved League IQ entry,
+The authenticated real-member browser pass verified saved League Hub entry,
 the current Iron Throne league, real market rankings, the free member's Premium
 boundary and matching entitlement payload, real consolidation evaluation with
 numeric fit/replacement explanations, targeted sync-error recovery while saved

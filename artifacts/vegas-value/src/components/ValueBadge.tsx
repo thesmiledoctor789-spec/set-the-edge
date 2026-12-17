@@ -21,7 +21,7 @@ const OVERPRICED_CLASSES: Record<string, string> = {
 const NEUTRAL_CLASSES = "bg-secondary/50 text-muted-foreground border-border";
 
 export function formatDiff(diff: number | null): string {
-  if (diff === null) return "—";
+  if (diff === null) return "-";
   if (diff === 0) return "0";
   return diff > 0 ? `+${diff}` : `${diff}`;
 }

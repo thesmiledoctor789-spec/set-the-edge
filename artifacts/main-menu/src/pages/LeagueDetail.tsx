@@ -264,6 +264,18 @@ export function LeagueDetail() {
     }
   };
 
+  // A league that has gone stale refreshes itself quietly: no banner, no click.
+  const autoSyncRef = useRef<{ leagueId: string; at: number } | null>(null);
+  const staleNow = Boolean(league?.provider === "sleeper" && league?.sync?.isStale);
+  useEffect(() => {
+    if (!staleNow || !id || !isLoaded || !userId || syncLeague.isPending) return;
+    const last = autoSyncRef.current;
+    if (last && last.leagueId === id && Date.now() - last.at < 5 * 60_000) return;
+    autoSyncRef.current = { leagueId: id, at: Date.now() };
+    void handleSync();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [staleNow, id, isLoaded, userId]);
+
   const handleSelectTeam = async () => {
     if (
       !isLoaded ||
@@ -442,11 +454,9 @@ export function LeagueDetail() {
         </p>
       )}
 
-      {(isPartial || isStale) && !syncError && !error && (
+      {isPartial && !syncError && !error && (
         <p role="status" className="mb-6 rounded-xl border border-warning/40 bg-warning/10 px-4 py-3 text-sm text-warning">
-          {isPartial
-            ? "The last sync only partly finished, so a few things may be missing. Try Sync Now."
-            : "This league may be out of date. Hit Sync Now to refresh it."}
+          The last sync only partly finished, so a few things may be missing. Try Sync Now.
         </p>
       )}
 

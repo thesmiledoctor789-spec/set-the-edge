@@ -391,25 +391,25 @@ export function AvailablePlayers({
                     </TableCell>
                     {showTier && (
                       <TableCell className={`font-mono text-xs text-muted-foreground ${rowPad}`}>
-                        {pref?.tier !== undefined ? `T${pref.tier}` : "—"}
+                        {pref?.tier !== undefined ? `T${pref.tier}` : "-"}
                       </TableCell>
                     )}
                     <TableCell className={`font-mono text-xs text-muted-foreground ${rowPad}`}>
                       {rankSource === "draftiqu"
-                        ? values.get(player.playerId)?.overallRank ?? "—"
-                        : rankMap.get(player.playerId) ?? "—"}
+                        ? values.get(player.playerId)?.overallRank ?? "-"
+                        : rankMap.get(player.playerId) ?? "-"}
                     </TableCell>
                     <TableCell className={`font-mono text-xs text-muted-foreground ${rowPad}`}>
-                      {player.adp >= 999 ? "—" : player.adp.toFixed(1)}
+                      {player.adp >= 999 ? "-" : player.adp.toFixed(1)}
                     </TableCell>
                     {showDraftiquValue && (
                       <TableCell className={`font-mono text-xs text-muted-foreground ${rowPad}`}>
-                        {values.get(player.playerId)?.fantasyPoints.toFixed(1) ?? "—"}
+                        {values.get(player.playerId)?.fantasyPoints.toFixed(1) ?? "-"}
                       </TableCell>
                     )}
                     {showDecisionScore && (
                       <TableCell className={`font-mono text-xs ${rowPad}`} data-testid={`score-${player.playerId}`}>
-                        {evaluation ? evaluation.overallScore.toFixed(2) : "—"}
+                        {evaluation ? evaluation.overallScore.toFixed(2) : "-"}
                       </TableCell>
                     )}
                     <TableCell className={`text-right ${rowPad}`}>

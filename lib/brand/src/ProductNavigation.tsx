@@ -64,7 +64,7 @@ export function ProductNavigation({ activeProduct, className, ...props }: Produc
         className={`brand-product-nav__link ${activeProduct === 'league-iq' ? "brand-product-nav__link--active" : ""}`}
         aria-current={activeProduct === 'league-iq' ? "page" : undefined}
       >
-        League IQ
+        League Hub
       </a>
       <a
         href="/rankings"

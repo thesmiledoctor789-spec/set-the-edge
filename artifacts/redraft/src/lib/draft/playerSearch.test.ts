@@ -24,7 +24,7 @@ describe("matchesQuery", () => {
     expect(matchesQuery(POOL[1], "chase")).toBe(true);
   });
 
-  it("matches initials incl. interior capitals — CMC → McCaffrey", () => {
+  it("matches initials incl. interior capitals - CMC → McCaffrey", () => {
     const cmc = POOL[2];
     expect(matchesQuery(cmc, "cmc")).toBe(true);
     // First-initial + last-name prefix.

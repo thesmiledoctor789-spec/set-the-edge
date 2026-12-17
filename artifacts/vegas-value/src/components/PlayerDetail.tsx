@@ -54,7 +54,7 @@ const SOURCE_LABELS: Record<string, string> = {
 };
 
 function fmtOdds(odds: number | null): string {
-  if (odds == null) return "—";
+  if (odds == null) return "-";
   return odds > 0 ? `+${odds}` : `${odds}`;
 }
 
@@ -133,7 +133,7 @@ export function PlayerDetail({
                     <div className="flex items-center gap-2">
                       <span className="font-mono">
                         {source === "unavailable" || value === undefined
-                          ? "—"
+                          ? "-"
                           : fmtNumber(value)}
                       </span>
                       <SourceTag source={source} fallbackLabel={fallbackLabel} />
@@ -143,7 +143,7 @@ export function PlayerDetail({
               })}
             </div>
             <p className="text-[11px] italic text-muted-foreground">
-              Unavailable stats are not invented as zero — they simply have no
+              Unavailable stats are not invented as zero - they simply have no
               Vegas market and no {fallbackLabel} projection.
             </p>
           </Section>
@@ -194,7 +194,7 @@ export function PlayerDetail({
           <Section title="Betting Markets">
             {!propsPlayer || Object.keys(propsPlayer.markets).length === 0 ? (
               <p className="text-xs text-muted-foreground">
-                No sportsbook markets for this player — every stat uses{" "}
+                No sportsbook markets for this player - every stat uses{" "}
                 {fallbackLabel} projections.
               </p>
             ) : (

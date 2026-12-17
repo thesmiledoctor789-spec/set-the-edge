@@ -118,4 +118,4 @@ Browser evidence: real Clerk authentication and Account success; guest monthly p
 - Intentional feedback messages are user content, not automatically scrubbed URL telemetry; a user can still deliberately paste sensitive text there.
 - This was a focused authentication-URL privacy fix, not a full security audit or a general-purpose arbitrary-secret detector.
 
-No pricing, entitlement logic, Premium functionality, League IQ functionality, draft behavior, Record Predictor behavior, or authentication/Stripe architecture was changed.
+No pricing, entitlement logic, Premium functionality, League Hub functionality, draft behavior, Record Predictor behavior, or authentication/Stripe architecture was changed.

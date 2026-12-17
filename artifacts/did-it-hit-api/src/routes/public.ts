@@ -20,7 +20,7 @@ router.get("/share/creators/:slug",async (req,res)=>{
   const canonical=`/creators/${encodeURIComponent(creator.slug)}`;
   res.set("Cache-Control","public, max-age=300");
   res.type("html").send(sharePage({
-    title:`${creator.name} — ${brand.name}`,
+    title:`${creator.name} - ${brand.name}`,
     description:`${summaryText} View the picks, results, and verified prices for ${creator.name}.`,
     canonical:canonical,
     request:req,
@@ -38,7 +38,7 @@ router.get("/share/weeks/:league/:season/:seasonType/:week",async (req,res)=>{
   const canonical=`/weeks/${encodeURIComponent(league)}/${encodeURIComponent(season)}/${seasonType}/${week}`;
   res.set("Cache-Control","public, max-age=300");
   res.type("html").send(sharePage({
-    title:`${league} ${season} ${phase}, Week ${week} — ${brand.name}`,
+    title:`${league} ${season} ${phase}, Week ${week} - ${brand.name}`,
     description:`${bets.length} public pick${bets.length===1?"":"s"} for ${league} ${season} ${phase}, Week ${week}. View records, results, and recorded prices.`,
     canonical,
     request:req,
@@ -52,7 +52,7 @@ router.get("/share/bets/:id",async (req,res)=>{
   const description=[bet.creator_name,bet.event_name,bet.verified_odds==null?"price pending":`price ${bet.verified_odds>0?"+":""}${bet.verified_odds}`]
     .filter(Boolean).join(" · ");
   res.set("Cache-Control","public, max-age=300").type("html").send(sharePage({
-    title:`${bet.selection} — ${brand.name}`,
+    title:`${bet.selection} - ${brand.name}`,
     description:`${description}. Public pick record with result, source, and change history.`,
     canonical:`/bets/${id}`,
     request:req,

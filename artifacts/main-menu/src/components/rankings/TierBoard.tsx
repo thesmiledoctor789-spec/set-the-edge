@@ -222,7 +222,7 @@ export function TierBoard({ order, displayEntries, compareMode, comparisonBasis,
                         compact
                         key={id}
                         entry={entry}
-                        posRank={posRanks[id] || "—"}
+                        posRank={posRanks[id] || "-"}
                         comparisonBasis={comparisonBasis}
                         compareMode={compareMode}
                         isMarketSort={false}

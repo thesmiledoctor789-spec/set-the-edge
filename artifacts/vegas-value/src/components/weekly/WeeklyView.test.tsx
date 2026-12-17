@@ -22,7 +22,7 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-describe("WeeklyView — board rendering", () => {
+describe("WeeklyView - board rendering", () => {
   it("renders games with ML/spread/total and highlights the best book", () => {
     render(<WeeklyView board={LIVE_BOARD} loading={false} error={null} />);
 
@@ -62,7 +62,7 @@ describe("WeeklyView — board rendering", () => {
   });
 });
 
-describe("WeeklyView — expansion + props", () => {
+describe("WeeklyView - expansion + props", () => {
   it("lazily loads props on expand, groups by player, and filters by category", async () => {
     const fetchMock = vi.spyOn(globalThis, "fetch").mockResolvedValue(
       new Response(JSON.stringify(EVENT_PROPS), {
@@ -125,7 +125,7 @@ describe("WeeklyView — expansion + props", () => {
   });
 });
 
-describe("WeeklyView — empty/error states (never zeros)", () => {
+describe("WeeklyView - empty/error states (never zeros)", () => {
   it("no games (off-week) shows the weekLabel + statusNote message", () => {
     render(<WeeklyView board={EMPTY_LIVE_BOARD} loading={false} error={null} />);
     const empty = screen.getByTestId("weekly-no-games");
@@ -161,7 +161,7 @@ describe("WeeklyView — empty/error states (never zeros)", () => {
   });
 });
 
-describe("WeeklyView — defensive against legacy/absent fields", () => {
+describe("WeeklyView - defensive against legacy/absent fields", () => {
   it("does not crash when markets/books are missing", () => {
     const minimal = {
       season: 2026,

@@ -31,7 +31,7 @@ interface ProviderConfig {
 export const PROVIDERS: ProviderConfig[] = [
   {
     id: "sleeper",
-    name: "Sleeper — Live Sync",
+    name: "Sleeper - Live Sync",
     description:
       "Connect your Sleeper league to automatically sync picks as the draft happens. Set the Edge will track player availability and update recommendations in real time.",
     status: { label: "Live Sync Supported", tone: "positive" },
@@ -41,7 +41,7 @@ export const PROVIDERS: ProviderConfig[] = [
   },
   {
     id: "espn",
-    name: "ESPN — Draft Sync",
+    name: "ESPN - Draft Sync",
     description:
       "Connect your ESPN league to import league settings, teams, draft order, and completed draft results. ESPN does not provide live pick-by-pick data for in-progress mock drafts through its public API.",
     status: { label: "Live Picks Unavailable", tone: "neutral" },
@@ -51,7 +51,7 @@ export const PROVIDERS: ProviderConfig[] = [
   },
   {
     id: "yahoo",
-    name: "Yahoo — Coming Soon",
+    name: "Yahoo - Coming Soon",
     description:
       "Yahoo integration is coming soon. Live pick synchronization is not currently available.",
     status: { label: "Live Sync Unavailable", tone: "unavailable" },

@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { UpgradePrompt, useEntitlements } from "@workspace/access";
 
-/** Shared building blocks so every League IQ tab looks and reads the same. */
+/** Shared building blocks so every League Hub tab looks and reads the same. */
 
 export function Panel({ children, className = "" }: { children: ReactNode; className?: string }) {
   return <section className={`rounded-2xl border border-border/60 bg-card shadow-sm ${className}`}>{children}</section>;
@@ -54,7 +54,7 @@ export function shortDate(value: string | null | undefined): string | null {
   return Number.isFinite(date.getTime()) ? date.toLocaleDateString(undefined, { month: "short", day: "numeric" }) : null;
 }
 
-/** One quiet credit for the player values used across League IQ. */
+/** One quiet credit for the player values used across League Hub. */
 export function ValuesCredit() {
   return (
     <p className="text-center text-xs text-muted-foreground" data-testid="values-credit">

@@ -54,7 +54,7 @@ export function SuiteBar() {
         </a>
         <nav aria-label="Product suite" className="flex flex-wrap items-center gap-0.5 sm:ml-auto">
           <a href="/" className={LINK}>Home</a>
-          <a href="/leagues" className={LINK}>League IQ</a>
+          <a href="/leagues" className={LINK}>League Hub</a>
           <a href="/rankings" className={LINK}>Rankings</a>
           <a href="/trade-calculator" className={LINK}>Trades</a>
           <div className="relative" ref={menu}>

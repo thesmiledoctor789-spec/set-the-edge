@@ -244,7 +244,7 @@ describe("personalized Home dashboard", () => {
     expect(screen.getByRole("article", { name: "The Iron Throne" })).toBeTruthy();
     expect(screen.getByText("TDs Are For Chumps")).toBeTruthy();
     expect(screen.getByRole("heading", { name: "No league selected" })).toBeTruthy();
-    expect(screen.queryByRole("link", { name: /Open League IQ/i })).toBeNull();
+    expect(screen.queryByRole("link", { name: /Open League Hub/i })).toBeNull();
     expect(mocks.overview).toHaveBeenCalledTimes(1);
     expect(mocks.power).toHaveBeenCalledTimes(1);
     expect((mocks.overview.mock.calls[0][1] as any).query.enabled).toBe(false);
@@ -296,7 +296,7 @@ describe("personalized Home dashboard", () => {
     expect(screen.getByRole("heading", { name: "Recent Activity" })).toBeTruthy();
 
     const expectedLinks = [
-      ["Open League IQ", `/leagues/${leagueId}`],
+      ["Open League Hub", `/leagues/${leagueId}`],
       ["Overview", `/leagues/${leagueId}`],
       ["Rosters", `/leagues/${leagueId}/rosters`],
       ["Power Rankings", `/leagues/${leagueId}/power-rankings`],
@@ -351,7 +351,7 @@ describe("personalized Home dashboard", () => {
     const matchupHeading = screen.getByRole("heading", { name: "Current Matchup" });
     const matchupCard = matchupHeading.closest("article") ?? matchupHeading.parentElement?.parentElement;
     expect(within(matchupCard as HTMLElement).getByText("0.00")).toBeTruthy();
-    expect(within(matchupCard as HTMLElement).getByText("—")).toBeTruthy();
+    expect(within(matchupCard as HTMLElement).getByText("-")).toBeTruthy();
   });
 
   it("labels policy-finalized raw UNKNOWN matchups as final and shows the persisted result", () => {
@@ -443,7 +443,7 @@ describe("personalized Home dashboard", () => {
     expect((mocks.power.mock.calls[0][1] as any).query.enabled).toBe(false);
     expect(mocks.overview.mock.calls[0][0]).toBe("");
     expect(mocks.power.mock.calls[0][0]).toBe("");
-    expect(screen.queryByRole("link", { name: /Open League IQ/i })).toBeNull();
+    expect(screen.queryByRole("link", { name: /Open League Hub/i })).toBeNull();
     expect(screen.queryByText("#4")).toBeNull();
   });
 
@@ -454,12 +454,12 @@ describe("personalized Home dashboard", () => {
     mocks.search = `?league=${leagueId}`;
     view.rerender(<Dashboard explicitLeagueId={getExplicitLeagueId()} />);
     expect((mocks.overview.mock.calls.at(-1)?.[1] as any).query.enabled).toBe(true);
-    expect(screen.getByRole("link", { name: /Open League IQ/i }).getAttribute("href")).toBe(`/leagues/${leagueId}`);
+    expect(screen.getByRole("link", { name: /Open League Hub/i }).getAttribute("href")).toBe(`/leagues/${leagueId}`);
 
     mocks.search = "";
     view.rerender(<Dashboard explicitLeagueId={getExplicitLeagueId()} />);
     expect((mocks.overview.mock.calls.at(-1)?.[1] as any).query.enabled).toBe(false);
-    expect(screen.queryByRole("link", { name: /Open League IQ/i })).toBeNull();
+    expect(screen.queryByRole("link", { name: /Open League Hub/i })).toBeNull();
   });
 
   it("uses distinct private query keys after an account switch", () => {

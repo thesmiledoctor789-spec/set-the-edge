@@ -43,7 +43,7 @@ describe("feature registry", () => {
     }
   });
 
-  it("keeps free League IQ and existing tool tiers unchanged", () => {
+  it("keeps free League Hub and existing tool tiers unchanged", () => {
     const free = resolveFeatureAccess(false);
     const premium = resolveFeatureAccess(true);
 

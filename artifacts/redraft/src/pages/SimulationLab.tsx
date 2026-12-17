@@ -82,7 +82,7 @@ const SEVERITY_CLASSES: Record<string, string> = {
 };
 
 function fmt(n: number | null | undefined, digits = 1): string {
-  return n === null || n === undefined ? "—" : n.toFixed(digits);
+  return n === null || n === undefined ? "-" : n.toFixed(digits);
 }
 
 interface Analytics {
@@ -473,8 +473,8 @@ function PlayerAnalyticsTable({ analytics }: { analytics: Analytics }) {
                 <TableCell>{r.adp}</TableCell>
                 <TableCell>{fmt(r.avgPick)}</TableCell>
                 <TableCell>{fmt(r.medianPick)}</TableCell>
-                <TableCell>{r.earliestPick ?? "—"}</TableCell>
-                <TableCell>{r.latestPick ?? "—"}</TableCell>
+                <TableCell>{r.earliestPick ?? "-"}</TableCell>
+                <TableCell>{r.latestPick ?? "-"}</TableCell>
                 <TableCell>{fmt(r.stdDev, 2)}</TableCell>
                 <TableCell>{r.timesDrafted}</TableCell>
                 {r.draftedByRoundPct.map((p, i) => (

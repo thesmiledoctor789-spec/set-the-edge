@@ -87,7 +87,7 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-describe("ParlaySlip — visibility + indicator", () => {
+describe("ParlaySlip - visibility + indicator", () => {
   it("renders nothing when the slip is empty", () => {
     render(
       <ParlayProvider>
@@ -110,7 +110,7 @@ describe("ParlaySlip — visibility + indicator", () => {
   });
 });
 
-describe("ParlaySlip — desktop layout (spec item 28)", () => {
+describe("ParlaySlip - desktop layout (spec item 28)", () => {
   it("uses the desktop docked layout at >=768px", () => {
     setViewport(1200);
     renderSlip(CROSS_GAME);
@@ -119,7 +119,7 @@ describe("ParlaySlip — desktop layout (spec item 28)", () => {
   });
 });
 
-describe("ParlaySlip — mobile layout (spec item 27)", () => {
+describe("ParlaySlip - mobile layout (spec item 27)", () => {
   it("uses the bottom-drawer layout at <768px", () => {
     setViewport(500);
     renderSlip(CROSS_GAME);
@@ -128,7 +128,7 @@ describe("ParlaySlip — mobile layout (spec item 27)", () => {
   });
 });
 
-describe("ParlaySlip — pricing + comparison + wager", () => {
+describe("ParlaySlip - pricing + comparison + wager", () => {
   it("shows the calculated combined price, best book, and wager output", () => {
     setViewport(1200);
     renderSlip(CROSS_GAME);
@@ -152,7 +152,7 @@ describe("ParlaySlip — pricing + comparison + wager", () => {
     // Changing the wager updates the payout.
     const input = screen.getByTestId("parlay-wager-input") as HTMLInputElement;
     fireEvent.change(input, { target: { value: "100" } });
-    expect(screen.getByTestId("parlay-payout").textContent).not.toBe("—");
+    expect(screen.getByTestId("parlay-payout").textContent).not.toBe("-");
   });
 
   it("labels a cross-game parlay 'Calculated' (not Estimated)", () => {
@@ -164,7 +164,7 @@ describe("ParlaySlip — pricing + comparison + wager", () => {
   });
 });
 
-describe("ParlaySlip — SGP disclaimer (spec item 17)", () => {
+describe("ParlaySlip - SGP disclaimer (spec item 17)", () => {
   it("shows the SGP banner + exact disclaimer for same-game legs", () => {
     setViewport(1200);
     renderSlip(SAME_GAME);
@@ -176,7 +176,7 @@ describe("ParlaySlip — SGP disclaimer (spec item 17)", () => {
   });
 });
 
-describe("ParlaySlip — remove + clear (spec items 1, 3)", () => {
+describe("ParlaySlip - remove + clear (spec items 1, 3)", () => {
   it("removes a leg and clears all", () => {
     setViewport(1200);
     renderSlip(CROSS_GAME);
@@ -194,7 +194,7 @@ describe("ParlaySlip — remove + clear (spec items 1, 3)", () => {
   });
 });
 
-describe("ParlaySlip — no prohibited betting language (spec item 30)", () => {
+describe("ParlaySlip - no prohibited betting language (spec item 30)", () => {
   it("does not use guaranteed/lock/free money/best bet/sure thing/will win", () => {
     setViewport(1200);
     renderSlip(SAME_GAME);
@@ -215,7 +215,7 @@ describe("ParlaySlip — no prohibited betting language (spec item 30)", () => {
   });
 });
 
-describe("ParlaySlip — one leg is a single selection, not a parlay (fix #4)", () => {
+describe("ParlaySlip - one leg is a single selection, not a parlay (fix #4)", () => {
   it("labels a single-leg slip 'Selection' and avoids the word 'parlay'", () => {
     setViewport(1200);
     renderSlip([CROSS_GAME[0]]); // one leg only

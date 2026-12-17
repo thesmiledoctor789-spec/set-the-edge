@@ -82,11 +82,11 @@ export function LeagueOverviewTab({ overview, onChangeTeam, onViewRoster, onView
                 </div>
               </div>
               <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
-                <Stat label="Rank" value={myPlace ? `#${myPlace}` : "—"} />
+                <Stat label="Rank" value={myPlace ? `#${myPlace}` : "-"} />
                 <Stat label="Record" value={formatRecord(standing)} />
-                <Stat label="Points for" value={standing?.pointsFor != null ? standing.pointsFor.toFixed(0) : "—"} />
+                <Stat label="Points for" value={standing?.pointsFor != null ? standing.pointsFor.toFixed(0) : "-"} />
                 <button type="button" onClick={onViewLuck} disabled={!onViewLuck} className="text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded-xl">
-                  <Stat label="Luck" value={myLuck ? formatLuck(myLuck.luck) : "—"} tone={myLuck ? (myLuck.luck >= 0 ? "text-emerald-500" : "text-rose-500") : undefined} />
+                  <Stat label="Luck" value={myLuck ? formatLuck(myLuck.luck) : "-"} tone={myLuck ? (myLuck.luck >= 0 ? "text-emerald-500" : "text-rose-500") : undefined} />
                 </button>
               </div>
             </>

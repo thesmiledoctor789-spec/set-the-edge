@@ -124,7 +124,7 @@ describe("Power Rankings", () => {
     render(<LeaguePowerRankingsTab overview={league([[1, 2, 3, 4]])} />);
     const headers = within(screen.getByRole("table", { name: "Power Rankings" })).getAllByRole("columnheader").map(cell => cell.textContent);
     expect(headers).toEqual(["#", "Team", "Record", "Starter strength", "PF", "Score"]);
-    expect(screen.getByText(/Record \d+% · Starter strength \d+% · Points for \d+%/)).toBeTruthy();
+    expect(screen.queryByText(/Starter strength \d+%/)).toBeNull();
     expect(document.body.textContent).not.toMatch(/stats ?guy|methodology|strength of schedule|points against/i);
   });
 

@@ -182,13 +182,13 @@ function drawFooter(ctx: CanvasRenderingContext2D, height: number) {
   ctx.font = "500 14px system-ui, sans-serif";
   ctx.textAlign = "left";
   ctx.textBaseline = "alphabetic";
-  ctx.fillText("Working rankings — not a published snapshot", PAD, height - 26);
+  ctx.fillText("Working rankings - not a published snapshot", PAD, height - 26);
   ctx.textAlign = "right";
   ctx.fillText(BRAND_CREDIT, IMG_W - PAD, height - 26);
 }
 
 function rankLabel(row: ExportRow, lens: RankingExport["lens"]) {
-  if (lens === "market") return row.marketRank !== null ? String(row.marketRank) : "—";
+  if (lens === "market") return row.marketRank !== null ? String(row.marketRank) : "-";
   return String(row.rank);
 }
 
@@ -238,10 +238,10 @@ function drawList(ctx: CanvasRenderingContext2D, exp: RankingExport, seg: ListSe
     ctx.fillText(row.team ?? "FA", col.team, mid);
     ctx.fillStyle = C.pos[row.position ?? ""] ?? C.muted;
     ctx.font = "800 18px system-ui, sans-serif";
-    ctx.fillText(row.posRank ?? row.position ?? "—", col.pos, mid);
+    ctx.fillText(row.posRank ?? row.position ?? "-", col.pos, mid);
     if (col.market !== null && col.diff !== null) {
       ctx.fillStyle = C.ink; ctx.font = "700 18px system-ui, sans-serif";
-      ctx.fillText(row.marketRank !== null ? String(row.marketRank) : "—", col.market, mid);
+      ctx.fillText(row.marketRank !== null ? String(row.marketRank) : "-", col.market, mid);
       ctx.fillStyle = row.difference === null ? C.muted : row.difference > 0 ? G.good : row.difference < 0 ? G.bad : C.muted;
       ctx.font = "800 18px system-ui, sans-serif";
       ctx.fillText(formatDifference(row.difference), col.diff, mid);
@@ -294,12 +294,12 @@ function drawTiers(ctx: CanvasRenderingContext2D, exp: RankingExport, segs: Tier
       ctx.fillStyle = C.pos[row.position ?? ""] ?? C.muted;
       ctx.font = "800 13px system-ui, sans-serif";
       const metaY = cy + 66;
-      const meta = exp.lens === "market" ? `  ·  Mkt ${row.marketRank ?? "—"}` : "";
-      ctx.fillText(fit(ctx, `${row.posRank ?? row.position ?? "—"}  ${row.team ?? "FA"}${meta}`, tw), tx, metaY);
+      const meta = exp.lens === "market" ? `  ·  Mkt ${row.marketRank ?? "-"}` : "";
+      ctx.fillText(fit(ctx, `${row.posRank ?? row.position ?? "-"}  ${row.team ?? "FA"}${meta}`, tw), tx, metaY);
       if (exp.lens === "comparison") {
         ctx.fillStyle = C.muted;
         ctx.font = "700 13px system-ui, sans-serif";
-        ctx.fillText(fit(ctx, `My ${row.rank}  ·  Mkt ${row.marketRank ?? "—"}  ·  Diff ${formatDifference(row.difference)}`, chipW - 16), cx + 8, cy + 88);
+        ctx.fillText(fit(ctx, `My ${row.rank}  ·  Mkt ${row.marketRank ?? "-"}  ·  Diff ${formatDifference(row.difference)}`, chipW - 16), cx + 8, cy + 88);
       }
     });
     y += h;

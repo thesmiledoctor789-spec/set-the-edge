@@ -49,7 +49,7 @@ beforeEach(() => {
 });
 afterEach(cleanup);
 
-describe("DraftProfile — premium gating on CSV export", () => {
+describe("DraftProfile - premium gating on CSV export", () => {
   it("guest: opens the signup gate + tracks, does NOT download", () => {
     entitlements = { isPremium: false, isSignedIn: false };
     renderProfile();
@@ -80,7 +80,7 @@ describe("DraftProfile — premium gating on CSV export", () => {
   });
 });
 
-describe("DraftProfile — research preview is free", () => {
+describe("DraftProfile - research preview is free", () => {
   it("renders the preview table for guests without gating", () => {
     entitlements = { isPremium: false, isSignedIn: false };
     renderProfile();

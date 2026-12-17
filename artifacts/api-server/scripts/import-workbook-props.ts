@@ -29,7 +29,7 @@ async function main() {
     `inserted=${built.lines.length} unmatched=${built.unmatched.length}`,
   );
   for (const u of built.unmatched) {
-    console.log(`  unmatched: ${u.rawName} (${u.market}) — ${u.reason}`);
+    console.log(`  unmatched: ${u.rawName} (${u.market}) - ${u.reason}`);
   }
   // Workbook data supersedes the fabricated sample: drop seed rows.
   await db

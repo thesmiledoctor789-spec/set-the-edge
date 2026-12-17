@@ -19,7 +19,7 @@ function setup(overrides: Partial<DraftSetup> = {}): DraftSetup {
   return { ...defaultDraftSetup(league), ...overrides };
 }
 
-describe("validateDraftSetup — unassigned receiving team", () => {
+describe("validateDraftSetup - unassigned receiving team", () => {
   it("missing-pick row without a receiving team blocks start with a helpful prompt", () => {
     const errors = validateDraftSetup(
       setup({ tradedPicks: [{ round: 4, fromSlot: 1, toSlot: null }] }),

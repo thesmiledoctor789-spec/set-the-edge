@@ -7,7 +7,7 @@ describe("ProductNavigation", () => {
   it("adds Rankings without changing existing destinations", () => {
     render(<ProductNavigation activeProduct="rankings" />);
     for (const [name, href] of [
-      ["Home", "/"], ["League IQ", "/leagues"], ["Rankings", "/rankings"],
+      ["Home", "/"], ["League Hub", "/leagues"], ["Rankings", "/rankings"],
       ["Redraft Assistant", "/redraft/"], ["Best Ball Assistant", "/best-ball/"],
       ["Analysis", "/record-predictor/"],
     ]) {

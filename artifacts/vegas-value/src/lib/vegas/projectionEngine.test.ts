@@ -25,7 +25,7 @@ const platformStats = {
   receivingYards: 400,
 };
 
-describe("projectionEngine — stat mapping", () => {
+describe("projectionEngine - stat mapping", () => {
   it("maps market keys to the right stat fields (multi-book median consensus)", () => {
     const markets: PropsPlayer["markets"] = {
       rushYds: buildConsensus([bk("DK", 1000), bk("FD", 1100), bk("MGM", 1050)]),
@@ -51,7 +51,7 @@ describe("projectionEngine — stat mapping", () => {
   });
 });
 
-describe("projectionEngine — stat-level fallback + source tags", () => {
+describe("projectionEngine - stat-level fallback + source tags", () => {
   it("fills missing markets from platform stats (never zero) and tags source", () => {
     const markets: PropsPlayer["markets"] = {
       rushYds: buildConsensus([bk("DK", 1200)]),
@@ -78,7 +78,7 @@ describe("projectionEngine — stat-level fallback + source tags", () => {
   });
 });
 
-describe("projectionEngine — missing stat is unavailable, never zero", () => {
+describe("projectionEngine - missing stat is unavailable, never zero", () => {
   const league = buildLeague({ scoring: "Full PPR" });
 
   it("marks a scoring-relevant stat with no market AND no platform value as 'unavailable'", () => {
@@ -105,7 +105,7 @@ describe("projectionEngine — missing stat is unavailable, never zero", () => {
     expect(proj.coverage.scoringStatCount).toBe(6); // RB scoring stats
   });
 
-  it("uses a GENUINE platform value as fallback — which changes rank order vs zero-fill", () => {
+  it("uses a GENUINE platform value as fallback - which changes rank order vs zero-fill", () => {
     // Both players share identical markets (rushing only). The ONLY difference
     // is that A's platform projection genuinely provides receptions (a big PPR
     // contributor) while B's does not. If a missing stat were zero-filled, A
@@ -161,7 +161,7 @@ describe("projectionEngine — missing stat is unavailable, never zero", () => {
   });
 });
 
-describe("projectionEngine — scoring formats incl TE premium", () => {
+describe("projectionEngine - scoring formats incl TE premium", () => {
   const teMarkets: PropsPlayer["markets"] = {
     recYds: buildConsensus([bk("DK", 1000)]),
     recTds: buildConsensus([bk("DK", 8)]),

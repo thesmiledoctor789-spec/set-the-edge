@@ -563,9 +563,9 @@ function EvaluationTable({
                     const c = componentOf(e, k);
                     return (
                       <TableCell key={k} className="font-mono">
-                        {c ? c.score.toFixed(2) : "—"}
+                        {c ? c.score.toFixed(2) : "-"}
                         <span className="ml-1 text-muted-foreground">
-                          ({c ? c.contribution.toFixed(2) : "—"})
+                          ({c ? c.contribution.toFixed(2) : "-"})
                         </span>
                       </TableCell>
                     );
@@ -597,7 +597,7 @@ function FactorList({
         {title}
       </p>
       {factors.length === 0 ? (
-        <p className="text-xs text-muted-foreground">—</p>
+        <p className="text-xs text-muted-foreground">-</p>
       ) : (
         <ul className="space-y-1">
           {factors.map((f) => (
@@ -675,7 +675,7 @@ function EvaluationDetail({
         )}
         {stat(
           "Avg Simulated Pick",
-          evaluation.inputs.avgSimulatedPick?.toFixed(1) ?? "—",
+          evaluation.inputs.avgSimulatedPick?.toFixed(1) ?? "-",
         )}
         {stat(
           "Opponent Demand",

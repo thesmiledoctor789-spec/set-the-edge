@@ -149,13 +149,13 @@ export function Controls({
         </span>
         {isSeed && (
           <span className="inline-flex items-center rounded-full border border-primary/40 bg-primary/10 px-2 py-0.5 font-bold uppercase tracking-wide text-primary">
-            Sample lines — live sportsbook feed pending
+            Sample lines - live sportsbook feed pending
           </span>
         )}
         {stale && (
           <span className="inline-flex items-center gap-1 rounded-full border border-destructive/40 bg-destructive/10 px-2 py-0.5 font-bold uppercase tracking-wide text-destructive">
             <AlertTriangle className="h-3 w-3" />
-            Stale — older than {props?.staleAfterHours}h
+            Stale - older than {props?.staleAfterHours}h
           </span>
         )}
       </div>

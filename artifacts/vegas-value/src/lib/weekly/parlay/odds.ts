@@ -51,6 +51,6 @@ export function compareAmerican(a: number, b: number): number {
 
 /** Format an American price with an explicit sign. NaN/null → "—". */
 export function formatAmerican(american: number | null | undefined): string {
-  if (american == null || Number.isNaN(american)) return "—";
+  if (american == null || Number.isNaN(american)) return "-";
   return american > 0 ? `+${american}` : `${american}`;
 }

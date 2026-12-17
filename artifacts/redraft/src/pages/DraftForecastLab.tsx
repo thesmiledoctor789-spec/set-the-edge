@@ -55,7 +55,7 @@ import { toCsv, downloadCsv } from "@/lib/simlab/csvExport";
 const SCORING_OPTIONS = ["Standard", "Half PPR", "Full PPR"] as const;
 
 function fmt(n: number | null | undefined, digits = 1): string {
-  return n === null || n === undefined ? "—" : n.toFixed(digits);
+  return n === null || n === undefined ? "-" : n.toFixed(digits);
 }
 
 export default function DraftForecastLab() {

@@ -392,7 +392,7 @@ function Cell({
           {pick.originalTeamId && (
             <span
               className="rounded bg-accent/60 px-0.5 text-[8px] font-bold uppercase text-muted-foreground"
-              title={`Traded pick — selected by ${tradedToName ?? "another team"}`}
+              title={`Traded pick - selected by ${tradedToName ?? "another team"}`}
               data-testid={`board-traded-${overall}`}
             >
               via

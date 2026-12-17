@@ -62,7 +62,7 @@ describe("Video admin access", () => {
     expect(screen.getByTestId("video-draft-room-stub")).toBeTruthy();
     const saved = getSavedLeague(FLOCK_FIXED_LEAGUE_ID);
     const draft = deserializeDraft(saved?.draft);
-    expect(saved?.league.name).toBe("Flock League — Fixed");
+    expect(saved?.league.name).toBe("Flock League - Fixed");
     expect(draft && fixedPickCount(draft)).toBe(0);
 
     page.unmount();

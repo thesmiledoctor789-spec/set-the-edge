@@ -133,7 +133,7 @@ let activeConcurrent = 0;
 
 function checkConcurrency(res: import("express").Response): boolean {
   if (activeConcurrent >= MAX_CONCURRENT) {
-    res.status(429).json({ error: "Server is busy — please try again in a moment." });
+    res.status(429).json({ error: "Server is busy - please try again in a moment." });
     return false;
   }
   return true;
@@ -302,35 +302,35 @@ function buildReason(pos: Position, combo: PositionCounts, currentRound: number,
 
   const reasons: Record<Position, string> = {
     QB: combo.QB === 0 && currentRound >= 12
-      ? "⚠ Must take QB soon — running out of rounds"
+      ? "⚠ Must take QB soon - running out of rounds"
       : combo.QB === 0 && currentRound >= 6
-      ? `QB window is rounds 6-10 — ${qbMidRate}% advance rate at peak. Take one now`
+      ? `QB window is rounds 6-10 - ${qbMidRate}% advance rate at peak. Take one now`
       : combo.QB === 0
-      ? `Wait for rounds 6-10 for QB — ${qbMidRate}% vs only ${qbEarlyRate}% in round 1`
+      ? `Wait for rounds 6-10 for QB - ${qbMidRate}% vs only ${qbEarlyRate}% in round 1`
       : combo.QB === 1
-      ? "2-QB builds add depth — take a 2nd before QBs are gone"
+      ? "2-QB builds add depth - take a 2nd before QBs are gone"
       : "3+ QB gives diminishing returns",
 
     RB: combo.RB === 0
-      ? "Floor anchor — secure your first RB"
+      ? "Floor anchor - secure your first RB"
       : combo.RB <= 2
-      ? `${combo.RB} RB — build depth, target ${3 - combo.RB} more before round ${Math.min(currentRound + 4, totalRounds)}`
+      ? `${combo.RB} RB - build depth, target ${3 - combo.RB} more before round ${Math.min(currentRound + 4, totalRounds)}`
       : combo.RB <= 4
-      ? `${remaining} rounds left — RB depth building well`
-      : "Sufficient RB depth — pivot to WR/QB ceiling",
+      ? `${remaining} rounds left - RB depth building well`
+      : "Sufficient RB depth - pivot to WR/QB ceiling",
 
     WR: combo.WR === 0
-      ? `WR-first at ${wrR1Rate}% advance rate — backbone of best ball`
+      ? `WR-first at ${wrR1Rate}% advance rate - backbone of best ball`
       : combo.WR <= 3
-      ? "WR-heavy builds advance most — keep stacking"
+      ? "WR-heavy builds advance most - keep stacking"
       : combo.WR <= 6
-      ? "Strong WR room — continue if value available"
-      : "Elite WR corps — fill remaining needs now",
+      ? "Strong WR room - continue if value available"
+      : "Elite WR corps - fill remaining needs now",
 
     TE: combo.TE === 0 && remaining <= 4
       ? "⚠ Must take TE to field a legal lineup"
       : combo.TE === 0
-      ? `TE round 1 only ${teEarlyRate}% — rounds 3-8 (${teMidRate}%) are better`
+      ? `TE round 1 only ${teEarlyRate}% - rounds 3-8 (${teMidRate}%) are better`
       : combo.TE === 1
       ? "2nd TE for bye-week depth is reasonable"
       : "3+ TEs is diminishing returns in best ball",
@@ -375,51 +375,51 @@ function buildInsights(
 
   // ── Round 1, empty roster ────────────────────────────────────────────────
   if (round === 1 && total === 0) {
-    insights.push(`BBM IV: WR round 1 = ${wrR1}% advance, RB = ${rbR1}%, TE = ${teR1}% — WR-first is the strongest opening`);
-    insights.push(`Skip QB in rounds 1-5 (only ${qbR1}%) — the prime QB window is rounds 6-10 (peaks ${qbR9}%)`);
+    insights.push(`BBM IV: WR round 1 = ${wrR1}% advance, RB = ${rbR1}%, TE = ${teR1}% - WR-first is the strongest opening`);
+    insights.push(`Skip QB in rounds 1-5 (only ${qbR1}%) - the prime QB window is rounds 6-10 (peaks ${qbR9}%)`);
     return insights;
   }
 
   // ── Lead insight: directly supports the recommendation ───────────────────
   if (recommendedPos === "WR") {
     if (combo.WR === 0) {
-      insights.push(`No WRs yet — WR-first is the highest-advance strategy. Start stacking now`);
+      insights.push(`No WRs yet - WR-first is the highest-advance strategy. Start stacking now`);
     } else if (combo.WR <= 3) {
-      insights.push(`WR-heavy builds lead BBM IV advance rates. ${combo.WR} so far — keep stacking`);
+      insights.push(`WR-heavy builds lead BBM IV advance rates. ${combo.WR} so far - keep stacking`);
     } else if (combo.WR <= 6) {
-      insights.push(`${combo.WR} WRs — strong receiving corps. WR-dominant builds consistently outperform`);
+      insights.push(`${combo.WR} WRs - strong receiving corps. WR-dominant builds consistently outperform`);
     } else {
-      insights.push(`${combo.WR} WRs — elite corps. WR ceiling drives best-ball upside`);
+      insights.push(`${combo.WR} WRs - elite corps. WR ceiling drives best-ball upside`);
     }
   } else if (recommendedPos === "RB") {
     if (missingRB) {
-      insights.push(`No RBs yet — floor anchor needed. Top BBM IV builds carry 4-6 RBs through a long season`);
+      insights.push(`No RBs yet - floor anchor needed. Top BBM IV builds carry 4-6 RBs through a long season`);
     } else if (combo.RB <= 2) {
-      insights.push(`${combo.RB} RB so far — build depth. 4+ RBs hedge injury risk across 20 rounds`);
+      insights.push(`${combo.RB} RB so far - build depth. 4+ RBs hedge injury risk across 20 rounds`);
     } else if (combo.RB <= 4) {
-      insights.push(`${combo.RB} RBs — solid floor. Continue building depth before late-round value dries up`);
+      insights.push(`${combo.RB} RBs - solid floor. Continue building depth before late-round value dries up`);
     } else {
-      insights.push(`${combo.RB} RBs — deep backfield. Balancing WR upside with RB floor is key`);
+      insights.push(`${combo.RB} RBs - deep backfield. Balancing WR upside with RB floor is key`);
     }
   } else if (recommendedPos === "QB") {
     if (missingQB && round >= 10) {
-      insights.push(`⚠ No QB yet and only ${remaining} rounds left — must take one this round`);
+      insights.push(`⚠ No QB yet and only ${remaining} rounds left - must take one this round`);
     } else if (missingQB) {
       insights.push(`QB window is rounds 6-10 (peaks ${qbR9}%). Act now before the prime spots are gone`);
     } else if (combo.QB === 1) {
-      insights.push(`1 QB — a 2nd adds streaming upside. 2-QB builds match top advance-rate compositions`);
+      insights.push(`1 QB - a 2nd adds streaming upside. 2-QB builds match top advance-rate compositions`);
     } else {
-      insights.push(`${combo.QB}-QB build — solid depth. Stack with WR and RB to maximize upside`);
+      insights.push(`${combo.QB}-QB build - solid depth. Stack with WR and RB to maximize upside`);
     }
   } else if (recommendedPos === "TE") {
     if (missingTE && remaining <= 4) {
-      insights.push(`⚠ Must take TE soon — ${remaining} rounds left. Legal lineup requires one`);
+      insights.push(`⚠ Must take TE soon - ${remaining} rounds left. Legal lineup requires one`);
     } else if (missingTE) {
       insights.push(`Mid-rounds (3-8) are the sweet spot for TE (${teMid}% AR vs ${teR1}% in round 1)`);
     } else if (combo.TE === 1) {
-      insights.push(`1 TE — a 2nd gives bye-week coverage and boom upside`);
+      insights.push(`1 TE - a 2nd gives bye-week coverage and boom upside`);
     } else {
-      insights.push(`${combo.TE} TEs — good depth. Shift remaining picks to WR/QB ceiling plays`);
+      insights.push(`${combo.TE} TEs - good depth. Shift remaining picks to WR/QB ceiling plays`);
     }
   }
 
@@ -429,42 +429,42 @@ function buildInsights(
   // QB gap — ONLY show if user has 0 QBs (never show "No QB" if they have one)
   if (missingQB && recommendedPos !== "QB") {
     if (round >= 10) {
-      gapInsights.push(`⚠ No QB with ${remaining} rounds left — the prime window (rounds 6-10) has passed. Take one immediately`);
+      gapInsights.push(`⚠ No QB with ${remaining} rounds left - the prime window (rounds 6-10) has passed. Take one immediately`);
     } else if (round >= 5) {
-      gapInsights.push(`No QB yet — rounds 6-10 is the prime window (peaks ${qbR9}%). Don't let it slip`);
+      gapInsights.push(`No QB yet - rounds 6-10 is the prime window (peaks ${qbR9}%). Don't let it slip`);
     } else {
-      gapInsights.push(`No QB yet — that's fine. Avoid rounds 1-5 (only ${qbR1}%). Target rounds 6-10 (${qbR9}%)`);
+      gapInsights.push(`No QB yet - that's fine. Avoid rounds 1-5 (only ${qbR1}%). Target rounds 6-10 (${qbR9}%)`);
     }
   }
 
   // RB gap — only relevant early-mid draft
   if (missingRB && recommendedPos !== "RB" && round <= 7) {
-    gapInsights.push(`No RBs yet — anchor your floor with at least 1 RB before round 8`);
+    gapInsights.push(`No RBs yet - anchor your floor with at least 1 RB before round 8`);
   }
 
   // TE gap — only if no TE and getting late
   if (missingTE && recommendedPos !== "TE" && remaining <= 8) {
-    gapInsights.push(`No TE yet — rounds 3-8 are the best window (${teMid}%). Start targeting one`);
+    gapInsights.push(`No TE yet - rounds 3-8 are the best window (${teMid}%). Start targeting one`);
   }
 
   // WR lean — if very RB heavy
   if (combo.RB >= 5 && combo.WR < 4 && recommendedPos !== "WR") {
-    gapInsights.push(`${combo.RB} RBs / ${combo.WR} WRs — pivot to WR for upside. WR-heavy builds advance most in BBM IV`);
+    gapInsights.push(`${combo.RB} RBs / ${combo.WR} WRs - pivot to WR for upside. WR-heavy builds advance most in BBM IV`);
   }
 
   // TE excess
   if (combo.TE >= 3 && recommendedPos !== "TE") {
-    gapInsights.push(`${combo.TE} TEs gives diminishing returns — shift focus to WR and QB ceiling`);
+    gapInsights.push(`${combo.TE} TEs gives diminishing returns - shift focus to WR and QB ceiling`);
   }
 
   // QB 2+ with positive QB build note
   if (combo.QB >= 2 && recommendedPos !== "QB") {
-    gapInsights.push(`${combo.QB}-QB build — solid QB depth. Finish with WR and RB to build a complete roster`);
+    gapInsights.push(`${combo.QB}-QB build - solid QB depth. Finish with WR and RB to build a complete roster`);
   }
 
   // WR% below floor check (non-QB recommendation)
   if (wrPct < 0.28 && total >= 5 && round <= 12 && recommendedPos !== "WR") {
-    gapInsights.push(`WR makes up only ${Math.round(wrPct * 100)}% of picks — BBM IV's top builds are 35-45% WR`);
+    gapInsights.push(`WR makes up only ${Math.round(wrPct * 100)}% of picks - BBM IV's top builds are 35-45% WR`);
   }
 
   if (gapInsights.length > 0) {
@@ -474,11 +474,11 @@ function buildInsights(
   // ── Third insight: advance rate context ─────────────────────────────────
   if (insights.length < 3 && total >= 4) {
     if (advanceRate >= baseline + 1.5) {
-      insights.push(`${advanceRate.toFixed(1)}% advance rate — above the ${baseline.toFixed(1)}% field baseline. Strong composition`);
+      insights.push(`${advanceRate.toFixed(1)}% advance rate - above the ${baseline.toFixed(1)}% field baseline. Strong composition`);
     } else if (advanceRate < baseline - 1.5 && total >= 6) {
-      insights.push(`${advanceRate.toFixed(1)}% is below the ${baseline.toFixed(1)}% baseline — higher-upside positions available`);
+      insights.push(`${advanceRate.toFixed(1)}% is below the ${baseline.toFixed(1)}% baseline - higher-upside positions available`);
     } else if (total >= 8) {
-      insights.push(`${advanceRate.toFixed(1)}% advance rate (baseline: ${baseline.toFixed(1)}%) — stay the course`);
+      insights.push(`${advanceRate.toFixed(1)}% advance rate (baseline: ${baseline.toFixed(1)}%) - stay the course`);
     }
   }
 
@@ -521,7 +521,7 @@ router.post("/advance-rates", (req, res) => {
     TE: "Tight End",
   };
 
-  const recommendation = `Take a ${positionLabels[recommendedPosition]} — ${buildReason(recommendedPosition, combo, currentRound, totalRounds)}`;
+  const recommendation = `Take a ${positionLabels[recommendedPosition]} - ${buildReason(recommendedPosition, combo, currentRound, totalRounds)}`;
 
   const totalPicks = combo.QB + combo.RB + combo.WR + combo.TE;
   let confidence: "high" | "medium" | "low" = "medium";
@@ -541,7 +541,7 @@ router.post("/advance-rates", (req, res) => {
     dataQuality: {
       note: "Full-field BBM IV 2023 data. 677,376 teams streamed from Underdog public data. Advance = top 2 per 12-team room (16.67% ≈ RotoViz 16.7% ✓).",
       teamsAnalyzed: meta.r1_teams ?? meta.total_teams_analyzed,
-      seasonsIncluded: ["BBM IV (2023) — Full Field R1+R2+R3"],
+      seasonsIncluded: ["BBM IV (2023) - Full Field R1+R2+R3"],
     },
   });
 });
@@ -581,7 +581,7 @@ router.post("/position-options", (req, res) => {
     options,
     trueBaselines: TRUE_BASELINES,
     dataQuality: {
-      note: "Full-field BBM IV 2023 data (677,376 teams). Real advance rates — no scaling applied.",
+      note: "Full-field BBM IV 2023 data (677,376 teams). Real advance rates - no scaling applied.",
       teamsAnalyzed: meta.r1_teams ?? meta.total_teams_analyzed,
     },
   });
@@ -656,19 +656,19 @@ function buildStrategyWindows(
     let note = "";
     if (pos === "QB") {
       note = totalSoFar === 1
-        ? `Prime window peaks ~${qbPeak}% AR — don't wait past round 11`
+        ? `Prime window peaks ~${qbPeak}% AR - don't wait past round 11`
         : `2nd QB: bye-week upside, streaming flexibility`;
     } else if (pos === "WR") {
       note = totalSoFar <= 3
-        ? `WR-heavy builds lead BBM advance rates — keep stacking`
+        ? `WR-heavy builds lead BBM advance rates - keep stacking`
         : `Depth rounds out your ${totalSoFar}-receiver corps`;
     } else if (pos === "RB") {
       note = totalSoFar <= 2
-        ? `Floor anchor — hedges injury risk and fills weekly lineups`
+        ? `Floor anchor - hedges injury risk and fills weekly lineups`
         : `Additional RB depth for bye weeks`;
     } else {
       note = totalSoFar === 1
-        ? `Mid-round TE peaks at ${tePeak}% — secure before round 9`
+        ? `Mid-round TE peaks at ${tePeak}% - secure before round 9`
         : `TE bye-week depth`;
     }
 
@@ -731,9 +731,9 @@ router.post("/draft-preview", (req, res) => {
   const nextQBRound = idealRestOfDraft.find(p => p.position === "QB" && nextCombo.QB === 0)?.round;
   const summaries: Record<string, string> = {
     QB: nextCombo.QB === 1
-      ? `QB taken — now focus on WR stack through mid-rounds. 2nd QB target: rounds 10-14.`
+      ? `QB taken - now focus on WR stack through mid-rounds. 2nd QB target: rounds 10-14.`
       : `Going QB now. 2nd QB adds streaming upside. Finish with WR depth and RB floor.`,
-    RB: `RB next for floor stability. Then pivot back to WR — WR-heavy builds lead BBM IV advance rates.`,
+    RB: `RB next for floor stability. Then pivot back to WR - WR-heavy builds lead BBM IV advance rates.`,
     WR: nextCombo.WR <= 2
       ? `WR-first strategy continues. Stack WRs early, add QB in rounds 6-10 (${qbMidRate}% peak), fill RB depth.`
       : `Keep stacking WR. ${nextQBRound ? `Target QB around round ${nextQBRound}.` : "Add QB before round 10."}`,
@@ -996,7 +996,7 @@ router.get("/similar-teams", (req, res) => {
 
       const similarities: string[] = [];
       if (dist === 0) {
-        similarities.push(`Exact match — same ${QB}-${RB}-${WR}-${TE} build`);
+        similarities.push(`Exact match - same ${QB}-${RB}-${WR}-${TE} build`);
       } else {
         if (cQB === QB) similarities.push(`Same QB count (${QB})`);
         if (cWR === WR) similarities.push(`Same WR count (${WR})`);
@@ -1156,7 +1156,7 @@ router.post("/filter-advance-rate", (req, res) => {
       seasonsUsed: [],
       lowSample: true,
       filterDataAvailable: false,
-      note: "Filter data not yet generated — run scripts/process-bbm-filter-data.mjs",
+      note: "Filter data not yet generated - run scripts/process-bbm-filter-data.mjs",
     });
     return;
   }
@@ -1461,7 +1461,7 @@ router.get("/historical-data", (req, res) => {
       keyInsights: insights,
 
       dataQuality: {
-        datasetType: "Full field R1 data — multi-season",
+        datasetType: "Full field R1 data - multi-season",
         teamsAnalyzed: combined.totalTeams,
         note: `Real full-field advance rates across ${activeKeys.join(", ")}. R1 advance = top 2 per 12-team room (16.67%). Validated against RotoViz 16.7% baseline ✓`,
         rotoVizBaselines: {
@@ -1513,7 +1513,7 @@ router.post("/live-advisor", async (req, res) => {
       manualWarning: null,
       lockedExclusions: [],
       filterDataAvailable: false,
-      note: "Filter data not yet generated — run scripts/process-bbm-filter-data.mjs",
+      note: "Filter data not yet generated - run scripts/process-bbm-filter-data.mjs",
     });
     return;
   }

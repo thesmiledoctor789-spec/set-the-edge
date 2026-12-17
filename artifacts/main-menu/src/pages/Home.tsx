@@ -1,7 +1,7 @@
 import { motion } from "framer-motion";
 import { Link } from "wouter";
 import { useAuth } from "@clerk/react";
-import { ArrowRight, Trophy, Target, ClipboardList, Zap, Shield, LineChart, Sparkles } from "lucide-react";
+import { ArrowRight, Trophy, Target, ClipboardList, Zap, Shield, LineChart } from "lucide-react";
 import { draftToolsCopy, seasonPhase } from "@/lib/season-phase";
 import { UpgradePrompt, ShareDraftIQu, PremiumBadge, useEntitlements } from "@workspace/access";
 
@@ -29,7 +29,7 @@ function Hero() {
         {isLoaded && userId ? (
           <>
             <Link href="/leagues" className="inline-flex items-center justify-center h-12 px-8 rounded-full bg-primary text-primary-foreground font-bold text-base hover:bg-primary/90 transition-colors shadow-lg shadow-primary/20">
-              Open League IQ
+              Open League Hub
               <ArrowRight className="ml-2 h-5 w-5" />
             </Link>
           </>
@@ -40,7 +40,7 @@ function Hero() {
               <ArrowRight className="ml-2 h-5 w-5" />
             </a>
             <Link href="/leagues" className="inline-flex items-center justify-center h-12 px-8 rounded-full bg-secondary/50 text-foreground font-semibold text-base hover:bg-secondary transition-colors border border-border">
-              Explore League IQ
+              Explore League Hub
             </Link>
           </>
         )}
@@ -64,7 +64,7 @@ function LeagueIQSection() {
           Flagship Product
         </span>
         <h2 className="font-display text-3xl sm:text-4xl font-bold text-foreground mb-4">
-          League IQ
+          League Hub
         </h2>
         <p className="text-muted-foreground text-base max-w-2xl mx-auto">
           Connect your leagues for free rankings, matchups, rosters, trades, waivers, and overview data tailored to your league.
@@ -102,7 +102,7 @@ function LeagueIQSection() {
           <PremiumBadge />
           <span className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Coming Soon</span>
         </div>
-        <h3 className="mt-3 font-display font-bold text-lg">Advanced League IQ</h3>
+        <h3 className="mt-3 font-display font-bold text-lg">Advanced League Hub</h3>
         <p className="mt-1 text-sm text-muted-foreground leading-relaxed">
           Advanced Power Rankings, historical analytics, advanced trade and waiver analysis,
           and expanded league analytics are planned Premium capabilities. They are not available yet.
@@ -111,7 +111,7 @@ function LeagueIQSection() {
 
       <div className="mt-12 text-center">
         <Link href="/leagues" className="inline-flex items-center text-primary font-semibold hover:underline">
-          Explore League IQ <ArrowRight className="ml-1 h-4 w-4" />
+          Explore League Hub <ArrowRight className="ml-1 h-4 w-4" />
         </Link>
       </div>
     </motion.section>
@@ -233,19 +233,19 @@ function PremiumSection() {
           <div className="rounded-xl border border-amber-400/30 bg-card p-5">
             <PremiumBadge />
             <h3 className="mt-3 text-base font-bold">Take Set the Edge Further</h3>
-            <p className="mt-1 text-sm text-muted-foreground">Your account includes Premium access, including the custom rankings workspace. Advanced League IQ analytics are on the roadmap.</p>
+            <p className="mt-1 text-sm text-muted-foreground">Your account includes Premium access, including the custom rankings workspace. Advanced League Hub analytics are on the roadmap.</p>
             <Link href="/account" className="mt-4 inline-flex font-semibold text-primary">View your account</Link>
           </div>
         ) : unresolved ? (
           <div className="rounded-xl border border-amber-400/30 bg-card p-5">
             <PremiumBadge />
             <h3 className="mt-3 text-base font-bold">Take Set the Edge Further</h3>
-            <p className="mt-1 text-sm text-muted-foreground">League IQ and the draft tools stay free. Premium adds the custom rankings workspace today.</p>
+            <p className="mt-1 text-sm text-muted-foreground">League Hub and the draft tools stay free. Premium adds the custom rankings workspace today.</p>
           </div>
         ) : <UpgradePrompt
           variant="card"
           title="Take Set the Edge Further"
-          description="League IQ and the draft tools stay free. Premium adds the custom rankings workspace today: multiple ranking sets, tiers, ranking history and exports. Advanced League IQ analytics are on the roadmap."
+          description="League Hub and the draft tools stay free. Premium adds the custom rankings workspace today: multiple ranking sets, tiers, ranking history and exports. Advanced League Hub analytics are on the roadmap."
           href="/premium"
           ctaLabel="Explore Premium"
         />}
@@ -260,7 +260,7 @@ export function Home() {
     <div className="w-full px-4 sm:px-6">
       <Hero />
       {/* Lead with the draft assistants while drafts are happening; the rest
-          of the year League IQ comes first. */}
+          of the year League Hub comes first. */}
       {draftSeason ? (
         <>
           <DraftToolsSection />

@@ -329,7 +329,7 @@ export interface DiscoveryResult {
 
 const SGO_FETCH_FAILED_NOTE =
   "SportsGameOdds discovery request failed; keeping the last live dataset. " +
-  "This is a provider/network error, not an absence of markets — see admin " +
+  "This is a provider/network error, not an absence of markets - see admin " +
   "diagnostics apiErrors.";
 
 /**

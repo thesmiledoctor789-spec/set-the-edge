@@ -7,7 +7,7 @@ afterEach(cleanup);
 
 const HOUR = 60 * 60 * 1000;
 
-describe("BookStatusStrip — sportsbook availability", () => {
+describe("BookStatusStrip - sportsbook availability", () => {
   it("renders live books with player counts, timestamps, and source", () => {
     const status: PropsStatusResponse = {
       lastUpdated: new Date().toISOString(),
@@ -122,7 +122,7 @@ describe("BookStatusStrip — sportsbook availability", () => {
 
     const notice = screen.getByTestId("workbook-fallback-notice");
     expect(
-      within(notice).getByText(/Workbook data — live sportsbook season props unavailable/i),
+      within(notice).getByText(/Workbook data - live sportsbook season props unavailable/i),
     ).toBeTruthy();
     expect(within(notice).getByText(/no season markets/i)).toBeTruthy();
     // Never claim a live source when in fallback.

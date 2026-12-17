@@ -350,7 +350,7 @@ function replyEmailHtml(replyMessage: string, originalMessage: string): string {
         <p style="color:#9aa0a6;font-size:11px;font-weight:bold;letter-spacing:1.5px;text-transform:uppercase;margin:0 0 6px;">Your feedback</p>
         <p style="color:#9aa0a6;font-size:13px;line-height:1.5;margin:0;">${original}</p>
       </div>
-      <p style="color:#5f6368;font-size:12px;margin:0;">— The Set the Edge team</p>
+      <p style="color:#5f6368;font-size:12px;margin:0;">- The Set the Edge team</p>
     </div>
   </body>
 </html>`;
@@ -382,7 +382,7 @@ router.post("/:id/reply", requireAuth, requireAdmin, async (req, res) => {
     if (!fb) return res.status(404).json({ error: "Feedback not found" });
     const to = fb.email || fb.user_email;
     if (!to) {
-      return res.status(400).json({ error: "This feedback was left anonymously — no email to reply to" });
+      return res.status(400).json({ error: "This feedback was left anonymously - no email to reply to" });
     }
 
     const result = await getEmailProvider().send({

@@ -32,7 +32,7 @@ const leagueUi = readFileSync(
 
 test("homepage presents sections and cards in the requested order", () => {
   const labels = [
-    "League IQ",
+    "League Hub",
     "Power Rankings",
     "Matchups",
     "Trades",
@@ -60,7 +60,7 @@ test("hero copy covers the full fantasy season", () => {
   assert.match(home, /don't stop after the draft/);
 });
 
-test("homepage distinguishes free League IQ from planned Premium capabilities", () => {
+test("homepage distinguishes free League Hub from planned Premium capabilities", () => {
   assert.match(home, /basic league rankings, available free/);
   assert.match(home, /free trade history/);
   assert.match(home, /free waiver and free-agent history/);
@@ -71,12 +71,12 @@ test("homepage distinguishes free League IQ from planned Premium capabilities", 
   assert.match(home, /They are not available yet/);
 });
 
-test("League IQ cards label unavailable analysis and preserve free basics", () => {
-  assert.match(powerRankings, /Advanced Power Rankings — Coming Soon/);
+test("League Hub cards label unavailable analysis and preserve free basics", () => {
+  assert.match(powerRankings, /Advanced Power Rankings - Coming Soon/);
   assert.match(powerRankings, /These rankings stay free/);
-  assert.match(trades, /Advanced Trade Analysis — Coming Soon/);
+  assert.match(trades, /Advanced Trade Analysis - Coming Soon/);
   assert.match(trades, /Everything on this page stays free/);
-  assert.match(waivers, /Advanced Waiver Analysis — Coming Soon/);
+  assert.match(waivers, /Advanced Waiver Analysis - Coming Soon/);
   assert.match(waivers, /Everything on this page stays free/);
 
   // The shared teaser hides itself from members who already have Premium.

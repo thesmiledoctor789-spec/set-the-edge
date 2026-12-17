@@ -41,7 +41,7 @@ function discrepancyLeg(item: DiscrepancyItem): ParlayLegInput | null {
 function priceRefText(
   ref: { book: string; line?: number | null; odds: number } | null | undefined,
 ): string {
-  if (!ref) return "—";
+  if (!ref) return "-";
   const linePart =
     ref.line == null || Number.isNaN(ref.line) ? "" : `${formatLine(ref.line)} `;
   return `${ref.book} ${linePart}${formatOdds(ref.odds)}`.replace(/\s+/g, " ").trim();
@@ -133,18 +133,18 @@ export function DiscrepancyCard({
       {/* Consensus + range */}
       <div className="grid grid-cols-2 gap-2 text-xs sm:grid-cols-4">
         <Stat label="Consensus">
-          {item.consensusLine == null ? "—" : formatLine(item.consensusLine)}
+          {item.consensusLine == null ? "-" : formatLine(item.consensusLine)}
         </Stat>
         <Stat label="Range">
           {range
             ? `${formatLine(range.low)}–${formatLine(range.high)} · Δ${formatLine(range.spread)}`
-            : "—"}
+            : "-"}
         </Stat>
         <Stat label="Highest line">
-          {item.highestLineBook ?? "—"}
+          {item.highestLineBook ?? "-"}
         </Stat>
         <Stat label="Lowest line">
-          {item.lowestLineBook ?? "—"}
+          {item.lowestLineBook ?? "-"}
         </Stat>
       </div>
 
