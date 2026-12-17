@@ -7,6 +7,8 @@ import { bootstrapRankingMarketIdentities } from "../lib/rankingPlayerCandidates
 
 /** Number of players shown to signed-out visitors. */
 export const PUBLIC_PREVIEW_LIMIT = 25;
+/** How long one built baseline is shared between signed-in requests. */
+const BASELINE_TTL_MS = 60_000;
 const PUBLIC_PREVIEW_TTL_MS = 10 * 60 * 1000;
 
 export interface PublicRankingsPreview {
@@ -70,6 +72,41 @@ export function cachedPublicPreview(
   };
 }
 
+/**
+ * The market baseline is the same for every signed-in user, and today it is
+ * also the same for every scoring format and mode, yet it was rebuilt from
+ * several full-table reads on every request. Share one build per distinct
+ * query for a short time, and let simultaneous requests wait on the same one.
+ */
+export function cachedBaseline<Q, R>(
+  load: (query: Q) => Promise<R>,
+  ttlMs = BASELINE_TTL_MS,
+  now: () => number = Date.now,
+): (query: Q) => Promise<R> {
+  const cache = new Map<string, { value: R; expires: number }>();
+  const pending = new Map<string, Promise<R>>();
+  return async (query: Q) => {
+    const key = JSON.stringify(query);
+    const hit = cache.get(key);
+    if (hit && hit.expires > now()) return hit.value;
+    let inFlight = pending.get(key);
+    if (!inFlight) {
+      inFlight = load(query)
+        .then((value) => {
+          // A board with no players is "not ready yet": check again soon rather than pinning it.
+          const players = (value as { players?: unknown[] } | null)?.players;
+          const ready = Array.isArray(players) && players.length > 0;
+          if (cache.size > 200) cache.clear();
+          cache.set(key, { value, expires: now() + (ready ? ttlMs : 5_000) });
+          return value;
+        })
+        .finally(() => { pending.delete(key); });
+      pending.set(key, inFlight);
+    }
+    return inFlight;
+  };
+}
+
 export function createRankingsRouter(dependencies: {
   getBaseline: typeof getRankingsBaseline;
   getAuthenticatedUserId: (req: Request) => string | null | undefined;
@@ -79,6 +116,7 @@ export function createRankingsRouter(dependencies: {
 }): IRouter {
   const router = Router();
   const getPreview = dependencies.getPreview;
+  const getBaseline = cachedBaseline(dependencies.getBaseline);
   if (getPreview) {
     // Public, read-only and heavily cached: the top of the market board so
     // signed-out visitors can see what Rankings is before creating an account.
@@ -109,7 +147,7 @@ export function createRankingsRouter(dependencies: {
       return;
     }
     try {
-      res.json(await dependencies.getBaseline(query));
+      res.json(await getBaseline(query));
     } catch (err) {
       req.log?.error({ err }, "Rankings baseline unavailable");
       res.status(503).json({ error: "Rankings baseline unavailable" });
