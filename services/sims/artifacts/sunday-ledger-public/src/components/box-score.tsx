@@ -36,7 +36,7 @@ function pivot(rows: Row[]): P[] {
   }
   // The player's id, when the sim row carries one, links his name to his page.
   for (const r of rows) {
-    const p = m.get(`${String(r.team ?? '—')}|${String(r.player_name ?? '—')}`);
+    const p = m.get(`${String(r.team ?? '-')}|${String(r.player_name ?? '-')}`);
     if (p && typeof r.player_id === 'string') p.id = r.player_id;
   }
   return [...m.values()];

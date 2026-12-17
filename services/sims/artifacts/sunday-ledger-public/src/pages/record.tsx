@@ -14,11 +14,11 @@ function count(t: Row, result: string | null, units: number | null, risk: number
 }
 const plays = (rows: PropRow[]) => { const t = blank(); for (const r of rows) count(t, resultOf(r), r.units, r.risk); return t; };
 const rec = (t: Row) => `${t.w}-${t.l}${t.p ? `-${t.p}` : ''}`;
-const hit = (t: Row) => (t.w + t.l ? `${((t.w / (t.w + t.l)) * 100).toFixed(1)}%` : '—');
+const hit = (t: Row) => (t.w + t.l ? `${((t.w / (t.w + t.l)) * 100).toFixed(1)}%` : '-');
 const graded = (t: Row) => t.w + t.l + t.p > 0;
 const up = (t: Row) => t.units > -0.005;
-const money = (t: Row) => (!graded(t) || t.unpriced ? '—' : `${up(t) ? '+' : '−'}${Math.abs(t.units).toFixed(2)}u`);
-const roi = (t: Row) => (!t.risk || t.unpriced ? '—' : `${up(t) ? '+' : '−'}${Math.abs((t.units / t.risk) * 100).toFixed(1)}%`);
+const money = (t: Row) => (!graded(t) || t.unpriced ? '-' : `${up(t) ? '+' : '−'}${Math.abs(t.units).toFixed(2)}u`);
+const roi = (t: Row) => (!t.risk || t.unpriced ? '-' : `${up(t) ? '+' : '−'}${Math.abs((t.units / t.risk) * 100).toFixed(1)}%`);
 const tone = (t: Row) => (!graded(t) || t.unpriced ? 'var(--sl-muted)' : up(t) ? '#1d5a33' : '#9a4826');
 
 const GAME: { key: Market; label: string }[] = [{ key: 'winner', label: 'Moneyline' }, { key: 'spread', label: 'Spread' }, { key: 'total', label: 'Total' }];
@@ -83,7 +83,7 @@ export default function RecordPage() {
                     <span className="sl-serif text-[1.15rem] font-semibold block leading-tight" style={{ color: 'var(--sl-forest)' }}>{label}</span>
                     <span className="sl-mono text-[.6rem]" style={{ color: 'var(--sl-muted)' }}>{note}{t.pending ? ` · ${t.pending} pending` : ''}</span>
                   </td>
-                  <td className="sl-mono text-right text-[1.05rem] pl-3 whitespace-nowrap" style={{ color: 'var(--sl-ink)' }}>{graded(t) ? rec(t) : '—'}</td>
+                  <td className="sl-mono text-right text-[1.05rem] pl-3 whitespace-nowrap" style={{ color: 'var(--sl-ink)' }}>{graded(t) ? rec(t) : '-'}</td>
                   <td className="sl-mono text-right text-[.82rem] pl-3" style={{ color: 'var(--sl-muted)' }}>{hit(t)}</td>
                   <td className="sl-mono text-right text-[1.05rem] font-semibold pl-3 whitespace-nowrap" style={{ color: tone(t) }}>{money(t)}</td>
                   <td className="sl-mono text-right text-[.82rem] pl-3 hidden min-[420px]:table-cell" style={{ color: tone(t) }}>{roi(t)}</td>
@@ -97,7 +97,7 @@ export default function RecordPage() {
               <thead><tr><th>Tag</th>{GAME.map(({ key, label }) => <th key={key}>{label}</th>)}<th>All</th></tr></thead>
               <tbody>{TAGS.map((t) => {
                 const cells = [...GAME.map(({ key }) => byTag[t][key]), sum(GAME.map(({ key }) => byTag[t][key]))];
-                return <tr key={t}><td><TagChip tag={t} /></td>{cells.map((c, i) => <td key={i}>{graded(c) ? rec(c) : '—'} <span style={{ color: 'var(--sl-muted)' }}>{graded(c) ? hit(c) : ''}</span></td>)}</tr>;
+                return <tr key={t}><td><TagChip tag={t} /></td>{cells.map((c, i) => <td key={i}>{graded(c) ? rec(c) : '-'} <span style={{ color: 'var(--sl-muted)' }}>{graded(c) ? hit(c) : ''}</span></td>)}</tr>;
               })}</tbody>
             </table></div>
             <p className="mt-3 text-[.7rem]" style={{ color: 'var(--sl-muted)' }}>Moneyline picks risk 2 units when Strong, 1 when Lean and half a unit when Close. Spread and total picks risk 1 unit.</p>

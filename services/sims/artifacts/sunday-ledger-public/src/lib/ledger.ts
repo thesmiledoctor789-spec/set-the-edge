@@ -26,7 +26,7 @@ export const str = (v: unknown): string | null =>
 
 export const fmt1 = (v: unknown) => {
   const n = num(v);
-  return n === null ? '—' : n.toFixed(1);
+  return n === null ? '-' : n.toFixed(1);
 };
 export const pct = (v: unknown) => {
   const n = num(v);
@@ -35,7 +35,7 @@ export const pct = (v: unknown) => {
 };
 export const price = (v: unknown) => {
   const n = num(v);
-  return n === null ? '—' : `${n > 0 ? '+' : ''}${Math.round(n)}`;
+  return n === null ? '-' : `${n > 0 ? '+' : ''}${Math.round(n)}`;
 };
 
 /** Home-positive margin → "HOME -3.5" (admin `spread`). */
@@ -76,7 +76,7 @@ const QS = ['mean', 'median', 'p10', 'p90'] as const;
 export function playerRows(rows: Row[]): PlayerRow[] {
   const out: PlayerRow[] = [];
   for (const r of rows) {
-    const base = { name: str(r.player_name) ?? '—', team: str(r.team) ?? '—', pos: str(r.position) ?? '—' };
+    const base = { name: str(r.player_name) ?? '-', team: str(r.team) ?? '-', pos: str(r.position) ?? '-' };
     if (str(r.stat)) {
       out.push({ ...base, stat: String(r.stat), mean: num(r.mean), p10: num(r.p10), median: num(r.median), p90: num(r.p90) });
       continue;
@@ -100,7 +100,7 @@ export function gradeText(gr: Row | null, home: string) {
   const ats = !side || h === null ? 'No pick' : h === 0 ? 'PK' : `${side} ${h > 0 ? '+' : ''}${h.toFixed(1)}`;
   const tot = num(gr.line_total);
   const ou = tot !== null ? `${str(gr.ou_direction) ?? 'No pick'} ${tot.toFixed(1)}` : 'Missing total';
-  return { ats, atsResult: str(gr.ats_result) ?? '—', ou, ouResult: str(gr.ou_result) ?? '—' };
+  return { ats, atsResult: str(gr.ats_result) ?? '-', ou, ouResult: str(gr.ou_result) ?? '-' };
 }
 
 export function histogram(d: unknown): { value: number; p: number }[] | null {

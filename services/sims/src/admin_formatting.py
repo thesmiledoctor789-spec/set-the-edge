@@ -5,7 +5,7 @@ import pandas as pd
 
 def spread(home, away, margin):
     if margin is None or pd.isna(margin):
-        return "—"
+        return "-"
     if abs(float(margin)) < .05:
         return "PK"
     return f"{home if float(margin) > 0 else away} -{abs(float(margin)):.1f}"

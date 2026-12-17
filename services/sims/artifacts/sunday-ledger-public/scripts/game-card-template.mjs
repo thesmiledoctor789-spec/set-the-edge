@@ -20,7 +20,7 @@ const TAG = {
 };
 const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const num = (v) => (v === null || v === undefined || v === '' || !Number.isFinite(Number(v)) ? null : Number(v));
-const one = (v) => (num(v) === null ? '—' : num(v).toFixed(1));
+const one = (v) => (num(v) === null ? '-' : num(v).toFixed(1));
 const signed = (x) => (Math.abs(x) < 0.05 ? 'PK' : `${x > 0 ? '+' : ''}${x.toFixed(1)}`);
 
 function kickoff(v) {
@@ -37,7 +37,7 @@ function compare(market, p) {
     return `Model ${pct(p.model)} · Market ${pct(p.market)}${source}`;
   }
   const team = String(p.pick ?? '').split(' ')[0];
-  const fmt = (x) => (num(x) === null ? '—' : market === 'total' ? num(x).toFixed(1) : `${team} ${signed(num(x))}`);
+  const fmt = (x) => (num(x) === null ? '-' : market === 'total' ? num(x).toFixed(1) : `${team} ${signed(num(x))}`);
   const value = num(p.value);
   const val = value === null ? null : value < 0 ? `${Math.abs(value).toFixed(1)} pts against the published pick` : `${value.toFixed(1)} pts of value${p.tag === 'close' ? ' · close, no lean' : ''}`;
   return [`Model ${p.model_label ?? fmt(p.model)}`, `Market ${p.market_label ?? fmt(p.market)}`, val].filter(Boolean).join(' · ');

@@ -135,7 +135,7 @@ def main(argv=None):
             if kickoff is not None and pd.Timestamp(kickoff) <= now:
                 continue
             pending.append(game)
-        print(f"\nPENDING LOCK — {args.season} week {week}")
+        print(f"\nPENDING LOCK - {args.season} week {week}")
         if pending:
             print(pd.DataFrame([{
                 "game_id": g.game_id, "matchup": f"{g.away_team} @ {g.home_team}",
@@ -148,12 +148,12 @@ def main(argv=None):
         print(f"No official picks for {args.season}. Record starts at 2026 week 8; no history backfilled.")
         return 0
     graded = grade_picks(picks, schedules, load_snapshots())
-    print("OFFICIAL LOCKED PICKS — W-L-P; final-line comparison keeps the original picked side")
+    print("OFFICIAL LOCKED PICKS - W-L-P; final-line comparison keeps the original picked side")
     print(record_table(graded).to_string(index=False))
     if not graded.empty:
         print("\nRECORD BY MODEL VERSION (blank historical versions remain legacy-unversioned)")
         print(version_record_table(graded).to_string(index=False))
-    print("\nABSOLUTE EDGE AT LOCK — [0,1), [1,2), [2,3), [3,+inf)")
+    print("\nABSOLUTE EDGE AT LOCK - [0,1), [1,2), [2,3), [3,+inf)")
     print(edge_table(graded).to_string(index=False))
     print("\nFINAL LINE PROVENANCE: nflverse near-close when available; otherwise latest saved strictly pre-kickoff quote.")
     for market in ("spread", "total"):

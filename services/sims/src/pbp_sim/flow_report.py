@@ -151,7 +151,7 @@ def run():
     k["actual_2025_touchback_rate"]=kickoff_ref["touchback_rate"]
     k["actual_2025_mean_start"]=100-float(np.diff([0]+kickoff_ref["cdf"])@np.arange(len(kickoff_ref["cdf"])))
     k.to_csv(FLOW_OUT/"kickoffs.csv")
-    def table(x):return x.to_html(index=False,border=0,na_rep="—",float_format=lambda v:f"{v:.3f}")
+    def table(x):return x.to_html(index=False,border=0,na_rep="-",float_format=lambda v:f"{v:.3f}")
     status=dict(status="Not acceptance-ready",default_engine_changed=False,
         official_models_changed=False,remaining_failures=[
             "Drives remain above the approximately 10.7 target",

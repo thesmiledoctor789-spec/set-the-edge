@@ -92,9 +92,9 @@ def print_logged_record(log: pd.DataFrame) -> None:
         return
     print(f"Logged rows retained: {len(log)} across {log['game_id'].nunique()} unique games.")
     official, latest = select_bet_records(log)
-    print("\nOFFICIAL BET RECORD — FIRST LOGGED ROW PER GAME")
+    print("\nOFFICIAL BET RECORD - FIRST LOGGED ROW PER GAME")
     _print_record(official)
-    print("\nSEPARATE COMPARISON — LAST PRE-KICKOFF ROW PER GAME (NOT ADDITIONAL BETS)")
+    print("\nSEPARATE COMPARISON - LAST PRE-KICKOFF ROW PER GAME (NOT ADDITIONAL BETS)")
     _print_record(latest)
 
 

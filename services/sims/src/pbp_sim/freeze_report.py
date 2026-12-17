@@ -130,13 +130,13 @@ def run():
     for r in frames["third_down"].query("season==2026 and variant=='after'").itertuples():
         if abs(r.conversion-r.actual_2019_2025_conversion)>.03:
             issues.append(f"- Third down, {r.distance_bucket}: **{r.conversion:.1%}**, actual {r.actual_2019_2025_conversion:.1%}.")
-    notes="# Frozen Engine — Private Admin Notes\n\nFrozen after the authorized final round. No more realism tuning in Phase 11b.\n\n"
+    notes="# Frozen Engine - Private Admin Notes\n\nFrozen after the authorized final round. No more realism tuning in Phase 11b.\n\n"
     notes+="Reference bands are practical diagnostic flags, not fitted targets or statistical acceptance tests.\n\n"+"\n".join(issues or ["No listed aggregate flags; this is not proof of full realism."])
     notes+="\n\n2026 has now been inspected repeatedly: this is a reused check, not an untouched holdout. Unknown availability remains unknown with past-only scenarios. The first Phase 11b viewer uses offline-prepared pre-week inputs and one reproducible past-only availability scenario, not live availability or QB overrides. Onside recoveries and return touchdowns are not fully modeled. Three-and-out is a three-play-punt proxy; penalty-earned first downs are not excluded. Hurry-up uses the late trailing/tied proxy, not every no-huddle situation. Pooled 2019–2025 starting-field-position comparisons span different kickoff rules; that difference alone is not evidence of a bug. Official picks and props remain on their existing models."
     (FROZEN/"admin_notes.md").write_text(notes)
     parts=["<!doctype html><meta charset='utf-8'><title>Final frozen realism round</title>",
            "<style>body{font:15px system-ui;margin:35px;max-width:1300px}table{border-collapse:collapse}td,th{padding:7px;border:1px solid #ddd}</style>",
-           "<h1>Final mechanics round — frozen</h1><pre style='white-space:pre-wrap'>"+html.escape(notes)+"</pre>",
+           "<h1>Final mechanics round - frozen</h1><pre style='white-space:pre-wrap'>"+html.escape(notes)+"</pre>",
            "<p>FG distance = offensive distance to goal + 17 yards. Fine five-yard field-position decision bins replace broad bins; first-half decision timing uses time remaining in that half. Clock fits separate first downs and late trailing/tied situations. NFL first downs do not themselves stop the clock. Out-of-bounds clock restart differs late in each half; timeout decisions now respect those stops.</p>"]
     for name,df in frames.items():parts.extend(["<h2>"+name.replace("_"," ").title()+"</h2>",df.to_html(index=False,float_format=lambda v:f"{v:.4f}")])
     for name in ("kick_geometry","final_actual_third","final_actual_clock","before_after","redzone","margins","totals","player_coverage","score_mae"):

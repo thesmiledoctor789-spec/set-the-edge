@@ -83,7 +83,7 @@ export function OfficialCard({ g, i = 0, detail = false }: { g: PublicGame; i?: 
   const scored = st.state !== 'Scheduled' && st.away_score !== null && st.home_score !== null;
   const sz = detail ? 52 : 44;
   const homeWin = typeof s.win_probability_home === 'number' ? s.win_probability_home : null;
-  const whole = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) ? String(Math.round(v)) : '—');
+  const whole = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) ? String(Math.round(v)) : '-');
   const side = (t: string, proj: unknown, sc: number | null, right: boolean) => (
     <div className={`flex items-center gap-2.5 min-w-0 ${right ? 'flex-row-reverse text-right' : ''}`}>
       <TeamLogo team={t} size={sz} />

@@ -29,8 +29,8 @@ def run():
     from src.pbp_sim.availability_sensitivity import run as sensitivity
     sensitivity_counts,sensitivity_scores=sensitivity()
     def table(frame):
-        return frame.to_html(index=False,border=0,na_rep="—",float_format=lambda x:f"{x:.3f}")
-    body=["<h1>Sunday Ledger — private actual-results validation</h1>",
+        return frame.to_html(index=False,border=0,na_rep="-",float_format=lambda x:f"{x:.3f}")
+    body=["<h1>Sunday Ledger - private actual-results validation</h1>",
         "<p>The engine calibration is frozen. This report does not change official picks, grading or public pages.</p>",
         "<h2>Holdout design</h2><p>2025 Weeks 9–18: 151 games. 2026 Weeks 1–8: 121 games. "
         "Each raw forecast uses 1,000 simulations: four past-only availability scenarios of 250 draws. "

@@ -95,7 +95,7 @@ def draft(story,manual=None,scenario=None,short=False,market=None):
             add("Matchup Fact",fact["display"])
             posts[-1]["sources"]=[dict(source=fact["source"],seasons=fact["seasons"])]
     for row in story["highlights"]:
-        add("Things You'll Notice",row.get("description",row["clock"]+" — "+row["team"]+" "+row["event"].replace("_"," "))
+        add("Things You'll Notice",row.get("description",row["clock"]+" - "+row["team"]+" "+row["event"].replace("_"," "))
             +f". Score: {away} {row['away_score']}, {home} {row['home_score']}.")
     c=story["conditions"]
     if story.get("retained_underdog_posts"):
@@ -115,12 +115,12 @@ def draft(story,manual=None,scenario=None,short=False,market=None):
     if spread is not None:
         edge=s["projected_margin"]-spread
         team=home if edge>=0 else away;line=-spread if edge>=0 else spread
-        leans.append(f"Spread: {team} {line:+g} — {strength(edge)} ({pct(cover if edge>=0 else 1-cover)}).")
-    else:leans.append("Spread lean: unavailable — no current line.")
+        leans.append(f"Spread: {team} {line:+g} - {strength(edge)} ({pct(cover if edge>=0 else 1-cover)}).")
+    else:leans.append("Spread lean: unavailable - no current line.")
     if total is not None:
         edge=s["projected_total"]-total
-        leans.append(f"Total: {'Over' if edge>=0 else 'Under'} {total:g} — {strength(edge)} ({pct(over if edge>=0 else 1-over)}).")
-    else:leans.append("Total lean: unavailable — no current line.")
+        leans.append(f"Total: {'Over' if edge>=0 else 'Under'} {total:g} - {strength(edge)} ({pct(over if edge>=0 else 1-over)}).")
+    else:leans.append("Total lean: unavailable - no current line.")
     for prop in manual.get("props",[]):
         dist=story["official"]["lean_distributions"]["players"].get(str(prop["player_id"]),{}).get(prop["stat"])
         p=probability(dist,float(prop["line"]),prop.get("direction","Over"))

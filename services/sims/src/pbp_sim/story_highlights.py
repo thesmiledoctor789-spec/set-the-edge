@@ -82,7 +82,7 @@ def select_highlights(log,players,limit=6):
         biggest=max(drive,key=lambda r:r["yards"] if r["event"] in ("run","complete","scramble") else -999)
         if biggest["yards"]>=15 and biggest not in notable: notable.insert(0,biggest)
         if not notable: notable=[end]
-        text="; ".join(f"{r['clock']} — {describe(r,players)}" for r in sorted(notable,key=lambda r:r["step"]))
+        text="; ".join(f"{r['clock']} - {describe(r,players)}" for r in sorted(notable,key=lambda r:r["step"]))
         result.append(dict(end,description=text,priority=1))
     while len(result)>limit:
         first,second=result[-2:]

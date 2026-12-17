@@ -141,7 +141,7 @@ function GameBody({ id, d, stateGame }: { id: string; d: AdminGame; stateGame?: 
       <Back />
       <PageHead kicker={when(g.kickoff ?? stateGame?.kickoff)} title={<>{away} <span style={{ color: 'var(--sl-muted)' }}>@</span> {home}</>}
         right={<><ScoreLine g={stateGame} away={away} home={home} testid="status-score" />{stateGame?.published_at ? <Pill v="Published" t="ok" testid="status-locked" /> : <Pill v="Not published" t="warn" />}{dirty && <Pill v="unsaved edits" t="warn" testid="status-dirty" />}</>} />
-      {!!g.historical && <div className="adm-alert warn">Historical game — read-only. No current roster or inputs are substituted.</div>}
+      {!!g.historical && <div className="adm-alert warn">Historical game - read-only. No current roster or inputs are substituted.</div>}
       <GameFolds id={id} d={d} g={g} away={away} home={home} locked={locked} dirty={dirty} stateGame={stateGame}
         inputs={() => <InputsTab d={d} form={form} edit={edit} away={away} home={home} dirty={dirty} onSave={save} isBusy={isBusy} id={id} reset={() => { editVersion.current++; lastSig.current = serverSig; setForm(toForm(obj(d.inputs))); setDirty(false); }} />}
         scenarios={() => <Scenarios id={id} dirty={dirty} getVersion={() => editVersion.current} onApplied={applyServerInputs} />} />
@@ -578,7 +578,7 @@ function ResultsTab({ d, part }: { d: AdminGame; part: 'summary' | 'matchup' }) 
           <tbody>{TEAM_LINES.map(([key, name]) => (
             <tr key={key}><td>{name}</td>{['away', 'home'].map((side) => {
               const mid = num(sum[`${side}_${key}_median`] ?? sum[`${side}_${key}_mean`]), lo = num(sum[`${side}_${key}_p10`]), hi = num(sum[`${side}_${key}_p90`]);
-              return <td key={side} className="text-right sl-mono">{mid === null ? '—' : <><b>{fmt(mid)}</b>{lo !== null && hi !== null && <span style={{ color: 'var(--sl-muted)' }}> ({fmt(lo)} to {fmt(hi)})</span>}</>}</td>;
+              return <td key={side} className="text-right sl-mono">{mid === null ? '-' : <><b>{fmt(mid)}</b>{lo !== null && hi !== null && <span style={{ color: 'var(--sl-muted)' }}> ({fmt(lo)} to {fmt(hi)})</span>}</>}</td>;
             })}</tr>
           ))}</tbody>
         </table>

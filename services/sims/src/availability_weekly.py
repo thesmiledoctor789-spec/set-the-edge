@@ -58,7 +58,7 @@ def print_availability_report(projections, games):
     players, unit_rows, adjustment_rows = [], [], []
     for row in projections.itertuples(index=False):
         game = lookup.loc[row.game_id]
-        print(f"\n{game.away_team} @ {game.home_team} — availability margin "
+        print(f"\n{game.away_team} @ {game.home_team} - availability margin "
               f"{row.availability_margin_adjustment:+.2f}, total {row.availability_total_adjustment:+.2f}")
         for side, other in (("home", "away"), ("away", "home")):
             team, opponent = game[side+"_team"], game[other+"_team"]
@@ -67,7 +67,7 @@ def print_availability_report(projections, games):
                 historical=historical, overrides=overrides)
             indices = effects.layer.indices(int(game.season), int(game.week), team,
                 historical=historical, overrides=overrides)
-            print(f"\nAVAILABILITY — {team}: {effects.layer.quality_source}")
+            print(f"\nAVAILABILITY - {team}: {effects.layer.quality_source}")
             for unit in UNITS:
                 missing = p.loc[p.unit.eq(unit) & p.is_out]
                 names = ", ".join(missing.player_name) or "none"

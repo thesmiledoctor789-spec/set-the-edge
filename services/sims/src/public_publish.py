@@ -26,6 +26,9 @@ PLAYER = {"player_id", "player_name", "team", "position", "stat", "mean", "media
 PLAYER |= {f"{s}_{q}" for s in ("passing_yards", "rushing_yards", "receiving_yards", "receptions",
                               "pass_yards", "rush_yards", "pass_attempts", "rush_attempts")
            for q in ("mean", "median", "p10", "p90")}
+# Touchdowns, interceptions, catches and targets, so other Set the Edge tools can turn a projection into fantasy points.
+PLAYER |= {f"{s}_mean" for s in ("passing_tds", "pass_tds", "rushing_tds", "rush_tds", "receiving_tds", "rec_tds",
+                                 "interceptions", "ints", "completions", "targets")}
 PLAYER |= {"projected_snap_share","depth_rank","depth_chart_starter"}
 PLAYER_LINE = {"game_id","season","week","player_id","player_name","team","position","opponent","stat","line",
     "median","probability","price","book","edge","over_probability","under_probability","over_price","over_book",

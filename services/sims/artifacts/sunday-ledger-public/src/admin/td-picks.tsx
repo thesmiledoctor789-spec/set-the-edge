@@ -16,7 +16,7 @@ const toTds = (v: unknown): Td[] => arr(v).flatMap((c) => {
   return r ? [{ ...r, key: str(c.key), official: c.official === true, picked: str(c.picked), started: c.started === true,
     raw: str(c.result), ev: num(c.ev), breaks: Array.isArray(c.breaks) ? c.breaks.map(String) : [] }] : [];
 });
-const evText = (v: number | null) => (v === null ? '—' : `${v > 0 ? '+' : ''}${(v * 100).toFixed(1)}%`);
+const evText = (v: number | null) => (v === null ? '-' : `${v > 0 ? '+' : ''}${(v * 100).toFixed(1)}%`);
 
 /**
  * Hand-pick the week's top 10 anytime TD plays early (src/official_tds.py), like the props above.

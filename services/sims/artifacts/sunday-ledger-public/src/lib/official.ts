@@ -70,7 +70,7 @@ export function compareText(m: Market, p: OfficialPick): string {
     return `Model ${pct(p.model)} · Market ${pct(p.market)}${p.market === null ? ' (unavailable)' : p.probability_source === 'Spread-implied estimate' ? ' (spread-implied estimate)' : ' (de-vigged)'}`;
   }
   const team = p.pick.split(' ')[0];
-  const fmt = (x: number | null) => (x === null ? '—' : m === 'total' ? x.toFixed(1) : `${team} ${signed(x)}`);
+  const fmt = (x: number | null) => (x === null ? '-' : m === 'total' ? x.toFixed(1) : `${team} ${signed(x)}`);
   const val = p.value === null ? null : p.value < 0 ? `${Math.abs(p.value).toFixed(1)} pts against the published pick` : `${p.value.toFixed(1)} pts of value${p.tag === 'close' ? ' · close, no lean' : ''}`;
   return [`Model ${p.model_label ?? fmt(p.model)}`, `Market ${p.market_label ?? fmt(p.market)}`, val].filter(Boolean).join(' · ');
 }
@@ -164,4 +164,4 @@ export function add(t: T3, r: Res | string | null | undefined) {
   if (x.startsWith('W')) t.w++; else if (x.startsWith('L')) t.l++; else if (x === 'P' || x === 'PUSH') t.p++; else t.pending++;
 }
 export const recText = (t: T3) => `${t.w}-${t.l}${t.p ? `-${t.p}` : ''}`;
-export const pctText = (t: T3) => (t.w + t.l ? `${((t.w / (t.w + t.l)) * 100).toFixed(1)}%` : '—');
+export const pctText = (t: T3) => (t.w + t.l ? `${((t.w / (t.w + t.l)) * 100).toFixed(1)}%` : '-');

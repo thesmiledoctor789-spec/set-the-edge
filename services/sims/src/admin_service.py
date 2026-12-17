@@ -562,7 +562,7 @@ class AdminService:
                         weeks=[dict(season=s, week=w, **official_totals(
                             [g for g in public_games if g["season"] == s and g["week"] == w], []))
                             for s,w in sorted({(r["season"],r["week"]) for r in public_rows})],
-                        private_research=dict(label="Private research — not official totals",
+                        private_research=dict(label="Private research - not official totals",
                             tiers=rec.record_summary(graded, "tier") if len(graded) else [],
                             versions=rec.record_summary(graded, "model_version") if len(graded) else [],
                             edges=rec.edge_summary(graded)),

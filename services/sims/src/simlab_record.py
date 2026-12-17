@@ -169,7 +169,7 @@ def graded_text(record):
         "PK" if handicap == 0 else f"{side} {handicap:+.1f}")
     total = number(record.get("line_total"))
     ou = (f"{record.get('ou_direction', 'No pick')} {total:.1f}" if total is not None else "Missing total")
-    return f"Graded: {ats} · {record.get('ats_result') or '—'} | {ou} · {record.get('ou_result') or '—'}"
+    return f"Graded: {ats} · {record.get('ats_result') or '-'} | {ou} · {record.get('ou_result') or '-'}"
 
 
 def save_derived(records):

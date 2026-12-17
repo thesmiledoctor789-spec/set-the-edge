@@ -222,7 +222,7 @@ def main(argv=None):
             args.season, args.week, draws=args.draws, seed=args.seed, validate=not args.skip_validation,
         )
         if not metrics.empty:
-            print("\n2023–2026 HOLDOUT — TEAM-STAT VALIDATION")
+            print("\n2023–2026 HOLDOUT - TEAM-STAT VALIDATION")
             print(metrics.loc[metrics.season.eq("2023-2026_holdout")].to_string(index=False))
         if not calibration.empty:
             print("\nHOLDOUT WIN-PROBABILITY CALIBRATION")

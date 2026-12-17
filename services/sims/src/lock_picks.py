@@ -97,7 +97,7 @@ def main(argv=None):
                 + ". Confirm the starter with a season/week QB override before locking."
             )
         if not args.games and not args.preview and not hold_games.empty:
-            print("QB REVIEW HOLD — these games remain unlocked until an explicit QB override is supplied:")
+            print("QB REVIEW HOLD - these games remain unlocked until an explicit QB override is supplied:")
             for row in hold_games.itertuples(index=False):
                 pending_teams = [t for t in (row.away_team, row.home_team) if t in review_holds]
                 print(f"  {row.game_id}: {', '.join(pending_teams)}")
@@ -113,7 +113,7 @@ def main(argv=None):
             if not args.preview:
                 raise DataUnavailableError("; ".join(errors) + ". Use --preview for provisional QBs only.")
             assumptions = provisional_assumptions(games, schedules, args.season, args.week)
-            print("PROVISIONAL QB PREVIEW — not lock-ready:\n" + "\n".join(errors))
+            print("PROVISIONAL QB PREVIEW - not lock-ready:\n" + "\n".join(errors))
         else:
             override_version = override_fingerprint()
             predictions, assumptions = prepare_projections(games, args.season, args.week)

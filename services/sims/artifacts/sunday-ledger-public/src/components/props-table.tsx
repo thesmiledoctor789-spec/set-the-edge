@@ -23,7 +23,7 @@ export function PropsTable({ rows, idPrefix = 'prop', admin = false }: { rows: P
                   <TeamLogo team={r.team} size={20} />
                   <div className="leading-tight">
                     <div className="font-sans font-semibold text-[.8rem]" style={{ color: 'var(--sl-ink)' }}>{r.player_name}</div>
-                    <div className="text-[.6rem]" style={{ color: 'var(--sl-muted)' }}>{r.position ?? '—'} · {role}</div>
+                    <div className="text-[.6rem]" style={{ color: 'var(--sl-muted)' }}>{r.position ?? '-'} · {role}</div>
                   </div>
                 </div>
               </td>
@@ -31,15 +31,15 @@ export function PropsTable({ rows, idPrefix = 'prop', admin = false }: { rows: P
               <td>{kickoffText(r.kickoff)}</td>
               <td>{statLabel(r.stat)}</td>
               <td className="font-semibold">{lineText(r)}</td>
-              <td>{r.book ?? '—'}</td>
+              <td>{r.book ?? '-'}</td>
               <td>{americanText(r.price)}</td>
               <td>{probText(r.probability)}</td>
               <td style={{ color: (r.probability_edge ?? 0) >= 0 ? 'var(--sl-teal)' : 'var(--sl-rust)' }}>{edgeText(r.probability_edge)}</td>
               <td>{evText(r.ev)}</td>
-              {admin && <td>{str ? <span className={str === 'Strong' ? 'sl-chip lock' : str === 'Lean' ? 'sl-chip' : 'sl-chip rust'}>{str}</span> : '—'}</td>}
+              {admin && <td>{str ? <span className={str === 'Strong' ? 'sl-chip lock' : str === 'Lean' ? 'sl-chip' : 'sl-chip rust'}>{str}</span> : '-'}</td>}
               <td><span className="sl-chip" style={st === 'open' ? { background: '#dcece8', color: 'var(--sl-teal)' } : undefined}>{!admin && st === 'locked' ? 'started' : st}</span></td>
-              {admin && <td>{res ? <span className={resTone[res]}>{res === 'W' ? 'Hit' : res === 'L' ? 'Miss' : 'Push'}</span> : st === 'final' ? (r.result ?? '—') : '—'}</td>}
-              {admin && <><td>{r.qualified === false ? 'no' : r.qualified ? 'yes' : '—'}</td><td>{probText(r.shadow_probability ?? null)}</td></>}
+              {admin && <td>{res ? <span className={resTone[res]}>{res === 'W' ? 'Hit' : res === 'L' ? 'Miss' : 'Push'}</span> : st === 'final' ? (r.result ?? '-') : '-'}</td>}
+              {admin && <><td>{r.qualified === false ? 'no' : r.qualified ? 'yes' : '-'}</td><td>{probText(r.shadow_probability ?? null)}</td></>}
             </tr>
           );
         })}</tbody>

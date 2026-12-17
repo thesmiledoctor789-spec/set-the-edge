@@ -78,7 +78,7 @@ def evaluate(payload, status=None, published_at=None):
             value=abs(td) if td is not None else None,tag=tag(td),
             result=outcome((hs+aws-total_line)*(1 if over else -1)) if final and total_line is not None else "pending")}
     def favored(home_handicap):
-        if home_handicap is None: return "—"
+        if home_handicap is None: return "-"
         if home_handicap == 0: return "PK"
         return f"{payload['home_team'] if home_handicap < 0 else payload['away_team']} -{abs(home_handicap):.1f}"
     for market in ("winner","spread"):
@@ -100,7 +100,7 @@ def evaluate(payload, status=None, published_at=None):
                         (-current_spread if home else current_spread) if current_spread is not None else None)
             if market == "spread":
                 value = (margin-current_spread)*(1 if home else -1) if margin is not None and current_spread is not None else None
-                row.update(market=now_line, market_label=favored(-current_spread) if current_spread is not None else "—",
+                row.update(market=now_line, market_label=favored(-current_spread) if current_spread is not None else "-",
                            value=value, tag="close" if value is None or value < .5 else "strong" if value >= 3 else "lean")
             elif market == "total":
                 value = (total-current_total)*(1 if over else -1) if total is not None and current_total is not None else None

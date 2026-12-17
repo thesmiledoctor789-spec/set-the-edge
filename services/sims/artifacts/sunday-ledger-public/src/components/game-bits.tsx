@@ -30,8 +30,8 @@ export function Leans({ game, max }: { game: PublicGame; max?: number }) {
           <div key={i} className="sl-lean" data-testid={`lean-${game.game_id}-${i}`}>
             <div className="flex justify-between items-start gap-2">
               <div>
-                <div className="sl-label !mb-0">{str(l.market) ?? '—'}</div>
-                <div className="text-[.82rem] font-bold">{str(l.pick) ?? '—'}</div>
+                <div className="sl-label !mb-0">{str(l.market) ?? '-'}</div>
+                <div className="text-[.82rem] font-bold">{str(l.pick) ?? '-'}</div>
               </div>
               <span className="sl-mono text-[.65rem] uppercase shrink-0" style={{ color: 'var(--sl-teal)' }}>{strength}</span>
             </div>

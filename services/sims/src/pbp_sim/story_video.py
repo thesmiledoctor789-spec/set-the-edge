@@ -87,7 +87,7 @@ def frame(story,row,progress,elapsed,duration):
     d.text((136,42),"SET THE EDGE",font=font(34),fill="#1E3A2F")
     d.text((44,112),"One representative simulated game",font=font(27),fill="#1E3A2F")
     d.rounded_rectangle((40,160,1040,300),radius=18,fill="#1E3A2F")
-    d.text((74,174),f"{story['away']}  {row['away_score']}     —     {story['home']}  {row['home_score']}",
+    d.text((74,174),f"{story['away']}  {row['away_score']}     -     {story['home']}  {row['home_score']}",
            font=font(52),fill="#F3F1E7")
     seconds=int(row["clock_before"] if row["quarter"]==5 else (row["clock_before"]-1)%900+1)
     los=field_pos(row,story);sign=1 if row["team"]==story["away"] else -1

@@ -133,13 +133,13 @@ export function bestBook(rows: PropRow[]): PropRow[] {
   return [...m.values()];
 }
 
-export const americanText = (p: number | null) => (p === null ? '—' : p > 0 ? `+${Math.round(p)}` : `${Math.round(p)}`);
-export const probText = (p: number | null) => (p === null ? '—' : `${(p <= 1 ? p * 100 : p).toFixed(1)}%`);
-export const edgeText = (p: number | null) => (p === null ? '—' : `${p >= 0 ? '+' : ''}${(Math.abs(p) <= 1 ? p * 100 : p).toFixed(1)} pts`);
+export const americanText = (p: number | null) => (p === null ? '-' : p > 0 ? `+${Math.round(p)}` : `${Math.round(p)}`);
+export const probText = (p: number | null) => (p === null ? '-' : `${(p <= 1 ? p * 100 : p).toFixed(1)}%`);
+export const edgeText = (p: number | null) => (p === null ? '-' : `${p >= 0 ? '+' : ''}${(Math.abs(p) <= 1 ? p * 100 : p).toFixed(1)} pts`);
 // EV is profit per unit staked, always a fraction: a +340 price at 49% is +1.15, shown as +115%.
 // (It used to be read as a percent already once it passed 1, so +115% showed as +1.1%.)
-export const evText = (p: number | null) => (p === null ? '—' : `${p >= 0 ? '+' : ''}${(p * 100).toFixed(Math.abs(p) >= 1 ? 0 : 1)}%`);
-export const lineText = (r: PropRow) => (isTd(r.stat) && r.line === null ? sideOf(r) : `${sideOf(r)} ${r.line ?? '—'}`);
+export const evText = (p: number | null) => (p === null ? '-' : `${p >= 0 ? '+' : ''}${(p * 100).toFixed(Math.abs(p) >= 1 ? 0 : 1)}%`);
+export const lineText = (r: PropRow) => (isTd(r.stat) && r.line === null ? sideOf(r) : `${sideOf(r)} ${r.line ?? '-'}`);
 
 export type Seg = { label: string; w: number; l: number; p: number; pending: number; units: number; risk: number };
 export function tallyProps(label: string, rows: PropRow[]): Seg {
@@ -163,9 +163,9 @@ export function clvSummary(rows: PropRow[]) {
     line: avg(seen.map((r) => r.clv_line).filter((v): v is number => typeof v === 'number')), ev: avg(ev), priced: ev.length,
   };
 }
-export const hitRate = (t: Seg) => (t.w + t.l ? `${((t.w / (t.w + t.l)) * 100).toFixed(1)}%` : '—');
-export const roiText = (t: Seg) => (t.risk ? `${t.units >= 0 ? '+' : ''}${((t.units / t.risk) * 100).toFixed(1)}%` : '—');
-export const unitsText = (t: Seg) => (t.w + t.l + t.p ? `${t.units >= 0 ? '+' : ''}${t.units.toFixed(2)}u` : '—');
+export const hitRate = (t: Seg) => (t.w + t.l ? `${((t.w / (t.w + t.l)) * 100).toFixed(1)}%` : '-');
+export const roiText = (t: Seg) => (t.risk ? `${t.units >= 0 ? '+' : ''}${((t.units / t.risk) * 100).toFixed(1)}%` : '-');
+export const unitsText = (t: Seg) => (t.w + t.l + t.p ? `${t.units >= 0 ? '+' : ''}${t.units.toFixed(2)}u` : '-');
 export const wlp = (t: Seg) => `${t.w}-${t.l}${t.p ? `-${t.p}` : ''}`;
 
 /** Fixed segments, identical every week. */
@@ -187,7 +187,7 @@ export function fixedSegments(rows: PropRow[]): Seg[] {
 }
 
 export function kickoffText(v: string | null) {
-  if (!v) return '—';
+  if (!v) return '-';
   const d = new Date(v);
   if (Number.isNaN(d.getTime())) return v;
   return d.toLocaleString('en-US', { weekday: 'short', hour: 'numeric', minute: '2-digit', timeZone: 'America/Chicago' }) + ' CT';

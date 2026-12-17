@@ -22,7 +22,7 @@ def write_report(directory):
     wiring["status"]=wiring.status.replace({"barely moves":"Used; near league mean"})
     tuning=json.loads((path/"tuning.json").read_text())
     def table(frame):
-        return frame.to_html(index=False,border=0,float_format=lambda x:f"{x:.4f}",na_rep="—")
+        return frame.to_html(index=False,border=0,float_format=lambda x:f"{x:.4f}",na_rep="-")
     body=f"""<h1>Private PBP acceptance recheck</h1>
     <p><strong>Acceptance: {"PASS" if summary["acceptance_passed"] else "FAIL"}.</strong>
     {html.escape(summary["downstream_validation"])}.</p>

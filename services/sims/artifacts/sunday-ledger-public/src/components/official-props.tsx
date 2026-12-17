@@ -28,7 +28,7 @@ function Col({ title, rows, id }: { title: string; rows: PropRow[]; id: string }
               <TeamLogo team={r.team} size={22} />
               <div className="min-w-0 flex-1">
                 <div className="text-[.86rem] leading-snug"><b><PlayerLink id={r.player_id}>{r.player_name}</PlayerLink></b> {isLotto(r.stat) ? `to score · sim ${probText(r.probability)}` : pickText(r)}</div>
-                <div className="sl-mono text-[.62rem]" style={{ color: 'var(--sl-muted)' }}>{r.team} vs {r.opponent}{kickoffShort(r.kickoff) ? ` · ${kickoffShort(r.kickoff)}` : ''} · {r.book ?? '—'} {americanText(r.price)}</div>
+                <div className="sl-mono text-[.62rem]" style={{ color: 'var(--sl-muted)' }}>{r.team} vs {r.opponent}{kickoffShort(r.kickoff) ? ` · ${kickoffShort(r.kickoff)}` : ''} · {r.book ?? '-'} {americanText(r.price)}</div>
               </div>
               {res ? <span className="sl-mono rounded-md px-1.5 py-[2px] text-[.66rem] font-semibold" style={res === 'W' ? { background: 'var(--sl-forest)', color: '#fbfcf7' } : res === 'L' ? { background: '#f6e6dc', color: '#9a4826' } : { background: '#eceee8', color: '#5d6a66' }}>{res}</span>
                 : <span className="sl-mono text-[.6rem]" style={{ color: 'var(--sl-muted)' }}>pending</span>}

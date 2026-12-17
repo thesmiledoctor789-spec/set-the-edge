@@ -204,7 +204,7 @@ def print_top(summary):
         active = players.loc[~players.is_out].copy()
         active["volume"] = active.receiving_yards_mean + active.rush_yards_mean + .1 * active.pass_yards_mean
         top = active.nlargest(6, "volume")
-        print(f"\n{game} — {team} top players")
+        print(f"\n{game} - {team} top players")
         print(top[["player_name", "role", "pass_yards_mean", "rush_yards_mean", "receptions_mean",
                    "receiving_yards_mean", "rush_tds_mean", "receiving_tds_mean"]].to_string(index=False, float_format=lambda x: f"{x:.2f}"))
 
@@ -272,7 +272,7 @@ def project_week(season, week):
                 line_changes.append(changes)
                 important = changes.loc[changes[["pass_yards_adjustment", "rush_yards_adjustment",
                                                   "receiving_yards_adjustment"]].abs().max(axis=1).ge(1.)]
-                print(f"\n{team} AFFECTED PLAYER LINES — matched-noise availability off/on means:")
+                print(f"\n{team} AFFECTED PLAYER LINES - matched-noise availability off/on means:")
                 print(important[["player_name", "pass_yards_before", "pass_yards_after", "rush_yards_before",
                                   "rush_yards_after", "receiving_yards_before", "receiving_yards_after"]].to_string(index=False, float_format=lambda x:f"{x:.2f}"))
             projected["game_id"] = game_id

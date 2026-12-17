@@ -8,7 +8,7 @@ import { setMeta } from '@/lib/ledger';
 import { americanText, kickoffText, statKey, statLabel, toProps } from '@/lib/props';
 import { usePlayer, type PlayerGame, type PlayerLine } from '@/lib/official';
 
-const pct = (p: number | null | undefined) => (p === null || p === undefined ? '—' : `${Math.round(p * 100)}%`);
+const pct = (p: number | null | undefined) => (p === null || p === undefined ? '-' : `${Math.round(p * 100)}%`);
 const edgeTone = (e: number) => (e >= 0.05 ? { background: '#d6ecd9', color: '#1d5a33' } : e >= 0.02 ? { background: '#f7ecc4', color: '#7a5b06' } : { background: '#eceee8', color: '#5d6a66' });
 const Edge = ({ e }: { e: number | null | undefined }) => (e === null || e === undefined ? <span /> : (
   <span className="sl-mono text-[.74rem] rounded-full px-2 py-0.5 text-center" style={edgeTone(e)}>{e >= 0 ? '+' : '−'}{Math.abs(e * 100).toFixed(1)}</span>

@@ -19,8 +19,8 @@ const SCOPE = { thursday: 'Thursday', sunday: 'Sunday', monday: 'Monday', week: 
 
 const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const nz = (v) => (typeof v === 'number' && Number.isFinite(v) ? v : 0);
-const rec = (t) => (t ? `${nz(t.w)}-${nz(t.l)}${t.p ? `-${t.p}` : ''}` : '—');
-const recP = (t) => (t ? `${nz(t.w)}-${nz(t.l)}-${nz(t.p)}` : '—');
+const rec = (t) => (t ? `${nz(t.w)}-${nz(t.l)}${t.p ? `-${t.p}` : ''}` : '-');
+const recP = (t) => (t ? `${nz(t.w)}-${nz(t.l)}-${nz(t.p)}` : '-');
 const NOPRICE = 'unavailable';
 const units = (u) => (typeof u === 'number' ? `${u >= 0 ? '+' : ''}${u.toFixed(2)}u` : NOPRICE);
 const roi = (r) => (typeof r === 'number' ? `${r >= 0 ? '+' : ''}${(r * 100).toFixed(1)}%` : NOPRICE);
@@ -30,7 +30,7 @@ const gUnits = (t) => (decided(t) ? units(t.units) : 'pending');
 const gRoi = (t) => (decided(t) ? roi(t.roi) : 'pending');
 const recD = (t) => (decided(t) ? recP(t) : 'pending');
 const hr = (s) => (!decided(s) ? 'pending' : typeof s.hit_rate === 'number' ? `${(s.hit_rate <= 1 ? s.hit_rate * 100 : s.hit_rate).toFixed(1)}%` : hit(s));
-const price = (p) => (typeof p === 'number' ? (p > 0 ? `+${Math.round(p)}` : `${Math.round(p)}`) : '—');
+const price = (p) => (typeof p === 'number' ? (p > 0 ? `+${Math.round(p)}` : `${Math.round(p)}`) : '-');
 // 'v' = void: the player did not play, so the prop is no action (shown, never counted).
 const resCls = (r) => { const x = String(r ?? '').toLowerCase(); return x.startsWith('w') ? 'w' : x.startsWith('l') ? 'l' : x === 'v' || x === 'void' ? 'v' : x.startsWith('p') && x !== 'pending' ? 'p' : 'n'; };
 const resTxt = (r) => ({ w: 'W', l: 'L', p: 'P', v: 'V', n: '·' }[resCls(r)]);
@@ -165,7 +165,7 @@ function gamesCard(data, w, h) {
   const all = (data.games ?? []).slice(0, capacity('games'));
   const logo = (t) => (data.logos?.[t] ? `<img src="${esc(data.logos[t])}" alt="">` : '');
   const t = data.totals ?? {};
-  const cell = (pick, result) => `<div class="pk">${resBox(result)}<span>${esc(short(pick?.pick ?? '—'))}</span></div>`;
+  const cell = (pick, result) => `<div class="pk">${resBox(result)}<span>${esc(short(pick?.pick ?? '-'))}</span></div>`;
   const body = all.length ? `<div class="gr h"><span>Final</span><span>Spread</span><span>Total</span><span>Winner</span></div>
 ${all.map((g) => `<div class="gr"><div class="mt">${logo(g.away_team)}${esc(g.away_score ?? '–')}<span class="fs">@</span>${esc(g.home_score ?? '–')}${logo(g.home_team)}</div>
 ${cell(g.picks?.spread, g.ats_result)}${cell(g.picks?.total, g.ou_result)}${cell(g.picks?.winner, g.winner_result)}</div>`).join('')}` : '<div class="empty">No published games this week yet.</div>';

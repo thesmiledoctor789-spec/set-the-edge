@@ -98,11 +98,11 @@ def generate(pack,home,away,*,sims=1000,seed=1102):
     index=int(np.argmin(np.sum(((features-np.median(features,axis=0))/scale)**2,axis=1)))
     trace=simulate(use,home,away,sims=sims,seed=seed,trace_index=index)["play_log"]
     final=draws.iloc[index]
-    thread=[f"SIMULATION — not a prediction or actual result. Typical sampled game: {away} {int(final.away_points)}, {home} {int(final.home_points)}."]
+    thread=[f"SIMULATION - not a prediction or actual result. Typical sampled game: {away} {int(final.away_points)}, {home} {int(final.home_points)}."]
     highlights=trace.loc[trace.event.isin(["touchdown","field_goal_made","interception","fumble","safety"])]
     for row in highlights.itertuples():
         seconds=int(row.clock_before if row.quarter==5 else (row.clock_before-1)%900+1)
-        thread.append(f"Q{row.quarter} {seconds//60}:{seconds%60:02d} — {row.team}: {row.event.replace('_',' ')}. {away} {row.away_score}, {home} {row.home_score}.")
+        thread.append(f"Q{row.quarter} {seconds//60}:{seconds%60:02d} - {row.team}: {row.event.replace('_',' ')}. {away} {row.away_score}, {home} {row.home_score}.")
     thread.append("Illustrative path from the frozen experimental engine. Official picks and props use separate validated models.")
     return dict(home=home,away=away,index=index,seed=seed,sims=sims,thread="\n\n".join(thread),
         play_log=trace,team_stats=final.to_dict(),freeze=manifest["parameter_sha256"])
