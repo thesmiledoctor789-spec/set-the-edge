@@ -10,6 +10,7 @@ import { and, eq, gte, lte, ne, sql } from "drizzle-orm";
 import { db, nflGamesTable, type InsertNflGame } from "@workspace/db";
 import { logger } from "../logger.js";
 import { fetchWeek, seasonForDate, WEEKS, type SeasonType } from "./espnSchedule.js";
+import { ensureSharedNflSchema } from "./schema.js";
 
 const FULL_INTERVAL_MS = 12 * 60 * 60 * 1000;
 const LIVE_INTERVAL_MS = 5 * 60 * 1000;
@@ -75,6 +76,7 @@ async function guarded(label: string, work: () => Promise<unknown>): Promise<voi
   if (inFlight) return;
   inFlight = true;
   try {
+    if (!(await ensureSharedNflSchema())) return;
     const result = await work();
     logger.info({ label, result }, "[shared-nfl] refresh finished");
   } catch (err) {
@@ -107,6 +109,8 @@ export function startSharedNflScheduler(): void {
       }
       return { games, failed, weeks: weeks.length };
     });
+  // Create the table right away so the read endpoints work before the first pull finishes.
+  void ensureSharedNflSchema();
   setTimeout(() => void full(), 15_000);
   setInterval(() => void full(), FULL_INTERVAL_MS).unref?.();
   setInterval(() => void live(), LIVE_INTERVAL_MS).unref?.();

@@ -182,7 +182,7 @@ tool. Read-only and public; nothing under it calls a provider.
 - Using it today: the season predictor (results). Next: Did It Hit? game
   matching and Sims, which still call The Odds API themselves, and Sims and
   Did It Hit? player ids, which are not in the provider-id table yet.
-- `nfl_games` is a new table: after pulling, run
+- `nfl_games` is created by the API itself at startup (additive, safe to repeat), because `drizzle-kit push` stops on unrelated differences in a database that already has data. No manual step. Old note, no longer needed: after pulling, run
   `pnpm --filter @workspace/db run push-force` in development. Publish
   migrates production.
 
