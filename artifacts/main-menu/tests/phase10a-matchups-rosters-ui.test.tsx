@@ -39,16 +39,16 @@ function chooseRosterTeam(teamName: string) {
 }
 
 describe("Phase 10A Matchups - persisted Iron Throne data", () => {
-  it("starts on the observed week and only offers persisted previous/current weeks", () => {
+  it("starts on the observed week and also offers the weeks still to come", () => {
     render(<LeagueMatchupsTab overview={ironThroneOverview} />);
 
     const selector = screen.getByTestId("select-matchup-week");
     expect((selector as HTMLSelectElement).value).toBe("2");
-    expect(
-      within(selector).queryByRole("option", { name: /week 3/i }),
-    ).toBeNull();
+    // Weeks still to come are offered too (their matchups come from projections), through week 17.
+    expect(within(selector).queryByText(/week 3/i)).not.toBeNull();
+    expect(within(selector).queryByText(/week 18/i)).toBeNull();
     expect((screen.getByRole("button", { name: /previous week/i }) as HTMLButtonElement).disabled).toBe(false);
-    expect((screen.getByRole("button", { name: /next week/i }) as HTMLButtonElement).disabled).toBe(true);
+    expect((screen.getByRole("button", { name: /next week/i }) as HTMLButtonElement).disabled).toBe(false);
     expect(matchupCards()).toHaveLength(7);
   });
 

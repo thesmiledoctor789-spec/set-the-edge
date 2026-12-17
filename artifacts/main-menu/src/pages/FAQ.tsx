@@ -81,7 +81,7 @@ export function FAQ() {
         <section className="rounded-2xl border border-border/50 bg-secondary/10 p-6 sm:p-8">
           <h3 className="text-xl font-bold text-foreground mb-3">Where does the matchup win chance come from?</h3>
           <p className="text-muted-foreground leading-relaxed">
-            It compares how the two teams have scored in the weeks already played: their averages and how much each swings week to week. It appears once both teams have three finished games. For a finished matchup it shows the chance going in, not a replay of the game.
+            Each starter has a projected score for the week: from our own Sims projections for the week Sims has simulated, and from Sleeper&apos;s projections for later weeks, both scored with your league&apos;s settings. A player&apos;s week is treated as landing around his projection, with a spread of 45% of it, and the win chance is how often one lineup&apos;s total beats the other&apos;s under that spread. Future weeks use each team&apos;s best projected lineup from its current roster.
           </p>
         </section>
       </div>
