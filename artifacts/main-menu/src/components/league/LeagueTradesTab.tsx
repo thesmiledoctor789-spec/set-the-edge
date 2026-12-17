@@ -3,6 +3,7 @@ import { ArrowRightLeft, Plus, X } from "lucide-react";
 import { useEvaluateLeagueTrade, type LeagueTradeEvaluation, type LeagueTradeEvaluationTeam } from "@workspace/api-client-react";
 import type { LeagueOverview, LeagueOverviewRosterPlayer, LeagueTrade, LeagueTradeAsset } from "@workspace/api-client-react";
 import { money, playerValue } from "./LeaguePlayerValue";
+import { TradeReviewSummary, useTradeReviews, type TradeReviewResult } from "./TradeReview";
 import { EmptyState, Panel, PillSelect, PremiumAside, TabHeader, YouBadge, selectedTeamIdOf, shortDate } from "./LeagueUi";
 
 const MAX_PLAYERS_PER_SIDE = 12;
@@ -203,7 +204,7 @@ export function TradeCalculator({ overview }: { overview: LeagueOverview }) {
   );
 }
 
-function TradeCard({ trade, overview }: { trade: LeagueTrade; overview: LeagueOverview }) {
+function TradeCard({ trade, overview, review }: { trade: LeagueTrade; overview: LeagueOverview; review?: TradeReviewResult }) {
   const userTeamId = selectedTeamIdOf(overview);
   const own = !!userTeamId && trade.teams.some(team => team.teamId === userTeamId);
   const complete = trade.status?.toUpperCase() === "COMPLETE";
@@ -235,12 +236,14 @@ function TradeCard({ trade, overview }: { trade: LeagueTrade; overview: LeagueOv
             </div>
           ))}
         </div>
+        {complete && <TradeReviewSummary review={review} nameOf={(teamId, fallback) => overview.teams.find(candidate => candidate.id === teamId)?.name || fallback || "Unknown team"} />}
       </article>
     </Panel>
   );
 }
 
 export function LeagueTradesTab({ overview }: { overview: LeagueOverview }) {
+  const reviews = useTradeReviews(overview.league.id);
   const [team, setTeam] = useState("ALL");
   const [week, setWeek] = useState("ALL");
   useEffect(() => { setTeam("ALL"); setWeek("ALL"); }, [overview.league.id]);
@@ -278,7 +281,7 @@ export function LeagueTradesTab({ overview }: { overview: LeagueOverview }) {
       ) : shown.length === 0 ? (
         <EmptyState title="No trades match those filters" />
       ) : (
-        <div className="space-y-3">{shown.map(trade => <TradeCard key={trade.id} trade={trade} overview={overview} />)}</div>
+        <div className="space-y-3">{shown.map(trade => <TradeCard key={trade.id} trade={trade} overview={overview} review={reviews.get(trade.id)} />)}</div>
       )}
       <PremiumAside testId="trades-premium-entry" title="Advanced Trade Analysis — Coming Soon"
         description="Deeper trade analysis is planned for Premium. Everything on this page stays free." />
