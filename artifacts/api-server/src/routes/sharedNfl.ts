@@ -6,6 +6,7 @@
  * copy) for data another tool already has. Nothing here calls a provider:
  * the schedulers keep the tables fresh and these routes only read them.
  */
+import { defenseFeedError, defenseOutlook, loadDefenseScores } from "../lib/sharedNfl/defenses.js";
 import { Router, type IRouter } from "express";
 import { and, asc, eq, inArray } from "drizzle-orm";
 import {
@@ -229,6 +230,28 @@ router.get("/player-stats/status", async (_req, res) => {
   }
   if (!seasons.length) refreshSeasonStatsIfEmpty(seasonForDate());
   res.json({ tableReady, seasons, lastRefresh: statsRefreshState() });
+});
+
+// Team defense outlook for a week: points per game, what the opponent allows, and the average of the two.
+let defenseCache: { key: string; at: number; body: unknown } | null = null;
+router.get("/defenses", async (req, res): Promise<void> => {
+  const season = intParam(req.query.season ?? seasonForDate(), 2000, 2100);
+  const week = intParam(req.query.week, 1, 18);
+  if (season === null || week === null) { res.status(400).json({ error: "Invalid season or week" }); return; }
+  const key = `${season}|${week}`;
+  if (defenseCache && defenseCache.key === key && Date.now() - defenseCache.at < 30 * 60_000) { res.json(defenseCache.body); return; }
+  try {
+    const games = await pool.query<{ week: number; home_team: string; away_team: string; kickoff: Date | null }>(
+      "SELECT week, home_team, away_team, kickoff FROM nfl_games WHERE season = $1 AND season_type = 'regular' AND week <= $2", [season, week]);
+    const schedule = games.rows.map((row) => ({ week: row.week, homeTeam: row.home_team, awayTeam: row.away_team, kickoff: row.kickoff ? new Date(row.kickoff).toISOString() : null }));
+    const defenses = defenseOutlook(await loadDefenseScores(season, week - 1), schedule, week);
+    const body = { season, week, defenses, unavailable: defenses.length ? null : defenseFeedError() ?? "No defense scores yet." };
+    if (defenses.length) defenseCache = { key, at: Date.now(), body };
+    res.json(body);
+  } catch (err) {
+    logger.error({ err }, "[shared-nfl] defenses failed");
+    res.status(503).json({ error: "Defense outlook is unavailable" });
+  }
 });
 
 export default router;

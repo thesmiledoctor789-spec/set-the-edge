@@ -1,3 +1,4 @@
+import { WaiverBoard } from "./WaiverBoard";
 import { PlayerAvatar, PlayerName } from "./LeaguePlayers";
 import { useEffect, useState } from "react";
 import { FileText, Minus, Plus } from "lucide-react";
@@ -93,6 +94,7 @@ export function LeagueWaiversTab({ overview }: { overview: LeagueOverview }) {
 
   return (
     <div className="space-y-6">
+      <WaiverBoard overview={overview} />
       <TabHeader
         title="Waivers"
         subtitle={transactions.length === 1 ? "1 move this season" : `${transactions.length} moves this season`}
