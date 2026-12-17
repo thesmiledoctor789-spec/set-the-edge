@@ -29,7 +29,7 @@ export function Layout({ children }: { children: ReactNode }) {
 
   // Tab title: the suite name, plus the tool name inside a tool.
   useEffect(() => {
-    const tool = location.startsWith("/leagues") ? "League IQ" : location.startsWith("/rankings") ? "Rankings" : null;
+    const tool = location.startsWith("/leagues") ? "League IQ" : location.startsWith("/rankings") ? "Rankings" : location.startsWith("/trade-calculator") ? "Trade Calculator" : null;
     document.title = tool ? `Set The Edge - ${tool}` : "Set The Edge";
   }, [location]);
 
@@ -62,6 +62,7 @@ export function Layout({ children }: { children: ReactNode }) {
   const activeProduct = location === "/" ? "home"
     : location.startsWith("/leagues") ? "league-iq"
     : location.startsWith("/rankings") ? "rankings"
+    : location.startsWith("/trade-calculator") ? "trade-calculator"
     : "none";
 
   return (

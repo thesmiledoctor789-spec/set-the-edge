@@ -10,6 +10,7 @@ import { Router, type IRouter } from "express";
 import { and, asc, eq, inArray } from "drizzle-orm";
 import {
   db,
+  pool,
   nflGamesTable,
   weeklyOddsLinesTable,
   canonicalPlayersTable,
@@ -210,6 +211,17 @@ router.get("/players/resolve", async (req, res) => {
   } catch (err) {
     logger.error({ err }, "[shared-nfl] failed to resolve player");
     res.status(503).json({ error: "Player lookup is not available yet" });
+  }
+});
+
+// How many stat lines are stored per season and when they were last refreshed. Counts only, no player data.
+router.get("/player-stats/status", async (_req, res) => {
+  try {
+    const result = await pool.query<{ season: number; players: string; updated_at: Date }>(
+      "SELECT season, count(*) AS players, max(updated_at) AS updated_at FROM nfl_player_season_stats GROUP BY season ORDER BY season DESC LIMIT 3");
+    res.json({ seasons: result.rows.map((row) => ({ season: row.season, players: Number(row.players), updatedAt: row.updated_at })) });
+  } catch {
+    res.json({ seasons: [] });
   }
 });
 

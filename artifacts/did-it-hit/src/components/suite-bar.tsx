@@ -56,6 +56,7 @@ export function SuiteBar() {
           <a href="/" className={LINK}>Home</a>
           <a href="/leagues" className={LINK}>League IQ</a>
           <a href="/rankings" className={LINK}>Rankings</a>
+          <a href="/trade-calculator" className={LINK}>Trades</a>
           <div className="relative" ref={menu}>
             <button type="button" className={`${LINK} inline-flex items-center gap-1`} aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen((v) => !v)} data-testid="button-suite-draft-tools">
               Draft Tools <ChevronDown className={`h-3.5 w-3.5 transition-transform ${open ? "rotate-180" : ""}`} />

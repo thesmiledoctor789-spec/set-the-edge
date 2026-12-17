@@ -3,6 +3,7 @@ import { ArrowRightLeft, Plus, X } from "lucide-react";
 import { useEvaluateLeagueTrade, type LeagueTradeEvaluation, type LeagueTradeEvaluationTeam } from "@workspace/api-client-react";
 import type { LeagueOverview, LeagueOverviewRosterPlayer, LeagueTrade, LeagueTradeAsset } from "@workspace/api-client-react";
 import { money, playerValue } from "./LeaguePlayerValue";
+import { ValuesSource } from "@/components/trade/ValuesSource";
 import { TradeReviewSummary, useTradeReviews, type TradeReviewResult } from "./TradeReview";
 import { EmptyState, Panel, PillSelect, PremiumAside, TabHeader, YouBadge, selectedTeamIdOf, shortDate } from "./LeagueUi";
 
@@ -59,6 +60,7 @@ export function TradeCalculator({ overview }: { overview: LeagueOverview }) {
   const [gives, setGives] = useState<Record<Side, string[]>>({ A: [], B: [] });
   const [search, setSearch] = useState<Record<Side, string>>({ A: "", B: "" });
   const { mutateAsync } = useEvaluateLeagueTrade();
+  const [rankingSetId, setRankingSetId] = useState("");
   const [response, setResponse] = useState<{ key: string; data?: LeagueTradeEvaluation; error?: string; pending?: boolean } | null>(null);
   const generationRef = useRef(0);
 
@@ -76,7 +78,7 @@ export function TradeCalculator({ overview }: { overview: LeagueOverview }) {
   const missing = !stillThere("A") || !stillThere("B");
   const ready = !!teamIds.A && !!teamIds.B && gives.A.length > 0 && gives.B.length > 0 && !missing;
   const rosterStamp = overview.rosters.map(roster => `${roster.teamId}:${roster.snapshotId}`).join("|");
-  const selectionKey = JSON.stringify([overview.league.id, rosterStamp, teamIds, gives]);
+  const selectionKey = JSON.stringify([overview.league.id, rosterStamp, teamIds, gives, rankingSetId]);
   const currentKeyRef = useRef(selectionKey);
   currentKeyRef.current = selectionKey;
   const visible = response?.key === selectionKey ? response : null;
@@ -84,7 +86,7 @@ export function TradeCalculator({ overview }: { overview: LeagueOverview }) {
   const evaluate = (key: string) => {
     const generation = ++generationRef.current;
     setResponse({ key, pending: true });
-    void mutateAsync({ leagueId: overview.league.id, data: { teamAId: teamIds.A, teamBId: teamIds.B, teamAGives: gives.A, teamBGives: gives.B } })
+    void mutateAsync({ leagueId: overview.league.id, data: { teamAId: teamIds.A, teamBId: teamIds.B, teamAGives: gives.A, teamBGives: gives.B, ...(rankingSetId ? { rankingSetId } : {}) } as Parameters<typeof mutateAsync>[0]["data"] })
       .then(data => {
         if (generationRef.current === generation && currentKeyRef.current === key) setResponse({ key, data });
       })
@@ -118,9 +120,12 @@ export function TradeCalculator({ overview }: { overview: LeagueOverview }) {
   return (
     <Panel className="p-5 sm:p-6" >
       <div data-testid="trade-calculator" className="space-y-5">
-        <div>
-          <h3 className="font-display text-lg font-bold text-foreground">Trade Calculator</h3>
-          <p className="text-sm text-muted-foreground">Pick two teams, tap the players each side gives up, and see who wins.</p>
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <h3 className="font-display text-lg font-bold text-foreground">Trade Calculator</h3>
+            <p className="text-sm text-muted-foreground">Pick two teams, tap the players each side gives up, and see who wins.</p>
+          </div>
+          <ValuesSource value={rankingSetId} onChange={setRankingSetId} />
         </div>
 
         <div className="grid gap-4 md:grid-cols-2">

@@ -1,3 +1,4 @@
+import { CalculatorError } from "../lib/valuation/calculator";
 import { Router, type Request, type Response } from "express";
 import { getAuth } from "@clerk/express";
 import {
@@ -222,14 +223,21 @@ router.post(
   "/:leagueId/trade-evaluation",
   withAuth(async (userId, req, res) => {
     const params = EvaluateLeagueTradeParams.safeParse(req.params);
-    const body = EvaluateLeagueTradeBody.strict().safeParse(req.body);
+    // rankingSetId (grade by the user's own rankings, premium) rides alongside the generated body shape.
+    const { rankingSetId, ...tradeBody } = (req.body ?? {}) as Record<string, unknown>;
+    const body = EvaluateLeagueTradeBody.strict().safeParse(tradeBody);
     if (!params.success || !body.success) {
       res.status(400).json({ error: "Invalid trade evaluation request", code: "INVALID_REQUEST",
         details: { params: params.success ? undefined : params.error.flatten(),
           body: body.success ? undefined : body.error.flatten() } });
       return;
     }
-    res.json(await getTradeEvaluation(userId, params.data.leagueId, body.data));
+    try {
+      res.json(await getTradeEvaluation(userId, params.data.leagueId, body.data, typeof rankingSetId === "string" ? rankingSetId : null));
+    } catch (error) {
+      if (error instanceof CalculatorError) { res.status(error.status).json({ error: error.message, code: error.code }); return; }
+      throw error;
+    }
   }),
 );
 

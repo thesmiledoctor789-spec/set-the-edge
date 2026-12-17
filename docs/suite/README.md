@@ -231,3 +231,16 @@ the same league with a superflex spot) and re-prices it from there.
   are listed but not graded.
 - Players with no stat line move with the typical player at their position.
 - The market value credit line must stay wherever these values are shown.
+
+### Trade calculator and "My rankings"
+
+- `/trade-calculator` (sign-in required) prices any trade for a league setup the
+  user picks; `GET /api/trade-calculator/players` returns the values and
+  `POST /api/trade-calculator/evaluate` gives the same verdict server-side.
+- The Market / My rankings switch (`components/trade/ValuesSource.tsx`) is on
+  both the standalone and the League IQ calculator. My rankings is premium and
+  is enforced on the server (`rankingOrderFor`): the Nth player on the user's
+  ranking set gets the Nth highest value; unranked players keep theirs.
+- Main pages carry no method notes. The explanation lives in the FAQ. The
+  market value credit line is the one exception and stays.
+- `GET /api/shared/nfl/player-stats/status` shows how many stat lines are stored.

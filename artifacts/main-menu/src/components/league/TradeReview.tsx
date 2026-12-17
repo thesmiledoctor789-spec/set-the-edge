@@ -72,10 +72,6 @@ export function TradeReviewSummary({ review, nameOf }: { review: TradeReviewResu
           </div>
         ))}
       </div>
-      <p className="mt-2 text-[11px] text-muted-foreground">
-        Counts only weeks a player started for his new team. The signed number is his points above the best player at his position who would not start in this league.
-        {review.note ? ` ${review.note}` : ""}
-      </p>
     </div>
   );
 }

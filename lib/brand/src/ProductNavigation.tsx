@@ -8,7 +8,7 @@ export interface ProductNavigationProps extends HTMLAttributes<HTMLElement> {
    * page; pass 'none' on pages that belong to no product (pricing, FAQ,
    * account) so nothing is highlighted.
    */
-  activeProduct?: 'home' | 'league-iq' | 'rankings' | 'draft-tools' | 'analysis' | 'none';
+  activeProduct?: 'home' | 'league-iq' | 'rankings' | 'trade-calculator' | 'draft-tools' | 'analysis' | 'none';
 }
 
 /**
@@ -72,6 +72,13 @@ export function ProductNavigation({ activeProduct, className, ...props }: Produc
         aria-current={activeProduct === 'rankings' ? "page" : undefined}
       >
         Rankings
+      </a>
+      <a
+        href="/trade-calculator"
+        className={`brand-product-nav__link ${activeProduct === 'trade-calculator' ? "brand-product-nav__link--active" : ""}`}
+        aria-current={activeProduct === 'trade-calculator' ? "page" : undefined}
+      >
+        Trades
       </a>
       
       <div 

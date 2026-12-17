@@ -19,6 +19,8 @@ vi.mock("@clerk/react", () => ({
 }));
 
 vi.mock("@workspace/api-client-react", () => ({
+  getListRankingSetsQueryKey: () => ["/api/rankings/sets"],
+  useListRankingSets: () => ({ data: undefined }),
   getListLeaguesQueryKey: () => ["/api/leagues"],
   getGetBackgroundLeagueSyncQueryKey: () => ["/api/leagues/background-sync"],
   useGetBackgroundLeagueSync: () => ({ data: undefined }),
@@ -27,6 +29,7 @@ vi.mock("@workspace/api-client-react", () => ({
 }));
 
 vi.mock("@workspace/access", () => ({
+  PremiumBadge: () => null,
   useEntitlements: () => ({ entitlements: { isFounder: false, isPremium: false }, isLoading: false }),
   UpgradePrompt: () => <div data-testid="upgrade-prompt" />
 }));

@@ -48,6 +48,24 @@ export function FAQ() {
             You can cancel anytime via your <a href={URLS.account} className="text-primary hover:underline">Account dashboard</a> by clicking "Manage Billing". Your premium access will continue until the end of your current billing period.
           </p>
         </section>
+        <section className="rounded-2xl border border-border/50 bg-secondary/10 p-6 sm:p-8">
+          <h3 className="text-xl font-bold text-foreground mb-3">How are player values set for my league?</h3>
+          <p className="text-muted-foreground leading-relaxed">
+            Values start from market values priced for a 12-team PPR league. For any other setup, each player&apos;s season stat line is scored under that league&apos;s rules and compared with a replacement player at his position, the best one who would not start once every team fills its lineup. A player&apos;s value moves by how much that gap changes. Nothing is raised or lowered by position alone: a tight end premium only helps tight ends who out-catch the replacement tight end, and superflex lifts quarterbacks because the replacement quarterback gets worse. Half-PPR and standard rankings are built the same way. Players without enough games this season move with the typical player at their position.
+          </p>
+        </section>
+        <section className="rounded-2xl border border-border/50 bg-secondary/10 p-6 sm:p-8">
+          <h3 className="text-xl font-bold text-foreground mb-3">How does the Trade Calculator pick a winner?</h3>
+          <p className="text-muted-foreground leading-relaxed">
+            Each side is credited with its players&apos; value above what a free agent would give, so two average players do not add up to one star. Sides within 8% of each other are called even. Premium members can switch from market values to their own rankings: the top player on your board gets the top value, the second gets the second, and so on.
+          </p>
+        </section>
+        <section className="rounded-2xl border border-border/50 bg-secondary/10 p-6 sm:p-8">
+          <h3 className="text-xl font-bold text-foreground mb-3">How are completed trades graded?</h3>
+          <p className="text-muted-foreground leading-relaxed">
+            In a synced league, each finished two-team trade is graded on what happened after it. Only weeks a player started for his new team count, and each week is measured against the replacement level at his position in your league, so a quarterback is judged against other available quarterbacks rather than on raw points. Draft picks are shown but not graded.
+          </p>
+        </section>
       </div>
 
       <div className="mt-16 text-center">

@@ -1,6 +1,7 @@
 import { getLeagueOverview } from "./leagueOverview";
 import { getPersistedMarketValuesForPowerRankings } from "./marketValues";
 import { leagueAdjustedValues } from "./valuation/leagueValues";
+import { applyUserRanking, rankingOrderFor } from "./valuation/calculator";
 import { optimizeStartingLineup } from "./powerRankingsOptimizer";
 import { LeagueDomainError } from "./leagueFoundation";
 
@@ -350,7 +351,9 @@ export function calculateTrade(
   };
 }
 
-export async function getTradeEvaluation(userId: string, leagueId: string, input: TradeInput) {
+export async function getTradeEvaluation(userId: string, leagueId: string, input: TradeInput, rankingSetId?: string | null) {
+  // Checked first so a locked or missing ranking set fails before any pricing work.
+  const rankedIds = await rankingOrderFor(userId, rankingSetId);
   const overview = await getLeagueOverview(userId, leagueId);
   const market = await getPersistedMarketValuesForPowerRankings(userId, leagueId, overview);
   // Redraft leagues: re-price the market for this league's scoring, size and lineup, starting from the
@@ -368,10 +371,12 @@ export async function getTradeEvaluation(userId: string, leagueId: string, input
       leagueNote = "Player stat lines are not available yet, so values are market values without this league's scoring applied.";
     }
   }
+  if (rankedIds && values) values = applyUserRanking(values, rankedIds);
   const result = calculateTrade(overview, values, input, configuredTradeWeights(), market.positions);
   return {
     ...result,
     leagueAdjusted: values !== market.values,
+    valuedBy: rankedIds && values ? "MY_RANKINGS" as const : "MARKET" as const,
     source: { ...result.source, snapshotId: market.metadata.snapshotId,
       tePremium: market.metadata.context?.tep ?? null,
       providerValueAsOf: market.metadata.providerValueAsOf, isStale: market.metadata.isStale },
