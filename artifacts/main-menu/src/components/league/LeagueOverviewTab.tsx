@@ -1,3 +1,4 @@
+import { RankOverTime, TeamValueBars, TeamValueTable } from "./TeamInsights";
 import { useMemo } from "react";
 import type { LeagueOverview, LeagueOverviewMatchup } from "@workspace/api-client-react";
 import { Button } from "@/components/ui/button";
@@ -66,6 +67,7 @@ export function LeagueOverviewTab({ overview, onChangeTeam, onViewRoster, onView
   const recent = mine.filter(matchup => observedWeek === null || matchup.week < observedWeek).reverse().slice(0, 3);
 
   return (
+    <div className="space-y-6">
     <div className="grid items-start gap-6 lg:grid-cols-3">
       <div className="space-y-6 lg:col-span-2">
         <Panel className="p-5 sm:p-6">
@@ -153,6 +155,10 @@ export function LeagueOverviewTab({ overview, onChangeTeam, onViewRoster, onView
           <p className="px-5 py-6 text-sm text-muted-foreground">No standings yet.</p>
         )}
       </Panel>
+    </div>
+    <TeamValueBars overview={overview} />
+    <TeamValueTable overview={overview} />
+    <RankOverTime overview={overview} />
     </div>
   );
 }

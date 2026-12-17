@@ -1,0 +1,49 @@
+import { describe, expect, it } from "vitest";
+import { rankTone, standingsByWeek, teamValues } from "@/components/league/teamValues";
+import { playerGameLog } from "@/components/league/LeaguePlayers";
+
+const player = (id: string, position: string, value: number, starter: boolean) => ({ id, providerPlayerId: id, canonicalPlayerId: id, displayName: id, position, nflTeam: "DAL", rosterStatus: starter ? "STARTER" : "BENCH", lineupStatus: starter ? "STARTER" : "BENCH", marketValueStatus: "VALUE", marketValue: value, draftIquMarketValue: value, providerMarketValue: value });
+const overview = {
+  teams: [{ id: "A", name: "Alpha", managerName: "a" }, { id: "B", name: "Bravo", managerName: null }, { id: "C", name: "Charlie", managerName: null }, { id: "D", name: "Delta", managerName: null }],
+  rosters: [
+    { teamId: "A", players: [player("a1", "QB", 1000, true), player("a2", "RB", 4000, true), player("a3", "WR", 500, false), player("a4", "K", 900, true)] },
+    { teamId: "B", players: [player("b1", "QB", 3000, true), player("b2", "RB", 1000, false), player("b3", "TE", 2500, true)] },
+  ],
+  matchups: [
+    { week: 1, completionState: "COMPLETE", participants: [{ teamId: "A", teamName: "Alpha", score: 100, lineup: [{ providerPlayerId: "a1", lineupStatus: "STARTER", points: 20 }] }, { teamId: "B", teamName: "Bravo", score: 90, lineup: [] }] },
+    { week: 1, completionState: "COMPLETE", participants: [{ teamId: "C", score: 120, lineup: [] }, { teamId: "D", score: 80, lineup: [] }] },
+    { week: 2, completionState: "COMPLETE", participants: [{ teamId: "A", teamName: "Alpha", score: 70, lineup: [{ providerPlayerId: "a1", lineupStatus: "BENCH", points: 5 }] }, { teamId: "D", score: 95, lineup: [] }] },
+    { week: 2, completionState: "COMPLETE", participants: [{ teamId: "B", score: 130, lineup: [] }, { teamId: "C", score: 60, lineup: [] }] },
+    { week: 3, completionState: "IN_PROGRESS", participants: [{ teamId: "A", score: 10, lineup: [] }, { teamId: "C", score: 0, lineup: [] }] },
+  ],
+} as never;
+
+describe("league team values", () => {
+  it("totals each roster by position and by starters and bench, and ranks teams", () => {
+    const [first, second] = teamValues(overview);
+    expect([first.name, first.total, first.starters, first.bench]).toEqual(["Bravo", 6500, 5500, 1000]);
+    expect([second.name, second.total, second.byPosition.RB]).toEqual(["Alpha", 5500, 4000]); // the kicker is not counted
+    expect([first.rank, second.rank]).toEqual([1, 2]);
+    expect([second.positionRank.RB, second.positionRank.QB, first.positionRank.TE]).toEqual([1, 2, 1]);
+    expect(first.players.QB[0].id).toBe("b1");
+  });
+
+  it("tracks the standings after each finished week only", () => {
+    const weeks = standingsByWeek(overview);
+    expect(weeks.map((w) => w.week)).toEqual([1, 2]);
+    expect(weeks[0].ranks).toEqual({ C: 1, A: 2, B: 3, D: 4 });
+    // All 1-1 after week two: points for breaks the tie.
+    expect(weeks[1].ranks).toEqual({ B: 1, C: 2, D: 3, A: 4 });
+  });
+
+  it("colours ranks by thirds of the league", () => {
+    expect([rankTone(1, 12), rankTone(4, 12), rankTone(5, 12), rankTone(8, 12), rankTone(9, 12)]).toEqual(["good", "good", "mid", "mid", "bad"]);
+  });
+
+  it("builds a player's week-by-week log from synced lineups", () => {
+    expect(playerGameLog(overview, "a1")).toEqual([
+      { week: 1, teamName: "Alpha", started: true, points: 20 },
+      { week: 2, teamName: "Alpha", started: false, points: 5 },
+    ]);
+  });
+});

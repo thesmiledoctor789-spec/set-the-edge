@@ -1,0 +1,78 @@
+import type { LeagueOverview, LeagueOverviewRosterPlayer } from "@workspace/api-client-react";
+import { playerValue } from "./LeaguePlayerValue";
+
+export const VALUE_POSITIONS = ["QB", "RB", "WR", "TE"] as const;
+export type ValuePosition = (typeof VALUE_POSITIONS)[number];
+export const POSITION_COLOR: Record<ValuePosition, string> = { QB: "hsl(var(--pos-qb))", RB: "hsl(var(--pos-rb))", WR: "hsl(var(--pos-wr))", TE: "hsl(var(--pos-te))" };
+
+export interface TeamValue {
+  teamId: string; name: string; manager: string | null;
+  total: number; starters: number; bench: number;
+  byPosition: Record<ValuePosition, number>;
+  positionRank: Record<ValuePosition, number>;
+  rank: number;
+  players: Record<ValuePosition, LeagueOverviewRosterPlayer[]>;
+}
+
+const isStarter = (player: LeagueOverviewRosterPlayer) => player.lineupStatus === "STARTER" && !["IR", "TAXI"].includes(player.rosterStatus);
+const emptyNumbers = (): Record<ValuePosition, number> => ({ QB: 0, RB: 0, WR: 0, TE: 0 });
+
+/** Every team's roster value, split by position and by starters and bench, ranked high to low. */
+export function teamValues(overview: Pick<LeagueOverview, "rosters" | "teams">): TeamValue[] {
+  const teams = overview.rosters.map((roster): TeamValue => {
+    const team = overview.teams.find((candidate) => candidate.id === roster.teamId);
+    const byPosition = emptyNumbers();
+    const players: TeamValue["players"] = { QB: [], RB: [], WR: [], TE: [] };
+    let starters = 0, bench = 0;
+    for (const player of roster.players) {
+      const position = (player.position ?? "").toUpperCase() as ValuePosition;
+      if (!VALUE_POSITIONS.includes(position)) continue;
+      const value = playerValue(player) ?? 0;
+      byPosition[position] += value;
+      players[position].push(player);
+      if (isStarter(player)) starters += value; else bench += value;
+    }
+    for (const position of VALUE_POSITIONS) players[position].sort((a, b) => (playerValue(b) ?? 0) - (playerValue(a) ?? 0));
+    return { teamId: roster.teamId, name: team?.name || "Unknown team", manager: team?.managerName ?? null, total: starters + bench, starters, bench, byPosition, positionRank: emptyNumbers(), rank: 0, players };
+  });
+  teams.sort((a, b) => b.total - a.total || a.name.localeCompare(b.name));
+  teams.forEach((team, index) => { team.rank = index + 1; });
+  for (const position of VALUE_POSITIONS) {
+    [...teams].sort((a, b) => b.byPosition[position] - a.byPosition[position]).forEach((team, index) => { team.positionRank[position] = index + 1; });
+  }
+  return teams;
+}
+
+export interface WeekStanding { week: number; ranks: Record<string, number> }
+
+/** Each team's place in the standings after every finished week (wins, then points for). */
+export function standingsByWeek(overview: Pick<LeagueOverview, "matchups" | "teams">): WeekStanding[] {
+  const weeks = new Map<number, Array<{ teamId: string; points: number; won: number }>>();
+  for (const matchup of overview.matchups ?? []) {
+    if (matchup.completionState !== "COMPLETE") continue;
+    const sides = (matchup.participants ?? []).filter((side) => side.teamId).map((side) => ({ teamId: side.teamId as string, points: Number(side.score ?? side.points ?? 0) }));
+    if (sides.length !== 2) continue;
+    const [a, b] = sides;
+    const list = weeks.get(matchup.week) ?? [];
+    list.push({ ...a, won: a.points > b.points ? 1 : a.points === b.points ? 0.5 : 0 }, { ...b, won: b.points > a.points ? 1 : a.points === b.points ? 0.5 : 0 });
+    weeks.set(matchup.week, list);
+  }
+  const totals = new Map(overview.teams.map((team) => [team.id, { wins: 0, points: 0 }]));
+  const out: WeekStanding[] = [];
+  for (const week of [...weeks.keys()].sort((a, b) => a - b)) {
+    for (const result of weeks.get(week)!) {
+      const total = totals.get(result.teamId) ?? { wins: 0, points: 0 };
+      total.wins += result.won; total.points += result.points;
+      totals.set(result.teamId, total);
+    }
+    const order = [...totals].sort((a, b) => b[1].wins - a[1].wins || b[1].points - a[1].points || a[0].localeCompare(b[0]));
+    out.push({ week, ranks: Object.fromEntries(order.map(([teamId], index) => [teamId, index + 1])) });
+  }
+  return out;
+}
+
+/** Green for the best third of the league, red for the worst third. */
+export function rankTone(rank: number, teams: number): "good" | "mid" | "bad" {
+  if (rank <= Math.ceil(teams / 3)) return "good";
+  return rank > teams - Math.ceil(teams / 3) ? "bad" : "mid";
+}

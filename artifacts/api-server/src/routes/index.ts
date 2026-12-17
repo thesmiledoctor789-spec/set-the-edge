@@ -20,6 +20,7 @@ import accountRouter from "./account";
 import rankingsRouter from "./rankings";
 import rankingSetsRouter from "./rankingSets";
 import tradeCalculatorRouter from "./tradeCalculator";
+import playersRouter from "./players";
 import playerHeadshotsRouter from "./playerHeadshots";
 
 const router: IRouter = Router();
@@ -45,6 +46,7 @@ router.use("/leagues", leaguesRouter);
 router.use("/rankings", rankingsRouter);
 router.use("/rankings/sets", rankingSetsRouter);
 router.use("/trade-calculator", tradeCalculatorRouter);
+router.use("/players", playersRouter);
 router.use("/player-headshots", playerHeadshotsRouter);
 
 export default router;

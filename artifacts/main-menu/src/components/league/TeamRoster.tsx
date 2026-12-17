@@ -1,6 +1,7 @@
 import type { LeagueOverviewRoster, LeagueOverviewRosterPlayer, LeagueTeam } from "@workspace/api-client-react";
 import { LeaguePlayerValue, money } from "./LeaguePlayerValue";
 import { Panel } from "./LeagueUi";
+import { PlayerAvatar, PlayerName } from "./LeaguePlayers";
 
 interface TeamRosterProps {
   roster: LeagueOverviewRoster;
@@ -11,8 +12,9 @@ function PlayerLine({ player, slot }: { player: LeagueOverviewRosterPlayer; slot
   return (
     <li data-testid={`player-${player.id}`} className="flex items-center gap-3 px-4 py-2.5 text-sm">
       <span className="w-10 shrink-0 rounded-md bg-muted/50 py-0.5 text-center text-[10px] font-bold uppercase text-muted-foreground">{slot}</span>
+      <PlayerAvatar player={player} />
       <span className="min-w-0 flex-1">
-        <span className="block truncate font-medium text-foreground">{player.displayName || "Unknown player"}</span>
+        <PlayerName player={player} className="block max-w-full truncate font-medium text-foreground" />
         <span className="block text-xs text-muted-foreground">{[player.position, player.nflTeam].filter(Boolean).join(" · ") || "-"}</span>
       </span>
       <span className="w-16 shrink-0 text-right text-muted-foreground"><LeaguePlayerValue player={player} /></span>

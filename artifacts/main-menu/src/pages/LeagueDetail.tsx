@@ -1,3 +1,4 @@
+import { LeaguePlayers } from "@/components/league/LeaguePlayers";
 import React from "react";
 import { useLocation, useRoute } from "wouter";
 import { 
@@ -460,6 +461,7 @@ export function LeagueDetail() {
         </p>
       )}
 
+      <LeaguePlayers overview={overview!}>
       <Tabs
         value={activeTab}
         onValueChange={handleTabChange}
@@ -507,6 +509,7 @@ export function LeagueDetail() {
           <LeagueWaiversTab key={league.id} overview={overview} />
         </TabsContent>
       </Tabs>
+      </LeaguePlayers>
       <div className="mt-10">
         <ValuesCredit />
       </div>

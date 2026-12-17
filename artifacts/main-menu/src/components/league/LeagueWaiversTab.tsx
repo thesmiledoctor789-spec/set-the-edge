@@ -1,3 +1,4 @@
+import { PlayerAvatar, PlayerName } from "./LeaguePlayers";
 import { useEffect, useState } from "react";
 import { FileText, Minus, Plus } from "lucide-react";
 import type { LeagueOverview, LeagueTradeAsset, LeagueWaiverTransaction } from "@workspace/api-client-react";
@@ -22,8 +23,9 @@ function Move({ asset, added }: { asset: LeagueTradeAsset; added: boolean }) {
         {added ? <Plus className="h-3 w-3" /> : <Minus className="h-3 w-3" />}
       </span>
       <span className="sr-only">{added ? "Added" : "Dropped"}</span>
+      {asset.kind !== "DRAFT_PICK" && <PlayerAvatar player={asset} size={26} />}
       <span className={`min-w-0 flex-1 truncate ${added ? "font-medium text-foreground" : "text-muted-foreground"}`}>
-        {name}{asset.kind !== "DRAFT_PICK" && asset.position ? <span className="text-xs text-muted-foreground"> {asset.position}</span> : null}
+        {asset.kind === "DRAFT_PICK" ? name : <PlayerName player={asset} />}{asset.kind !== "DRAFT_PICK" && asset.position ? <span className="text-xs text-muted-foreground"> {asset.position}</span> : null}
       </span>
       {asset.kind !== "DRAFT_PICK" && <span className="shrink-0 tabular-nums text-muted-foreground">{money(playerValue(asset))}</span>}
     </li>

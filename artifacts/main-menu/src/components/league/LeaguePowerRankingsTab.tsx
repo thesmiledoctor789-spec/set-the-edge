@@ -4,7 +4,9 @@ import {
   type LeagueOverview,
   type PowerRankingTeam,
 } from "@workspace/api-client-react";
+import { Fragment, useState } from "react";
 import { useAuth } from "@clerk/react";
+import { RankOverTime, TeamComparison, TeamRosterBreakdown } from "./TeamInsights";
 import { BarChart3 } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Button } from "@/components/ui/button";
@@ -32,6 +34,7 @@ function Meter({ value }: { value: number | null | undefined }) {
 }
 
 export function LeaguePowerRankingsTab({ overview }: { overview: LeagueOverview }) {
+  const [open, setOpen] = useState<string | null>(null);
   const leagueId = overview?.league?.id ?? "";
   const { userId, isLoaded } = useAuth();
   const { data, isLoading, error, refetch } = useGetPowerRankings(leagueId, {
@@ -97,7 +100,8 @@ export function LeaguePowerRankingsTab({ overview }: { overview: LeagueOverview 
                 const mine = team.teamId === selectedTeamId;
                 const top = ranked && team.rank != null && team.rank <= 3;
                 return (
-                  <tr key={team.teamId} data-testid={`row-team-${team.teamId}`} className={mine ? "bg-primary/[0.06]" : "hover:bg-muted/20"}>
+                  <Fragment key={team.teamId}>
+                  <tr data-testid={`row-team-${team.teamId}`} className={`cursor-pointer ${mine ? "bg-primary/[0.06]" : "hover:bg-muted/20"}`} onClick={() => setOpen(open === team.teamId ? null : team.teamId)}>
                     <td className="px-4 py-3 text-center">
                       <span className={`inline-flex h-8 w-8 items-center justify-center rounded-full font-display text-base font-bold tabular-nums ${top ? "bg-primary/15 text-primary" : "text-muted-foreground"}`}>
                         {ranked && team.rank != null ? team.rank : "-"}
@@ -105,7 +109,7 @@ export function LeaguePowerRankingsTab({ overview }: { overview: LeagueOverview 
                     </td>
                     <td className="px-3 py-3">
                       <span className="flex items-center gap-2 font-semibold text-foreground">
-                        <span className="max-w-[11rem] truncate sm:max-w-[16rem]">{team.teamName}</span>
+                        <button type="button" aria-expanded={open === team.teamId} aria-label={`Show ${team.teamName} roster`} className="max-w-[11rem] truncate text-left sm:max-w-[16rem]">{team.teamName}</button>
                         {mine && <YouBadge />}
                       </span>
                       {managers.get(team.teamId) && <span className="block text-xs text-muted-foreground">{managers.get(team.teamId)}</span>}
@@ -117,12 +121,16 @@ export function LeaguePowerRankingsTab({ overview }: { overview: LeagueOverview 
                       {ranked && team.powerScore != null ? team.powerScore.toFixed(1) : "-"}
                     </td>
                   </tr>
+                  {open === team.teamId && <tr><td colSpan={6} className="whitespace-normal bg-muted/20 px-4 py-4"><TeamRosterBreakdown overview={overview} teamId={team.teamId} /></td></tr>}
+                  </Fragment>
                 );
               })}
             </tbody>
           </table>
         </div>
       </Panel>
+      <RankOverTime overview={overview} />
+      <TeamComparison overview={overview} />
       <PremiumAside testId="power-rankings-premium-entry" title="Advanced Power Rankings - Coming Soon"
         description="History and deeper league analytics are planned for Premium. These rankings stay free." />
     </div>

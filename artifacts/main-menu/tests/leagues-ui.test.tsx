@@ -55,6 +55,9 @@ vi.mock("@tanstack/react-query", () => ({
 }));
 
 vi.mock("@workspace/api-client-react", () => ({
+  getGetPlayerHeadshotsQueryKey: () => ["/api/player-headshots"],
+  useGetPlayerHeadshots: () => ({ data: undefined }),
+  customFetch: async () => ({}),
   getListLeaguesQueryKey: () => ["/api/leagues"],
   getGetLeagueOverviewQueryKey: (id: string) => [`/api/leagues/${id}/overview`],
   getGetLeagueQueryKey: (id: string) => [`/api/leagues/${id}`],
