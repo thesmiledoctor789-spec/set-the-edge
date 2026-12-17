@@ -628,7 +628,28 @@ export async function getPlayerHistoricalStats(
   if (result.rowCount !== 1) {
     throw new HistoricalStatsError(409, "Player statistics identity is ambiguous.");
   }
-  const row = result.rows[0];
+  return historicalStatsForPlayer(result.rows[0], canonicalPlayerId, provider);
+}
+
+type StatsIdentityRow = { season: number; scoring_format: ScoringFormat; position: string; nfl_team: string; espn_player_id: string | null };
+
+/** The same ESPN game log, for a player looked up outside a ranking set (the league pages). */
+export async function getPlayerHistoricalStatsById(
+  canonicalPlayerId: string, season: number, scoringFormat: ScoringFormat,
+  provider: HistoricalStatsProvider = new ESPNHistoricalStatsProvider(),
+): Promise<HistoricalStatsResult> {
+  const result = await pool.query<StatsIdentityRow>(
+    `SELECT $2::integer AS season, $3::text AS scoring_format, p.position, p.nfl_team,
+            (SELECT provider.provider_player_id FROM player_provider_ids provider
+              WHERE provider.canonical_player_id = p.id AND provider.provider = 'espn' LIMIT 1) AS espn_player_id
+       FROM canonical_players p WHERE p.id = $1`,
+    [canonicalPlayerId, season, scoringFormat],
+  );
+  if (!result.rowCount) throw new HistoricalStatsError(404, "Player not found.");
+  return historicalStatsForPlayer(result.rows[0], canonicalPlayerId, provider);
+}
+
+async function historicalStatsForPlayer(row: StatsIdentityRow, canonicalPlayerId: string, provider: HistoricalStatsProvider): Promise<HistoricalStatsResult> {
   if (!row.nfl_team || !row.position) {
     throw new HistoricalStatsError(404, "No ESPN player ID is available for this player.");
   }

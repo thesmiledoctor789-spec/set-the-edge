@@ -6,6 +6,7 @@
 import { Router, type IRouter } from "express";
 import { pool } from "@workspace/db";
 import { logger } from "../lib/logger.js";
+import { HistoricalStatsError, getPlayerHistoricalStatsById } from "../lib/historicalStats";
 import { authenticatedClerkUserId } from "./leagues";
 
 const router: IRouter = Router();
@@ -38,6 +39,23 @@ router.get("/:providerPlayerId/value-history", async (req, res): Promise<void> =
   } catch (err) {
     logger.error({ err }, "[players] value history failed");
     res.status(503).json({ error: "Value history is unavailable", code: "UNAVAILABLE" });
+  }
+});
+
+// ESPN game log for a player by our own player id, scored for the league's format.
+router.get("/canonical/:canonicalPlayerId/game-log", async (req, res): Promise<void> => {
+  if (!authenticatedClerkUserId(req)) { res.status(401).json({ error: "Authentication is required", code: "UNAUTHORIZED" }); return; }
+  const id = String(req.params.canonicalPlayerId ?? "").trim();
+  const season = Number(req.query.season);
+  const scoring = req.query.scoringFormat === "HALF_PPR" || req.query.scoringFormat === "STANDARD" ? req.query.scoringFormat : "PPR";
+  if (!id || id.length > 80 || !Number.isInteger(season) || season < 2000 || season > 2100) { res.status(400).json({ error: "Invalid player or season", code: "INVALID_REQUEST" }); return; }
+  try {
+    res.setHeader("Cache-Control", "private, max-age=300");
+    res.json(await getPlayerHistoricalStatsById(id, season, scoring));
+  } catch (err) {
+    if (err instanceof HistoricalStatsError) { res.status(err.status).json({ error: err.message, code: "UNAVAILABLE" }); return; }
+    logger.error({ err }, "[players] game log failed");
+    res.status(503).json({ error: "Game log is unavailable", code: "UNAVAILABLE" });
   }
 });
 

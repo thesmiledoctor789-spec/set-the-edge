@@ -120,17 +120,87 @@ function ValueChart({ providerPlayerId }: { providerPlayerId: string }) {
   );
 }
 
+interface EspnGame { week: number; date: string; opponent: string; homeAway: string; result: string | null; stats: Record<string, number | null> | null; fantasyPoints: number | null }
+type Column = [label: string, key: string];
+const PASSING: Column[] = [["CMP", "completions"], ["ATT", "passingAttempts"], ["YDS", "passingYards"], ["TD", "passingTouchdowns"], ["INT", "interceptions"]];
+const RUSHING: Column[] = [["ATT", "rushingAttempts"], ["YDS", "rushingYards"], ["TD", "rushingTouchdowns"]];
+const RECEIVING: Column[] = [["TGT", "receivingTargets"], ["REC", "receptions"], ["YDS", "receivingYards"], ["TD", "receivingTouchdowns"]];
+
+/** Fill the gap in a season's weeks with a bye row. */
+export function withByeWeek<T extends { week: number }>(games: readonly T[]): Array<T | { week: number; bye: true }> {
+  const sorted = [...games].sort((a, b) => a.week - b.week);
+  const out: Array<T | { week: number; bye: true }> = [];
+  sorted.forEach((game, index) => {
+    const previous = sorted[index - 1];
+    if (previous && game.week - previous.week === 2) out.push({ week: previous.week + 1, bye: true });
+    out.push(game);
+  });
+  return out;
+}
+
+/** Game-by-game stat lines from ESPN, in the same layout as the rankings tool. Null while loading; false if unavailable. */
+function useEspnGameLog(canonicalPlayerId: string | null | undefined, season: string, scoring: string | null | undefined): EspnGame[] | null | false {
+  const [games, setGames] = useState<EspnGame[] | null | false>(null);
+  useEffect(() => {
+    if (!canonicalPlayerId) { setGames(false); return; }
+    let current = true;
+    setGames(null);
+    const format = /half/i.test(scoring ?? "") ? "HALF_PPR" : /standard|non/i.test(scoring ?? "") ? "STANDARD" : "PPR";
+    void customFetch<{ games?: EspnGame[] }>(`/api/players/canonical/${encodeURIComponent(canonicalPlayerId)}/game-log?season=${encodeURIComponent(season)}&scoringFormat=${format}`, { method: "GET" })
+      .then((body) => { if (current) setGames(Array.isArray(body?.games) && body.games.length ? body.games : false); })
+      .catch(() => { if (current) setGames(false); });
+    return () => { current = false; };
+  }, [canonicalPlayerId, season, scoring]);
+  return games;
+}
+
+function EspnGameLog({ games, position }: { games: EspnGame[]; position: string | null | undefined }) {
+  const groups: Array<[string, Column[]]> = (position ?? "").toUpperCase() === "QB" ? [["Passing", PASSING], ["Rushing", RUSHING]] : (position ?? "").toUpperCase() === "RB" ? [["Rushing", RUSHING], ["Receiving", RECEIVING]] : [["Receiving", RECEIVING], ["Rushing", RUSHING]];
+  const cell = (value: number | null | undefined) => (value == null ? "-" : String(value));
+  return (
+    <div className="overflow-x-auto" data-testid="espn-game-log">
+      <table className="w-full whitespace-nowrap text-sm">
+        <thead>
+          <tr className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
+            <th colSpan={3} />
+            <th className="px-2 pb-0.5 text-right text-primary">Fantasy</th>
+            {groups.map(([title, columns]) => <th key={title} colSpan={columns.length} className="border-l border-border/50 px-2 pb-0.5 text-center">{title}</th>)}
+          </tr>
+          <tr className="border-b border-border/60 text-left text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
+            <th className="py-1.5 pr-2">Wk</th><th className="px-2 py-1.5">Opp</th><th className="px-2 py-1.5">Date</th><th className="px-2 py-1.5 text-right text-primary">FPTS</th>
+            {groups.map(([title, columns]) => columns.map(([label], index) => <th key={`${title}-${label}`} className={`px-2 py-1.5 text-right ${index === 0 ? "border-l border-border/50" : ""}`}>{label}</th>))}
+          </tr>
+        </thead>
+        <tbody className="divide-y divide-border/40">
+          {withByeWeek(games).map((game) => "bye" in game ? (
+            <tr key={`bye-${game.week}`} className="text-muted-foreground"><td className="py-1.5 pr-2 tabular-nums">{game.week}</td><td colSpan={3 + groups.reduce((sum, [, columns]) => sum + columns.length, 0)} className="px-2 py-1.5 text-xs uppercase tracking-wider">Bye</td></tr>
+          ) : (
+            <tr key={game.week}>
+              <td className="py-1.5 pr-2 tabular-nums text-muted-foreground">{game.week}</td>
+              <td className="px-2 py-1.5 font-medium text-foreground">{game.homeAway === "AWAY" ? "@" : ""}{game.opponent}{game.result ? <span className="ml-1 text-[11px] font-normal text-muted-foreground">({game.result})</span> : null}</td>
+              <td className="px-2 py-1.5 text-muted-foreground">{new Date(game.date).toLocaleDateString(undefined, { month: "short", day: "numeric" })}</td>
+              <td className="px-2 py-1.5 text-right font-bold tabular-nums text-primary">{game.fantasyPoints == null ? "-" : game.fantasyPoints.toFixed(1)}</td>
+              {groups.map(([title, columns]) => columns.map(([, key], index) => <td key={`${title}-${key}`} className={`px-2 py-1.5 text-right tabular-nums text-foreground ${index === 0 ? "border-l border-border/50" : ""}`}>{cell(game.stats?.[key])}</td>))}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
 function PlayerDialog({ player, overview, onClose }: { player: LeaguePlayerRef; overview: LeagueOverview; onClose: () => void }) {
   const id = player.providerPlayerId ?? "";
   const log = useMemo(() => playerGameLog(overview, id), [overview, id]);
   const scored = log.filter((row) => row.points != null);
   const average = scored.length ? scored.reduce((sum, row) => sum + (row.points ?? 0), 0) / scored.length : null;
+  const espn = useEspnGameLog(player.canonicalPlayerId, String(overview.league.season), overview.league.settings?.scoringFormat);
   return (
     <Dialog open onOpenChange={(open) => { if (!open) onClose(); }}>
-      <DialogContent className="max-h-[88vh] max-w-lg overflow-y-auto" data-testid="league-player-dialog">
+      <DialogContent className="max-h-[88vh] max-w-2xl overflow-y-auto" data-testid="league-player-dialog">
         <DialogHeader>
           <div className="flex items-center gap-3">
-            <PlayerAvatar player={player} size={56} />
+            <PlayerAvatar player={player} size={76} />
             <div className="min-w-0 text-left">
               <DialogTitle className="truncate font-display text-xl">{player.displayName || "Unknown player"}</DialogTitle>
               <DialogDescription>{[player.position, player.nflTeam, average != null ? `${average.toFixed(1)} points per week` : null].filter(Boolean).join(" · ") || "Player"}</DialogDescription>
@@ -143,7 +213,7 @@ function PlayerDialog({ player, overview, onClose }: { player: LeaguePlayerRef; 
         </section>
         <section>
           <h4 className="mb-1 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">Season game log</h4>
-          {log.length === 0 ? <p className="py-4 text-center text-sm text-muted-foreground">Not on a roster in this league in any synced week.</p> : (
+          {espn === null ? <p className="py-4 text-center text-sm text-muted-foreground">Loading game log…</p> : espn ? <EspnGameLog games={espn} position={player.position} /> : log.length === 0 ? <p className="py-4 text-center text-sm text-muted-foreground">No games on record for this player.</p> : (
             <table className="w-full text-sm">
               <thead><tr className="text-left text-[11px] uppercase tracking-wider text-muted-foreground"><th className="py-1.5 font-semibold">Week</th><th className="py-1.5 font-semibold">Team</th><th className="py-1.5 font-semibold">Lineup</th><th className="py-1.5 text-right font-semibold">Points</th></tr></thead>
               <tbody className="divide-y divide-border/40">

@@ -92,3 +92,12 @@ describe("matchup helpers", () => {
     expect(swingGames(league, "D").map((g) => [g.week, g.kind, g.leagueRank])).toEqual([[2, "TOUGH_LOSS", 2]]);
   });
 });
+
+import { withByeWeek } from "@/components/league/LeaguePlayers";
+describe("game log", () => {
+  it("adds a bye row where one week is missing", () => {
+    expect(withByeWeek([{ week: 7 }, { week: 5 }, { week: 4 }]).map((g) => ("bye" in g ? `bye${g.week}` : g.week))).toEqual([4, 5, "bye6", 7]);
+    // A longer gap is an absence, not a bye.
+    expect(withByeWeek([{ week: 1 }, { week: 4 }])).toHaveLength(2);
+  });
+});
